@@ -54,7 +54,7 @@ add_library(game STATIC
     src/game/world/Map.cpp
 
     src/game/ecs/movement/MovementSystem.cpp
-    src/game/gameplay/GameController.cpp
+    src/game/session/GameSession.cpp
     src/game/ecs/factories/GameEntityFactory.cpp
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp

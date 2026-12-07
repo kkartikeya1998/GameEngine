@@ -172,3 +172,16 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   the bus is inert. Destroying the bus from inside its own handler is not supported. A throwing handler propagates
   the exception; the rest of that round is dropped and the bus stays usable.
 - **Not thread-safe.** Single-threaded like the rest of the engine.
+
+### D20: `GameSession` shape before S11–S14 · **Proposed** · S10
+- **Deps.** `SessionDeps{assets, events, config, random, mapsDir}`, all owned outside the session and outliving every
+  state. `mapsDir` empty means the game's maps folder; tests pass a fixture folder. The map id and `SpawnPoint` are
+  constructor arguments, so `GameplayState` holds the start values and tests pick fixture maps.
+- **Interaction stays outside until S14.** `InteractionManager` pushes states (it holds `GameContext` and includes
+  `state/`), so the session does not own it: that would put the state machine in `SessionDeps` and a `state/` header
+  behind a `session/` include. `GameplayState` creates it after the session from `session.itemGrant()` and resets it
+  first. `GameplayEventHandler` goes with it (deleted in S12). *Alternative:* split `InteractionManager` into a .cpp so
+  the header no longer includes `state/`, and let the session own it with a `GameContext`. Rejected: it hides the
+  edge instead of removing it, and S14 replaces it with a presenter port anyway.
+- **Read access.** `world()` is non-const because `Registry` has no const `view`/`get` until S27; callers outside the
+  session only read. The session is non-copyable and non-movable (`itemGrant()` and `InventoryService` capture it).

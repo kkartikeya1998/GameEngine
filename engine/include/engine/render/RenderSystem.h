@@ -16,7 +16,7 @@
 
 // ---------------------------------------------------------------------------
 // RenderSystem.h — owns the frame's renderable queue and the layer/z sort.
-// Does NOT know about World/GameController/states; callers (GameplayState,
+// Does NOT know about the world, the gameplay session or states; callers (GameplayState,
 // PauseState, ...) submit fully-formed draw requests during their Render().
 // Still owns the tile-atlas lookup, since that's a repository-facing
 // resolution step, not a per-state concern.

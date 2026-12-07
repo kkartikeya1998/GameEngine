@@ -34,7 +34,7 @@ Tiles are **not** entities. They live in `Map` as plain values and are drawn dir
   - [game-assets](game-assets.md): `Assets::MAPS` (`MapLoader.cpp:8`, `39`)
   - [game-core](game-core.md): `GameConstants::TILE_SIZE` (`Map.cpp:2`) (*Changed in S05:* `Map(width, height, tileSize)` stores its tile size; `MapLoader`/`World` take `const GameConfig&`, and `loadInto`/`loadMap` take `Random&` for wild levels)
 - **Used by:**
-  - `GameController`, which owns the `World` ([game-core](game-core.md))
+  - `GameController`, which owns the `World` ([game-core](game-core.md)). *Changed in S10:* `GameSession` owns it; `World` also takes an optional maps folder
   - `MovementSystem`, which takes a `const Map&` (`include/game/ecs/movement/MovementSystem.h:6`, `20`)
   - `GameplayState`, which draws tiles and computes camera bounds ([game-states-ui](game-states-ui.md))
 - **Include cycle:** `game-world ⇄ game-ecs`. See [project-overview §4](../project-overview.md#4-module-dependencies).

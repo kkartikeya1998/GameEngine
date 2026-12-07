@@ -42,8 +42,8 @@ struct UseOutcome
 // inventory in response to them. InventorySystem holds the stacking rules
 // this service applies.
 //
-// Owned by GameController (moves to GameSession in S10). Registry is the
-// World's, which the same GameController owns, so the references can't
+// Owned by GameSession. Registry is the World's, which the same session
+// owns (declared before this service), so the references can't
 // outlive their targets. The AssetDatabase is immutable after finalize() and
 // outlives every state; the EventQueue is PokemonGame's.
 // ---------------------------------------------------------------------------

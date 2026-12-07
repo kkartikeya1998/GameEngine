@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 #include "game/world/Map.h"
 #include "game/world/MapLoader.h"
 #include "engine/assets/AssetDatabase.h"
@@ -13,6 +15,9 @@ class World
 {
 public:
     World(const AssetDatabase& assets, const EntityFactory& entities, const GameConfig& config);
+    // Loads maps from `mapsDir` instead of the game's maps folder (tests use fixture maps).
+    World(const AssetDatabase& assets, const EntityFactory& entities, const GameConfig& config,
+          std::filesystem::path mapsDir);
 
     const Map& getActiveMap() const { return active_map_; }
     Registry& registry() { return registry_; }
