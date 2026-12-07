@@ -2,8 +2,10 @@
 #include <cstdint>
 #include <functional>
 
+// A default-constructed EntityID is the null id (index 0xFFFFFFFF), which
+// Registry::alive() rejects; it never aliases a created entity.
 struct EntityID {
-    uint32_t index = 0;
+    uint32_t index = 0xFFFFFFFFu;
     uint32_t generation = 0;
 
     bool operator==(const EntityID& o) const {
@@ -18,4 +20,4 @@ struct EntityIDHash {
     }
 };
 
-inline constexpr EntityID NullEntity{0xFFFFFFFFu, 0};
+inline constexpr EntityID NullEntity{};

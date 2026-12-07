@@ -25,7 +25,15 @@ inline EntityID makePlayer(
 {
     EntityID id = registry.create();
 
-    entities.populate(registry, id, "player", x, y, RenderLayer::Characters);
+    Result<void, AssetError> result =
+        entities.populate(registry, id, "player", x, y, RenderLayer::Characters);
+    if (!result)
+    {
+        // populate() already logged the failure at ERROR. Same policy as
+        // makeWildPokemon: keep the entity usable with at least a position,
+        // and continue.
+        registry.add<PositionComponent>(id, x, y);
+    }
 
     registry.add<VelocityComponent>(id);
     registry.add<DirectionComponent>(id, Direction::DOWN);

@@ -72,3 +72,14 @@ exe is unchanged, so it still needs the ucrt64 runtime first on `PATH`.
 `game/assets/AssetPaths.h` `#error`s without it, and it is reachable from headers `game_tests` includes (e.g. through
 `InteractionManager.h`); `main.cpp` also puts `game.log` under it. A PRIVATE define would force every consumer to redefine it.
 S20's asset resolver removes the define. ARCHITECTURE.md §2 is updated to match.
+
+### D13: S03 content guards: recover, warn, and never assert · **Proposed** · S03, S18
+Bad content found at runtime is recovered locally. `ENGINE_ASSERT` aborts in Release, so it is never used for content.
+- A clip frame duration that is not `> 0` (including NaN, and a PMD frame past the end of `frameDurations`, which reads as 0)
+  advances one frame per update. `AnimationSystem` warns once per `<assetId>_<animation>` (member `warned` set).
+- `InventorySystem::addItem` treats `maxStack <= 0` as 1 and warns **on each call**, not once: free-function systems keep
+  no static state (skill rule 3), and `addItem` runs on pickups, not every frame.
+- Missing required keys: `AnimationAssetMetadata` throws `AssetLoadException` (startup). `MapLoader` reads keys with `at()`
+  and wraps `json::exception` as `EngineException` with the map path, so a bad map stays fatal, now with a message.
+- `MapLoader` gained a constructor taking the maps directory (the old one uses `Assets::MAPS`), so tests load fixture maps.
+S18 decides whether these become load-time validation errors with `ENGINE_ASSERT_DEBUG` at runtime.

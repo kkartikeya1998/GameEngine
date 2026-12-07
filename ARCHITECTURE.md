@@ -428,7 +428,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | SFML types in engine render API | engine value types + handles | S24 |
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound | S25 |
 | `stable_sort` of fat renderables, no culling | sort keys, culling | S26 |
-| `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | aggregates, `each`, alive asserts | S03, S27 |
+| `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts | S03, S27 |
 | `unordered_map` pools | sparse sets | S28 |
 | O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable | S29 |
 

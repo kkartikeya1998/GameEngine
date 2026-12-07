@@ -30,8 +30,15 @@ namespace PmdClipResolver
             clip.loop = pmd.loop;
             clip.frameCountAt = [&pmd](Direction)
             { return pmd.frameCount; };
+            // A frame without a duration (array shorter than frameCount)
+            // reads as 0, which AnimationSystem treats as one frame per
+            // update and logs once.
             clip.frameDurationAt = [&pmd](int frame)
-            { return pmd.frameDurations[frame]; };
+            {
+                return (frame >= 0 && static_cast<std::size_t>(frame) < pmd.frameDurations.size())
+                           ? pmd.frameDurations[static_cast<std::size_t>(frame)]
+                           : 0.f;
+            };
             clip.frameRectAt = [&pmd](Direction dir, int frame)
             { return pmd.frameRect(PmdDirectionOrder::rowFor(dir), frame); };
             return clip;

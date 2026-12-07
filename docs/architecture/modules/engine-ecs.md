@@ -39,7 +39,7 @@ The engine owns the ECS **machinery**. The game owns the **instances**: the only
 
 | Type | Kind | Role |
 |---|---|---|
-| `EntityID` | value struct `{index, generation}` | Entity handle. Equality compares both fields. `EntityIDHash` packs them into 64 bits. `NullEntity = {0xFFFFFFFF, 0}`. `engine/include/engine/ecs/EntityID.h:5-21` |
+| `EntityID` | value struct `{index, generation}` | Entity handle. Equality compares both fields. `EntityIDHash` packs them into 64 bits. `NullEntity = {0xFFFFFFFF, 0}`. *Changed in S03:* a default `EntityID{}` is `NullEntity`. `engine/include/engine/ecs/EntityID.h:5-21` |
 | `Registry` | header-only class | Allocates IDs (free list plus generations), owns one pool per component type keyed by `std::type_index`, and provides `add`/`get`/`has`/`remove`/`view`/`destroy`/`clear`. `engine/include/engine/ecs/Registry.h:11-110` |
 | `IComponentPoolBase` | abstract class | Type-erased `remove(EntityID)`, so `Registry::destroy` can sweep every pool. `engine/include/engine/ecs/ComponentPool.h:8-12` |
 | `ComponentPool<T>` | class template | `std::unordered_map<EntityID, T>` storage for a single component type. `engine/include/engine/ecs/ComponentPool.h:14-37` |
@@ -293,7 +293,7 @@ flowchart TD
     F --> G2 --> H
 ```
 
-- **Creation is two-phase.** `create()` hands out an empty ID, and `populate()` (or direct `add<T>` calls) fills it. The factory never creates or destroys IDs itself. Its contract: on `Err` the caller still owns `id` and must destroy it (`EntityFactory.h:33-41`). `MapLoader` follows this (`src/game/world/MapLoader.cpp:185, 240`). `makePlayer` ignores the returned `Result` (`include/game/ecs/factories/PlayerFactory.h:28`).
+- **Creation is two-phase.** `create()` hands out an empty ID, and `populate()` (or direct `add<T>` calls) fills it. The factory never creates or destroys IDs itself. Its contract: on `Err` the caller still owns `id` and must destroy it (`EntityFactory.h:33-41`). `MapLoader` follows this (`src/game/world/MapLoader.cpp:185, 240`). `makePlayer` ignores the returned `Result` (`include/game/ecs/factories/PlayerFactory.h:28`). *Changed in S03:* `makePlayer` checks it and, on failure, adds a `PositionComponent` like `makeWildPokemon`.
 - **Failure modes differ:**
   - A missing **archetype** fails the whole call.
   - A missing **render, collision or field id** only logs a warning and skips that component (`EntityFactory.cpp:37-73`).
@@ -359,8 +359,8 @@ The engine doesn't schedule systems. The game calls them in a fixed order (the f
 
 ### Potential risks
 
-- **A zero frame duration hangs the frame.** If a clip's `frameDurationAt()` returns `0` (for example a metadata `frameDuration` of 0), the `while` loop in `AnimationSystem::advance` never terminates (`AnimationSystem.cpp:82-101`). Nothing validates this.
-- **The default `EntityID{}` is a valid handle.** `EntityID{}` is `{0, 0}`, which is the first entity ever created, not `NullEntity`. `CameraComponent::followTarget{}` and `GameplayState::cameraEntity_{}` (`include/game/state/GameplayState.h:38`) default to it. Today both are assigned before use.
+- **A zero frame duration hangs the frame.** If a clip's `frameDurationAt()` returns `0` (for example a metadata `frameDuration` of 0), the `while` loop in `AnimationSystem::advance` never terminates (`AnimationSystem.cpp:82-101`). Nothing validates this. *Changed in S03:* a duration that is not > 0 advances one frame per update and logs a warning once per clip; a frame count below 1 is treated as 1.
+- **The default `EntityID{}` is a valid handle.** `EntityID{}` is `{0, 0}`, which is the first entity ever created, not `NullEntity`. `CameraComponent::followTarget{}` and `GameplayState::cameraEntity_{}` (`include/game/state/GameplayState.h:38`) default to it. Today both are assigned before use. *Changed in S03:* `EntityID{}` is now `NullEntity`, so both defaults are null ids that `alive()` rejects.
 - **Systems dereference `get<T>()` without checking for null.** They rely on the view having filtered it, as in `VelocityIntegrationSystem.h:25-26` and `AnimationSystem.cpp:19-21`. This is correct as long as nothing removes a component between `view()` and `get()` in the same loop.
 - **The `Component` base is inconsistent and unused.** Four engine components (and most game ones) derive from `Component`, which adds a vtable pointer to each instance and makes them non-trivially-copyable. Four engine components don't. Nothing uses `Component` polymorphically.
 - **Unused members:** `CameraComponent::active` has no reader or writer in engine or game code.

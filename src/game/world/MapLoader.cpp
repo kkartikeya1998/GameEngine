@@ -25,7 +25,12 @@
 using json = nlohmann::json;
 
 MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities)
-    : assets_(assets), entities_(entities)
+    : MapLoader(assets, entities, Assets::MAPS)
+{
+}
+
+MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities, std::filesystem::path mapsDir)
+    : assets_(assets), entities_(entities), mapsDir_(std::move(mapsDir))
 {
     loadMetadata();
 }
@@ -36,7 +41,7 @@ void MapLoader::loadMetadata()
 
     maps_metadata_.clear();
 
-    for (const auto &entry : fs::directory_iterator(Assets::MAPS))
+    for (const auto &entry : fs::directory_iterator(mapsDir_))
     {
         if (entry.path().extension() != ".json")
             continue;
@@ -65,6 +70,155 @@ void MapLoader::loadMetadata()
         maps_metadata_.push_back({id, entry.path().string()});
     }
 }
+
+namespace
+{
+// Builds the map tiles and spawns the map's entities from parsed map JSON.
+// Throws json::exception for a missing or mistyped key (loadInto adds the
+// file context) and EngineException for an invalid map size.
+void spawnFromJson(const AssetDatabase &assets, const EntityFactory &entities, Registry &registry, Map &map,
+                   const json &j, const std::string &mapPath)
+{
+    const int width = j.at("width").get<int>();
+    const int height = j.at("height").get<int>();
+    if (width <= 0 || height <= 0)
+        throw EngineException(std::format("MapLoader: map size {}x{} is not positive in {}", width, height, mapPath));
+    LOG_INFO(std::format("Map loaded: {} ({}x{})", mapPath, width, height));
+    map = Map(width, height);
+
+    const json &tiles_json = j.at("tiles");
+
+    if (tiles_json.size() != static_cast<std::size_t>(width * height))
+    {
+        throw EngineException("MapLoader: tile count does not match width * height in " + mapPath);
+    }
+
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            int flat = y * width + x;
+            std::string typeName = tiles_json.at(static_cast<std::size_t>(flat)).get<std::string>();
+
+            const RenderAssetMetadata *tileMeta = assets.findRender(typeName);
+            if (!tileMeta)
+            {
+                // FIX: this used to dereference tileMeta unconditionally,
+                // crashing on any typo'd tile id in map JSON. A bad tile is
+                // recoverable — leave it blank (map.set_tile is simply
+                // skipped) and keep loading the rest of the map. A visibly
+                // blank tile is far easier to spot and fix in content than
+                // a crash on load.
+                LOG_ERROR(std::format("MapLoader: unknown tile render id '{}' at ({},{}) in {} — leaving tile blank",
+                                      typeName, x, y, mapPath));
+                continue;
+            }
+
+            Tile tile;
+
+            const CollisionAssetMetadata *tileCollision = assets.findCollision(typeName);
+            if (tileCollision)
+            {
+                if (tileCollision->data.solid)
+                    tile.setTerrain(TerrainType::Wall);
+                // Traversal modes (Water/Surfing) are game rules, not engine
+                // collision data. Tiles keep Tile's default (Walking) until the
+                // game registers its own tile-traversal metadata.
+            }
+            SpriteAssetComponent tileAsset(
+                typeName,
+                RenderLayer::Terrain,
+                tileMeta->RenderData.renderScale);
+
+            SpriteFrameComponent tileFrame(
+                typeName,
+                tileMeta->RenderData.texturePath,
+                tileMeta->RenderData.textureRect,
+                tileMeta->RenderData.sourceTileSize);
+
+            tile.setSpriteAsset(tileAsset);
+            tile.setSpriteFrame(tileFrame);
+            map.set_tile(x, y, tile);
+        }
+    }
+
+    if (j.contains("map_objects"))
+    {
+        for (const json &entry : j.at("map_objects"))
+        {
+            const std::string archetype = entry.at("type").get<std::string>();
+            const float originX = entry.at("origin").at("x").get<float>();
+            const float originY = entry.at("origin").at("y").get<float>();
+
+            EntityID id = registry.create();
+            Result<void, AssetError> result =
+                entities.populate(registry, id, archetype, originX, originY, RenderLayer::Characters);
+            if (!result)
+            {
+                LOG_ERROR(std::format("MapLoader: skipping map_object in {} — {}", mapPath, result.error().toString()));
+                registry.destroy(id);
+            }
+        }
+    }
+
+    if (j.contains("wild_pokemon"))
+    {
+        for (const json &entry : j.at("wild_pokemon"))
+        {
+            const int speciesId = entry.at("speciesId").get<int>();
+            int levelMin = entry.value("level_min", entry.value("level", 5));
+            int levelMax = entry.value("level_max", levelMin);
+            int level = levelMin;
+            if (levelMax > levelMin)
+                level += std::rand() % (levelMax - levelMin + 1);
+
+            const float originX = entry.at("origin").at("x").get<float>();
+            const float originY = entry.at("origin").at("y").get<float>();
+
+            std::unordered_set<TileCoord, TileCoordHash> allowedTiles;
+            if (entry.contains("allowedTiles"))
+                for (const json &t : entry.at("allowedTiles"))
+                    allowedTiles.insert(TileCoord{t.at("x").get<int>(), t.at("y").get<int>()});
+
+            // NOT ADDRESSED: makeWildPokemon() has no error handling here,
+            // and I don't have WildPokemon.cpp to know whether/how it can
+            // fail on a bad speciesId — guessing its signature would break
+            // the "never invent signatures" rule. Share that file and I'll
+            // bring it in line with the same Result pattern.
+            EntityID wildId = makeWildPokemon(registry, speciesId, level, originX, originY, entities, std::move(allowedTiles));
+
+            // Per-instance override: replaces whatever InteractableComponent the
+            // archetype set, so only THIS map entry triggers the gift interaction —
+            // other species1 spawns elsewhere keep the archetype default.
+            if (entry.contains("giftInteraction"))
+                registry.add<InteractableComponent>(wildId, entry.at("giftInteraction").get<std::string>());
+        }
+    }
+
+    if (j.contains("item_pickups"))
+    {
+        for (const json &entry : j.at("item_pickups"))
+        {
+            const std::string archetype = entry.at("archetype").get<std::string>(); // visuals/collision only
+            const std::string itemId = entry.at("itemId").get<std::string>();
+            int quantity = entry.value("quantity", 1);
+            const float originX = entry.at("origin").at("x").get<float>();
+            const float originY = entry.at("origin").at("y").get<float>();
+
+            EntityID id = registry.create();
+            Result<void, AssetError> result =
+                entities.populate(registry, id, archetype, originX, originY, RenderLayer::Characters);
+            if (!result)
+            {
+                LOG_ERROR(std::format("MapLoader: skipping item_pickup '{}' in {} — {}", itemId, mapPath, result.error().toString()));
+                registry.destroy(id);
+                continue;
+            }
+            registry.add<WorldItemComponent>(id, itemId, quantity);
+        }
+    }
+}
+} // namespace
 
 void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
 {
@@ -107,140 +261,16 @@ void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
         throw EngineException(std::format("MapLoader: malformed map file {} — {}", mapPath, e.what()));
     }
 
-    int width = j["width"];
-    int height = j["height"];
-    LOG_INFO(std::format("Map loaded: {} ({}x{})", mapPath, width, height));
-    map = Map(width, height);
-
-    const auto &tiles_json = j["tiles"];
-
-    if (tiles_json.size() != static_cast<std::size_t>(width * height))
+    // Every required key is read with at(); a missing key or a wrong type
+    // throws json::exception, which becomes an EngineException naming the
+    // map file. Loading a map is a startup / transition failure, not
+    // something to limp past.
+    try
     {
-        throw EngineException("MapLoader: tile count does not match width * height in " + mapPath);
+        spawnFromJson(assets_, entities_, registry, map, j, mapPath);
     }
-
-    for (int y = 0; y < height; y++)
+    catch (const json::exception &e)
     {
-        for (int x = 0; x < width; x++)
-        {
-            int flat = y * width + x;
-            std::string typeName = tiles_json[flat].get<std::string>();
-
-            const RenderAssetMetadata *tileMeta = assets_.findRender(typeName);
-            if (!tileMeta)
-            {
-                // FIX: this used to dereference tileMeta unconditionally,
-                // crashing on any typo'd tile id in map JSON. A bad tile is
-                // recoverable — leave it blank (map.set_tile is simply
-                // skipped) and keep loading the rest of the map. A visibly
-                // blank tile is far easier to spot and fix in content than
-                // a crash on load.
-                LOG_ERROR(std::format("MapLoader: unknown tile render id '{}' at ({},{}) in {} — leaving tile blank",
-                                      typeName, x, y, mapPath));
-                continue;
-            }
-
-            Tile tile;
-
-            const CollisionAssetMetadata *tileCollision = assets_.findCollision(typeName);
-            if (tileCollision)
-            {
-                if (tileCollision->data.solid)
-                    tile.setTerrain(TerrainType::Wall);
-                // Traversal modes (Water/Surfing) are game rules, not engine
-                // collision data. Tiles keep Tile's default (Walking) until the
-                // game registers its own tile-traversal metadata.
-            }
-            SpriteAssetComponent tileAsset(
-                typeName,
-                RenderLayer::Terrain,
-                tileMeta->RenderData.renderScale);
-
-            SpriteFrameComponent tileFrame(
-                typeName,
-                tileMeta->RenderData.texturePath,
-                tileMeta->RenderData.textureRect,
-                tileMeta->RenderData.sourceTileSize);
-
-            tile.setSpriteAsset(tileAsset);
-            tile.setSpriteFrame(tileFrame);
-            map.set_tile(x, y, tile);
-        }
-    }
-
-    if (j.contains("map_objects"))
-    {
-        for (const auto &entry : j["map_objects"])
-        {
-            std::string archetype = entry["type"];
-            float originX = entry["origin"]["x"];
-            float originY = entry["origin"]["y"];
-
-            EntityID id = registry.create();
-            Result<void, AssetError> result =
-                entities_.populate(registry, id, archetype, originX, originY, RenderLayer::Characters);
-            if (!result)
-            {
-                LOG_ERROR(std::format("MapLoader: skipping map_object in {} — {}", mapPath, result.error().toString()));
-                registry.destroy(id);
-            }
-        }
-    }
-
-    if (j.contains("wild_pokemon"))
-    {
-        for (const auto &entry : j["wild_pokemon"])
-        {
-            int speciesId = entry["speciesId"];
-            int levelMin = entry.value("level_min", entry.value("level", 5));
-            int levelMax = entry.value("level_max", levelMin);
-            int level = levelMin;
-            if (levelMax > levelMin)
-                level += std::rand() % (levelMax - levelMin + 1);
-
-            float originX = entry["origin"]["x"];
-            float originY = entry["origin"]["y"];
-
-            std::unordered_set<TileCoord, TileCoordHash> allowedTiles;
-            if (entry.contains("allowedTiles"))
-                for (const auto &t : entry["allowedTiles"])
-                    allowedTiles.insert(TileCoord{t["x"].get<int>(), t["y"].get<int>()});
-
-            // NOT ADDRESSED: makeWildPokemon() has no error handling here,
-            // and I don't have WildPokemon.cpp to know whether/how it can
-            // fail on a bad speciesId — guessing its signature would break
-            // the "never invent signatures" rule. Share that file and I'll
-            // bring it in line with the same Result pattern.
-            EntityID wildId = makeWildPokemon(registry, speciesId, level, originX, originY, entities_, std::move(allowedTiles));
-
-            // Per-instance override: replaces whatever InteractableComponent the
-            // archetype set, so only THIS map entry triggers the gift interaction —
-            // other species1 spawns elsewhere keep the archetype default.
-            if (entry.contains("giftInteraction"))
-                registry.add<InteractableComponent>(wildId, entry["giftInteraction"].get<std::string>());
-        }
-    }
-
-    if (j.contains("item_pickups"))
-    {
-        for (const auto &entry : j["item_pickups"])
-        {
-            std::string archetype = entry["archetype"]; // visuals/collision only
-            std::string itemId = entry["itemId"];
-            int quantity = entry.value("quantity", 1);
-            float originX = entry["origin"]["x"];
-            float originY = entry["origin"]["y"];
-
-            EntityID id = registry.create();
-            Result<void, AssetError> result =
-                entities_.populate(registry, id, archetype, originX, originY, RenderLayer::Characters);
-            if (!result)
-            {
-                LOG_ERROR(std::format("MapLoader: skipping item_pickup '{}' in {} — {}", itemId, mapPath, result.error().toString()));
-                registry.destroy(id);
-                continue;
-            }
-            registry.add<WorldItemComponent>(id, itemId, quantity);
-        }
+        throw EngineException(std::format("MapLoader: bad map file {} — {}", mapPath, e.what()));
     }
 }

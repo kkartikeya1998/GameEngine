@@ -68,6 +68,24 @@ TEST_SUITE("InventorySystem")
         CHECK(quantities(inv, "unknown") == std::vector<int>{99, 1});
     }
 
+    // S03 guard: maxStack 0 used to loop forever (every new stack took 0).
+    TEST_CASE("addItem treats maxStack 0 as 1 instead of hanging")
+    {
+        auto assets = TestAssets::makeItemAssets();
+        InventoryComponent inv;
+        CHECK(InventorySystem::addItem(inv, *assets, "zeroStack", 3) == 0);
+        CHECK(quantities(inv, "zeroStack") == std::vector<int>{1, 1, 1});
+    }
+
+    TEST_CASE("addItem treats a negative maxStack as 1")
+    {
+        auto assets = TestAssets::makeItemAssets();
+        InventoryComponent inv;
+        InventorySystem::addItem(inv, *assets, "negativeStack", 1);
+        InventorySystem::addItem(inv, *assets, "negativeStack", 1);
+        CHECK(quantities(inv, "negativeStack") == std::vector<int>{1, 1});
+    }
+
     TEST_CASE("different items keep separate stacks")
     {
         auto assets = TestAssets::makeItemAssets();

@@ -295,6 +295,7 @@ The engine sets a deliberate policy and documents it in each header (`Result.h:6
 | `EngineException` subclasses | The engine can't start | Thrown during construction, caught once in `main` | Missing metadata file or tile sheet, window creation failure |
 
 The table describes intended use. Observed deviations are listed under risks below.
+*Changed in S03:* `Result` is `[[nodiscard]]`. Ignore one only with an explicit `(void)` and a comment.
 
 ### Design decisions and tradeoffs
 

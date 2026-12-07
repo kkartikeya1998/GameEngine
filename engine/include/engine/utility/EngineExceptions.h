@@ -15,7 +15,8 @@ public:
 };
 
 // Mandatory startup asset failed to load (metadata file missing or
-// malformed). Thrown only from AssetDatabase::loadFile — a runtime lookup
+// malformed). Thrown from AssetDatabase::loadFile, and from metadata parsers
+// during finalize() for a missing required key — a runtime lookup
 // miss during gameplay is a *different* condition and returns Result<T, AssetError> instead (engine/assets/AssetError.h).
 class AssetLoadException : public EngineException
 {

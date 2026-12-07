@@ -61,7 +61,7 @@ PauseState::PauseState(GameContext ctx,
 
 void PauseState::Update(float dt)
 {
-    LOG_INFO("Updating state");
+    LOG_TRACE("Updating state");
 
     MenuContext nav = navInput_.poll(ctx_.engine.input); // translate raw keys to menu intent
 
@@ -74,7 +74,7 @@ void PauseState::Update(float dt)
 
 void PauseState::Render(RenderSystem &renderSystem, float dt)
 {
-    LOG_INFO("Rendering state");
+    LOG_TRACE("Rendering state");
     renderSystem.submitRect(
         RenderLayer::ScreenOverlay, 0.f,
         0.f, 0.f,

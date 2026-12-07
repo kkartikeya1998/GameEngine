@@ -53,11 +53,16 @@ private:
     std::optional<AnimationClip> resolveClip(const std::string &assetId, const std::string &animationName) const;
     std::optional<AnimationClip> resolvePackedStrip(const std::string &assetId, const std::string &animationName) const;
 
-    static void advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing);
+    // A clip whose duration for the current frame is <= 0 (or not a number)
+    // advances one frame per update instead of looping forever, and is
+    // logged once per "<assetId>_<animation>".
+    void advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing,
+                 const std::string &assetId);
     static void writeSpriteFrame(SpriteFrameComponent &frame, const AnimationComponent &animation,
                                  const AnimationClip &clip, Direction facing);
 
     const AssetDatabase &assets_;
     ClipResolver customResolver_;
     std::unordered_set<std::string> warnedMissingClips_;
+    std::unordered_set<std::string> warnedBadDurations_;
 };

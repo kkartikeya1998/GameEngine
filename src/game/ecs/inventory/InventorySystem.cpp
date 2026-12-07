@@ -16,6 +16,15 @@ int InventorySystem::addItem(InventoryComponent& inv, const AssetDatabase& asset
     LOG_INFO("Attempting to add item: " + itemId);
     const ItemMetadata* meta = assets.find<ItemMetadata>(itemId);
     int maxStack = meta ? meta->maxStack : 99;
+    if (maxStack <= 0) {
+        // Content guard: a stack size below 1 would never fill a stack and
+        // loop forever. Systems keep no static state, so this warns on each
+        // call rather than once; it isn't a per-frame path (S18 rejects such
+        // items at load time).
+        LOG_WARNING("InventorySystem: item '" + itemId + "' has maxStack " + std::to_string(maxStack) +
+                    " — treating it as 1");
+        maxStack = 1;
+    }
 
     for (auto& stack : inv.items) {
         if (stack.itemId != itemId) continue;

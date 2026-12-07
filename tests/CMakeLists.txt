@@ -30,6 +30,8 @@ add_executable(engine_tests
     engine/EventQueueTests.cpp
     engine/GameClockTests.cpp
     engine/ResultTests.cpp
+    engine/AnimationSystemTests.cpp
+    engine/AnimationAssetMetadataTests.cpp
 )
 
 target_link_libraries(engine_tests PRIVATE engine)
@@ -58,6 +60,8 @@ add_executable(game_tests
     game/MapTests.cpp
     game/MovementSystemTests.cpp
     game/CreatureAISystemTests.cpp
+    game/PmdClipResolverTests.cpp
+    game/MapLoaderTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)

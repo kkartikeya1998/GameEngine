@@ -6,6 +6,7 @@
 // Minimal Result<T,E> for recoverable/expected failures. Not a monad, no
 // map/and_then chaining — just enough to replace "throw on a miss" and
 // "silently return nullptr" with an explicit, inspectable outcome.
+// [[nodiscard]]: handle it, or discard it with (void) and a comment saying why.
 //
 //   Exceptions  -> "the engine cannot continue"        (exceptions/EngineExceptions.h)
 //   Result<T,E> -> "something went wrong, we continue"  (this file)
@@ -16,7 +17,7 @@
 // in the calling code, not a recoverable condition — so it goes through
 // ENGINE_ASSERT rather than silently returning garbage.
 template <typename T, typename E>
-class Result
+class [[nodiscard]] Result
 {
 public:
     static Result Ok(T value) { return Result(std::move(value)); }
@@ -62,7 +63,7 @@ private:
 // Specialization for T = void — operations that either succeed or fail with
 // no payload on success (e.g. EntityFactory::populate).
 template <typename E>
-class Result<void, E>
+class [[nodiscard]] Result<void, E>
 {
 public:
     static Result Ok() { return Result(); }
