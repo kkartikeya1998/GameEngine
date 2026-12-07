@@ -409,7 +409,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext` ✔; UI uses viewport ✔ (S05) | S05 |
 | `std::rand()` | `Random` (seeded, injected) ✔ (S05) | S05 |
 | `IGameState::Update(float)` | `Update(const FrameTime&)` ✔, fixed step consumed ✔ (S06) | S06 |
-| `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)`, `OnFrameEnd`, `OnShutdown`, `OnExit` at shutdown | S07 |
+| `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)` ✔, `OnFrameEnd` ✔, `OnShutdown` ✔, `OnExit` at shutdown ✔ (S07) | S07 |
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` stages in `GameSession` | S08, S11 |
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` dispatched in `OnFrameEnd` | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` | S10 |

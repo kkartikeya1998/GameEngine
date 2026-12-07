@@ -30,8 +30,24 @@ namespace
         FakeState(std::string name, Log &log, bool blocksUpdate = true, bool blocksRender = false)
             : name_(std::move(name)), log_(log), blocksUpdate_(blocksUpdate), blocksRender_(blocksRender) {}
 
-        void OnEnter() override { log_.push_back(name_ + ":enter"); }
-        void OnExit() override { log_.push_back(name_ + ":exit"); }
+        ~FakeState() override
+        {
+            if (onDestroy)
+                onDestroy();
+        }
+
+        void OnEnter() override
+        {
+            log_.push_back(name_ + ":enter");
+            if (onEnter)
+                onEnter();
+        }
+        void OnExit() override
+        {
+            log_.push_back(name_ + ":exit");
+            if (onExit)
+                onExit();
+        }
         void Update(const FrameTime &frameTime) override
         {
             lastUpdate = &frameTime;
@@ -51,6 +67,9 @@ namespace
         const std::string &name() const { return name_; }
 
         std::function<void()> onUpdate;
+        std::function<void()> onEnter;
+        std::function<void()> onExit;
+        std::function<void()> onDestroy;
         const FrameTime *lastUpdate = nullptr; // only compared by address, never read after the call
         const FrameTime *lastRender = nullptr;
 
@@ -347,5 +366,142 @@ TEST_SUITE("StateMachine")
         CHECK(topPtr->lastUpdate == &frameTime);
         CHECK(bottomPtr->lastRender == &frameTime);
         CHECK(topPtr->lastRender == &frameTime);
+    }
+
+    TEST_CASE("Clear calls OnExit from the top down and destroys each state after its OnExit")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        for (const char *name : {"bottom", "middle", "top"})
+        {
+            auto state = makeState(name, log);
+            const std::string tag = std::string(name) + ":destroyed";
+            state->onDestroy = [&log, tag] { log.push_back(tag); };
+            machine.Push(std::move(state));
+        }
+        machine.Update(FrameTime{});
+        log.clear();
+
+        machine.Clear();
+
+        CHECK(machine.Empty());
+        CHECK(machine.Top() == nullptr);
+        CHECK(log == Log{"top:exit", "top:destroyed", "middle:exit", "middle:destroyed",
+                         "bottom:exit", "bottom:destroyed"});
+    }
+
+    TEST_CASE("Clear discards queued states without entering or exiting them")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        machine.Push(makeState("A", log));
+        machine.Update(FrameTime{});
+        auto queued = makeState("queued", log);
+        bool queuedDestroyed = false;
+        queued->onDestroy = [&] { queuedDestroyed = true; };
+        machine.Push(std::move(queued));
+        log.clear();
+
+        machine.Clear();
+
+        CHECK(log == Log{"A:exit"});
+        CHECK(queuedDestroyed);
+        machine.Update(FrameTime{});
+        CHECK(machine.Empty());
+    }
+
+    TEST_CASE("an operation queued from OnExit during Clear is dropped")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto state = makeState("A", log);
+        state->onExit = [&] { machine.Push(makeState("late", log)); };
+        machine.Push(std::move(state));
+        machine.Update(FrameTime{});
+
+        machine.Clear();
+        machine.Update(FrameTime{});
+
+        CHECK(machine.Empty());
+        CHECK(log == Log{"A:enter", "A:exit"});
+    }
+
+    TEST_CASE("Clear on an empty machine is a no-op")
+    {
+        StateMachine<IGameState> machine;
+        machine.Clear();
+        CHECK(machine.Empty());
+    }
+
+    TEST_CASE("a state that pushes from OnEnter: the pushed state is entered in the same Update")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto first = makeState("A", log);
+        first->onEnter = [&] { machine.Push(makeState("B", log)); };
+        machine.Push(std::move(first));
+        // More queued operations after the push, so the queue would grow while applied.
+        machine.Push(makeState("C", log));
+
+        machine.Update(FrameTime{});
+
+        CHECK(log == Log{"A:enter", "C:enter", "B:enter"});
+        CHECK(topName(machine) == "B");
+    }
+
+    TEST_CASE("a state that pops itself from OnEnter is exited in the same Update")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        machine.Push(makeState("base", log));
+        auto transient = makeState("transient", log);
+        transient->onEnter = [&] { machine.Pop(); };
+        machine.Push(std::move(transient));
+
+        machine.Update(FrameTime{});
+
+        CHECK(log == Log{"base:enter", "transient:enter", "transient:exit"});
+        CHECK(topName(machine) == "base");
+    }
+
+    TEST_CASE("a state that pushes from OnExit during a Pop is handled in the same Update")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        machine.Push(makeState("base", log));
+        auto overlay = makeState("overlay", log);
+        overlay->onExit = [&] { machine.Push(makeState("next", log)); };
+        machine.Push(std::move(overlay));
+        machine.Update(FrameTime{});
+        log.clear();
+
+        machine.Pop();
+        machine.Update(FrameTime{});
+
+        CHECK(log == Log{"overlay:update", "overlay:exit", "next:enter"});
+        CHECK(topName(machine) == "next");
+    }
+
+    TEST_CASE("endless pushes from OnEnter stop after kMaxPendingRounds rounds and resume next Update")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        int entered = 0;
+        std::function<std::unique_ptr<FakeState>()> makeChain = [&]
+        {
+            auto state = makeState("chain", log, /*blocksUpdate=*/true);
+            state->onEnter = [&] { ++entered; machine.Push(makeChain()); };
+            return state;
+        };
+        machine.Push(makeChain());
+
+        machine.Update(FrameTime{});
+        CHECK(entered == StateMachine<IGameState>::kMaxPendingRounds);
+
+        machine.Update(FrameTime{});
+        CHECK(entered == 2 * StateMachine<IGameState>::kMaxPendingRounds);
+
+        machine.Clear(); // drops the still-queued state; stops the chain
+        CHECK(machine.Empty());
     }
 }

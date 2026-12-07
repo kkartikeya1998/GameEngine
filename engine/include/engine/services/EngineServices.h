@@ -8,8 +8,8 @@
 
 // ---------------------------------------------------------------------------
 // EngineServices — non-owning bundle of references to the engine subsystems
-// that states need. Cheap to copy; the owner (currently Game) must outlive
-// every copy. Assets are read-only here: loading happens once at startup.
+// that states need. Cheap to copy; Application owns the subsystems and
+// destroys the state stack before them, so they outlive every state's copy. Assets are read-only here: loading happens once at startup.
 // Game-specific services (event queue, ...) are added by the game's own
 // context type, so this stays non-templated.
 // ---------------------------------------------------------------------------

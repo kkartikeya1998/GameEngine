@@ -55,7 +55,7 @@ classDiagram
             -unique_ptr~RenderSystem~ renderSystem_
             -sf_Clock wallClock_
             -GameClock clock_
-            +Application(IGame&)
+            +Application(unique_ptr~IGame~)
             +Run()
             -Services() EngineServices
             -Update()
@@ -204,7 +204,7 @@ flowchart TD
 ### Ownership decisions
 
 - **`Application` owns everything by value, except `RenderSystem`.** `RenderSystem` is held by `unique_ptr` (`Application.h:39`) and is always constructed in the initializer list (`Application.cpp:20-24`). Its pointer is never reset or moved, so in practice it behaves like a value member. Holding it by pointer lets `Application.h` avoid depending on the concrete `SFMLRenderer`.
-- **The game object isn't stored.** `IGame&` is used only inside the constructor (`Application.cpp:17-27`). The engine doesn't need the game to outlive it. The *game's states* do, because they hold references into the game, such as `PokemonGame::events_`. That requirement is documented in `IGame.h:20-22` and in the `PokemonGame`-before-`Application` order in `src/main.cpp:15-16`.
+- **The game object isn't stored.** `IGame&` is used only inside the constructor (`Application.cpp:17-27`). The engine doesn't need the game to outlive it. The *game's states* do, because they hold references into the game, such as `PokemonGame::events_`. That requirement is documented in `IGame.h:20-22` and in the `PokemonGame`-before-`Application` order in `src/main.cpp:15-16`. *Changed in S07:* `Application(std::unique_ptr<IGame>)` owns the game as its first member, so it outlives every state by type; `main` is `Application app(std::make_unique<PokemonGame>()); return app.Run();` and the `IGame.h` lifetime comment is gone.
 - **States are exclusively owned by the stack.** `Push` and `Replace` take `unique_ptr<State>` by value. The state first lives in `pending_` and is moved into `states_` when the operation is applied (`StateMachine.h:106-133`). Popping destroys it immediately after `OnExit` (`StateMachine.h:117-118`). Nothing else holds an owning handle. `Top()` returns a raw, non-owning pointer.
 - **`EngineServices` holds only references.** Copying it is cheap, but every copy is only valid while its `Application` is alive. Two of the four references are `const`: assets are read-only after startup, and states may read the clock but not drive it. `input` and `states` are mutable, so states can request quit and push or pop other states.
 - **`EngineConfig` is copied in.** `Application::config_` holds the game's value returned from `Config()`. Subsystems receive it as `const EngineConfig&` (`AssetDatabase`, `SFMLRenderer`) or as individual fields (`RenderSystem` gets `tileSheetPath` and `tileSize`). Its declaration order (first member) guarantees it outlives them.
@@ -215,7 +215,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    C0["Application(IGame& game)"]
+    C0["Application(unique_ptr&lt;IGame&gt; game)"]
     C1["config_ = game.Config()"]
     C2["assets_ = LoadAssets(config_, game):<br/>AssetDatabase(config) registers engine sections<br/>→ game.RegisterAssets(db)<br/>→ db.finalize()"]
     C3["input_, states_ default-constructed (empty stack)"]
@@ -245,7 +245,7 @@ flowchart TD
   2. A state calls `input.RequestQuit()`. The pause menu's Quit does this (`src/game/state/PauseState.cpp:25`). The request is made during `Update`, so the current frame still renders, and the loop exits at the next frame's `ShouldQuit()` check.
 
   `Application` never explicitly closes the window. It closes when `SFMLRenderer`'s `unique_ptr<sf::RenderWindow>` is destroyed with `renderSystem_`.
-- **There is no shutdown hook.** `IGame` has no `Shutdown()` and `Run()` doesn't drain the state stack. States still on the stack get destructors but not `OnExit`.
+- **There is no shutdown hook.** `IGame` has no `Shutdown()` and `Run()` doesn't drain the state stack. States still on the stack get destructors but not `OnExit`. *Changed in S07:* `Run()` ends with `states_.Clear()` (`OnExit` top → bottom, queued states discarded) and then `IGame::OnShutdown()`. `IGame::OnFrameEnd(ft)` runs each frame after `states_.Update` (D5, D9).
 
 ### 6.2 State lifecycle in `StateMachine`
 
@@ -329,8 +329,8 @@ Single-threaded. The loop, state updates and rendering all run on the thread tha
 
 These are observed in code. None of them is triggered by current game code.
 
-- **Re-entrant stack operations can invalidate the loop in `ApplyPendingOperations`.** The function iterates `pending_` with a range-for (`StateMachine.h:102`) and calls `OnEnter`/`OnExit` inside the loop. If an `OnEnter` or `OnExit` calls `Push`/`Pop`/`Replace`, `pending_.push_back` can reallocate the vector and invalidate the loop's iterator. That is undefined behaviour. No current state does this: no `OnEnter`/`OnExit` in `src/game/state/*.cpp` touches the stack. But nothing guards against it.
-- **The shutdown path skips `OnExit`** (§6.1). Any future save-on-exit logic placed in `OnExit` would not run when the window closes.
+- **Re-entrant stack operations can invalidate the loop in `ApplyPendingOperations`.** The function iterates `pending_` with a range-for (`StateMachine.h:102`) and calls `OnEnter`/`OnExit` inside the loop. If an `OnEnter` or `OnExit` calls `Push`/`Pop`/`Replace`, `pending_.push_back` can reallocate the vector and invalidate the loop's iterator. That is undefined behaviour. No current state does this: no `OnEnter`/`OnExit` in `src/game/state/*.cpp` touches the stack. But nothing guards against it. *Changed in S07:* fixed. `ApplyPendingOperations` swaps `pending_` out per round and loops until empty, at most `kMaxPendingRounds` (8) rounds; the rest waits for the next `Update` (one ERROR log).
+- **The shutdown path skips `OnExit`** (§6.1). Any future save-on-exit logic placed in `OnExit` would not run when the window closes. *Changed in S07:* it no longer does, unless `Run()` exits by exception.
 - **Unused API:**
   - `StateMachine::Top`, `FindFirst`, `Replace` and `Empty`
   - `GameClock::SetTimeScale`, the fixed-step methods and `InterpolationAlpha`
@@ -364,5 +364,5 @@ These are observed in code. None of them is triggered by current game code.
 ## 9. Unknowns and Limitations
 
 - **Intent of the fixed-step API.** The code doesn't say whether `GameClock`'s accumulator is a planned feature or left over. Its comments discuss slow motion and physics, but nothing consumes it. *Changed in S06:* it is the planned fixed step (D4); the accumulator is bounded and `FrameTime::fixedSteps` reports the steps, consumed from S11.
-- **Whether `OnExit` is meant to run at shutdown** isn't settled in code (see also [project-overview §12](../project-overview.md#12-unknowns-and-limitations)).
+- **Whether `OnExit` is meant to run at shutdown** isn't settled in code (see also [project-overview §12](../project-overview.md#12-unknowns-and-limitations)). *Changed in S07:* yes (D9).
 - **Window creation is confirmed.** The window opens in `SFMLRenderer`'s constructor (`engine/src/render/SFMLRenderer.cpp:13-25`), before `RenderSystem`'s initializer list finishes. Renderer internals are covered in [engine-render](engine-render.md).

@@ -12,7 +12,7 @@
 // Supplies the engine config (derived from GameConfig), registers the game's
 // asset sections/files and creates the first state. Owns the game-side
 // services that states reference through GameContext (config, random, event
-// queue), so it must outlive the Application (declare it first in main).
+// queue). Application owns it and destroys it last, after every state.
 // ---------------------------------------------------------------------------
 class PokemonGame final : public IGame
 {

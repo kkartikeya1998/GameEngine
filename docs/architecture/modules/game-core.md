@@ -65,7 +65,7 @@ classDiagram
             +CreateInitialState(EngineServices) unique_ptr~IGameState~*
         }
         class Application {
-            +Application(IGame&)
+            +Application(unique_ptr~IGame~)
             +Run()
         }
         class EngineServices {
@@ -312,7 +312,7 @@ flowchart TD
     S8["create camera entity, CameraComponent;<br/>CameraSystem::update once so frame 1 is centred"]
     S9["active: Update/Render every frame while on top;<br/>Render only while an overlay is on top"]
     E1["OnExit (only via Pop/Replace of GameplayState):<br/>eventHandler_.reset() → controller_.reset()"]
-    E2["Application shutdown: ~GameplayState, no OnExit<br/>controller_ destroyed BEFORE eventHandler_"]
+    E2["Application shutdown (S07): Clear → OnExit<br/>eventHandler_, interactions_, controller_ reset in order"]
 
     S0 --> S1 --> S2 --> S3 --> S4 --> S5 --> S6 --> S7 --> S8 --> S9
     S9 -.->|no caller at 8c8e9d2| E1
@@ -328,7 +328,7 @@ flowchart TD
   - `UISystem::HandleDefaultBack`, called from `InventoryState.cpp:106` and `PauseState.cpp:68`
 
   `Replace` is never called. So `GameplayState` stays at the bottom of the stack until shutdown. The careful reset order in `OnExit` (handler first, then controller, `GameplayState.cpp:105-106`) is never exercised.
-- **At shutdown, the actual destruction order is the reverse of the members** (`GameplayState.h:28-38`). `controller_` (declared later) is destroyed before `eventHandler_`. For a moment `GameplayEventHandler::registry_` refers to a destroyed `Registry`. That is harmless today, because the handler's implicit destructor doesn't touch it. The handler header's comment, "destroyed in OnExit() alongside it" (`include/game/events/GameplayEventHandler.h:11-13`), describes the intended path, not the one that runs.
+- **At shutdown, the actual destruction order is the reverse of the members** (`GameplayState.h:28-38`). `controller_` (declared later) is destroyed before `eventHandler_`. For a moment `GameplayEventHandler::registry_` refers to a destroyed `Registry`. That is harmless today, because the handler's implicit destructor doesn't touch it. The handler header's comment, "destroyed in OnExit() alongside it" (`include/game/events/GameplayEventHandler.h:11-13`), describes the intended path, not the one that runs. *Changed in S07:* shutdown now runs `GameplayState::OnExit` first (`StateMachine::Clear`), so the reset order in `OnExit` is the one that runs.
 - **`changeMap` has no caller.** If it were called (`GameController.cpp:60-64`), it would clear the registry and respawn the player. But nothing would update `GameplayState::cameraEntity_`, the camera's follow target, or `InteractionManager::actor_`. The camera entity is destroyed by `clear()`, and the `registry.get<CameraComponent>(cameraEntity_)` guard (`GameplayState.cpp:135`) would then silently stop the camera following the player.
 
 ### 6.3 A game event
@@ -447,7 +447,7 @@ Single-threaded. Everything here runs inside `Application::Run` on the main thre
   *Changed in S04:* fixed. `InventoryService::grant` adds once and pushes `ItemPickedUp` as a fact; the handler no longer adds (D1). `GrantItem` also goes through `grant`.
 
   So walking over a ground item grants double the quantity. This is latent with current content: the only reachable map, `simple_summer.json`, has no `item_pickups` (see [game-ecs §6.1](game-ecs.md#61-entity-kinds)). The `GrantItem` interaction step only pushes the event (`InteractionManager.h:101`), so it is credited once. The two producers of `ItemPickedUp` disagree about whether the event is a notification or a command.
-- **`OnExit` is dead code** (§6.2). Any future save or cleanup logic placed there will not run at shutdown or in any current flow.
+- **`OnExit` is dead code** (§6.2). Any future save or cleanup logic placed there will not run at shutdown or in any current flow. *Changed in S07:* it runs at shutdown.
 - **`changeMap` would desynchronize session state** (§6.2): the camera entity, `followTarget` and `InteractionManager::actor_` would go stale. It also doesn't reset an in-progress interaction script.
 - **A `Result` is silently discarded.** `Result` is not marked `[[nodiscard]]` (`engine/include/engine/utility/Result.h:19`), so `makePlayer` ignoring `populate`'s result (`PlayerFactory.h:28`) compiles without a warning. *Changed in S03:* `Result` is `[[nodiscard]]` and `makePlayer` handles it.
 - **`controller_` is dereferenced without a check** in `Update` (`GameplayState.cpp:120`, `125`) and in `Render` (`GameplayState.cpp:147`). This is safe only because `OnEnter` always runs before the first `Update` or `Render`, and `OnExit` never runs.

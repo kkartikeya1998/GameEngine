@@ -266,7 +266,7 @@ flowchart LR
     W1["loadMap(1) from GameController ctor"]
     W2["session: systems read registry_ and active_map_ every frame"]
     W3["changeMap → loadMap(n): no caller at 8c8e9d2"]
-    W4["~World with GameController<br/>(shutdown; OnExit never runs)"]
+    W4["~World with GameController<br/>(OnExit, also at shutdown from S07)"]
     W0 --> W1 --> W2 --> W4
     W2 -.-> W3 -.-> W2
 ```
