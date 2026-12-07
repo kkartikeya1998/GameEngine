@@ -22,7 +22,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S07 | Application owns game, hooks, shutdown ⚑ | done | b1bc296 | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
 | S08 | SystemScheduler | done | 044d4ae | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
 | S09 | EventBus | done | 816f39d | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
-| S10 | GameSession | done | (this commit) | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
+| S10 | GameSession | done | a5a05d4 | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
 | S11 | Session schedule + fixed step | todo | | | |
 | S12 | Events → EventBus ⚑ | todo | | | |
 | S13 | Map change flow | todo | | | |
@@ -102,8 +102,8 @@ Newest first. One entry per session.
   works, destroy + rebuild starts fresh. Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 183/183 in Debug and Release. Game started from `build-debug/`
   (PowerShell), map loaded, 315 frames, `CloseMainWindow()` → exit 0; the log ends with `Engine shutting down.` then
-  `GameplayState::OnExit` "Exiting state" (session reset); no WARN/ERROR/FATAL. **Not verified:** smoke-test items 1–5
-  and Pause → Quit (visual; also still unverified for S06–S09); needs the owner.
+  `GameplayState::OnExit` "Exiting state" (session reset); no WARN/ERROR/FATAL.
+  Owner ran the full smoke test afterwards (2026-12-07, covering S06–S10), including Pause → Quit: all items pass.
 - Follow-ups: D20 added. S11 moves `tick` onto the scheduler. S13: `changeMap` still leaves `InteractionManager::actor_` stale.
 
 ### 2026-12-07 — S09 Engine EventBus with RAII subscriptions — done
@@ -119,7 +119,7 @@ Newest first. One entry per session.
   destroyed before the bus, throwing handler, payload by const ref. Still 1 `should_fail` (S27).
   (Two names first had `;` and were split by CMake into 0-assertion tests; caught by the ctest/doctest count check.)
 - Verified: both builds no warnings, boundary OK, ctest 175/175 in Debug and Release. Game started from
-  `build-debug/`, 258 frames, exit 0, no WARN/ERROR/FATAL. Smoke items 1–5 not re-run: no game source changed.
+  `build-debug/`, 258 frames, exit 0, no WARN/ERROR/FATAL. Owner ran the full smoke test afterwards (2026-12-07, covering S06–S10), including Pause → Quit: all items pass.
 - Follow-ups: D19 added.
 
 ### 2026-12-07 — S08 Engine SystemScheduler — done
@@ -131,8 +131,7 @@ Newest first. One entry per session.
   insertion order, fixed-step repetition count and dt (stage repeats as a unit), zero fixed steps, empty scheduler,
   `order`, one scheduler over two contexts, a throwing system leaves it usable, `stageName`. Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 157/157 in Debug and Release. Game started from
-  `build-debug/`, 257 frames, exit 0, `OnExit` logged at shutdown, no WARN/ERROR/FATAL. Smoke items 1–5 not
-  re-run: no game source changed.
+  `build-debug/`, 257 frames, exit 0, `OnExit` logged at shutdown, no WARN/ERROR/FATAL. Owner ran the full smoke test afterwards (2026-12-07, covering S06–S10), including Pause → Quit: all items pass.
 - Follow-ups: D18 added.
 
 ### 2026-12-07 — S07 Application owns the game; frame and shutdown hooks — done
@@ -152,8 +151,8 @@ Newest first. One entry per session.
   Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 148/148 in Debug and Release. Game started from
   `build-debug/` (PowerShell), ran 316 frames, `CloseMainWindow()` → exit 0; the log ends with `Engine shutting
-  down.` then `GameplayState::OnExit` "Exiting state"; no WARN/ERROR/FATAL. **Not verified:** smoke-test items
-  1–5 and the Pause → Quit path (same `Run` exit path, but not run); needs the owner.
+  down.` then `GameplayState::OnExit` "Exiting state"; no WARN/ERROR/FATAL.
+  Owner ran the full smoke test afterwards (2026-12-07, covering S06–S10), including Pause → Quit: all items pass.
 - Follow-ups: D17 added. D9 implemented as written; D5's hook exists, dispatch moves there in S12. Skill pitfall
   "Before S07" updated (local file, not tracked).
 
@@ -174,8 +173,8 @@ Newest first. One entry per session.
   Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 140/140 in Debug and Release. Game started from
   `build-debug/` (PowerShell): seed 1, 1024×576 window, map loaded, ran 317 frames, `CloseMainWindow()` → exit 0,
-  no WARN/ERROR/FATAL. **Not verified:** smoke-test items 1–5 (visual); needs the owner. Movement, animation and
-  dialogue timing should be unchanged since `dt` is the same value.
+  no WARN/ERROR/FATAL.
+  Owner ran the full smoke test afterwards (2026-12-07, covering S06–S10), including Pause → Quit: all items pass.
 - Follow-ups: D16 added. D4 implemented as written. Closed the S01 negative-delta row in *Discovered issues*.
 
 ### 2026-12-07 — S05 Single source of truth: GameConfig and Random — done
