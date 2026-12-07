@@ -89,7 +89,7 @@ void InventoryState::RefreshOptions()
         panel_.selectedIndex = 0;
 }
 
-void InventoryState::Update(float dt)
+void InventoryState::Update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
 
@@ -105,7 +105,7 @@ void InventoryState::Update(float dt)
         RefreshOptions();
 }
 
-void InventoryState::Render(RenderSystem &renderSystem, float dt)
+void InventoryState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
     UISystem::Render(panel_, renderSystem, UIFont::GetShared(fontPath_));

@@ -32,13 +32,18 @@ namespace
 
         void OnEnter() override { log_.push_back(name_ + ":enter"); }
         void OnExit() override { log_.push_back(name_ + ":exit"); }
-        void Update(float) override
+        void Update(const FrameTime &frameTime) override
         {
+            lastUpdate = &frameTime;
             log_.push_back(name_ + ":update");
             if (onUpdate)
                 onUpdate();
         }
-        void Render(RenderSystem &, float) override { log_.push_back(name_ + ":render"); }
+        void Render(RenderSystem &, const FrameTime &frameTime) override
+        {
+            lastRender = &frameTime;
+            log_.push_back(name_ + ":render");
+        }
 
         bool BlocksUpdateBelow() const override { return blocksUpdate_; }
         bool BlocksRenderBelow() const override { return blocksRender_; }
@@ -46,6 +51,8 @@ namespace
         const std::string &name() const { return name_; }
 
         std::function<void()> onUpdate;
+        const FrameTime *lastUpdate = nullptr; // only compared by address, never read after the call
+        const FrameTime *lastRender = nullptr;
 
     private:
         std::string name_;
@@ -127,11 +134,11 @@ TEST_SUITE("StateMachine")
         CHECK(machine.Empty());
         CHECK(log.empty());
 
-        machine.Update(0.016f);
+        machine.Update(FrameTime{});
         CHECK(topName(machine) == "A");
         CHECK(log == Log{"A:enter"});
 
-        machine.Update(0.016f);
+        machine.Update(FrameTime{});
         CHECK(log == Log{"A:enter", "A:update"});
     }
 
@@ -141,13 +148,13 @@ TEST_SUITE("StateMachine")
         StateMachine<IGameState> machine;
         machine.Push(makeState("A", log));
         machine.Push(makeState("B", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
         machine.Pop();
         CHECK(topName(machine) == "B");
 
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         CHECK(log == Log{"B:update", "B:exit"});
         CHECK(topName(machine) == "A");
     }
@@ -157,17 +164,17 @@ TEST_SUITE("StateMachine")
         Log log;
         StateMachine<IGameState> machine;
         machine.Push(makeState("A", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
         machine.Replace(makeState("B", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
 
         CHECK(log == Log{"A:update", "A:exit", "B:enter"});
         CHECK(topName(machine) == "B");
 
         machine.Pop();
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         CHECK(machine.Empty());
     }
 
@@ -176,7 +183,7 @@ TEST_SUITE("StateMachine")
         Log log;
         StateMachine<IGameState> machine;
         machine.Replace(makeState("A", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
 
         CHECK(log == Log{"A:enter"});
         CHECK(topName(machine) == "A");
@@ -186,7 +193,7 @@ TEST_SUITE("StateMachine")
     {
         StateMachine<IGameState> machine;
         machine.Pop();
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         CHECK(machine.Empty());
     }
 
@@ -198,7 +205,7 @@ TEST_SUITE("StateMachine")
         machine.Push(makeState("B", log));
         machine.Pop();
         machine.Push(makeState("C", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
 
         CHECK(log == Log{"A:enter", "B:enter", "B:exit", "C:enter"});
         CHECK(topName(machine) == "C");
@@ -211,10 +218,10 @@ TEST_SUITE("StateMachine")
         machine.Push(makeState("bottom", log, /*blocksUpdate=*/false));
         machine.Push(makeState("middle", log, /*blocksUpdate=*/true));
         machine.Push(makeState("top", log, /*blocksUpdate=*/false));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         CHECK(log == Log{"top:update", "middle:update"});
     }
 
@@ -224,10 +231,10 @@ TEST_SUITE("StateMachine")
         StateMachine<IGameState> machine;
         machine.Push(makeState("bottom", log, false));
         machine.Push(makeState("top", log, false));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         CHECK(log == Log{"top:update", "bottom:update"});
     }
 
@@ -239,7 +246,7 @@ TEST_SUITE("StateMachine")
         auto top = makeState("top", log, false);
         FakeState *topRaw = top.get();
         machine.Push(std::move(top));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
         topRaw->onUpdate = [&]
@@ -247,7 +254,7 @@ TEST_SUITE("StateMachine")
             machine.Push(makeState("overlay", log));
             topRaw->onUpdate = nullptr;
         };
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
 
         CHECK(log == Log{"top:update", "bottom:update", "overlay:enter"});
         CHECK(topName(machine) == "overlay");
@@ -260,7 +267,7 @@ TEST_SUITE("StateMachine")
         machine.Push(makeState("A", log));
         machine.Push(makeState("B", log));
         machine.Push(makeState("A", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
 
         auto *found = machine.FindFirst([](IGameState *s) -> FakeState *
                                         {
@@ -282,10 +289,10 @@ TEST_SUITE("StateMachine")
         StateMachine<IGameState> machine;
         machine.Push(makeState("bottom", log));
         machine.Push(makeState("top", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
-        machine.Render(fixture.renderSystem, 0.f);
+        machine.Render(fixture.renderSystem, FrameTime{});
 
         CHECK(log == Log{"bottom:render", "top:render", "renderer:clear", "renderer:present"});
     }
@@ -298,10 +305,10 @@ TEST_SUITE("StateMachine")
         machine.Push(makeState("bottom", log));
         machine.Push(makeState("middle", log, true, /*blocksRender=*/true));
         machine.Push(makeState("top", log));
-        machine.Update(0.f);
+        machine.Update(FrameTime{});
         log.clear();
 
-        machine.Render(fixture.renderSystem, 0.f);
+        machine.Render(fixture.renderSystem, FrameTime{});
 
         CHECK(log == Log{"middle:render", "top:render", "renderer:clear", "renderer:present"});
     }
@@ -312,8 +319,33 @@ TEST_SUITE("StateMachine")
         RenderFixture fixture(log);
         StateMachine<IGameState> machine;
 
-        machine.Render(fixture.renderSystem, 0.f);
+        machine.Render(fixture.renderSystem, FrameTime{});
 
         CHECK(log == Log{"renderer:clear", "renderer:present"});
+    }
+
+    TEST_CASE("Update and Render hand every visited state the caller's FrameTime")
+    {
+        Log log;
+        RenderFixture fixture(log);
+        StateMachine<IGameState> machine;
+        auto bottom = makeState("bottom", log, /*blocksUpdate=*/false);
+        auto top = makeState("top", log, /*blocksUpdate=*/false);
+        FakeState *bottomPtr = bottom.get();
+        FakeState *topPtr = top.get();
+        machine.Push(std::move(bottom));
+        machine.Push(std::move(top));
+        machine.Update(FrameTime{});
+
+        FrameTime frameTime{};
+        frameTime.dt = 0.02;
+        frameTime.fixedSteps = 1;
+        machine.Update(frameTime);
+        machine.Render(fixture.renderSystem, frameTime);
+
+        CHECK(bottomPtr->lastUpdate == &frameTime);
+        CHECK(topPtr->lastUpdate == &frameTime);
+        CHECK(bottomPtr->lastRender == &frameTime);
+        CHECK(topPtr->lastRender == &frameTime);
     }
 }

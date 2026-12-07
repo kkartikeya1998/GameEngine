@@ -38,9 +38,9 @@ private:
     StateMachine<IGameState> states_;
     std::unique_ptr<RenderSystem> renderSystem_;
     sf::Clock wallClock_;
-    GameClock clock_;
+    GameClock clock_; // built from config_ (declared above)
 
     EngineServices Services();
-    void Update();
-    void Render();
+    void Update(const FrameTime &frameTime);
+    void Render(const FrameTime &frameTime);
 };

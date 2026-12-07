@@ -112,3 +112,19 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Viewport.** `IRenderer::viewportSize()` returns the default view's size (SFML keeps it at the creation size
   when the window is resized, and stretches). `PauseState` sets its panel's y offset from it each `Render`,
   keeping the old "70 % down the free space" placement.
+
+### D16: `FrameTime` details: what "excess dropped" means, no `EndFrame` · **Proposed** · S06
+- **Dropping.** `GameClock::BeginFrame` runs at most `maxFixedSteps` whole steps. Further whole steps still due are
+  dropped (counted in `DroppedFixedSteps()`), and only the sub-step remainder stays in the accumulator, so after
+  every frame `0 <= accumulator < fixedDt` and `alpha` is in `[0, 1)`. Keeping the remainder keeps `alpha` smooth.
+  *Alternative:* zero the accumulator when the cap is hit. Rejected: it makes `alpha` jump to 0 after every spike.
+- **One computation per frame.** `BeginFrame` computes `fixedSteps` and `alpha` together and returns the
+  `FrameTime`. `EndFrame`, `ShouldRunFixedUpdate` and `ConsumeFixedStep` are removed: nothing called them, and a
+  second consumer of the accumulator could not agree with `fixedSteps`. The scheduler (S08/S11) runs
+  `fixedSteps` steps with `fixedDt`.
+- **Bad deltas.** Negative and NaN raw deltas count as 0 (spikes are still capped at 0.25 s). `fixedHz <= 0` and
+  `maxFixedSteps < 1` are `ENGINE_ASSERT`s: they come from code (`EngineConfig`), not content.
+- **Defaults.** `EngineConfig::fixedHz = 60`, `maxFixedSteps = 5` (D4). `GameConfig` doesn't override them, since no
+  game code uses the fixed step before S11.
+- **Precision.** `FrameTime` keeps `double`s. `GameplayState` casts `dt` to `float` for today's systems, exactly as
+  `Application` did before.

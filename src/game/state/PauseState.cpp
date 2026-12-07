@@ -56,7 +56,7 @@ PauseState::PauseState(GameContext ctx,
     panel_.options.push_back({"Quit", std::make_shared<QuitCommand>()});       // index 1
 }
 
-void PauseState::Update(float dt)
+void PauseState::Update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
 
@@ -69,7 +69,7 @@ void PauseState::Update(float dt)
     UISystem::HandleNavigation(panel_, nav, actionCtx);              // move cursor / fire selected command
 }
 
-void PauseState::Render(RenderSystem &renderSystem, float dt)
+void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
     const sf::Vector2f viewport = renderSystem.viewportSize();

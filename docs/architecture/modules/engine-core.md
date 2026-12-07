@@ -22,7 +22,7 @@ The design idea: **the engine owns control flow, and the game supplies data and 
   - engine-assets (`AssetDatabase`)
   - engine-render (`RenderSystem`, `SFMLRenderer`)
   - engine-support (`InputManager`, `Logger`)
-  - engine-ecs, only incidentally: `IGameState.h:4` includes `Registry.h` but doesn't use it
+  - engine-ecs, only incidentally: `IGameState.h:4` includes `Registry.h` but doesn't use it. *Changed in S06:* include removed
 - **External:** SFML (`sf::Clock` in `Application`).
 - **Used by (game):**
   - `PokemonGame` (implements `IGame`)
@@ -89,8 +89,8 @@ classDiagram
             +Push(unique_ptr~State~)
             +Pop()
             +Replace(unique_ptr~State~)
-            +Update(float)
-            +Render(RenderSystem&, float)
+            +Update(const FrameTime&)
+            +Render(RenderSystem&, const FrameTime&)
             +Top() State_ptr
             +FindFirst(getter)
             +Empty() bool
@@ -104,19 +104,16 @@ classDiagram
             <<abstract>>
             +OnEnter()
             +OnExit()
-            +Update(float)*
-            +Render(RenderSystem&, float)*
+            +Update(const FrameTime&)*
+            +Render(RenderSystem&, const FrameTime&)*
             +BlocksUpdateBelow() bool
             +BlocksRenderBelow() bool
         }
         class GameClock {
-            +BeginFrame(double)
-            +EndFrame()
+            +BeginFrame(double) FrameTime
             +DeltaTime() double
             +TotalTime() double
             +FrameNumber() uint64
-            +ShouldRunFixedUpdate() bool
-            +ConsumeFixedStep()
             +SetTimeScale(double)
         }
     }
@@ -161,7 +158,7 @@ classDiagram
 Notes on the diagram:
 
 - **`IGameState` subclasses.** Only `GameplayState` is drawn. `PauseState`, `InventoryState` and `DialogueState` also derive from `IGameState` (see [game-states-ui](game-states-ui.md)).
-- **`StateMachine` is generic.** It is a template over `State`, but the only instantiation in the codebase is `StateMachine<IGameState>` (`Application.h:38`). It needs `State` to provide `Update`, `Render(RenderSystem&, float)`, `OnEnter`, `OnExit`, `BlocksUpdateBelow` and `BlocksRenderBelow`. `RenderSystem` is hard-coded in its `Render` signature, so the template is generic in the state type only, not in the renderer.
+- **`StateMachine` is generic.** It is a template over `State`, but the only instantiation in the codebase is `StateMachine<IGameState>` (`Application.h:38`). It needs `State` to provide `Update`, `Render(RenderSystem&, const FrameTime&)`, `OnEnter`, `OnExit`, `BlocksUpdateBelow` and `BlocksRenderBelow`. `RenderSystem` is hard-coded in its `Render` signature, so the template is generic in the state type only, not in the renderer.
 - **`EngineServices` is a dependency, not composition.** `Application` creates a fresh `EngineServices` value each time `Services()` is called (`engine/src/core/Application.cpp:29-32`). Today that happens once, for the initial state.
 
 ## 5. Ownership Model
@@ -295,6 +292,11 @@ flowchart LR
     D -->|yes| Q[exit loop]
 ```
 
+*Changed in S06:* `BeginFrame` returns a `FrameTime` (`engine/time/FrameTime.h`) and also takes the fixed steps out of
+the accumulator (at most `EngineConfig::maxFixedSteps`, excess dropped, D4) and sets `alpha`. States get
+`Update(const FrameTime&)` / `Render(RenderSystem&, const FrameTime&)`. `EndFrame`, `ShouldRunFixedUpdate` and
+`ConsumeFixedStep` are gone. Negative and NaN deltas count as 0. Nothing runs the fixed steps yet (S11).
+
 - **States see `dt` as a `float`.** It is `clock_.DeltaTime()` cast from `double` (`Application.cpp:36, 41`). Variable timestep only: the clock's fixed-step API (`ShouldRunFixedUpdate`, `ConsumeFixedStep`) and `InterpolationAlpha` are never called, so `accumulator_` only ever grows.
 - **The 0.25 s spike clamp** (`GameClock.h:52-56`) protects gameplay from long pauses, such as debugger breaks or window drags. Time spent paused this way is lost, not caught up.
 - **The frame rate cap comes from `EngineConfig::frameRateLimit`.** It is enforced by SFML's `setFramerateLimit` (`engine/src/render/SFMLRenderer.cpp:28`). `GameClock` doesn't throttle.
@@ -335,7 +337,7 @@ These are observed in code. None of them is triggered by current game code.
 
   None of them has a caller in the engine or the game. Calls to `TotalTime()` exist (`InteractionManager.h:51,98`), and `DeltaTime`/`FrameNumber` are used by `Application`.
 - **Header coupling:**
-  - `IGameState.h` includes `Registry.h` without using it (`IGameState.h:4`).
+  - `IGameState.h` includes `Registry.h` without using it (`IGameState.h:4`). *Changed in S06:* removed.
   - `StateMachine.h` includes the full `RenderSystem.h`.
 
   Every state and every `EngineServices` user transitively includes the ECS and render headers.
@@ -361,6 +363,6 @@ These are observed in code. None of them is triggered by current game code.
 
 ## 9. Unknowns and Limitations
 
-- **Intent of the fixed-step API.** The code doesn't say whether `GameClock`'s accumulator is a planned feature or left over. Its comments discuss slow motion and physics, but nothing consumes it.
+- **Intent of the fixed-step API.** The code doesn't say whether `GameClock`'s accumulator is a planned feature or left over. Its comments discuss slow motion and physics, but nothing consumes it. *Changed in S06:* it is the planned fixed step (D4); the accumulator is bounded and `FrameTime::fixedSteps` reports the steps, consumed from S11.
 - **Whether `OnExit` is meant to run at shutdown** isn't settled in code (see also [project-overview §12](../project-overview.md#12-unknowns-and-limitations)).
 - **Window creation is confirmed.** The window opens in `SFMLRenderer`'s constructor (`engine/src/render/SFMLRenderer.cpp:13-25`), before `RenderSystem`'s initializer list finishes. Renderer internals are covered in [engine-render](engine-render.md).
