@@ -46,15 +46,12 @@ PauseState::PauseState(GameContext ctx,
     MenuInput::BindDefaults(navInput_);
     MenuInput::BindBackKey(navInput_, Key::Escape);
 
-    const float boxWidth = 600.f;
-    const float boxHeight = 120.f;
-
     panel_.type = UIType::NonDiegetic; // pause menu is pure UI, not in-world
     panel_.layout = {
         HorizontalAnchor::Center,
-        VerticalAnchor::Top, // Top + offset reproduces the old *0.7f ratio exactly
-        {.mode = UISizeMode::Fixed, .value = {boxWidth, boxHeight}},
-        {.x = 0.f, .y = (GameConstants::GAME_RESOLUTION_H - boxHeight) * 0.7f}};
+        VerticalAnchor::Top, // Top + offset: the y offset is set from the viewport in Render
+        {.mode = UISizeMode::Fixed, .value = {kBoxWidth, kBoxHeight}},
+        {.x = 0.f, .y = 0.f}};
     panel_.options.push_back({"Continue", std::make_shared<ResumeCommand>()}); // index 0, default selection
     panel_.options.push_back({"Quit", std::make_shared<QuitCommand>()});       // index 1
 }
@@ -75,13 +72,18 @@ void PauseState::Update(float dt)
 void PauseState::Render(RenderSystem &renderSystem, float dt)
 {
     LOG_TRACE("Rendering state");
+    const sf::Vector2f viewport = renderSystem.viewportSize();
     renderSystem.submitRect(
         RenderLayer::ScreenOverlay, 0.f,
         0.f, 0.f,
-        GameConstants::GAME_RESOLUTION_W,
-        GameConstants::GAME_RESOLUTION_H,
+        viewport.x,
+        viewport.y,
         sf::Color(0, 0, 0, 150),
         /*screenSpace=*/true); // fullscreen dim, drawn beneath the panel
+
+    // 70% of the way down the free space, as before S05 (then computed from
+    // the compile-time resolution).
+    panel_.layout.offset.y = (viewport.y - kBoxHeight) * 0.7f;
 
     UISystem::Render(panel_, renderSystem, UIFont::GetShared(fontPath_)); // panel backdrop + options, replaces old hardcoded box/text
 }

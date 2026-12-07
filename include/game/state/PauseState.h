@@ -36,6 +36,9 @@ public:
     void Render(RenderSystem &renderSystem, float dt) override;
 
 private:
+    static constexpr float kBoxWidth = 600.f;
+    static constexpr float kBoxHeight = 120.f;
+
     GameContext ctx_;
 
     KeyBindings<MenuContext> navInput_;

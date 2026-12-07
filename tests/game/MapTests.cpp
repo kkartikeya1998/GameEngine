@@ -5,12 +5,11 @@
 
 #include <stdexcept>
 
-#include "game/GameConstants.h"
 #include "game/world/Map.h"
 
 namespace
 {
-    constexpr float T = GameConstants::TILE_SIZE;
+    constexpr float T = 128.f; // the game's tile size (GameConfig::tileSize)
 
     // A box exactly covering tile (x, y).
     AABB tileBox(int x, int y) { return AABB{x * T, y * T, T, T}; }
@@ -18,7 +17,7 @@ namespace
     Map makeMap()
     {
         // 4x2: (1,0) wall, (2,0) water, (3,0) ground that only allows surfing.
-        Map map(4, 2);
+        Map map(4, 2, T);
         map.tile_at(1, 0).setTerrain(TerrainType::Wall);
         map.tile_at(2, 0).setTerrain(TerrainType::Water);
         map.tile_at(3, 0).setMovementFlags(MovementMode::Surfing);
@@ -28,14 +27,27 @@ namespace
 
 TEST_SUITE("Map")
 {
-    TEST_CASE("construction requires positive dimensions")
+    TEST_CASE("construction requires positive dimensions and tile size")
     {
-        CHECK_THROWS_AS(Map(0, 3), std::invalid_argument);
-        CHECK_THROWS_AS(Map(3, -1), std::invalid_argument);
+        CHECK_THROWS_AS(Map(0, 3, T), std::invalid_argument);
+        CHECK_THROWS_AS(Map(3, -1, T), std::invalid_argument);
+        CHECK_THROWS_AS(Map(3, 2, 0.f), std::invalid_argument);
+        CHECK_THROWS_AS(Map(3, 2, -1.f), std::invalid_argument);
 
-        Map map(3, 2);
+        Map map(3, 2, T);
         CHECK(map.getWidth() == 3);
         CHECK(map.getHeight() == 2);
+        CHECK(map.getTileSize() == T);
+    }
+
+    TEST_CASE("isPassable maps world pixels to tiles with the map's own tile size")
+    {
+        // 2x1 with a wall at (1,0). At 32 px per tile, x = 40 is in the wall
+        // tile; at the game's 128 it would still be in tile 0.
+        Map map(2, 1, 32.f);
+        map.tile_at(1, 0).setTerrain(TerrainType::Wall);
+        CHECK(map.isWalkable(AABB{0.f, 0.f, 32.f, 32.f}));
+        CHECK_FALSE(map.isWalkable(AABB{40.f, 0.f, 8.f, 8.f}));
     }
 
     TEST_CASE("default tiles are walkable ground")

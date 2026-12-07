@@ -13,6 +13,9 @@
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/ItemGrant.h"
 
+struct GameConfig;
+class Random;
+
 // ---------------------------------------------------------------------------
 // GameController — manages World and Player lifecycle.
 // ---------------------------------------------------------------------------
@@ -20,7 +23,8 @@
 class GameController
 {
 public:
-    GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets, EventQueue<GameEvent> &events);
+    GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets, EventQueue<GameEvent> &events,
+                   const GameConfig &config, Random &random);
 
     World *getWorld() { return &world_; }
     EntityID getPlayer() { return playerId_; }
@@ -36,6 +40,8 @@ public:
 private:
     const AssetDatabase &assets_;
     EventQueue<GameEvent> &events_;
+    const GameConfig &config_; // PokemonGame's, like events_: outlives every state and so this controller
+    Random &random_;           // PokemonGame's, same lifetime as config_
     EntityFactory entityFactory_; // before world_: World/MapLoader hold a reference to it
     World world_;
     InventoryService inventory_; // after world_: holds a reference to world_'s Registry

@@ -1,5 +1,4 @@
 #include "game/ecs/movement/MovementSystem.h"
-#include "game/GameConstants.h"
 #include <algorithm>
 
 namespace MovementSystem
@@ -88,7 +87,7 @@ namespace MovementSystem
     bool mapBoundsCheck(const Map &map, const AABB &aabb)
     {
         return aabb.x >= 0.f && aabb.y >= 0.f &&
-               aabb.x + aabb.width <= map.getWidth() * GameConstants::TILE_SIZE &&
-               aabb.y + aabb.height <= map.getHeight() * GameConstants::TILE_SIZE;
+               aabb.x + aabb.width <= map.getWidth() * map.getTileSize() &&
+               aabb.y + aabb.height <= map.getHeight() * map.getTileSize();
     }
 }

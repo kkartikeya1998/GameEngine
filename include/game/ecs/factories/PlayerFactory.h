@@ -12,15 +12,14 @@
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/tbd/HealthComponent.h"
-#include "game/GameConstants.h"
 #include "engine/ecs/EntityFactory.h"
 
 inline EntityID makePlayer(
     Registry &registry,
     const EntityFactory &entities,
     float x, float y,
-    float movement_speed = GameConstants::PLAYER_SPEED,
-    float sprintMultiplier = 1.5f,
+    float movement_speed,   // px/s, GameConfig::playerSpeed
+    float sprintMultiplier, // GameConfig::playerSprintMultiplier
     int maxHP = 100)
 {
     EntityID id = registry.create();

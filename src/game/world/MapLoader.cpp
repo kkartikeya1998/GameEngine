@@ -3,7 +3,8 @@
 #include "engine/logging/Logger.h"
 #include "game/ecs/npc/TileRestrictionComponent.h" // not actually being used
 #include "game/ecs/factories/WildPokemonFactory.h"
-#include "game/GameConstants.h"
+#include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 #include "engine/ecs/EntityFactory.h"
 #include "game/assets/AssetPaths.h"
 #include "engine/utility/EngineExceptions.h"
@@ -15,7 +16,6 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 
 #include <cmath>
-#include <cstdlib>
 #include <unordered_set>
 #include <filesystem>
 #include <fstream>
@@ -24,13 +24,15 @@
 
 using json = nlohmann::json;
 
-MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities)
-    : MapLoader(assets, entities, Assets::MAPS)
+MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities, const GameConfig &config)
+    : MapLoader(assets, entities, config, Assets::MAPS)
 {
 }
 
-MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities, std::filesystem::path mapsDir)
-    : assets_(assets), entities_(entities), mapsDir_(std::move(mapsDir))
+MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities, const GameConfig &config,
+                     std::filesystem::path mapsDir)
+    : assets_(assets), entities_(entities), tileSize_(config.tileSize), wildPokemonSpeed_(config.wildPokemonSpeed),
+      mapsDir_(std::move(mapsDir))
 {
     loadMetadata();
 }
@@ -77,14 +79,15 @@ namespace
 // Throws json::exception for a missing or mistyped key (loadInto adds the
 // file context) and EngineException for an invalid map size.
 void spawnFromJson(const AssetDatabase &assets, const EntityFactory &entities, Registry &registry, Map &map,
-                   const json &j, const std::string &mapPath)
+                   const json &j, const std::string &mapPath, float tileSize, float wildPokemonSpeed,
+                   Random &random)
 {
     const int width = j.at("width").get<int>();
     const int height = j.at("height").get<int>();
     if (width <= 0 || height <= 0)
         throw EngineException(std::format("MapLoader: map size {}x{} is not positive in {}", width, height, mapPath));
     LOG_INFO(std::format("Map loaded: {} ({}x{})", mapPath, width, height));
-    map = Map(width, height);
+    map = Map(width, height, tileSize);
 
     const json &tiles_json = j.at("tiles");
 
@@ -168,9 +171,7 @@ void spawnFromJson(const AssetDatabase &assets, const EntityFactory &entities, R
             const int speciesId = entry.at("speciesId").get<int>();
             int levelMin = entry.value("level_min", entry.value("level", 5));
             int levelMax = entry.value("level_max", levelMin);
-            int level = levelMin;
-            if (levelMax > levelMin)
-                level += std::rand() % (levelMax - levelMin + 1);
+            const int level = random.range(levelMin, levelMax); // levelMin when levelMax <= levelMin
 
             const float originX = entry.at("origin").at("x").get<float>();
             const float originY = entry.at("origin").at("y").get<float>();
@@ -185,7 +186,8 @@ void spawnFromJson(const AssetDatabase &assets, const EntityFactory &entities, R
             // fail on a bad speciesId — guessing its signature would break
             // the "never invent signatures" rule. Share that file and I'll
             // bring it in line with the same Result pattern.
-            EntityID wildId = makeWildPokemon(registry, speciesId, level, originX, originY, entities, std::move(allowedTiles));
+            EntityID wildId = makeWildPokemon(registry, speciesId, level, originX, originY, entities, wildPokemonSpeed,
+                                              std::move(allowedTiles));
 
             // Per-instance override: replaces whatever InteractableComponent the
             // archetype set, so only THIS map entry triggers the gift interaction —
@@ -220,7 +222,7 @@ void spawnFromJson(const AssetDatabase &assets, const EntityFactory &entities, R
 }
 } // namespace
 
-void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
+void MapLoader::loadInto(Registry &registry, Map &map, int mapId, Random &random) const
 {
     LOG_INFO(std::format("Loading map ID: {}", mapId));
     std::string mapPath;
@@ -267,7 +269,7 @@ void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
     // something to limp past.
     try
     {
-        spawnFromJson(assets_, entities_, registry, map, j, mapPath);
+        spawnFromJson(assets_, entities_, registry, map, j, mapPath, tileSize_, wildPokemonSpeed_, random);
     }
     catch (const json::exception &e)
     {

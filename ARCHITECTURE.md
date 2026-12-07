@@ -407,8 +407,8 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | no tests | `engine_tests` ✔ (S01), `game_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
 | `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant` ✔ (S04), fact `ItemGranted` (named `ItemPickedUp` until S12) | S04 |
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) ✔ (S04) | S04 |
-| `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext`; UI uses viewport | S05 |
-| `std::rand()` | `Random` (seeded, injected) | S05 |
+| `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext` ✔; UI uses viewport ✔ (S05) | S05 |
+| `std::rand()` | `Random` (seeded, injected) ✔ (S05) | S05 |
 | `IGameState::Update(float)` | `Update(const FrameTime&)`, fixed step consumed | S06 |
 | `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)`, `OnFrameEnd`, `OnShutdown`, `OnExit` at shutdown | S07 |
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` stages in `GameSession` | S08, S11 |

@@ -43,7 +43,7 @@ All gameplay systems are called from one place, `GameController::update`, in a f
 - **Depends on (game):**
   - [game-world](game-world.md): `MovementSystem.h` includes `Map.h` (`include/game/ecs/movement/MovementSystem.h:6`)
   - [game-states-ui](game-states-ui.md): `InteractionManager.h` includes `StateFactory.h`, `DialogueState.h` and `UIFont.h` (`include/game/ecs/interaction/InteractionManager.h:5-9`)
-  - [game-core](game-core.md): `GameContext`, `GameEvents`, `GameConstants`
+  - [game-core](game-core.md): `GameContext`, `GameEvents`, `GameConstants` (*Changed in S05:* `GameConfig`, `Random` instead of `GameConstants`)
   - [game-assets](game-assets.md): `InteractionAssetMetadata`, `ItemMetadata`, `PmdAnimationSetMetadata`, `PmdDirectionOrder`
 - **Used by:**
   - `GameController`: all per-frame systems and `makePlayer`
@@ -69,13 +69,13 @@ All gameplay systems are called from one place, `GameController::update`, in a f
 | `ItemPickupSystem::pickup` | free function | Adds a world item to the inventory, pushes `ItemPickedUp`, destroys the item. *Changed in S04:* calls an injected `ItemGrantFn` (`InventoryService::grant`, D14) and destroys the item only if the grant succeeds. `src/game/ecs/interaction/ItemPickupSystem.cpp:7-16` | `GameController.cpp:83` |
 | `InteractionManager` | class, header-only | Runs one `InteractionAssetMetadata` script at a time: Dialogue (push state, wait), Animation (skipped), Battle (stub), Wait (timer), GrantItem (push `ItemPickedUp`). `InteractionManager.h:13-105` | Owned by `GameplayState`. Driven by `GameplayEventHandler` and `GameplayState::Update` |
 | `InventorySystem` | free functions | `addItem` (fills stacks up to `maxStack`, then appends new stacks), `removeItem`, *(changed in S04: moved to `InventoryService::use`, `domain/inventory/`)* `handleItemConsumed` (remove 1, heal, spawn a "+N HP" popup). `src/game/ecs/inventory/InventorySystem.cpp:13-92` | `ItemPickupSystem`, `GameplayEventHandler` |
-| `CreatureAISystem::update` | inline functions | Idle → (1 in 5 Jumping, else Moving to a random tile within 2 tiles that `TileRestriction` allows). Moving gives up after 2 s. `include/game/ecs/npc/CreatureAISystem.h:14-157` | `GameController.cpp:41` |
+| `CreatureAISystem::update` | inline functions | Idle → (1 in 5 Jumping, else Moving to a random tile within 2 tiles that `TileRestriction` allows). Moving gives up after 2 s. `include/game/ecs/npc/CreatureAISystem.h:14-157` | `GameController.cpp:41` | *Changed in S05:* `update(registry, const GameConfig&, Random&, dt)`: tile size from config, every random choice from `Random`.
 | `MovementAnimationSystem::update` | inline function | `MovementState` → `AnimationComponent::play("idle"/"walk"/"run")`. `include/game/ecs/animation/MovementAnimationSystem.h:14-37` | `GameController.cpp:55` |
 | `FloatingTextSystem::update` | inline function | Positions a popup at owner + offset − rise, and fades alpha by remaining lifetime. `include/game/ecs/animation/FloatingTextSystem.h:13-38` | `GameController.cpp:56` |
 | `LifetimeSystem::update` | inline function | Decrements `remainingSeconds`, and destroys the entity at ≤ 0. `include/game/ecs/tbd/LifetimeSystem.h:10-25` | `GameController.cpp:57` |
 | `PmdClipResolver::make` | inline function returning `ClipResolver` | Looks up `PmdAnimationSetMetadata` by sprite asset id and adapts a `PmdClipMetadata` into the engine's `AnimationClip` with closures. `include/game/ecs/animation/PmdClipResolver.h:12-40` | `GameplayState.cpp:36` |
 | `makeGameEntityFactory` | free function | Builds the engine `EntityFactory` and adds the `"interaction"` and `"pmdAnimation"` field builders. `src/game/ecs/factories/GameEntityFactory.cpp:7-29` | `GameController.cpp:22` |
-| `makePlayer` | inline function | `populate("player")` plus Velocity, Direction, FreeMovement, MovementState, Inventory, PlayerControl and Health. `include/game/ecs/factories/PlayerFactory.h:18-39` | `GameController.cpp:25`, `63` (the latter dead) |
+| `makePlayer` | inline function | `populate("player")` plus Velocity, Direction, FreeMovement, MovementState, Inventory, PlayerControl and Health. `include/game/ecs/factories/PlayerFactory.h:18-39` | `GameController.cpp:25`, `63` (the latter dead) | *Changed in S05:* speed and sprint multiplier are required arguments (`GameConfig::playerSpeed`, `playerSprintMultiplier`); `makeWildPokemon` takes `wanderSpeed` (`GameConfig::wildPokemonSpeed`).
 | `makeWildPokemon` | inline function | `populate("species<N>")` (on failure, adds `Position` only) plus Velocity, Direction, MovementState, WanderAI, WildSpawn, and optionally TileRestriction. `include/game/ecs/factories/WildPokemonFactory.h:17-53` | `src/game/world/MapLoader.cpp:214` |
 
 ### Components: who writes and who reads
@@ -481,7 +481,7 @@ Constants are at `CreatureAISystem.h:16-23` and transitions at `82-148`. The sys
 
 ### Threading
 
-Single-threaded. `CreatureAISystem` and `MapLoader` use `std::rand()`, which is global state. `srand` is never called, so wander paths and spawn levels are the same on every run.
+Single-threaded. `CreatureAISystem` and `MapLoader` use `std::rand()`, which is global state. `srand` is never called, so wander paths and spawn levels are the same on every run. *Changed in S05:* both use the injected `Random` (seeded `std::mt19937`, owned by `PokemonGame`). The default seed is fixed (D15), so runs are still repeatable.
 
 ### Observed behaviour
 

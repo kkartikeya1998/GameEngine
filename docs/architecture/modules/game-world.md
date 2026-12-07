@@ -32,7 +32,7 @@ Tiles are **not** entities. They live in `Map` as plain values and are drawn dir
     - `MovementMode` (`include/game/world/Tile.h:5`)
     - `makeWildPokemon`, `TileCoord`, `InteractableComponent`, `WorldItemComponent` (`src/game/world/MapLoader.cpp:4-5`, `12-13`)
   - [game-assets](game-assets.md): `Assets::MAPS` (`MapLoader.cpp:8`, `39`)
-  - [game-core](game-core.md): `GameConstants::TILE_SIZE` (`Map.cpp:2`)
+  - [game-core](game-core.md): `GameConstants::TILE_SIZE` (`Map.cpp:2`) (*Changed in S05:* `Map(width, height, tileSize)` stores its tile size; `MapLoader`/`World` take `const GameConfig&`, and `loadInto`/`loadMap` take `Random&` for wild levels)
 - **Used by:**
   - `GameController`, which owns the `World` ([game-core](game-core.md))
   - `MovementSystem`, which takes a `const Map&` (`include/game/ecs/movement/MovementSystem.h:6`, `20`)
@@ -286,7 +286,7 @@ In practice, much of this model is inactive:
 - **Terrain only ever becomes `Wall`.** `MapLoader` sets `Wall` only when the tile id has a solid `Collision` entry (`MapLoader.cpp:145-153`). It never sets `Water` or calls `setMovementFlags`, so every tile is Ground/Walking or Wall. The comment at `MapLoader.cpp:150-152` says traversal modes await game-side metadata.
 - **No tiles are solid in the reachable content.** No tile id used by map 1 (`simple_summer.json`) or map 2 (`viridian_forest_small.json`) has a `Collision` entry. So **`isPassable` always returns `true` on the shipped maps**. All blocking comes from solid map-object entities, through `CollisionSystem`, and from `MovementSystem::mapBoundsCheck`.
 - **Entities never have Surf or Fly.** No entity has a `MovementCapabilityComponent` ([game-ecs](game-ecs.md#observed-behaviour)), so every mover asks for `Walking`.
-- **Call order matters.** `isPassable` is only safe after bounds checking. `tile_at` asserts in-bounds and aborts the process on failure, even in Release. `MovementSystem` relies on `&&` short-circuiting to call `mapBoundsCheck` first (`src/game/ecs/movement/MovementSystem.cpp:58`, `72`). Tile indices are computed by truncation (`static_cast<int>(box.x) / TILE_SIZE`, `Map.cpp:40-43`). That is correct only for non-negative coordinates, which the bounds check guarantees.
+- **Call order matters.** `isPassable` is only safe after bounds checking. `tile_at` asserts in-bounds and aborts the process on failure, even in Release. `MovementSystem` relies on `&&` short-circuiting to call `mapBoundsCheck` first (`src/game/ecs/movement/MovementSystem.cpp:58`, `72`). Tile indices are computed by truncation (`static_cast<int>(box.x) / TILE_SIZE`, `Map.cpp:40-43`). That is correct only for non-negative coordinates, which the bounds check guarantees. *Changed in S05:* divides by `Map::getTileSize()`.
 
 ### Content as loaded (measured from the JSON at `8c8e9d2`)
 
@@ -330,7 +330,7 @@ Single-threaded. Loading happens synchronously on the main thread inside the fir
 - **Undefined behaviour on missing keys in map entries.** Entries are iterated as `const auto &entry`, and then `entry["speciesId"]`, `entry["origin"]["x"]`, `entry["type"]`, `entry["itemId"]` and similar are read (`MapLoader.cpp:173-177`, `192-202`, `226-231`). On a `const nlohmann::json`, `operator[]` with a missing key is undefined behaviour: an assertion in nlohmann debug builds, unspecified otherwise. The top-level `j["width"]` / `j["tiles"]` (`MapLoader.cpp:110-115`) are on a non-const object, so a missing key inserts `null` and the conversion then throws a `json::type_error`, which is not an `EngineException`. Neither case gets the friendly error messages used elsewhere in `loadInto`. *Changed in S03:* all keys are read with `at()` on `const json`, and `loadInto` turns any `json::exception` into an `EngineException` with the map path. `MapLoader` also takes an optional maps directory (tests use fixtures).
 - **Silent tile holes.** A blank tile from an unknown id is walkable Ground, with an empty sprite name. `RenderSystem` logs the missing frame once per name ([engine-render](engine-render.md)), so a map with many bad tiles produces one log line, not one per tile.
 - **The duplicate-id race** in map discovery (§6.1). Two files claiming the same id would make which map loads depend on filesystem enumeration order.
-- **Pixel size is configured twice.** `Map::isPassable` and `MovementSystem::mapBoundsCheck` use `GameConstants::TILE_SIZE`, while tile *rendering* uses `EngineConfig::tileSize` through `RenderSystem`. They're equal today ([game-core §7](game-core.md#design-decisions-and-tradeoffs)).
+- **Pixel size is configured twice.** `Map::isPassable` and `MovementSystem::mapBoundsCheck` use `GameConstants::TILE_SIZE`, while tile *rendering* uses `EngineConfig::tileSize` through `RenderSystem`. They're equal today ([game-core §7](game-core.md#design-decisions-and-tradeoffs)). *Changed in S05:* both come from `GameConfig::tileSize` (the map stores it, `EngineConfig::tileSize` is derived from it).
 
 ## 8. Source References
 

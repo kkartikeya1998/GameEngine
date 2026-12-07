@@ -6,7 +6,6 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/logging/Logger.h"
-#include "game/GameConstants.h"
 #include "game/assets/metadata/ItemMetadata.h"
 #include "game/ecs/animation/FloatingTextComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
@@ -20,8 +19,9 @@ std::string InventoryError::toString() const
     return std::format("inventoryError[{}] owner={} item='{}'", names[static_cast<int>(code)], owner.index, itemId);
 }
 
-InventoryService::InventoryService(Registry &registry, const AssetDatabase &assets, EventQueue<GameEvent> &events)
-    : registry_(registry), assets_(assets), events_(events)
+InventoryService::InventoryService(Registry &registry, const AssetDatabase &assets, EventQueue<GameEvent> &events,
+                                   float tileSize)
+    : registry_(registry), assets_(assets), events_(events), tileSize_(tileSize)
 {
 }
 
@@ -100,7 +100,7 @@ void InventoryService::spawnHealPopup(EntityID owner, int amount)
 
     constexpr float kPopupDuration = 1.2f;
     constexpr float kPopupRiseSpeed = 30.f;
-    const sf::Vector2f baseOffset{0.f, -GameConstants::TILE_SIZE * 0.5f}; // starts close to the owner, not a full tile up
+    const sf::Vector2f baseOffset{0.f, -tileSize_ * 0.5f}; // starts close to the owner, not a full tile up
     const float x = ownerPos->x + baseOffset.x;
     const float y = ownerPos->y + baseOffset.y;
 

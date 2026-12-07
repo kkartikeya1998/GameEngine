@@ -27,6 +27,7 @@ public:
     void drawDebugRect(float x, float y, float width, float height) override;
     void drawRect(float x, float y, float width, float height, sf::Color color, bool screenSpace) override;
     void drawText(const sf::Text& text) override;
+    sf::Vector2f viewportSize() const override;
     void present() override;
     bool isOpen() const override;
     std::optional<sf::Event> pollEvent() override;

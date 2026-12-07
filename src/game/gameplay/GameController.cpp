@@ -1,7 +1,8 @@
 #include "game/gameplay/GameController.h"
 #include "engine/logging/Logger.h"
 #include "game/ecs/factories/GameEntityFactory.h"
-#include "game/GameConstants.h"
+#include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 #include "game/ecs/movement/MovementSystem.h"
 #include "game/ecs/collision/CollisionSystem.h"
 #include "engine/ecs/systems/AnimationSystem.h"
@@ -19,12 +20,15 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 
-GameController::GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets, EventQueue<GameEvent> &events)
-    : assets_(assets), events_(events), entityFactory_(makeGameEntityFactory(assets)), world_(assets, entityFactory_),
-      inventory_(world_.registry(), assets, events)
+GameController::GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets,
+                               EventQueue<GameEvent> &events, const GameConfig &config, Random &random)
+    : assets_(assets), events_(events), config_(config), random_(random),
+      entityFactory_(makeGameEntityFactory(assets)), world_(assets, entityFactory_, config),
+      inventory_(world_.registry(), assets, events, config.tileSize)
 {
-    world_.loadMap(startMapId);
-    playerId_ = makePlayer(world_.registry(), entityFactory_, static_cast<float>(playerX), static_cast<float>(playerY));
+    world_.loadMap(startMapId, random_);
+    playerId_ = makePlayer(world_.registry(), entityFactory_, static_cast<float>(playerX), static_cast<float>(playerY),
+                           config_.playerSpeed, config_.playerSprintMultiplier);
 }
 
 bool GameController::isPositionBlockedFor(EntityID id, const AABB &box)
@@ -40,7 +44,7 @@ void GameController::update(float dt, const PlayerControlComponent &input)
     checkItemPickups();
     InteractionSystem::Update(world_.registry(), playerId_, events_, input);
 
-    CreatureAISystem::update(world_.registry(), dt);
+    CreatureAISystem::update(world_.registry(), config_, random_, dt);
 
     // Runs once, after both player and AI velocities are finalized for
     // this frame, so it resolves full 8-way facing for everyone —
@@ -72,8 +76,9 @@ ItemGrantFn GameController::itemGrant()
 
 void GameController::changeMap(int mapId, float newX, float newY)
 {
-    world_.loadMap(mapId);
-    playerId_ = makePlayer(world_.registry(), entityFactory_, newX, newY);
+    world_.loadMap(mapId, random_);
+    playerId_ = makePlayer(world_.registry(), entityFactory_, newX, newY, config_.playerSpeed,
+                           config_.playerSprintMultiplier);
 }
 
 void GameController::checkItemPickups()
@@ -91,7 +96,7 @@ void GameController::checkItemPickups()
         auto *itemPos = world_.registry().get<PositionComponent>(id);
         auto *itemCol = world_.registry().get<CollisionComponent>(id);
         AABB itemBox = itemCol ? itemCol->resolve(itemPos->x, itemPos->y)
-                               : AABB{itemPos->x, itemPos->y, GameConstants::TILE_SIZE, GameConstants::TILE_SIZE};
+                               : AABB{itemPos->x, itemPos->y, config_.tileSize, config_.tileSize};
 
         if (playerBox.intersects(itemBox))
             ItemPickupSystem::pickup(world_.registry(), grant, playerId_, id);

@@ -10,7 +10,7 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 | `include/game/core/`, `src/game/core/` | `PokemonGame` (the game's `IGame`), `GameContext` (engine services plus game services) |
 | `include/game/gameplay/`, `src/game/gameplay/` | `GameController`: owns the `World` and the player, and runs the game's ECS systems in a fixed order |
 | `include/game/events/`, `src/game/events/` | `GameEvent` (a `std::variant` of event structs), `GameplayEventHandler` (drains the queue each gameplay frame) |
-| `include/game/GameConstants.h` | Tile size, visible tiles, resolution, speeds, frame rate |
+| `include/game/GameConstants.h` | Tile size, visible tiles, resolution, speeds, frame rate | *Changed in S05:* deleted; replaced by `include/game/core/GameConfig.h` and `Random.h` |
 
 **How it fits together.** `PokemonGame` hands the engine three things: a config, the asset registrations and the first state. The first state, `GameplayState` (documented in [game-states-ui](game-states-ui.md)), owns a `GameController` and a `GameplayEventHandler` for the length of a session. Each frame, `GameplayState::Update` calls `GameController::update` for the game's systems. It then runs the engine's velocity integration, animation and camera systems, drains the game event queue, and advances the interaction script.
 
@@ -23,7 +23,7 @@ Game core is the top of the game executable. It connects the RPG to the engine a
   - `src/game/gameplay/GameController.cpp`
   - `src/game/events/GameplayEventHandler.cpp`
 
-  `GameContext`, `GameEvents` and `GameConstants` are header-only.
+  `GameContext`, `GameEvents` and `GameConstants` are header-only. *Changed in S05:* `GameConstants` is gone; `GameConfig` and `Random` are header-only.
 - **Depends on (engine):**
   - [engine-core](engine-core.md): `IGame`, `Application`, `EngineServices`, `IGameState`
   - [engine-support](engine-support.md): `EventQueue`, `Logger`, `FileSink`
@@ -37,19 +37,19 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 - **Used by:**
   - `GameplayState`, which owns `GameController` and `GameplayEventHandler`
   - every state and `InteractionManager`, which take `GameContext`
-  - most ECS systems, which read `GameConstants`
+  - most ECS systems, which read `GameConstants` (*Changed in S05:* they receive `GameConfig`/`Random` as arguments)
 - **Include cycle:** `game-core ⇄ game-states-ui`. `PokemonGame.cpp` includes `StateFactory.h`, and `GameplayState.h` includes `GameController.h`, `GameplayEventHandler.h` and `GameContext.h` (`include/game/state/GameplayState.h:5-11`). See [project-overview §4](../project-overview.md#4-module-dependencies).
 
 ## 3. Important Classes
 
 | Class | Kind | Role |
 |---|---|---|
-| `PokemonGame` | `final` class, implements `IGame` | Builds `EngineConfig` from `GameConstants`, registers game asset sections through `GameAssets`, and creates the first state. Owns the `EventQueue<GameEvent>`. `include/game/core/PokemonGame.h:15-24` |
+| `PokemonGame` | `final` class, implements `IGame` | Builds `EngineConfig` from `GameConstants`, registers game asset sections through `GameAssets`, and creates the first state. Owns the `EventQueue<GameEvent>`. `include/game/core/PokemonGame.h:15-24` | *Changed in S05:* owns `GameConfig` and `Random` (seeded from `GameConfig::seed`, logged at startup), derives `EngineConfig` from `GameConfig`, and passes both through `GameContext{engine, events, config, random}` |
 | `GameContext` | aggregate struct | `EngineServices` by value plus `EventQueue<GameEvent>&`. Passed by value to every state and to `InteractionManager`. `include/game/core/GameContext.h:12-16` |
-| `GameController` | concrete class | Owns the game's `EntityFactory` and the `World`. Spawns the player and runs the per-frame game systems in `update`. `include/game/gameplay/GameController.h:18-39`. *Changed in S04:* also owns `InventoryService` (`inventory()`, `itemGrant()`) |
+| `GameController` | concrete class | Owns the game's `EntityFactory` and the `World`. Spawns the player and runs the per-frame game systems in `update`. `include/game/gameplay/GameController.h:18-39`. *Changed in S04:* also owns `InventoryService` (`inventory()`, `itemGrant()`) | *Changed in S05:* also takes `const GameConfig&` and `Random&` (PokemonGame's) and passes them to `World::loadMap`, `CreatureAISystem::update` and `makePlayer` |
 | `GameEvent` | `std::variant` of 9 structs | The game's event vocabulary. `include/game/events/GameEvents.h:10-24` |
 | `GameplayEventHandler` | concrete class | Drains the queue with one `Handle` overload per alternative. It routes events to `InventorySystem` and `InteractionManager`. `include/game/events/GameplayEventHandler.h:14-37`. *Changed in S04:* constructed from `(events, InteractionManager&)`; `ItemPickedUp`/`ItemConsumed` handlers are empty (facts, D1) |
-| `GameConstants` | namespace of `constexpr` | Single source for tile size, resolution, speeds and frame rate. `include/game/GameConstants.h:8-26` |
+| `GameConstants` | namespace of `constexpr` | Single source for tile size, resolution, speeds and frame rate. `include/game/GameConstants.h:8-26` | *Changed in S05:* deleted. `GameConfig` (`include/game/core/GameConfig.h`) holds these values |
 
 `GameplayState` and `InteractionManager` appear in the diagrams below because they own or call into this module. Their own pages are [game-states-ui](game-states-ui.md) and [game-ecs](game-ecs.md).
 
@@ -277,7 +277,7 @@ flowchart TD
     A["main: Logger::AddSink(FileSink(PROJECT_ROOT/game.log))<br/>ConsoleSink commented out"]
     B["PokemonGame game;<br/>events_ default-constructed (empty)"]
     C["Application app(game)"]
-    D["game.Config(): EngineConfig from GameConstants<br/>title, 1024×512, 60 fps, tile 128, tile sheet"]
+    D["game.Config(): EngineConfig from GameConfig (S05)<br/>title, 1024×576, 60 fps, tile 128, tile sheet"]
     E["game.RegisterAssets(db) → GameAssets::registerAndLoad(db)"]
     F["game.CreateInitialState(services)<br/>→ StateFactory::MakeGameplay(GameContext{services, events_})"]
     G["GameplayState ctor:<br/>ctx_ copied → InteractionManager(ctx_)<br/>→ AnimationSystem(assets, PmdClipResolver::make)<br/>→ 11 key bindings (shared_ptr commands)"]
@@ -290,7 +290,7 @@ flowchart TD
     I -.-> X
 ```
 
-- **Config.** All engine config comes from `GameConstants` (`src/game/core/PokemonGame.cpp:10-20`). The tile sheet path comes from `AssetPaths` (`Assets::Objects::SIMPLE_SUMMER_TILES`).
+- **Config.** All engine config comes from `GameConstants` (`src/game/core/PokemonGame.cpp:10-20`). The tile sheet path comes from `AssetPaths` (`Assets::Objects::SIMPLE_SUMMER_TILES`). *Changed in S05:* it comes from `PokemonGame`'s `GameConfig`.
 - **Asset registration.** `RegisterAssets` is a one-line forward to `GameAssets::registerAndLoad` (`PokemonGame.cpp:22-25`), covered in [game-assets](game-assets.md).
 - **The first state's context.** `CreateInitialState` takes `EngineServices` by value and builds the `GameContext` inline (`PokemonGame.cpp:27-30`). This is the only `MakeGameplay` call in the code base.
 - **The error boundary is `main`.** The `try` block covers construction and `Run()` (`src/main.cpp:13-24`). The `FileSink` is added before it, so construction failures are logged. The log goes to `PROJECT_ROOT/game.log`, the source tree, not the build directory (`src/main.cpp:12`).
@@ -403,7 +403,7 @@ Why the order matters, as the code shows it:
 - **AI velocity is applied one step after it's chosen.** The AI sets velocity in step 4. Positions change in step 6, which reuses `MovementSystem` without input, so velocity is not rewritten and blocked AI axes keep their velocity.
 - **Clip selection comes before playback.** Step 7 picks the clip and step 11 advances it, so a movement-state change shows in the same frame. `MovementAnimationSystem.h:11-12` gives the rule, and `GameplayState.cpp:130` restates it.
 - **Step 10 integrates nothing today.** `VelocityIntegrationSystem` skips entities with `MovementStateComponent` (`engine/include/engine/ecs/systems/VelocityIntegrationSystem.h:17-23`). The only producers of `VelocityComponent` also add `MovementStateComponent`: `PlayerFactory.h:30,33` and `WildPokemonFactory.h:38,40`. No other `add<VelocityComponent>` exists. Floating text moves through `FloatingTextSystem` (step 8), not through velocity. So step 10 is currently a no-op that exists for future drift-only entities.
-- **The camera follows the player after all movement.** The camera uses the player's final position for the frame. Its bounds come from `map size × GameConstants::TILE_SIZE` (`GameplayState.cpp:24-29`).
+- **The camera follows the player after all movement.** The camera uses the player's final position for the frame. Its bounds come from `map size × GameConstants::TILE_SIZE` (`GameplayState.cpp:24-29`). *Changed in S05:* bounds use `Map::getTileSize()`; the view size is `GameConfig::cameraViewWidth/Height()` (1024 × 576 world px, 8 × 4.5 tiles).
 - **Events are drained after the systems.** Events produced in steps 2 and 3 are handled in step 13 of the same frame (§6.3).
 - **Ordering hazards.** `LifetimeSystem` (step 9) can destroy an entity that `FloatingTextSystem` (step 8) has just positioned. That is harmless. `ItemPickupSystem` destroys items while `checkItemPickups` iterates a `view`. That is safe because `Registry::view` returns a materialized vector, as `LifetimeSystem.h:14-15` notes.
 - **Time steps differ between systems.** `MovementSystem` clamps `dt` to 1/20 s to avoid tunnelling (`include/game/ecs/movement/MovementSystem.h:18`, `MovementSystem.cpp:12`). The other systems use the engine's `dt`, which is clamped only at 0.25 s ([engine-core §6.3](engine-core.md#63-frame-and-gameclock)). After a hitch, AI timers, lifetimes and animations therefore advance further than positions do.
@@ -423,7 +423,7 @@ Why the order matters, as the code shows it:
 | `GameController` is created in `OnEnter`, not at boot | Application construction stays fast and asset-only. A session could in principle be torn down and rebuilt | `controller_` is nullable but dereferenced unchecked. `OnExit` is never reached, so the rebuild path is untested |
 | A fixed, hand-ordered system list in `GameController::update`, plus a few engine systems in `GameplayState::Update` | Order is explicit and commented where it matters | The schedule is split across two classes. Steps 10–12 run in the state while steps 1–9 run in the controller, so changing the order means reading both |
 | Player movement uses a command-filled `PlayerControlComponent` passed by value | Input is decoupled from movement. `MovementSystem` treats "has input" as "is the player" | The `PlayerControlComponent` added to the player entity (`PlayerFactory.h:35`) is never read or written. The polled local value is what's used |
-| `GameConstants` are used directly by many systems, while the engine receives `EngineConfig` | Game code reads constants without plumbing | The tile size is in two places (`EngineConfig::tileSize` and `GameConstants::TILE_SIZE`). Today they're equal, because `Config()` copies one into the other (`PokemonGame.cpp:17`) |
+| `GameConstants` are used directly by many systems, while the engine receives `EngineConfig` | Game code reads constants without plumbing | The tile size is in two places (`EngineConfig::tileSize` and `GameConstants::TILE_SIZE`). Today they're equal, because `Config()` copies one into the other (`PokemonGame.cpp:17`) | *Changed in S05:* one source: `GameConfig::tileSize` feeds `EngineConfig::tileSize`, `Map` (via `MapLoader`), `CreatureAISystem`, `InventoryService` and `GameController`. |
 | Event alternatives are kept even with no producer | The handler shape is ready for future features | Four alternatives (`PlayerJumped`, `InventoryOpened`, `GamePaused`, `GameResumed`) have empty handlers (`GameplayEventHandler.cpp:41-44`) and no `Push` anywhere |
 
 ### Threading
@@ -432,7 +432,7 @@ Single-threaded. Everything here runs inside `Application::Run` on the main thre
 
 ### Observed behaviour
 
-- **The window is 2:1, not 16:9.** `TILES_VISIBLE_Y = TILES_VISIBLE_X * 9 / 16` is integer arithmetic: 8 × 9 / 16 = 72 / 16 truncates to `4` (`include/game/GameConstants.h:15`). So `GAME_RESOLUTION_H = 128 × 4 = 512` and the window is 1024×512 (`GameConstants.h:23-24`). The comment on line 15 says 16:9. The camera computes its height from the same ratio (`GameplayState.cpp:90-92`), so the view is consistent with the window. It just isn't the aspect ratio the comment describes.
+- **The window is 2:1, not 16:9.** `TILES_VISIBLE_Y = TILES_VISIBLE_X * 9 / 16` is integer arithmetic: 8 × 9 / 16 = 72 / 16 truncates to `4` (`include/game/GameConstants.h:15`). So `GAME_RESOLUTION_H = 128 × 4 = 512` and the window is 1024×512 (`GameConstants.h:23-24`). The comment on line 15 says 16:9. The camera computes its height from the same ratio (`GameplayState.cpp:90-92`), so the view is consistent with the window. It just isn't the aspect ratio the comment describes. *Changed in S05:* fixed by D2: 1024×576, view 8 × 4.5 tiles (`GameConfig`).
 - **Escape and I take priority over simulation.** Pressing either skips the controller update and event drain for that frame (`GameplayState.cpp:112-122`).
 - **Jump input is captured but ignored.** `JumpCommand` sets `jumpRequested` (`include/game/state/GameplayCommands.h:38`), but no system reads it, and nothing pushes `PlayerJumped`.
 - **`CameraComponent::followTarget` is written but never read.** It is set at `GameplayState.cpp:93`, but `CameraSystem::update` is given the player's position explicitly instead.
@@ -471,12 +471,12 @@ Single-threaded. Everything here runs inside `Application::Run` on the main thre
 | Session creation, teardown and frame | `src/game/state/GameplayState.cpp:62-143` |
 | Player spawn | `include/game/ecs/factories/PlayerFactory.h:18-39` |
 | Registry reset on map load | `src/game/world/World.cpp:8-12`, `engine/include/engine/ecs/Registry.h:42-49` |
-| Constants | `include/game/GameConstants.h:8-26` |
+| Constants | `include/game/GameConstants.h:8-26` | *Changed in S05:* `include/game/core/GameConfig.h` |
 | Event producers | `src/game/ecs/interaction/ItemPickupSystem.cpp:14`, `include/game/ecs/interaction/InteractionSystem.h:59`, `include/game/ecs/interaction/InteractionManager.h:94`, `101`, `src/game/state/DialogueState.cpp:43`, `src/game/state/InventoryState.cpp:20` |
 
 ## 9. Unknowns and Limitations
 
 - **Which inventory add is intended.** The code doesn't say whether `ItemPickedUp` is meant to be a notification, so that `Handle(ItemPickedUp&)` should not add, or a command, so that `ItemPickupSystem` should not add.  *Changed in S04:* settled by D1: it is a fact.
 - **Session teardown.** `OnExit`, `changeMap` and the nullable `controller_` suggest a planned flow that leaves gameplay or switches maps. No code drives it yet, so its intended lifecycle can't be confirmed.
-- **Whether the 2:1 window is deliberate.** The integer truncation in `TILES_VISIBLE_Y` contradicts its own comment. The code doesn't show whether the result was accepted on purpose.
+- **Whether the 2:1 window is deliberate.** The integer truncation in `TILES_VISIBLE_Y` contradicts its own comment. The code doesn't show whether the result was accepted on purpose. *Changed in S05:* settled by D2: it was not; the window is 16:9.
 - **Map loading internals** are summarized here only as far as `World::loadMap`. The JSON loading path is covered in [game-world](game-world.md). The behaviour of the individual systems listed in the frame order is covered in [game-ecs](game-ecs.md).

@@ -93,3 +93,22 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 (stack to 99) until S19's reference checks. When S14 moves the interaction code to `domain/`, the director may take
 `InventoryService&` directly; `ItemPickupSystem` keeps the function (or moves to the session schedule in S11).
 *Alternative:* move `ItemPickupSystem` to `domain/`. Rejected: it is a per-frame system that belongs in the schedule.
+
+### D15: `GameConfig`/`Random` plumbing and a fixed default seed · **Proposed** · S05
+- **Seed.** `GameConfig::seed` defaults to `1`, so every run makes the same random choices. That matches the
+  pre-S05 behaviour (`std::rand()` was never seeded) and keeps bugs reproducible. `PokemonGame` logs the seed at
+  startup. *Alternative:* seed from `std::random_device` when unset, and log it. Rejected for now: it changes
+  behaviour, and there is no save/replay system that would need it. Change the default when variety matters.
+- **`Random`** wraps `std::mt19937`: `range(lo, hi)` is inclusive and returns `lo` if `hi <= lo`; `chance(in)` is
+  true one time in `in` (always for `in <= 1`). It is not copyable, so a sequence can't fork by accident.
+  Sequences are reproducible per standard library only (`uniform_int_distribution` is implementation-defined).
+- **Tile size lives on `Map`.** `Map(width, height, tileSize)` stores the size it was built with (from `GameConfig`
+  through `MapLoader`), so `Map::isPassable` and `MovementSystem::mapBoundsCheck` need no extra argument and
+  can't disagree with the map. Systems that don't get a `Map` take `const GameConfig&` (`CreatureAISystem`) or
+  copy the one value they need (`InventoryService` and `MapLoader` hold `float`s, not references).
+- **Speeds.** `makePlayer` takes speed and sprint multiplier as required arguments; `makeWildPokemon` takes
+  `wanderSpeed`. `WanderAIComponent::wanderSpeed` defaults to 0, so a creature that skips the factory stands
+  still instead of silently using a second copy of the constant.
+- **Viewport.** `IRenderer::viewportSize()` returns the default view's size (SFML keeps it at the creation size
+  when the window is resized, and stretches). `PauseState` sets its panel's y offset from it each `Render`,
+  keeping the old "70 % down the free space" placement.

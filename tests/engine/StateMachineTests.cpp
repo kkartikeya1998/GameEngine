@@ -77,6 +77,7 @@ namespace
         void drawDebugRect(float, float, float, float) override {}
         void drawRect(float, float, float, float, sf::Color, bool) override {}
         void drawText(const sf::Text &) override {}
+        sf::Vector2f viewportSize() const override { return {16.f, 16.f}; }
         void present() override { log_.push_back("renderer:present"); }
         bool isOpen() const override { return true; }
         std::optional<sf::Event> pollEvent() override { return std::nullopt; }
