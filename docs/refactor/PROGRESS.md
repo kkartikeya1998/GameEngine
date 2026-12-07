@@ -101,7 +101,7 @@ Newest first. One entry per session.
   overlay is delivered in that frame's `OnFrameEnd` while the state below stays frozen. `InventoryService`,
   `ItemPickupSystem`, `GameSession` and `SessionSchedule` tests moved to the bus (`TestEvents::drain<E>`).
   Still 1 `should_fail` (S27).
-- Verified: both builds no warnings, boundary OK, ctest 192/192 in Debug and Release, `grep -r "GameEvent\|EventQueue"
+- Verified: both builds no warnings, boundary OK, ctest 192/192 in Debug and Release, `grep -r "GameEvent\b\|EventQueue"
   include src engine tests` empty. Game started from `build-debug/` (PowerShell), 311 frames, `CloseMainWindow()` →
   exit 0, `OnExit` at shutdown, no WARN/ERROR/FATAL. **Not verified:** smoke items 1–6 by eye for S11 and S12 (item 4,
   the gift dialogue chain, is the one S12 touches); needs the owner.
