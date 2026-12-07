@@ -31,8 +31,8 @@ AssetDatabase::finalize
       stores it by type_index, then releases the raw JSON
 ```
 
-- `Game` builds the database with `LoadAssets(config)`: engine ctor, then `GameAssets::registerAndLoad`, which
-  registers the game sections, loads the object, tileset, item, character and species files, and calls `finalize()`.
+- `Application` builds the database: engine ctor, then `IGame::RegisterAssets` (`PokemonGame` → `GameAssets::registerAndLoad`,
+  which registers the game sections and loads the object, tileset, item, character and species files), then `finalize()`.
 - A load failure here becomes `AssetLoadException` (fatal, caught in `main`). `IMetadataSource`
   itself never throws, so a future hot-reload path can handle `Result` directly.
 - Programmer errors abort with `ENGINE_ASSERT_MSG`: registering a section twice, reusing a metadata type,
@@ -57,8 +57,8 @@ AssetDatabase::finalize
 | `ItemMetadata` | item catalog | game (`game/assets/metadata`) |
 
 ### Ownership and lifetime
-- `Game::assets_` owns `AssetDatabase` and is declared right after `config_`, before every consumer, so it outlives them.
-- Only `Game` mutates it (`GameAssets::registerAndLoad` at boot). States reach it read-only through
+- `Application::assets_` owns `AssetDatabase` and is declared right after `config_`, before every consumer, so it outlives them.
+- It is mutated only while `Application` is being constructed (the game's `RegisterAssets` hook, then `finalize()`). States reach it read-only through
   `EngineServices::assets` (`const AssetDatabase&`, inside the game's `GameContext`).
 - Consumers hold `const AssetDatabase&` or `const ComponentAssetRepository<T>&` (`RenderSystem`/
   `TileAtlas`, `AnimationSystem` and its `PmdClipResolver`, `EntityFactory` and its game field builders, `MapLoader`,

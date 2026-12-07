@@ -21,7 +21,6 @@ namespace GameAssets
         assets.loadFile(Assets::Items::ITEM_METADATA, jsonSource);
         assets.loadFile(Assets::Characters::CHARACTERS_METADATA, jsonSource);
         assets.loadFile(Assets::Characters::SPECIES_METADATA, jsonSource);
-
-        assets.finalize();
+        // Application calls assets.finalize() after this returns.
     }
 }
