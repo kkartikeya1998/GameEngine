@@ -201,7 +201,7 @@ class Subscription { /* RAII: unsubscribes on destruction; move-only */ };
 ```
 
 - Type-erased queue per event type. No central `std::variant`, so a new event recompiles only the files that use it.
-- `EventQueue<T>` is removed once the game has migrated (S12).
+- `EventQueue<T>` is removed once the game has migrated (S12). ✔ Deleted in S12.
 
 ### 4.4 ECS
 
@@ -406,14 +406,14 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | Current | Target | Step |
 |---|---|---|
 | no tests | `engine_tests` ✔ (S01), `game_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
-| `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant` ✔ (S04), fact `ItemGranted` (named `ItemPickedUp` until S12) | S04 |
+| `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant` ✔ (S04), fact `ItemGranted` ✔ (S12) | S04 |
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) ✔ (S04) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext` ✔; UI uses viewport ✔ (S05) | S05 |
 | `std::rand()` | `Random` (seeded, injected) ✔ (S05) | S05 |
 | `IGameState::Update(float)` | `Update(const FrameTime&)` ✔, fixed step consumed ✔ (S06) | S06 |
 | `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)` ✔, `OnFrameEnd` ✔, `OnShutdown` ✔, `OnExit` at shutdown ✔ (S07) | S07 |
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` ✔ (S08), stages in `GameSession` ✔ (S11) | S08, S11 |
-| `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` | S09, S12 |
+| `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` ✔ (S12; `InteractionManager` holds the subscriptions until S14) | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` | S14 |

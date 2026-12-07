@@ -6,10 +6,10 @@
 
 #include <memory>
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestEvents.h"
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -53,7 +53,7 @@ namespace
     struct Fixture
     {
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "items.json"});
-        EventQueue<GameEvent> events;
+        EventBus events;
         GameConfig config = testConfig();
         Random random{1};
 
@@ -65,15 +65,7 @@ namespace
         }
 
         template <typename E>
-        std::vector<E> drain()
-        {
-            std::vector<E> out;
-            events.Drain([&](const auto &e)
-                         {
-                if constexpr (std::is_same_v<std::decay_t<decltype(e)>, E>)
-                    out.push_back(e); });
-            return out;
-        }
+        std::vector<E> drain() { return TestEvents::drain<E>(events); }
     };
 
     // Adds an entity at the player's position (overlapping its box).
@@ -156,13 +148,13 @@ TEST_SUITE("GameSession")
 
         CHECK(session->inventory().count(session->player(), "potion") == 2);
         CHECK_FALSE(registry.alive(item));
-        const auto picked = f.drain<ItemPickedUp>();
+        const auto picked = f.drain<ItemGranted>();
         REQUIRE(picked.size() == 1);
         CHECK(picked[0].owner == session->player());
         CHECK(picked[0].quantity == 2);
     }
 
-    TEST_CASE("interact next to an interactable queues InteractionRequested during tick")
+    TEST_CASE("interact next to an interactable publishes InteractionRequested during tick")
     {
         Fixture f;
         auto session = f.makeSession();

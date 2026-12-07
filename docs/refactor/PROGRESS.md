@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S12: Migrate game events to `EventBus`** ⚑ `[M]` (D1, D5: read them first; both are Proposed, not Open).
+**S13: Map change flow** `[M]`.
 
 ## Status
 
@@ -23,8 +23,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S08 | SystemScheduler | done | 044d4ae | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
 | S09 | EventBus | done | 816f39d | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
 | S10 | GameSession | done | a5a05d4 | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
-| S11 | Session schedule + fixed step | done | (this commit) | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
-| S12 | Events → EventBus ⚑ | todo | | | |
+| S11 | Session schedule + fixed step | done | 99ce05c | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
+| S12 | Events → EventBus ⚑ | done | (this commit) | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
 | S13 | Map change flow | todo | | | |
 | S14 | Interaction port + director | todo | | | |
 | S15 | Navigation port + Traversal | todo | | | |
@@ -57,7 +57,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | setup | `/assets/` is gitignored, so tests must not depend on it. Use `tests/game/fixtures/`. `assets/manifest.json` (S20) will be untracked unless the rule changes | S02, S20 |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
-| S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06): `EventQueue.h` ("by Game"), `RenderSystem.cpp` (`Game.cpp`) | S30 |
+| S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06, `EventQueue.h` deleted in S12): `RenderSystem.cpp` (`Game.cpp`) | S30 |
 | S04 | `InteractionManager` (in `ecs/`) includes `state/` (`DialogueState.h`, `StateFactory.h`): wrong-way edge, pre-existing | S14 (moves to `domain/` behind a presenter port) |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
 | S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
@@ -79,6 +79,33 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S12 Migrate game events to EventBus — done
+- Changed: `PokemonGame` owns `EventBus events_` (accessor `events()`), overrides `OnFrameEnd` to `dispatch()`;
+  `GameContext::events`, `SessionDeps::events`, `SessionContext::events`, `InventoryService` and `InteractionSystem`
+  take `EventBus&` and `publish`. `GameEvents.h` is plain structs with their producers documented: `InteractionRequested`,
+  `DialogueFinished`, `BattleFinished`, `ItemGranted` (was `ItemPickedUp`), `ItemUsed` (was `ItemConsumed`).
+  Deleted: the `GameEvent` variant, `PlayerJumped`, `InventoryOpened`, `GamePaused`, `GameResumed` (no producer),
+  `GameplayEventHandler`, engine `EventQueue.h` and its 4 tests (no other user). `InteractionManager` subscribes to its
+  three events in its constructor and owns the `Subscription`s (non-copyable); `GameplayState` no longer has
+  `eventHandler_`. `GameSession` has no `subs_`: nothing in it subscribes yet (the director arrives in S14).
+- Behaviour change: events are delivered in `PokemonGame::OnFrameEnd`, every frame, including while an overlay blocks
+  gameplay (were drained only in `GameplayState::Update`). A dialogue's `DialogueFinished` advances the script in the
+  same frame; the next dialogue still appears one frame later (stack pushes apply at the end of the next `Update`, as
+  before). An interaction's first dialogue now opens one frame after the E press (the request is handled in
+  `OnFrameEnd`, so its push applies at the end of the next `Update`; it was the same frame).
+- Tests: 192 ctest cases = 92 engine + 100 game doctest cases (−4 `EventQueueTests`, +6). New `InteractionManagerTests`
+  (5): subscribes and unsubscribes with its lifetime, `DialogueFinished` under an overlay advances the gift script in
+  the same dispatch, the gift script in real frame order (dialogue, grant, dialogue), the battle stub's event in a later
+  round of one dispatch, stray `DialogueFinished` ignored. `PokemonGameTests` (+1): an event published by a blocking
+  overlay is delivered in that frame's `OnFrameEnd` while the state below stays frozen. `InventoryService`,
+  `ItemPickupSystem`, `GameSession` and `SessionSchedule` tests moved to the bus (`TestEvents::drain<E>`).
+  Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 192/192 in Debug and Release, `grep -r "GameEvent\|EventQueue"
+  include src engine tests` empty. Game started from `build-debug/` (PowerShell), 311 frames, `CloseMainWindow()` →
+  exit 0, `OnExit` at shutdown, no WARN/ERROR/FATAL. **Not verified:** smoke items 1–6 by eye for S11 and S12 (item 4,
+  the gift dialogue chain, is the one S12 touches); needs the owner.
+- Follow-ups: D22 added. D1 and D5 implemented as written.
 
 ### 2026-12-07 — S11 Session schedule on SystemScheduler + fixed step — done
 - Changed: new `game/session/SessionContext.h` (registry, active map, intent, player/camera ids, events, config, random,

@@ -1,12 +1,12 @@
 // Tests for ItemPickupSystem (game/ecs/interaction/ItemPickupSystem.h) and the
 // two grant paths (world pickup, interaction GrantItem step) through
-// InventoryService and GameplayEventHandler.
+// InventoryService and the EventBus.
 #include <doctest/doctest.h>
 
-#include <type_traits>
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestEvents.h"
 #include "engine/ecs/Registry.h"
 #include "engine/input/InputManager.h"
 #include "engine/state/StateMachine.h"
@@ -19,7 +19,6 @@
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
-#include "game/events/GameplayEventHandler.h"
 
 namespace
 {
@@ -27,7 +26,7 @@ namespace
     {
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
-        EventQueue<GameEvent> events;
+        EventBus events;
         InventoryService inventory{registry, *assets, events, 128.f};
         // What GameSession::itemGrant() does, minus the logging.
         ItemGrantFn grant = [this](EntityID owner, const std::string &itemId, int quantity)
@@ -43,18 +42,10 @@ namespace
 
         int potions() { return inventory.count(player, "potion"); }
 
-        std::vector<ItemPickedUp> drainPickups()
-        {
-            std::vector<ItemPickedUp> picked;
-            events.Drain([&](const auto &e)
-                         {
-                if constexpr (std::is_same_v<std::decay_t<decltype(e)>, ItemPickedUp>)
-                    picked.push_back(e); });
-            return picked;
-        }
+        std::vector<ItemGranted> drainPickups() { return TestEvents::drain<ItemGranted>(events); }
     };
 
-    // The gameplay-side objects that process a frame's events.
+    // The gameplay-side objects that react to a frame's events.
     struct Session
     {
         InputManager input;
@@ -64,12 +55,10 @@ namespace
         Random random{1};
         GameContext ctx;
         InteractionManager interactions;
-        GameplayEventHandler handler;
 
         explicit Session(PickupFixture &f)
             : ctx{EngineServices{input, *f.assets, states, clock}, f.events, config, random},
-              interactions(ctx, f.grant),
-              handler(f.events, interactions)
+              interactions(ctx, f.grant)
         {
         }
     };
@@ -77,7 +66,7 @@ namespace
 
 TEST_SUITE("ItemPickupSystem")
 {
-    TEST_CASE("pickup grants the item, pushes ItemPickedUp and destroys the world item")
+    TEST_CASE("pickup grants the item, publishes ItemGranted and destroys the world item")
     {
         PickupFixture f;
         ItemPickupSystem::pickup(f.registry, f.grant, f.player, f.worldItem);
@@ -112,15 +101,15 @@ TEST_SUITE("ItemPickupSystem")
         CHECK(f.potions() == 0);
     }
 
-    // Was a should_fail test in S02 (GameplayEventHandler added the item again
-    // on ItemPickedUp). Fixed in S04: ItemPickedUp is a fact (D1).
+    // Was a should_fail test in S02 (the event handler added the item again
+    // on the pickup event). Fixed in S04: ItemGranted is a fact (D1).
     TEST_CASE("a pickup grants exactly once after the frame's events are processed")
     {
         PickupFixture f;
         Session session(f);
 
         ItemPickupSystem::pickup(f.registry, f.grant, f.player, f.worldItem);
-        session.handler.Process();
+        f.events.dispatch();
 
         CHECK(f.potions() == 2);
     }
@@ -130,9 +119,8 @@ TEST_SUITE("ItemPickupSystem")
         PickupFixture f;
         Session session(f);
 
-        f.events.Push(InteractionRequested{f.player, f.worldItem, "giftPotion"});
-        session.handler.Process(); // runs the script: its only step grants 1 potion
-        session.handler.Process(); // delivers the ItemPickedUp fact
+        f.events.publish(InteractionRequested{f.player, f.worldItem, "giftPotion"});
+        f.events.dispatch(); // runs the script (its only step grants 1 potion) and delivers ItemGranted
 
         CHECK(f.potions() == 1);
     }

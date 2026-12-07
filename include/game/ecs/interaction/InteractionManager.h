@@ -11,12 +11,30 @@
 #include "game/core/GameContext.h"
 #include "game/ecs/inventory/ItemGrant.h"
 
+#include <vector>
+
+// Runs one interaction script at a time. Subscribes to InteractionRequested,
+// DialogueFinished and BattleFinished on the game's EventBus, so a script
+// advances in the frame its dialogue finishes, whichever state is on top.
+// The subscriptions are members (they capture `this`) and end with it.
 class InteractionManager
 {
 public:
     // grantItem runs GrantItem steps (InventoryService::grant, see ItemGrant.h).
     InteractionManager(GameContext ctx, ItemGrantFn grantItem)
-        : ctx_(ctx), grantItem_(std::move(grantItem)) {}
+        : ctx_(ctx), grantItem_(std::move(grantItem))
+    {
+        subs_.push_back(ctx_.events.subscribe<InteractionRequested>(
+            [this](const InteractionRequested &e) { HandleRequested(e); }));
+        subs_.push_back(ctx_.events.subscribe<DialogueFinished>(
+            [this](const DialogueFinished &e) { HandleDialogueFinished(e); }));
+        subs_.push_back(ctx_.events.subscribe<BattleFinished>(
+            [this](const BattleFinished &e) { HandleBattleFinished(e); }));
+    }
+
+    // The subscriptions capture `this`.
+    InteractionManager(const InteractionManager &) = delete;
+    InteractionManager &operator=(const InteractionManager &) = delete;
 
     void HandleRequested(const InteractionRequested &e)
     {
@@ -65,6 +83,7 @@ private:
     std::size_t stepIndex_ = 0;
     double waitStart_ = 0.0;
     bool waitingOnState_ = false;
+    std::vector<Subscription> subs_; // last: released first, before the state they reach
 
     void Advance()
     {
@@ -94,7 +113,7 @@ private:
         case InteractionStepType::Battle:
             // TODO: BattleState doesn't exist. Stub fires BattleFinished
             // immediately so the pipeline is provably wired end-to-end.
-            ctx_.events.Push(BattleFinished{});
+            ctx_.events.publish(BattleFinished{});
             waitingOnState_ = true;
             break;
         case InteractionStepType::Wait:
@@ -102,7 +121,7 @@ private:
             break;
         case InteractionStepType::GrantItem:
         {
-            // The grant pushes the ItemPickedUp fact itself.
+            // The grant publishes the ItemGranted fact itself.
             if (!grantItem_(actor_, step.itemId, step.quantity))
                 LOG_WARNING("InteractionManager: GrantItem '" + step.itemId + "' was refused");
             Advance();

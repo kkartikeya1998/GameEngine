@@ -1,24 +1,29 @@
 #pragma once
 
-#include <SFML/System/Vector2.hpp>
-#include "engine/ecs/EntityID.h"
-#include "engine/events/EventQueue.h"
-
 #include <string>
-#include <variant>
 
-struct PlayerJumped { sf::Vector2f position; };
-struct InventoryOpened {};
-struct GamePaused {};
-struct GameResumed {};
+#include "engine/ecs/EntityID.h"
+
+// ---------------------------------------------------------------------------
+// The game's events, published on PokemonGame's EventBus and delivered in
+// PokemonGame::OnFrameEnd, every frame, whichever state is on top (D5).
+//
+// Facts (past tense) report a change that already happened; handlers never
+// repeat it (D1). InteractionRequested is a request from interaction
+// detection to the interaction runner. Every event has a producer.
+// ---------------------------------------------------------------------------
+
+// InteractionSystem: the player pressed interact next to an interactable.
 struct InteractionRequested { EntityID actor; EntityID target; std::string interactionId; };
-struct DialogueFinished {};
-struct BattleFinished {};
-struct ItemConsumed { EntityID owner; std::string itemId; };
-struct ItemPickedUp { EntityID owner; std::string itemId; int quantity; };
 
-using GameEvent = std::variant<
-    PlayerJumped, InventoryOpened, GamePaused, GameResumed,
-    InteractionRequested, DialogueFinished, BattleFinished,
-    ItemConsumed, ItemPickedUp
->;
+// DialogueState: the dialogue was confirmed or dismissed (published before it pops).
+struct DialogueFinished {};
+
+// InteractionManager's battle stub: a battle step finished.
+struct BattleFinished {};
+
+// InventoryService::grant: `quantity` of itemId was added to owner's inventory.
+struct ItemGranted { EntityID owner; std::string itemId; int quantity; };
+
+// InventoryService::use: one itemId was removed from owner's inventory and applied.
+struct ItemUsed { EntityID owner; std::string itemId; };

@@ -1,6 +1,6 @@
 #pragma once
 #include "engine/ecs/Registry.h"
-#include "engine/events/EventQueue.h"
+#include "engine/events/EventBus.h"
 #include "game/events/GameEvents.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
@@ -14,7 +14,7 @@ namespace InteractionSystem
     // Free-movement world: no tile grid, so "interactable" means the
     // player's collision box (inflated by a small margin) overlaps the
     // candidate's collision box — not a facing-direction point check.
-    inline void Update(Registry &registry, EntityID player, EventQueue<GameEvent> &events, const PlayerControlComponent &control)
+    inline void Update(Registry &registry, EntityID player, EventBus &events, const PlayerControlComponent &control)
     {
         if (!control.interactRequested)
             return;
@@ -55,7 +55,7 @@ namespace InteractionSystem
             if (reachBox.intersects(candidateBox))
             {
                 auto *interactable = registry.get<InteractableComponent>(candidate);
-                events.Push(InteractionRequested{player, candidate, interactable->interactionId});
+                events.publish(InteractionRequested{player, candidate, interactable->interactionId});
                 LOG_INFO("InteractionSystem: HIT -> " + interactable->interactionId);
                 return; // first overlap wins
             }

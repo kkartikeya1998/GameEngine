@@ -58,7 +58,6 @@ void GameplayState::OnEnter()
     session_ = std::make_unique<GameSession>(
         SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random}, kStartMapId, kStartSpawn);
     interactions_ = std::make_unique<InteractionManager>(ctx_, session_->itemGrant());
-    eventHandler_ = std::make_unique<GameplayEventHandler>(ctx_.events, *interactions_);
 
     if (!fontPath_.empty())
     {
@@ -72,7 +71,6 @@ void GameplayState::OnExit()
 {
     LOG_INFO("Exiting state");
     // Reverse of OnEnter: interactions_ holds session_'s grant function.
-    eventHandler_.reset();
     interactions_.reset();
     session_.reset();
 }
@@ -96,9 +94,7 @@ void GameplayState::Update(const FrameTime &frameTime)
     const PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
     session_->tick(frameTime, input);
 
-    // After the session's systems, as before S10 (S12 moves event dispatch
-    // to PokemonGame::OnFrameEnd).
-    eventHandler_->Process();
+    // Timed (Wait) steps. Events reach interactions_ in PokemonGame::OnFrameEnd.
     interactions_->Update();
 }
 

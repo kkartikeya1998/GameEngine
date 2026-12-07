@@ -72,8 +72,6 @@ add_library(game STATIC
     src/game/assets/metadata/ItemMetadata.cpp
     src/game/assets/GameAssets.cpp
 
-    src/game/events/GameplayEventHandler.cpp
-
     src/game/core/PokemonGame.cpp
     )
 

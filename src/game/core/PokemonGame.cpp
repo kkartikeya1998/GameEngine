@@ -32,6 +32,11 @@ void PokemonGame::RegisterAssets(AssetDatabase &assets)
     GameAssets::registerAndLoad(assets);
 }
 
+void PokemonGame::OnFrameEnd(const FrameTime &)
+{
+    events_.dispatch();
+}
+
 std::unique_ptr<IGameState> PokemonGame::CreateInitialState(EngineServices engine)
 {
     return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_});
