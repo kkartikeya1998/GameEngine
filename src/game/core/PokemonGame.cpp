@@ -1,20 +1,28 @@
 #include "game/core/PokemonGame.h"
 
+#include <format>
+
+#include "engine/logging/Logger.h"
 #include "engine/state/IGameState.h"
-#include "game/GameConstants.h"
 #include "game/assets/AssetPaths.h"
 #include "game/assets/GameAssets.h"
 #include "game/core/GameContext.h"
 #include "game/state/StateFactory.h"
 
+PokemonGame::PokemonGame()
+    : random_(config_.seed)
+{
+    LOG_INFO(std::format("PokemonGame: random seed {}", config_.seed));
+}
+
 EngineConfig PokemonGame::Config() const
 {
     EngineConfig config;
-    config.windowTitle = "Pokemon Game";
-    config.windowWidth = GameConstants::GAME_RESOLUTION_W;
-    config.windowHeight = GameConstants::GAME_RESOLUTION_H;
-    config.frameRateLimit = GameConstants::FRAME_RATE;
-    config.tileSize = static_cast<int>(GameConstants::TILE_SIZE);
+    config.windowTitle = config_.windowTitle;
+    config.windowWidth = config_.resolutionWidth;
+    config.windowHeight = config_.resolutionHeight;
+    config.frameRateLimit = config_.frameRateLimit;
+    config.tileSize = static_cast<int>(config_.tileSize);
     config.tileSheetPath = Assets::Objects::SIMPLE_SUMMER_TILES;
     return config;
 }
@@ -26,5 +34,5 @@ void PokemonGame::RegisterAssets(AssetDatabase &assets)
 
 std::unique_ptr<IGameState> PokemonGame::CreateInitialState(EngineServices engine)
 {
-    return StateFactory::MakeGameplay(GameContext{engine, events_});
+    return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_});
 }

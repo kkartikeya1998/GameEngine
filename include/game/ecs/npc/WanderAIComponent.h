@@ -1,7 +1,6 @@
 // WanderAIComponent.h
 #pragma once
 #include "engine/ecs/Component.h"
-#include "game/GameConstants.h"
 
 enum class CreatureState {
     Idle,
@@ -18,7 +17,7 @@ struct WanderAIComponent : public Component {
     float targetX = 0.f;
     float targetY = 0.f;
     float movingElapsed = 0.f;
-    float wanderSpeed = GameConstants::WILD_POKEMON_SPEED; // per-entity — lets EntityFactory vary by species
+    float wanderSpeed = 0.f; // px/s, per entity. makeWildPokemon sets it from GameConfig::wildPokemonSpeed
 
     WanderAIComponent() = default;
 };

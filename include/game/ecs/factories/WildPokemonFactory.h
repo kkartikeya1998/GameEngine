@@ -17,6 +17,7 @@
 inline EntityID makeWildPokemon(
     Registry &registry, int speciesId, int level, float x, float y,
     const EntityFactory &entities,
+    float wanderSpeed, // GameConfig::wildPokemonSpeed
     std::unordered_set<TileCoord, TileCoordHash> allowedTiles = {})
 {
     EntityID id = registry.create();
@@ -38,7 +39,7 @@ inline EntityID makeWildPokemon(
     registry.add<VelocityComponent>(id);
     registry.add<DirectionComponent>(id, Direction::DOWN);
     registry.add<MovementStateComponent>(id);
-    registry.add<WanderAIComponent>(id);
+    registry.add<WanderAIComponent>(id).wanderSpeed = wanderSpeed;
     registry.add<WildSpawnComponent>(id, speciesId, level);
     // AnimationComponent added by populate() when the archetype
     // declares animation, or pmdAnimation via the game's field builder. species4 has

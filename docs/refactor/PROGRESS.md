@@ -5,9 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S05: Single source of truth: `GameConfig` and `Random`.** D2 accepted (16:9, 1024×576): needs a visual check of the
-pause, inventory and dialogue layouts by the owner. `InventoryService::spawnHealPopup` reads `GameConstants::TILE_SIZE`
-(moved there from `InventorySystem` in S04), so include it in the `GameConstants::` sweep.
+**S06: `FrameTime` and fixed step ⚑** (D4 Proposed). Before starting: the owner's visual check of the S05 layouts at
+1024×576 (pause, inventory, dialogue, camera) is still outstanding; see the S05 log entry.
 
 ## Status
 
@@ -18,8 +17,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S01 | Engine test harness | done | 29acc43 | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
 | S02 | Game library + game tests | done | d0b9ad3 | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
 | S03 | Hardening: nodiscard, hangs, JSON UB | done | 29c766d | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
-| S04 | InventoryService ⚑ | done | (see log) | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
-| S05 | GameConfig + Random | todo | | | D2 accepted: 16:9, 1024×576 |
+| S04 | InventoryService ⚑ | done | dc4f0ad | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
+| S05 | GameConfig + Random | done | (this commit) | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27). Layouts await owner visual check |
 | S06 | FrameTime + fixed step ⚑ | todo | | | D4 |
 | S07 | Application owns game, hooks, shutdown ⚑ | todo | | | D5, D9 |
 | S08 | SystemScheduler | todo | | | |
@@ -64,6 +63,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S04 | `InteractionManager` (in `ecs/`) includes `state/` (`DialogueState.h`, `StateFactory.h`): wrong-way edge, pre-existing | S14 (moves to `domain/` behind a presenter port) |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
 | S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
+| S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), and `GameController` runs `MovementSystem` for wild creatures *after* `DirectionSystem`, both pre-existing | S11 (schedule) |
+| S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -79,6 +80,32 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S05 Single source of truth: GameConfig and Random — done (visual check pending)
+- Changed: new `game/core/GameConfig.h` (resolution 1024×576, tile 128, speeds, frame rate, seed; derived visible
+  tiles 8 × 4.5 and camera size) and `game/core/Random.h` (`mt19937`, `range`, `chance`, non-copyable). `PokemonGame`
+  owns both, derives `EngineConfig`, and `GameContext` gains `config` and `random`. `GameConstants.h` deleted.
+  `Map(width, height, tileSize)`; `MapLoader`/`World` take `const GameConfig&`, `loadInto`/`loadMap` take `Random&`;
+  `CreatureAISystem::update(registry, config, random, dt)`; `GameController` takes `(…, config, random)`;
+  `InventoryService` takes the tile size; `makePlayer` speed/sprint and `makeWildPokemon` wander speed are explicit.
+  Engine: `IRenderer::viewportSize()`, `RenderSystem::viewportSize()`. `UILayoutResolver::Resolve` requires bounds;
+  `UISystem` passes the viewport; `PauseState` sizes its dim and panel offset from it. Removed the commented-out old
+  `InteractionSystem::Update` (it was the last `GameConstants::` reader).
+- Behaviour change: window and camera are 1024×576 / 8 × 4.5 tiles (were 1024×512 / 8 × 4): 64 px more world
+  visible vertically. UI positions move accordingly: pause panel y 319 (was 274), dialogue box y 406 (was 342),
+  inventory panel y 138 (was 106). Random choices (wander targets, jump rolls, idle times, wild levels) come from a
+  seeded `mt19937` instead of `std::rand`: still the same on every run (seed 1, D15), but a different sequence
+  than before.
+- Tests: 134 ctest cases = 55 engine + 79 game doctest cases (+26). New `RandomTests` (7), `GameConfigTests` (4),
+  `PokemonGameTests` (1), `UILayoutResolverTests` (6), `RenderSystemTests` (1); `CreatureAISystemTests` use an
+  injected `Random` (+2: same seed → identical wander path over 600 frames, injected tile size); `MapTests` (+1),
+  `MovementSystemTests` (+1), `MapLoaderTests` (+2, fixture `maps/wild_levels.json`), `InventoryServiceTests` (+1, popup
+  offset). Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 134/134 in Debug and Release, `grep -r "GameConstants::\|std::rand"
+  src include` empty. Game started from `build-debug/`: log shows `random seed 1`, `Created SFML window: 1024x576`,
+  map loaded, `CloseMainWindow()` → exit 0, no WARN/ERROR/FATAL. **Not verified:** anything visual (layouts, camera,
+  wandering, smoke-test items 1–5); needs the owner.
+- Follow-ups: 2 rows in *Discovered issues*. D15 added. D2 implemented.
 
 ### 2026-12-07 — S04 InventoryService — done
 - Changed: new `game/domain/inventory/InventoryService` (`grant → Result<int, InventoryError>`, `use → Result<UseOutcome,

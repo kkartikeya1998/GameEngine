@@ -123,6 +123,11 @@ void RenderSystem::endFrame()
     renderer_->present();
 }
 
+sf::Vector2f RenderSystem::viewportSize() const
+{
+    return renderer_->viewportSize();
+}
+
 bool RenderSystem::isOpen() const
 {
     return renderer_->isOpen();

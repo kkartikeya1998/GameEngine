@@ -32,7 +32,7 @@ Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the pe
   - [engine-render](engine-render.md): `RenderSystem`, `RenderLayer`, `CameraView`
   - [engine-ecs](engine-ecs.md): `Registry`, `CameraSystem`, `VelocityIntegrationSystem`, `AnimationSystem`
 - **Depends on (game):**
-  - [game-core](game-core.md): `GameContext`, `GameController`, `GameplayEventHandler`, `GameConstants`
+  - [game-core](game-core.md): `GameContext`, `GameController`, `GameplayEventHandler`, `GameConstants` (*Changed in S05:* `GameConfig` instead of `GameConstants`)
   - [game-ecs](game-ecs.md): components, `InteractionManager`, `PmdClipResolver`
   - [game-assets](game-assets.md): `AssetPaths` (font path), `ItemMetadata`
 - **Used by:**
@@ -65,7 +65,7 @@ Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the pe
 | `MenuOption<ActionContext>` | template struct | Label plus `shared_ptr<ICommand<ActionContext>>` run on confirm. `Panel.h:10-14` |
 | `DialogueBoxData` | struct | Speaker, text and layout. `include/game/ui/DialogueBoxData.h:6-10` |
 | `UILayout`, `UISize`, `UIPadding`, `UIRect` | structs and enums | Declarative anchor (left/centre/right × top/centre/bottom), fixed or percent size, pixel offset, and the resolved rectangle. `include/game/ui/UILayout.h:4-40` |
-| `UILayoutResolver::Resolve` | free function | `UILayout` → `UIRect` against the game resolution. `include/game/ui/UILayoutResolver.h:9-58` |
+| `UILayoutResolver::Resolve` | free function | `UILayout` → `UIRect` against the game resolution. `include/game/ui/UILayoutResolver.h:9-58` | *Changed in S05:* bounds are a required argument; `UISystem` passes `viewportBounds(RenderSystem::viewportSize())`.
 | `UISystem` | namespace of templates | `HandleNavigation` (wrap-around cursor, fire on confirm), `Render(Panel)`, `Render(DialogueBoxData)`, `HandleDefaultBack` (cancel → `Pop`). `include/game/ui/UISystem.h:13-118` |
 | `UIFont::GetShared` | free function, function-local static cache | Loads each font path once and returns `const sf::Font&`. `include/game/ui/UIFont.h:8-23` |
 | `MenuContext` + 4 commands | struct, `ICommand<MenuContext>` | Menu intent (`navigateUp/Down`, `confirm`, `cancel`) built by `KeyBindings::poll`. `include/game/ui/MenuCommands.h:5-33` |
@@ -437,7 +437,7 @@ This flow follows directly from two facts. `GameEvent`s are drained only in `Gam
   - Pause: the full-screen dim is `ScreenOverlay` at z 0 (`PauseState.cpp:78-84`).
   - Pause and Inventory panels: backdrop at `ScreenOverlay` z 1, text at z 2 (`include/game/ui/UISystem.h:39-68`).
   - Dialogue: drawn on `RenderLayer::UI` (`UISystem.h:75`), the topmost layer (`engine/include/engine/render/RenderLayer.h:3-12`).
-- **All UI is screen space.** Every UI submit passes `screenSpace = true`. Layouts resolve against `GameConstants::GAME_RESOLUTION_W/H` (`UILayoutResolver.h:10-12`), so UI positions are in window pixels (1024×512, see [game-core §7](game-core.md#observed-behaviour)), independent of the camera.
+- **All UI is screen space.** Every UI submit passes `screenSpace = true`. Layouts resolve against `GameConstants::GAME_RESOLUTION_W/H` (`UILayoutResolver.h:10-12`), so UI positions are in window pixels (1024×512, see [game-core §7](game-core.md#observed-behaviour)), independent of the camera. *Changed in S05:* layouts resolve against `RenderSystem::viewportSize()` (1024×576, D2). `PauseState` sizes its dim and the panel's y offset from the viewport each `Render`.
 - **`GameplayState::Render` draws the whole map every frame.** It submits every tile (`GameplayState.cpp:158-167`), with no visibility culling in the game or in `RenderSystem::submitTile`. It keeps doing so while an overlay is open, because overlays don't block rendering. Sprites are z-sorted by the bottom of their collision box (`GameplayState.cpp:176-181`).
 
 ### Design patterns

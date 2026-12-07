@@ -11,7 +11,9 @@
 #include "engine/input/InputManager.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/GameClock.h"
+#include "game/core/GameConfig.h"
 #include "game/core/GameContext.h"
+#include "game/core/Random.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/interaction/InteractionManager.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
@@ -26,7 +28,7 @@ namespace
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
         EventQueue<GameEvent> events;
-        InventoryService inventory{registry, *assets, events};
+        InventoryService inventory{registry, *assets, events, 128.f};
         // What GameController::itemGrant() does, minus the logging.
         ItemGrantFn grant = [this](EntityID owner, const std::string &itemId, int quantity)
         { return inventory.grant(owner, itemId, quantity).ok(); };
@@ -58,12 +60,14 @@ namespace
         InputManager input;
         StateMachine<IGameState> states;
         GameClock clock;
+        GameConfig config;
+        Random random{1};
         GameContext ctx;
         InteractionManager interactions;
         GameplayEventHandler handler;
 
         explicit Session(PickupFixture &f)
-            : ctx{EngineServices{input, *f.assets, states, clock}, f.events},
+            : ctx{EngineServices{input, *f.assets, states, clock}, f.events, config, random},
               interactions(ctx, f.grant),
               handler(f.events, interactions)
         {

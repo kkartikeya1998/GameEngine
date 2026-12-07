@@ -1,16 +1,19 @@
 #include "game/world/Map.h"
-#include "game/GameConstants.h"
 #include "engine/utility/Assert.h"
 
 #include <stdexcept>
 #include <utility>
 
-Map::Map(int width, int height)
+Map::Map(int width, int height, float tileSize)
     : width(width)
     , height(height)
+    , tileSize(tileSize)
 {
     if (width <= 0 || height <= 0) {
         throw std::invalid_argument("Map dimensions must be positive");
+    }
+    if (!(tileSize > 0.f)) {
+        throw std::invalid_argument("Map tile size must be positive");
     }
     tiles.resize(static_cast<std::size_t>(width * height));
 }
@@ -37,10 +40,10 @@ bool Map::isWalkable(const AABB& box) const {
 }
 
 bool Map::isPassable(const AABB& box, MovementMode allowedModes) const {
-    int startX = static_cast<int>(box.x) / GameConstants::TILE_SIZE;
-    int startY = static_cast<int>(box.y) / GameConstants::TILE_SIZE;
-    int endX = static_cast<int>(box.x + box.width - 0.01f) / GameConstants::TILE_SIZE;
-    int endY = static_cast<int>(box.y + box.height - 0.01f) / GameConstants::TILE_SIZE;
+    int startX = static_cast<int>(static_cast<int>(box.x) / tileSize);
+    int startY = static_cast<int>(static_cast<int>(box.y) / tileSize);
+    int endX = static_cast<int>(static_cast<int>(box.x + box.width - 0.01f) / tileSize);
+    int endY = static_cast<int>(static_cast<int>(box.y + box.height - 0.01f) / tileSize);
 
     for (int y = startY; y <= endY; ++y) {
         for (int x = startX; x <= endX; ++x) {

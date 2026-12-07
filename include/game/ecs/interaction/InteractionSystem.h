@@ -7,7 +7,6 @@
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
-#include "game/GameConstants.h"
 #include "engine/logging/Logger.h"
 
 namespace InteractionSystem
@@ -63,58 +62,3 @@ namespace InteractionSystem
         }
     }
 }
-
-// namespace InteractionSystem
-// {
-//     inline void Update(Registry &registry, EntityID player, EventQueue &events, const PlayerControlComponent &control)
-//     {
-//         if (!control.interactRequested)
-//             return;
-
-//         auto *pos = registry.get<PositionComponent>(player);
-//         auto *dir = registry.get<DirectionComponent>(player);
-//         if (!pos || !dir)
-//         {
-//             return;
-//         }
-
-//         float targetX = pos->x, targetY = pos->y;
-//         switch (dir->facing)
-//         {
-//         case Direction::UP:
-//             targetY -= GameConstants::TILE_SIZE;
-//             break;
-//         case Direction::DOWN:
-//             targetY += GameConstants::TILE_SIZE;
-//             break;
-//         case Direction::LEFT:
-//             targetX -= GameConstants::TILE_SIZE;
-//             break;
-//         case Direction::RIGHT:
-//             targetX += GameConstants::TILE_SIZE;
-//             break;
-//         case Direction::NONE:
-//             break;
-//         }
-
-//         constexpr float kHitRadius = GameConstants::TILE_SIZE * 0.5f;
-//         int candidateCount = 0;
-//         for (EntityID candidate : registry.view<InteractableComponent, PositionComponent>())
-//         {
-//             ++candidateCount;
-//             auto *cPos = registry.get<PositionComponent>(candidate);
-//             float dx = cPos->x - targetX, dy = cPos->y - targetY;
-//             float distSq = dx * dx + dy * dy;
-//             LOG_INFO("InteractionSystem: candidate " + std::to_string(candidate.index) +
-//                      " at (" + std::to_string(cPos->x) + "," + std::to_string(cPos->y) +
-//                      ") distSq=" + std::to_string(distSq) + " threshold=" + std::to_string(kHitRadius * kHitRadius));
-//             if (distSq <= kHitRadius * kHitRadius)
-//             {
-//                 auto *interactable = registry.get<InteractableComponent>(candidate);
-//                 events.Push(InteractionRequested{player, candidate, interactable->interactionId});
-//                 LOG_INFO("InteractionSystem: HIT -> " + interactable->interactionId);
-//                 return;
-//             }
-//         }
-//     }
-// }

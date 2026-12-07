@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdlib>
 #include <cmath>
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -9,8 +8,11 @@
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
-#include "game/GameConstants.h"
+#include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 
+// Wandering AI for creatures. A pure system: every random choice comes from
+// the injected Random, so the same seed gives the same wander path.
 namespace CreatureAISystem
 {
     constexpr float WANDER_RADIUS_TILES = 2.f;
@@ -22,9 +24,9 @@ namespace CreatureAISystem
     constexpr float IDLE_AFTER_TIMEOUT = 0.5f;
     constexpr int JUMP_CHANCE_DENOMINATOR = 5;
 
-    inline int toTile(float worldCoord)
+    inline int toTile(float worldCoord, float tileSize)
     {
-        return static_cast<int>(worldCoord) / GameConstants::TILE_SIZE;
+        return static_cast<int>(static_cast<int>(worldCoord) / tileSize);
     }
 
     inline void stopAndEnterIdle(VelocityComponent &vel, MovementStateComponent &moveState,
@@ -38,31 +40,34 @@ namespace CreatureAISystem
         ai.movingElapsed = 0.f;
     }
 
-    inline void pickNewTarget(Registry &registry, EntityID id, WanderAIComponent &ai, const PositionComponent &pos)
+    inline void pickNewTarget(Registry &registry, const GameConfig &config, Random &random, EntityID id,
+                              WanderAIComponent &ai, const PositionComponent &pos)
     {
-        int baseTileX = toTile(pos.x);
-        int baseTileY = toTile(pos.y);
+        const float tileSize = config.tileSize;
+        const int radius = static_cast<int>(WANDER_RADIUS_TILES);
+        int baseTileX = toTile(pos.x, tileSize);
+        int baseTileY = toTile(pos.y, tileSize);
         const auto *restriction = registry.get<TileRestrictionComponent>(id);
 
         for (int attempt = 0; attempt < 8; ++attempt)
         {
-            int dx = (std::rand() % static_cast<int>(WANDER_RADIUS_TILES * 2 + 1)) - static_cast<int>(WANDER_RADIUS_TILES);
-            int dy = (std::rand() % static_cast<int>(WANDER_RADIUS_TILES * 2 + 1)) - static_cast<int>(WANDER_RADIUS_TILES);
+            int dx = random.range(-radius, radius);
+            int dy = random.range(-radius, radius);
             int candTileX = baseTileX + dx;
             int candTileY = baseTileY + dy;
 
             if (restriction && !restriction->isAllowed(candTileX, candTileY))
                 continue;
 
-            ai.targetX = (candTileX + 0.5f) * GameConstants::TILE_SIZE;
-            ai.targetY = (candTileY + 0.5f) * GameConstants::TILE_SIZE;
+            ai.targetX = (candTileX + 0.5f) * tileSize;
+            ai.targetY = (candTileY + 0.5f) * tileSize;
             return;
         }
         ai.targetX = pos.x; // no valid tile after 8 tries — stay put, retry next Idle cycle
         ai.targetY = pos.y;
     }
 
-    inline void updateOne(Registry &registry, EntityID id, float dt)
+    inline void updateOne(Registry &registry, const GameConfig &config, Random &random, EntityID id, float dt)
     {
         auto *posPtr = registry.get<PositionComponent>(id);
         auto *velPtr = registry.get<VelocityComponent>(id);
@@ -89,14 +94,14 @@ namespace CreatureAISystem
             ai.stateTimer -= dt;
             if (ai.stateTimer <= 0.f)
             {
-                if (std::rand() % JUMP_CHANCE_DENOMINATOR == 0)
+                if (random.chance(JUMP_CHANCE_DENOMINATOR))
                 {
                     ai.state = CreatureState::Jumping;
                     ai.stateTimer = JUMP_DURATION;
                 }
                 else
                 {
-                    pickNewTarget(registry, id, ai, pos);
+                    pickNewTarget(registry, config, random, id, ai, pos);
                     ai.state = CreatureState::Moving;
                 }
             }
@@ -110,7 +115,7 @@ namespace CreatureAISystem
 
             if (dist < ARRIVE_THRESHOLD)
             {
-                stopAndEnterIdle(vel, moveState, ai, IDLE_TIMER_MIN + static_cast<float>(std::rand() % 200) / 100.f);
+                stopAndEnterIdle(vel, moveState, ai, IDLE_TIMER_MIN + static_cast<float>(random.range(0, 199)) / 100.f);
                 break;
             }
 
@@ -148,10 +153,10 @@ namespace CreatureAISystem
         }
     }
 
-    inline void update(Registry &registry, float dt)
+    inline void update(Registry &registry, const GameConfig &config, Random &random, float dt)
     {
         for (EntityID id : registry.view<WanderAIComponent>())
-            updateOne(registry, id, dt);
+            updateOne(registry, config, random, id, dt);
     }
 
 } // namespace CreatureAISystem

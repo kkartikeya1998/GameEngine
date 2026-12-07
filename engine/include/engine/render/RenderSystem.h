@@ -53,6 +53,10 @@ public:
     void submitText(RenderLayer layer, float z, const sf::Font &font, const std::string &text,
                     float x, float y, unsigned int characterSize, sf::Color color, bool screenSpace = false);
 
+    // Size of screen space in pixels (see IRenderer::viewportSize). UI lays
+    // out against this, not against compile-time constants.
+    sf::Vector2f viewportSize() const;
+
     // Sorts the queue, draws everything, clears the queue, presents.
     void endFrame();
 

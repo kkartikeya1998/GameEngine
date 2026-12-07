@@ -33,9 +33,9 @@ The renderer knows **nothing about the ECS, the world or game states**. Callers 
 
 | Type | Kind | Role |
 |---|---|---|
-| `RenderSystem` | class | Frame-scoped draw queue plus a debug queue, a persistent camera, tile resolution, three-pass drawing. Also forwards `pollEvent`/`isOpen` from the backend so `Application` can pump window events. `engine/include/engine/render/RenderSystem.h:24-100` |
+| `RenderSystem` | class | Frame-scoped draw queue plus a debug queue, a persistent camera, tile resolution, three-pass drawing. Also forwards `pollEvent`/`isOpen` from the backend so `Application` can pump window events. `engine/include/engine/render/RenderSystem.h:24-100` | *Changed in S05:* adds `viewportSize()`, forwarded from the backend, for UI layout.
 | `RenderSystem::Renderable` | private struct | `{layer, z, screenSpace, variant<SpriteDraw, RectDraw, TextDraw>}`, one queued draw. `RenderSystem.h:78-84` |
-| `IRenderer` | interface | Backend primitives: `clear`, `beginWorldView`, `setDefaultView`, `drawEntity`, `drawDebugRect`, `drawRect`, `drawText`, `present`, `isOpen`, `pollEvent`. `engine/include/engine/render/IRenderer.h:16-34` |
+| `IRenderer` | interface | Backend primitives: `clear`, `beginWorldView`, `setDefaultView`, `drawEntity`, `drawDebugRect`, `drawRect`, `drawText`, `present`, `isOpen`, `pollEvent`. `engine/include/engine/render/IRenderer.h:16-34` | *Changed in S05:* adds `viewportSize()` (screen-space size: the default view's size).
 | `SFMLRenderer` | class | SFML implementation. Owns `sf::RenderWindow` and a texture cache keyed by path, with a magenta/black placeholder for failed loads. `engine/include/engine/render/SFMLRenderer.h:17-51` |
 | `Atlas` | base class | Loads one spritesheet texture at construction (throws if missing). Provides `regionFromRepository` (lookup returns `Result<SpriteRegion, AssetError>`). `engine/include/engine/render/atlases/Atlas.h:29-70` |
 | `TileAtlas` | class | An `Atlas` bound to the `Render` repository. `getTileSprite(name)`. `engine/include/engine/render/atlases/TileAtlas.h:8-23` |

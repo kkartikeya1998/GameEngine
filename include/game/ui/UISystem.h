@@ -34,7 +34,8 @@ namespace UISystem
     template <typename ActionContext>
     void Render(const Panel<ActionContext> &panel, RenderSystem &renderSystem, const sf::Font &font = UIFont::GetShared(Assets::Fonts::PIXFAY))
     {
-        const UIRect rect = UILayoutResolver::Resolve(panel.layout); // layout math ends here — everything below is pure drawing
+        const UIRect rect = UILayoutResolver::Resolve(
+            panel.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize())); // layout math ends here — everything below is pure drawing
 
         renderSystem.submitRect(
             RenderLayer::ScreenOverlay, 1.f,
@@ -75,7 +76,8 @@ namespace UISystem
         constexpr RenderLayer kUiLayer = RenderLayer::UI;
         constexpr float kUiZ = 0.f;
 
-        const UIRect rect = UILayoutResolver::Resolve(box.layout);
+        const UIRect rect =
+            UILayoutResolver::Resolve(box.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize()));
 
         renderSystem.submitRect(
             kUiLayer, kUiZ,

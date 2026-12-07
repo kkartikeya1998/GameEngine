@@ -12,15 +12,18 @@ private:
 
     int width{0};
     int height{0};
+    float tileSize{0.f}; // world pixels per tile (GameConfig::tileSize)
 
     std::size_t index(int x, int y) const;
 
 public:
     Map() = delete;
-    Map(int width, int height);
+    // Throws std::invalid_argument unless width, height and tileSize are positive.
+    Map(int width, int height, float tileSize);
 
     int getHeight() const { return height; }
     int getWidth() const { return width; }
+    float getTileSize() const { return tileSize; }
 
     Tile &tile_at(int x, int y);
     const Tile &tile_at(int x, int y) const;

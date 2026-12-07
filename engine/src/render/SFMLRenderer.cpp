@@ -170,6 +170,13 @@ void SFMLRenderer::drawText(const sf::Text &text)
     window_->draw(text);
 }
 
+sf::Vector2f SFMLRenderer::viewportSize() const
+{
+    // The default view keeps the creation size when the window is resized
+    // (SFML stretches it), so screen-space coordinates stay stable.
+    return window_->getDefaultView().getSize();
+}
+
 void SFMLRenderer::setDefaultView()
 {
     window_->setView(window_->getDefaultView());

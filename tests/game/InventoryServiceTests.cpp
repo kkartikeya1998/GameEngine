@@ -15,12 +15,14 @@
 
 namespace
 {
+    constexpr float kTileSize = 64.f; // not the game's 128, so the popup test sees the injected value
+
     struct Fixture
     {
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
         EventQueue<GameEvent> events;
-        InventoryService inventory{registry, *assets, events};
+        InventoryService inventory{registry, *assets, events, kTileSize};
         EntityID owner = registry.create();
 
         Fixture() { registry.add<InventoryComponent>(owner); }
@@ -101,6 +103,22 @@ TEST_SUITE("InventoryService")
         REQUIRE(facts.size() == 1);
         CHECK(facts[0].owner == f.owner);
         CHECK(facts[0].itemId == "potion");
+    }
+
+    TEST_CASE("the heal popup starts half a tile above the owner, using the injected tile size")
+    {
+        Fixture f;
+        f.give("potion", 1);
+        f.registry.add<HealthComponent>(f.owner, 15, 20);
+        f.registry.add<PositionComponent>(f.owner, 200.f, 100.f);
+
+        REQUIRE(f.inventory.use(f.owner, "potion").ok());
+
+        auto popups = f.registry.view<LifetimeComponent, PositionComponent>();
+        REQUIRE(popups.size() == 1);
+        const auto *pos = f.registry.get<PositionComponent>(popups[0]);
+        CHECK(pos->x == doctest::Approx(200.f));
+        CHECK(pos->y == doctest::Approx(100.f - kTileSize * 0.5f));
     }
 
     TEST_CASE("use of a non-healing item only removes it")

@@ -4,33 +4,63 @@
 // EngineException naming the map file.
 #include <doctest/doctest.h>
 
+#include <cstdint>
 #include <string>
+#include <vector>
 
 #include "TestAssets.h"
 #include "engine/ecs/EntityFactory.h"
 #include "engine/ecs/Registry.h"
 #include "engine/utility/EngineExceptions.h"
+#include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
+#include "game/ecs/npc/WildSpawnComponent.h"
 #include "game/world/Map.h"
 #include "game/world/MapLoader.h"
 
 namespace
 {
+    GameConfig testConfig()
+    {
+        GameConfig config;
+        config.tileSize = 32.f;          // not the game's 128, so tests see the injected value
+        config.wildPokemonSpeed = 42.f;
+        return config;
+    }
+
     struct Fixture
     {
+        explicit Fixture(std::uint32_t seed = 1) : random(seed) {}
+
+        GameConfig config = testConfig();
+        Random random;
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         EntityFactory entities{*assets};
-        MapLoader loader{*assets, entities, TestAssets::fixture("maps")};
+        MapLoader loader{*assets, entities, config, TestAssets::fixture("maps")};
         Registry registry;
-        Map map{1, 1};
+        Map map{1, 1, config.tileSize};
     };
+
+    // Loads map 906 (wild_levels.json) and returns the wild levels in view order
+    // (the same for the same load sequence).
+    std::vector<int> wildLevels(std::uint32_t seed)
+    {
+        Fixture f{seed};
+        f.loader.loadInto(f.registry, f.map, 906, f.random);
+        std::vector<int> levels;
+        for (EntityID id : f.registry.view<WildSpawnComponent>())
+            levels.push_back(f.registry.get<WildSpawnComponent>(id)->level);
+        return levels;
+    }
 
     // Loads `mapId` and returns the EngineException message, or "" if it loaded.
     std::string loadError(Fixture &f, int mapId)
     {
         try
         {
-            f.loader.loadInto(f.registry, f.map, mapId);
+            f.loader.loadInto(f.registry, f.map, mapId, f.random);
         }
         catch (const EngineException &e)
         {
@@ -48,7 +78,30 @@ TEST_SUITE("MapLoader")
         CHECK(loadError(f, 900).empty());
         CHECK(f.map.getWidth() == 2);
         CHECK(f.map.getHeight() == 1);
+        CHECK(f.map.getTileSize() == f.config.tileSize);
         CHECK(f.registry.view<WorldItemComponent>().empty());
+    }
+
+    TEST_CASE("wild levels are rolled in [level_min, level_max] with the injected Random")
+    {
+        const std::vector<int> levels = wildLevels(5);
+        REQUIRE(levels.size() == 9);
+        for (int level : levels)
+        {
+            CHECK(level >= 3);
+            CHECK(level <= 30);
+        }
+        CHECK(wildLevels(5) == levels); // same seed, same rolls
+    }
+
+    TEST_CASE("wild creatures get the configured wander speed")
+    {
+        Fixture f;
+        f.loader.loadInto(f.registry, f.map, 906, f.random);
+        const auto wanderers = f.registry.view<WanderAIComponent>();
+        REQUIRE(wanderers.size() == 9);
+        for (EntityID id : wanderers)
+            CHECK(f.registry.get<WanderAIComponent>(id)->wanderSpeed == f.config.wildPokemonSpeed);
     }
 
     TEST_CASE("an unknown map id throws EngineException")

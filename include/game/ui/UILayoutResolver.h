@@ -1,15 +1,19 @@
 #pragma once
 #include "game/ui/UILayout.h"
-#include "game/GameConstants.h" // ASSUMPTION on include path — adjust to match your tree
+#include <SFML/System/Vector2.hpp>
 
 // Stateless conversion of a UILayout into absolute screen-space pixels.
 // Pure function: same layout + bounds always produce the same UIRect.
+// Callers resolve against the current viewport (RenderSystem::viewportSize,
+// see viewportBounds), not against compile-time constants.
 namespace UILayoutResolver
 {
-    inline UIRect Resolve(const UILayout &layout,
-                           UIRect screenBounds = {0.f, 0.f,
-                                                   static_cast<float>(GameConstants::GAME_RESOLUTION_W),
-                                                   static_cast<float>(GameConstants::GAME_RESOLUTION_H)})
+    inline UIRect viewportBounds(sf::Vector2f viewportSize)
+    {
+        return UIRect{0.f, 0.f, viewportSize.x, viewportSize.y};
+    }
+
+    inline UIRect Resolve(const UILayout &layout, UIRect screenBounds)
     {
         UIRect rect;
 

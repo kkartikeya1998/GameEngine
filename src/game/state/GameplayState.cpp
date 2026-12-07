@@ -16,7 +16,7 @@
 #include "game/ecs/animation/PmdClipResolver.h"
 #include "engine/ecs/systems/VelocityIntegrationSystem.h"
 #include "engine/logging/Logger.h"
-#include "game/GameConstants.h"
+#include "game/core/GameConfig.h"
 
 namespace
 {
@@ -24,8 +24,8 @@ namespace
     sf::FloatRect mapWorldBounds(const Map &map)
     {
         return sf::FloatRect{{0.f, 0.f},
-                             {static_cast<float>(map.getWidth()) * GameConstants::TILE_SIZE,
-                              static_cast<float>(map.getHeight()) * GameConstants::TILE_SIZE}};
+                             {static_cast<float>(map.getWidth()) * map.getTileSize(),
+                              static_cast<float>(map.getHeight()) * map.getTileSize()}};
     }
 }
 
@@ -67,7 +67,9 @@ void GameplayState::OnEnter()
         200, // spawning position
         800,
         ctx_.engine.assets,
-        ctx_.events);
+        ctx_.events,
+        ctx_.config,
+        ctx_.random);
     interactions_ = std::make_unique<InteractionManager>(ctx_, controller_->itemGrant());
     eventHandler_ = std::make_unique<GameplayEventHandler>(ctx_.events, *interactions_);
 
@@ -85,9 +87,9 @@ void GameplayState::OnEnter()
 
     cameraEntity_ = registry.create();
     auto &cam = registry.add<CameraComponent>(cameraEntity_);
-    cam.viewWidth = GameConstants::TILES_VISIBLE_X * GameConstants::TILE_SIZE;
-    cam.viewHeight = cam.viewWidth *
-        (static_cast<float>(GameConstants::GAME_RESOLUTION_H) / GameConstants::GAME_RESOLUTION_W);
+    // D2: 8 x 4.5 tiles at 1024x576, so the camera has the window's 16:9 aspect.
+    cam.viewWidth = ctx_.config.cameraViewWidth();
+    cam.viewHeight = ctx_.config.cameraViewHeight();
     cam.followTarget = controller_->getPlayer();
 
     if (auto *pos = registry.get<PositionComponent>(controller_->getPlayer()))

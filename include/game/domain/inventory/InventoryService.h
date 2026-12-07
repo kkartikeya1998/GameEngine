@@ -50,7 +50,8 @@ struct UseOutcome
 class InventoryService
 {
 public:
-    InventoryService(Registry &registry, const AssetDatabase &assets, EventQueue<GameEvent> &events);
+    // tileSize (GameConfig::tileSize) places the heal popup above the owner.
+    InventoryService(Registry &registry, const AssetDatabase &assets, EventQueue<GameEvent> &events, float tileSize);
 
     // Adds `quantity` of itemId to owner's inventory, then pushes ItemPickedUp.
     // Ok(quantity added). Fails without side effects if the owner has no
@@ -73,4 +74,5 @@ private:
     Registry &registry_;
     const AssetDatabase &assets_;
     EventQueue<GameEvent> &events_;
+    float tileSize_;
 };
