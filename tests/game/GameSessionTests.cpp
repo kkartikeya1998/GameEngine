@@ -35,11 +35,19 @@ namespace
         return config;
     }
 
-    FrameTime frame(double dt)
+    // A frame of `dt` seconds that runs `fixedSteps` simulation steps of 1/60 s.
+    FrameTime frame(double dt, int fixedSteps = 1)
     {
         FrameTime ft;
         ft.dt = dt;
+        ft.fixedDt = 1.0 / 60.0;
+        ft.fixedSteps = fixedSteps;
         return ft;
+    }
+
+    float playerX(GameSession &session)
+    {
+        return session.world().registry().get<PositionComponent>(session.player())->x;
     }
 
     struct Fixture
@@ -220,6 +228,70 @@ TEST_SUITE("GameSession")
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
         CHECK(cam->centerX == 320.f); // map 911 (640x512) is smaller than the view: centred on the world
         CHECK(cam->centerY == 256.f);
+    }
+
+    TEST_CASE("player speed does not depend on the frame rate")
+    {
+        Fixture f60;
+        Fixture f30;
+        auto at60 = f60.makeSession();
+        auto at30 = f30.makeSession();
+        PlayerControlComponent input;
+        input.move = {1.f, 0.f};
+
+        for (int i = 0; i < 60; ++i)
+            at60->tick(frame(1.0 / 60.0, 1), input); // 60 fps: one fixed step a frame
+        for (int i = 0; i < 30; ++i)
+            at30->tick(frame(1.0 / 30.0, 2), input); // 30 fps: two fixed steps a frame
+
+        CHECK(playerX(*at60) > kSpawn.x);
+        CHECK(playerX(*at30) == playerX(*at60));
+        CHECK(playerX(*at60) == doctest::Approx(kSpawn.x + f60.config.playerSpeed).epsilon(0.001)); // 1 s of walking
+    }
+
+    TEST_CASE("a frame without a fixed step moves nothing, and still updates the camera")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        PlayerControlComponent input;
+        input.move = {1.f, 0.f};
+
+        session->tick(frame(1.0 / 120.0, 0), input);
+
+        CHECK(playerX(*session) == kSpawn.x);
+        const auto *cam = session->world().registry().get<CameraComponent>(session->camera());
+        CHECK(cam->centerX == kSpawn.x);
+    }
+
+    TEST_CASE("an interact press in a frame with no fixed step acts once, in the next step")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "giftPotion");
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->tick(frame(1.0 / 120.0, 0), press);
+        CHECK(f.drain<InteractionRequested>().empty());
+
+        session->tick(frame(1.0 / 30.0, 2), PlayerControlComponent{}); // two steps, one request
+        CHECK(f.drain<InteractionRequested>().size() == 1);
+
+        session->tick(frame(1.0 / 60.0, 1), PlayerControlComponent{});
+        CHECK(f.drain<InteractionRequested>().empty());
+    }
+
+    TEST_CASE("the session's schedule is the shared session schedule")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        SessionScheduler expected;
+        buildSessionSchedule(expected);
+        for (Stage stage : {Stage::Input, Stage::FixedUpdate, Stage::Update, Stage::PostUpdate, Stage::Presentation})
+            CHECK(session->schedule().order(stage) == expected.order(stage));
     }
 
     TEST_CASE("destroying a session and building another starts a fresh world")

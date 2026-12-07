@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S11: Session schedule on `SystemScheduler` + fixed step** `[M]`.
+**S12: Migrate game events to `EventBus`** ⚑ `[M]` (D1, D5: read them first; both are Proposed, not Open).
 
 ## Status
 
@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S08 | SystemScheduler | done | 044d4ae | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
 | S09 | EventBus | done | 816f39d | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
 | S10 | GameSession | done | a5a05d4 | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
-| S11 | Session schedule + fixed step | todo | | | |
+| S11 | Session schedule + fixed step | done | (this commit) | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
 | S12 | Events → EventBus ⚑ | todo | | | |
 | S13 | Map change flow | todo | | | |
 | S14 | Interaction port + director | todo | | | |
@@ -61,8 +61,9 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S04 | `InteractionManager` (in `ecs/`) includes `state/` (`DialogueState.h`, `StateFactory.h`): wrong-way edge, pre-existing | S14 (moves to `domain/` behind a presenter port) |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
 | S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
-| S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), and `GameController` runs `MovementSystem` for wild creatures *after* `DirectionSystem`, both pre-existing | S11 (schedule) |
+| S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
+| S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -78,6 +79,31 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S11 Session schedule on SystemScheduler + fixed step — done
+- Changed: new `game/session/SessionContext.h` (registry, active map, intent, player/camera ids, events, config, random,
+  animation, grant) and `game/session/SessionSchedule` (`buildSessionSchedule`, `logSessionSchedule`, the systems as
+  functions; item pickups moved here from `GameSession`). `GameSession` owns `intent_`, `grantItem_`, `scheduler_` and
+  `ctx_` (last), builds and logs the schedule (DEBUG) in its constructor, and `tick` stores the input and calls
+  `runFrame`; new `schedule()` accessor. `MovementSystem::kMaxFrameDt` and its clamp removed.
+- Behaviour change (intended): simulation (movement, AI, facing, drift, pickups, interaction detection, lifetimes) runs
+  `fixedSteps` times per frame with `fixedDt` = 1/60 s instead of once with the frame `dt`; speed no longer depends on
+  frame rate. Order now follows ARCHITECTURE §5.3: AI movement before facing (was after), velocity integration and
+  pickups after all movement (pickups/interaction were right after player movement), clip selection and floating text
+  after the fixed steps. A press (E) acts in the first fixed step after it, once. Frames that run no fixed step move
+  nothing but still animate and update the camera.
+- Tests: 190 ctest cases = 96 engine + 94 game doctest cases (+7). New `SessionScheduleTests` (3): the §5.3 order per
+  stage, every system on a registry with no player/camera, presses kept with 0 steps and cleared after one.
+  `GameSessionTests` (+4): speed is the same at 60 fps (1 step/frame) and 30 fps (2 steps/frame) and equals
+  `playerSpeed` px/s, a 0-step frame moves nothing but updates the camera, a press in a 0-step frame yields exactly one
+  `InteractionRequested`, the session uses the shared schedule. Their frame helper now sets `fixedDt`/`fixedSteps`.
+  Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 190/190 in Debug and Release. Game started from `build-debug/`
+  (PowerShell), the DEBUG log shows the five stage orders once, 317 frames, `CloseMainWindow()` → exit 0, `OnExit` at
+  shutdown, no WARN/ERROR/FATAL. **Not verified:** smoke items 1–6 by eye, and the plan's "feels the same at 60 fps,
+  same speed at a temporary 30 fps cap" (the speed equality is covered by the test above; the feel, including any
+  jitter from uneven step counts, needs the owner: set `GameConfig::frameRateLimit = 30` temporarily to try it).
+- Follow-ups: D21 added. Discovered issue: no render interpolation (S26). S05 row narrowed to `IDLE_TIMER_MAX_ADD` (S30).
 
 ### 2026-12-07 — S10 Extract GameSession — done
 - Changed: new `game/session/GameSession` (`SessionDeps{assets, events, config, random, mapsDir}`, `SpawnPoint`;

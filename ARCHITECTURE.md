@@ -320,13 +320,15 @@ flowchart TD
 - `GameplayState` owns `unique_ptr<GameSession>`, creates it in `OnEnter` and destroys it in `OnExit`. Overlays get
   **services** (`InventoryService&`, `IInventoryView`), never `Registry&`.
 
-### 5.3 Frame schedule (S11)
+### 5.3 Frame schedule (S11) ✔
+
+Registered in `buildSessionSchedule` (`session/SessionSchedule.cpp`), the only place the order is written down.
 
 | Stage | Systems (in order) |
 |---|---|
-| Input | — (intent is polled by `GameplayState` and stored in `SessionContext::intent`) |
-| FixedUpdate | `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `InteractionDetect` → `Lifetime` |
-| Update | `InteractionDirector::update` (timed steps) |
+| Input | — (intent is polled by `GameplayState` and stored in `SessionContext::intent` by `GameSession::tick`) |
+| FixedUpdate | `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `InteractionDetect` → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once) |
+| Update | `InteractionDirector::update` (timed steps), from S14. Until then `InteractionManager::Update` runs in `GameplayState` after `tick` |
 | PostUpdate | `MovementAnimation` (state → clip) → `FloatingText` |
 | Presentation | `Animation` [E] (playback) → `Camera` [E] |
 
@@ -410,7 +412,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `std::rand()` | `Random` (seeded, injected) ✔ (S05) | S05 |
 | `IGameState::Update(float)` | `Update(const FrameTime&)` ✔, fixed step consumed ✔ (S06) | S06 |
 | `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)` ✔, `OnFrameEnd` ✔, `OnShutdown` ✔, `OnExit` at shutdown ✔ (S07) | S07 |
-| system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` ✔ (S08), stages in `GameSession` | S08, S11 |
+| system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` ✔ (S08), stages in `GameSession` ✔ (S11) | S08, S11 |
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` | S13 |

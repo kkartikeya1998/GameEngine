@@ -360,6 +360,8 @@ flowchart LR
 
 ### Per-frame execution order
 
+*Changed in S11:* the order lives in `buildSessionSchedule` (`src/game/session/SessionSchedule.cpp`) and follows ARCHITECTURE §5.3; simulation runs `fixedSteps` times per frame with `fixedDt` (1/60 s), and `MovementSystem`'s 1/20 s clamp is gone.
+
 *Changed in S10:* the same order now runs in `GameSession::tick` (steps 1–9, then velocity integration, animation, camera); `GameplayState::Update` then drains events and advances the interaction script.
 
 `GameplayState` is at the bottom of the stack. It is updated only when nothing above it blocks updates, which in practice means no overlay is open. Its `Update` (`src/game/state/GameplayState.cpp:109-143`) is the only place the game's simulation runs. The order below is fixed in code. Engine systems are marked **[E]**, and game systems are listed by their [game-ecs](game-ecs.md) names.
@@ -412,7 +414,7 @@ Why the order matters, as the code shows it:
 - **The camera follows the player after all movement.** The camera uses the player's final position for the frame. Its bounds come from `map size × GameConstants::TILE_SIZE` (`GameplayState.cpp:24-29`). *Changed in S05:* bounds use `Map::getTileSize()`; the view size is `GameConfig::cameraViewWidth/Height()` (1024 × 576 world px, 8 × 4.5 tiles).
 - **Events are drained after the systems.** Events produced in steps 2 and 3 are handled in step 13 of the same frame (§6.3).
 - **Ordering hazards.** `LifetimeSystem` (step 9) can destroy an entity that `FloatingTextSystem` (step 8) has just positioned. That is harmless. `ItemPickupSystem` destroys items while `checkItemPickups` iterates a `view`. That is safe because `Registry::view` returns a materialized vector, as `LifetimeSystem.h:14-15` notes.
-- **Time steps differ between systems.** `MovementSystem` clamps `dt` to 1/20 s to avoid tunnelling (`include/game/ecs/movement/MovementSystem.h:18`, `MovementSystem.cpp:12`). The other systems use the engine's `dt`, which is clamped only at 0.25 s ([engine-core §6.3](engine-core.md#63-frame-and-gameclock)). After a hitch, AI timers, lifetimes and animations therefore advance further than positions do.
+- **Time steps differ between systems.** `MovementSystem` clamps `dt` to 1/20 s to avoid tunnelling (`include/game/ecs/movement/MovementSystem.h:18`, `MovementSystem.cpp:12`). The other systems use the engine's `dt`, which is clamped only at 0.25 s ([engine-core §6.3](engine-core.md#63-frame-and-gameclock)). After a hitch, AI timers, lifetimes and animations therefore advance further than positions do. *Changed in S11:* the order lives in `buildSessionSchedule` (`src/game/session/SessionSchedule.cpp`) and follows ARCHITECTURE §5.3; simulation runs `fixedSteps` times per frame with `fixedDt` (1/60 s), and `MovementSystem`'s 1/20 s clamp is gone.
 
 ### Design patterns
 

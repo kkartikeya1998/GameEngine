@@ -15,8 +15,8 @@
 
 namespace MovementSystem
 {
-    constexpr float kMaxFrameDt = 1.f / 20.f; // guards against tunneling through thin colliders on frame hitches
-
+    // dt is the session's fixedDt (S11), so a frame hitch can't produce a
+    // large step: GameClock caps the steps per frame instead.
     void update(Registry &registry, EntityID id, const Map &map, float dt,
                 const std::function<bool(const AABB &)> &isBlocked,
                 const PlayerControlComponent *input = nullptr);
