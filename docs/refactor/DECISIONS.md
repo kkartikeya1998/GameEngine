@@ -1,0 +1,59 @@
+# Decisions
+
+Lightweight decision log for the refactor ([PLAN.md](PLAN.md)).
+
+**Statuses:**
+- `Open`: the owner must decide before the dependent step starts. Ask, don't assume.
+- `Proposed`: the recommended default. A session may go ahead with it. The owner can veto it later.
+- `Accepted`: settled.
+- `Superseded by Dnn`: replaced by a later decision.
+
+When a step makes a new non-obvious choice, add an entry here (numbered in sequence) and reference it in the commit body.
+
+---
+
+### D1: `ItemPickedUp`/`ItemGranted` is a fact, not a command · **Proposed** · S04, S12
+Inventory changes only through `InventoryService::grant/use`. Events report what already happened. Handlers
+never add or remove items. This fixes the double add, and it also fixes healing without consuming an item.
+*Alternative:* the event is a command and `ItemPickupSystem` stops adding. Rejected because item use from a menu needs a
+synchronous result.
+
+### D2: Window aspect ratio is a real 16:9 · **Accepted** (owner, 2026-12-07) · S05
+`TILES_VISIBLE_Y = 8 * 9 / 16` truncates to 4, which gives a 1024×512 (2:1) window, although the comment says 16:9.
+**Decision: fix it.** Resolution 1024×576. The camera height is computed in pixels (`width * 9 / 16` in floating
+point), not as whole tiles, so the view is 8 × 4.5 tiles. `GameConfig` stores the resolution and derives the visible
+tile counts as floats. UI layouts need a visual check after the change.
+*Rejected:* keeping 2:1, and 16:10 (1024×640).
+
+### D3: Test framework is doctest via FetchContent · **Proposed** · S01
+It's single-header and compiles fast, which suits a small project. *Alternative:* Catch2 v3 (heavier build, richer matchers).
+
+### D4: Fixed step 60 Hz, at most 5 steps per frame, excess dropped · **Proposed** · S06
+These go in `EngineConfig::fixedHz` and `maxFixedSteps`. Variable `dt` stays clamped at 0.25 s for presentation.
+
+### D5: The game dispatches its events in `IGame::OnFrameEnd` · **Proposed** · S07, S12
+Events are delivered every frame, after all states update and before render, regardless of which overlay is
+on top. *Alternative:* a state flag like `TicksWhileCovered`. Rejected because it ties domain delivery to UI states again.
+
+### D6: Interactions run once by default; `"repeatable": true` opts in · **Accepted** (owner, 2026-12-07) · S21
+Today the gift script gives a potion on every interaction. **Decision:** every interaction runs once per target by
+default. An interaction marked `"repeatable": true` in content can run again. Completion is tracked per
+`(target, interactionId)` in a session-scoped `InteractionFlags` set, which a future save system will persist. The
+flag lives on the interaction asset. A per-placement override can be added later if content needs it.
+After S21, interacting with a completed one-shot target does nothing. Logging it at TRACE is enough; no dialogue is needed.
+
+### D7: Naming for new code · **Proposed** · all
+Types are `PascalCase`. New functions and methods are `camelCase`. Members use a `trailing_` underscore. Files have the same name as their main type.
+Existing PascalCase engine APIs (`Push`, `Update`, `OnEnter`, …) are **not** renamed, except when a ⚑ step already
+changes that signature.
+
+### D8: Interaction step representation · **Proposed** · S21
+Use `std::variant` of step structs with a `StepRegistry` (type string → parser/validator) and `std::visit` in the director.
+Prefer that over virtual `IInteractionStep`: the data is plain, it can be copied, and a missing handler is a compile error.
+
+### D9: `OnExit` runs at shutdown · **Proposed** · S07
+`Application` drains the stack with `StateMachine::Clear()` (top → bottom) before calling `IGame::OnShutdown()`.
+
+### D10: Asset root resolution · **Proposed** · S20
+The default root is `<exe dir>/assets`, overridable with `--assets <dir>` or the `POKEMON_ASSETS` env var. The build copies `assets/` at
+build time (not configure time). The log file goes to `<exe dir>/game.log` unless `--log <path>` is given.
