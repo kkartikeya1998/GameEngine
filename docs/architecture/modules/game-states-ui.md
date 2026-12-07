@@ -17,7 +17,7 @@ Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the pe
 
 ## 2. Build Structure
 
-- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable (`CMakeLists.txt:37`).
+- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable (`CMakeLists.txt:37`). *Changed in S02:* `src/game/**` is now the `game` static library; the `PokemonProject` exe is only `src/main.cpp`.
 - **Translation units:**
   - `src/game/state/StateFactory.cpp`
   - `src/game/state/GameplayState.cpp`

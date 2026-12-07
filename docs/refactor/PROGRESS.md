@@ -5,8 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S02: Game library + game test harness.** No blockers. Reuse the doctest setup in `tests/CMakeLists.txt`
-(`TestMain.cpp` can be shared, and apply the same MinGW static-runtime link, D11).
+**S03: Hardening: `[[nodiscard]]`, data-driven hangs, JSON UB.** No blockers. Add its guard tests to `game_tests`/`engine_tests`
+(list each new file in `tests/CMakeLists.txt`; item fixtures go in `tests/game/fixtures/`, loaded via `tests/game/TestAssets.h`).
 
 ## Status
 
@@ -14,8 +14,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| S01 | Engine test harness | done | (see log) | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
-| S02 | Game library + game tests | todo | | | |
+| S01 | Engine test harness | done | 29acc43 | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
+| S02 | Game library + game tests | done | (see log) | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
 | S03 | Hardening: nodiscard, hangs, JSON UB | todo | | | |
 | S04 | InventoryService ⚑ | todo | | | D1 (Proposed) |
 | S05 | GameConfig + Random | todo | | | D2 accepted: 16:9, 1024×576 |
@@ -76,6 +76,20 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S02 Game library + game test harness — done
+- Changed: root `CMakeLists.txt` (`game` static library with all of `src/game/**`, PUBLIC `include/` and `PROJECT_ROOT` (D12);
+  `PokemonProject` is `src/main.cpp` linking `game`); `tests/CMakeLists.txt` (shared `configure_test_target`, per-target
+  CTest name prefix, `game_tests` with `GAME_TEST_FIXTURES_DIR`); `tests/game/` (fixtures, `TestAssets.h`, 5 test files).
+- Behaviour change: none (no engine or game source touched).
+- Tests: 78 ctest cases (45 engine, 33 game), all pass in Debug and Release. Covered: `InventorySystem` (stacking,
+  `maxStack`, remove, `handleItemConsumed`), `ItemPickupSystem`, `Map::isPassable` (walls, water, flags, tile edges),
+  `MovementSystem::mapBoundsCheck` (bounds; out-of-bounds `isPassable` asserts, so it isn't called directly),
+  `CreatureAISystem` (all transitions; seeded `std::rand`, assertions hold for any sequence, so not flaky).
+  `should_fail` for S04: double pickup (4 potions instead of 2) and healing with no item left (5 → 15 HP).
+- Verified: both builds no warnings, boundary OK, exe started from `build-debug/`, 254 frames, closes with exit 0,
+  no WARN/ERROR/FATAL in `game.log`. Full visual smoke test not re-run (owner ran it after S01; S02 doesn't change game sources).
+- Follow-ups: S04 flips the two `should_fail` tests. Test names in ctest are now prefixed `engine_tests: ` / `game_tests: `.
 
 ### 2026-12-07 — S01 Engine test harness — done
 - Changed: root `CMakeLists.txt` (`POKEMON_BUILD_TESTS` option, `enable_testing()`, `add_subdirectory(tests)`);

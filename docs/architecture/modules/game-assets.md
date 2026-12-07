@@ -22,14 +22,14 @@ The database mechanism itself (sections, `loadFile`, `finalize`, repositories, e
 
 ## 2. Build Structure
 
-- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable.
+- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable. *Changed in S02:* `src/game/**` is now the `game` static library; the `PokemonProject` exe is only `src/main.cpp`.
 - **Translation units:**
   - `src/game/assets/GameAssets.cpp`
   - `src/game/assets/metadata/ItemMetadata.cpp`
   - `src/game/assets/metadata/InteractionAssetMetadata.cpp`
 
   `PmdAnimationSetMetadata`, `PmdDirectionOrder` and `AssetPaths` are header-only.
-- **`PROJECT_ROOT`:** `AssetPaths.h` refuses to compile without it (`#error`, `include/game/assets/AssetPaths.h:3-5`). Only the executable defines it, as the absolute source directory (`CMakeLists.txt:71-73`). This, plus the `check_engine_boundary` grep for `AssetPaths` (see [project-overview §2](../project-overview.md#2-build-structure)), keeps game paths out of the engine.
+- **`PROJECT_ROOT`:** `AssetPaths.h` refuses to compile without it (`#error`, `include/game/assets/AssetPaths.h:3-5`). Only the executable defines it, as the absolute source directory (`CMakeLists.txt:71-73`). *Changed in S02:* the `game` library defines it PUBLIC, so the exe and `game_tests` inherit it (D12). This, plus the `check_engine_boundary` grep for `AssetPaths` (see [project-overview §2](../project-overview.md#2-build-structure)), keeps game paths out of the engine.
 - **Depends on (engine):**
   - [engine-assets](engine-assets.md): `AssetDatabase`, `JsonMetadataSource`, `AssetMetadataName`
   - [engine-ecs](engine-ecs.md): `Direction`, for `PmdDirectionOrder`

@@ -20,6 +20,8 @@ There is **one CMake project** (`project(PokemonProject)`, `CMakeLists.txt:3`). 
 | `check_engine_boundary` | custom target, `ALL` (`CMakeLists.txt:30`) | runs `tools/check_engine_boundary.cmake` | n/a | `PokemonProject` depends on it |
 | `SFML` | external, `FetchContent` 3.1.0 (`CMakeLists.txt:16-25`) | n/a | n/a | n/a |
 
+*Changed in S01/S02:* `src/game/**` moved into a `game` static library (PUBLIC `include/`, PUBLIC `PROJECT_ROOT`, links `engine`); `PokemonProject` is `src/main.cpp` linking `game`; `game` depends on `check_engine_boundary`. `tests/CMakeLists.txt` adds `engine_tests` and `game_tests` (doctest, CTest). See ARCHITECTURE.md §2.
+
 ```mermaid
 flowchart LR
     subgraph External

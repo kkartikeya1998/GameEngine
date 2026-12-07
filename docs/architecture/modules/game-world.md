@@ -15,7 +15,7 @@ Tiles are **not** entities. They live in `Map` as plain values and are drawn dir
 
 ## 2. Build Structure
 
-- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable.
+- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable. *Changed in S02:* `src/game/**` is now the `game` static library; the `PokemonProject` exe is only `src/main.cpp`.
 - **Translation units:**
   - `src/game/world/World.cpp`
   - `src/game/world/Map.cpp`

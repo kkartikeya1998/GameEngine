@@ -25,7 +25,7 @@ All gameplay systems are called from one place, `GameController::update`, in a f
 
 ## 2. Build Structure
 
-- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable.
+- **CMake project:** `PokemonProject` (root), part of the `PokemonProject` executable. *Changed in S02:* `src/game/**` is now the `game` static library; the `PokemonProject` exe is only `src/main.cpp`.
 - **Translation units (5):**
   - `src/game/ecs/movement/MovementSystem.cpp`
   - `src/game/ecs/collision/CollisionSystem.cpp`

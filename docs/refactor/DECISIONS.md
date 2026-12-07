@@ -67,3 +67,8 @@ build time (not configure time). The log file goes to `<exe dir>/game.log` unles
 `0xc0000139` and the build breaks. Test targets use `-static-libgcc -static-libstdc++ -static` under `MINGW`. The game
 exe is unchanged, so it still needs the ucrt64 runtime first on `PATH`.
 *Alternative:* copy the runtime DLLs next to the exe (fragile), or `DISCOVERY_MODE PRE_TEST` (moves the failure to ctest).
+
+### D12: `PROJECT_ROOT` is PUBLIC on `game` until S20 · **Proposed** · S02, S20
+`game/assets/AssetPaths.h` `#error`s without it, and it is reachable from headers `game_tests` includes (e.g. through
+`InteractionManager.h`); `main.cpp` also puts `game.log` under it. A PRIVATE define would force every consumer to redefine it.
+S20's asset resolver removes the define. ARCHITECTURE.md §2 is updated to match.
