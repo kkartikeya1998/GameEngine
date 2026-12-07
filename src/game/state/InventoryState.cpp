@@ -95,7 +95,7 @@ void InventoryState::RefreshOptions()
 
 void InventoryState::Update(float dt)
 {
-    LOG_INFO("Updating state");
+    LOG_TRACE("Updating state");
     if (needsRefresh_)
     {
         RefreshOptions();
@@ -115,6 +115,6 @@ void InventoryState::Update(float dt)
 
 void InventoryState::Render(RenderSystem &renderSystem, float dt)
 {
-    LOG_INFO("Rendering state");
+    LOG_TRACE("Rendering state");
     UISystem::Render(panel_, renderSystem, UIFont::GetShared(fontPath_));
 }

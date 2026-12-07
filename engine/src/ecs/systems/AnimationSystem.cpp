@@ -3,6 +3,8 @@
 #include "engine/assets/metadata/DirectionNaming.h"
 #include "engine/logging/Logger.h"
 
+#include <algorithm>
+
 AnimationSystem::AnimationSystem(const AssetDatabase &assets, ClipResolver customResolver)
     : assets_(assets), customResolver_(std::move(customResolver))
 {
@@ -32,7 +34,7 @@ void AnimationSystem::update(Registry &registry, float dt)
             continue;
         }
 
-        advance(animation, dt, *clip, facing);
+        advance(animation, dt, *clip, facing, asset->assetId);
         writeSpriteFrame(frame, animation, *clip, facing);
     }
 }
@@ -71,33 +73,56 @@ std::optional<AnimationClip> AnimationSystem::resolvePackedStrip(const std::stri
     return clip;
 }
 
-void AnimationSystem::advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing)
+void AnimationSystem::advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing,
+                             const std::string &assetId)
 {
     if (!animation.playing || animation.finished)
         return;
 
-    int frameCount = clip.frameCountAt(facing);
+    // Content guard: a clip with no frames still has one to show.
+    const int frameCount = std::max(1, clip.frameCountAt(facing));
+
+    // Moves to the next frame. Returns false once a non-looping clip finishes.
+    auto stepFrame = [&]() -> bool
+    {
+        animation.currentFrame++;
+        if (animation.currentFrame < frameCount)
+            return true;
+        if (clip.loop)
+        {
+            animation.currentFrame = 0;
+            return true;
+        }
+        animation.currentFrame = frameCount - 1;
+        animation.finished = true;
+        animation.playing = false;
+        return false;
+    };
+
     animation.elapsed += dt;
 
-    while (animation.elapsed >= clip.frameDurationAt(animation.currentFrame))
+    while (true)
     {
-        animation.elapsed -= clip.frameDurationAt(animation.currentFrame);
-        animation.currentFrame++;
-
-        if (animation.currentFrame >= frameCount)
+        const float duration = clip.frameDurationAt(animation.currentFrame);
+        if (!(duration > 0.f))
         {
-            if (clip.loop)
-            {
-                animation.currentFrame = 0;
-            }
-            else
-            {
-                animation.currentFrame = frameCount - 1;
-                animation.finished = true;
-                animation.playing = false;
-                break;
-            }
+            // Bad content (zero, negative, NaN or missing duration) would
+            // never drain `elapsed`. Treat it as one frame per update.
+            const std::string clipKey = assetId + "_" + animation.currentAnimation;
+            if (warnedBadDurations_.insert(clipKey).second)
+                LOG_WARNING("AnimationSystem: clip '" + clipKey + "' has a frame duration <= 0 (frame " +
+                            std::to_string(animation.currentFrame) + ") — advancing one frame per update");
+            animation.elapsed = 0.f;
+            stepFrame();
+            return;
         }
+
+        if (animation.elapsed < duration)
+            return;
+
+        animation.elapsed -= duration;
+        if (!stepFrame())
+            return;
     }
 }
 

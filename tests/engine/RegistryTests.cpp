@@ -76,12 +76,16 @@ TEST_SUITE("Registry")
         CHECK_FALSE(registry.alive(NullEntity));
     }
 
-    TEST_CASE("a default EntityID{} aliases the first created entity (S03 replaces it with NullEntity)")
+    // Changed in S03: a default EntityID{} used to be {0, 0} and aliased the
+    // first created entity.
+    TEST_CASE("a default EntityID{} is NullEntity and never alive")
     {
         Registry registry;
         EntityID first = registry.create();
-        CHECK(EntityID{} == first);
-        CHECK(registry.alive(EntityID{}));
+        CHECK(EntityID{} == NullEntity);
+        CHECK_FALSE(EntityID{} == first);
+        CHECK_FALSE(registry.alive(EntityID{}));
+        CHECK(registry.get<Pos>(EntityID{}) == nullptr);
     }
 
     TEST_CASE("add, get, has and remove a component")

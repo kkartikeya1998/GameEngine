@@ -35,7 +35,7 @@ DialogueState::DialogueState(GameContext ctx,
 
 void DialogueState::Update(float dt)
 {
-    LOG_INFO("Updating state");
+    LOG_TRACE("Updating state");
     MenuContext nav = navInput_.poll(ctx_.engine.input);
 
     if (nav.confirm || nav.cancel)
@@ -48,6 +48,6 @@ void DialogueState::Update(float dt)
 
 void DialogueState::Render(RenderSystem &renderSystem, float dt)
 {
-    LOG_INFO("Rendering state");
+    LOG_TRACE("Rendering state");
     UISystem::Render(box_, renderSystem, UIFont::GetShared(fontPath_));
 }

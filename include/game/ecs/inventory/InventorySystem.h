@@ -10,7 +10,8 @@ namespace InventorySystem {
     // Adds `quantity` of itemId, filling existing stacks up to
     // ItemMetadata::maxStack before opening a new stack. Returns the amount
     // that didn't fit (0 if everything was added) — caller decides what to
-    // do with overflow (drop it, block pickup, etc).
+    // do with overflow (drop it, block pickup, etc). A maxStack <= 0 is
+    // treated as 1 (logged).
     int addItem(InventoryComponent& inv, const AssetDatabase& assets,
                 const std::string& itemId, int quantity);
     // Removes up to `quantity`, deleting emptied stacks. Returns amount

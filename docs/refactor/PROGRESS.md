@@ -5,8 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S03: Hardening: `[[nodiscard]]`, data-driven hangs, JSON UB.** No blockers. Add its guard tests to `game_tests`/`engine_tests`
-(list each new file in `tests/CMakeLists.txt`; item fixtures go in `tests/game/fixtures/`, loaded via `tests/game/TestAssets.h`).
+**S04: `InventoryService`: fix double pickup and repeated healing ⚑.** D1 is Proposed (may proceed). Flip the two S02
+`should_fail` tests in `InventorySystemTests.cpp`/`ItemPickupSystemTests.cpp`. `addItem`'s `maxStack` guard (S03, D13)
+stays inside whatever `grant` calls. Consider fixing the `;`-split ctest names (*Discovered issues*) in the same pass.
 
 ## Status
 
@@ -15,8 +16,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | S01 | Engine test harness | done | 29acc43 | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
-| S02 | Game library + game tests | done | (see log) | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
-| S03 | Hardening: nodiscard, hangs, JSON UB | todo | | | |
+| S02 | Game library + game tests | done | d0b9ad3 | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
+| S03 | Hardening: nodiscard, hangs, JSON UB | done | (see log) | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
 | S04 | InventoryService ⚑ | todo | | | D1 (Proposed) |
 | S05 | GameConfig + Random | todo | | | D2 accepted: 16:9, 1024×576 |
 | S06 | FrameTime + fixed step ⚑ | todo | | | D4 |
@@ -52,7 +53,6 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | Found in | Issue | Proposed step |
 |---|---|---|
 | analysis | `drawDebugRect` draws 2 of 4 rings (`SFMLRenderer.cpp` loop bound) | S24 |
-| analysis | Overlays `LOG_INFO` every frame in `Update`/`Render` | S03 (downgrade to TRACE) |
 | analysis | `Wait` steps count time while paused (`GameClock::TotalTime`) | S21 (use session time) |
 | analysis | `steam_caves.json` references archetypes/tiles not in loaded metadata | S20 (manifest decides) |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
@@ -61,6 +61,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S01 | `GameClock::BeginFrame` doesn't clamp negative deltas (only `> 0.25 s`). Not reachable from `sf::Clock` today | S06 |
 | S01 | Stale comments name the deleted `Game` class: `GameClock.h` (`Game::Run`), `EventQueue.h` ("by Game"), `RenderSystem.cpp` (`Game.cpp`) | S30 |
+| S03 | ctest splits a test name at `;` (CMake list separator): `GameClock` "deltas above 0.25 s are clamped…; smaller deltas…", `Registry` "destroy removes…; a stale id…", `Result` "value() on an lvalue…; on an rvalue…" each become two ctest entries that match no doctest case and **run 0 assertions** while reporting Passed. They do run when the exe is invoked directly. Fix: rename without `;` (or escape in discovery) | S04 (trivial) |
+| S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -76,6 +78,26 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S03 Hardening: nodiscard, data-driven hangs, JSON UB — done
+- Changed: `Result` is `[[nodiscard]]` (only offender: `makePlayer`, now handles it). `EntityID{}` == `NullEntity`.
+  Guards (D13): `AnimationSystem::advance` (duration ≤ 0 / NaN → one frame per update, warn once per clip; frame count < 1
+  → 1), `AnimationAssetMetadata` (`directions` required → `AssetLoadException`; `frameRect` no `% 0`, no `down` throw),
+  `PmdClipResolver` (bounds-checked durations), `InventorySystem::addItem` (`maxStack ≤ 0` → 1, warns per call),
+  `MapLoader` (`at()` everywhere, `json::exception` → `EngineException` with map path, non-positive size rejected, new
+  maps-dir constructor for tests). Overlay `Update`/`Render` logs → TRACE.
+- Behaviour change: default `EntityID{}` no longer aliases entity 0 (`RegistryTests` characterization test replaced);
+  bad content above no longer hangs/aborts/UB; a bad map key is now an `EngineException` naming the file (was UB or a
+  raw `json::type_error`); a missing `directions` is an `AssetLoadException`; a failed `player` archetype still gets a
+  `PositionComponent`; overlays no longer log INFO each frame.
+- Tests: 103 ctest cases (+25: `AnimationSystemTests` 6, `AnimationAssetMetadataTests` 6, `PmdClipResolverTests` 4,
+  `MapLoaderTests` 7, `InventorySystemTests` +2). Fixtures: `items.json` (+`zeroStack`, `negativeStack`), `pmd.json`,
+  `maps/*.json`. `TestAssets::makeAssets({...})`, `makePmdAssets()`. Still 3 `should_fail` (S04 ×2, S27).
+- Verified: both builds no warnings, boundary OK, ctest 103/103 in Debug and Release. Game started from `build-debug/`
+  (PowerShell), map loaded via the new path, `CloseMainWindow()` → exit 0, `game.log` has no WARN/ERROR/FATAL.
+  Not verified: smoke items 1–5 visually (rendering, movement, AI animation, dialogue, inventory/pause); the overlay TRACE
+  change was not exercised (no input in the automated run).
+- Follow-ups: 2 rows in *Discovered issues* (`;` in ctest names runs 0 assertions; MapLoader partial state/log order). D13 added.
 
 ### 2026-12-07 — S02 Game library + game test harness — done
 - Changed: root `CMakeLists.txt` (`game` static library with all of `src/game/**`, PUBLIC `include/` and `PROJECT_ROOT` (D12);

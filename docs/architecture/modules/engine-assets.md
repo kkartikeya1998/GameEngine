@@ -315,10 +315,11 @@ The module uses all three of the engine's error channels deliberately:
 
 ### Potential risks
 
-- **`AnimationAssetMetadata::fromJson` reads `entry["directions"]` on a `const json&`** (`AnimationAssetMetadata.cpp:14`). With nlohmann::json, `operator[]` on a const object with a missing key is undefined behaviour, and the library asserts on it in debug builds. Current content always provides `directions`.
+- **`AnimationAssetMetadata::fromJson` reads `entry["directions"]` on a `const json&`** (`AnimationAssetMetadata.cpp:14`). With nlohmann::json, `operator[]` on a const object with a missing key is undefined behaviour, and the library asserts on it in debug builds. Current content always provides `directions`. *Changed in S03:* a missing or non-object `directions` throws `AssetLoadException` naming the animation id.
 - **`AnimationAssetMetadata::frameRect` has two failure paths:**
   - It falls back to `directions.at("down")`, which throws `std::out_of_range` if there's no `down` entry.
   - It computes `frameIndex % dir.frameCount`, which divides by zero if a direction declares `frame_count: 0` (`AnimationAssetMetadata.cpp:27-29`).
+  *Changed in S03:* neither failure remains. An unknown direction falls back to `down`, then to any strip, then to frame 0; `frame_count` and `columns` below 1 are treated as 1.
 
   Either would happen mid-frame inside `AnimationSystem`, which isn't covered by the "never thrown mid-frame" exception policy.
 - **Unused code:**

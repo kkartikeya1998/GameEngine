@@ -461,7 +461,7 @@ Single-threaded. `UIFont`'s static cache has no lock and none is needed, because
 
 ### Observed behaviour
 
-- **States log every frame in Debug builds.** Each overlay calls `LOG_INFO` in both `Update` and `Render` (`PauseState.cpp:64`, `77`; `InventoryState.cpp:98`, `118`; `DialogueState.cpp:38`, `51`). `GameplayState` uses `LOG_TRACE` (`GameplayState.cpp:111`). In Debug the minimum level is `Trace` (`engine/src/logging/Logger.cpp:3-8`), so `game.log` gets two lines per frame per overlay. Release filters them out (minimum level `Warning`).
+- **States log every frame in Debug builds.** Each overlay calls `LOG_INFO` in both `Update` and `Render` (`PauseState.cpp:64`, `77`; `InventoryState.cpp:98`, `118`; `DialogueState.cpp:38`, `51`). `GameplayState` uses `LOG_TRACE` (`GameplayState.cpp:111`). In Debug the minimum level is `Trace` (`engine/src/logging/Logger.cpp:3-8`), so `game.log` gets two lines per frame per overlay. Release filters them out (minimum level `Warning`). *Changed in S03:* the overlays' `Update`/`Render` lines are `LOG_TRACE`.
 - **Unused UI features:**
   - `Panel::type` / `UIType` is set (`PauseState.cpp:52`, `InventoryState.cpp:50`) but never read.
   - `UISizeMode::Percent` is supported by the resolver (`UILayoutResolver.h:17-21`), but no layout uses it.
