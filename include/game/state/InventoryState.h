@@ -5,7 +5,7 @@
 #include "game/ui/Panel.h"
 #include "engine/ecs/Registry.h"
 #include "game/ecs/inventory/InventoryComponent.h"
-#include "engine/services/GameServices.h"
+#include "game/core/GameContext.h"
 #include "game/events/GameEvents.h"
 
 #include <string>
@@ -24,7 +24,7 @@ struct InventoryActionContext
 class InventoryState : public IGameState
 {
 public:
-    InventoryState(GameServices<GameEvent> services,
+    InventoryState(GameContext ctx,
                    Registry &registry,
                    EntityID player,
                    bool *openFlag = nullptr,
@@ -38,7 +38,7 @@ public:
 private:
     void RefreshOptions();
 
-    GameServices<GameEvent> services_;
+    GameContext ctx_;
     Registry &registry_;
     EntityID player_;
 

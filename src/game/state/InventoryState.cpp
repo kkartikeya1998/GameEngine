@@ -33,12 +33,12 @@ public:
     }
 };
 
-InventoryState::InventoryState(GameServices<GameEvent> services,
+InventoryState::InventoryState(GameContext ctx,
                                Registry &registry,
                                EntityID player,
                                bool *openFlag,
                                std::filesystem::path fontPath)
-    : services_(services), registry_(registry), player_(player), openFlag_(openFlag)
+    : ctx_(ctx), registry_(registry), player_(player), openFlag_(openFlag)
 {
     LOG_INFO("Creating state");
 
@@ -79,7 +79,7 @@ void InventoryState::RefreshOptions()
         for (int i = 0; i < static_cast<int>(inv->items.size()); ++i)
         {
             const auto &stack = inv->items[i];
-            const auto *meta = services_.assets.find<ItemMetadata>(stack.itemId);
+            const auto *meta = ctx_.engine.assets.find<ItemMetadata>(stack.itemId);
             std::string label = meta ? meta->name : stack.itemId;
             panel_.options.push_back(
                 {label + " x" + std::to_string(stack.quantity),
@@ -102,11 +102,11 @@ void InventoryState::Update(float dt)
         needsRefresh_ = false;
     }
 
-    MenuContext nav = navInput_.poll(services_.input);
-    if (UISystem::HandleDefaultBack(nav, services_.states))
+    MenuContext nav = navInput_.poll(ctx_.engine.input);
+    if (UISystem::HandleDefaultBack(nav, ctx_.engine.states))
         return; // OnExit() fires here, clearing openFlag_
 
-    InventoryActionContext actionCtx{registry_.get<InventoryComponent>(player_), services_.assets, player_, services_.states, services_.events};
+    InventoryActionContext actionCtx{registry_.get<InventoryComponent>(player_), ctx_.engine.assets, player_, ctx_.engine.states, ctx_.events};
     UISystem::HandleNavigation(panel_, nav, actionCtx);
 
     if (nav.confirm)

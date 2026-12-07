@@ -1,0 +1,22 @@
+#pragma once
+
+#include "engine/input/InputManager.h"
+#include "engine/assets/AssetDatabase.h"
+#include "engine/state/StateMachine.h"
+#include "engine/state/IGameState.h"
+#include "engine/time/GameClock.h"
+
+// ---------------------------------------------------------------------------
+// EngineServices — non-owning bundle of references to the engine subsystems
+// that states need. Cheap to copy; the owner (currently Game) must outlive
+// every copy. Assets are read-only here: loading happens once at startup.
+// Game-specific services (event queue, ...) are added by the game's own
+// context type, so this stays non-templated.
+// ---------------------------------------------------------------------------
+struct EngineServices
+{
+    InputManager& input;
+    const AssetDatabase& assets;
+    StateMachine<IGameState>& states;
+    const GameClock& clock;
+};

@@ -57,10 +57,12 @@ AssetDatabase::finalize
 | `ItemMetadata` | item catalog | game (`game/assets/metadata`) |
 
 ### Ownership and lifetime
-- `Game::assets_` owns `AssetDatabase` and is declared first, so it is destroyed last.
+- `Game::assets_` owns `AssetDatabase` and is declared right after `config_`, before every consumer, so it outlives them.
+- Only `Game` mutates it (`GameAssets::registerAndLoad` at boot). States reach it read-only through
+  `EngineServices::assets` (`const AssetDatabase&`, inside the game's `GameContext`).
 - Consumers hold `const AssetDatabase&` or `const ComponentAssetRepository<T>&` (`RenderSystem`/
   `TileAtlas`, `AnimationSystem` and its `PmdClipResolver`, `EntityFactory` and its game field builders, `MapLoader`,
-  `GameController`, `GameplayEventHandler`) or
+  `GameController`, `GameplayEventHandler`, `InteractionManager`, `InventoryState`) or
   `const T*` from `find`. All stay valid for the whole program, because repositories are never rebuilt.
 - If hot-reload is ever added, every cached `const T*` and repository reference must be invalidated.
   Today nothing supports that.

@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 #include "engine/ecs/Registry.h"
-#include "engine/services/GameServices.h"
+#include "game/core/GameContext.h"
 #include "game/events/GameEvents.h"
 #include "engine/state/IGameState.h"
 
@@ -16,8 +16,8 @@ class InteractionManager;   // forward declaration — reference-only usage
 // ---------------------------------------------------------------------------
 namespace StateFactory
 {
-    std::unique_ptr<IGameState> MakeGameplay(GameServices<GameEvent> services);
-    std::unique_ptr<IGameState> MakePause(GameServices<GameEvent> services);
-    std::unique_ptr<IGameState> MakeInventory(GameServices<GameEvent> services, Registry &registry, EntityID player);
-    std::unique_ptr<IGameState> MakeDialogue(GameServices<GameEvent> services, std::string text);
+    std::unique_ptr<IGameState> MakeGameplay(GameContext ctx);
+    std::unique_ptr<IGameState> MakePause(GameContext ctx);
+    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, Registry &registry, EntityID player);
+    std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text);
 }
