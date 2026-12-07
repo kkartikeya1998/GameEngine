@@ -58,7 +58,7 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 
 | Area | Key types | Notes |
 |---|---|---|
-| ECS | `Registry`, `ComponentPool<T>`, `EntityID`, `EntityFactory` | See ECS doc. |
+| ECS | `Registry`, `ComponentPool<T>`, `EntityID`, `EntityFactory` (core archetype fields + game-added `FieldBuilder`s) | See ECS doc. |
 | Core components | `ecs/components/`: Position, Velocity, Direction, SpriteAsset, SpriteFrame, Animation, Collision, Camera | Moved from the game in step 3. `math/AABB.h` holds `AABB`. |
 | Core systems | `ecs/systems/`: `VelocityIntegrationSystem::update<Exclude...>`, `DirectionSystem`, `CameraSystem` (clamps to a world-bounds `sf::FloatRect`), `AnimationSystem` (clip playback + packed strips, pluggable `ClipResolver`) | Moved in steps 3–4. |
 | State | `IGameState`, `StateMachine<State>` | Deferred stack ops. Depends on `RenderSystem`. |
@@ -74,8 +74,9 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 | Area | Key types |
 |---|---|
 | States | `GameplayState`, `PauseState`, `InventoryState`, `DialogueState`, `StateFactory`, `GameplayCommands`, `MenuInput` |
-| Gameplay | `GameController` (owns `World` + player id; runs per-frame system order) |
+| Gameplay | `GameController` (owns the game `EntityFactory`, `World` + player id; runs per-frame system order) |
 | World | `World` (owns `Registry` + active `Map`), `Map`, `Tile`, `MapLoader` |
+| Factories | `makeGameEntityFactory` (registers the `interaction` and `pmdAnimation` field builders), `makePlayer`, `makeWildPokemon` |
 | ECS components/systems | movement rules (`MovementSystem`, `MovementState`, `MovementMode`, ...), collision queries, `MovementAnimationSystem` (clip choice), `PmdClipResolver`, text/floating text, interaction, inventory, npc AI, player, `tbd/` (health, lifetime) |
 | Events | `GameEvent` variant, `GameplayEventHandler` |
 | UI | `UISystem`, `Panel`, `UILayout*`, `UIFont`, `DialogueBoxData` |
@@ -84,14 +85,15 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 
 ## 4. Engine → game dependency violations (verified)
 
-The engine is not reusable today. These engine files include game headers or encode RPG concepts:
+Since step 5 no engine file includes a game header (`grep -rn '#include *"game/' include/engine src/engine` is empty).
+The engine files below used to include game headers or encode RPG concepts:
 
 | Engine file | Depends on |
 |---|---|
 | ~~`render/SFMLRenderer`, `render/RenderSystem`, `render/atlases/Atlas.h`, `assets/metadata/RenderAssetMetadata`~~ | ~~`GameConstants`~~ (resolved in step 2: `EngineConfig`) |
 | ~~`assets/metadata/CollisionData.h`~~ | ~~`MovementMode`~~ (resolved in step 3: `movementFlags` removed; it was never parsed) |
 | ~~`assets/metadata/DirectionNaming.h`, `PmdDirectionOrder.h`~~ | ~~game `Direction`, `MovementState`~~ (resolved in step 3: `Direction` is engine; `toString(MovementState)` moved to the game) |
-| `ecs/EntityFactory.cpp` | `InteractableComponent` and `InteractionAssetMetadata` (temporary, removed in step 5). |
+| ~~`ecs/EntityFactory.cpp`, `assets/metadata/ArchetypeDefinition`~~ | ~~`InteractableComponent`, `InteractionAssetMetadata`, `interaction`/`pmdAnimation` fields~~ (resolved in step 5: game-registered field builders) |
 | ~~`assets/AssetDatabase.*`, `AssetPaths.h`, `ItemMetadata`, `PmdAnimationSetMetadata`, `InteractionAssetMetadata`~~ | ~~game files and RPG metadata~~ (resolved in step 4: generic `AssetDatabase`; the rest moved to `game/assets`) |
 
 `Game` itself (`include/Game.h`, `src/Game.cpp`) mixes the application shell with game bootstrap
@@ -134,7 +136,7 @@ Rule: `engine/**` may include only `engine/**`, `external/**`, SFML, and the sta
 |---|---|---|
 | App shell / main loop | `Application` (window, loop, clock, input, state stack, render) | `PokemonGame` bootstrap: registers assets, pushes first state |
 | Config | `EngineConfig { title, width, height, frameRate, pixelsPerUnit }` passed at startup | `GameConstants` (gameplay tuning only: speeds, tiles visible) |
-| ECS | `Registry`, pools, `EntityID`, `EntityFactory` (generic archetype→component wiring) | registers RPG component builders (e.g. `Interactable`) |
+| ECS | `Registry`, pools, `EntityID`, `EntityFactory` (generic archetype→component wiring) | registers RPG field builders (`interaction`, `pmdAnimation`) ✅ |
 | Core components | Position, Velocity, Direction, SpriteAsset, SpriteFrame, Animation, Collision/AABB, Camera | Inventory, WorldItem, Interactable, WanderAI, WildSpawn, TileRestriction, PlayerControl, FreeMovement, MovementCapability, MovementState, Health, FloatingText |
 | Core systems | VelocityIntegration, Direction, Animation (clip playback), Camera (follow + clamp to bounds) | Movement rules, CreatureAI, Interaction, ItemPickup, Inventory, MovementAnimation, FloatingText, Lifetime |
 | Assets | generic `AssetDatabase` (register section→repository), Render/Collision/Animation/Archetype metadata, `IMetadataSource` | Item, PMD animation, Interaction metadata; file list; `AssetPaths` |
@@ -184,7 +186,7 @@ States are constructed by the game, so the engine never sees `GameEvent`.
 4. ~~**Duplicate source in CMake.**~~ *(fixed in step 1)* `AnimationAssetMetadata.cpp` is listed twice.
 
 ### Architectural debt
-5. Engine→game includes (§4), the blocker for reuse.
+5. ~~Engine→game includes (§4), the blocker for reuse.~~ *(fixed in step 5)*
 6. `StateMachine` depends on concrete `RenderSystem` (fine within the engine, but `Render` and
    `beginFrame/endFrame` are coupled into the state stack).
 7. ~~`AssetDatabase` ctor hardcodes game files.~~ *(fixed in step 4: the game registers sections and loads files)*
@@ -222,8 +224,11 @@ Each step builds and runs on its own. Steps marked ⚑ change public APIs; confi
    metadata, `PmdDirectionOrder` and `AssetPaths` moved to `game/assets`. `findRender/Collision/Animation/Archetype`
    stay as wrappers; the game-type `findX` helpers became `find<T>`. `AnimationSystem` split: engine playback +
    packed strips, game `PmdClipResolver`.
-5. ⚑ **Extensible EntityFactory.** The engine wires its core components. The game registers a builder
-   for `interactionId` (and any future RPG archetype fields).
+5. ✅ ⚑ **Extensible EntityFactory.** `EntityFactory` is a class built on an `AssetDatabase`; the engine wires
+   Position/Sprite/Collision/Animation and the game adds `FieldBuilder`s with `addFieldBuilder(field, build)`.
+   `ArchetypeDefinition` keeps `render`/`collision`/`animation` typed and every other string field in `fields`.
+   `makeGameEntityFactory` registers `interaction` and `pmdAnimation`; `GameController` owns the factory and
+   passes it to `World`/`MapLoader`, `makePlayer` and `makeWildPokemon`.
 6. ⚑ **Services.** Replace `GameServices<T>` with `EngineServices` + game-side `GameContext`.
 7. ⚑ **Application split.** Extract the loop from `Game` into `engine::Application`. The game provides
    config, asset registration, and the initial state.

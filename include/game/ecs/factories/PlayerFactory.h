@@ -14,12 +14,10 @@
 #include "game/ecs/tbd/HealthComponent.h"
 #include "game/GameConstants.h"
 #include "engine/ecs/EntityFactory.h"
-#include "game/assets/AssetPaths.h"
-#include "engine/assets/AssetDatabase.h"
 
 inline EntityID makePlayer(
     Registry &registry,
-    const AssetDatabase &assets,
+    const EntityFactory &entities,
     float x, float y,
     float movement_speed = GameConstants::PLAYER_SPEED,
     float sprintMultiplier = 1.5f,
@@ -27,7 +25,7 @@ inline EntityID makePlayer(
 {
     EntityID id = registry.create();
 
-    EntityFactory::populate(registry, assets, id, "player", x, y, RenderLayer::Characters);
+    entities.populate(registry, id, "player", x, y, RenderLayer::Characters);
 
     registry.add<VelocityComponent>(id);
     registry.add<DirectionComponent>(id, Direction::DOWN);

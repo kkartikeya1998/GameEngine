@@ -82,19 +82,30 @@ GameplayState::Update
 Rendering reads the registry in `GameplayState::Render` and submits to `RenderSystem`.
 Ordering is a correctness dependency (see the comment on `DirectionSystem`). Any change must preserve it.
 
-## 5. Entity creation — `EntityFactory::populate`
+## 5. Entity creation — `EntityFactory`
 
-`populate(registry, db, id, archetypeId, x, y, layer)`. The caller creates `id` first.
+`EntityFactory` (engine) is a class built on a `const AssetDatabase&`, which must outlive it.
+`addFieldBuilder(field, build)` is called during setup; `populate(registry, id, archetypeId, x, y, layer) const`
+afterwards. The caller creates `id` first.
 
-- Unknown archetype → `Result::Err`. The caller still owns `id` and must `destroy` it.
-- Always adds `PositionComponent`.
-- `renderId` → `SpriteAssetComponent` + `SpriteFrameComponent`.
-- `collisionId` → `CollisionComponent`, scaled by the render scale.
-- `interactionId` → `InteractableComponent`.
-- `animationId` or `pmdAnimationId` → `AnimationComponent`.
+- Unknown archetype → `Result::Err`, before anything is added. The caller still owns `id` and must `destroy` it.
+- Engine fields, in order:
+  - always `PositionComponent`;
+  - `renderId` → `SpriteAssetComponent` + `SpriteFrameComponent`;
+  - `collisionId` → `CollisionComponent`, scaled by the render scale;
+  - `animationId` → `AnimationComponent`.
+- Then each `FieldBuilder`, in the order it was added, for every field present in `ArchetypeDefinition::fields`.
+  `FieldBuilder` is `bool(Registry&, EntityID, const std::string& value)`; returning `false` means the id didn't resolve.
+  A field without a builder is ignored (TRACE log).
 - An unresolved referenced id logs a warning and that one component is skipped. The entity survives.
 
-Callers include `MapLoader`, `PlayerFactory`, and `WildPokemonFactory`.
+The game's factory comes from `makeGameEntityFactory(assets)` (`game/ecs/factories/GameEntityFactory`):
+- `interaction` → `InteractableComponent` (the id must exist in the `Interaction` section);
+- `pmdAnimation` → `AnimationComponent` if the entity has none yet. The PMD set id isn't stored, because
+  `PmdClipResolver` looks clips up by the sprite's asset id.
+
+`GameController` owns the factory (declared before `World`) and passes it to `World` → `MapLoader`,
+`makePlayer` and `makeWildPokemon`. No global state.
 
 ## 6. Lifetime summary
 
@@ -122,4 +133,4 @@ The ECS core (`Registry`, `ComponentPool`, `EntityID`) is already game-agnostic 
 Changes are limited to:
 - ✅ moving generic components and systems into the engine (step 3: `engine/ecs/components/`,
   `engine/ecs/systems/`; `AnimationSystem` moved in step 4);
-- making `EntityFactory` extensible, so the game registers builders for RPG archetype fields such as `interactionId`.
+- ✅ making `EntityFactory` extensible, so the game registers builders for RPG archetype fields (step 5).

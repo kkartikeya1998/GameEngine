@@ -24,8 +24,8 @@
 
 using json = nlohmann::json;
 
-MapLoader::MapLoader(const AssetDatabase &assets)
-    : assets_(assets)
+MapLoader::MapLoader(const AssetDatabase &assets, const EntityFactory &entities)
+    : assets_(assets), entities_(entities)
 {
     loadMetadata();
 }
@@ -178,7 +178,7 @@ void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
 
             EntityID id = registry.create();
             Result<void, AssetError> result =
-                EntityFactory::populate(registry, assets_, id, archetype, originX, originY, RenderLayer::Characters);
+                entities_.populate(registry, id, archetype, originX, originY, RenderLayer::Characters);
             if (!result)
             {
                 LOG_ERROR(std::format("MapLoader: skipping map_object in {} — {}", mapPath, result.error().toString()));
@@ -211,7 +211,7 @@ void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
             // fail on a bad speciesId — guessing its signature would break
             // the "never invent signatures" rule. Share that file and I'll
             // bring it in line with the same Result pattern.
-            EntityID wildId = makeWildPokemon(registry, speciesId, level, originX, originY, assets_, std::move(allowedTiles));
+            EntityID wildId = makeWildPokemon(registry, speciesId, level, originX, originY, entities_, std::move(allowedTiles));
 
             // Per-instance override: replaces whatever InteractableComponent the
             // archetype set, so only THIS map entry triggers the gift interaction —
@@ -233,7 +233,7 @@ void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
 
             EntityID id = registry.create();
             Result<void, AssetError> result =
-                EntityFactory::populate(registry, assets_, id, archetype, originX, originY, RenderLayer::Characters);
+                entities_.populate(registry, id, archetype, originX, originY, RenderLayer::Characters);
             if (!result)
             {
                 LOG_ERROR(std::format("MapLoader: skipping item_pickup '{}' in {} — {}", itemId, mapPath, result.error().toString()));
