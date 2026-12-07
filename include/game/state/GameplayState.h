@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <string>
-#include "engine/services/GameServices.h"
+#include "game/core/GameContext.h"
 #include "engine/input/KeyBindings.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
@@ -16,7 +16,7 @@ class GameplayState : public IGameState
 {
 public:
     explicit GameplayState(
-        GameServices<GameEvent> services,
+        GameContext ctx,
         std::filesystem::path fontPath = Assets::Fonts::PIXFAY);
 
     void OnEnter() override;
@@ -25,7 +25,7 @@ public:
     void Render(RenderSystem &renderSystem, float dt) override;
 
 private:
-    GameServices<GameEvent> services_;
+    GameContext ctx_;
     InteractionManager interactions_;
     AnimationSystem animationSystem_;
     std::unique_ptr<GameplayEventHandler> eventHandler_;

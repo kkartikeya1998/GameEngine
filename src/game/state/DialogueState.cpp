@@ -13,9 +13,9 @@ void DialogueState::OnExit()
     LOG_INFO("Exiting state");
 }
 
-DialogueState::DialogueState(GameServices<GameEvent> services,
+DialogueState::DialogueState(GameContext ctx,
                              std::string text, std::filesystem::path fontPath)
-    : services_(services), text_(std::move(text))
+    : ctx_(ctx), text_(std::move(text))
 {
     LOG_INFO("Creating state");
     fontPath_ = fontPath.empty() ? std::filesystem::path(Assets::Fonts::PIXFAY) : std::move(fontPath);
@@ -36,12 +36,12 @@ DialogueState::DialogueState(GameServices<GameEvent> services,
 void DialogueState::Update(float dt)
 {
     LOG_INFO("Updating state");
-    MenuContext nav = navInput_.poll(services_.input);
+    MenuContext nav = navInput_.poll(ctx_.engine.input);
 
     if (nav.confirm || nav.cancel)
     {
-        services_.events.Push(DialogueFinished{});
-        services_.states.Pop();
+        ctx_.events.Push(DialogueFinished{});
+        ctx_.engine.states.Pop();
         return;
     }
 }

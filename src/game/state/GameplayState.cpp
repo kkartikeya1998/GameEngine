@@ -29,11 +29,11 @@ namespace
     }
 }
 
-GameplayState::GameplayState(GameServices<GameEvent> services,
+GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
-    : services_(services),
-      interactions_(services_),
-      animationSystem_(services.assets, PmdClipResolver::make(services.assets)),
+    : ctx_(ctx),
+      interactions_(ctx_),
+      animationSystem_(ctx.engine.assets, PmdClipResolver::make(ctx.engine.assets)),
       fontPath_(std::move(fontPath))
 {
     LOG_INFO("Creating state");
@@ -67,10 +67,10 @@ void GameplayState::OnEnter()
         1,   // map-id
         200, // spawning position
         800,
-        services_.assets,
-        services_.events);
+        ctx_.engine.assets,
+        ctx_.events);
     eventHandler_ = std::make_unique<GameplayEventHandler>(
-        services_.events, services_.assets,
+        ctx_.events, ctx_.engine.assets,
         controller_->getWorld()->registry(), interactions_);
 
     if (!fontPath_.empty())
@@ -109,19 +109,19 @@ void GameplayState::OnExit()
 void GameplayState::Update(float dt)
 {
     LOG_TRACE("Updating State");
-    if (services_.input.WasKeyPressed(Key::Escape))
+    if (ctx_.engine.input.WasKeyPressed(Key::Escape))
     {
-        services_.states.Push(StateFactory::MakePause(services_));
+        ctx_.engine.states.Push(StateFactory::MakePause(ctx_));
         return;
     }
-    if (services_.input.WasKeyPressed(Key::I))
+    if (ctx_.engine.input.WasKeyPressed(Key::I))
     {
-        services_.states.Push(StateFactory::MakeInventory(
-            services_, controller_->getWorld()->registry(), controller_->getPlayer()));
+        ctx_.engine.states.Push(StateFactory::MakeInventory(
+            ctx_, controller_->getWorld()->registry(), controller_->getPlayer()));
         return;
     }
 
-    PlayerControlComponent input = bindings_.poll(services_.input);
+    PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
     controller_->update(dt, input);
 
     auto &registry = controller_->getWorld()->registry();

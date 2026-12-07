@@ -36,9 +36,9 @@ void PauseState::OnExit()
     LOG_INFO("Exiting state");
 }
 
-PauseState::PauseState(GameServices<GameEvent> services,
+PauseState::PauseState(GameContext ctx,
                        std::filesystem::path fontPath)
-    : services_(services)
+    : ctx_(ctx)
 {
     LOG_INFO("Creating state");
     fontPath_ = fontPath.empty() ? std::filesystem::path(Assets::Fonts::PIXFAY) : std::move(fontPath);
@@ -63,12 +63,12 @@ void PauseState::Update(float dt)
 {
     LOG_INFO("Updating state");
 
-    MenuContext nav = navInput_.poll(services_.input); // translate raw keys to menu intent
+    MenuContext nav = navInput_.poll(ctx_.engine.input); // translate raw keys to menu intent
 
-    if (UISystem::HandleDefaultBack(nav, services_.states))
+    if (UISystem::HandleDefaultBack(nav, ctx_.engine.states))
         return; // Escape already popped — don't also run navigation this frame
 
-    PauseActionContext actionCtx{services_.states, services_.input}; // what Resume/Quit commands need
+    PauseActionContext actionCtx{ctx_.engine.states, ctx_.engine.input}; // what Resume/Quit commands need
     UISystem::HandleNavigation(panel_, nav, actionCtx);              // move cursor / fire selected command
 }
 
