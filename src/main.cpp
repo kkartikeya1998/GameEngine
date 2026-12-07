@@ -12,10 +12,8 @@ int main()
     Logger::AddSink(std::make_unique<FileSink>(std::filesystem::path(PROJECT_ROOT) / "game.log"));
     try
     {
-        PokemonGame game;     // declared first: owns services the states reference, so it outlives app
-        Application app(game);
-        app.Run();
-        return 0;
+        Application app(std::make_unique<PokemonGame>());
+        return app.Run();
     }
     catch (const std::exception &e)
     {

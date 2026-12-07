@@ -2,9 +2,17 @@
 
 #include "engine/render/SFMLRenderer.h"
 #include "engine/logging/Logger.h"
+#include "engine/utility/EngineExceptions.h"
 
 namespace
 {
+    IGame &RequireGame(const std::unique_ptr<IGame> &game)
+    {
+        if (!game)
+            throw EngineException("Application: no game supplied");
+        return *game;
+    }
+
     AssetDatabase LoadAssets(const EngineConfig &config, IGame &game)
     {
         AssetDatabase assets(config);
@@ -14,9 +22,10 @@ namespace
     }
 }
 
-Application::Application(IGame &game)
-    : config_(game.Config()),
-      assets_(LoadAssets(config_, game)),
+Application::Application(std::unique_ptr<IGame> game)
+    : game_(std::move(game)),
+      config_(RequireGame(game_).Config()),
+      assets_(LoadAssets(config_, *game_)),
       renderSystem_(std::make_unique<RenderSystem>(
           std::make_unique<SFMLRenderer>(config_),
           assets_.renderRepository(),
@@ -24,7 +33,7 @@ Application::Application(IGame &game)
           config_.tileSize)),
       clock_(config_.fixedHz, config_.maxFixedSteps)
 {
-    states_.Push(game.CreateInitialState(Services()));
+    states_.Push(game_->CreateInitialState(Services()));
 }
 
 EngineServices Application::Services()
@@ -32,17 +41,14 @@ EngineServices Application::Services()
     return EngineServices{input_, assets_, states_, clock_};
 }
 
-void Application::Update(const FrameTime &frameTime)
+void Application::Shutdown()
 {
-    states_.Update(frameTime);
+    LOG_INFO("Engine shutting down.");
+    states_.Clear();
+    game_->OnShutdown();
 }
 
-void Application::Render(const FrameTime &frameTime)
-{
-    states_.Render(*renderSystem_, frameTime);
-}
-
-void Application::Run()
+int Application::Run()
 {
     LOG_INFO("Engine startup complete. Entering main loop.");
     while (renderSystem_->isOpen())
@@ -62,8 +68,10 @@ void Application::Run()
 
         input_.PollEvents();
 
-        Update(frameTime);
-        Render(frameTime);
+        states_.Update(frameTime);
+        game_->OnFrameEnd(frameTime);
+        states_.Render(*renderSystem_, frameTime);
     }
-    LOG_INFO("Engine shutting down.");
+    Shutdown();
+    return 0;
 }

@@ -18,20 +18,23 @@
 //
 // Construction: config from the game, AssetDatabase (engine sections, then
 // game sections/files, then finalize), RenderSystem (opens the window), then
-// the game's initial state. Members are destroyed in reverse order, so the
-// state stack goes before the assets it reads.
+// the game's initial state.
 //
-// `game` is only used during construction, but it must outlive the Application:
-// the states it creates may reference services the game owns.
+// Run() returns the process exit code. On exit it drains the state stack
+// (OnExit top to bottom), then calls IGame::OnShutdown. Members are destroyed
+// in reverse order: the state stack goes before the assets it reads, and the
+// game, declared first, goes last, so services the game owns outlive every
+// state. If Run() exits by exception, states are destroyed without OnExit.
 // ---------------------------------------------------------------------------
 class Application
 {
 public:
-    explicit Application(IGame &game);
+    explicit Application(std::unique_ptr<IGame> game); // throws EngineException if null
 
-    void Run();
+    int Run();
 
 private:
+    std::unique_ptr<IGame> game_; // first member: outlives every subsystem and state below
     EngineConfig config_; // every engine subsystem below is built from it
     AssetDatabase assets_;
     InputManager input_;
@@ -41,6 +44,5 @@ private:
     GameClock clock_; // built from config_ (declared above)
 
     EngineServices Services();
-    void Update(const FrameTime &frameTime);
-    void Render(const FrameTime &frameTime);
+    void Shutdown();
 };

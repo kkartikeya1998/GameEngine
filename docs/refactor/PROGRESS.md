@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S07: `Application` owns the game; frame and shutdown hooks ⚑** (D5, D9 Proposed).
+**S08: Engine `SystemScheduler`** (no decisions).
 
 ## Status
 
@@ -18,8 +18,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S03 | Hardening: nodiscard, hangs, JSON UB | done | 29c766d | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
 | S04 | InventoryService ⚑ | done | dc4f0ad | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
 | S05 | GameConfig + Random | done | 5f265ce | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27) |
-| S06 | FrameTime + fixed step ⚑ | done | (this commit) | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
-| S07 | Application owns game, hooks, shutdown ⚑ | todo | | | D5, D9 |
+| S06 | FrameTime + fixed step ⚑ | done | dd21b9c | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
+| S07 | Application owns game, hooks, shutdown ⚑ | done | (this commit) | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
 | S08 | SystemScheduler | todo | | | |
 | S09 | EventBus | todo | | | |
 | S10 | GameSession | todo | | | L |
@@ -78,6 +78,28 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S07 Application owns the game; frame and shutdown hooks — done
+- Changed: `Application(std::unique_ptr<IGame>)` with `game_` as the first member (null → `EngineException`);
+  `int Run()` returns the exit code; `main` is `Application app(std::make_unique<PokemonGame>()); return app.Run();`.
+  `IGame::OnFrameEnd(const FrameTime&)` (after `states_.Update`, before render) and `IGame::OnShutdown()` (after the
+  stack is drained), both default no-ops. `StateMachine::Clear()` (OnExit top → bottom, each state destroyed after
+  its OnExit, queued ops discarded); `Run` ends with `Clear()` then `OnShutdown()`. `ApplyPendingOperations` swaps
+  the queue out per round, at most `kMaxPendingRounds` (8); the rest waits a frame with one ERROR log. Lifetime
+  comments in `IGame.h`, `EngineServices.h`, `PokemonGame.h` updated (the `Game` stale comment in `EngineServices.h` is gone).
+- Behaviour change: `GameplayState::OnExit` (and any open overlay's, top first) now runs when the window closes or
+  Quit is chosen, so the session is reset in `OnExit` order instead of member-destructor order. Stack operations
+  queued from `OnEnter`/`OnExit` now apply in the same `Update` (were undefined behaviour; no state does this today).
+- Tests: 148 ctest cases = 69 engine + 79 game doctest cases (+8, all `StateMachineTests`): `Clear` order and
+  destruction, queued states discarded, push from `OnExit` during `Clear` dropped, `Clear` on empty, push and pop
+  from `OnEnter`, push from `OnExit` during a `Pop`, endless pushes stop at the round cap and resume next `Update`.
+  Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 148/148 in Debug and Release. Game started from
+  `build-debug/` (PowerShell), ran 316 frames, `CloseMainWindow()` → exit 0; the log ends with `Engine shutting
+  down.` then `GameplayState::OnExit` "Exiting state"; no WARN/ERROR/FATAL. **Not verified:** smoke-test items
+  1–5 and the Pause → Quit path (same `Run` exit path, but not run); needs the owner.
+- Follow-ups: D17 added. D9 implemented as written; D5's hook exists, dispatch moves there in S12. Skill pitfall
+  "Before S07" updated (local file, not tracked).
 
 ### 2026-12-07 — S06 FrameTime and fixed step — done
 - Changed: new `engine/time/FrameTime.h` (`dt`, `fixedDt`, `fixedSteps`, `alpha`, `total`, `frame`).

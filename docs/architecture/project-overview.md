@@ -152,7 +152,7 @@ classDiagram
             -StateMachine~IGameState~ states_
             -unique_ptr~RenderSystem~ renderSystem_
             -GameClock clock_
-            +Application(IGame&)
+            +Application(unique_ptr~IGame~)
             +Run()
         }
         class EngineServices {
@@ -246,7 +246,7 @@ Evidence:
 - `PokemonGame::events_`: `include/game/core/PokemonGame.h:23`.
 - State stack: `engine/include/engine/state/StateMachine.h:141`.
 
-`Application` keeps no `IGame&` member: the reference is used only inside its constructor (`engine/src/core/Application.cpp:17-27`).
+`Application` keeps no `IGame&` member: the reference is used only inside its constructor (`engine/src/core/Application.cpp:17-27`). *Changed in S07:* `Application` owns the game (`std::unique_ptr<IGame> game_`, first member) and calls `OnFrameEnd`/`OnShutdown` on it.
 
 ### 5.2 Gameplay session
 
@@ -461,7 +461,7 @@ What the lifecycle code establishes:
 
 - **Initialization is all-or-nothing.** Every startup failure is an exception that propagates out of the `Application` constructor to `main`'s catch block (`src/main.cpp:20-24`). There is no partial-start recovery.
 - **Gameplay content loads lazily.** The map and player are created in `GameplayState::OnEnter`, which first runs at the end of the first frame's `Update`, not during application construction (`src/game/state/GameplayState.cpp:62-74`).
-- **`OnExit` isn't called at shutdown.** States still on the stack are destroyed by `std::vector<std::unique_ptr<State>>`'s destructor (`StateMachine.h:141`). Only `Pop`/`Replace` call `OnExit` (`StateMachine.h:113-133`). `GameplayState`'s members are still released through its destructor.
+- **`OnExit` isn't called at shutdown.** States still on the stack are destroyed by `std::vector<std::unique_ptr<State>>`'s destructor (`StateMachine.h:141`). Only `Pop`/`Replace` call `OnExit` (`StateMachine.h:113-133`). `GameplayState`'s members are still released through its destructor. *Changed in S07:* `Application::Run` drains the stack with `StateMachine::Clear()` (top → bottom), then calls `IGame::OnShutdown()`.
 - **Game events are drained in only one place.** `GameplayEventHandler::Process()` runs from `GameplayState::Update` (`src/game/state/GameplayState.cpp:139-140`). While an overlay that blocks updates is on top (Pause, Inventory, Dialogue all keep the default `BlocksUpdateBelow() == true`), events those overlays push, such as `DialogueFinished` and `ItemConsumed`, wait until the overlay pops and gameplay updates again.
 
 ## 9. Design decisions and tradeoffs
@@ -510,7 +510,7 @@ All of the following are observed in the code, not inferred.
 
 ## 12. Unknowns and limitations
 
-- **Intended `OnExit` behaviour at shutdown.** The `TODO` in `GameplayState::OnExit` (`src/game/state/GameplayState.cpp:104`) suggests saving will go there. Whether `OnExit` is meant to run at shutdown isn't settled in code.
+- **Intended `OnExit` behaviour at shutdown.** The `TODO` in `GameplayState::OnExit` (`src/game/state/GameplayState.cpp:104`) suggests saving will go there. Whether `OnExit` is meant to run at shutdown isn't settled in code. *Changed in S07:* settled by D9: it runs.
 - **The intended home for events produced while overlays are active** (§8) is not documented in code. It's unclear whether the delay is deliberate.
 - **`changeMap` is never called.** `GameController::changeMap` (`src/game/gameplay/GameController.cpp:60-64`) is defined, but nothing calls it at `8c8e9d2`, so map transitions are not exercised.
 - The module dependency graph comes from `#include` directives. It doesn't capture link-time-only dependencies, but none were found.

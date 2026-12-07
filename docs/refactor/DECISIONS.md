@@ -128,3 +128,19 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   game code uses the fixed step before S11.
 - **Precision.** `FrameTime` keeps `double`s. `GameplayState` casts `dt` to `float` for today's systems, exactly as
   `Application` did before.
+
+### D17: Stack re-entrancy and shutdown details · **Proposed** · S07
+- **Re-entrant operations.** `StateMachine::ApplyPendingOperations` swaps `pending_` out and applies it in rounds,
+  so an operation queued from `OnEnter`/`OnExit` applies in the same `Update`, after the rest of its round. At most
+  `kMaxPendingRounds = 8` rounds run. Anything still queued then waits for the next `Update`, and one ERROR is
+  logged (a state that keeps pushing from `OnEnter` is a bug). *Alternatives:* assert (aborts the game for a code
+  bug that can still be played around) or drop the remainder (silently loses a state). Rejected.
+- **`Clear()`.** `OnExit` on each state from the top down, each destroyed right after its own `OnExit`, so a
+  state's `OnExit` can still use the states below it. Queued operations are discarded before and after: a queued
+  state was never entered, so it gets neither `OnEnter` nor `OnExit`.
+- **Shutdown order.** `Application::Run` → `states_.Clear()` → `game_->OnShutdown()` → returns 0 → members destroyed
+  in reverse, game last. If `Run` exits by exception, states are destroyed without `OnExit`: running game code while
+  unwinding after a failure is riskier than skipping it.
+- **Null game.** `Application(nullptr)` throws `EngineException` (a startup failure, ARCHITECTURE §8).
+- **`OnFrameEnd`** is called every frame from S07, but `PokemonGame` doesn't override it until S12 moves event
+  dispatch there (D5).
