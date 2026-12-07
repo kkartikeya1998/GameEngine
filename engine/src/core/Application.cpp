@@ -21,7 +21,8 @@ Application::Application(IGame &game)
           std::make_unique<SFMLRenderer>(config_),
           assets_.renderRepository(),
           config_.tileSheetPath,
-          config_.tileSize))
+          config_.tileSize)),
+      clock_(config_.fixedHz, config_.maxFixedSteps)
 {
     states_.Push(game.CreateInitialState(Services()));
 }
@@ -31,14 +32,14 @@ EngineServices Application::Services()
     return EngineServices{input_, assets_, states_, clock_};
 }
 
-void Application::Update()
+void Application::Update(const FrameTime &frameTime)
 {
-    states_.Update(static_cast<float>(clock_.DeltaTime()));
+    states_.Update(frameTime);
 }
 
-void Application::Render()
+void Application::Render(const FrameTime &frameTime)
 {
-    states_.Render(*renderSystem_, static_cast<float>(clock_.DeltaTime()));
+    states_.Render(*renderSystem_, frameTime);
 }
 
 void Application::Run()
@@ -46,8 +47,8 @@ void Application::Run()
     LOG_INFO("Engine startup complete. Entering main loop.");
     while (renderSystem_->isOpen())
     {
-        clock_.BeginFrame(wallClock_.restart().asSeconds());
-        Logger::SetFrameNumber(clock_.FrameNumber());
+        const FrameTime &frameTime = clock_.BeginFrame(wallClock_.restart().asSeconds());
+        Logger::SetFrameNumber(frameTime.frame);
 
         while (auto event = renderSystem_->pollEvent())
         {
@@ -61,10 +62,8 @@ void Application::Run()
 
         input_.PollEvents();
 
-        Update();
-        Render();
-
-        clock_.EndFrame();
+        Update(frameTime);
+        Render(frameTime);
     }
     LOG_INFO("Engine shutting down.");
 }

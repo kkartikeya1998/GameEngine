@@ -31,8 +31,8 @@ public:
 
     void OnEnter() override;
     void OnExit() override;
-    void Update(float dt) override;
-    void Render(RenderSystem &renderSystem, float dt) override;
+    void Update(const FrameTime &frameTime) override;
+    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
 
 private:
     void RefreshOptions();

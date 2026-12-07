@@ -33,7 +33,7 @@ DialogueState::DialogueState(GameContext ctx,
     };
 }
 
-void DialogueState::Update(float dt)
+void DialogueState::Update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
     MenuContext nav = navInput_.poll(ctx_.engine.input);
@@ -46,7 +46,7 @@ void DialogueState::Update(float dt)
     }
 }
 
-void DialogueState::Render(RenderSystem &renderSystem, float dt)
+void DialogueState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
     UISystem::Render(box_, renderSystem, UIFont::GetShared(fontPath_));

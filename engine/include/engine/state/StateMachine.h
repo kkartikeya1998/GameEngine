@@ -5,6 +5,7 @@
 #include <cassert>
 
 #include "engine/render/RenderSystem.h"
+#include "engine/time/FrameTime.h"
 
 template <typename State>
 class StateMachine
@@ -28,11 +29,11 @@ public:
             {Operation::Replace, std::move(state)});
     }
 
-    void Update(float dt)
+    void Update(const FrameTime &frameTime)
     {
         for (auto it = states_.rbegin(); it != states_.rend(); ++it)
         {
-            (*it)->Update(dt);
+            (*it)->Update(frameTime);
 
             if ((*it)->BlocksUpdateBelow())
                 break;
@@ -46,7 +47,7 @@ public:
         return states_.empty() ? nullptr : states_.back().get();
     }
 
-    void Render(RenderSystem &renderSystem, float dt)
+    void Render(RenderSystem &renderSystem, const FrameTime &frameTime)
     {
         std::vector<State *> toRender;
 
@@ -61,7 +62,7 @@ public:
 
         for (auto it = toRender.rbegin(); it != toRender.rend(); ++it)
         {
-            (*it)->Render(renderSystem, dt);
+            (*it)->Render(renderSystem, frameTime);
         }
 
         renderSystem.endFrame();

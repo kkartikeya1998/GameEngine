@@ -122,7 +122,7 @@ Thick arrows (`==>`) cross the engine/game boundary. Only the main crossing edge
 - **No edge points from the engine to the game.** The build enforces this (§2).
 - **Within the engine**, the only cycles go through small headers:
   - `engine-assets` needs `EngineConfig` (`engine/include/engine/assets/AssetDatabase.h:8`) for the tile size.
-  - `IGameState.h` includes `Registry.h` but doesn't use it (`engine/include/engine/state/IGameState.h:4`).
+  - `IGameState.h` includes `Registry.h` but doesn't use it (`engine/include/engine/state/IGameState.h:4`). *Changed in S06:* removed.
 - **Within the game, the directories form cycles:**
   - `game-ecs ⇄ game-states-ui`: `InteractionManager` (in `game/ecs/interaction`) includes `StateFactory` and `DialogueState` (`include/game/ecs/interaction/InteractionManager.h:5-6`) and pushes states. The states, in turn, include ECS components.
   - `game-ecs ⇄ game-world`: `MovementSystem.h` includes `Map.h` (`include/game/ecs/movement/MovementSystem.h:6`). `Tile.h` includes `MovementMode.h` (`include/game/world/Tile.h:5`), and `MapLoader.cpp` spawns entities with ECS components.

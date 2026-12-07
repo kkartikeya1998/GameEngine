@@ -107,9 +107,11 @@ void GameplayState::OnExit()
     controller_.reset();
 }
 
-void GameplayState::Update(float dt)
+void GameplayState::Update(const FrameTime &frameTime)
 {
     LOG_TRACE("Updating State");
+    // Variable dt for now; the session schedule moves simulation to fixed steps in S11.
+    const float dt = static_cast<float>(frameTime.dt);
     if (ctx_.engine.input.WasKeyPressed(Key::Escape))
     {
         ctx_.engine.states.Push(StateFactory::MakePause(ctx_));
@@ -143,7 +145,7 @@ void GameplayState::Update(float dt)
     interactions_->Update();
 }
 
-void GameplayState::Render(RenderSystem &renderSystem, float dt)
+void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
     World *world = controller_->getWorld();
     if (!world)

@@ -160,8 +160,7 @@ flowchart LR
     C -->|no| D["states.Update(ft)<br/>top-down until BlocksUpdateBelow;<br/>apply pending ops"]
     D --> E["game.OnFrameEnd(ft)<br/>(game dispatches its EventBus)"]
     E --> F["states.Render(render, ft)"]
-    F --> G[clock.EndFrame]
-    G --> A
+    F --> A
     C -->|yes| S["Shutdown: states.Clear() → OnExit on each (top→bottom)<br/>→ game.OnShutdown() → subsystems destroyed"]
 ```
 
@@ -409,7 +408,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) ✔ (S04) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext` ✔; UI uses viewport ✔ (S05) | S05 |
 | `std::rand()` | `Random` (seeded, injected) ✔ (S05) | S05 |
-| `IGameState::Update(float)` | `Update(const FrameTime&)`, fixed step consumed | S06 |
+| `IGameState::Update(float)` | `Update(const FrameTime&)` ✔, fixed step consumed ✔ (S06) | S06 |
 | `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)`, `OnFrameEnd`, `OnShutdown`, `OnExit` at shutdown | S07 |
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` stages in `GameSession` | S08, S11 |
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` dispatched in `OnFrameEnd` | S09, S12 |

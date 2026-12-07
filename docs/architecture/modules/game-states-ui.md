@@ -82,8 +82,8 @@ classDiagram
             <<abstract>>
             +OnEnter()
             +OnExit()
-            +Update(float)*
-            +Render(RenderSystem&, float)*
+            +Update(const FrameTime&)*
+            +Render(RenderSystem&, const FrameTime&)*
             +BlocksUpdateBelow() bool
             +BlocksRenderBelow() bool
         }

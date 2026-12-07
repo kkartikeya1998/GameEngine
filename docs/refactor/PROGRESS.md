@@ -5,8 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S06: `FrameTime` and fixed step ⚑** (D4 Proposed). Before starting: the owner's visual check of the S05 layouts at
-1024×576 (pause, inventory, dialogue, camera) is still outstanding; see the S05 log entry.
+**S07: `Application` owns the game; frame and shutdown hooks ⚑** (D5, D9 Proposed).
 
 ## Status
 
@@ -18,8 +17,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S02 | Game library + game tests | done | d0b9ad3 | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
 | S03 | Hardening: nodiscard, hangs, JSON UB | done | 29c766d | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
 | S04 | InventoryService ⚑ | done | dc4f0ad | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
-| S05 | GameConfig + Random | done | (this commit) | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27). Layouts await owner visual check |
-| S06 | FrameTime + fixed step ⚑ | todo | | | D4 |
+| S05 | GameConfig + Random | done | 5f265ce | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27) |
+| S06 | FrameTime + fixed step ⚑ | done | (this commit) | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
 | S07 | Application owns game, hooks, shutdown ⚑ | todo | | | D5, D9 |
 | S08 | SystemScheduler | todo | | | |
 | S09 | EventBus | todo | | | |
@@ -58,8 +57,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | setup | `/assets/` is gitignored, so tests must not depend on it. Use `tests/game/fixtures/`. `assets/manifest.json` (S20) will be untracked unless the rule changes | S02, S20 |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
-| S01 | `GameClock::BeginFrame` doesn't clamp negative deltas (only `> 0.25 s`). Not reachable from `sf::Clock` today | S06 |
-| S01 | Stale comments name the deleted `Game` class: `GameClock.h` (`Game::Run`), `EventQueue.h` ("by Game"), `RenderSystem.cpp` (`Game.cpp`) | S30 |
+| S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06): `EventQueue.h` ("by Game"), `RenderSystem.cpp` (`Game.cpp`) | S30 |
 | S04 | `InteractionManager` (in `ecs/`) includes `state/` (`DialogueState.h`, `StateFactory.h`): wrong-way edge, pre-existing | S14 (moves to `domain/` behind a presenter port) |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
 | S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
@@ -81,7 +79,28 @@ Newest first. One entry per session.
 
 <!-- entries go below this line -->
 
-### 2026-12-07 — S05 Single source of truth: GameConfig and Random — done (visual check pending)
+### 2026-12-07 — S06 FrameTime and fixed step — done
+- Changed: new `engine/time/FrameTime.h` (`dt`, `fixedDt`, `fixedSteps`, `alpha`, `total`, `frame`).
+  `GameClock(fixedHz, maxFixedSteps)`: `BeginFrame` returns the `FrameTime`, consumes the accumulator (at most
+  `maxFixedSteps`, excess whole steps dropped and counted, remainder kept) and sets `alpha`; negative/NaN deltas
+  count as 0. Removed `EndFrame`, `ShouldRunFixedUpdate`, `ConsumeFixedStep`. `EngineConfig::fixedHz = 60`,
+  `maxFixedSteps = 5`; `Application` builds the clock from them. `IGameState`/`StateMachine` `Update(const FrameTime&)`
+  and `Render(RenderSystem&, const FrameTime&)`; the four states updated, `GameplayState` passes `float(ft.dt)` to its
+  existing code. Removed the unused `Registry.h` include from `IGameState.h` (nothing relied on it).
+- Behaviour change: none in play: states get the same `dt` as before. The fixed steps are computed but not run (S11).
+  A negative or NaN wall-clock delta now gives `dt = 0` (was passed through; unreachable from `sf::Clock`).
+- Tests: 140 ctest cases = 61 engine + 79 game doctest cases (+6). `GameClockTests`: the 2 old fixed-step tests
+  replaced by 7 (FrameTime fields, defaults, time scale 0, 30/60/144 fps over 10 s give 599–600 steps and no drops,
+  cap drops excess and keeps the remainder, accumulator stays below one step over 10 000 spike frames, negative/NaN
+  deltas). `StateMachineTests` use `FrameTime{}`, +1 (every visited state gets the caller's `FrameTime`).
+  Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 140/140 in Debug and Release. Game started from
+  `build-debug/` (PowerShell): seed 1, 1024×576 window, map loaded, ran 317 frames, `CloseMainWindow()` → exit 0,
+  no WARN/ERROR/FATAL. **Not verified:** smoke-test items 1–5 (visual); needs the owner. Movement, animation and
+  dialogue timing should be unchanged since `dt` is the same value.
+- Follow-ups: D16 added. D4 implemented as written. Closed the S01 negative-delta row in *Discovered issues*.
+
+### 2026-12-07 — S05 Single source of truth: GameConfig and Random — done
 - Changed: new `game/core/GameConfig.h` (resolution 1024×576, tile 128, speeds, frame rate, seed; derived visible
   tiles 8 × 4.5 and camera size) and `game/core/Random.h` (`mt19937`, `range`, `chance`, non-copyable). `PokemonGame`
   owns both, derives `EngineConfig`, and `GameContext` gains `config` and `random`. `GameConstants.h` deleted.
@@ -103,8 +122,8 @@ Newest first. One entry per session.
   offset). Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 134/134 in Debug and Release, `grep -r "GameConstants::\|std::rand"
   src include` empty. Game started from `build-debug/`: log shows `random seed 1`, `Created SFML window: 1024x576`,
-  map loaded, `CloseMainWindow()` → exit 0, no WARN/ERROR/FATAL. **Not verified:** anything visual (layouts, camera,
-  wandering, smoke-test items 1–5); needs the owner.
+  map loaded, `CloseMainWindow()` → exit 0, no WARN/ERROR/FATAL. Owner ran the full smoke test afterwards
+  (2026-12-07), including the 1024×576 pause, inventory and dialogue layouts and the camera: all items pass.
 - Follow-ups: 2 rows in *Discovered issues*. D15 added. D2 implemented.
 
 ### 2026-12-07 — S04 InventoryService — done

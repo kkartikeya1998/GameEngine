@@ -18,6 +18,11 @@ struct EngineConfig
     unsigned int windowHeight = 720;
     unsigned int frameRateLimit = 60; // 0 = uncapped
 
+    // Fixed simulation step rate, and the most fixed steps one frame may run.
+    // Steps beyond the cap are dropped (D4).
+    double fixedHz = 60.0;
+    int maxFixedSteps = 5;
+
     // World-space pixels per tile. Used to place grid tiles and as the
     // default source tile size / auto render scale for render metadata.
     int tileSize = 32;
