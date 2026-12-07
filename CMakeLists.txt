@@ -26,6 +26,13 @@ FetchContent_MakeAvailable(SFML)
 
 add_subdirectory(engine)
 
+# Tests (doctest, see tests/CMakeLists.txt). Run with: ctest --test-dir <build-dir>
+option(POKEMON_BUILD_TESTS "Build the test executables and register them with CTest" ON)
+if(POKEMON_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+
 # Fails the build if engine/ references the game (see the script header).
 add_custom_target(check_engine_boundary ALL
     COMMAND ${CMAKE_COMMAND} -DENGINE_DIR=${CMAKE_SOURCE_DIR}/engine

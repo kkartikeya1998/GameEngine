@@ -404,7 +404,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 
 | Current | Target | Step |
 |---|---|---|
-| no tests | `engine_tests`, `game_tests` (doctest + CTest) | S01, S02 |
+| no tests | `engine_tests` ✔ (S01), `game_tests` (doctest + CTest) | S01, S02 |
 | `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant`, fact `ItemGranted` | S04 |
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext`; UI uses viewport | S05 |

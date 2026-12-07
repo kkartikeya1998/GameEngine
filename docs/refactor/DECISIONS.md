@@ -25,8 +25,11 @@ point), not as whole tiles, so the view is 8 × 4.5 tiles. `GameConfig` stores t
 tile counts as floats. UI layouts need a visual check after the change.
 *Rejected:* keeping 2:1, and 16:10 (1024×640).
 
-### D3: Test framework is doctest via FetchContent · **Proposed** · S01
+### D3: Test framework is doctest via FetchContent · **Accepted** (owner, 2026-12-07) · S01
 It's single-header and compiles fast, which suits a small project. *Alternative:* Catch2 v3 (heavier build, richer matchers).
+Pinned to `v2.5.3` in `tests/CMakeLists.txt`; tests are registered per `TEST_CASE` with `doctest_discover_tests`.
+Known bugs found by characterization tests are written as the desired behaviour and marked `* doctest::should_fail()`,
+with a comment pointing at the *Discovered issues* row.
 
 ### D4: Fixed step 60 Hz, at most 5 steps per frame, excess dropped · **Proposed** · S06
 These go in `EngineConfig::fixedHz` and `maxFixedSteps`. Variable `dt` stays clamped at 0.25 s for presentation.
@@ -57,3 +60,10 @@ Prefer that over virtual `IInteractionStep`: the data is plain, it can be copied
 ### D10: Asset root resolution · **Proposed** · S20
 The default root is `<exe dir>/assets`, overridable with `--assets <dir>` or the `POKEMON_ASSETS` env var. The build copies `assets/` at
 build time (not configure time). The log file goes to `<exe dir>/game.log` unless `--log <path>` is given.
+
+### D11: Test executables link the MinGW runtime statically · **Proposed** · S01
+`doctest_discover_tests` runs the test exe during the build. In a shell whose `PATH` finds another toolchain's
+`libstdc++-6.dll` first (Git Bash puts Git for Windows' `mingw64/bin` before `msys64/ucrt64/bin`), it fails with
+`0xc0000139` and the build breaks. Test targets use `-static-libgcc -static-libstdc++ -static` under `MINGW`. The game
+exe is unchanged, so it still needs the ucrt64 runtime first on `PATH`.
+*Alternative:* copy the runtime DLLs next to the exe (fragile), or `DISCOVERY_MODE PRE_TEST` (moves the failure to ctest).
