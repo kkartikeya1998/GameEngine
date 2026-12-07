@@ -102,8 +102,8 @@ Newest first. One entry per session.
 - Verified: both builds no warnings, boundary OK, ctest 211/211 in Debug and Release, `grep` for `game/state|game/ui`
   includes under `game/ecs` and `game/domain` empty, no `InteractionManager`/`DialogueFinished`/`BattleFinished` left in
   code. Game started from `build-debug/` (PowerShell): schedule log shows `Update: InteractionDirector`, F5 ×2 → maps
-  1 → 2 → 1, exit 0, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`. **Not verified by eye:** smoke item 4 (the gift
-  script: dialogue, potion, second dialogue), which this step rewires; needs the owner.
+  1 → 2 → 1, exit 0, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`. Owner verified smoke item 4 afterwards
+  (2026-12-08): the gift script (dialogue, potion, second dialogue) works.
 - Follow-ups: D24 added. Discovered issues closed: `Wait` counting paused time (was S21), `InteractionManager`'s
   `ecs → state` edge (S04), E+F5 in one frame (S13).
 
