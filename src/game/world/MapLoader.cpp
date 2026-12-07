@@ -89,6 +89,13 @@ void spawnFromJson(const AssetDatabase &assets, const EntityFactory &entities, R
     LOG_INFO(std::format("Map loaded: {} ({}x{})", mapPath, width, height));
     map = Map(width, height, tileSize);
 
+    // Optional player spawn in world pixels (D23). When present, x and y are required.
+    if (j.contains("spawn"))
+    {
+        const json &spawn = j.at("spawn");
+        map.setSpawn(SpawnPoint{spawn.at("x").get<float>(), spawn.at("y").get<float>()});
+    }
+
     const json &tiles_json = j.at("tiles");
 
     if (tiles_json.size() != static_cast<std::size_t>(width * height))

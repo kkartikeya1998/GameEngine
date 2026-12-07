@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S13: Map change flow** `[M]`.
+**S14: Interaction port and `InteractionDirector`** `[M]`.
 
 ## Status
 
@@ -25,7 +25,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S10 | GameSession | done | a5a05d4 | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
 | S11 | Session schedule + fixed step | done | 99ce05c | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
 | S12 | Events → EventBus ⚑ | done | 4e64d33 | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
-| S13 | Map change flow | todo | | | |
+| S13 | Map change flow | done | | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
 | S14 | Interaction port + director | todo | | | |
 | S15 | Navigation port + Traversal | todo | | | |
 | S16 | MapParser / MapSpawner | todo | | | L |
@@ -64,6 +64,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
+| S13 | An `InteractionRequested` published in the tick that applies a map change carries the old actor id and is delivered before `MapLoaded` in the same dispatch: the script starts (a first dialogue is queued, a first `GrantItem` is refused for the dead id) and is then aborted. Only reachable by pressing E and F5 in one frame (Debug) | S14 (director checks `alive(actor)` or drops requests older than the last map load) |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -79,6 +80,32 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S13 Map change flow — done
+- Changed: `GameSession::changeMap` replaced by `requestMapChange(int, std::optional<SpawnPoint>)`, applied at the end
+  of `tick` after `scheduler_.runFrame`: load, new player (with the old `InventoryComponent`/`HealthComponent`,
+  `PlayerCarryOver` in `PlayerFactory.h`) and camera, drop unconsumed presses, publish the new fact
+  `MapLoaded{mapId, player, camera}`. Added `mapId()`, `mapChangePending()`; the constructor's spawn is optional.
+  `SpawnPoint` moved to `world/SpawnPoint.h` with `kFallbackSpawn` (200, 800); `Map::spawn()` is read by `MapLoader`
+  from the optional `"spawn"` key. `InteractionManager` subscribes to `MapLoaded` and aborts its script.
+  `GameplayState`: Debug-only F5 cycles maps 1 ⇄ 2; `kStartSpawn` removed.
+- Behaviour change: map changes now happen (Debug F5 only). They keep the player's items and HP (owner's choice, D23).
+  The start spawn is the map's `"spawn"` or the fallback; the shipped maps have no `"spawn"` (assets are untracked),
+  so the start position is unchanged (200, 800). System order unchanged.
+- Tests: 201 ctest cases = 92 engine + 109 game doctest cases (+9). `GameSessionTests`: the "changeMap reloads…"
+  case is replaced by 7 cases (applied after the tick's systems ran, `MapLoaded` carries the current ids and the camera
+  follows the new player, spawn order requested > map > fallback, inventory and health kept, an unconsumed press is
+  dropped, the last request wins, an unknown id throws once). `MapLoaderTests` +2 (spawn read and replaced on reload,
+  spawn without `y` throws; fixtures `with_spawn.json` 907, `spawn_without_y.json` 908). `InteractionManagerTests` +1
+  (`MapLoaded` aborts the script, a later `DialogueFinished` doesn't resume it) and the subscription test counts
+  `MapLoaded`. Session fixture map 911 has a `"spawn"`. Mutation check: removing the press reset or the abort fails
+  exactly the matching test. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 201/201 in Debug and Release. Game started from `build-debug/`
+  (PowerShell), F5 sent 3 times with `keybd_event`: log shows maps 1 → 2 → 1 → 2, each applied in one frame with new
+  player/camera ids, exit 0 after `CloseMainWindow()`, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`.
+  **Not verified by eye:** that the camera visibly follows the player after F5, and that interaction works on map 2
+  (covered by tests only); the S11 and S12 smoke items are still unverified too. Needs the owner.
+- Follow-ups: D23 added. One discovered issue (E and F5 in the same frame) assigned to S14.
 
 ### 2026-12-08 — S12 Migrate game events to EventBus — done
 - Changed: `PokemonGame` owns `EventBus events_` (accessor `events()`), overrides `OnFrameEnd` to `dispatch()`;

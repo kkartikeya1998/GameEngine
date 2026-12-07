@@ -141,4 +141,22 @@ TEST_SUITE("MapLoader")
         Fixture f;
         CHECK(loadError(f, 905).find("width_is_string.json") != std::string::npos);
     }
+
+    TEST_CASE("a map's optional spawn is read, and a map without one has none")
+    {
+        Fixture f;
+        REQUIRE(loadError(f, 907).empty());
+        REQUIRE(f.map.spawn().has_value());
+        CHECK(f.map.spawn()->x == 48.f);
+        CHECK(f.map.spawn()->y == 24.5f);
+
+        REQUIRE(loadError(f, 900).empty()); // reloading replaces the spawn too
+        CHECK_FALSE(f.map.spawn().has_value());
+    }
+
+    TEST_CASE("a spawn without y throws EngineException with the map path")
+    {
+        Fixture f;
+        CHECK(loadError(f, 908).find("spawn_without_y.json") != std::string::npos);
+    }
 }

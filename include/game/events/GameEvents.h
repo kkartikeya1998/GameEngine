@@ -27,3 +27,9 @@ struct ItemGranted { EntityID owner; std::string itemId; int quantity; };
 
 // InventoryService::use: one itemId was removed from owner's inventory and applied.
 struct ItemUsed { EntityID owner; std::string itemId; };
+
+// GameSession, after a requested map change was applied at the end of tick:
+// the registry was cleared and mapId loaded, so every EntityID from before is
+// dead. player and camera are the new ids (the same as GameSession::player()
+// and camera()). Subscribers drop any id they kept.
+struct MapLoaded { int mapId; EntityID player; EntityID camera; };

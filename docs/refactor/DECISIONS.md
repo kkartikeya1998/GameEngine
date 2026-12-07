@@ -213,3 +213,25 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **`PokemonGame::events()`** is public so tests (and later the session wiring) can reach the bus without a window.
 - **Leftover events at session end** stay queued and are dropped at the next dispatch if nobody subscribes, and stale
   `EntityID`s in them are harmless: no current handler uses an id from a previous session.
+
+### D23: Map change details · **Proposed** · S13
+- **The player keeps its inventory and health across a map change** (owner's choice, 2026-12-08). `makePlayer` still
+  creates a new entity (the registry is cleared), but it is given the old player's `InventoryComponent` and
+  `HealthComponent` (`PlayerCarryOver`, copied before the load). Everything else about the player is fresh.
+  *Alternatives:* carry only the inventory, or reset both (the S10 behaviour). Rejected by the owner.
+- **Spawn order:** the spawn passed to `requestMapChange` (or the constructor), else the map JSON's optional
+  `"spawn": {"x", "y"}` in world pixels (`Map::spawn()`, read by `MapLoader`; `x` and `y` are required when `spawn`
+  is present), else `kFallbackSpawn` (200, 800) in `world/SpawnPoint.h`. `GameplayState` no longer passes a start
+  spawn. `SpawnPoint` moved from `session/` to `world/` so `Map` can hold one.
+- **Applied once, at the end of `tick`, after the schedule ran.** The last request before a tick wins. The pending
+  request is cleared before loading, so an unknown map id throws `EngineException` from that one tick (fatal, as at
+  startup) instead of on every frame. Input presses not yet consumed (`interactRequested`, `jumpRequested`) are
+  dropped: they were aimed at the old map.
+- **`MapLoaded` is published only for a requested change**, not for the constructor's first load: every subscriber is
+  created after the session and reads `player()`/`camera()` then. It is delivered in that frame's `OnFrameEnd`.
+- **`InteractionManager` aborts on `MapLoaded`** (D20 keeps it in `GameplayState` until S14): it clears the script,
+  actor, step and wait flag. A dialogue it already pushed stays open, and its `DialogueFinished` is ignored.
+- **Map ids stay `int`.** No `MapId` type yet; S16 (map description) is the natural place to add one.
+- **Debug F5** (`#ifdef ENGINE_DEBUG`, in `GameplayState`) cycles maps 1 ⇄ 2 via `GameSession::mapId()`. Map 3 is
+  left out because it references content that isn't loaded (see *Discovered issues*).
+

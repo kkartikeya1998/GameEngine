@@ -60,12 +60,14 @@ TEST_SUITE("InteractionManager")
         CHECK(f.events.subscriberCount<InteractionRequested>() == 1);
         CHECK(f.events.subscriberCount<DialogueFinished>() == 1);
         CHECK(f.events.subscriberCount<BattleFinished>() == 1);
+        CHECK(f.events.subscriberCount<MapLoaded>() == 1);
 
         f.interactions.reset(); // GameplayState::OnExit
 
         CHECK(f.events.subscriberCount<InteractionRequested>() == 0);
         CHECK(f.events.subscriberCount<DialogueFinished>() == 0);
         CHECK(f.events.subscriberCount<BattleFinished>() == 0);
+        CHECK(f.events.subscriberCount<MapLoaded>() == 0);
         f.events.publish(InteractionRequested{f.player, f.npc, "giftPotion"});
         CHECK_NOTHROW(f.events.dispatch()); // nobody left to run it
         CHECK(f.potions() == 0);
@@ -139,5 +141,33 @@ TEST_SUITE("InteractionManager")
         f.events.dispatch();
         CHECK(f.potions() == 0);
         CHECK(f.states.Empty());
+    }
+
+    TEST_CASE("MapLoaded aborts the active script, and its dialogue's DialogueFinished no longer resumes it")
+    {
+        Fixture f;
+        f.events.publish(InteractionRequested{f.player, f.npc, "dialogueThenGift"});
+        f.events.dispatch();
+        f.applyStack();
+        REQUIRE(f.topDialogue() != nullptr); // waiting on the first dialogue
+        REQUIRE(f.interactions->isRunning());
+
+        // GameSession applied a map change: the old player and npc ids are dead.
+        f.registry.clear();
+        const EntityID newPlayer = f.registry.create();
+        f.registry.add<InventoryComponent>(newPlayer);
+        f.events.publish(MapLoaded{2, newPlayer, f.registry.create()});
+        f.events.dispatch();
+        CHECK_FALSE(f.interactions->isRunning());
+
+        f.events.publish(DialogueFinished{}); // the open dialogue is closed
+        f.events.dispatch();
+        CHECK_FALSE(f.interactions->isRunning());
+        CHECK(f.inventory.count(newPlayer, "potion") == 0); // the grant step never ran
+
+        // A new script starts from the beginning with the new actor.
+        f.events.publish(InteractionRequested{newPlayer, f.npc, "giftPotion"});
+        f.events.dispatch();
+        CHECK(f.inventory.count(newPlayer, "potion") == 1);
     }
 }

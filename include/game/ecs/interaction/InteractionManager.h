@@ -16,6 +16,7 @@
 // Runs one interaction script at a time. Subscribes to InteractionRequested,
 // DialogueFinished and BattleFinished on the game's EventBus, so a script
 // advances in the frame its dialogue finishes, whichever state is on top.
+// MapLoaded aborts the active script: its actor id died with the old map.
 // The subscriptions are members (they capture `this`) and end with it.
 class InteractionManager
 {
@@ -30,6 +31,8 @@ public:
             [this](const DialogueFinished &e) { HandleDialogueFinished(e); }));
         subs_.push_back(ctx_.events.subscribe<BattleFinished>(
             [this](const BattleFinished &e) { HandleBattleFinished(e); }));
+        subs_.push_back(ctx_.events.subscribe<MapLoaded>(
+            [this](const MapLoaded &e) { HandleMapLoaded(e); }));
     }
 
     // The subscriptions capture `this`.
@@ -62,6 +65,20 @@ public:
         if (waitingOnState_)
             Advance();
     }
+
+    // Drops the active script and every id it held. A dialogue it already
+    // pushed stays open; its DialogueFinished is then ignored.
+    void HandleMapLoaded(const MapLoaded &)
+    {
+        if (active_)
+            LOG_DEBUG("InteractionManager: map changed, aborting '" + active_->name + "'");
+        active_ = nullptr;
+        actor_ = EntityID{};
+        stepIndex_ = 0;
+        waitingOnState_ = false;
+    }
+
+    bool isRunning() const { return active_ != nullptr; }
 
     void Update()
     {
