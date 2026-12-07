@@ -10,11 +10,24 @@ Companion docs: [ECS_ARCHITECTURE.md](ECS_ARCHITECTURE.md), [RESOURCE_MANAGEMENT
 
 ## 1. Build
 
-- Single CMake target `PokemonProject` (executable). SFML 3.1.0 via `FetchContent`.
-  Header-only `nlohmann::json` in `include/external/json.hpp`.
-- Include root is `include/`; headers are addressed as `engine/...`, `game/...`.
-- `PROJECT_ROOT` compile definition is used to build absolute asset paths
-  (`game/assets/AssetPaths.h`). `ENGINE_DEBUG` is defined in Debug.
+SFML 3.1.0 via `FetchContent` (root `CMakeLists.txt`). Two targets:
+
+| Target | Sources | Include dirs | Definitions | Links |
+|---|---|---|---|---|
+| `engine` (static lib, `engine/CMakeLists.txt`) | `engine/src/**` | PUBLIC `engine/include` (`"engine/..."`), `engine/third_party/include` (`"external/json.hpp"`, vendored nlohmann::json) | PUBLIC `ENGINE_DEBUG` (Debug), because `Logger.h` tests it | PUBLIC SFML Graphics/Window/System; PUBLIC `cxx_std_20` |
+| `PokemonProject` (exe, root) | `src/main.cpp`, `src/game/**` | PRIVATE `include` (`"game/..."`) | PRIVATE `PROJECT_ROOT` (`AssetPaths.h`, `main.cpp`'s log path) | `engine`, SFML |
+
+```
+engine/{CMakeLists.txt, include/engine/…, src/…, third_party/include/external/json.hpp}
+include/game/…   src/game/…   src/main.cpp   tools/check_engine_boundary.cmake
+```
+
+- The engine's include path doesn't contain `game/`, so an engine→game include fails to compile.
+- `check_engine_boundary` (custom target, `ALL`; `PokemonProject` depends on it) runs
+  `tools/check_engine_boundary.cmake`. It scans `engine/include` and `engine/src` for `#include "game/`,
+  `#include "../`, `GameConstants` and `AssetPaths`, prints `file:line` for each hit, and fails the build.
+  To run it standalone (CI): `cmake -P tools/check_engine_boundary.cmake`.
+- `assets/` is copied into the build dir at configure time. It is not an include directory.
 - Build dirs: `build-debug/`, `build-release/` (Ninja). No test target exists.
 
 ## 2. Application lifecycle
@@ -24,7 +37,7 @@ main()                               src/main.cpp
  └─ Logger::AddSink(FileSink)       → game.log
  └─ try {
       PokemonGame game;              src/game/core/PokemonGame.cpp   (IGame; owns EventQueue<GameEvent>)
-      Application app(game);         src/engine/core/Application.cpp
+      Application app(game);         engine/src/core/Application.cpp
       app.Run();
     } catch → LOG_FATAL, return 1
 ```
@@ -64,7 +77,7 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 
 ## 3. Subsystems (current)
 
-### Engine (`include/engine`, `src/engine`)
+### Engine (`engine/include/engine`, `engine/src`)
 
 | Area | Key types | Notes |
 |---|---|---|
@@ -97,7 +110,8 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 
 ## 4. Engine → game dependency violations (verified)
 
-Since step 5 no engine file includes a game header (`grep -rn '#include *"game/' include/engine src/engine` is empty).
+Since step 5 no engine file includes a game header. Since step 8 this is enforced: the `engine` target can't see
+`include/game`, and `check_engine_boundary` fails the build on game includes, `../` includes or game names (§1).
 The engine files below used to include game headers or encode RPG concepts:
 
 | Engine file | Depends on |
@@ -114,8 +128,9 @@ The engine files below used to include game headers or encode RPG concepts:
 ## 5. Target architecture
 
 Decisions (agreed):
-1. The engine becomes a **separate static library** CMake target. Only `include/engine` is public,
-   so an engine→game include fails to compile.
+1. The engine becomes a **separate static library** CMake target. Only its own headers
+   (`engine/include`) and vendored json (`engine/third_party/include`) are public, so an engine→game include
+   fails to compile. ✅ (step 8)
 2. **Generic components and systems move into the engine.** RPG ones stay in the game.
 3. **The game registers its own asset repositories and files.** The engine's `AssetDatabase`
    becomes a generic, type-keyed container.
@@ -141,6 +156,7 @@ Decisions (agreed):
 ```
 
 Rule: `engine/**` may include only `engine/**`, `external/**`, SFML, and the standard library.
+Enforced by the compiler (include paths) and by `tools/check_engine_boundary.cmake` (§1).
 
 ### 5.2 Ownership by layer
 
@@ -252,8 +268,10 @@ Each step builds and runs on its own. Steps marked ⚑ change public APIs; confi
    (then `finalize()`, which moved out of `GameAssets`) and `CreateInitialState(EngineServices)`. The tile sheet path
    is `EngineConfig::tileSheetPath`. Game `PokemonGame : IGame` (`game/core`) owns `EventQueue<GameEvent>`. `main.cpp`
    keeps the log sink and exception boundary and declares `PokemonGame` before `Application` so it outlives the states.
-8. **CMake split.** Add an `engine` static library (`PUBLIC include/engine`, links SFML). The game
-   executable links `engine`. Add a CI-style check that `engine/` has no `game/` includes.
+8. ✅ **CMake split.** Engine moved with `git mv` into a self-contained `engine/` folder (`include/engine` →
+   `engine/include/engine`, `src/engine` → `engine/src`, `include/external/json.hpp` →
+   `engine/third_party/include/external/json.hpp`). `#include` spellings are unchanged. `engine` static lib (PUBLIC
+   includes, PUBLIC `ENGINE_DEBUG`, PUBLIC SFML); the exe keeps `include/` (game only) and PRIVATE `PROJECT_ROOT`.
+   The unused `assets/` include dir was dropped. Boundary check: `tools/check_engine_boundary.cmake` + the
+   `check_engine_boundary` target (§1).
 9. (Optional) Add a small `engine_tests` target for `Registry`, `StateMachine`, `EventQueue`, `GameClock`.
-
-Step 8 can happen earlier as a "tripwire" once steps 2–5 remove the includes it would trip on.

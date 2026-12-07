@@ -24,6 +24,16 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(SFML)
 
+add_subdirectory(engine)
+
+# Fails the build if engine/ references the game (see the script header).
+add_custom_target(check_engine_boundary ALL
+    COMMAND ${CMAKE_COMMAND} -DENGINE_DIR=${CMAKE_SOURCE_DIR}/engine
+            -P ${CMAKE_SOURCE_DIR}/tools/check_engine_boundary.cmake
+    COMMENT "Checking engine/ has no game dependencies"
+    VERBATIM
+)
+
 add_executable(PokemonProject
     src/main.cpp
 
@@ -31,20 +41,12 @@ add_executable(PokemonProject
     src/game/world/MapLoader.cpp
     src/game/world/Map.cpp
 
-    src/engine/ecs/EntityFactory.cpp
-
     src/game/ecs/movement/MovementSystem.cpp
     src/game/gameplay/GameController.cpp
     src/game/ecs/factories/GameEntityFactory.cpp
-    src/engine/ecs/systems/CameraSystem.cpp
-    src/engine/ecs/systems/AnimationSystem.cpp
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
-
-    src/engine/core/Application.cpp
-
-    src/engine/input/InputManager.cpp
 
     src/game/state/GameplayState.cpp
     src/game/state/PauseState.cpp
@@ -52,24 +54,9 @@ add_executable(PokemonProject
     src/game/state/DialogueState.cpp
     src/game/state/StateFactory.cpp
 
-    src/engine/render/RenderSystem.cpp
-    src/engine/render/SFMLRenderer.cpp
-    src/engine/render/atlases/Atlas.cpp
-    src/engine/render/atlases/TileAtlas.cpp
-
-    src/engine/assets/AssetDatabase.cpp
-    src/engine/assets/metadata/AnimationAssetMetadata.cpp
-    src/engine/assets/metadata/CollisionAssetMetadata.cpp
-    src/engine/assets/metadata/RenderAssetMetadata.cpp
     src/game/assets/metadata/InteractionAssetMetadata.cpp
-    src/engine/assets/metadata/ArchetypeDefinition.cpp
     src/game/assets/metadata/ItemMetadata.cpp
     src/game/assets/GameAssets.cpp
-    src/engine/assets/source/JsonMetadataSource.cpp
-
-    src/engine/logging/Logger.cpp
-    src/engine/logging/sinks/ConsoleSink.cpp
-    src/engine/logging/sinks/FileSink.cpp
 
     src/game/events/GameplayEventHandler.cpp
 
@@ -78,15 +65,15 @@ add_executable(PokemonProject
 
 target_include_directories(PokemonProject PRIVATE
     ${CMAKE_SOURCE_DIR}/include
-    ${CMAKE_SOURCE_DIR}/assets
 )
 
+# ENGINE_DEBUG comes from engine (PUBLIC).
 target_compile_definitions(PokemonProject PRIVATE
     PROJECT_ROOT=\"${CMAKE_SOURCE_DIR}\"
-    $<$<CONFIG:Debug>:ENGINE_DEBUG>
 )
 
-target_link_libraries(PokemonProject PRIVATE SFML::Graphics SFML::Window SFML::System)
+target_link_libraries(PokemonProject PRIVATE engine SFML::Graphics SFML::Window SFML::System)
+add_dependencies(PokemonProject check_engine_boundary)
 
 set(ASSETS_DIR ${CMAKE_SOURCE_DIR}/assets)
 file(COPY ${ASSETS_DIR} DESTINATION ${CMAKE_BINARY_DIR})

@@ -1,6 +1,6 @@
 # ECS Architecture
 
-The custom ECS in `include/engine/ecs/`. Verified against the source on 2026-12-07.
+The custom ECS in `engine/include/engine/ecs/` (sources in `engine/src/ecs/`). Verified against the source on 2026-12-07.
 Header-only except `EntityFactory.cpp`.
 
 ## 1. Entities — `EntityID.h`, `Registry.h`
