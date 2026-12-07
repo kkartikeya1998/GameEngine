@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S09: Engine `EventBus` with RAII subscriptions** (no decisions).
+**S10: Extract `GameSession`** `[L]` (split point in PLAN.md: (a) wrap `GameController`, (b) fold it in).
 
 ## Status
 
@@ -20,8 +20,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S05 | GameConfig + Random | done | 5f265ce | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27) |
 | S06 | FrameTime + fixed step ⚑ | done | dd21b9c | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
 | S07 | Application owns game, hooks, shutdown ⚑ | done | b1bc296 | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
-| S08 | SystemScheduler | done | (this commit) | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
-| S09 | EventBus | todo | | | |
+| S08 | SystemScheduler | done | 044d4ae | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
+| S09 | EventBus | done | (this commit) | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
 | S10 | GameSession | todo | | | L |
 | S11 | Session schedule + fixed step | todo | | | |
 | S12 | Events → EventBus ⚑ | todo | | | |
@@ -78,6 +78,22 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S09 Engine EventBus with RAII subscriptions — done
+- Changed: new `engine/events/EventBus.h` + `engine/src/events/EventBus.cpp` (added to the engine source list):
+  `EventBus` (`subscribe<E>` → `[[nodiscard]] Subscription`, `publish<E>`, `dispatch(maxRounds = 4)`,
+  `pendingCount`, `subscriberCount<E>`) and move-only `Subscription` (`reset`, `active`). Per-type channels,
+  global publish order, bounded rounds with one WARNING when the cap is hit. `EventQueue` untouched (S12).
+- Behaviour change: none (no game code touched).
+- Tests: 175 ctest cases = 96 engine + 79 game doctest cases (+18, new `EventBusTests`): queue/deliver, publish
+  order across types, multiple subscribers, no subscribers, RAII unsubscribe, move/reset/move-assign, unsubscribe
+  self and others during dispatch, subscriber object destroyed mid-dispatch, subscribe during dispatch, publish
+  during dispatch → next round, round cap (explicit and default 4), subscription outliving the bus, subscriber
+  destroyed before the bus, throwing handler, payload by const ref. Still 1 `should_fail` (S27).
+  (Two names first had `;` and were split by CMake into 0-assertion tests; caught by the ctest/doctest count check.)
+- Verified: both builds no warnings, boundary OK, ctest 175/175 in Debug and Release. Game started from
+  `build-debug/`, 258 frames, exit 0, no WARN/ERROR/FATAL. Smoke items 1–5 not re-run: no game source changed.
+- Follow-ups: D19 added.
 
 ### 2026-12-07 — S08 Engine SystemScheduler — done
 - Changed: new header-only `engine/ecs/SystemScheduler.h`: `Stage` (`Input`, `FixedUpdate`, `Update`, `PostUpdate`,

@@ -28,6 +28,7 @@ add_executable(engine_tests
     engine/RegistryTests.cpp
     engine/StateMachineTests.cpp
     engine/EventQueueTests.cpp
+    engine/EventBusTests.cpp
     engine/GameClockTests.cpp
     engine/ResultTests.cpp
     engine/AnimationSystemTests.cpp
