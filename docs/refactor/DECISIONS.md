@@ -154,3 +154,21 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   that throws leaves the scheduler usable (an RAII guard clears the running flag).
 - **No per-frame state.** The scheduler holds only the table, so one instance can run against any `Ctx`.
   `order(stage)` returns `string_view`s valid until the next `add`. `stageName(Stage)` is for S11's DEBUG log.
+
+### D19: `EventBus` delivery semantics · **Proposed** · S09
+- **Publish order across types.** Events are stored per type (no central variant), but a round delivers them in
+  the order they were published across all types, like `EventQueue` did. S12's interaction flow depends on order
+  (e.g. a request followed by the dialogue it causes). *Alternative:* type by type. Rejected: the order would then
+  depend on which type happened to be published first.
+- **Rounds.** A round delivers what was queued before it began; events published by handlers go to the next round.
+  `dispatch(maxRounds = 4)`: after the cap the rest waits for the next `dispatch`, with one WARNING per bus (same
+  policy as D17). Dropping would lose facts silently. Re-entrant `dispatch` and `maxRounds < 1` assert.
+- **Who receives.** The subscribers of the event's type at delivery time, in subscription order. A subscription made
+  during dispatch receives events delivered after that point, including the rest of the current event's
+  subscriber list. Unsubscribing (destroying or `reset()`ting a `Subscription`) takes effect at once, even for the
+  current event; slot removal is deferred while that type is being delivered, so a handler may unsubscribe itself.
+  Events of a type nobody subscribes to are dropped at delivery.
+- **Lifetimes.** The bus keeps its state in a `shared_ptr`; a `Subscription` holds a `weak_ptr`, so one that outlives
+  the bus is inert. Destroying the bus from inside its own handler is not supported. A throwing handler propagates
+  the exception; the rest of that round is dropped and the bus stays usable.
+- **Not thread-safe.** Single-threaded like the rest of the engine.

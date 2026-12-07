@@ -12,6 +12,8 @@
 add_library(engine STATIC
     src/core/Application.cpp
 
+    src/events/EventBus.cpp
+
     src/ecs/EntityFactory.cpp
     src/ecs/systems/AnimationSystem.cpp
     src/ecs/systems/CameraSystem.cpp
