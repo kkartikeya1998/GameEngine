@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 // ---------------------------------------------------------------------------
@@ -20,4 +21,7 @@ struct EngineConfig
     // World-space pixels per tile. Used to place grid tiles and as the
     // default source tile size / auto render scale for render metadata.
     int tileSize = 32;
+
+    // Spritesheet that grid tiles (RenderSystem::submitTile) are cut from.
+    std::filesystem::path tileSheetPath;
 };

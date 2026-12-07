@@ -20,26 +20,36 @@ Companion docs: [ECS_ARCHITECTURE.md](ECS_ARCHITECTURE.md), [RESOURCE_MANAGEMENT
 ## 2. Application lifecycle
 
 ```
-main()                          src/main.cpp
- └─ Logger::AddSink(FileSink)  → game.log
- └─ Game game; game.Run();      src/Game.cpp
+main()                               src/main.cpp
+ └─ Logger::AddSink(FileSink)       → game.log
+ └─ try {
+      PokemonGame game;              src/game/core/PokemonGame.cpp   (IGame; owns EventQueue<GameEvent>)
+      Application app(game);         src/engine/core/Application.cpp
+      app.Run();
+    } catch → LOG_FATAL, return 1
 ```
 
-`Game` owns, in declaration order (so destruction is reverse):
+`game` is declared before `app`, so it outlives `app` and every state (states hold a `GameContext`
+that references `game.events_`). `Application` uses `IGame` only during construction:
 
-| Member | Type | Layer |
-|---|---|---|
-| `assets_` | `AssetDatabase` | engine class; filled by `GameAssets::registerAndLoad` (game) |
-| `input_` | `InputManager` | engine |
-| `states_` | `StateMachine<IGameState>` | engine |
-| `events_` | `EventQueue<GameEvent>` | engine template, game payload |
-| `renderSystem_` | `unique_ptr<RenderSystem>` → `SFMLRenderer` | engine |
-| `wallClock_`, `clock_` | `sf::Clock`, `GameClock` | engine |
+1. `config_ = game.Config()`: window, frame cap, tile size and `tileSheetPath` (from `GameConstants`/`AssetPaths`).
+2. `assets_`: engine sections (ctor), then `game.RegisterAssets` (→ `GameAssets::registerAndLoad`), then `finalize()`.
+3. `renderSystem_`: `SFMLRenderer` (opens the window) + `TileAtlas` on `config_.tileSheetPath`.
+4. `states_.Push(game.CreateInitialState(EngineServices{input_, assets_, states_, clock_}))`. `PokemonGame` wraps
+   the services in a `GameContext` with its event queue and returns `StateFactory::MakeGameplay`.
 
-The constructor pushes `GameplayState` (via `StateFactory`) with a game `GameContext`:
-an engine `EngineServices` (references to `input_`, `assets_` as const, `states_`, `clock_`) plus `events_`.
+`Application` owns, in declaration order (so destruction is reverse):
 
-Frame loop (`Game::Run`):
+| Member | Type |
+|---|---|
+| `config_` | `EngineConfig` |
+| `assets_` | `AssetDatabase` |
+| `input_` | `InputManager` |
+| `states_` | `StateMachine<IGameState>` |
+| `renderSystem_` | `unique_ptr<RenderSystem>` → `SFMLRenderer` |
+| `wallClock_`, `clock_` | `sf::Clock`, `GameClock` |
+
+Frame loop (`Application::Run`):
 
 1. `clock_.BeginFrame(dt)`; `Logger::SetFrameNumber`.
 2. Pump `RenderSystem::pollEvent()` → `InputManager::ProcessEvent`; exit on `ShouldQuit()`.
@@ -50,7 +60,7 @@ Frame loop (`Game::Run`):
    `BlocksRenderBelow()`, renders them bottom-up between `beginFrame()`/`endFrame()`.
 6. `clock_.EndFrame()`.
 
-Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing consumes it (see §6, item 0).
+Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing consumes it (see §6, item 1).
 
 ## 3. Subsystems (current)
 
@@ -67,13 +77,14 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 | Input | `InputManager`, `KeyBindings<Ctx>`, `ICommand<Ctx>` | Raw key state + per-state command binding. |
 | Render | `RenderSystem`, `IRenderer`, `SFMLRenderer`, `TileAtlas`, `CameraView`, `RenderLayer` | Queue sorted by (layer, z). `RenderSystem` doesn't know about the camera; it receives a `CameraView`. |
 | Assets | `AssetDatabase` (`registerSection<T>`, `find<T>`), `ComponentAssetRepository<T>`, `IMetadataSource`/`JsonMetadataSource`, Render/Collision/Animation/Archetype metadata | See resource doc. |
+| Core | `Application`, `IGame`, `EngineConfig` (`core/`) | `Application` owns the subsystems and the loop; the game plugs in through `IGame` (config, asset registration, first state). See §2. |
 | Infra | `Logger` + sinks, `GameClock`, `Result<T,E>`, `Assert`, exceptions | Generic. |
 
 ### Game (`include/game`, `src/game`)
 
 | Area | Key types |
 |---|---|
-| Core | `GameContext` (`game/core`): `EngineServices engine` (by value) + `EventQueue<GameEvent>& events`; passed by value to states, `StateFactory::Make*` and `InteractionManager` |
+| Core | `PokemonGame` (`IGame`: engine config, `GameAssets` registration, first state; owns `EventQueue<GameEvent>`). `GameContext`: `EngineServices engine` (by value) + `EventQueue<GameEvent>& events`; passed by value to states, `StateFactory::Make*` and `InteractionManager` |
 | States | `GameplayState`, `PauseState`, `InventoryState`, `DialogueState`, `StateFactory`, `GameplayCommands`, `MenuInput` |
 | Gameplay | `GameController` (owns the game `EntityFactory`, `World` + player id; runs per-frame system order) |
 | World | `World` (owns `Registry` + active `Map`), `Map`, `Tile`, `MapLoader` |
@@ -97,8 +108,8 @@ The engine files below used to include game headers or encode RPG concepts:
 | ~~`ecs/EntityFactory.cpp`, `assets/metadata/ArchetypeDefinition`~~ | ~~`InteractableComponent`, `InteractionAssetMetadata`, `interaction`/`pmdAnimation` fields~~ (resolved in step 5: game-registered field builders) |
 | ~~`assets/AssetDatabase.*`, `AssetPaths.h`, `ItemMetadata`, `PmdAnimationSetMetadata`, `InteractionAssetMetadata`~~ | ~~game files and RPG metadata~~ (resolved in step 4: generic `AssetDatabase`; the rest moved to `game/assets`) |
 
-`Game` itself (`include/Game.h`, `src/Game.cpp`) mixes the application shell with game bootstrap
-(`GameEvent`, `StateFactory`, tile sheet path).
+~~`Game` (`include/Game.h`, `src/Game.cpp`) mixed the application shell with game bootstrap
+(`GameEvent`, `StateFactory`, tile sheet path).~~ (resolved in step 7: engine `Application` + game `PokemonGame`)
 
 ## 5. Target architecture
 
@@ -135,7 +146,7 @@ Rule: `engine/**` may include only `engine/**`, `external/**`, SFML, and the sta
 
 | Concern | Engine | Game |
 |---|---|---|
-| App shell / main loop | `Application` (window, loop, clock, input, state stack, render) | `PokemonGame` bootstrap: registers assets, pushes first state |
+| App shell / main loop | `Application` (window, loop, clock, input, state stack, render) ✅ | `PokemonGame : IGame` bootstrap: config, registers assets, creates first state ✅; `main.cpp`: log sinks, exception boundary |
 | Config | `EngineConfig { title, width, height, frameRate, pixelsPerUnit }` passed at startup | `GameConstants` (gameplay tuning only: speeds, tiles visible) |
 | ECS | `Registry`, pools, `EntityID`, `EntityFactory` (generic archetype→component wiring) | registers RPG field builders (`interaction`, `pmdAnimation`) ✅ |
 | Core components | Position, Velocity, Direction, SpriteAsset, SpriteFrame, Animation, Collision/AABB, Camera | Inventory, WorldItem, Interactable, WanderAI, WildSpawn, TileRestriction, PlayerControl, FreeMovement, MovementCapability, MovementState, Health, FloatingText |
@@ -179,7 +190,7 @@ States are constructed by the game, so the engine never sees `GameEvent`. `asset
    `src/engine/assets/`: none of those 28 files are tracked by git. Root-anchoring it (`/assets/`) would
    fix it, but it changes what's ignored, so it needs the owner's decision.
 1. **Fixed-step accumulator is never consumed.** `GameClock::accumulator_` grows every frame
-   because `Game::Run` never calls `ShouldRunFixedUpdate/ConsumeFixedStep`, so
+   because `Application::Run` never calls `ShouldRunFixedUpdate/ConsumeFixedStep`, so
    `InterpolationAlpha` is meaningless. Harmless today because nothing reads it.
 2. ~~**Per-frame INFO log spam.**~~ *(fixed in step 1; `TileAtlas::getTileSprite` was also logging per tile per frame)* `GameplayState::Update` logs `"Updating State"` at INFO every frame
    to `game.log`, and `Registry::create/destroy` log at INFO per entity.
@@ -203,6 +214,8 @@ States are constructed by the game, so the engine never sees `GameEvent`. `asset
 11. `UIFont::GetShared` caches fonts in a function-local static. They're destroyed after `main` returns,
     and failures are cached as empty fonts.
 12. No automated tests. Refactors are verified only by building and playing.
+13. `RenderSystem` always builds a `TileAtlas` from `EngineConfig::tileSheetPath`. A game without grid tiles
+    would have to pass an empty path, and that would log a texture load error. Tiles aren't optional yet (see also #3).
 
 ## 7. Migration plan
 
@@ -234,8 +247,11 @@ Each step builds and runs on its own. Steps marked ⚑ change public APIs; confi
 6. ✅ ⚑ **Services.** `GameServices<T>` deleted. Engine `EngineServices {input, const assets, states, clock}`;
    game `GameContext {EngineServices engine; EventQueue<GameEvent>& events}` in `game/core`, passed by value to
    the states, `StateFactory::Make*` and `InteractionManager`. `GameplayEventHandler` now takes `const AssetDatabase&`.
-7. ⚑ **Application split.** Extract the loop from `Game` into `engine::Application`. The game provides
-   config, asset registration, and the initial state.
+7. ✅ ⚑ **Application split.** `Game` deleted. Engine `Application(IGame&)` (`engine/core`) owns config, assets,
+   input, state stack, render system and clocks, and runs the loop. It calls `IGame::Config()`, `RegisterAssets()`
+   (then `finalize()`, which moved out of `GameAssets`) and `CreateInitialState(EngineServices)`. The tile sheet path
+   is `EngineConfig::tileSheetPath`. Game `PokemonGame : IGame` (`game/core`) owns `EventQueue<GameEvent>`. `main.cpp`
+   keeps the log sink and exception boundary and declares `PokemonGame` before `Application` so it outlives the states.
 8. **CMake split.** Add an `engine` static library (`PUBLIC include/engine`, links SFML). The game
    executable links `engine`. Add a CI-style check that `engine/` has no `game/` includes.
 9. (Optional) Add a small `engine_tests` target for `Registry`, `StateMachine`, `EventQueue`, `GameClock`.
