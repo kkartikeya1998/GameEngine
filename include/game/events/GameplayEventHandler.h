@@ -14,14 +14,14 @@ class InteractionManager;
 class GameplayEventHandler
 {
 public:
-    GameplayEventHandler(EventQueue<GameEvent>& events, AssetDatabase& assets,
+    GameplayEventHandler(EventQueue<GameEvent>& events, const AssetDatabase& assets,
                           Registry& registry, InteractionManager& interactions);
 
     void Process();
 
 private:
     EventQueue<GameEvent>& events_;
-    AssetDatabase& assets_;
+    const AssetDatabase& assets_;
     Registry& registry_;
     InteractionManager& interactions_;
 

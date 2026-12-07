@@ -36,8 +36,8 @@ main()                          src/main.cpp
 | `renderSystem_` | `unique_ptr<RenderSystem>` → `SFMLRenderer` | engine |
 | `wallClock_`, `clock_` | `sf::Clock`, `GameClock` | engine |
 
-The constructor pushes `GameplayState` (via `StateFactory`) with a `GameServices<GameEvent>`
-bundle of references to the members above.
+The constructor pushes `GameplayState` (via `StateFactory`) with a game `GameContext`:
+an engine `EngineServices` (references to `input_`, `assets_` as const, `states_`, `clock_`) plus `events_`.
 
 Frame loop (`Game::Run`):
 
@@ -63,7 +63,7 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 | Core systems | `ecs/systems/`: `VelocityIntegrationSystem::update<Exclude...>`, `DirectionSystem`, `CameraSystem` (clamps to a world-bounds `sf::FloatRect`), `AnimationSystem` (clip playback + packed strips, pluggable `ClipResolver`) | Moved in steps 3–4. |
 | State | `IGameState`, `StateMachine<State>` | Deferred stack ops. Depends on `RenderSystem`. |
 | Events | `EventQueue<T>` | Generic; `T` is a `std::variant`, drained with `std::visit`. |
-| Services | `GameServices<TEvent>` | Reference bundle passed to states. |
+| Services | `EngineServices` (`services/EngineServices.h`) | Non-templated reference bundle: `input`, `const assets`, `states`, `clock`. The game wraps it in `GameContext`. |
 | Input | `InputManager`, `KeyBindings<Ctx>`, `ICommand<Ctx>` | Raw key state + per-state command binding. |
 | Render | `RenderSystem`, `IRenderer`, `SFMLRenderer`, `TileAtlas`, `CameraView`, `RenderLayer` | Queue sorted by (layer, z). `RenderSystem` doesn't know about the camera; it receives a `CameraView`. |
 | Assets | `AssetDatabase` (`registerSection<T>`, `find<T>`), `ComponentAssetRepository<T>`, `IMetadataSource`/`JsonMetadataSource`, Render/Collision/Animation/Archetype metadata | See resource doc. |
@@ -73,6 +73,7 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 
 | Area | Key types |
 |---|---|
+| Core | `GameContext` (`game/core`): `EngineServices engine` (by value) + `EventQueue<GameEvent>& events`; passed by value to states, `StateFactory::Make*` and `InteractionManager` |
 | States | `GameplayState`, `PauseState`, `InventoryState`, `DialogueState`, `StateFactory`, `GameplayCommands`, `MenuInput` |
 | Gameplay | `GameController` (owns the game `EntityFactory`, `World` + player id; runs per-frame system order) |
 | World | `World` (owns `Registry` + active `Map`), `Map`, `Tile`, `MapLoader` |
@@ -141,7 +142,7 @@ Rule: `engine/**` may include only `engine/**`, `external/**`, SFML, and the sta
 | Core systems | VelocityIntegration, Direction, Animation (clip playback), Camera (follow + clamp to bounds) | Movement rules, CreatureAI, Interaction, ItemPickup, Inventory, MovementAnimation, FloatingText, Lifetime |
 | Assets | generic `AssetDatabase` (register section→repository), Render/Collision/Animation/Archetype metadata, `IMetadataSource` | Item, PMD animation, Interaction metadata; file list; `AssetPaths` |
 | Events | `EventQueue<T>` | `GameEvent` variant + handlers |
-| Services | `EngineServices` (non-templated: input, assets, states, clock) | game-owned event queue and handlers, injected into its states |
+| Services | `EngineServices` (non-templated: input, const assets, states, clock) ✅ | `GameContext` = `EngineServices` + game event queue, injected into its states ✅ |
 | World/Map | none (no tilemap abstraction yet) | `World`, `Map`, `Tile`, `MapLoader` |
 | UI | text/rect submission in `RenderSystem` | panels, layouts, dialogue, menus |
 
@@ -158,17 +159,18 @@ Classification notes:
 
 ### 5.3 Services without templating on game events
 
-`GameServices<TEvent>` currently forces every engine-facing state API to know the game's event
-type. Target: the engine `EngineServices` holds only engine services. The game wraps it:
+*(Done in step 6.)* The old `GameServices<TEvent>` forced every state API to know the game's event
+type. Now the engine's `EngineServices` holds only engine services, and the game wraps it:
 
 ```cpp
-struct GameContext {            // game layer
-    EngineServices& engine;
+struct GameContext {            // game layer: include/game/core/GameContext.h
+    EngineServices engine;      // by value: it is only references, so a context built from a temporary can't dangle
     EventQueue<GameEvent>& events;
 };
 ```
 
-States are constructed by the game, so the engine never sees `GameEvent`.
+States are constructed by the game, so the engine never sees `GameEvent`. `assets` is
+`const AssetDatabase&`: only the bootstrap (`GameAssets::registerAndLoad`) mutates the database.
 
 ## 6. Prioritized findings
 
@@ -229,7 +231,9 @@ Each step builds and runs on its own. Steps marked ⚑ change public APIs; confi
    `ArchetypeDefinition` keeps `render`/`collision`/`animation` typed and every other string field in `fields`.
    `makeGameEntityFactory` registers `interaction` and `pmdAnimation`; `GameController` owns the factory and
    passes it to `World`/`MapLoader`, `makePlayer` and `makeWildPokemon`.
-6. ⚑ **Services.** Replace `GameServices<T>` with `EngineServices` + game-side `GameContext`.
+6. ✅ ⚑ **Services.** `GameServices<T>` deleted. Engine `EngineServices {input, const assets, states, clock}`;
+   game `GameContext {EngineServices engine; EventQueue<GameEvent>& events}` in `game/core`, passed by value to
+   the states, `StateFactory::Make*` and `InteractionManager`. `GameplayEventHandler` now takes `const AssetDatabase&`.
 7. ⚑ **Application split.** Extract the loop from `Game` into `engine::Application`. The game provides
    config, asset registration, and the initial state.
 8. **CMake split.** Add an `engine` static library (`PUBLIC include/engine`, links SFML). The game

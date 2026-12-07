@@ -6,23 +6,23 @@
 
 namespace StateFactory
 {
-    std::unique_ptr<IGameState> MakeGameplay(GameServices<GameEvent> services)
+    std::unique_ptr<IGameState> MakeGameplay(GameContext ctx)
     {
-        return std::make_unique<GameplayState>(services);
+        return std::make_unique<GameplayState>(ctx);
     }
 
-    std::unique_ptr<IGameState> MakePause(GameServices<GameEvent> services)
+    std::unique_ptr<IGameState> MakePause(GameContext ctx)
     {
-        return std::make_unique<PauseState>(services);
+        return std::make_unique<PauseState>(ctx);
     }
 
-    std::unique_ptr<IGameState> MakeInventory(GameServices<GameEvent> services, Registry &registry, EntityID player)
+    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, Registry &registry, EntityID player)
     {
-        return std::make_unique<InventoryState>(services, registry, player);
+        return std::make_unique<InventoryState>(ctx, registry, player);
     }
 
-    std::unique_ptr<IGameState> MakeDialogue(GameServices<GameEvent> services, std::string text)
+    std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text)
     {
-        return std::make_unique<DialogueState>(services, std::move(text));
+        return std::make_unique<DialogueState>(ctx, std::move(text));
     }
 }

@@ -6,6 +6,7 @@
 #include "game/assets/AssetPaths.h"
 #include "game/assets/GameAssets.h"
 #include "game/state/StateFactory.h"
+#include "game/core/GameContext.h"
 
 namespace
 {
@@ -38,7 +39,7 @@ Game::Game()
           config_.tileSize))
 {
     states_.Push(StateFactory::MakeGameplay(
-        GameServices{input_, assets_, states_, events_, clock_}));
+        GameContext{EngineServices{input_, assets_, states_, clock_}, events_}));
 }
 
 void Game::Update(const GameClock &clock)

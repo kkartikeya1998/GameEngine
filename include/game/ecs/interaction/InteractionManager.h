@@ -8,19 +8,19 @@
 #include "engine/input/InputManager.h"
 #include "game/ui/UIFont.h"
 #include "engine/logging/Logger.h"
-#include "engine/services/GameServices.h"
+#include "game/core/GameContext.h"
 
 class InteractionManager
 {
 public:
-    explicit InteractionManager(GameServices<GameEvent> services)
-        : services_(services) {}
+    explicit InteractionManager(GameContext ctx)
+        : ctx_(ctx) {}
 
     void HandleRequested(const InteractionRequested &e)
     {
         if (active_)
             return; // ignore re-triggers mid-interaction
-        active_ = services_.assets.find<InteractionAssetMetadata>(e.interactionId);
+        active_ = ctx_.engine.assets.find<InteractionAssetMetadata>(e.interactionId);
         LOG_TRACE("findInteraction(" + e.interactionId + ") -> " + (active_ ? "FOUND, steps=" + std::to_string(active_->steps.size()) : "NULLPTR"));
         if (!active_ || active_->steps.empty())
         {
@@ -48,14 +48,14 @@ public:
         if (!active_ || waitingOnState_)
             return;
         const auto &step = active_->steps[stepIndex_];
-        if (step.type == InteractionStepType::Wait && services_.clock.TotalTime() - waitStart_ >= step.waitSeconds)
+        if (step.type == InteractionStepType::Wait && ctx_.engine.clock.TotalTime() - waitStart_ >= step.waitSeconds)
         {
             Advance();
         }
     }
 
 private:
-    GameServices<GameEvent> services_;
+    GameContext ctx_;
     EntityID actor_{};
     const InteractionAssetMetadata *active_ = nullptr;
 
@@ -81,7 +81,7 @@ private:
         switch (step.type)
         {
         case InteractionStepType::Dialogue:
-            services_.states.Push(StateFactory::MakeDialogue(services_, step.text));
+            ctx_.engine.states.Push(StateFactory::MakeDialogue(ctx_, step.text));
             waitingOnState_ = true;
             break;
         case InteractionStepType::Animation:
@@ -91,14 +91,14 @@ private:
         case InteractionStepType::Battle:
             // TODO: BattleState doesn't exist. Stub fires BattleFinished
             // immediately so the pipeline is provably wired end-to-end.
-            services_.events.Push(BattleFinished{});
+            ctx_.events.Push(BattleFinished{});
             waitingOnState_ = true;
             break;
         case InteractionStepType::Wait:
-            waitStart_ = services_.clock.TotalTime();
+            waitStart_ = ctx_.engine.clock.TotalTime();
             break;
         case InteractionStepType::GrantItem:
-            services_.events.Push(ItemPickedUp{actor_, step.itemId, step.quantity});
+            ctx_.events.Push(ItemPickedUp{actor_, step.itemId, step.quantity});
             Advance();
             break;
         }

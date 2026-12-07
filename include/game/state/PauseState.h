@@ -5,7 +5,7 @@
 #include "engine/input/KeyBindings.h"
 #include "game/ui/MenuCommands.h"
 #include "game/ui/Panel.h"
-#include "engine/services/GameServices.h"
+#include "game/core/GameContext.h"
 #include "game/events/GameEvents.h" // TODO: replace by PauseEventHandler
 #include <SFML/Graphics/Font.hpp>
 
@@ -27,7 +27,7 @@ struct PauseActionContext
 class PauseState : public IGameState
 {
 public:
-    PauseState(GameServices<GameEvent> services,
+    PauseState(GameContext ctx,
                std::filesystem::path fontPath = {});
 
     void OnEnter() override;
@@ -36,7 +36,7 @@ public:
     void Render(RenderSystem &renderSystem, float dt) override;
 
 private:
-    GameServices<GameEvent> services_;
+    GameContext ctx_;
 
     KeyBindings<MenuContext> navInput_;
     Panel<PauseActionContext> panel_;
