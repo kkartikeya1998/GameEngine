@@ -1,0 +1,17 @@
+{
+  "components": {
+    "Item": {
+      "potion": {
+        "displayName": "Potion",
+        "category": "medicine",
+        "maxStack": 99,
+        "healAmount": 10
+      },
+      "ball": {
+        "displayName": "Ball",
+        "category": "pokeball",
+        "maxStack": 3
+      }
+    }
+  }
+}

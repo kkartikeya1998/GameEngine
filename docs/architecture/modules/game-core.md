@@ -16,7 +16,7 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 
 ## 2. Build Structure
 
-- **CMake project:** `PokemonProject` (root). This module is part of the `PokemonProject` executable target (`CMakeLists.txt:37`). It is not a separate library.
+- **CMake project:** `PokemonProject` (root). This module is part of the `PokemonProject` executable target (`CMakeLists.txt:37`). It is not a separate library. *Changed in S02:* `src/game/**` is now the `game` static library; the `PokemonProject` exe is only `src/main.cpp`.
 - **Translation units:**
   - `src/main.cpp`
   - `src/game/core/PokemonGame.cpp`

@@ -44,7 +44,7 @@ complete: the engine is a separate static library, and the build fails if the en
 | Target | Kind | Contents |
 |---|---|---|
 | `engine` | static lib | `engine/src/**`. PUBLIC `engine/include`, `engine/third_party/include`, SFML, `ENGINE_DEBUG` (Debug) |
-| `game` | static lib *(S02)* | `src/game/**`. PUBLIC `include/` (`"game/..."`), PRIVATE `PROJECT_ROOT` until S20 |
+| `game` | static lib *(S02)* | `src/game/**`. PUBLIC `include/` (`"game/..."`), PUBLIC `PROJECT_ROOT` until S20 (D12) |
 | `PokemonProject` | executable | `src/main.cpp` only. Links `game` |
 | `engine_tests` | executable + CTest *(S01)* | `tests/engine/**`, doctest |
 | `game_tests` | executable + CTest *(S02)* | `tests/game/**`, doctest, fixture JSON under `tests/game/fixtures/` |
@@ -404,7 +404,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 
 | Current | Target | Step |
 |---|---|---|
-| no tests | `engine_tests` ✔ (S01), `game_tests` (doctest + CTest) | S01, S02 |
+| no tests | `engine_tests` ✔ (S01), `game_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
 | `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant`, fact `ItemGranted` | S04 |
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext`; UI uses viewport | S05 |

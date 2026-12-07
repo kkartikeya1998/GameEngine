@@ -1,0 +1,96 @@
+// Characterization tests for Map (game/world/Map.h). Out-of-bounds boxes
+// assert in tile_at, so callers guard with MovementSystem::mapBoundsCheck
+// (see MovementSystemTests.cpp).
+#include <doctest/doctest.h>
+
+#include <stdexcept>
+
+#include "game/GameConstants.h"
+#include "game/world/Map.h"
+
+namespace
+{
+    constexpr float T = GameConstants::TILE_SIZE;
+
+    // A box exactly covering tile (x, y).
+    AABB tileBox(int x, int y) { return AABB{x * T, y * T, T, T}; }
+
+    Map makeMap()
+    {
+        // 4x2: (1,0) wall, (2,0) water, (3,0) ground that only allows surfing.
+        Map map(4, 2);
+        map.tile_at(1, 0).setTerrain(TerrainType::Wall);
+        map.tile_at(2, 0).setTerrain(TerrainType::Water);
+        map.tile_at(3, 0).setMovementFlags(MovementMode::Surfing);
+        return map;
+    }
+}
+
+TEST_SUITE("Map")
+{
+    TEST_CASE("construction requires positive dimensions")
+    {
+        CHECK_THROWS_AS(Map(0, 3), std::invalid_argument);
+        CHECK_THROWS_AS(Map(3, -1), std::invalid_argument);
+
+        Map map(3, 2);
+        CHECK(map.getWidth() == 3);
+        CHECK(map.getHeight() == 2);
+    }
+
+    TEST_CASE("default tiles are walkable ground")
+    {
+        Map map = makeMap();
+        CHECK(map.tile_at(0, 1).getTerrain() == TerrainType::Ground);
+        CHECK(map.isWalkable(tileBox(0, 0)));
+        CHECK(map.isPassable(tileBox(0, 1), MovementMode::Walking));
+    }
+
+    TEST_CASE("ground passes only movers whose modes overlap the tile's flags")
+    {
+        Map map = makeMap();
+        CHECK_FALSE(map.isPassable(tileBox(0, 0), MovementMode::Surfing));
+        CHECK_FALSE(map.isPassable(tileBox(0, 0), MovementMode::Flying));
+        CHECK(map.isPassable(tileBox(0, 0), MovementMode::Walking | MovementMode::Flying));
+
+        CHECK_FALSE(map.isWalkable(tileBox(3, 0)));
+        CHECK(map.isPassable(tileBox(3, 0), MovementMode::Surfing));
+    }
+
+    TEST_CASE("walls block every movement mode")
+    {
+        Map map = makeMap();
+        const auto all = MovementMode::Walking | MovementMode::Surfing | MovementMode::Flying;
+        CHECK_FALSE(map.isWalkable(tileBox(1, 0)));
+        CHECK_FALSE(map.isPassable(tileBox(1, 0), MovementMode::Flying));
+        CHECK_FALSE(map.isPassable(tileBox(1, 0), all));
+    }
+
+    TEST_CASE("water blocks walkers and passes surfers and flyers")
+    {
+        Map map = makeMap();
+        CHECK_FALSE(map.isWalkable(tileBox(2, 0)));
+        CHECK(map.isPassable(tileBox(2, 0), MovementMode::Surfing));
+        CHECK(map.isPassable(tileBox(2, 0), MovementMode::Flying));
+    }
+
+    TEST_CASE("a box spanning several tiles is blocked if any covered tile blocks")
+    {
+        Map map = makeMap();
+        AABB acrossGroundAndWall{T * 0.5f, 0.f, T, T * 0.5f}; // covers (0,0) and (1,0)
+        CHECK_FALSE(map.isWalkable(acrossGroundAndWall));
+
+        AABB acrossTwoGround{T * 0.5f, T, T, T * 0.5f}; // covers (0,1) and (1,1)
+        CHECK(map.isWalkable(acrossTwoGround));
+    }
+
+    TEST_CASE("a box ending exactly on a tile edge does not touch the next tile")
+    {
+        Map map = makeMap();
+        AABB upToWall{0.f, 0.f, T, T}; // right edge == left edge of the wall tile
+        CHECK(map.isWalkable(upToWall));
+
+        AABB intoWall{0.f, 0.f, T + 1.f, T};
+        CHECK_FALSE(map.isWalkable(intoWall));
+    }
+}

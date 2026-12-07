@@ -41,9 +41,14 @@ add_custom_target(check_engine_boundary ALL
     VERBATIM
 )
 
-add_executable(PokemonProject
-    src/main.cpp
-
+# ---------------------------------------------------------------------------
+# game — the RPG built on the engine (static library), so tests can link it.
+# PROJECT_ROOT is PUBLIC (not PRIVATE) because consumers need it too:
+# game/assets/AssetPaths.h #errors without it and is reachable from headers
+# game_tests includes (e.g. InteractionManager.h), and main.cpp puts game.log
+# there. S20 replaces it with the asset resolver.
+# ---------------------------------------------------------------------------
+add_library(game STATIC
     src/game/world/World.cpp
     src/game/world/MapLoader.cpp
     src/game/world/Map.cpp
@@ -70,17 +75,23 @@ add_executable(PokemonProject
     src/game/core/PokemonGame.cpp
     )
 
-target_include_directories(PokemonProject PRIVATE
+target_include_directories(game PUBLIC
     ${CMAKE_SOURCE_DIR}/include
 )
 
 # ENGINE_DEBUG comes from engine (PUBLIC).
-target_compile_definitions(PokemonProject PRIVATE
+target_compile_definitions(game PUBLIC
     PROJECT_ROOT=\"${CMAKE_SOURCE_DIR}\"
 )
 
-target_link_libraries(PokemonProject PRIVATE engine SFML::Graphics SFML::Window SFML::System)
-add_dependencies(PokemonProject check_engine_boundary)
+target_link_libraries(game PUBLIC engine SFML::Graphics SFML::Window SFML::System)
+add_dependencies(game check_engine_boundary)
+
+add_executable(PokemonProject
+    src/main.cpp
+)
+
+target_link_libraries(PokemonProject PRIVATE game)
 
 set(ASSETS_DIR ${CMAKE_SOURCE_DIR}/assets)
 file(COPY ${ASSETS_DIR} DESTINATION ${CMAKE_BINARY_DIR})

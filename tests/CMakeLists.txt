@@ -1,12 +1,13 @@
 # ---------------------------------------------------------------------------
 # Tests. doctest is fetched at a pinned tag (DECISIONS.md D3).
 #
-# Adding a test: create tests/engine/<Unit>Tests.cpp and list it in
-# engine_tests below. doctest_discover_tests registers every TEST_CASE with
+# Adding a test: create tests/<engine|game>/<Unit>Tests.cpp and list it in
+# engine_tests or game_tests below. doctest_discover_tests registers every TEST_CASE with
 # CTest, so no other CMake change is needed.
 #
 # Tests must not read /assets/ (gitignored). Generate what a test needs at run
-# time (see StateMachineTests.cpp) or use checked-in fixtures under tests/.
+# time (see StateMachineTests.cpp) or use checked-in fixtures under
+# tests/game/fixtures/ (GAME_TEST_FIXTURES_DIR).
 # ---------------------------------------------------------------------------
 include(FetchContent)
 
@@ -31,17 +32,36 @@ add_executable(engine_tests
     engine/ResultTests.cpp
 )
 
-target_link_libraries(engine_tests PRIVATE engine doctest::doctest)
+target_link_libraries(engine_tests PRIVATE engine)
 
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(engine_tests PRIVATE -Wall -Wextra)
-endif()
-
-# MinGW: link the C++ runtime statically. doctest_discover_tests runs the exe
-# during the build, and a shell whose PATH finds another toolchain's
+# MinGW: link the C++ runtime statically (D11). doctest_discover_tests runs
+# the exe during the build, and a shell whose PATH finds another toolchain's
 # libstdc++-6.dll first (e.g. Git for Windows' mingw64) fails it with 0xc0000139.
-if(MINGW)
-    target_link_options(engine_tests PRIVATE -static-libgcc -static-libstdc++ -static)
-endif()
+function(configure_test_target target)
+    target_link_libraries(${target} PRIVATE doctest::doctest)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+    if(MINGW)
+        target_link_options(${target} PRIVATE -static-libgcc -static-libstdc++ -static)
+    endif()
+    doctest_discover_tests(${target} TEST_PREFIX "${target}: ")
+endfunction()
 
-doctest_discover_tests(engine_tests)
+configure_test_target(engine_tests)
+
+add_executable(game_tests
+    TestMain.cpp
+
+    game/InventorySystemTests.cpp
+    game/ItemPickupSystemTests.cpp
+    game/MapTests.cpp
+    game/MovementSystemTests.cpp
+    game/CreatureAISystemTests.cpp
+)
+
+target_link_libraries(game_tests PRIVATE game)
+target_compile_definitions(game_tests PRIVATE
+    GAME_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/game/fixtures\"
+)
+configure_test_target(game_tests)
