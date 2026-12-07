@@ -25,7 +25,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S10 | GameSession | done | a5a05d4 | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
 | S11 | Session schedule + fixed step | done | 99ce05c | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
 | S12 | Events → EventBus ⚑ | done | 4e64d33 | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
-| S13 | Map change flow | done | | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
+| S13 | Map change flow | done | 5a7739e | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
 | S14 | Interaction port + director | todo | | | |
 | S15 | Navigation port + Traversal | todo | | | |
 | S16 | MapParser / MapSpawner | todo | | | L |
