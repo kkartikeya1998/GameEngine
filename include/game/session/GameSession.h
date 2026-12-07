@@ -8,12 +8,14 @@
 #include "engine/events/EventQueue.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/ItemGrant.h"
+#include "game/ecs/player/PlayerControlComponent.h"
 #include "game/events/GameEvents.h"
+#include "game/session/SessionContext.h"
+#include "game/session/SessionSchedule.h"
 #include "game/world/World.h"
 
 struct FrameTime;
 struct GameConfig;
-struct PlayerControlComponent;
 class Random;
 
 // What a session needs from outside. Everything referenced is owned by
@@ -39,7 +41,7 @@ struct SpawnPoint
 
 // ---------------------------------------------------------------------------
 // GameSession — one gameplay session: the world (registry + map), the player
-// and camera entities, the inventory service and the per-frame systems.
+// and camera entities, the inventory service and the system schedule.
 // Constructed ⇒ playable: the constructor loads the map and spawns the player
 // and camera. Owned by GameplayState (created in OnEnter, reset in OnExit).
 //
@@ -58,10 +60,9 @@ public:
     GameSession(GameSession &&) = delete;
     GameSession &operator=(GameSession &&) = delete;
 
-    // One frame: player movement, item pickups, interaction detection,
-    // creature AI, facing, AI movement, clip selection, floating text,
-    // lifetimes, velocity integration, animation playback, camera. The same
-    // order as before S10; S11 moves it to the scheduler (and changes it).
+    // Stores the frame's input as the player intent (presses are kept until a
+    // fixed step consumes them), then runs the schedule (SessionSchedule.h):
+    // simulation frameTime.fixedSteps times with fixedDt, presentation once.
     void tick(const FrameTime &frameTime, const PlayerControlComponent &input);
 
     // Read access for rendering and overlays. Registry has no const view/get
@@ -81,12 +82,13 @@ public:
     // replaces it with a deferred requestMapChange + MapLoaded.
     void changeMap(int mapId, SpawnPoint spawn);
 
+    // The registered systems, for inspection (tests, logging).
+    const SessionScheduler &schedule() const { return scheduler_; }
+
 private:
     void spawnPlayerAndCamera(SpawnPoint spawn);
-    void checkItemPickups();
 
     // Outlive the session (see SessionDeps).
-    EventQueue<GameEvent> &events_;
     const GameConfig &config_;
     Random &random_;
 
@@ -97,4 +99,8 @@ private:
     AnimationSystem animation_;
     EntityID player_{};
     EntityID camera_{};
+    PlayerControlComponent intent_;
+    ItemGrantFn grantItem_;       // itemGrant(), bound once for the schedule
+    SessionScheduler scheduler_;
+    SessionContext ctx_;          // last: refers to the members above
 };

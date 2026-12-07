@@ -63,7 +63,7 @@ All gameplay systems are called from one place, `GameController::update`, in a f
 
 | Name | Kind | What it does | Called from |
 |---|---|---|---|
-| `MovementSystem::update` | free function | Clamps `dt` to 1/20 s. If given input, sets velocity from `PlayerControlComponent` (normalized, ×sprint), and sets `MovementState`. Moves X then Y separately, each only if not blocked, inside the map and passable for the entity's `MovementMode`. `src/game/ecs/movement/MovementSystem.cpp:8-86` | `GameController.cpp:35`, `51` |
+| `MovementSystem::update` | free function | Clamps `dt` to 1/20 s (*Changed in S11:* no clamp; it gets the session's `fixedDt`). If given input, sets velocity from `PlayerControlComponent` (normalized, ×sprint), and sets `MovementState`. Moves X then Y separately, each only if not blocked, inside the map and passable for the entity's `MovementMode`. `src/game/ecs/movement/MovementSystem.cpp:8-86` | `GameController.cpp:35`, `51` |
 | `CollisionSystem::isAreaBlocked` | free function | Linear scan of every `Collision`+`Position` entity except `self`. Non-solid boxes never block. `src/game/ecs/collision/CollisionSystem.cpp:7-24` | `GameController.cpp:30` (as the `isBlocked` callback) |
 | `InteractionSystem::Update` | inline function | On `interactRequested`, inflates the player's box by 8 px and pushes `InteractionRequested` for the first `Interactable`+`Collision` overlap. `include/game/ecs/interaction/InteractionSystem.h:18-64` | `GameController.cpp:39` |
 | `ItemPickupSystem::pickup` | free function | Adds a world item to the inventory, pushes `ItemPickedUp`, destroys the item. *Changed in S04:* calls an injected `ItemGrantFn` (`InventoryService::grant`, D14) and destroys the item only if the grant succeeds. `src/game/ecs/interaction/ItemPickupSystem.cpp:7-16` | `GameController.cpp:83` |
@@ -472,7 +472,7 @@ Constants are at `CreatureAISystem.h:16-23` and transitions at `82-148`. The sys
 | Decision | Benefit | Cost / tradeoff |
 |---|---|---|
 | Player and AI share `MovementSystem`, with "has input" meaning "is the player" | One collision and passability path for every mover | Behaviour diverges on a nullable pointer. Blocked axes zero velocity and update `MovementState` only for the player (`MovementSystem.cpp:63-64`, `81-85`). A blocked creature keeps `Walking` and keeps playing the walk animation in place until the 2 s timeout |
-| Per-axis movement with a `dt` cap of 1/20 s | Sliding along walls, and no tunnelling on hitches | Positions advance less than other systems' timers on slow frames ([game-core §7](game-core.md#per-frame-execution-order)) |
+| Per-axis movement with a `dt` cap of 1/20 s (*Changed in S11:* fixed 1/60 s steps instead) | Sliding along walls, and no tunnelling on hitches | Positions advance less than other systems' timers on slow frames ([game-core §7](game-core.md#per-frame-execution-order)) |
 | `CollisionSystem` is a linear scan per query | Simple, with no spatial structure to maintain | O(movers × colliders) per frame. It is called twice per mover per frame (X and Y) |
 | `InteractionManager` scripts are data (`InteractionAssetMetadata`) | New interactions need no code | Step types `Animation` and `Battle` are stubs, and there is no persistence or "once only" flag |
 | `PmdClipResolver` resolves by the **sprite asset id**, not the `pmdAnimation` field value | No extra component state | The `pmdAnimation` value is ignored (`GameEntityFactory.cpp:19-21`). An archetype whose sprite id differs from its PMD set id silently gets no PMD clips |

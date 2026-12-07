@@ -1,5 +1,5 @@
 #include "game/ecs/movement/MovementSystem.h"
-#include <algorithm>
+#include <cmath>
 
 namespace MovementSystem
 {
@@ -8,8 +8,6 @@ namespace MovementSystem
                 const std::function<bool(const AABB &)> &isBlocked,
                 const PlayerControlComponent *input)
     {
-        dt = std::min(dt, kMaxFrameDt);
-
         auto *position = registry.get<PositionComponent>(id);
         auto *velocity = registry.get<VelocityComponent>(id);
         auto *direction = registry.get<DirectionComponent>(id);

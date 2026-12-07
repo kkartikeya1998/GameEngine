@@ -185,3 +185,20 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   edge instead of removing it, and S14 replaces it with a presenter port anyway.
 - **Read access.** `world()` is non-const because `Registry` has no const `view`/`get` until S27; callers outside the
   session only read. The session is non-copyable and non-movable (`itemGrant()` and `InventoryService` capture it).
+
+### D21: Session schedule details · **Proposed** · S11
+- **Presses survive frames without a fixed step.** `GameSession::tick` overwrites held input (`move`, `sprinting`) in the
+  session's intent each frame but ORs presses (`interactRequested`, `jumpRequested`) in. `ConsumeInputPresses`, last in
+  FixedUpdate, clears them. A press therefore acts in exactly one fixed step: the first one after it, even if its own
+  frame ran none, and not again when a frame runs two. *Alternative:* clear presses after every `tick`. Rejected: at
+  60 Hz some frames run 0 steps and the press would be lost.
+- **`SessionContext` is a session member** holding references to the session's members (registry, active map, intent,
+  ids, animation system, grant function) and its deps. The ids are `const EntityID&` to the session's `player_`/`camera_`,
+  so a respawn is seen by every system without rebuilding the context. The map reference survives map loads because
+  `World::loadMap` replaces the `Map` in place.
+- **The schedule is a free function** (`buildSessionSchedule`), so tests check the table without a session and the
+  session runs the same one. `logSessionSchedule` logs it at DEBUG once per session.
+- **No render interpolation yet.** Positions change only in fixed steps; the camera and animation run once per frame.
+  `FrameTime::alpha` is unused. If frames that run 0 or 2 steps cause visible jitter, interpolate in rendering (see
+  *Discovered issues*).
+- **`InteractionManager::Update` stays in `GameplayState`** after `tick` (D20), so the Update stage is empty until S14.
