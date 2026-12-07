@@ -1,7 +1,7 @@
 #include "game/world/World.h"
 
-World::World(const AssetDatabase& assets)
-    : loader_(assets)
+World::World(const AssetDatabase& assets, const EntityFactory& entities)
+    : loader_(assets, entities)
 {
 }
 

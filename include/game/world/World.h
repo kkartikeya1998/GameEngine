@@ -3,12 +3,13 @@
 #include "game/world/Map.h"
 #include "game/world/MapLoader.h"
 #include "engine/assets/AssetDatabase.h"
+#include "engine/ecs/EntityFactory.h"
 #include "engine/ecs/Registry.h"
 
 class World
 {
 public:
-    explicit World(const AssetDatabase& assets);
+    World(const AssetDatabase& assets, const EntityFactory& entities);
 
     const Map& getActiveMap() const { return active_map_; }
     Registry& registry() { return registry_; }

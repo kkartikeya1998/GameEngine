@@ -1,4 +1,5 @@
 #include "game/gameplay/GameController.h"
+#include "game/ecs/factories/GameEntityFactory.h"
 #include "game/GameConstants.h"
 #include "game/ecs/movement/MovementSystem.h"
 #include "game/ecs/collision/CollisionSystem.h"
@@ -18,10 +19,10 @@
 #include "game/ecs/movement/MovementStateComponent.h"
 
 GameController::GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets, EventQueue<GameEvent> &events)
-    : world_(assets), assets_(assets), events_(events)
+    : assets_(assets), events_(events), entityFactory_(makeGameEntityFactory(assets)), world_(assets, entityFactory_)
 {
     world_.loadMap(startMapId);
-    playerId_ = makePlayer(world_.registry(), assets_, static_cast<float>(playerX), static_cast<float>(playerY));
+    playerId_ = makePlayer(world_.registry(), entityFactory_, static_cast<float>(playerX), static_cast<float>(playerY));
 }
 
 bool GameController::isPositionBlockedFor(EntityID id, const AABB &box)
@@ -59,7 +60,7 @@ void GameController::update(float dt, const PlayerControlComponent &input)
 void GameController::changeMap(int mapId, float newX, float newY)
 {
     world_.loadMap(mapId);
-    playerId_ = makePlayer(world_.registry(), assets_, newX, newY);
+    playerId_ = makePlayer(world_.registry(), entityFactory_, newX, newY);
 }
 
 void GameController::checkItemPickups()

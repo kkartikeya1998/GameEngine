@@ -12,19 +12,18 @@
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/npc/WildSpawnComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
-#include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/components/AnimationComponent.h"
 
 inline EntityID makeWildPokemon(
     Registry &registry, int speciesId, int level, float x, float y,
-    const AssetDatabase &assets,
+    const EntityFactory &entities,
     std::unordered_set<TileCoord, TileCoordHash> allowedTiles = {})
 {
     EntityID id = registry.create();
     std::string archetypeId = "species" + std::to_string(speciesId);
 
     Result<void, AssetError> result =
-        EntityFactory::populate(registry, assets, id, archetypeId, x, y, RenderLayer::Characters);
+        entities.populate(registry, id, archetypeId, x, y, RenderLayer::Characters);
 
     if (!result)
     {
@@ -42,7 +41,7 @@ inline EntityID makeWildPokemon(
     registry.add<WanderAIComponent>(id);
     registry.add<WildSpawnComponent>(id, speciesId, level);
     // AnimationComponent added by populate() when the archetype
-    // declares pmdAnimation (species1) or animation. species4 has
+    // declares animation, or pmdAnimation via the game's field builder. species4 has
     // neither in species_metadatav2.json, so it gets no animation
     // player and AnimationSystem's view<> simply skips it — same as
     // any entity lacking the component today.
