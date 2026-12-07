@@ -30,6 +30,7 @@ public:
 private:
     const AssetDatabase &assets_;
     EventQueue<GameEvent> &events_;
+    EntityFactory entityFactory_; // before world_: World/MapLoader hold a reference to it
     World world_;
     EntityID playerId_;
     bool isPositionBlockedFor(EntityID id, const AABB &box);

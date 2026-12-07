@@ -51,7 +51,7 @@ AssetDatabase::finalize
 | `RenderAssetMetadata` / `RenderData` | texture path, rect, source tile size, render scale | engine |
 | `CollisionAssetMetadata` / `CollisionData` | box + solid | engine |
 | `AnimationAssetMetadata` | packed-strip clips by direction | engine |
-| `ArchetypeDefinition` | id→id wiring to the above | engine (extensible) |
+| `ArchetypeDefinition` | id→id wiring: typed `render`/`collision`/`animation`, plus every other string field in `fields` for the game's `EntityFactory` field builders (parsed data, so it survives `finalize()`) | engine |
 | `PmdAnimationSetMetadata`, `PmdDirectionOrder` | PMD sprite-sheet format | game (`game/assets/metadata`) |
 | `InteractionAssetMetadata` | interaction definitions | game (`game/assets/metadata`) |
 | `ItemMetadata` | item catalog | game (`game/assets/metadata`) |
@@ -59,7 +59,8 @@ AssetDatabase::finalize
 ### Ownership and lifetime
 - `Game::assets_` owns `AssetDatabase` and is declared first, so it is destroyed last.
 - Consumers hold `const AssetDatabase&` or `const ComponentAssetRepository<T>&` (`RenderSystem`/
-  `TileAtlas`, `AnimationSystem` and its `PmdClipResolver`, `MapLoader`, `GameController`, `GameplayEventHandler`) or
+  `TileAtlas`, `AnimationSystem` and its `PmdClipResolver`, `EntityFactory` and its game field builders, `MapLoader`,
+  `GameController`, `GameplayEventHandler`) or
   `const T*` from `find`. All stay valid for the whole program, because repositories are never rebuilt.
 - If hot-reload is ever added, every cached `const T*` and repository reference must be invalidated.
   Today nothing supports that.

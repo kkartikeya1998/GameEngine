@@ -6,6 +6,7 @@
 #include "game/world/Map.h"
 #include "engine/ecs/Registry.h"
 #include "engine/assets/AssetDatabase.h"
+#include "engine/ecs/EntityFactory.h"
 
 struct MapMetadata {
     int id;
@@ -14,7 +15,7 @@ struct MapMetadata {
 
 class MapLoader {
 public:
-    explicit MapLoader(const AssetDatabase& assets);
+    MapLoader(const AssetDatabase& assets, const EntityFactory& entities);
 
     // Clears and repopulates `map` with tile data, and spawns map objects
     // + wild pokemon into `registry`. Caller (World) is responsible for
@@ -24,6 +25,7 @@ public:
 
 private:
     const AssetDatabase& assets_;
+    const EntityFactory& entities_;
     std::string maps_folder_;
     std::vector<MapMetadata> maps_metadata_;
 
