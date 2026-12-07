@@ -2,7 +2,7 @@
 
 #include "engine/render/RenderSystem.h"
 
-#include "game/gameplay/CameraSystem.h"
+#include "game/ecs/tbd/CameraSystem.h"
 
 #include "game/state/GameplayState.h"
 #include "game/state/GameplayCommands.h"
@@ -53,8 +53,8 @@ void GameplayState::OnEnter()
     // Map/player load happens on entering gameplay, not at app boot.
     controller_ = std::make_unique<GameController>(
         1,   // map-id
-        100, // spawning position
-        100,
+        200, // spawning position
+        800,
         services_.assets,
         services_.events);
     eventHandler_ = std::make_unique<GameplayEventHandler>(
@@ -93,7 +93,7 @@ void GameplayState::OnExit()
 
 void GameplayState::Update(float dt)
 {
-    LOG_INFO("Updating State");
+    LOG_TRACE("Updating State");
     if (services_.input.WasKeyPressed(Key::Escape))
     {
         services_.states.Push(StateFactory::MakePause(services_));

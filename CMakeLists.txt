@@ -57,7 +57,6 @@ add_executable(PokemonProject
     src/engine/assets/metadata/AnimationAssetMetadata.cpp
     src/engine/assets/metadata/CollisionAssetMetadata.cpp
     src/engine/assets/metadata/RenderAssetMetadata.cpp
-    src/engine/assets/metadata/AnimationAssetMetadata.cpp
     src/engine/assets/metadata/InteractionAssetMetadata.cpp
     src/engine/assets/metadata/ArchetypeDefinition.cpp
     src/engine/assets/metadata/ItemMetadata.cpp

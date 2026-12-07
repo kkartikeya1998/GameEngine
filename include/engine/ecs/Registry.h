@@ -20,7 +20,7 @@ public:
             generations_.push_back(0);
             id = EntityID{static_cast<uint32_t>(generations_.size() - 1), 0};
         }
-        LOG_INFO("Registry: created entity " + std::to_string(id.index) + " gen " + std::to_string(id.generation));
+        LOG_TRACE("Registry: created entity " + std::to_string(id.index) + " gen " + std::to_string(id.generation));
         return id;
     }
 
@@ -33,7 +33,7 @@ public:
         freeList_.push_back(id.index);
         for (auto& [type, pool] : pools_)
             pool->remove(id);
-        LOG_INFO("Registry: destroyed entity " + std::to_string(id.index) + " (new gen " + std::to_string(generations_[id.index]) + ")");
+        LOG_TRACE("Registry: destroyed entity " + std::to_string(id.index) + " (new gen " + std::to_string(generations_[id.index]) + ")");
     }
 
     // Called by World::loadMap between maps. Bumps every live generation so

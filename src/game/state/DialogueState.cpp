@@ -40,8 +40,8 @@ void DialogueState::Update(float dt)
 
     if (nav.confirm || nav.cancel)
     {
-        services_.events.Push(DialogueFinished{}); // tell InteractionManager this interaction is over, so it can re-arm
-        services_.states.Pop();                    // single-line dialogue: any acknowledge dismisses it
+        services_.events.Push(DialogueFinished{});
+        services_.states.Pop();
         return;
     }
 }

@@ -6,25 +6,31 @@
 #include "engine/assets/AssetPaths.h"
 #include "game/state/StateFactory.h"
 
+namespace
+{
+    EngineConfig MakeEngineConfig()
+    {
+        EngineConfig config;
+        config.windowTitle = "Pokemon Game";
+        config.windowWidth = GameConstants::GAME_RESOLUTION_W;
+        config.windowHeight = GameConstants::GAME_RESOLUTION_H;
+        config.frameRateLimit = GameConstants::FRAME_RATE;
+        config.tileSize = static_cast<int>(GameConstants::TILE_SIZE);
+        return config;
+    }
+}
+
 Game::Game()
-    : assets_(),
+    : config_(MakeEngineConfig()),
+      assets_(config_),
       renderSystem_(std::make_unique<RenderSystem>(
-          std::make_unique<SFMLRenderer>(
-              GameConstants::GAME_RESOLUTION_W, GameConstants::GAME_RESOLUTION_H),
+          std::make_unique<SFMLRenderer>(config_),
           assets_.renderRepository(),
-          Assets::Objects::SIMPLE_SUMMER_TILES))
+          Assets::Objects::SIMPLE_SUMMER_TILES,
+          config_.tileSize))
 {
     states_.Push(StateFactory::MakeGameplay(
         GameServices{input_, assets_, states_, events_, clock_}));
-}
-
-Registry *Game::GetRegistry() const
-{
-    return states_.FindFirst(
-        [](IGameState *state)
-        {
-            return state->GetRegistry();
-        });
 }
 
 void Game::Update(const GameClock &clock)
@@ -56,12 +62,6 @@ void Game::Run()
         }
 
         input_.PollEvents();
-
-        // Fixed-step slot — no-op today, ready for Physics/AI FixedUpdate once those exist:
-        // while (clock_.ShouldRunFixedUpdate())
-        // {
-        //     clock_.ConsumeFixedStep();
-        // }
 
         Update(clock_);
         Render();

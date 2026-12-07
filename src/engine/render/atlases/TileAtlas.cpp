@@ -10,6 +10,6 @@ TileAtlas::TileAtlas(const std::filesystem::path& spritesheet_path,
 
 Result<SpriteRegion, AssetError> TileAtlas::getTileSprite(const std::string& typeName) const
 {
-    LOG_INFO("Fetching tile: " + typeName);
+    LOG_TRACE("Fetching tile: " + typeName);
     return regionFromRepository(renderRepository_, typeName, typeName);
 }

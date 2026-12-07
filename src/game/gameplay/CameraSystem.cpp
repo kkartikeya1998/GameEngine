@@ -1,4 +1,4 @@
-#include "game/gameplay/CameraSystem.h"
+#include "game/ecs/tbd/CameraSystem.h"
 #include "game/GameConstants.h"
 
 #include <algorithm>

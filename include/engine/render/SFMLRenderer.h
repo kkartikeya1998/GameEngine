@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <SFML/Graphics/Color.hpp>
 
-#include "game/GameConstants.h"
+#include "engine/core/EngineConfig.h"
 #include "engine/render/IRenderer.h"
 #include "engine/render/ResolvedSprite.h"
 
@@ -17,7 +17,7 @@ namespace sf { class RenderWindow; class Texture; class Sprite; }
 class SFMLRenderer : public IRenderer
 {
 public:
-    SFMLRenderer(int windowWidth, int windowHeight);
+    explicit SFMLRenderer(const EngineConfig &config);
     ~SFMLRenderer() override;
 
     void clear() override;
@@ -32,10 +32,6 @@ public:
     std::optional<sf::Event> pollEvent() override;
 
 private:
-    static constexpr int TILE_SIZE = GameConstants::TILE_SIZE;
-    static constexpr int WINDOW_WIDTH = GameConstants::GAME_RESOLUTION_W;
-    static constexpr int WINDOW_HEIGHT = GameConstants::GAME_RESOLUTION_H;
-
     std::unique_ptr<sf::RenderWindow> window_;
 
     // Textures cached by path so repeated entities sharing a sheet load it once

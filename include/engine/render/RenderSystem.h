@@ -26,7 +26,8 @@ class RenderSystem
 public:
     RenderSystem(std::unique_ptr<IRenderer> renderer,
                  const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
-                 const std::filesystem::path &tileSpritesheetPath);
+                 const std::filesystem::path &tileSpritesheetPath,
+                 int tileSize);
 
     // Call once per real frame, before any state's Render() runs.
     void beginFrame();
@@ -90,6 +91,7 @@ private:
     std::unique_ptr<IRenderer> renderer_;
     TileAtlas tileAtlas_;
     std::string tileTexturePath_;
+    int tileSize_; // world pixels per grid cell, for submitTile
     CameraView currentCamera_;
 
     std::vector<Renderable> queue_;

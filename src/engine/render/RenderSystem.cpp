@@ -1,5 +1,4 @@
 #include "engine/render/RenderSystem.h"
-#include "game/GameConstants.h"
 #include "engine/utility/Assert.h"
 #include "engine/logging/Logger.h"
 #include <algorithm>
@@ -7,8 +6,10 @@
 
 RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer,
                            const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
-                           const std::filesystem::path &tileSpritesheetPath)
-    : renderer_(std::move(renderer)), tileAtlas_(tileSpritesheetPath, renderRepository), tileTexturePath_(tileSpritesheetPath.string())
+                           const std::filesystem::path &tileSpritesheetPath,
+                           int tileSize)
+    : renderer_(std::move(renderer)), tileAtlas_(tileSpritesheetPath, renderRepository),
+      tileTexturePath_(tileSpritesheetPath.string()), tileSize_(tileSize)
 {
     // A null renderer here means the one call site that constructs
     // RenderSystem (Game.cpp) was changed to pass something other than a
@@ -49,6 +50,7 @@ void RenderSystem::submitRect(RenderLayer layer, float z, float x, float y,
 
 void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
 {
+    
     Result<SpriteRegion, AssetError> result = tileAtlas_.getTileSprite(tile.frameName);
     if (!result)
     {
@@ -64,8 +66,8 @@ void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
     sprite.textureRect = sf::IntRect(region.subrect);
     sprite.sourceTileSize = region.sourceTileSize;
     sprite.renderScale = tile.renderScale;
-    sprite.x = static_cast<float>(gridX) * GameConstants::TILE_SIZE;
-    sprite.y = static_cast<float>(gridY) * GameConstants::TILE_SIZE;
+    sprite.x = static_cast<float>(gridX * tileSize_);
+    sprite.y = static_cast<float>(gridY * tileSize_);
 
     submit(tile.layer, tile.z, sprite, RenderAnchor::TopLeft);
 }

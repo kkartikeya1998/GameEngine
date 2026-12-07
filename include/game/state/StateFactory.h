@@ -5,7 +5,7 @@
 #include "engine/ecs/Registry.h"
 #include "engine/services/GameServices.h"
 #include "game/events/GameEvents.h"
-#include "game/state/IGameState.h"
+#include "engine/state/IGameState.h"
 
 
 class InteractionManager;   // forward declaration — reference-only usage

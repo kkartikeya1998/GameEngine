@@ -10,7 +10,7 @@ public:
 
     // Called once per frame by Game, after states_.Update(dt).
     // Caller supplies the dispatch logic (std::visit lambda) so
-    // EventQueue itself doesn't need to know about audio/UI/etc.
+    // EventQueue itself doesn't need to know about the event types.
     template <typename Handler>
     void Drain(Handler&& handler)
     {

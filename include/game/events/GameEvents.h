@@ -22,5 +22,3 @@ using GameEvent = std::variant<
     InteractionRequested, DialogueFinished, BattleFinished,
     ItemConsumed, ItemPickedUp
 >;
-
-using GameEventQueue = EventQueue<GameEvent>;

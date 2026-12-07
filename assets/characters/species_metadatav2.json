@@ -3,7 +3,7 @@
     "Render": {
       "species1": {
         "texture": "assets/characters/pokemon.jpeg",
-        "tile_size": 24,
+        "tile_size": 64,
         "x": 0,
         "y": 0,
         "w": 0,
@@ -11,7 +11,7 @@
       },
       "species4": {
         "texture": "assets/characters/pokemon.jpeg",
-        "tile_size": 24,
+        "tile_size": 64,
         "x": 32,
         "y": 0,
         "w": 32,
@@ -35,7 +35,7 @@
     "PmdAnimation": {
       "species1": {
         "walk": {
-          "texturePath": "assets\\sprite\\Walk-Anim.png",
+          "texturePath": "assets\\sprite\\bulbasaur\\Walk-Anim.png",
           "frameWidth": 40,
           "frameHeight": 40,
           "frameCount": 6,
@@ -50,7 +50,7 @@
           "loop": true
         },
         "attack": {
-          "texturePath": "assets\\sprite\\Attack-Anim.png",
+          "texturePath": "assets\\sprite\\bulbasaur\\Attack-Anim.png",
           "frameWidth": 64,
           "frameHeight": 72,
           "frameCount": 11,
@@ -70,7 +70,7 @@
           "loop": false
         },
         "sleep": {
-          "texturePath": "assets\\sprite\\Sleep-Anim.png",
+          "texturePath": "assets\\sprite\\bulbasaur\\Sleep-Anim.png",
           "frameWidth": 24,
           "frameHeight": 24,
           "frameCount": 2,
@@ -81,7 +81,7 @@
           "loop": true
         },
         "hurt": {
-          "texturePath": "assets\\sprite\\Hurt-Anim.png",
+          "texturePath": "assets\\sprite\\bulbasaur\\Hurt-Anim.png",
           "frameWidth": 40,
           "frameHeight": 56,
           "frameCount": 2,
@@ -92,7 +92,7 @@
           "loop": false
         },
         "idle": {
-          "texturePath": "assets\\sprite\\Idle-Anim.png",
+          "texturePath": "assets\\sprite\\bulbasaur\\Idle-Anim.png",
           "frameWidth": 32,
           "frameHeight": 40,
           "frameCount": 3,
@@ -104,7 +104,7 @@
           "loop": true
         },
         "faint": {
-          "texturePath": "assets\\sprite\\Faint-Anim.png",
+          "texturePath": "assets\\sprite\\bulbasaur\\Faint-Anim.png",
           "frameWidth": 32,
           "frameHeight": 24,
           "frameCount": 4,
@@ -133,6 +133,14 @@
           {
             "type": "dialogue",
             "text": "The wild Pokemon dropped something!"
+          }
+        ]
+      },
+      "item_pickup" : {
+        "steps": [
+          {
+            "type": "grant_item",
+            "itemId": "pokeball"
           }
         ]
       },
