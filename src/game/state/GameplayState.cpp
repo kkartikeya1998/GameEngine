@@ -32,7 +32,6 @@ namespace
 GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
     : ctx_(ctx),
-      interactions_(ctx_),
       animationSystem_(ctx.engine.assets, PmdClipResolver::make(ctx.engine.assets)),
       fontPath_(std::move(fontPath))
 {
@@ -69,9 +68,8 @@ void GameplayState::OnEnter()
         800,
         ctx_.engine.assets,
         ctx_.events);
-    eventHandler_ = std::make_unique<GameplayEventHandler>(
-        ctx_.events, ctx_.engine.assets,
-        controller_->getWorld()->registry(), interactions_);
+    interactions_ = std::make_unique<InteractionManager>(ctx_, controller_->itemGrant());
+    eventHandler_ = std::make_unique<GameplayEventHandler>(ctx_.events, *interactions_);
 
     if (!fontPath_.empty())
     {
@@ -103,6 +101,7 @@ void GameplayState::OnExit()
     LOG_INFO("Exiting state");
     // [TODO] Proper cleanup or save of world state, player state, etc.
     eventHandler_.reset();
+    interactions_.reset();
     controller_.reset();
 }
 
@@ -117,7 +116,7 @@ void GameplayState::Update(float dt)
     if (ctx_.engine.input.WasKeyPressed(Key::I))
     {
         ctx_.engine.states.Push(StateFactory::MakeInventory(
-            ctx_, controller_->getWorld()->registry(), controller_->getPlayer()));
+            ctx_, controller_->inventory(), controller_->getPlayer()));
         return;
     }
 
@@ -139,7 +138,7 @@ void GameplayState::Update(float dt)
     if (eventHandler_)
         eventHandler_->Process();
 
-    interactions_.Update();
+    interactions_->Update();
 }
 
 void GameplayState::Render(RenderSystem &renderSystem, float dt)

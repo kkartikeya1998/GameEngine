@@ -33,7 +33,8 @@ namespace TestAssets
     }
 
     // Item fixture: "potion" (maxStack 99, heals 10), "ball" (maxStack 3), and
-    // the broken "zeroStack" (maxStack 0) and "negativeStack" (maxStack -2).
+    // the broken "zeroStack" (maxStack 0) and "negativeStack" (maxStack -2);
+    // interaction "giftPotion" (one grant_item step: 1 potion).
     inline std::unique_ptr<AssetDatabase> makeItemAssets() { return makeAssets({"items.json"}); }
 
     // PMD fixture: "shortDurations" has a Walk clip with frameCount 4 but only

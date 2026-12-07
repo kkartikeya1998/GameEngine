@@ -16,9 +16,9 @@ namespace StateFactory
         return std::make_unique<PauseState>(ctx);
     }
 
-    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, Registry &registry, EntityID player)
+    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, InventoryService &inventory, EntityID player)
     {
-        return std::make_unique<InventoryState>(ctx, registry, player);
+        return std::make_unique<InventoryState>(ctx, inventory, player);
     }
 
     std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text)

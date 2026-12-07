@@ -10,6 +10,8 @@
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "engine/events/EventQueue.h"
 #include "game/events/GameEvents.h"
+#include "game/domain/inventory/InventoryService.h"
+#include "game/ecs/inventory/ItemGrant.h"
 
 // ---------------------------------------------------------------------------
 // GameController — manages World and Player lifecycle.
@@ -23,6 +25,10 @@ public:
     World *getWorld() { return &world_; }
     EntityID getPlayer() { return playerId_; }
     const Map &getActiveMap() { return world_.getActiveMap(); }
+    InventoryService &inventory() { return inventory_; }
+    // InventoryService::grant as an ItemGrantFn for ecs code (D14). Bound to
+    // this controller: don't call it after the controller is destroyed.
+    ItemGrantFn itemGrant();
 
     void update(float dt, const PlayerControlComponent &input);
     void changeMap(int mapId, float newX, float newY);
@@ -32,6 +38,7 @@ private:
     EventQueue<GameEvent> &events_;
     EntityFactory entityFactory_; // before world_: World/MapLoader hold a reference to it
     World world_;
+    InventoryService inventory_; // after world_: holds a reference to world_'s Registry
     EntityID playerId_;
     bool isPositionBlockedFor(EntityID id, const AABB &box);
     void checkItemPickups();

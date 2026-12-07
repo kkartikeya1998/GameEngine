@@ -31,7 +31,7 @@ TEST_SUITE("GameClock")
         CHECK(clock.TotalTime() == doctest::Approx(0.06));
     }
 
-    TEST_CASE("deltas above 0.25 s are clamped to 0.25 s; smaller deltas pass through")
+    TEST_CASE("deltas above 0.25 s are clamped to 0.25 s, smaller deltas pass through")
     {
         GameClock clock;
 

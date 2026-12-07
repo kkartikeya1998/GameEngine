@@ -8,7 +8,7 @@
 #include "engine/state/IGameState.h"
 
 
-class InteractionManager;   // forward declaration — reference-only usage
+class InventoryService;
 // ---------------------------------------------------------------------------
 // StateFactory — centralizes construction of pushable states so callers
 // (GameplayState, InteractionManager, ...) depend on this interface instead
@@ -18,6 +18,6 @@ namespace StateFactory
 {
     std::unique_ptr<IGameState> MakeGameplay(GameContext ctx);
     std::unique_ptr<IGameState> MakePause(GameContext ctx);
-    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, Registry &registry, EntityID player);
+    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, InventoryService &inventory, EntityID player);
     std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text);
 }

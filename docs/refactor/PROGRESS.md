@@ -5,9 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S04: `InventoryService`: fix double pickup and repeated healing ⚑.** D1 is Proposed (may proceed). Flip the two S02
-`should_fail` tests in `InventorySystemTests.cpp`/`ItemPickupSystemTests.cpp`. `addItem`'s `maxStack` guard (S03, D13)
-stays inside whatever `grant` calls. Consider fixing the `;`-split ctest names (*Discovered issues*) in the same pass.
+**S05: Single source of truth: `GameConfig` and `Random`.** D2 accepted (16:9, 1024×576): needs a visual check of the
+pause, inventory and dialogue layouts by the owner. `InventoryService::spawnHealPopup` reads `GameConstants::TILE_SIZE`
+(moved there from `InventorySystem` in S04), so include it in the `GameConstants::` sweep.
 
 ## Status
 
@@ -17,8 +17,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 |---|---|---|---|---|---|
 | S01 | Engine test harness | done | 29acc43 | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
 | S02 | Game library + game tests | done | d0b9ad3 | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
-| S03 | Hardening: nodiscard, hangs, JSON UB | done | (see log) | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
-| S04 | InventoryService ⚑ | todo | | | D1 (Proposed) |
+| S03 | Hardening: nodiscard, hangs, JSON UB | done | 29c766d | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
+| S04 | InventoryService ⚑ | done | (see log) | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
 | S05 | GameConfig + Random | todo | | | D2 accepted: 16:9, 1024×576 |
 | S06 | FrameTime + fixed step ⚑ | todo | | | D4 |
 | S07 | Application owns game, hooks, shutdown ⚑ | todo | | | D5, D9 |
@@ -61,7 +61,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S01 | `GameClock::BeginFrame` doesn't clamp negative deltas (only `> 0.25 s`). Not reachable from `sf::Clock` today | S06 |
 | S01 | Stale comments name the deleted `Game` class: `GameClock.h` (`Game::Run`), `EventQueue.h` ("by Game"), `RenderSystem.cpp` (`Game.cpp`) | S30 |
-| S03 | ctest splits a test name at `;` (CMake list separator): `GameClock` "deltas above 0.25 s are clamped…; smaller deltas…", `Registry` "destroy removes…; a stale id…", `Result` "value() on an lvalue…; on an rvalue…" each become two ctest entries that match no doctest case and **run 0 assertions** while reporting Passed. They do run when the exe is invoked directly. Fix: rename without `;` (or escape in discovery) | S04 (trivial) |
+| S04 | `InteractionManager` (in `ecs/`) includes `state/` (`DialogueState.h`, `StateFactory.h`): wrong-way edge, pre-existing | S14 (moves to `domain/` behind a presenter port) |
+| S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
 | S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
@@ -79,6 +80,26 @@ Newest first. One entry per session.
 
 <!-- entries go below this line -->
 
+### 2026-12-07 — S04 InventoryService — done
+- Changed: new `game/domain/inventory/InventoryService` (`grant → Result<int, InventoryError>`, `use → Result<UseOutcome,
+  InventoryError>`, read-only `stacks`/`count`), owned by `GameController`. `InventorySystem::handleItemConsumed` removed
+  (moved into `use`). `ItemPickupSystem::pickup` and the `GrantItem` step call `grant` through an injected `ItemGrantFn`
+  (`ecs/inventory/ItemGrant.h`, D14: `ecs` may not include `domain`). `GameplayEventHandler` takes `(events,
+  InteractionManager&)`; its `ItemPickedUp`/`ItemConsumed` handlers are empty. `InteractionManager` is now a
+  `unique_ptr` created in `GameplayState::OnEnter` after the controller. `InventoryState` gets `InventoryService&` via
+  `StateFactory::MakeInventory`, `UseItemCommand` holds an item id and calls `use`, and options refresh in the same frame.
+- Behaviour change: a world pickup grants once (was twice); using an item spends it immediately and the menu count drops
+  the same frame; using an item you no longer hold fails (logged at INFO) and does not heal; repeated confirms no longer
+  queue unbounded heals; a failed pickup grant leaves the world item in place. `GrantItem` unchanged in effect (1 grant).
+- Tests: 108 ctest cases = 54 + 54 doctest cases. New `InventoryServiceTests` (10); `ItemPickupSystemTests` rewritten
+  (5, incl. a `GrantItem` script test); the 4 `handleItemConsumed` tests moved into `InventoryServiceTests` as `use`
+  tests. Both S02 `should_fail` tests flipped. Fixture `items.json` gained interaction `giftPotion`. Fixed the three
+  S01 test names containing `;` (ctest now runs them).
+- Verified: both builds no warnings, boundary OK, ctest 108/108 in Debug and Release, no new `ecs`→`domain`/`state`
+  includes. Game started from `build-debug/`, map loaded, closed with exit 0, `game.log` has no WARN/ERROR/FATAL.
+  Owner ran the full smoke test afterwards (2026-12-07): all items pass.
+- Follow-ups: 2 rows in *Discovered issues*. D14 added. D1 left Proposed (implemented as written).
+
 ### 2026-12-07 — S03 Hardening: nodiscard, data-driven hangs, JSON UB — done
 - Changed: `Result` is `[[nodiscard]]` (only offender: `makePlayer`, now handles it). `EntityID{}` == `NullEntity`.
   Guards (D13): `AnimationSystem::advance` (duration ≤ 0 / NaN → one frame per update, warn once per clip; frame count < 1
@@ -95,8 +116,7 @@ Newest first. One entry per session.
   `maps/*.json`. `TestAssets::makeAssets({...})`, `makePmdAssets()`. Still 3 `should_fail` (S04 ×2, S27).
 - Verified: both builds no warnings, boundary OK, ctest 103/103 in Debug and Release. Game started from `build-debug/`
   (PowerShell), map loaded via the new path, `CloseMainWindow()` → exit 0, `game.log` has no WARN/ERROR/FATAL.
-  Not verified: smoke items 1–5 visually (rendering, movement, AI animation, dialogue, inventory/pause); the overlay TRACE
-  change was not exercised (no input in the automated run).
+  Owner ran the full smoke test afterwards (2026-12-07): all items pass.
 - Follow-ups: 2 rows in *Discovered issues* (`;` in ctest names runs 0 assertions; MapLoader partial state/log order). D13 added.
 
 ### 2026-12-07 — S02 Game library + game test harness — done

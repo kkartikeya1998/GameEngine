@@ -122,7 +122,7 @@ TEST_SUITE("Registry")
         CHECK(registry.view<Pos>().size() == 1);
     }
 
-    TEST_CASE("destroy removes the entity's components; a stale id does not see the reused slot's data")
+    TEST_CASE("destroy removes the entity's components, and a stale id does not see the reused slot's data")
     {
         Registry registry;
         EntityID old = registry.create();

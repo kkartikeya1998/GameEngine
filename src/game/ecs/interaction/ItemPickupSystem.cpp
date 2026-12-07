@@ -1,16 +1,14 @@
 #include "game/ecs/interaction/ItemPickupSystem.h"
-#include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
-#include "game/ecs/inventory/InventorySystem.h"
-#include "game/events/GameEvents.h"
 
-void ItemPickupSystem::pickup(Registry& registry, const AssetDatabase& assets, EventQueue<GameEvent>& events,
-                               EntityID player, EntityID worldItem) {
-    auto* item = registry.get<WorldItemComponent>(worldItem);
-    auto* inv = registry.get<InventoryComponent>(player);
-    if (!item || !inv) return;
+void ItemPickupSystem::pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem) {
+    const auto* item = registry.get<WorldItemComponent>(worldItem);
+    if (!item) return;
 
-    InventorySystem::addItem(*inv, assets, item->itemId, item->quantity);
-    events.Push(ItemPickedUp{player, item->itemId, item->quantity});
-    registry.destroy(worldItem);
+    // Copied first: don't hold a component pointer across a call into
+    // other code.
+    const std::string itemId = item->itemId;
+    const int quantity = item->quantity;
+    if (grant(player, itemId, quantity))
+        registry.destroy(worldItem);
 }

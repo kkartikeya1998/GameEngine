@@ -1,11 +1,9 @@
 #pragma once
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "engine/assets/AssetDatabase.h"
-#include "game/events/GameEvents.h"
-#include "engine/ecs/Registry.h"
-// Owns inventory mutation rules (stacking/capacity) and the ItemConsumed
-// event handler. Does NOT own item behavior — that's InteractionManager's
-// job via ItemMetadata::interactionId.
+// Stacking/capacity rules over a single InventoryComponent. Only
+// InventoryService calls the mutating functions (D1); everything else goes
+// through the service. Item behaviour (healing) lives in InventoryService::use.
 namespace InventorySystem {
     // Adds `quantity` of itemId, filling existing stacks up to
     // ItemMetadata::maxStack before opening a new stack. Returns the amount
@@ -19,9 +17,4 @@ namespace InventorySystem {
     int removeItem(InventoryComponent& inv, const std::string& itemId, int quantity);
     bool hasItem(const InventoryComponent& inv, const std::string& itemId);
     int countItem(const InventoryComponent& inv, const std::string& itemId);
-    // Wired into Game's EventQueue::Drain visitor alongside your other
-    // handlers. Decrements the consumed item from its owner's inventory,
-    // then applies the item's healAmount (if any) to the owner's
-    // HealthComponent and spawns a short-lived "+N HP" popup.
-    void handleItemConsumed(Registry& registry, const AssetDatabase& assets, const ItemConsumed& e);
 }

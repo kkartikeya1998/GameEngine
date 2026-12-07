@@ -1,6 +1,10 @@
-// Characterization tests for ItemPickupSystem (game/ecs/interaction/ItemPickupSystem.h),
-// including the pickup -> GameplayEventHandler path.
+// Tests for ItemPickupSystem (game/ecs/interaction/ItemPickupSystem.h) and the
+// two grant paths (world pickup, interaction GrantItem step) through
+// InventoryService and GameplayEventHandler.
 #include <doctest/doctest.h>
+
+#include <type_traits>
+#include <vector>
 
 #include "TestAssets.h"
 #include "engine/ecs/Registry.h"
@@ -8,11 +12,11 @@
 #include "engine/state/StateMachine.h"
 #include "engine/time/GameClock.h"
 #include "game/core/GameContext.h"
+#include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/interaction/InteractionManager.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
-#include "game/ecs/inventory/InventorySystem.h"
 #include "game/events/GameplayEventHandler.h"
 
 namespace
@@ -22,6 +26,10 @@ namespace
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
         EventQueue<GameEvent> events;
+        InventoryService inventory{registry, *assets, events};
+        // What GameController::itemGrant() does, minus the logging.
+        ItemGrantFn grant = [this](EntityID owner, const std::string &itemId, int quantity)
+        { return inventory.grant(owner, itemId, quantity).ok(); };
         EntityID player = registry.create();
         EntityID worldItem = registry.create();
 
@@ -31,25 +39,49 @@ namespace
             registry.add<WorldItemComponent>(worldItem, "potion", 2);
         }
 
-        int potions() { return InventorySystem::countItem(*registry.get<InventoryComponent>(player), "potion"); }
+        int potions() { return inventory.count(player, "potion"); }
+
+        std::vector<ItemPickedUp> drainPickups()
+        {
+            std::vector<ItemPickedUp> picked;
+            events.Drain([&](const auto &e)
+                         {
+                if constexpr (std::is_same_v<std::decay_t<decltype(e)>, ItemPickedUp>)
+                    picked.push_back(e); });
+            return picked;
+        }
+    };
+
+    // The gameplay-side objects that process a frame's events.
+    struct Session
+    {
+        InputManager input;
+        StateMachine<IGameState> states;
+        GameClock clock;
+        GameContext ctx;
+        InteractionManager interactions;
+        GameplayEventHandler handler;
+
+        explicit Session(PickupFixture &f)
+            : ctx{EngineServices{input, *f.assets, states, clock}, f.events},
+              interactions(ctx, f.grant),
+              handler(f.events, interactions)
+        {
+        }
     };
 }
 
 TEST_SUITE("ItemPickupSystem")
 {
-    TEST_CASE("pickup adds the item, pushes ItemPickedUp and destroys the world item")
+    TEST_CASE("pickup grants the item, pushes ItemPickedUp and destroys the world item")
     {
         PickupFixture f;
-        ItemPickupSystem::pickup(f.registry, *f.assets, f.events, f.player, f.worldItem);
+        ItemPickupSystem::pickup(f.registry, f.grant, f.player, f.worldItem);
 
         CHECK(f.potions() == 2);
         CHECK_FALSE(f.registry.alive(f.worldItem));
 
-        std::vector<ItemPickedUp> picked;
-        f.events.Drain([&](const auto &e)
-                       {
-            if constexpr (std::is_same_v<std::decay_t<decltype(e)>, ItemPickedUp>)
-                picked.push_back(e); });
+        auto picked = f.drainPickups();
         REQUIRE(picked.size() == 1);
         CHECK(picked[0].owner == f.player);
         CHECK(picked[0].itemId == "potion");
@@ -60,30 +92,44 @@ TEST_SUITE("ItemPickupSystem")
     {
         PickupFixture f;
         EntityID noInventory = f.registry.create();
-        ItemPickupSystem::pickup(f.registry, *f.assets, f.events, noInventory, f.worldItem);
+        ItemPickupSystem::pickup(f.registry, f.grant, noInventory, f.worldItem);
 
         CHECK(f.registry.alive(f.worldItem));
-        int events = 0;
-        f.events.Drain([&](const auto &)
-                       { ++events; });
-        CHECK(events == 0);
+        CHECK(f.drainPickups().empty());
     }
 
-    // Known bug, fixed in S04 (D1: ItemPickedUp becomes a fact). Today pickup()
-    // adds the item and GameplayEventHandler adds it again on ItemPickedUp.
-    TEST_CASE("a pickup grants exactly once after the frame's events are processed" * doctest::should_fail())
+    TEST_CASE("pickup of an entity that is not a world item does nothing")
     {
         PickupFixture f;
-        InputManager input;
-        StateMachine<IGameState> states;
-        GameClock clock;
-        GameContext ctx{EngineServices{input, *f.assets, states, clock}, f.events};
-        InteractionManager interactions(ctx);
-        GameplayEventHandler handler(f.events, *f.assets, f.registry, interactions);
+        EntityID notAnItem = f.registry.create();
+        ItemPickupSystem::pickup(f.registry, f.grant, f.player, notAnItem);
 
-        ItemPickupSystem::pickup(f.registry, *f.assets, f.events, f.player, f.worldItem);
-        handler.Process();
+        CHECK(f.registry.alive(notAnItem));
+        CHECK(f.potions() == 0);
+    }
+
+    // Was a should_fail test in S02 (GameplayEventHandler added the item again
+    // on ItemPickedUp). Fixed in S04: ItemPickedUp is a fact (D1).
+    TEST_CASE("a pickup grants exactly once after the frame's events are processed")
+    {
+        PickupFixture f;
+        Session session(f);
+
+        ItemPickupSystem::pickup(f.registry, f.grant, f.player, f.worldItem);
+        session.handler.Process();
 
         CHECK(f.potions() == 2);
+    }
+
+    TEST_CASE("an interaction GrantItem step grants exactly once after the frame's events are processed")
+    {
+        PickupFixture f;
+        Session session(f);
+
+        f.events.Push(InteractionRequested{f.player, f.worldItem, "giftPotion"});
+        session.handler.Process(); // runs the script: its only step grants 1 potion
+        session.handler.Process(); // delivers the ItemPickedUp fact
+
+        CHECK(f.potions() == 1);
     }
 }

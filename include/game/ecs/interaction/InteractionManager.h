@@ -9,12 +9,14 @@
 #include "game/ui/UIFont.h"
 #include "engine/logging/Logger.h"
 #include "game/core/GameContext.h"
+#include "game/ecs/inventory/ItemGrant.h"
 
 class InteractionManager
 {
 public:
-    explicit InteractionManager(GameContext ctx)
-        : ctx_(ctx) {}
+    // grantItem runs GrantItem steps (InventoryService::grant, see ItemGrant.h).
+    InteractionManager(GameContext ctx, ItemGrantFn grantItem)
+        : ctx_(ctx), grantItem_(std::move(grantItem)) {}
 
     void HandleRequested(const InteractionRequested &e)
     {
@@ -56,6 +58,7 @@ public:
 
 private:
     GameContext ctx_;
+    ItemGrantFn grantItem_;
     EntityID actor_{};
     const InteractionAssetMetadata *active_ = nullptr;
 
@@ -98,9 +101,13 @@ private:
             waitStart_ = ctx_.engine.clock.TotalTime();
             break;
         case InteractionStepType::GrantItem:
-            ctx_.events.Push(ItemPickedUp{actor_, step.itemId, step.quantity});
+        {
+            // The grant pushes the ItemPickedUp fact itself.
+            if (!grantItem_(actor_, step.itemId, step.quantity))
+                LOG_WARNING("InteractionManager: GrantItem '" + step.itemId + "' was refused");
             Advance();
             break;
+        }
         }
     }
 };

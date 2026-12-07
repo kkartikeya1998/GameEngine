@@ -1,12 +1,5 @@
 #include "game/ecs/inventory/InventorySystem.h"
 #include "game/assets/metadata/ItemMetadata.h"
-#include "engine/ecs/Registry.h"
-#include "game/ecs/tbd/HealthComponent.h"
-#include "engine/ecs/components/PositionComponent.h"
-#include "game/ecs/graphics/TextRenderComponent.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
-#include "game/ecs/animation/FloatingTextComponent.h"
-#include "game/GameConstants.h"
 #include "engine/logging/Logger.h"
 #include <algorithm>
 
@@ -65,38 +58,4 @@ int InventorySystem::countItem(const InventoryComponent& inv, const std::string&
     for (const auto& s : inv.items)
         if (s.itemId == itemId) total += s.quantity;
     return total;
-}
-
-void InventorySystem::handleItemConsumed(Registry& registry, const AssetDatabase& assets, const ItemConsumed& e) {
-    if (auto* inv = registry.get<InventoryComponent>(e.owner))
-        removeItem(*inv, e.itemId, 1);
-
-    const ItemMetadata* meta = assets.find<ItemMetadata>(e.itemId);
-    if (!meta || meta->healAmount <= 0)
-        return; // not a healing item — nothing further to do
-
-    auto* health = registry.get<HealthComponent>(e.owner);
-    if (!health) {
-        LOG_WARNING("InventorySystem: ItemConsumed healAmount item used by entity " +
-                    std::to_string(e.owner.index) + " with no HealthComponent — heal dropped");
-        return;
-    }
-
-    health->Heal(meta->healAmount);
-
-    // Short-lived "+N HP" popup above the entity. FloatingTextSystem tracks
-    // the owner's position, drifts it upward, and fades it out each frame;
-    // LifetimeSystem still owns destroying it once its time runs out.
-    if (auto* ownerPos = registry.get<PositionComponent>(e.owner)) {
-        constexpr float kPopupDuration = 1.2f;
-        constexpr float kPopupRiseSpeed = 30.f;
-        sf::Vector2f baseOffset{0.f, -GameConstants::TILE_SIZE * 0.5f}; // starts close to the player, not a full tile up
-
-        EntityID popup = registry.create();
-        registry.add<PositionComponent>(popup, ownerPos->x + baseOffset.x, ownerPos->y + baseOffset.y);
-        registry.add<TextRenderComponent>(popup, "+" + std::to_string(meta->healAmount) + " HP",
-                                          sf::Color::Green, 16u, RenderLayer::ForegroundEffects);
-        registry.add<LifetimeComponent>(popup, kPopupDuration);
-        registry.add<FloatingTextComponent>(popup, e.owner, baseOffset, kPopupRiseSpeed, kPopupDuration);
-    }
 }
