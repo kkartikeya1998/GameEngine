@@ -6,7 +6,6 @@
 #include "game/ecs/animation/AnimationComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/animation/AnimationComponent.h"
-#include "game/GameConstants.h"
 #include "engine/logging/Logger.h"
 
 namespace EntityFactory

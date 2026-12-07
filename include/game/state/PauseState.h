@@ -1,7 +1,7 @@
 #pragma once
 
-#include "IGameState.h"
-#include "game/state/StateMachine.h"
+#include "engine/state/IGameState.h"
+#include "engine/state/StateMachine.h"
 #include "engine/input/KeyBindings.h"
 #include "game/ui/MenuCommands.h"
 #include "game/ui/Panel.h"

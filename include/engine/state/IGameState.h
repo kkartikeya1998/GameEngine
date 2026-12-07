@@ -1,6 +1,5 @@
 #pragma once
 
-#include "engine/input/InputManager.h"
 #include "engine/render/RenderSystem.h"
 #include "engine/ecs/Registry.h"
 
@@ -15,6 +14,4 @@ public:
 
     virtual bool BlocksUpdateBelow() const { return true; }
     virtual bool BlocksRenderBelow() const { return false; }
-
-    virtual Registry* GetRegistry() const { return nullptr; }
 };

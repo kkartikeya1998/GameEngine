@@ -1,6 +1,6 @@
 #include "game/state/PauseState.h"
 #include "engine/logging/Logger.h"
-#include "game/state/StateMachine.h"
+#include "engine/state/StateMachine.h"
 #include "engine/input/InputManager.h"
 #include "engine/assets/AssetPaths.h"
 #include "game/ui/UISystem.h"

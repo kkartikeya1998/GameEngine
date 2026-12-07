@@ -8,7 +8,6 @@
 #include <type_traits>
 #include <filesystem>
 
-#include "game/GameConstants.h"
 #include "engine/utility/Result.h"
 #include "engine/assets/AssetError.h"
 
@@ -21,7 +20,7 @@ struct SpriteRegion {
     sf::Rect<int> subrect;
     sf::Vector2f tile_size;
     const sf::Texture* texture = nullptr;
-    int sourceTileSize = GameConstants::TILE_SIZE;
+    int sourceTileSize = 0; // always set from RenderData by regionFromRepository
 };
 
 // ---------------------------------------------------------------------------
@@ -35,17 +34,6 @@ public:
     const sf::Texture& texture() const { return *texture_; }
 
 protected:
-    void loadRegion(const std::string& name, int x, int y, int w, int h);
-
-    // NOTE: unlike regionFromRepository below, findRegion still throws on a
-    // miss. Nothing in the files I've seen (TileAtlas uses
-    // regionFromRepository instead) calls findRegion/loadRegion — they may
-    // be dead code left over from before the ComponentAssetRepository
-    // refactor. Left as-is rather than guessing a Result-based signature
-    // that could silently change behavior for a caller I can't see — flag
-    // whether this is still live and I'll bring it in line.
-    const SpriteRegion& findRegion(const std::string& name) const;
-
     // Shared lookup-and-build logic for single-texture, repository-backed
     // atlases. Repository must expose: const Metadata* find(const KeyT&) const
     // Metadata must expose: sf::IntRect textureRect
@@ -79,5 +67,4 @@ protected:
 
 private:
     std::unique_ptr<sf::Texture> texture_;
-    std::unordered_map<std::string, SpriteRegion> regions_;
 };

@@ -1,0 +1,228 @@
+# Architecture
+
+C++20 / SFML 3.1 2D engine plus an open-world creature-collecting RPG built on it.
+This document describes the **current** layout (verified against the source on 2026-12-07)
+and the **target** engine/game split, followed by the migration plan.
+
+Companion docs: [ECS_ARCHITECTURE.md](ECS_ARCHITECTURE.md), [RESOURCE_MANAGEMENT.md](RESOURCE_MANAGEMENT.md).
+
+---
+
+## 1. Build
+
+- Single CMake target `PokemonProject` (executable). SFML 3.1.0 via `FetchContent`.
+  Header-only `nlohmann::json` in `include/external/json.hpp`.
+- Include root is `include/`; headers are addressed as `engine/...`, `game/...`.
+- `PROJECT_ROOT` compile definition is used to build absolute asset paths
+  (`engine/assets/AssetPaths.h`). `ENGINE_DEBUG` is defined in Debug.
+- Build dirs: `build-debug/`, `build-release/` (Ninja). No test target exists.
+
+## 2. Application lifecycle
+
+```
+main()                          src/main.cpp
+ └─ Logger::AddSink(FileSink)  → game.log
+ └─ Game game; game.Run();      src/Game.cpp
+```
+
+`Game` owns, in declaration order (so destruction is reverse):
+
+| Member | Type | Layer |
+|---|---|---|
+| `assets_` | `AssetDatabase` | engine (loads game files in its ctor) |
+| `input_` | `InputManager` | engine |
+| `states_` | `StateMachine<IGameState>` | engine |
+| `events_` | `EventQueue<GameEvent>` | engine template, game payload |
+| `renderSystem_` | `unique_ptr<RenderSystem>` → `SFMLRenderer` | engine |
+| `wallClock_`, `clock_` | `sf::Clock`, `GameClock` | engine |
+
+The constructor pushes `GameplayState` (via `StateFactory`) with a `GameServices<GameEvent>`
+bundle of references to the members above.
+
+Frame loop (`Game::Run`):
+
+1. `clock_.BeginFrame(dt)`; `Logger::SetFrameNumber`.
+2. Pump `RenderSystem::pollEvent()` → `InputManager::ProcessEvent`; exit on `ShouldQuit()`.
+3. `input_.PollEvents()` (key edge state).
+4. `states_.Update(dt)`. Top-down until a state `BlocksUpdateBelow()`, then pending
+   push/pop/replace ops are applied.
+5. `states_.Render(renderSystem, dt)`. Collects states top-down until
+   `BlocksRenderBelow()`, renders them bottom-up between `beginFrame()`/`endFrame()`.
+6. `clock_.EndFrame()`.
+
+Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing consumes it (see §6, item 0).
+
+## 3. Subsystems (current)
+
+### Engine (`include/engine`, `src/engine`)
+
+| Area | Key types | Notes |
+|---|---|---|
+| ECS | `Registry`, `ComponentPool<T>`, `EntityID`, `EntityFactory` | See ECS doc. `Entity.h` is unused legacy. |
+| State | `IGameState`, `StateMachine<State>` | Deferred stack ops. Depends on `RenderSystem`. |
+| Events | `EventQueue<T>` | Generic; `T` is a `std::variant`, drained with `std::visit`. |
+| Services | `GameServices<TEvent>` | Reference bundle passed to states. |
+| Input | `InputManager`, `KeyBindings<Ctx>`, `ICommand<Ctx>` | Raw key state + per-state command binding. |
+| Render | `RenderSystem`, `IRenderer`, `SFMLRenderer`, `TileAtlas`, `CameraView`, `RenderLayer` | Queue sorted by (layer, z). `RenderSystem` doesn't know about the camera; it receives a `CameraView`. |
+| Assets | `AssetDatabase`, `ComponentAssetRepository<T>`, `IMetadataSource`/`JsonMetadataSource`, metadata structs | See resource doc. |
+| Infra | `Logger` + sinks, `GameClock`, `Result<T,E>`, `Assert`, exceptions | Generic. |
+
+### Game (`include/game`, `src/game`)
+
+| Area | Key types |
+|---|---|
+| States | `GameplayState`, `PauseState`, `InventoryState`, `DialogueState`, `StateFactory`, `GameplayCommands`, `MenuInput` |
+| Gameplay | `GameController` (owns `World` + player id; runs per-frame system order) |
+| World | `World` (owns `Registry` + active `Map`), `Map`, `Tile`, `MapLoader` |
+| ECS components/systems | movement, collision, animation, graphics, interaction, inventory, npc AI, player, `tbd/` (camera, health, lifetime) |
+| Events | `GameEvent` variant, `GameplayEventHandler` |
+| UI | `UISystem`, `Panel`, `UILayout*`, `UIFont`, `DialogueBoxData` |
+| Config | `GameConstants` (tile size, resolution, FPS, speeds) |
+
+## 4. Engine → game dependency violations (verified)
+
+The engine is not reusable today. These engine files include game headers or encode RPG concepts:
+
+| Engine file | Depends on |
+|---|---|
+| ~~`render/SFMLRenderer`, `render/RenderSystem`, `render/atlases/Atlas.h`, `assets/metadata/RenderAssetMetadata`~~ | ~~`GameConstants`~~ (resolved in step 2: `EngineConfig`) |
+| `assets/repositories/TileRepository.cpp` | `GameConstants`, old `autoScale` signature (not compiled; dead, but untracked by git, see §6) |
+| `assets/metadata/CollisionData.h` | `game/.../MovementMode.h` |
+| `assets/metadata/DirectionNaming.h`, `PmdDirectionOrder.h` | game `Direction`, `MovementState` |
+| `ecs/EntityFactory.cpp` | 6 game components (Position, SpriteAsset, SpriteFrame, Collision, Animation, Interactable) |
+| `assets/AssetDatabase.*` | hardcodes game files to load; owns Item/PMD/Interaction repos |
+| `assets/AssetPaths.h` | game asset layout (maps, characters, items, SimpleSummer tiles, Pixfay font) |
+| `assets/metadata/ItemMetadata.*` | RPG item catalog (`PokeBall`, `TM`, `healAmount`) |
+| `assets/metadata/PmdAnimationSetMetadata.h`, `InteractionAssetMetadata.*` | content-format / RPG-specific |
+
+`Game` itself (`include/Game.h`, `src/Game.cpp`) mixes the application shell with game bootstrap
+(`GameEvent`, `StateFactory`, tile sheet path).
+
+## 5. Target architecture
+
+Decisions (agreed):
+1. The engine becomes a **separate static library** CMake target. Only `include/engine` is public,
+   so an engine→game include fails to compile.
+2. **Generic components and systems move into the engine.** RPG ones stay in the game.
+3. **The game registers its own asset repositories and files.** The engine's `AssetDatabase`
+   becomes a generic, type-keyed container.
+
+### 5.1 Layering
+
+```
+┌──────────────────────────────────────────────┐
+│ PokemonProject (exe)                         │
+│  main.cpp, game bootstrap, RPG states,       │
+│  RPG components/systems, World/Map, UI,      │
+│  GameEvent, game asset registration          │
+└───────────────────────┬──────────────────────┘
+                        │ links (PUBLIC headers only)
+┌───────────────────────▼──────────────────────┐
+│ engine (static lib)                          │
+│  core: Application, EngineConfig, GameClock  │
+│  ecs, state, events, input, render, assets,  │
+│  logging, utility, core components/systems   │
+└───────────────────────┬──────────────────────┘
+                        │
+                  SFML 3.1, nlohmann::json
+```
+
+Rule: `engine/**` may include only `engine/**`, `external/**`, SFML, and the standard library.
+
+### 5.2 Ownership by layer
+
+| Concern | Engine | Game |
+|---|---|---|
+| App shell / main loop | `Application` (window, loop, clock, input, state stack, render) | `PokemonGame` bootstrap: registers assets, pushes first state |
+| Config | `EngineConfig { title, width, height, frameRate, pixelsPerUnit }` passed at startup | `GameConstants` (gameplay tuning only: speeds, tiles visible) |
+| ECS | `Registry`, pools, `EntityID`, `EntityFactory` (generic archetype→component wiring) | registers RPG component builders (e.g. `Interactable`) |
+| Core components | Position, Velocity, Direction, SpriteAsset, SpriteFrame, Animation, Collision/AABB, Camera | Inventory, WorldItem, Interactable, WanderAI, WildSpawn, TileRestriction, PlayerControl, FreeMovement, MovementCapability, MovementState, Health, FloatingText |
+| Core systems | VelocityIntegration, Direction, Animation (clip playback), Camera (follow + clamp to bounds) | Movement rules, CreatureAI, Interaction, ItemPickup, Inventory, MovementAnimation, FloatingText, Lifetime |
+| Assets | generic `AssetDatabase` (register section→repository), Render/Collision/Animation/Archetype metadata, `IMetadataSource` | Item, PMD animation, Interaction metadata; file list; `AssetPaths` |
+| Events | `EventQueue<T>` | `GameEvent` variant + handlers |
+| Services | `EngineServices` (non-templated: input, assets, states, clock) | game-owned event queue and handlers, injected into its states |
+| World/Map | none (no tilemap abstraction yet) | `World`, `Map`, `Tile`, `MapLoader` |
+| UI | text/rect submission in `RenderSystem` | panels, layouts, dialogue, menus |
+
+Classification notes:
+- `MovementMode` (Walking/Surf/etc.) and `MovementState` (Idle/Walking/Sprinting/Jumping) are
+  RPG movement rules. They stay in the game. Engine `CollisionData` drops `movementFlags`, and the
+  game keeps traversal rules in its own collision metadata or a component.
+- `Direction` (8-way enum) is generic and moves to the engine. `DirectionNaming`'s
+  `toString(MovementState)` stays in the game.
+- `Camera` needs a world-bounds rectangle in place of `const Map&`, so the engine system
+  has no map dependency.
+- A tilemap layer is **not** promoted to the engine yet: only one game uses it.
+  `RenderSystem::submitTile` stays, but takes the tile size from `EngineConfig`.
+
+### 5.3 Services without templating on game events
+
+`GameServices<TEvent>` currently forces every engine-facing state API to know the game's event
+type. Target: the engine `EngineServices` holds only engine services. The game wraps it:
+
+```cpp
+struct GameContext {            // game layer
+    EngineServices& engine;
+    EventQueue<GameEvent>& events;
+};
+```
+
+States are constructed by the game, so the engine never sees `GameEvent`.
+
+## 6. Prioritized findings
+
+### Verified defects / correctness issues
+0. **`.gitignore` hides engine source.** The `assets/` rule also matches `include/engine/assets/` and
+   `src/engine/assets/`: none of those 28 files are tracked by git. Root-anchoring it (`/assets/`) would
+   fix it, but it changes what's ignored, so it needs the owner's decision.
+1. **Fixed-step accumulator is never consumed.** `GameClock::accumulator_` grows every frame
+   because `Game::Run` never calls `ShouldRunFixedUpdate/ConsumeFixedStep`, so
+   `InterpolationAlpha` is meaningless. Harmless today because nothing reads it.
+2. ~~**Per-frame INFO log spam.**~~ *(fixed in step 1; `TileAtlas::getTileSprite` was also logging per tile per frame)* `GameplayState::Update` logs `"Updating State"` at INFO every frame
+   to `game.log`, and `Registry::create/destroy` log at INFO per entity.
+3. **Tile spritesheet loaded twice.** `Atlas` loads it into its own `sf::Texture`
+   (`getTileTexture()` has no callers), and `SFMLRenderer` loads it again into its path cache when tiles draw.
+4. ~~**Duplicate source in CMake.**~~ *(fixed in step 1)* `AnimationAssetMetadata.cpp` is listed twice.
+
+### Architectural debt
+5. Engine→game includes (§4), the blocker for reuse.
+6. `StateMachine` depends on concrete `RenderSystem` (fine within the engine, but `Render` and
+   `beginFrame/endFrame` are coupled into the state stack).
+7. `AssetDatabase` ctor hardcodes game files. It cannot be built without game assets.
+8. `CameraSystem` header is in `game/ecs/tbd/`, but its `.cpp` is in `game/gameplay/` (the duplicate
+   `graphics/CameraComponent.h` was removed in step 1).
+9. Dead code: `TileRepository` (not compiled; kept because it's untracked, so deleting it can't be undone).
+   *`Entity.h`, duplicate `CameraComponent.h` and `Atlas::loadRegion/findRegion` removed in step 1.*
+10. Components inherit `Component` (virtual dtor), which adds a vtable pointer to every component even though
+    `Registry` stores them by value in typed pools.
+
+### Risks
+11. `UIFont::GetShared` caches fonts in a function-local static. They're destroyed after `main` returns,
+    and failures are cached as empty fonts.
+12. No automated tests. Refactors are verified only by building and playing.
+
+## 7. Migration plan
+
+Each step builds and runs on its own. Steps marked ⚑ change public APIs; confirm before starting.
+
+1. ✅ **Hygiene (no behavior change).** Remove the duplicate CMake entry. Delete dead `Entity.h` / `TileRepository` /
+   duplicate `CameraComponent.h`. Downgrade per-frame/per-entity logs to TRACE.
+2. ✅ **EngineConfig.** Introduce `engine/core/EngineConfig.h`. Pass it to `SFMLRenderer`,
+   `RenderSystem`, `TileAtlas`/`Atlas`, and the render metadata parser in place of `GameConstants`. Window title
+   comes from config. `GameConstants` keeps only gameplay tuning.
+3. **Move core components/systems to the engine** (Position, Velocity, Direction, SpriteAsset,
+   SpriteFrame, Animation(+System), Collision/AABB, Camera(+System with bounds rect)). Split
+   `DirectionNaming`. Strip `MovementMode` from engine `CollisionData`.
+4. ⚑ **Generic AssetDatabase.** Add type-keyed `registerRepository<TMetadata>(sectionName)` and
+   `find<TMetadata>(id)`, and move the file list to the game. Move Item/PMD/Interaction metadata to `game/assets`.
+   Keep the existing `findX` helpers as thin wrappers during the transition.
+5. ⚑ **Extensible EntityFactory.** The engine wires its core components. The game registers a builder
+   for `interactionId` (and any future RPG archetype fields).
+6. ⚑ **Services.** Replace `GameServices<T>` with `EngineServices` + game-side `GameContext`.
+7. ⚑ **Application split.** Extract the loop from `Game` into `engine::Application`. The game provides
+   config, asset registration, and the initial state.
+8. **CMake split.** Add an `engine` static library (`PUBLIC include/engine`, links SFML). The game
+   executable links `engine`. Add a CI-style check that `engine/` has no `game/` includes.
+9. (Optional) Add a small `engine_tests` target for `Registry`, `StateMachine`, `EventQueue`, `GameClock`.
+
+Step 8 can happen earlier as a "tripwire" once steps 2–5 remove the includes it would trip on.

@@ -10,7 +10,7 @@
 #include "game/events/GameplayEventHandler.h"
 #include "game/ecs/interaction/InteractionManager.h"
 #include "game/ecs/tbd/CameraComponent.h"
-#include "game/state/IGameState.h"
+#include "engine/state/IGameState.h"
 
 class GameplayState : public IGameState
 {
@@ -23,7 +23,6 @@ public:
     void OnExit() override;
     void Update(float dt) override;
     void Render(RenderSystem &renderSystem, float dt) override;
-    Registry *GetRegistry() const override { return controller_ ? &controller_->getWorld()->registry() : nullptr; }
 
 private:
     GameServices<GameEvent> services_;

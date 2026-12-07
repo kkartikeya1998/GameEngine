@@ -9,13 +9,13 @@ namespace GameConstants {
     
     // TILE_SIZE: Used by GameController to set pixels per tile
     // and by SFML renderer to compute sprite scaling
-    inline constexpr float TILE_SIZE = 48.f;
+    inline constexpr float TILE_SIZE = 128.f;
 
-    inline constexpr int TILES_VISIBLE_X = 16;
+    inline constexpr int TILES_VISIBLE_X = 8;
     inline constexpr int TILES_VISIBLE_Y = TILES_VISIBLE_X * 9 / 16; // 16:9 aspect ratio
 
     // Units pixels and seconds
-    inline constexpr float PLAYER_SPEED = TILE_SIZE*4;
+    inline constexpr float PLAYER_SPEED = TILE_SIZE;
 
     inline constexpr float WILD_POKEMON_SPEED = 60.0f;
 

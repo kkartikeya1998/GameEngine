@@ -4,16 +4,16 @@
 #include <SFML/Graphics.hpp>
 #include <format>
 
-SFMLRenderer::SFMLRenderer(int windowWidth, int windowHeight)
+SFMLRenderer::SFMLRenderer(const EngineConfig &config)
 {
-    (void)windowWidth;
-    (void)windowHeight;
+    const unsigned int width = config.windowWidth;
+    const unsigned int height = config.windowHeight;
 
     LOG_INFO("Initializing renderer");
     window_ = std::make_unique<sf::RenderWindow>(
-        sf::VideoMode(sf::Vector2u(WINDOW_WIDTH, WINDOW_HEIGHT), 32),
-        "Pokemon Game");
-
+        sf::VideoMode(sf::Vector2u(width, height), 32),
+        config.windowTitle);
+    LOG_INFO(std::format("Created SFML window: {}x{}", width, height));
     if (!window_->isOpen())
     {
         // Unrecoverable: no display, driver failure, headless environment,
@@ -22,11 +22,11 @@ SFMLRenderer::SFMLRenderer(int windowWidth, int windowHeight)
         // through Game's constructor to main()'s single top-level
         // boundary, which logs it once (see main.cpp) rather than twice.
         throw RendererInitException(
-            std::format("SFMLRenderer: failed to create window ({}x{})", WINDOW_WIDTH, WINDOW_HEIGHT));
+            std::format("SFMLRenderer: failed to create window ({}x{})", width, height));
     }
 
-    window_->setFramerateLimit(GameConstants::FRAME_RATE);
-    LOG_INFO(std::format("SFML Renderer initialized: {}x{}", WINDOW_WIDTH, WINDOW_HEIGHT));
+    window_->setFramerateLimit(config.frameRateLimit);
+    LOG_INFO(std::format("SFML Renderer initialized: {}x{}", width, height));
 }
 
 SFMLRenderer::~SFMLRenderer() = default;
@@ -116,7 +116,6 @@ const sf::Texture &SFMLRenderer::getOrLoadTexture(const std::string &path)
 void SFMLRenderer::drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor)
 {
     const sf::Texture &tex = getOrLoadTexture(sprite.texturePath);
-
     sf::Sprite sfSprite(tex);
     sfSprite.setTextureRect(sprite.textureRect);
 

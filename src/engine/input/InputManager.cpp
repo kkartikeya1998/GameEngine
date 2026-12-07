@@ -14,7 +14,8 @@ bool InputManager::WasKeyPressed(Key key) const
 Vec2 InputManager::MousePosition() const
 {
     // Desktop-space position — mapping into window/view space needs a
-    // window reference I don't have without SFMLRenderer.h.
+    // window reference which lives in the render system, so we just 
+    // return the raw desktop position here.
     auto pos = sf::Mouse::getPosition();
     return { static_cast<float>(pos.x), static_cast<float>(pos.y) };
 }
