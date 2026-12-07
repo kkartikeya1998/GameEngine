@@ -1,11 +1,11 @@
 #pragma once
 
 #include "engine/ecs/Registry.h"
-#include "game/ecs/movement/PositionComponent.h"
-#include "game/ecs/movement/VelocityComponent.h"
-#include "game/ecs/movement/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
-#include "game/ecs/collision/CollisionComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 
 

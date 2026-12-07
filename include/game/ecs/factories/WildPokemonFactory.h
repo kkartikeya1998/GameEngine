@@ -3,17 +3,17 @@
 #include <unordered_set>
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/EntityFactory.h"
-#include "game/ecs/movement/PositionComponent.h"
-#include "game/ecs/movement/VelocityComponent.h"
-#include "game/ecs/movement/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
-#include "game/ecs/animation/AnimationComponent.h"
+#include "engine/ecs/components/AnimationComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/npc/WildSpawnComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
 #include "engine/assets/AssetDatabase.h"
-#include "game/ecs/animation/AnimationComponent.h"
+#include "engine/ecs/components/AnimationComponent.h"
 
 inline EntityID makeWildPokemon(
     Registry &registry, int speciesId, int level, float x, float y,

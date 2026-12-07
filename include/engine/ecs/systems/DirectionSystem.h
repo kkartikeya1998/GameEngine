@@ -2,9 +2,10 @@
 
 #include "engine/ecs/Registry.h"
 
-#include "game/ecs/movement/VelocityComponent.h"
-#include "game/ecs/movement/DirectionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
 
+#include <array>
 #include <cmath>
 
 namespace DirectionSystem
@@ -14,7 +15,7 @@ namespace DirectionSystem
         Direction::RIGHT, Direction::DOWN_RIGHT, Direction::DOWN, Direction::DOWN_LEFT,
         Direction::LEFT, Direction::UP_LEFT, Direction::UP, Direction::UP_RIGHT};
 
-    void update(Registry &registry)
+    inline void update(Registry &registry)
     {
         for (EntityID id : registry.view<VelocityComponent, DirectionComponent>())
         {

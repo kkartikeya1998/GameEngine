@@ -11,10 +11,10 @@
 
 #include "engine/ecs/Registry.h"
 
-#include "game/ecs/graphics/SpriteFrameComponent.h"
-#include "game/ecs/graphics/SpriteAssetComponent.h"
-#include "game/ecs/movement/DirectionComponent.h"
-#include "game/ecs/animation/AnimationComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/AnimationComponent.h"
 
 #include "game/ecs/animation/MovementAnimationSystem.h"
 

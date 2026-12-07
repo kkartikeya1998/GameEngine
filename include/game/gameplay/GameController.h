@@ -5,6 +5,7 @@
 
 #include "game/world/World.h"
 #include "engine/ecs/Registry.h"
+#include "engine/math/AABB.h"
 #include "game/ecs/factories/PlayerFactory.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "engine/events/EventQueue.h"

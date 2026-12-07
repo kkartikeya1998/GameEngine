@@ -1,11 +1,10 @@
 #include "engine/ecs/EntityFactory.h"
-#include "game/ecs/movement/PositionComponent.h"
-#include "game/ecs/graphics/SpriteAssetComponent.h"
-#include "game/ecs/graphics/SpriteFrameComponent.h"
-#include "game/ecs/collision/CollisionComponent.h"
-#include "game/ecs/animation/AnimationComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/AnimationComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
-#include "game/ecs/animation/AnimationComponent.h"
 #include "engine/logging/Logger.h"
 
 namespace EntityFactory

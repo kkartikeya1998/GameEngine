@@ -9,7 +9,7 @@
 #include "game/gameplay/GameController.h"
 #include "game/events/GameplayEventHandler.h"
 #include "game/ecs/interaction/InteractionManager.h"
-#include "game/ecs/tbd/CameraComponent.h"
+#include "engine/ecs/components/CameraComponent.h"
 #include "engine/state/IGameState.h"
 
 class GameplayState : public IGameState

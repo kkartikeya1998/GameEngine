@@ -39,7 +39,7 @@ AssetDatabase::finalize
   `const T*` or `nullptr`. Read-only after construction.
 - `AssetDatabase` exposes typed `findRender/Collision/Animation/Archetype/PmdAnimationSet/Interaction/Item`
   helpers and `renderRepository()`.
-- `IAssetRepository` is an empty marker base. `TileRepository` is legacy, not compiled.
+- `IAssetRepository` is an empty marker base.
 
 ### Metadata types (engine/assets/metadata)
 | Type | Purpose | Target layer |

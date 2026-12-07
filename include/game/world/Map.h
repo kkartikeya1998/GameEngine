@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "game/world/Tile.h"
-#include "game/ecs/movement/PositionComponent.h" // for AABB
+#include "engine/math/AABB.h"
 
 class Map
 {
