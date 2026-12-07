@@ -1,3 +1,5 @@
+#include <iterator>
+
 #include "engine/input/InputManager.h"
 
 #include "engine/render/RenderSystem.h"
@@ -17,9 +19,23 @@
 
 namespace
 {
-    // The session's start map and player spawn (world pixels).
+    // The session's start map. The spawn is the map's "spawn" or kFallbackSpawn (D23).
     constexpr int kStartMapId = 1;
-    constexpr SpawnPoint kStartSpawn{200.f, 800.f};
+
+#ifdef ENGINE_DEBUG
+    // F5 cycles these maps to exercise GameSession::requestMapChange. Map 3
+    // (steam_caves) is left out: it references content that isn't loaded.
+    constexpr int kDebugMapCycle[] = {1, 2};
+
+    int nextDebugMap(int current)
+    {
+        const std::size_t count = std::size(kDebugMapCycle);
+        for (std::size_t i = 0; i < count; ++i)
+            if (kDebugMapCycle[i] == current)
+                return kDebugMapCycle[(i + 1) % count];
+        return kDebugMapCycle[0];
+    }
+#endif
 }
 
 GameplayState::GameplayState(GameContext ctx,
@@ -56,7 +72,7 @@ void GameplayState::OnEnter()
     // Map/player load happens on entering gameplay, not at app boot. The
     // session's constructor loads the map and spawns the player and camera.
     session_ = std::make_unique<GameSession>(
-        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random}, kStartMapId, kStartSpawn);
+        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random}, kStartMapId);
     interactions_ = std::make_unique<InteractionManager>(ctx_, session_->itemGrant());
 
     if (!fontPath_.empty())
@@ -90,6 +106,11 @@ void GameplayState::Update(const FrameTime &frameTime)
         ctx_.engine.states.Push(StateFactory::MakeInventory(ctx_, session_->inventory(), session_->player()));
         return;
     }
+
+#ifdef ENGINE_DEBUG
+    if (ctx_.engine.input.WasKeyPressed(Key::F5))
+        session_->requestMapChange(nextDebugMap(session_->mapId())); // applied at the end of this tick
+#endif
 
     const PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
     session_->tick(frameTime, input);

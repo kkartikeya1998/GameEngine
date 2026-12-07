@@ -350,7 +350,7 @@ Single-threaded. Loading happens synchronously on the main thread inside the fir
 
 ## 9. Unknowns and Limitations
 
-- **Map transitions.** No warp or transition data exists in the map files, and `changeMap` has no caller. How maps are meant to connect, and whether the spawn point should come from the map, isn't established in code.
+- **Map transitions.** No warp or transition data exists in the map files, and `changeMap` has no caller. How maps are meant to connect, and whether the spawn point should come from the map, isn't established in code. *Changed in S13:* a map may name `"spawn": {"x","y"}` (`Map::spawn()`, fallback 200,800, D23); Debug F5 cycles maps 1 ⇄ 2 through `GameSession::requestMapChange`. Still no warp data.
 - **Whether `steam_caves.json` is meant to load.** Its metadata (tiles and `obj_*` archetypes) may be in `object_metadatav3.json` or `tileset_metadatav2.json`, which are present but not loaded. This was not verified.
 - **Water and traversal metadata.** The model (`TerrainType::Water`, `MovementMode` on tiles) is in place, but no data path feeds it. The intended schema is unknown.
 - **The data audit is limited** to tile ids, archetype names and section presence in the three map files. Object positions and collision box sizes were not checked.

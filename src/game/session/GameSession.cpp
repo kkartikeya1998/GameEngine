@@ -1,5 +1,7 @@
 #include "game/session/GameSession.h"
 
+#include <format>
+
 #include <SFML/Graphics/Rect.hpp>
 
 #include "engine/ecs/components/CameraComponent.h"
@@ -12,7 +14,7 @@
 #include "game/core/Random.h"
 #include "game/ecs/animation/PmdClipResolver.h"
 #include "game/ecs/factories/GameEntityFactory.h"
-#include "game/ecs/factories/PlayerFactory.h"
+#include "game/events/GameEvents.h"
 
 namespace
 {
@@ -30,8 +32,8 @@ namespace
     }
 }
 
-GameSession::GameSession(const SessionDeps &deps, int mapId, SpawnPoint spawn)
-    : config_(deps.config), random_(deps.random),
+GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<SpawnPoint> spawn)
+    : config_(deps.config), random_(deps.random), events_(deps.events),
       entityFactory_(makeGameEntityFactory(deps.assets)),
       world_(deps.assets, entityFactory_, deps.config, mapsDirOrDefault(deps.mapsDir)),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),
@@ -42,15 +44,18 @@ GameSession::GameSession(const SessionDeps &deps, int mapId, SpawnPoint spawn)
 {
     buildSessionSchedule(scheduler_);
     logSessionSchedule(scheduler_);
-    world_.loadMap(mapId, random_);
-    spawnPlayerAndCamera(spawn);
+    loadMapAndSpawn(mapId, spawn, nullptr);
 }
 
-void GameSession::spawnPlayerAndCamera(SpawnPoint spawn)
+void GameSession::loadMapAndSpawn(int mapId, std::optional<SpawnPoint> requested, const PlayerCarryOver *carried)
 {
+    world_.loadMap(mapId, random_);
+    mapId_ = mapId;
+    const SpawnPoint spawn = requested.value_or(world_.getActiveMap().spawn().value_or(kFallbackSpawn));
+
     Registry &registry = world_.registry();
     player_ = makePlayer(registry, entityFactory_, spawn.x, spawn.y, config_.playerSpeed,
-                         config_.playerSprintMultiplier);
+                         config_.playerSprintMultiplier, carried);
 
     camera_ = registry.create();
     auto &cam = registry.add<CameraComponent>(camera_);
@@ -73,6 +78,13 @@ void GameSession::tick(const FrameTime &frameTime, const PlayerControlComponent 
     intent_.jumpRequested = intent_.jumpRequested || input.jumpRequested;
 
     scheduler_.runFrame(ctx_, frameTime);
+
+    if (pendingMapChange_)
+    {
+        const MapChange change = *pendingMapChange_;
+        pendingMapChange_.reset(); // before loading: a throwing load must not retry every frame
+        applyMapChange(change);
+    }
 }
 
 ItemGrantFn GameSession::itemGrant()
@@ -86,8 +98,21 @@ ItemGrantFn GameSession::itemGrant()
     };
 }
 
-void GameSession::changeMap(int mapId, SpawnPoint spawn)
+void GameSession::requestMapChange(int mapId, std::optional<SpawnPoint> spawn)
 {
-    world_.loadMap(mapId, random_);
-    spawnPlayerAndCamera(spawn);
+    pendingMapChange_ = MapChange{mapId, spawn};
+}
+
+void GameSession::applyMapChange(const MapChange &change)
+{
+    const PlayerCarryOver carried = takePlayerCarryOver(world_.registry(), player_);
+    loadMapAndSpawn(change.mapId, change.spawn, &carried);
+
+    // A press that wasn't consumed yet belonged to the old map.
+    intent_.interactRequested = false;
+    intent_.jumpRequested = false;
+
+    events_.publish(MapLoaded{change.mapId, player_, camera_});
+    LOG_DEBUG(std::format("GameSession: map {} loaded, player {} camera {}", change.mapId, player_.index,
+                          camera_.index));
 }

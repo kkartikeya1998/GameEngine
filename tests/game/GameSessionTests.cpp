@@ -1,7 +1,7 @@
 // Tests for GameSession (game/session/GameSession.h), built from fixtures:
 // session.json (a "grass" tile, a "player" archetype with a collision box)
 // plus items.json, and the maps under fixtures/session_maps/ (910: 20x12,
-// 911: 10x8, all grass).
+// 911: 10x8 with "spawn" {96, 160}, all grass).
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -20,6 +20,7 @@
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
+#include "game/ecs/tbd/HealthComponent.h"
 #include "game/session/GameSession.h"
 
 namespace
@@ -186,40 +187,174 @@ TEST_SUITE("GameSession")
         CHECK(session->inventory().count(session->player(), "potion") == 3);
     }
 
-    TEST_CASE("changeMap reloads the world and re-resolves the player and camera")
+    TEST_CASE("a requested map change is applied at the end of the next tick, after its systems ran")
     {
         Fixture f;
         auto session = f.makeSession();
         Registry &registry = session->world().registry();
         EntityID stray = spawnAtPlayer(*session);
-        const ItemGrantFn grant = session->itemGrant();
-        REQUIRE(grant(session->player(), "potion", 1));
+        EntityID item = spawnAtPlayer(*session);
+        registry.add<WorldItemComponent>(item, "potion", 2);
+        registry.add<CollisionComponent>(item, -8.f, -16.f, 16.f, 16.f, false);
+        const EntityID oldPlayer = session->player();
 
-        session->changeMap(kSecondMap, SpawnPoint{100.f, 100.f});
+        session->requestMapChange(kSecondMap, SpawnPoint{100.f, 100.f});
+        CHECK(session->mapChangePending());
+        CHECK(session->mapId() == kStartMap); // nothing changes until tick
+        CHECK(registry.alive(stray));
 
+        std::vector<ItemGranted> granted;
+        std::vector<MapLoaded> loaded;
+        Subscription grantedSub = f.events.subscribe<ItemGranted>([&](const ItemGranted &e) { granted.push_back(e); });
+        Subscription loadedSub = f.events.subscribe<MapLoaded>([&](const MapLoaded &e) { loaded.push_back(e); });
+        PlayerControlComponent input;
+        input.move = {1.f, 0.f};
+        session->tick(frame(1.0 / 60.0), input);
+        f.events.dispatch();
+
+        // The systems ran on the old map: the pickup was granted to the old player...
+        REQUIRE(granted.size() == 1);
+        CHECK(granted[0].owner == oldPlayer);
+        // ...then the map was replaced.
+        CHECK_FALSE(session->mapChangePending());
+        CHECK(session->mapId() == kSecondMap);
         CHECK(session->activeMap().getWidth() == 10);
         CHECK(session->activeMap().getHeight() == 8);
         CHECK_FALSE(registry.alive(stray)); // registry.clear() ran
+        CHECK_FALSE(registry.alive(oldPlayer));
         REQUIRE(registry.alive(session->player()));
-        REQUIRE(registry.alive(session->camera()));
         const auto *pos = registry.get<PositionComponent>(session->player());
         REQUIRE(pos != nullptr);
-        CHECK(pos->x == 100.f);
+        CHECK(pos->x == 100.f); // at the requested spawn, not moved: movement ran before the load
         CHECK(pos->y == 100.f);
+        REQUIRE(loaded.size() == 1);
+    }
+
+    TEST_CASE("MapLoaded carries the new map id, player and camera, and the camera follows the new player")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        const EntityID oldPlayer = session->player();
+        const EntityID oldCamera = session->camera();
+
+        session->requestMapChange(kSecondMap, SpawnPoint{100.f, 100.f});
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        const auto loaded = f.drain<MapLoaded>();
+
+        REQUIRE(loaded.size() == 1);
+        CHECK(loaded[0].mapId == kSecondMap);
+        CHECK(loaded[0].player == session->player());
+        CHECK(loaded[0].camera == session->camera());
+        CHECK(loaded[0].player != oldPlayer);
+        CHECK(loaded[0].camera != oldCamera);
+
+        Registry &registry = session->world().registry();
+        REQUIRE(registry.alive(session->camera()));
         const auto *cam = registry.get<CameraComponent>(session->camera());
         REQUIRE(cam != nullptr);
         CHECK(cam->followTarget == session->player());
 
-        // The respawned player is a new entity with a fresh inventory, and the
-        // service still works against the same registry.
-        CHECK(session->inventory().count(session->player(), "potion") == 0);
-        CHECK(grant(session->player(), "potion", 1));
-        CHECK(session->inventory().count(session->player(), "potion") == 1);
-
-        // Ticking after the reload uses the new ids.
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        // Ticking after the reload uses the new ids (the systems' context sees them).
+        PlayerControlComponent input;
+        input.move = {1.f, 0.f};
+        session->tick(frame(1.0 / 60.0), input);
+        CHECK(playerX(*session) > 100.f);
         CHECK(cam->centerX == 320.f); // map 911 (640x512) is smaller than the view: centred on the world
         CHECK(cam->centerY == 256.f);
+        CHECK(f.drain<MapLoaded>().empty()); // one change, one event
+    }
+
+    TEST_CASE("the spawn is the requested one, else the map's spawn, else the fallback")
+    {
+        Fixture f;
+        auto session = std::make_unique<GameSession>(f.deps(), kStartMap); // map 910 has no "spawn"
+        Registry &registry = session->world().registry();
+        const auto *pos = registry.get<PositionComponent>(session->player());
+        REQUIRE(pos != nullptr);
+        CHECK(pos->x == kFallbackSpawn.x);
+        CHECK(pos->y == kFallbackSpawn.y);
+
+        session->requestMapChange(kSecondMap); // map 911 has "spawn": {"x": 96, "y": 160}
+        session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        pos = registry.get<PositionComponent>(session->player());
+        REQUIRE(pos != nullptr);
+        CHECK(pos->x == 96.f);
+        CHECK(pos->y == 160.f);
+
+        session->requestMapChange(kSecondMap, SpawnPoint{300.f, 200.f}); // a requested spawn wins
+        session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        pos = registry.get<PositionComponent>(session->player());
+        REQUIRE(pos != nullptr);
+        CHECK(pos->x == 300.f);
+        CHECK(pos->y == 200.f);
+    }
+
+    TEST_CASE("a map change keeps the player's inventory and health")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const ItemGrantFn grant = session->itemGrant();
+        REQUIRE(grant(session->player(), "potion", 3));
+        auto *health = registry.get<HealthComponent>(session->player());
+        REQUIRE(health != nullptr);
+        health->currentHP = 40;
+        const int maxHP = health->maxHP;
+
+        session->requestMapChange(kSecondMap);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+
+        CHECK(session->inventory().count(session->player(), "potion") == 3);
+        health = registry.get<HealthComponent>(session->player());
+        REQUIRE(health != nullptr);
+        CHECK(health->currentHP == 40);
+        CHECK(health->maxHP == maxHP);
+
+        // The service still works against the same registry with the new id.
+        CHECK(grant(session->player(), "potion", 1));
+        CHECK(session->inventory().count(session->player(), "potion") == 4);
+    }
+
+    TEST_CASE("an unconsumed interact press is dropped by a map change")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->requestMapChange(kSecondMap);
+        session->tick(frame(1.0 / 120.0, 0), press); // no fixed step: the press is still pending
+
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "giftPotion");
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        session->tick(frame(1.0 / 60.0, 1), PlayerControlComponent{});
+
+        CHECK(f.drain<InteractionRequested>().empty());
+    }
+
+    TEST_CASE("the last map change requested before a tick wins")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        session->requestMapChange(kSecondMap);
+        session->requestMapChange(kStartMap, kSpawn);
+        session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+
+        const auto loaded = f.drain<MapLoaded>();
+        REQUIRE(loaded.size() == 1);
+        CHECK(loaded[0].mapId == kStartMap);
+        CHECK(session->activeMap().getWidth() == 20);
+    }
+
+    TEST_CASE("an unknown map id throws from the tick that applies it, and is not retried")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        session->requestMapChange(12345);
+        CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
+        CHECK_FALSE(session->mapChangePending());
     }
 
     TEST_CASE("player speed does not depend on the frame rate")

@@ -315,7 +315,7 @@ flowchart TD
 - `GameSession(const SessionDeps&, MapId, std::optional<SpawnPoint>)` loads the map, spawns the player and
   camera, registers systems and subscribes to events. If construction throws, nothing is half-built.
 - `GameSession::tick(const FrameTime&, const PlayerIntent&)` runs the scheduler.
-- `requestMapChange(MapId, SpawnPoint)` is deferred to the end of the tick. It reloads, respawns, then publishes
+- `requestMapChange(MapId, std::optional<SpawnPoint>)` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{mapId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
 - `GameplayState` owns `unique_ptr<GameSession>`, creates it in `OnEnter` and destroys it in `OnExit`. Overlays get
   **services** (`InventoryService&`, `IInventoryView`), never `Registry&`.
@@ -415,7 +415,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` ✔ (S08), stages in `GameSession` ✔ (S11) | S08, S11 |
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` ✔ (S12; `InteractionManager` holds the subscriptions until S14) | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
-| `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` | S13 |
+| `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery`, `world/Traversal.h` | S15 |
 | `MapLoader` parses and spawns | `MapParser` + `MapDescription` + `MapSpawner` | S16 |
