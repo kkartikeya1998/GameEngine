@@ -45,7 +45,7 @@ add_custom_target(check_engine_boundary ALL
 # game — the RPG built on the engine (static library), so tests can link it.
 # PROJECT_ROOT is PUBLIC (not PRIVATE) because consumers need it too:
 # game/assets/AssetPaths.h #errors without it and is reachable from headers
-# game_tests includes (e.g. InteractionManager.h), and main.cpp puts game.log
+# game_tests includes (e.g. GameplayState.h), and main.cpp puts game.log
 # there. S20 replaces it with the asset resolver.
 # ---------------------------------------------------------------------------
 add_library(game STATIC
@@ -61,12 +61,14 @@ add_library(game STATIC
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
     src/game/domain/inventory/InventoryService.cpp
+    src/game/domain/interaction/InteractionDirector.cpp
 
     src/game/state/GameplayState.cpp
     src/game/state/PauseState.cpp
     src/game/state/InventoryState.cpp
     src/game/state/DialogueState.cpp
     src/game/state/StateFactory.cpp
+    src/game/state/StateStackPresenter.cpp
 
     src/game/assets/metadata/InteractionAssetMetadata.cpp
     src/game/assets/metadata/ItemMetadata.cpp

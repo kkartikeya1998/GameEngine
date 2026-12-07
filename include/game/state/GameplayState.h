@@ -2,11 +2,12 @@
 
 #include <memory>
 #include <string>
+#include "game/assets/AssetPaths.h"
 #include "game/core/GameContext.h"
 #include "engine/input/KeyBindings.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/GameSession.h"
-#include "game/ecs/interaction/InteractionManager.h"
+#include "game/state/StateStackPresenter.h"
 #include "engine/state/IGameState.h"
 
 class GameplayState : public IGameState
@@ -28,10 +29,8 @@ private:
     bool fontLoaded_ = false;
 
     KeyBindings<PlayerControlComponent> bindings_;
-    // Created in OnEnter in this order and reset in reverse in OnExit:
-    // interactions_ holds a grant function bound to session_'s InventoryService.
-    // interactions_ stays here (not in GameSession) until S14: InteractionManager
-    // pushes states, and the session may not depend on state/ (D20).
+    // Before session_: the session's InteractionDirector holds a reference to it.
+    StateStackPresenter presenter_;
+    // Created in OnEnter, reset in OnExit.
     std::unique_ptr<GameSession> session_;
-    std::unique_ptr<InteractionManager> interactions_;
 };

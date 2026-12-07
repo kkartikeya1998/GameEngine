@@ -8,14 +8,9 @@
 #include "TestAssets.h"
 #include "TestEvents.h"
 #include "engine/ecs/Registry.h"
-#include "engine/input/InputManager.h"
-#include "engine/state/StateMachine.h"
-#include "engine/time/GameClock.h"
-#include "game/core/GameConfig.h"
-#include "game/core/GameContext.h"
-#include "game/core/Random.h"
+#include "TestPresenter.h"
+#include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/inventory/InventoryService.h"
-#include "game/ecs/interaction/InteractionManager.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
@@ -45,20 +40,14 @@ namespace
         std::vector<ItemGranted> drainPickups() { return TestEvents::drain<ItemGranted>(events); }
     };
 
-    // The gameplay-side objects that react to a frame's events.
+    // The session-side objects that react to a frame's events.
     struct Session
     {
-        InputManager input;
-        StateMachine<IGameState> states;
-        GameClock clock;
-        GameConfig config;
-        Random random{1};
-        GameContext ctx;
-        InteractionManager interactions;
+        TestPresenter presenter;
+        InteractionDirector interactions;
 
         explicit Session(PickupFixture &f)
-            : ctx{EngineServices{input, *f.assets, states, clock}, f.events, config, random},
-              interactions(ctx, f.grant)
+            : interactions(f.registry, *f.assets, f.events, f.inventory, presenter)
         {
         }
     };

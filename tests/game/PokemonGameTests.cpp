@@ -16,7 +16,7 @@
 
 namespace
 {
-    // Records its updates; optionally publishes DialogueFinished on each one.
+    // Records its updates; optionally publishes ItemUsed on each one (as InventoryState does via the service).
     class RecordingState : public IGameState
     {
     public:
@@ -27,7 +27,7 @@ namespace
         {
             log_.push_back(name_ + ".Update");
             if (publishTo_)
-                publishTo_->publish(DialogueFinished{});
+                publishTo_->publish(ItemUsed{EntityID{}, "potion"});
         }
         void Render(RenderSystem &, const FrameTime &) override {}
 
@@ -60,8 +60,8 @@ TEST_SUITE("PokemonGame")
         PokemonGame game;
         std::vector<std::string> log;
         int delivered = 0;
-        Subscription sub = game.events().subscribe<DialogueFinished>([&](const DialogueFinished &)
-                                                                     { log.push_back("delivered"); ++delivered; });
+        Subscription sub = game.events().subscribe<ItemUsed>([&](const ItemUsed &)
+                                                             { log.push_back("delivered"); ++delivered; });
 
         StateMachine<IGameState> states;
         states.Push(std::make_unique<RecordingState>("gameplay", log));

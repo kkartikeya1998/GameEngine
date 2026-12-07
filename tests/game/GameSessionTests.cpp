@@ -10,6 +10,7 @@
 
 #include "TestAssets.h"
 #include "TestEvents.h"
+#include "TestPresenter.h"
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -57,8 +58,12 @@ namespace
         EventBus events;
         GameConfig config = testConfig();
         Random random{1};
+        TestPresenter presenter; // outlives the session, as GameplayState's does
 
-        SessionDeps deps() { return SessionDeps{*assets, events, config, random, TestAssets::fixture("session_maps")}; }
+        SessionDeps deps()
+        {
+            return SessionDeps{*assets, events, config, random, presenter, TestAssets::fixture("session_maps")};
+        }
 
         std::unique_ptr<GameSession> makeSession(SpawnPoint spawn = kSpawn)
         {
@@ -355,6 +360,93 @@ TEST_SUITE("GameSession")
         session->requestMapChange(12345);
         CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
         CHECK_FALSE(session->mapChangePending());
+    }
+
+    TEST_CASE("the session's director runs a requested script, and its Wait steps advance with tick")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "waitThenGift"); // waits 0.5 s, then grants a potion
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->tick(frame(1.0 / 60.0), press);
+        f.events.dispatch(); // OnFrameEnd: the director starts the script
+        REQUIRE(session->interactions().isRunning());
+
+        session->tick(frame(0.3, 0), PlayerControlComponent{}); // the Update stage runs without a fixed step
+        CHECK(session->inventory().count(session->player(), "potion") == 0);
+        session->tick(frame(0.3, 0), PlayerControlComponent{});
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK_FALSE(session->interactions().isRunning());
+    }
+
+    TEST_CASE("a script's dialogue goes through the presenter from SessionDeps")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "dialogueThenGift");
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->tick(frame(1.0 / 60.0), press);
+        f.events.dispatch();
+        REQUIRE(f.presenter.dialogues == std::vector<std::string>{"Take this."});
+
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK(f.presenter.dialogues.size() == 2);
+    }
+
+    TEST_CASE("a map change aborts the running script")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "dialogueThenGift");
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->tick(frame(1.0 / 60.0), press);
+        f.events.dispatch();
+        REQUIRE(session->interactions().isRunning());
+
+        session->requestMapChange(kSecondMap);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        f.events.dispatch(); // MapLoaded
+        CHECK_FALSE(session->interactions().isRunning());
+
+        REQUIRE(f.presenter.finishDialogue()); // the open dialogue closes
+        CHECK(f.presenter.dialogues.size() == 1);
+        CHECK(session->inventory().count(session->player(), "potion") == 0);
+    }
+
+    // Was a discovered issue in S13: the request carried the old player's id
+    // and started the script before MapLoaded aborted it.
+    TEST_CASE("an interact press in the tick that changes the map starts no script")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "dialogueThenGift");
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->requestMapChange(kSecondMap); // F5 and E in one frame
+        session->tick(frame(1.0 / 60.0), press);
+        f.events.dispatch();
+
+        CHECK_FALSE(session->interactions().isRunning());
+        CHECK(f.presenter.dialogues.empty());
     }
 
     TEST_CASE("player speed does not depend on the frame rate")

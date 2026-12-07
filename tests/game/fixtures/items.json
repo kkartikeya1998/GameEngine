@@ -41,6 +41,12 @@
           { "type": "battle", "trainerId": "rival" },
           { "type": "grant_item", "itemId": "potion", "quantity": 1 }
         ]
+      },
+      "waitThenGift": {
+        "steps": [
+          { "type": "wait", "waitSeconds": 0.5 },
+          { "type": "grant_item", "itemId": "potion", "quantity": 1 }
+        ]
       }
     }
   }

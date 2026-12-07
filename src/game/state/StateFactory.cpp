@@ -21,8 +21,8 @@ namespace StateFactory
         return std::make_unique<InventoryState>(ctx, inventory, player);
     }
 
-    std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text)
+    std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone)
     {
-        return std::make_unique<DialogueState>(ctx, std::move(text));
+        return std::make_unique<DialogueState>(ctx, std::move(text), std::move(onDone));
     }
 }

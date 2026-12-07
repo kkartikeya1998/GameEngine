@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S14: Interaction port and `InteractionDirector`** `[M]`.
+**S15: Navigation port and `Traversal`** `[S]`.
 
 ## Status
 
@@ -26,7 +26,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S11 | Session schedule + fixed step | done | 99ce05c | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
 | S12 | Events → EventBus ⚑ | done | 4e64d33 | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
 | S13 | Map change flow | done | 5a7739e | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
-| S14 | Interaction port + director | todo | | | |
+| S14 | Interaction port + director | done | | 2026-12-08 | D24. 211 ctest cases, 1 `should_fail` (S27). Director owned by `GameSession`; Wait counts session time |
 | S15 | Navigation port + Traversal | todo | | | |
 | S16 | MapParser / MapSpawner | todo | | | L |
 | S17 | check_layers + header diet | todo | | | |
@@ -51,20 +51,17 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | Found in | Issue | Proposed step |
 |---|---|---|
 | analysis | `drawDebugRect` draws 2 of 4 rings (`SFMLRenderer.cpp` loop bound) | S24 |
-| analysis | `Wait` steps count time while paused (`GameClock::TotalTime`) | S21 (use session time) |
 | analysis | `steam_caves.json` references archetypes/tiles not in loaded metadata | S20 (manifest decides) |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
 | setup | `/assets/` is gitignored, so tests must not depend on it. Use `tests/game/fixtures/`. `assets/manifest.json` (S20) will be untracked unless the rule changes | S02, S20 |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06, `EventQueue.h` deleted in S12): `RenderSystem.cpp` (`Game.cpp`) | S30 |
-| S04 | `InteractionManager` (in `ecs/`) includes `state/` (`DialogueState.h`, `StateFactory.h`): wrong-way edge, pre-existing | S14 (moves to `domain/` behind a presenter port) |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
 | S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
-| S13 | An `InteractionRequested` published in the tick that applies a map change carries the old actor id and is delivered before `MapLoaded` in the same dispatch: the script starts (a first dialogue is queued, a first `GrantItem` is refused for the dead id) and is then aborted. Only reachable by pressing E and F5 in one frame (Debug) | S14 (director checks `alive(actor)` or drops requests older than the last map load) |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -80,6 +77,35 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S14 Interaction port and InteractionDirector — done
+- Changed: `InteractionManager` (header-only, `ecs/`) replaced by `InteractionDirector` (`domain/interaction/`, + .cpp),
+  owned by `GameSession` after `InventoryService`, run as "InteractionDirector" in the schedule's Update stage
+  (`SessionContext::interactions`). New port `IInteractionPresenter` (`showDialogue`, `startBattle`, each with
+  `onDone`); `StateStackPresenter` (`state/`) implements it by pushing `DialogueState` (now takes `onDone`, public
+  `finish()`) and stubbing battles. `GameplayState` owns the presenter (value, before `session_`) and passes it in
+  `SessionDeps::presenter`; it no longer owns or updates interactions. The director grants through
+  `InventoryService&` (D14), ignores requests from dead actors, and still aborts on `MapLoaded`. Events
+  `DialogueFinished`/`BattleFinished` deleted (the callbacks replace them). No file under `game/ecs` or `game/domain`
+  includes `game/state` or `game/ui`.
+- Behaviour change: (1) Wait steps count the session's frame time, so they no longer advance while paused or under an
+  overlay. (2) When a dialogue closes, the script's next dialogue appears in the same frame (was one frame later), and
+  a grant between them runs inside `DialogueState::Update` (was in `OnFrameEnd`). (3) E and F5 in the same frame no
+  longer start a script for the dead player (S13 issue). The first dialogue still opens one frame after E.
+- Tests: 211 ctest cases = 92 engine + 119 game doctest cases (+10). `InteractionManagerTests` → `InteractionDirectorTests`
+  (9: subscriptions, gift script through the presenter, synchronous battle, Wait on update time, re-trigger ignored,
+  unknown id, `MapLoaded` abort, dead actor ignored, `onDone` after destruction). New `StateStackPresenterTests` (3).
+  `GameSessionTests` +4 (Wait advances with tick, dialogue via `SessionDeps::presenter`, map change aborts, E+F5 starts
+  nothing). `SessionScheduleTests`: Update stage is `InteractionDirector`, 14 systems. `PokemonGameTests` uses `ItemUsed`.
+  `ItemPickupSystemTests` drives the director. New `tests/game/TestPresenter.h`; fixture script `waitThenGift`.
+  Mutation check: removing the dead-actor guard fails exactly its two tests. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 211/211 in Debug and Release, `grep` for `game/state|game/ui`
+  includes under `game/ecs` and `game/domain` empty, no `InteractionManager`/`DialogueFinished`/`BattleFinished` left in
+  code. Game started from `build-debug/` (PowerShell): schedule log shows `Update: InteractionDirector`, F5 ×2 → maps
+  1 → 2 → 1, exit 0, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`. **Not verified by eye:** smoke item 4 (the gift
+  script: dialogue, potion, second dialogue), which this step rewires; needs the owner.
+- Follow-ups: D24 added. Discovered issues closed: `Wait` counting paused time (was S21), `InteractionManager`'s
+  `ecs → state` edge (S04), E+F5 in one frame (S13).
 
 ### 2026-12-08 — S13 Map change flow — done
 - Changed: `GameSession::changeMap` replaced by `requestMapChange(int, std::optional<SpawnPoint>)`, applied at the end

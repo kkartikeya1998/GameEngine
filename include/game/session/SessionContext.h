@@ -5,6 +5,7 @@
 #include "game/ecs/inventory/ItemGrant.h"
 
 class AnimationSystem;
+class InteractionDirector;
 struct GameConfig;
 class Map;
 struct PlayerControlComponent;
@@ -15,7 +16,7 @@ class Random;
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
 // the context: the session's members (registry, map, intent, ids, animation,
-// grant) or PokemonGame's (events, config, random, see SessionDeps).
+// grant, interactions) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
 {
@@ -36,4 +37,5 @@ struct SessionContext
     Random &random;
     AnimationSystem &animation;
     const ItemGrantFn &grantItem;
+    InteractionDirector &interactions;
 };

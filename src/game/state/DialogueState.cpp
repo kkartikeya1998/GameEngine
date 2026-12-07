@@ -13,9 +13,9 @@ void DialogueState::OnExit()
     LOG_INFO("Exiting state");
 }
 
-DialogueState::DialogueState(GameContext ctx,
-                             std::string text, std::filesystem::path fontPath)
-    : ctx_(ctx), text_(std::move(text))
+DialogueState::DialogueState(GameContext ctx, std::string text, std::function<void()> onDone,
+                             std::filesystem::path fontPath)
+    : ctx_(ctx), text_(std::move(text)), onDone_(std::move(onDone))
 {
     LOG_INFO("Creating state");
     fontPath_ = fontPath.empty() ? std::filesystem::path(Assets::Fonts::PIXFAY) : std::move(fontPath);
@@ -39,11 +39,19 @@ void DialogueState::Update(const FrameTime &)
     MenuContext nav = navInput_.poll(ctx_.engine.input);
 
     if (nav.confirm || nav.cancel)
-    {
-        ctx_.events.publish(DialogueFinished{});
-        ctx_.engine.states.Pop();
+        finish();
+}
+
+void DialogueState::finish()
+{
+    if (finished_)
         return;
-    }
+    finished_ = true;
+    ctx_.engine.states.Pop();
+    // May push the script's next dialogue: applied after the pop, in this
+    // same Update, so it shows without a gap frame.
+    if (onDone_)
+        onDone_();
 }
 
 void DialogueState::Render(RenderSystem &renderSystem, const FrameTime &)
