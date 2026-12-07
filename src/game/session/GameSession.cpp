@@ -37,10 +37,11 @@ GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<Spawn
       entityFactory_(makeGameEntityFactory(deps.assets)),
       world_(deps.assets, entityFactory_, deps.config, mapsDirOrDefault(deps.mapsDir)),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),
+      interactions_(world_.registry(), deps.assets, deps.events, inventory_, deps.presenter),
       animation_(deps.assets, PmdClipResolver::make(deps.assets)),
       grantItem_(itemGrant()),
       ctx_{world_.registry(), world_.getActiveMap(), intent_, player_, camera_, deps.events, deps.config,
-           deps.random, animation_, grantItem_}
+           deps.random, animation_, grantItem_, interactions_}
 {
     buildSessionSchedule(scheduler_);
     logSessionSchedule(scheduler_);

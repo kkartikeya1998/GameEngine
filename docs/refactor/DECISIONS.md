@@ -235,3 +235,25 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Debug F5** (`#ifdef ENGINE_DEBUG`, in `GameplayState`) cycles maps 1 ⇄ 2 via `GameSession::mapId()`. Map 3 is
   left out because it references content that isn't loaded (see *Discovered issues*).
 
+### D24: Interaction director and presenter details · **Proposed** · S14
+- **Ownership.** `GameSession` owns `InteractionDirector` by value, after `InventoryService` (it holds references to it
+  and the registry). `GameplayState` owns `StateStackPresenter` by value, declared before `session_`, and passes it as
+  `SessionDeps::presenter`; the session is destroyed first, so the reference never dangles. The director owns its
+  `Subscription`s (D22); the session still subscribes to nothing itself.
+- **Wait steps count session time.** The director runs in the schedule's Update stage and subtracts the frame `dt`, so
+  a Wait does not advance while gameplay is frozen (pause, inventory, dialogue). *Alternative:* `const GameClock&`, as
+  the plan allowed. Rejected: it counts paused time (a logged issue) and puts an engine service in `domain`.
+- **Callbacks replace `DialogueFinished`/`BattleFinished`.** Both events are deleted (no other consumer).
+  `IInteractionPresenter` calls `onDone` once; it may call it before returning (the battle stub). The director
+  guards three cases: a synchronous `onDone` only clears the wait and the step loop moves on (no recursion); an
+  `onDone` for an aborted script is ignored (run counter); an `onDone` after the director is destroyed does nothing
+  (weak token).
+- **`DialogueState::finish()`** pops, then runs `onDone`. A next dialogue pushed from it is applied in the same
+  `StateMachine::Update`, so consecutive dialogues show without a gap frame, and the grant between them runs inside
+  the overlay's `Update` rather than in `OnFrameEnd`. `finish()` is public so tests can stand in for the key press.
+- **Requests from dead actors are ignored.** `InteractionRequested` from the tick that applied a map change is
+  delivered after the registry was cleared; the director checks `registry.alive(actor)`. `MapLoaded` still aborts a
+  running script.
+- **`ItemGrantFn` stays for `ItemPickupSystem` only** (D14); the director calls `InventoryService::grant` and logs a
+  refusal at WARN, as before.
+

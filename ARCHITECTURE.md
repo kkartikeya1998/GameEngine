@@ -328,7 +328,7 @@ Registered in `buildSessionSchedule` (`session/SessionSchedule.cpp`), the only p
 |---|---|
 | Input | — (intent is polled by `GameplayState` and stored in `SessionContext::intent` by `GameSession::tick`) |
 | FixedUpdate | `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `InteractionDetect` → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once) |
-| Update | `InteractionDirector::update` (timed steps), from S14. Until then `InteractionManager::Update` runs in `GameplayState` after `tick` |
+| Update | `InteractionDirector` (timed steps, frame `dt`) |
 | PostUpdate | `MovementAnimation` (state → clip) → `FloatingText` |
 | Presentation | `Animation` [E] (playback) → `Camera` [E] |
 
@@ -416,7 +416,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` ✔ (S12; `InteractionManager` holds the subscriptions until S14) | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
-| `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` | S14 |
+| `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery`, `world/Traversal.h` | S15 |
 | `MapLoader` parses and spawns | `MapParser` + `MapDescription` + `MapSpawner` | S16 |
 | include cycles allowed | `check_layers` | S17 |

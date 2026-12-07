@@ -41,7 +41,8 @@ namespace
 GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
     : ctx_(ctx),
-      fontPath_(std::move(fontPath))
+      fontPath_(std::move(fontPath)),
+      presenter_(ctx)
 {
     LOG_INFO("Creating state");
 
@@ -72,8 +73,7 @@ void GameplayState::OnEnter()
     // Map/player load happens on entering gameplay, not at app boot. The
     // session's constructor loads the map and spawns the player and camera.
     session_ = std::make_unique<GameSession>(
-        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random}, kStartMapId);
-    interactions_ = std::make_unique<InteractionManager>(ctx_, session_->itemGrant());
+        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_}, kStartMapId);
 
     if (!fontPath_.empty())
     {
@@ -86,8 +86,6 @@ void GameplayState::OnEnter()
 void GameplayState::OnExit()
 {
     LOG_INFO("Exiting state");
-    // Reverse of OnEnter: interactions_ holds session_'s grant function.
-    interactions_.reset();
     session_.reset();
 }
 
@@ -114,9 +112,6 @@ void GameplayState::Update(const FrameTime &frameTime)
 
     const PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
     session_->tick(frameTime, input);
-
-    // Timed (Wait) steps. Events reach interactions_ in PokemonGame::OnFrameEnd.
-    interactions_->Update();
 }
 
 void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)

@@ -337,6 +337,8 @@ flowchart TD
 
 ### 6.3 A game event
 
+*Changed in S14:* `InteractionManager` is replaced by `InteractionDirector` (`include/game/domain/interaction/`), owned by `GameSession` and run in the schedule's Update stage; it shows dialogue through the `IInteractionPresenter` port (`StateStackPresenter` in `state/`) and grants through `InventoryService`. `DialogueFinished` and `BattleFinished` are deleted: the presenter's `onDone` callback replaces them.
+
 *Changed in S12:* `EventQueue` and the `GameEvent` variant are deleted. `PokemonGame` owns an `EventBus` (`GameContext::events` is `EventBus&`) and dispatches it in `OnFrameEnd`, so events are delivered every frame, even under an overlay. `GameplayEventHandler` is deleted; `InteractionManager` subscribes itself. Facts renamed: `ItemGranted`, `ItemUsed`; `PlayerJumped`, `InventoryOpened`, `GamePaused`, `GameResumed` deleted.
 
 ```mermaid

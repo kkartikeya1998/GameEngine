@@ -71,7 +71,8 @@ add_executable(game_tests
     game/UILayoutResolverTests.cpp
     game/GameSessionTests.cpp
     game/SessionScheduleTests.cpp
-    game/InteractionManagerTests.cpp
+    game/InteractionDirectorTests.cpp
+    game/StateStackPresenterTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)

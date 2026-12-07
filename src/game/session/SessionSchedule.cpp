@@ -16,6 +16,7 @@
 #include "engine/math/AABB.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
+#include "game/domain/interaction/InteractionDirector.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/collision/CollisionSystem.h"
@@ -117,8 +118,9 @@ void buildSessionSchedule(SessionScheduler &s)
               ctx.intent.jumpRequested = false;
           });
 
-    // Update: empty until S14 moves the interaction director into the session
-    // (InteractionManager::Update still runs in GameplayState after tick).
+    // Update: timed interaction steps, once per frame with the frame dt.
+    s.add(Stage::Update, "InteractionDirector",
+          [](SessionContext &ctx, float dt) { ctx.interactions.update(dt); });
 
     s.add(Stage::PostUpdate, "MovementAnimation",
           [](SessionContext &ctx, float) { MovementAnimationSystem::update(ctx.registry); });

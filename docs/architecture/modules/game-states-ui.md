@@ -39,7 +39,7 @@ Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the pe
   - `PokemonGame`, which calls `StateFactory::MakeGameplay`
   - `InteractionManager`, which calls `StateFactory::MakeDialogue`
 - **Include cycles:**
-  - `game-ecs ⇄ game-states-ui`: `InteractionManager.h` includes `StateFactory.h` and `DialogueState.h` (`include/game/ecs/interaction/InteractionManager.h:5-6`). `GameplayState.h` includes `InteractionManager.h` (`include/game/state/GameplayState.h:11`).
+  - `game-ecs ⇄ game-states-ui`: `InteractionManager.h` includes `StateFactory.h` and `DialogueState.h` (`include/game/ecs/interaction/InteractionManager.h:5-6`). `GameplayState.h` includes `InteractionManager.h` (`include/game/state/GameplayState.h:11`). *Changed in S14:* the `ecs → state` edge is gone; `StateStackPresenter` (`state/`) implements the domain port `IInteractionPresenter`, and `GameplayState` owns it and passes it to the session.
   - `game-core ⇄ game-states-ui`: see [project-overview §4](../project-overview.md#4-module-dependencies).
 
 ## 3. Important Classes
@@ -52,7 +52,7 @@ Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the pe
 | `GameplayState` | `IGameState` | Owns the gameplay session (see [game-core](game-core.md)), maps keys to `PlayerControlComponent` through `KeyBindings`, opens Pause (Escape) and Inventory (I), and draws the world. `include/game/state/GameplayState.h:15-39` |
 | `PauseState` | `IGameState` overlay | Dims the screen and shows a Continue / Quit menu. `include/game/state/PauseState.h:27-45` |
 | `InventoryState` | `IGameState` overlay | Lists the player's item stacks plus Close. Using an item pushes `ItemConsumed`. Holds `Registry&` to read the player's `InventoryComponent`. `include/game/state/InventoryState.h:24-52` |
-| `DialogueState` | `IGameState` overlay | Shows one text box. Confirm or cancel pushes `DialogueFinished` and pops itself. `include/game/state/DialogueState.h:14-31` |
+| `DialogueState` | `IGameState` overlay | Shows one text box. Confirm or cancel pushes `DialogueFinished` and pops itself. `include/game/state/DialogueState.h:14-31`. *Changed in S14:* it takes an `onDone` callback instead; `finish()` pops, then calls it once, so a next dialogue pushed from it appears in the same frame |
 | `PauseActionContext`, `InventoryActionContext` | structs of references | Built fresh each frame and passed to menu option commands, so each command sees exactly what it needs. `PauseState.h:15-19`, `InventoryState.h:15-22` |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand` | `ICommand<PlayerControlComponent>` | Gameplay key meanings. `include/game/state/GameplayCommands.h:7-49` |
 | `MenuInput` | namespace | Shared recipes for menu bindings: Up/Down/Enter/Escape plus extra back keys. `include/game/state/MenuInput.h:7-24` |

@@ -16,12 +16,6 @@
 // InteractionSystem: the player pressed interact next to an interactable.
 struct InteractionRequested { EntityID actor; EntityID target; std::string interactionId; };
 
-// DialogueState: the dialogue was confirmed or dismissed (published before it pops).
-struct DialogueFinished {};
-
-// InteractionManager's battle stub: a battle step finished.
-struct BattleFinished {};
-
 // InventoryService::grant: `quantity` of itemId was added to owner's inventory.
 struct ItemGranted { EntityID owner; std::string itemId; int quantity; };
 

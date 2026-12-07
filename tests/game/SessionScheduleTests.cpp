@@ -8,11 +8,14 @@
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestPresenter.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
+#include "game/domain/interaction/InteractionDirector.h"
+#include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/Map.h"
@@ -34,7 +37,11 @@ namespace
         Random random{1};
         AnimationSystem animation{*assets};
         ItemGrantFn grant = [](EntityID, const std::string &, int) { return true; };
-        SessionContext ctx{registry, map, intent, player, camera, events, config, random, animation, grant};
+        InventoryService inventory{registry, *assets, events, config.tileSize};
+        TestPresenter presenter;
+        InteractionDirector interactions{registry, *assets, events, inventory, presenter};
+        SessionContext ctx{registry, map,    intent,    player, camera,      events,
+                           config,   random, animation, grant,  interactions};
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }
@@ -59,10 +66,10 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
               Names{"PlayerMovement", "CreatureAI", "AIMovement", "Direction", "VelocityIntegration", "ItemPickup",
                     "InteractionDetect", "Lifetime", "ConsumeInputPresses"});
-        CHECK(f.scheduler.order(Stage::Update).empty()); // the interaction director joins in S14
+        CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 13);
+        CHECK(f.scheduler.size() == 14);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")
