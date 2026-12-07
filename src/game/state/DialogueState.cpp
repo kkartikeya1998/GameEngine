@@ -1,5 +1,5 @@
 #include "game/state/DialogueState.h"
-#include "engine/assets/AssetPaths.h"
+#include "game/assets/AssetPaths.h"
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 

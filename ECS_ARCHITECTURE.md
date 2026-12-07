@@ -54,7 +54,8 @@ There is no entity object. An entity is only an ID plus whatever pools contain i
 
 There is no system base class or scheduler. Systems are free functions in namespaces
 (`MovementSystem::update`, `DirectionSystem::update`, ...) or small classes holding
-dependencies (`AnimationSystem` holds `const AssetDatabase&`). They take `Registry&` explicitly.
+dependencies (`AnimationSystem` holds `const AssetDatabase&` and an optional `ClipResolver`; the game passes
+`PmdClipResolver::make(assets)`). They take `Registry&` explicitly.
 
 Execution order is hand-written, per frame, in `GameplayState::Update`:
 
@@ -72,7 +73,7 @@ GameplayState::Update
  │   ├─ FloatingTextSystem::update
  │   └─ LifetimeSystem::update
  ├─ VelocityIntegrationSystem::update<MovementStateComponent>   (skips MovementSystem-driven entities)
- ├─ AnimationSystem::update
+ ├─ AnimationSystem::update                (playback only; clip choice ran in MovementAnimationSystem)
  ├─ CameraSystem::update(player pos, map bounds rect, camera)
  ├─ GameplayEventHandler::Process        (drains EventQueue<GameEvent>)
  └─ InteractionManager::Update
@@ -120,5 +121,5 @@ owning handles (see RESOURCE_MANAGEMENT.md).
 The ECS core (`Registry`, `ComponentPool`, `EntityID`) is already game-agnostic and stays as-is.
 Changes are limited to:
 - ✅ moving generic components and systems into the engine (step 3: `engine/ecs/components/`,
-  `engine/ecs/systems/`; `AnimationSystem` follows after the PMD metadata moves to the game);
+  `engine/ecs/systems/`; `AnimationSystem` moved in step 4);
 - making `EntityFactory` extensible, so the game registers builders for RPG archetype fields such as `interactionId`.

@@ -3,7 +3,8 @@
 #include "game/state/GameplayState.h"
 #include "game/GameConstants.h"
 #include "game/ecs/inventory/InventorySystem.h"
-#include "engine/assets/AssetPaths.h"
+#include "game/assets/AssetPaths.h"
+#include "game/assets/GameAssets.h"
 #include "game/state/StateFactory.h"
 
 namespace
@@ -18,11 +19,18 @@ namespace
         config.tileSize = static_cast<int>(GameConstants::TILE_SIZE);
         return config;
     }
+
+    AssetDatabase LoadAssets(const EngineConfig &config)
+    {
+        AssetDatabase assets(config);
+        GameAssets::registerAndLoad(assets);
+        return assets;
+    }
 }
 
 Game::Game()
     : config_(MakeEngineConfig()),
-      assets_(config_),
+      assets_(LoadAssets(config_)),
       renderSystem_(std::make_unique<RenderSystem>(
           std::make_unique<SFMLRenderer>(config_),
           assets_.renderRepository(),

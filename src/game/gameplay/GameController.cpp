@@ -2,7 +2,7 @@
 #include "game/GameConstants.h"
 #include "game/ecs/movement/MovementSystem.h"
 #include "game/ecs/collision/CollisionSystem.h"
-#include "game/ecs/animation/AnimationSystem.h"
+#include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/ecs/systems/DirectionSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"

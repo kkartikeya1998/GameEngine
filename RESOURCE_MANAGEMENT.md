@@ -17,45 +17,49 @@ resource, and destroying an entity never unloads anything.
 JSON file ──IMetadataSource::load──▶ nlohmann::json
    │                                   (Result<json, AssetError>, no throw)
    ▼
-AssetDatabase::loadFile
-   ├─ "defaults" merged into each entry (Render, Animation sections only)
-   ├─ components.{Render,Collision,Animation,PmdAnimation,Interaction,Item} ─▶ accumulate()
-   └─ archetypes ─▶ accumulate()
+AssetDatabase::registerSection<TMetadata>(name[, parser][, FileDefaults])
+   ├─ engine ctor: components.{Render (defaults applied), Collision, Animation (defaults applied)}, archetypes
+   └─ game (GameAssets::registerAndLoad): components.{PmdAnimation, Interaction, Item}
+   ▼
+AssetDatabase::loadFile            (game calls it for each file in AssetPaths)
+   ├─ each registered section ─▶ accumulate()  ("defaults" merged first if FileDefaults::Apply)
+   ├─ unregistered components.* sections ─▶ DEBUG log, skipped
    (duplicate id across files → WARNING, first one wins)
    ▼
 AssetDatabase::finalize
-   └─ builds one ComponentAssetRepository<TMetadata> per section
-        (TMetadata::fromJson(id, json) for each entry)
+   └─ builds one ComponentAssetRepository<TMetadata> per section (parser per entry),
+      stores it by type_index, then releases the raw JSON
 ```
 
-- `AssetDatabase()` ctor loads a **hardcoded** list from `AssetPaths.h`: object, tileset, item,
-  character and species metadata. Then it calls `finalize()`.
+- `Game` builds the database with `LoadAssets(config)`: engine ctor, then `GameAssets::registerAndLoad`, which
+  registers the game sections, loads the object, tileset, item, character and species files, and calls `finalize()`.
 - A load failure here becomes `AssetLoadException` (fatal, caught in `main`). `IMetadataSource`
   itself never throws, so a future hot-reload path can handle `Result` directly.
-- After `finalize()`, the raw JSON section members are still held (memory kept, not used).
+- Programmer errors abort with `ENGINE_ASSERT_MSG`: registering a section twice, reusing a metadata type,
+  registering or loading after `finalize()`, or `find<T>` for a type that was never registered.
 
 ### Repositories
 - `ComponentAssetRepository<T>`: an `unordered_map<string, T>` built once in its ctor. `find(id)` returns
   `const T*` or `nullptr`. Read-only after construction.
-- `AssetDatabase` exposes typed `findRender/Collision/Animation/Archetype/PmdAnimationSet/Interaction/Item`
-  helpers and `renderRepository()`.
-- `IAssetRepository` is an empty marker base.
+- `AssetDatabase::find<T>(id)` / `repository<T>()` work for any registered type. `findRender/Collision/
+  Animation/Archetype` and `renderRepository()` remain as shorthands for the engine types.
+- `IAssetRepository` is an empty marker base; the database holds repositories through it.
 
-### Metadata types (engine/assets/metadata)
-| Type | Purpose | Target layer |
+### Metadata types
+| Type | Purpose | Layer |
 |---|---|---|
 | `RenderAssetMetadata` / `RenderData` | texture path, rect, source tile size, render scale | engine |
-| `CollisionAssetMetadata` / `CollisionData` | box + solid + `MovementMode` flags | engine (minus `MovementMode`) |
+| `CollisionAssetMetadata` / `CollisionData` | box + solid | engine |
 | `AnimationAssetMetadata` | packed-strip clips by direction | engine |
 | `ArchetypeDefinition` | id→id wiring to the above | engine (extensible) |
-| `PmdAnimationSetMetadata`, `PmdDirectionOrder` | PMD sprite-sheet format | game |
-| `InteractionAssetMetadata` | interaction definitions | game |
-| `ItemMetadata` | item catalog | game |
+| `PmdAnimationSetMetadata`, `PmdDirectionOrder` | PMD sprite-sheet format | game (`game/assets/metadata`) |
+| `InteractionAssetMetadata` | interaction definitions | game (`game/assets/metadata`) |
+| `ItemMetadata` | item catalog | game (`game/assets/metadata`) |
 
 ### Ownership and lifetime
 - `Game::assets_` owns `AssetDatabase` and is declared first, so it is destroyed last.
 - Consumers hold `const AssetDatabase&` or `const ComponentAssetRepository<T>&` (`RenderSystem`/
-  `TileAtlas`, `AnimationSystem`, `MapLoader`, `GameController`, `GameplayEventHandler`) or
+  `TileAtlas`, `AnimationSystem` and its `PmdClipResolver`, `MapLoader`, `GameController`, `GameplayEventHandler`) or
   `const T*` from `find`. All stay valid for the whole program, because repositories are never rebuilt.
 - If hot-reload is ever added, every cached `const T*` and repository reference must be invalidated.
   Today nothing supports that.
@@ -94,19 +98,19 @@ AssetDatabase::finalize
 
 ## 5. Paths
 
-`engine/assets/AssetPaths.h` builds absolute paths from the compile-time `PROJECT_ROOT`. The
+`game/assets/AssetPaths.h` builds absolute paths from the compile-time `PROJECT_ROOT`. The
 binary therefore reads assets from the source tree, not the copied `build-*/assets` (CMake copies them at
-configure time, but they are unused). The file layout is game-specific (see §6).
+configure time, but they are unused). The file layout is game-specific, so it lives in the game.
 
 ## 6. Target (per ARCHITECTURE.md §5)
 
-- `AssetDatabase` becomes generic. The game registers `section name → repository<TMetadata>` and
+- ✅ `AssetDatabase` is generic (step 4). The game registers `section name → repository<TMetadata>` and
   supplies the files to load. The engine ctor loads nothing.
-- Item, PMD and Interaction metadata, plus `AssetPaths`, move to the game layer.
-- `RenderData` default tile size comes from `EngineConfig`, not `GameConstants`.
+- ✅ Item, PMD and Interaction metadata, plus `AssetPaths`, moved to the game layer.
+- ✅ `RenderData` default tile size comes from `EngineConfig`, not `GameConstants`.
 - Keep the existing ownership model (database outlives all consumers, read-only after finalize).
   No parallel asset manager.
 - Follow-ups worth doing during the split, each small:
   - make `TileAtlas` not own a second texture copy;
-  - release raw JSON sections after `finalize()`;
+  - ~~release raw JSON sections after `finalize()`~~ (done in step 4);
   - have `GameplayState` use `UIFont::GetShared`.

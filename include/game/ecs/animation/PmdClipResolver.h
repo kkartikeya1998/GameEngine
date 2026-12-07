@@ -1,0 +1,40 @@
+#pragma once
+
+#include "engine/assets/AssetDatabase.h"
+#include "engine/ecs/systems/AnimationSystem.h"
+#include "game/assets/metadata/PmdAnimationSetMetadata.h"
+#include "game/assets/metadata/PmdDirectionOrder.h"
+
+// Plugs PMD-style sprite sheets (one row per direction, per-frame durations)
+// into the engine's AnimationSystem. The returned resolver holds references
+// into `assets`, which must outlive it (AssetDatabase is read-only after
+// finalize(), so the clip references stay valid).
+namespace PmdClipResolver
+{
+    inline ClipResolver make(const AssetDatabase &assets)
+    {
+        return [&assets](const std::string &assetId, const std::string &animationName) -> std::optional<AnimationClip>
+        {
+            const auto *set = assets.find<PmdAnimationSetMetadata>(assetId);
+            if (!set)
+                return std::nullopt;
+
+            auto it = set->clips.find(animationName);
+            if (it == set->clips.end())
+                return std::nullopt;
+
+            const PmdClipMetadata &pmd = it->second;
+            AnimationClip clip;
+            clip.texturePath = pmd.texturePath;
+            clip.frameWidth = pmd.frameWidth;
+            clip.loop = pmd.loop;
+            clip.frameCountAt = [&pmd](Direction)
+            { return pmd.frameCount; };
+            clip.frameDurationAt = [&pmd](int frame)
+            { return pmd.frameDurations[frame]; };
+            clip.frameRectAt = [&pmd](Direction dir, int frame)
+            { return pmd.frameRect(PmdDirectionOrder::rowFor(dir), frame); };
+            return clip;
+        };
+    }
+}
