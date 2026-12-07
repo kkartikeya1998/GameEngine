@@ -42,6 +42,8 @@ add_executable(PokemonProject
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
 
+    src/engine/core/Application.cpp
+
     src/engine/input/InputManager.cpp
 
     src/game/state/GameplayState.cpp
@@ -70,8 +72,8 @@ add_executable(PokemonProject
     src/engine/logging/sinks/FileSink.cpp
 
     src/game/events/GameplayEventHandler.cpp
-    
-    src/Game.cpp
+
+    src/game/core/PokemonGame.cpp
     )
 
 target_include_directories(PokemonProject PRIVATE

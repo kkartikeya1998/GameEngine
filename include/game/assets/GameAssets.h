@@ -5,8 +5,8 @@ class AssetDatabase;
 // ---------------------------------------------------------------------------
 // GameAssets — the game's side of asset loading. The engine's AssetDatabase
 // knows only engine metadata (Render, Collision, Animation, archetypes);
-// this registers the RPG sections, loads the game's metadata files and
-// finalizes the database.
+// this registers the RPG sections and loads the game's metadata files.
+// The caller (Application, via PokemonGame::RegisterAssets) finalizes.
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {
