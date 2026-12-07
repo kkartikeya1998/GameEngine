@@ -1,7 +1,7 @@
 #pragma once
 
-#include "game/ecs/graphics/SpriteAssetComponent.h"
-#include "game/ecs/graphics/SpriteFrameComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "game/ecs/movement/MovementMode.h"
 
 #pragma once

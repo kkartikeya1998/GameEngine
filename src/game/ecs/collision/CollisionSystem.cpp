@@ -1,5 +1,6 @@
 #include "game/ecs/collision/CollisionSystem.h"
-#include "game/ecs/collision/CollisionComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
 
 namespace CollisionSystem {
 

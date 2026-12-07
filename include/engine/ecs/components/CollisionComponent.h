@@ -1,7 +1,7 @@
 #pragma once
 
 #include "engine/ecs/Component.h"
-#include "game/ecs/movement/PositionComponent.h"
+#include "engine/math/AABB.h"
 
 struct CollisionComponent : public Component {
     float offsetX = 0.f;

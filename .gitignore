@@ -43,7 +43,7 @@ build/
 Build/
 build-*/
 
-assets/
+/assets/
 
 # CMake generated files
 CMakeFiles/

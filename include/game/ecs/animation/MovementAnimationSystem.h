@@ -1,7 +1,7 @@
 #pragma once
 #include "engine/ecs/Registry.h"
 #include "game/ecs/movement/MovementStateComponent.h"
-#include "game/ecs/animation/AnimationComponent.h"
+#include "engine/ecs/components/AnimationComponent.h"
 #include "engine/logging/Logger.h"
 
 // ---------------------------------------------------------------------------

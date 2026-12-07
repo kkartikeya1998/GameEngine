@@ -11,8 +11,8 @@
 
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
-#include "game/ecs/graphics/SpriteAssetComponent.h"
-#include "game/ecs/graphics/SpriteFrameComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -147,10 +147,9 @@ void MapLoader::loadInto(Registry &registry, Map &map, int mapId) const
             {
                 if (tileCollision->data.solid)
                     tile.setTerrain(TerrainType::Wall);
-                else if (any(tileCollision->data.movementFlags & MovementMode::Surfing) &&
-                         !any(tileCollision->data.movementFlags & MovementMode::Walking))
-                    tile.setTerrain(TerrainType::Water);
-                tile.setMovementFlags(tileCollision->data.movementFlags);
+                // Traversal modes (Water/Surfing) are game rules, not engine
+                // collision data. Tiles keep Tile's default (Walking) until the
+                // game registers its own tile-traversal metadata.
             }
             SpriteAssetComponent tileAsset(
                 typeName,

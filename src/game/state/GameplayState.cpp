@@ -2,20 +2,32 @@
 
 #include "engine/render/RenderSystem.h"
 
-#include "game/ecs/tbd/CameraSystem.h"
+#include "engine/ecs/systems/CameraSystem.h"
 
 #include "game/state/GameplayState.h"
 #include "game/state/GameplayCommands.h"
 #include "game/state/StateFactory.h"
 
-#include "game/ecs/movement/PositionComponent.h"
-#include "game/ecs/graphics/SpriteAssetComponent.h"
-#include "game/ecs/graphics/SpriteFrameComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
-#include "game/ecs/collision/CollisionComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
-#include "game/ecs/movement/VelocityIntegrationSystem.h"
+#include "engine/ecs/systems/VelocityIntegrationSystem.h"
 #include "engine/logging/Logger.h"
+#include "game/GameConstants.h"
+
+namespace
+{
+    // World bounds (pixels) the gameplay camera is clamped to.
+    sf::FloatRect mapWorldBounds(const Map &map)
+    {
+        return sf::FloatRect{{0.f, 0.f},
+                             {static_cast<float>(map.getWidth()) * GameConstants::TILE_SIZE,
+                              static_cast<float>(map.getHeight()) * GameConstants::TILE_SIZE}};
+    }
+}
 
 GameplayState::GameplayState(GameServices<GameEvent> services,
                              std::filesystem::path fontPath)
@@ -75,11 +87,14 @@ void GameplayState::OnEnter()
 
     cameraEntity_ = registry.create();
     auto &cam = registry.add<CameraComponent>(cameraEntity_);
+    cam.viewWidth = GameConstants::TILES_VISIBLE_X * GameConstants::TILE_SIZE;
+    cam.viewHeight = cam.viewWidth *
+        (static_cast<float>(GameConstants::GAME_RESOLUTION_H) / GameConstants::GAME_RESOLUTION_W);
     cam.followTarget = controller_->getPlayer();
 
     if (auto *pos = registry.get<PositionComponent>(controller_->getPlayer()))
     {
-        CameraSystem::update(*pos, controller_->getActiveMap(), cam);
+        CameraSystem::update(*pos, mapWorldBounds(controller_->getActiveMap()), cam);
     }
 }
 
@@ -111,14 +126,14 @@ void GameplayState::Update(float dt)
 
     auto &registry = controller_->getWorld()->registry();
 
-    VelocityIntegrationSystem::update(registry, dt);
+    VelocityIntegrationSystem::update<MovementStateComponent>(registry, dt);
     // MovementAnimationSystem::update(registry);
     animationSystem_.update(registry, dt);
 
     if (auto *pos = registry.get<PositionComponent>(controller_->getPlayer()))
     {
         if (auto *cam = registry.get<CameraComponent>(cameraEntity_))
-            CameraSystem::update(*pos, controller_->getActiveMap(), *cam);
+            CameraSystem::update(*pos, mapWorldBounds(controller_->getActiveMap()), *cam);
     }
 
     if (eventHandler_)

@@ -35,7 +35,7 @@ add_executable(PokemonProject
 
     src/game/ecs/movement/MovementSystem.cpp
     src/game/gameplay/GameController.cpp
-    src/game/gameplay/CameraSystem.cpp
+    src/engine/ecs/systems/CameraSystem.cpp
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp

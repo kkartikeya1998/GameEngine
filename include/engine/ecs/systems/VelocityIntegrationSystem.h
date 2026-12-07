@@ -1,22 +1,25 @@
 #pragma once
 #include "engine/ecs/Registry.h"
-#include "game/ecs/movement/PositionComponent.h"
-#include "game/ecs/movement/VelocityComponent.h"
-#include "game/ecs/movement/MovementStateComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
 
 // Unconditional dx/dy integration for entities that just drift — no
 // collision, no map bounds, no direction/movement-state bookkeeping.
-// MovementSystem is for player/AI-driven entities called explicitly per
-// EntityID; this is the generic registry-sweep counterpart for anything
-// else with a Position+Velocity pair (floating text, particles, simple
-// projectiles that don't need collision response).
+// It is the generic registry-sweep for anything with a Position+Velocity
+// pair (floating text, particles, simple projectiles that don't need
+// collision response).
+//
+// Entities that have any of the Exclude components are skipped: the game
+// passes the components of entities it moves itself (e.g. with collision),
+// so they aren't integrated twice.
 namespace VelocityIntegrationSystem {
 
+template <typename... Exclude>
 inline void update(Registry &registry, float dt)
 {
     for (EntityID id : registry.view<VelocityComponent, PositionComponent>())
     {
-        if (registry.get<MovementStateComponent>(id))
+        if ((registry.get<Exclude>(id) || ...))
             continue;
 
         auto &vel = *registry.get<VelocityComponent>(id);

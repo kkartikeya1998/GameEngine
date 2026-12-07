@@ -71,9 +71,9 @@ GameplayState::Update
  │   ├─ MovementAnimationSystem::update
  │   ├─ FloatingTextSystem::update
  │   └─ LifetimeSystem::update
- ├─ VelocityIntegrationSystem::update
+ ├─ VelocityIntegrationSystem::update<MovementStateComponent>   (skips MovementSystem-driven entities)
  ├─ AnimationSystem::update
- ├─ CameraSystem::update(player pos, map, camera)
+ ├─ CameraSystem::update(player pos, map bounds rect, camera)
  ├─ GameplayEventHandler::Process        (drains EventQueue<GameEvent>)
  └─ InteractionManager::Update
 ```
@@ -111,15 +111,14 @@ owning handles (see RESOURCE_MANAGEMENT.md).
 
 - **Performance:** node-based storage, `type_index` hash lookup on every `get/has`, and a vector
   allocation per `view`. That's fine at current entity counts. Measure before changing it.
-- `Registry::create/destroy` log at INFO per entity (noisy on map load).
 - `add<T>` on a dead/invalid `EntityID` succeeds silently and orphans the component until the index is reused,
   when the new entity would *not* inherit it (different generation → different key). The data leaks until `clear()`.
 - `Component` base adds a vtable pointer per component for no current benefit.
-- `engine/ecs/Entity.h` is a dead, alternative entity model (`dynamic_cast` component bag). Don't use it.
 
 ## 8. Target (per ARCHITECTURE.md §5)
 
 The ECS core (`Registry`, `ComponentPool`, `EntityID`) is already game-agnostic and stays as-is.
 Changes are limited to:
-- moving generic components and systems into the engine;
+- ✅ moving generic components and systems into the engine (step 3: `engine/ecs/components/`,
+  `engine/ecs/systems/`; `AnimationSystem` follows after the PMD metadata moves to the game);
 - making `EntityFactory` extensible, so the game registers builders for RPG archetype fields such as `interactionId`.

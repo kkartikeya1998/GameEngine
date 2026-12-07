@@ -3,7 +3,7 @@
 #include "game/ecs/movement/MovementSystem.h"
 #include "game/ecs/collision/CollisionSystem.h"
 #include "game/ecs/animation/AnimationSystem.h"
-#include "game/ecs/movement/DirectionSystem.h"
+#include "engine/ecs/systems/DirectionSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
@@ -12,9 +12,9 @@
 #include "game/ecs/npc/CreatureAISystem.h"
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
-#include "game/ecs/movement/PositionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
-#include "game/ecs/collision/CollisionComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 
 GameController::GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets, EventQueue<GameEvent> &events)

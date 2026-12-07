@@ -1,7 +1,7 @@
 #include "game/ecs/inventory/InventorySystem.h"
 #include "engine/ecs/Registry.h"
 #include "game/ecs/tbd/HealthComponent.h"
-#include "game/ecs/movement/PositionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
 #include "game/ecs/tbd/LifetimeComponent.h"
 #include "game/ecs/animation/FloatingTextComponent.h"

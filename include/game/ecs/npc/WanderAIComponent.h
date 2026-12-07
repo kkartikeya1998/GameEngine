@@ -1,6 +1,7 @@
 // WanderAIComponent.h
 #pragma once
 #include "engine/ecs/Component.h"
+#include "game/GameConstants.h"
 
 enum class CreatureState {
     Idle,
