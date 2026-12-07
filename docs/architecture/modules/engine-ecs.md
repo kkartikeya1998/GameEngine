@@ -329,7 +329,7 @@ flowchart LR
 
 ### Execution: who calls the engine systems
 
-The engine doesn't schedule systems. The game calls them in a fixed order (the full order is in [game-core](game-core.md)):
+The engine doesn't schedule systems. The game calls them in a fixed order (the full order is in [game-core](game-core.md)): *Changed in S08:* `engine/ecs/SystemScheduler.h` exists (stages `Input`, `FixedUpdate` × `fixedSteps`, `Update`, `PostUpdate`, `Presentation`), but nothing uses it until S11, so the order below still holds.
 
 | Step | Call site | System |
 |---|---|---|

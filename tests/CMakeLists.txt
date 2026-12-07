@@ -33,6 +33,7 @@ add_executable(engine_tests
     engine/AnimationSystemTests.cpp
     engine/AnimationAssetMetadataTests.cpp
     engine/RenderSystemTests.cpp
+    engine/SystemSchedulerTests.cpp
 )
 
 target_link_libraries(engine_tests PRIVATE engine)
