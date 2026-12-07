@@ -103,8 +103,7 @@ Newest first. One entry per session.
 - Verified: both builds no warnings, boundary OK, ctest 201/201 in Debug and Release. Game started from `build-debug/`
   (PowerShell), F5 sent 3 times with `keybd_event`: log shows maps 1 → 2 → 1 → 2, each applied in one frame with new
   player/camera ids, exit 0 after `CloseMainWindow()`, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`.
-  **Not verified by eye:** that the camera visibly follows the player after F5, and that interaction works on map 2
-  (covered by tests only); the S11 and S12 smoke items are still unverified too. Needs the owner.
+  Owner checked afterwards (2026-12-08): the F5 cycle works in Debug and the full smoke test passes (S11–S13).
 - Follow-ups: D23 added. One discovered issue (E and F5 in the same frame) assigned to S14.
 
 ### 2026-12-08 — S12 Migrate game events to EventBus — done
@@ -130,8 +129,8 @@ Newest first. One entry per session.
   Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 192/192 in Debug and Release, `grep -r "GameEvent\b\|EventQueue"
   include src engine tests` empty. Game started from `build-debug/` (PowerShell), 311 frames, `CloseMainWindow()` →
-  exit 0, `OnExit` at shutdown, no WARN/ERROR/FATAL. **Not verified:** smoke items 1–6 by eye for S11 and S12 (item 4,
-  the gift dialogue chain, is the one S12 touches); needs the owner.
+  exit 0, `OnExit` at shutdown, no WARN/ERROR/FATAL. Owner ran the full smoke test afterwards (2026-12-08, covering
+  S11–S13), including item 4 (the gift dialogue chain): all items pass.
 - Follow-ups: D22 added. D1 and D5 implemented as written.
 
 ### 2026-12-07 — S11 Session schedule on SystemScheduler + fixed step — done
@@ -154,9 +153,8 @@ Newest first. One entry per session.
   Still 1 `should_fail` (S27).
 - Verified: both builds no warnings, boundary OK, ctest 190/190 in Debug and Release. Game started from `build-debug/`
   (PowerShell), the DEBUG log shows the five stage orders once, 317 frames, `CloseMainWindow()` → exit 0, `OnExit` at
-  shutdown, no WARN/ERROR/FATAL. **Not verified:** smoke items 1–6 by eye, and the plan's "feels the same at 60 fps,
-  same speed at a temporary 30 fps cap" (the speed equality is covered by the test above; the feel, including any
-  jitter from uneven step counts, needs the owner: set `GameConfig::frameRateLimit = 30` temporarily to try it).
+  shutdown, no WARN/ERROR/FATAL. Owner ran the full smoke test afterwards (2026-12-08, covering S11–S13): all items
+  pass. The 30 fps cap check was not reported separately (speed equality is covered by the test above).
 - Follow-ups: D21 added. Discovered issue: no render interpolation (S26). S05 row narrowed to `IDLE_TIMER_MAX_ADD` (S30).
 
 ### 2026-12-07 — S10 Extract GameSession — done
