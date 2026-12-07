@@ -13,7 +13,7 @@ This module holds the game's concrete screens and the small menu toolkit they sh
 
 The UI follows the same split as the ECS: plain data structs (`Panel`, `DialogueBoxData`) plus stateless free functions (`UISystem`, `UILayoutResolver`).
 
-Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the per-frame system order are covered in [game-core](game-core.md). This page covers the states as screens: input, transitions, overlays and drawing.
+Gameplay session ownership (`GameController`, `GameplayEventHandler`) and the per-frame system order are covered in [game-core](game-core.md). *Changed in S10:* `GameplayState` owns `GameSession session_` (plus `interactions_`, `eventHandler_` until S14/S12) and renders from `session_->world()`, `camera()`; `Render` returns early without a session. This page covers the states as screens: input, transitions, overlays and drawing.
 
 ## 2. Build Structure
 

@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S10: Extract `GameSession`** `[L]` (split point in PLAN.md: (a) wrap `GameController`, (b) fold it in).
+**S11: Session schedule on `SystemScheduler` + fixed step** `[M]`.
 
 ## Status
 
@@ -21,8 +21,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S06 | FrameTime + fixed step ⚑ | done | dd21b9c | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
 | S07 | Application owns game, hooks, shutdown ⚑ | done | b1bc296 | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
 | S08 | SystemScheduler | done | 044d4ae | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
-| S09 | EventBus | done | (this commit) | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
-| S10 | GameSession | todo | | | L |
+| S09 | EventBus | done | 816f39d | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
+| S10 | GameSession | done | (this commit) | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
 | S11 | Session schedule + fixed step | todo | | | |
 | S12 | Events → EventBus ⚑ | todo | | | |
 | S13 | Map change flow | todo | | | |
@@ -78,6 +78,33 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S10 Extract GameSession — done
+- Changed: new `game/session/GameSession` (`SessionDeps{assets, events, config, random, mapsDir}`, `SpawnPoint`;
+  constructor loads the map and spawns player + camera; `tick(FrameTime, PlayerControlComponent)`; `world()`,
+  `activeMap()`, `player()`, `camera()`, `inventory()`, `itemGrant()`, `changeMap(mapId, spawn)`). It owns the
+  `EntityFactory`, `World`, `InventoryService` (after `world_`), `AnimationSystem`, `player_`, `camera_`; non-copyable,
+  non-movable. `GameController` deleted; `PlayerFactory.h` is now included only by `GameSession.cpp`. `GameplayState`
+  keeps bindings, overlay keys, font and rendering, owns `session_` (+ `interactions_`, `eventHandler_`), creates them in
+  `OnEnter` and resets them in reverse in `OnExit`; `Update`/`Render` return early without a session. Start map 1 and
+  spawn (200, 800) are constants in `GameplayState.cpp`, passed to the session. `World` gained a maps-folder overload.
+  Stale `GameController` comments updated (`InventoryService.h`, `CreatureAISystem.h`, `PauseState.h`, `RenderSystem.h`).
+- Behaviour change: none in play: `tick` runs the exact pre-S10 order (controller systems, then velocity integration,
+  animation, camera), and `GameplayState` then drains events and updates interactions as before. `changeMap` (still no
+  caller) now also respawns the camera following the new player (was left stale).
+- Not moved (layering): `InteractionManager` pushes states and includes `state/`; owning it would make `session/` depend
+  on the state machine. It and `GameplayEventHandler` stay in `GameplayState` until S14/S12, so the plan's "only
+  `session_`" criterion is deferred there (noted in PLAN.md). No new wrong-way include.
+- Tests: 183 ctest cases = 96 engine + 87 game doctest cases (+8, new `GameSessionTests` on fixtures `session.json`
+  and `session_maps/` 910/911): construction (map, player at spawn, camera centred and following), unknown map throws,
+  tick moves the player and the camera follows the same tick, item under the player granted during tick, interact
+  queues `InteractionRequested` during tick, `itemGrant`, `changeMap` re-resolves player/camera and the service still
+  works, destroy + rebuild starts fresh. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 183/183 in Debug and Release. Game started from `build-debug/`
+  (PowerShell), map loaded, 315 frames, `CloseMainWindow()` → exit 0; the log ends with `Engine shutting down.` then
+  `GameplayState::OnExit` "Exiting state" (session reset); no WARN/ERROR/FATAL. **Not verified:** smoke-test items 1–5
+  and Pause → Quit (visual; also still unverified for S06–S09); needs the owner.
+- Follow-ups: D20 added. S11 moves `tick` onto the scheduler. S13: `changeMap` still leaves `InteractionManager::actor_` stale.
 
 ### 2026-12-07 — S09 Engine EventBus with RAII subscriptions — done
 - Changed: new `engine/events/EventBus.h` + `engine/src/events/EventBus.cpp` (added to the engine source list):

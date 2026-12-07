@@ -412,7 +412,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)` ✔, `OnFrameEnd` ✔, `OnShutdown` ✔, `OnExit` at shutdown ✔ (S07) | S07 |
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` ✔ (S08), stages in `GameSession` | S08, S11 |
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` | S09, S12 |
-| `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` | S10 |
+| `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery`, `world/Traversal.h` | S15 |

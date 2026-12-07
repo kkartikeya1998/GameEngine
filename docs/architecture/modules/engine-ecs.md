@@ -17,7 +17,7 @@ The engine's entity-component-system layer. It provides:
 | `engine/include/engine/math/` | `AABB` |
 | `engine/src/ecs/` | `EntityFactory.cpp`, `systems/AnimationSystem.cpp`, `systems/CameraSystem.cpp` |
 
-The engine owns the ECS **machinery**. The game owns the **instances**: the only `Registry` lives in the game's `World`, and the only `EntityFactory` in `GameController` (see [Ownership](#5-ownership-model)).
+The engine owns the ECS **machinery**. The game owns the **instances**: the only `Registry` lives in the game's `World`, and the only `EntityFactory` in `GameController` (see [Ownership](#5-ownership-model)). *Changed in S10:* both now live in `GameSession`, which also owns the `AnimationSystem`.
 
 ## 2. Build Structure
 

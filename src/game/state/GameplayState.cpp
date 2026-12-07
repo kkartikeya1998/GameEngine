@@ -2,8 +2,6 @@
 
 #include "engine/render/RenderSystem.h"
 
-#include "engine/ecs/systems/CameraSystem.h"
-
 #include "game/state/GameplayState.h"
 #include "game/state/GameplayCommands.h"
 #include "game/state/StateFactory.h"
@@ -13,26 +11,20 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
-#include "game/ecs/animation/PmdClipResolver.h"
-#include "engine/ecs/systems/VelocityIntegrationSystem.h"
+#include "engine/ecs/components/CameraComponent.h"
 #include "engine/logging/Logger.h"
 #include "game/core/GameConfig.h"
 
 namespace
 {
-    // World bounds (pixels) the gameplay camera is clamped to.
-    sf::FloatRect mapWorldBounds(const Map &map)
-    {
-        return sf::FloatRect{{0.f, 0.f},
-                             {static_cast<float>(map.getWidth()) * map.getTileSize(),
-                              static_cast<float>(map.getHeight()) * map.getTileSize()}};
-    }
+    // The session's start map and player spawn (world pixels).
+    constexpr int kStartMapId = 1;
+    constexpr SpawnPoint kStartSpawn{200.f, 800.f};
 }
 
 GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
     : ctx_(ctx),
-      animationSystem_(ctx.engine.assets, PmdClipResolver::make(ctx.engine.assets)),
       fontPath_(std::move(fontPath))
 {
     LOG_INFO("Creating state");
@@ -61,16 +53,11 @@ GameplayState::GameplayState(GameContext ctx,
 void GameplayState::OnEnter()
 {
     LOG_INFO("Entering State");
-    // Map/player load happens on entering gameplay, not at app boot.
-    controller_ = std::make_unique<GameController>(
-        1,   // map-id
-        200, // spawning position
-        800,
-        ctx_.engine.assets,
-        ctx_.events,
-        ctx_.config,
-        ctx_.random);
-    interactions_ = std::make_unique<InteractionManager>(ctx_, controller_->itemGrant());
+    // Map/player load happens on entering gameplay, not at app boot. The
+    // session's constructor loads the map and spawns the player and camera.
+    session_ = std::make_unique<GameSession>(
+        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random}, kStartMapId, kStartSpawn);
+    interactions_ = std::make_unique<InteractionManager>(ctx_, session_->itemGrant());
     eventHandler_ = std::make_unique<GameplayEventHandler>(ctx_.events, *interactions_);
 
     if (!fontPath_.empty())
@@ -79,39 +66,22 @@ void GameplayState::OnEnter()
         if (!fontLoaded_)
             LOG_WARNING(std::format("GameplayState: failed to load font at {}", fontPath_.string()));
     }
-
-    // Center the camera on the player immediately, so the first
-    // rendered frame isn't a flash at world-origin before the first
-    // Update() call runs.
-    auto &registry = controller_->getWorld()->registry();
-
-    cameraEntity_ = registry.create();
-    auto &cam = registry.add<CameraComponent>(cameraEntity_);
-    // D2: 8 x 4.5 tiles at 1024x576, so the camera has the window's 16:9 aspect.
-    cam.viewWidth = ctx_.config.cameraViewWidth();
-    cam.viewHeight = ctx_.config.cameraViewHeight();
-    cam.followTarget = controller_->getPlayer();
-
-    if (auto *pos = registry.get<PositionComponent>(controller_->getPlayer()))
-    {
-        CameraSystem::update(*pos, mapWorldBounds(controller_->getActiveMap()), cam);
-    }
 }
 
 void GameplayState::OnExit()
 {
     LOG_INFO("Exiting state");
-    // [TODO] Proper cleanup or save of world state, player state, etc.
+    // Reverse of OnEnter: interactions_ holds session_'s grant function.
     eventHandler_.reset();
     interactions_.reset();
-    controller_.reset();
+    session_.reset();
 }
 
 void GameplayState::Update(const FrameTime &frameTime)
 {
     LOG_TRACE("Updating State");
-    // Variable dt for now; the session schedule moves simulation to fixed steps in S11.
-    const float dt = static_cast<float>(frameTime.dt);
+    if (!session_)
+        return;
     if (ctx_.engine.input.WasKeyPressed(Key::Escape))
     {
         ctx_.engine.states.Push(StateFactory::MakePause(ctx_));
@@ -119,44 +89,30 @@ void GameplayState::Update(const FrameTime &frameTime)
     }
     if (ctx_.engine.input.WasKeyPressed(Key::I))
     {
-        ctx_.engine.states.Push(StateFactory::MakeInventory(
-            ctx_, controller_->inventory(), controller_->getPlayer()));
+        ctx_.engine.states.Push(StateFactory::MakeInventory(ctx_, session_->inventory(), session_->player()));
         return;
     }
 
-    PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
-    controller_->update(dt, input);
+    const PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
+    session_->tick(frameTime, input);
 
-    auto &registry = controller_->getWorld()->registry();
-
-    VelocityIntegrationSystem::update<MovementStateComponent>(registry, dt);
-    // Clip selection (MovementAnimationSystem) already ran in controller_->update().
-    animationSystem_.update(registry, dt);
-
-    if (auto *pos = registry.get<PositionComponent>(controller_->getPlayer()))
-    {
-        if (auto *cam = registry.get<CameraComponent>(cameraEntity_))
-            CameraSystem::update(*pos, mapWorldBounds(controller_->getActiveMap()), *cam);
-    }
-
-    if (eventHandler_)
-        eventHandler_->Process();
-
+    // After the session's systems, as before S10 (S12 moves event dispatch
+    // to PokemonGame::OnFrameEnd).
+    eventHandler_->Process();
     interactions_->Update();
 }
 
 void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
-    World *world = controller_->getWorld();
-    if (!world)
+    if (!session_)
         return;
 
-    Registry &registry = world->registry();
+    Registry &registry = session_->world().registry();
 
-    if (const auto *cam = registry.get<CameraComponent>(cameraEntity_))
+    if (const auto *cam = registry.get<CameraComponent>(session_->camera()))
         renderSystem.SetCameraView(CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight});
 
-    const Map &map = world->getActiveMap();
+    const Map &map = session_->activeMap();
 
     for (int y = 0; y < map.getHeight(); ++y)
     {

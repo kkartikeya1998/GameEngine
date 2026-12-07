@@ -190,6 +190,10 @@ next round, round cap, subscriber destroyed before the bus.
 - Delete `GameController`. Move `PlayerFactory.h` out of public headers that don't need it.
 - *Split point if long:* (a) introduce `GameSession` wrapping `GameController` unchanged, (b) fold `GameController` in.
 **Done when:** `GameplayState.h` has no `unique_ptr` other than `session_`, behaviour is identical, and the docs for game-core are noted.
+*As done (one commit, no split needed):* `InteractionManager` and `GameplayEventHandler` stay `unique_ptr`s in
+`GameplayState`. `InteractionManager` pushes states (holds `GameContext`, includes `state/`), so owning it would make the
+session depend on the state machine. S14 moves it into the session as `InteractionDirector` behind
+`IInteractionPresenter`; S12 deletes `GameplayEventHandler`. The "only `session_`" criterion completes there.
 
 ### S11: Session schedule on `SystemScheduler` + fixed step `[M]`
 **Goal:** The frame order is one table, and simulation runs on a fixed dt.

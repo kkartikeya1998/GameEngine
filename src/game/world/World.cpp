@@ -7,6 +7,12 @@ World::World(const AssetDatabase& assets, const EntityFactory& entities, const G
 {
 }
 
+World::World(const AssetDatabase& assets, const EntityFactory& entities, const GameConfig& config,
+             std::filesystem::path mapsDir)
+    : loader_(assets, entities, config, std::move(mapsDir)), active_map_(1, 1, config.tileSize)
+{
+}
+
 void World::loadMap(int mapId, Random& random)
 {
     registry_.clear();

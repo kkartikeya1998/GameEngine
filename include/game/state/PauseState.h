@@ -20,7 +20,7 @@ struct PauseActionContext
 
 // ---------------------------------------------------------------------------
 // PauseState — sits on top of GameplayState. Doesn't touch
-// GameController at all; BlocksUpdateBelow (default true) freezes
+// GameSession at all; BlocksUpdateBelow (default true) freezes
 // gameplay logic, BlocksRenderBelow=false lets the frozen world still
 // render behind whatever pause UI this draws.
 // ---------------------------------------------------------------------------

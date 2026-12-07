@@ -8,7 +8,7 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 |---|---|
 | `src/main.cpp` | Process entry point: logger sink, `PokemonGame`, `Application`, exception boundary |
 | `include/game/core/`, `src/game/core/` | `PokemonGame` (the game's `IGame`), `GameContext` (engine services plus game services) |
-| `include/game/gameplay/`, `src/game/gameplay/` | `GameController`: owns the `World` and the player, and runs the game's ECS systems in a fixed order |
+| `include/game/gameplay/`, `src/game/gameplay/` | `GameController`: owns the `World` and the player, and runs the game's ECS systems in a fixed order. *Changed in S10:* replaced by `include/game/session/`, `src/game/session/` (`GameSession`) |
 | `include/game/events/`, `src/game/events/` | `GameEvent` (a `std::variant` of event structs), `GameplayEventHandler` (drains the queue each gameplay frame) |
 | `include/game/GameConstants.h` | Tile size, visible tiles, resolution, speeds, frame rate | *Changed in S05:* deleted; replaced by `include/game/core/GameConfig.h` and `Random.h` |
 
@@ -193,6 +193,8 @@ Notes on the diagram:
 
 ## 5. Ownership Model
 
+*Changed in S10:* `GameController` is gone. `GameSession` (`include/game/session/GameSession.h`) owns the `EntityFactory`, `World`, `InventoryService`, `AnimationSystem` and the player and camera ids; `GameplayState` owns `unique_ptr<GameSession> session_` (created in `OnEnter`, reset in `OnExit`).
+
 ```mermaid
 flowchart TD
     MAIN["main() stack frame"]
@@ -297,6 +299,8 @@ flowchart TD
 
 ### 6.2 Gameplay session (`GameController` and `GameplayEventHandler`)
 
+*Changed in S10:* `GameController` is gone. `GameSession` (`include/game/session/GameSession.h`) owns the `EntityFactory`, `World`, `InventoryService`, `AnimationSystem` and the player and camera ids; `GameplayState` owns `unique_ptr<GameSession> session_` (created in `OnEnter`, reset in `OnExit`). Its constructor loads the map (id and spawn passed in by `GameplayState`, maps folder injectable for tests) and spawns the player and camera; `changeMap` respawns both, so the camera no longer desyncs (the `InteractionManager::actor_` problem remains until S13). `InteractionManager` and `GameplayEventHandler` are still owned by `GameplayState` (S14/S12), created after the session and reset before it.
+
 *Changed in S04:* `OnEnter` creates `controller_`, then `interactions_` (now a `unique_ptr<InteractionManager>` given `controller_->itemGrant()`), then `eventHandler_`; `OnExit` resets them in reverse.
 
 ```mermaid
@@ -355,6 +359,8 @@ flowchart LR
 ## 7. Other Architectural Considerations
 
 ### Per-frame execution order
+
+*Changed in S10:* the same order now runs in `GameSession::tick` (steps 1–9, then velocity integration, animation, camera); `GameplayState::Update` then drains events and advances the interaction script.
 
 `GameplayState` is at the bottom of the stack. It is updated only when nothing above it blocks updates, which in practice means no overlay is open. Its `Update` (`src/game/state/GameplayState.cpp:109-143`) is the only place the game's simulation runs. The order below is fixed in code. Engine systems are marked **[E]**, and game systems are listed by their [game-ecs](game-ecs.md) names.
 

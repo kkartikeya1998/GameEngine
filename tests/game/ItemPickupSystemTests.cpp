@@ -29,7 +29,7 @@ namespace
         Registry registry;
         EventQueue<GameEvent> events;
         InventoryService inventory{registry, *assets, events, 128.f};
-        // What GameController::itemGrant() does, minus the logging.
+        // What GameSession::itemGrant() does, minus the logging.
         ItemGrantFn grant = [this](EntityID owner, const std::string &itemId, int quantity)
         { return inventory.grant(owner, itemId, quantity).ok(); };
         EntityID player = registry.create();

@@ -133,7 +133,7 @@ namespace CreatureAISystem
             // Facing is no longer decided here — DirectionSystem::update
             // resolves the full 8-way facing from vel.vx/vel.vy for every
             // entity with a DirectionComponent, this one included. It must
-            // run after this system each frame (see GameController::update)
+            // run after this system each frame (see GameSession::tick)
             // so it picks up the velocity just set above.
             break;
         }
