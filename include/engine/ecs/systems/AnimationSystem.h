@@ -1,0 +1,63 @@
+#pragma once
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <unordered_set>
+
+#include <SFML/Graphics/Rect.hpp>
+
+#include "engine/assets/AssetDatabase.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
+
+// A clip reduced to what playback needs, independent of the sheet format
+// it came from. frameCountAt/frameRectAt take a Direction because a clip
+// may lay out a different strip per facing.
+struct AnimationClip
+{
+    std::string texturePath;
+    int frameWidth = 0;
+    bool loop = true;
+    std::function<int(Direction)> frameCountAt;
+    std::function<float(int frame)> frameDurationAt;
+    std::function<sf::IntRect(Direction, int frame)> frameRectAt;
+};
+
+// Resolves (assetId, animation name) to a clip, or nullopt if this
+// resolver doesn't know it. Lets a game plug in its own sheet formats.
+using ClipResolver = std::function<std::optional<AnimationClip>(const std::string &assetId,
+                                                                const std::string &animationName)>;
+
+// ---------------------------------------------------------------------------
+// AnimationSystem — advances AnimationComponent playback and writes the
+// current frame into SpriteFrameComponent, for every entity with
+// Animation + SpriteFrame + Direction (+ SpriteAsset for the asset id).
+//
+// Clips are resolved by the optional custom resolver first, then from the
+// engine's packed-strip AnimationAssetMetadata ("<assetId>_<animation>").
+// Which animation should play (AnimationComponent::play) is decided by the
+// game before update() runs.
+// ---------------------------------------------------------------------------
+class AnimationSystem
+{
+public:
+    explicit AnimationSystem(const AssetDatabase &assets, ClipResolver customResolver = {});
+
+    void update(Registry &registry, float dt);
+
+private:
+    std::optional<AnimationClip> resolveClip(const std::string &assetId, const std::string &animationName) const;
+    std::optional<AnimationClip> resolvePackedStrip(const std::string &assetId, const std::string &animationName) const;
+
+    static void advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing);
+    static void writeSpriteFrame(SpriteFrameComponent &frame, const AnimationComponent &animation,
+                                 const AnimationClip &clip, Direction facing);
+
+    const AssetDatabase &assets_;
+    ClipResolver customResolver_;
+    std::unordered_set<std::string> warnedMissingClips_;
+};

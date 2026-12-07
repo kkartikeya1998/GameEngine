@@ -4,7 +4,9 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/AnimationComponent.h"
+// Temporary engine->game includes, removed in step 5 (game-registered archetype builders).
 #include "game/ecs/interaction/InteractableComponent.h"
+#include "game/assets/metadata/InteractionAssetMetadata.h"
 #include "engine/logging/Logger.h"
 
 namespace EntityFactory
@@ -66,7 +68,7 @@ namespace EntityFactory
 
         if (archetype->interactionId)
         {
-            const InteractionAssetMetadata *interaction = db.findInteraction(*archetype->interactionId);
+            const InteractionAssetMetadata *interaction = db.find<InteractionAssetMetadata>(*archetype->interactionId);
             if (interaction)
             {
                 registry.add<InteractableComponent>(id, *archetype->interactionId);

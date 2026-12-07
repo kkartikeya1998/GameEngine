@@ -5,7 +5,7 @@
 #include "engine/services/GameServices.h"
 #include "engine/input/KeyBindings.h"
 #include "game/ecs/player/PlayerControlComponent.h"
-#include "game/ecs/animation/AnimationSystem.h"
+#include "engine/ecs/systems/AnimationSystem.h"
 #include "game/gameplay/GameController.h"
 #include "game/events/GameplayEventHandler.h"
 #include "game/ecs/interaction/InteractionManager.h"

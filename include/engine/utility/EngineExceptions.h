@@ -14,10 +14,9 @@ public:
     explicit EngineException(const std::string &what) : std::runtime_error(what) {}
 };
 
-// Mandatory startup asset failed to load (metadata file missing/malformed,
-// or contains a duplicate id). Thrown only from AssetDatabase's constructor
-// / loadFile — a runtime lookup miss during gameplay is a *different*
-// condition and returns Result<T, AssetError> instead (engine/assets/AssetError.h).
+// Mandatory startup asset failed to load (metadata file missing or
+// malformed). Thrown only from AssetDatabase::loadFile — a runtime lookup
+// miss during gameplay is a *different* condition and returns Result<T, AssetError> instead (engine/assets/AssetError.h).
 class AssetLoadException : public EngineException
 {
 public:

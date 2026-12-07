@@ -6,7 +6,7 @@
 #include "game/ui/UIFont.h"
 #include "game/ui/UILayoutResolver.h"
 #include "engine/render/RenderSystem.h"
-#include "engine/assets/AssetPaths.h"
+#include "game/assets/AssetPaths.h"
 #include <SFML/Graphics/Font.hpp>
 
 // Stateless navigation + rendering for UI data structs — mirrors MovementSystem's free-function pattern
