@@ -34,7 +34,7 @@ TEST_SUITE("Result")
         CHECK(r.valueOr(7) == 7);
     }
 
-    TEST_CASE("value() on an lvalue is mutable; on an rvalue it moves out")
+    TEST_CASE("value() on an lvalue is mutable, and on an rvalue it moves out")
     {
         auto r = Result<std::string, TestError>::Ok("hello");
         r.value() += " world";

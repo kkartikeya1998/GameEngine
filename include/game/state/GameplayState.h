@@ -26,14 +26,17 @@ public:
 
 private:
     GameContext ctx_;
-    InteractionManager interactions_;
     AnimationSystem animationSystem_;
-    std::unique_ptr<GameplayEventHandler> eventHandler_;
     std::filesystem::path fontPath_;
     sf::Font font_;
     bool fontLoaded_ = false;
 
     KeyBindings<PlayerControlComponent> bindings_;
+    // Session objects, created in OnEnter in this order and reset in reverse
+    // in OnExit: interactions_ holds a grant function bound to the controller's
+    // InventoryService, and eventHandler_ holds interactions_.
     std::unique_ptr<GameController> controller_;
+    std::unique_ptr<InteractionManager> interactions_;
+    std::unique_ptr<GameplayEventHandler> eventHandler_;
     EntityID cameraEntity_{};
 };

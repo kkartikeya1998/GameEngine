@@ -1,14 +1,11 @@
 #pragma once
 #include "engine/ecs/Registry.h"
-#include "engine/assets/AssetDatabase.h"
-#include "engine/events/EventQueue.h"
-#include "game/events/GameEvents.h"
+#include "game/ecs/inventory/ItemGrant.h"
 
 namespace ItemPickupSystem {
-    // Adds the world item's contents to `player`'s inventory, pushes
-    // ItemPickedUp, and destroys `worldItem`. Caller is responsible for
-    // deciding *when* this fires (overlap, interact-key, etc) — this
-    // function only performs the mutation once that decision is made.
-    void pickup(Registry& registry, const AssetDatabase& assets, EventQueue<GameEvent>& events,
-                EntityID player, EntityID worldItem);
+    // Grants the world item's contents to `player` (through `grant`, i.e.
+    // InventoryService::grant, which pushes ItemPickedUp), then destroys
+    // `worldItem`. If the grant is refused, nothing changes. The caller
+    // decides *when* this fires (overlap, interact key, etc).
+    void pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem);
 }

@@ -405,8 +405,8 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | Current | Target | Step |
 |---|---|---|
 | no tests | `engine_tests` ✔ (S01), `game_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
-| `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant`, fact `ItemGranted` | S04 |
-| `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) | S04 |
+| `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant` ✔ (S04), fact `ItemGranted` (named `ItemPickedUp` until S12) | S04 |
+| `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) ✔ (S04) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext`; UI uses viewport | S05 |
 | `std::rand()` | `Random` (seeded, injected) | S05 |
 | `IGameState::Update(float)` | `Update(const FrameTime&)`, fixed step consumed | S06 |

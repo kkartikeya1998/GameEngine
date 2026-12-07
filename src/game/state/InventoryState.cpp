@@ -1,4 +1,5 @@
 #include "game/state/InventoryState.h"
+#include "game/domain/inventory/InventoryService.h"
 #include "game/assets/metadata/ItemMetadata.h"
 #include "game/assets/AssetPaths.h"
 #include "game/ui/UISystem.h"
@@ -7,21 +8,20 @@
 class UseItemCommand : public ICommand<InventoryActionContext>
 {
 public:
-    explicit UseItemCommand(int itemIndex) : itemIndex_(itemIndex) {}
+    explicit UseItemCommand(std::string itemId) : itemId_(std::move(itemId)) {}
     void execute(InventoryActionContext &ctx) const override
     {
-        if (!ctx.inventory)
-            return;
-        auto &items = ctx.inventory->items;
-        if (itemIndex_ < 0 || itemIndex_ >= static_cast<int>(items.size()))
-            return;
-
-        std::string consumedId = items[itemIndex_].itemId;
-        ctx.events.Push(ItemConsumed{ctx.player, consumedId});
+        // Synchronous: the item is spent (or refused) before this returns,
+        // and InventoryState refreshes its options right after.
+        auto used = ctx.inventory.use(ctx.player, itemId_);
+        if (!used)
+            LOG_INFO("Inventory: can't use '" + itemId_ + "' — " + used.error().toString());
+        else
+            LOG_INFO("Inventory: used '" + itemId_ + "', healed " + std::to_string(used.value().healed));
     }
 
 private:
-    int itemIndex_;
+    std::string itemId_;
 };
 
 class CloseInventoryCommand : public ICommand<InventoryActionContext>
@@ -34,11 +34,11 @@ public:
 };
 
 InventoryState::InventoryState(GameContext ctx,
-                               Registry &registry,
+                               InventoryService &inventory,
                                EntityID player,
                                bool *openFlag,
                                std::filesystem::path fontPath)
-    : ctx_(ctx), registry_(registry), player_(player), openFlag_(openFlag)
+    : ctx_(ctx), inventory_(inventory), player_(player), openFlag_(openFlag)
 {
     LOG_INFO("Creating state");
 
@@ -74,17 +74,13 @@ void InventoryState::RefreshOptions()
     LOG_INFO("Refreshing components");
     panel_.options.clear();
 
-    if (auto *inv = registry_.get<InventoryComponent>(player_))
+    for (const ItemStack &stack : inventory_.stacks(player_))
     {
-        for (int i = 0; i < static_cast<int>(inv->items.size()); ++i)
-        {
-            const auto &stack = inv->items[i];
-            const auto *meta = ctx_.engine.assets.find<ItemMetadata>(stack.itemId);
-            std::string label = meta ? meta->name : stack.itemId;
-            panel_.options.push_back(
-                {label + " x" + std::to_string(stack.quantity),
-                 std::make_shared<UseItemCommand>(i)});
-        }
+        const auto *meta = ctx_.engine.assets.find<ItemMetadata>(stack.itemId);
+        std::string label = meta ? meta->name : stack.itemId;
+        panel_.options.push_back(
+            {label + " x" + std::to_string(stack.quantity),
+             std::make_shared<UseItemCommand>(stack.itemId)});
     }
 
     panel_.options.push_back({"Close", std::make_shared<CloseInventoryCommand>()});
@@ -96,21 +92,17 @@ void InventoryState::RefreshOptions()
 void InventoryState::Update(float dt)
 {
     LOG_TRACE("Updating state");
-    if (needsRefresh_)
-    {
-        RefreshOptions();
-        needsRefresh_ = false;
-    }
 
     MenuContext nav = navInput_.poll(ctx_.engine.input);
     if (UISystem::HandleDefaultBack(nav, ctx_.engine.states))
         return; // OnExit() fires here, clearing openFlag_
 
-    InventoryActionContext actionCtx{registry_.get<InventoryComponent>(player_), ctx_.engine.assets, player_, ctx_.engine.states, ctx_.events};
+    InventoryActionContext actionCtx{inventory_, player_, ctx_.engine.states};
     UISystem::HandleNavigation(panel_, nav, actionCtx);
 
+    // Item use is synchronous, so the counts can be shown this frame.
     if (nav.confirm)
-        needsRefresh_ = true;
+        RefreshOptions();
 }
 
 void InventoryState::Render(RenderSystem &renderSystem, float dt)

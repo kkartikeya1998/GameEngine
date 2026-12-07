@@ -346,7 +346,7 @@ flowchart TD
 - **`InventoryState::registry_` borrows the gameplay registry.** The reference (`InventoryState.h:42`) points into `GameController`'s `World`, owned by the `GameplayState` underneath. It stays valid only because:
   - the inventory is always pushed above gameplay, and
   - nothing can remove gameplay or reload the map while the overlay is open (`OnExit` and `changeMap` are never called, see [game-core §6.2](game-core.md#62-gameplay-session-gamecontroller-and-gameplayeventhandler)).
-- **The `InventoryComponent*` is not cached.** `InventoryState` re-fetches it each frame when it builds `InventoryActionContext` (`src/game/state/InventoryState.cpp:109`), so pool rehashes between frames can't leave it dangling.
+- **The `InventoryComponent*` is not cached.** *Changed in S04:* the state no longer touches the component; it reads `InventoryService::stacks()` copies. `InventoryState` re-fetches it each frame when it builds `InventoryActionContext` (`src/game/state/InventoryState.cpp:109`), so pool rehashes between frames can't leave it dangling.
 - **Action contexts are per-frame temporaries.** They are built on the stack in `Update` and contain only references (`PauseState.cpp:71`, `InventoryState.cpp:109`). Commands receive them by reference and must not store them. None do.
 - **Fonts are owned in two places:**
   - `UIFont::GetShared` keeps a function-local `static std::unordered_map<path, sf::Font>` (`include/game/ui/UIFont.h:12`). It is created on first use and destroyed at static destruction, after `main` returns, so after the window is gone. References into an `unordered_map` stay valid across rehash, so the returned `const sf::Font&` is stable. A font that fails to load stays cached as an empty `sf::Font`. The warning is logged only once.
@@ -413,6 +413,8 @@ flowchart TD
     U1 --> U2 --> U3 --> U4 --> U5 --> U6
     U2 --> U4
 ```
+
+*Changed in S04:* this flow is gone. `UseItemCommand` calls `InventoryService::use` synchronously (remove first, fail if none, heal, popup, then push the `ItemConsumed` fact), and `InventoryState` calls `RefreshOptions()` in the same frame, so the count drops immediately and an emptied stack disappears. `InventoryState` now holds `InventoryService&` (via `StateFactory::MakeInventory(ctx, InventoryService&, player)`) instead of `Registry&`; `InventoryActionContext` is `{InventoryService&, player, stateMachine}`; `needsRefresh_` is removed.
 
 This flow follows directly from two facts. `GameEvent`s are drained only in `GameplayState::Update`, and an open overlay blocks that update ([game-core §6.3](game-core.md#63-a-game-event)). See §7, *Potential risks*, for the consequences.
 
@@ -481,8 +483,8 @@ Single-threaded. `UIFont`'s static cache has no lock and none is needed, because
   3. The player can confirm the same entry repeatedly. Every press queues another `ItemConsumed`.
   4. After the pop, `InventorySystem::handleItemConsumed` runs once per queued event. It calls `removeItem(..., 1)` and ignores the result, then applies `healAmount` without checking that an item was removed (`src/game/ecs/inventory/InventorySystem.cpp:61-76`).
 
-  So a single healing item used N times heals N times.
-- **The `InventoryState` borrows the registry.** It is safe only while gameplay can't tear down or switch maps under an open overlay. If `changeMap`, a battle state or a save/load flow is added while the inventory is open, `registry_` (or the stored `player_` id) could dangle or go stale.
+  So a single healing item used N times heals N times. *Changed in S04:* fixed (see §6.3).
+- **The `InventoryState` borrows the registry.** *Changed in S04:* it borrows `InventoryService&` instead; the same lifetime argument applies. It is safe only while gameplay can't tear down or switch maps under an open overlay. If `changeMap`, a battle state or a save/load flow is added while the inventory is open, `registry_` (or the stored `player_` id) could dangle or go stale.
 - **Two sources of screen size.** UI uses `GameConstants::GAME_RESOLUTION_*` directly. The engine window uses `EngineConfig::windowWidth/Height`. They agree today because `PokemonGame::Config` copies one into the other (`src/game/core/PokemonGame.cpp:14-15`).
 - **Layer choice is inconsistent.** Dialogue uses the `UI` layer and menus use `ScreenOverlay`, so a dialogue box would draw above any menu. With the current two-deep stack, the two never appear together.
 

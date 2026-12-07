@@ -56,6 +56,7 @@ add_executable(game_tests
     TestMain.cpp
 
     game/InventorySystemTests.cpp
+    game/InventoryServiceTests.cpp
     game/ItemPickupSystemTests.cpp
     game/MapTests.cpp
     game/MovementSystemTests.cpp

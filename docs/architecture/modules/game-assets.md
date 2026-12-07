@@ -276,7 +276,7 @@ flowchart TD
 |---|---|---|
 | `PmdAnimationSetMetadata` | `PmdClipResolver::make` (`include/game/ecs/animation/PmdClipResolver.h:18`) | `clips[name]` → `texturePath`, `frameWidth`, `frameHeight`, `frameCount`, `frameDurations`, `loop` |
 | `InteractionAssetMetadata` | `GameEntityFactory` `"interaction"` builder, existence check only (`GameEntityFactory.cpp:13`); `InteractionManager::HandleRequested` (`InteractionManager.h:23`) | `steps[].type`, `text`, `waitSeconds`, `itemId`, `quantity` |
-| `ItemMetadata` | `InventorySystem::addItem` (`InventorySystem.cpp:17`), `handleItemConsumed` (`:65`), `InventoryState::RefreshOptions` (`InventoryState.cpp:82`) | `maxStack`, `healAmount`, `name` |
+| `ItemMetadata` | `InventorySystem::addItem` (`InventorySystem.cpp:17`), `handleItemConsumed` (`:65`; *changed in S04:* now `InventoryService::use`), `InventoryState::RefreshOptions` (`InventoryState.cpp:82`) | `maxStack`, `healAmount`, `name` |
 
 Parsed but never read anywhere in the code base:
 - `ItemMetadata::description`, `category`, `icon` and `interactionId`.

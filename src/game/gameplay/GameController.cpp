@@ -1,4 +1,5 @@
 #include "game/gameplay/GameController.h"
+#include "engine/logging/Logger.h"
 #include "game/ecs/factories/GameEntityFactory.h"
 #include "game/GameConstants.h"
 #include "game/ecs/movement/MovementSystem.h"
@@ -19,7 +20,8 @@
 #include "game/ecs/movement/MovementStateComponent.h"
 
 GameController::GameController(int startMapId, int playerX, int playerY, const AssetDatabase &assets, EventQueue<GameEvent> &events)
-    : assets_(assets), events_(events), entityFactory_(makeGameEntityFactory(assets)), world_(assets, entityFactory_)
+    : assets_(assets), events_(events), entityFactory_(makeGameEntityFactory(assets)), world_(assets, entityFactory_),
+      inventory_(world_.registry(), assets, events)
 {
     world_.loadMap(startMapId);
     playerId_ = makePlayer(world_.registry(), entityFactory_, static_cast<float>(playerX), static_cast<float>(playerY));
@@ -57,6 +59,17 @@ void GameController::update(float dt, const PlayerControlComponent &input)
     LifetimeSystem::update(world_.registry(), dt);
 }
 
+ItemGrantFn GameController::itemGrant()
+{
+    return [this](EntityID owner, const std::string &itemId, int quantity)
+    {
+        Result<int, InventoryError> granted = inventory_.grant(owner, itemId, quantity);
+        if (!granted)
+            LOG_DEBUG("GameController: grant refused — " + granted.error().toString());
+        return granted.ok();
+    };
+}
+
 void GameController::changeMap(int mapId, float newX, float newY)
 {
     world_.loadMap(mapId);
@@ -72,6 +85,7 @@ void GameController::checkItemPickups()
     AABB playerBox = playerCol ? playerCol->resolve(playerPos->x, playerPos->y)
                                : AABB{playerPos->x, playerPos->y, 0.f, 0.f};
 
+    const ItemGrantFn grant = itemGrant();
     for (EntityID id : world_.registry().view<WorldItemComponent, PositionComponent>())
     {
         auto *itemPos = world_.registry().get<PositionComponent>(id);
@@ -80,6 +94,6 @@ void GameController::checkItemPickups()
                                : AABB{itemPos->x, itemPos->y, GameConstants::TILE_SIZE, GameConstants::TILE_SIZE};
 
         if (playerBox.intersects(itemBox))
-            ItemPickupSystem::pickup(world_.registry(), assets_, events_, playerId_, id);
+            ItemPickupSystem::pickup(world_.registry(), grant, playerId_, id);
     }
 }

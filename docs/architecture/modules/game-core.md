@@ -46,9 +46,9 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 |---|---|---|
 | `PokemonGame` | `final` class, implements `IGame` | Builds `EngineConfig` from `GameConstants`, registers game asset sections through `GameAssets`, and creates the first state. Owns the `EventQueue<GameEvent>`. `include/game/core/PokemonGame.h:15-24` |
 | `GameContext` | aggregate struct | `EngineServices` by value plus `EventQueue<GameEvent>&`. Passed by value to every state and to `InteractionManager`. `include/game/core/GameContext.h:12-16` |
-| `GameController` | concrete class | Owns the game's `EntityFactory` and the `World`. Spawns the player and runs the per-frame game systems in `update`. `include/game/gameplay/GameController.h:18-39` |
+| `GameController` | concrete class | Owns the game's `EntityFactory` and the `World`. Spawns the player and runs the per-frame game systems in `update`. `include/game/gameplay/GameController.h:18-39`. *Changed in S04:* also owns `InventoryService` (`inventory()`, `itemGrant()`) |
 | `GameEvent` | `std::variant` of 9 structs | The game's event vocabulary. `include/game/events/GameEvents.h:10-24` |
-| `GameplayEventHandler` | concrete class | Drains the queue with one `Handle` overload per alternative. It routes events to `InventorySystem` and `InteractionManager`. `include/game/events/GameplayEventHandler.h:14-37` |
+| `GameplayEventHandler` | concrete class | Drains the queue with one `Handle` overload per alternative. It routes events to `InventorySystem` and `InteractionManager`. `include/game/events/GameplayEventHandler.h:14-37`. *Changed in S04:* constructed from `(events, InteractionManager&)`; `ItemPickedUp`/`ItemConsumed` handlers are empty (facts, D1) |
 | `GameConstants` | namespace of `constexpr` | Single source for tile size, resolution, speeds and frame rate. `include/game/GameConstants.h:8-26` |
 
 `GameplayState` and `InteractionManager` appear in the diagrams below because they own or call into this module. Their own pages are [game-states-ui](game-states-ui.md) and [game-ecs](game-ecs.md).
@@ -297,6 +297,8 @@ flowchart TD
 
 ### 6.2 Gameplay session (`GameController` and `GameplayEventHandler`)
 
+*Changed in S04:* `OnEnter` creates `controller_`, then `interactions_` (now a `unique_ptr<InteractionManager>` given `controller_->itemGrant()`), then `eventHandler_`; `OnExit` resets them in reverse.
+
 ```mermaid
 flowchart TD
     S0["GameplayState::OnEnter"]
@@ -442,6 +444,8 @@ Single-threaded. Everything here runs inside `Application::Run` on the main thre
   1. `ItemPickupSystem::pickup` calls `InventorySystem::addItem` (`src/game/ecs/interaction/ItemPickupSystem.cpp:13`). It also pushes `ItemPickedUp` (`:14`).
   2. `GameplayEventHandler::Handle(ItemPickedUp&)` calls `InventorySystem::addItem` again for the same owner, item and quantity (`src/game/events/GameplayEventHandler.cpp:27-36`).
 
+  *Changed in S04:* fixed. `InventoryService::grant` adds once and pushes `ItemPickedUp` as a fact; the handler no longer adds (D1). `GrantItem` also goes through `grant`.
+
   So walking over a ground item grants double the quantity. This is latent with current content: the only reachable map, `simple_summer.json`, has no `item_pickups` (see [game-ecs §6.1](game-ecs.md#61-entity-kinds)). The `GrantItem` interaction step only pushes the event (`InteractionManager.h:101`), so it is credited once. The two producers of `ItemPickedUp` disagree about whether the event is a notification or a command.
 - **`OnExit` is dead code** (§6.2). Any future save or cleanup logic placed there will not run at shutdown or in any current flow.
 - **`changeMap` would desynchronize session state** (§6.2): the camera entity, `followTarget` and `InteractionManager::actor_` would go stale. It also doesn't reset an in-progress interaction script.
@@ -472,7 +476,7 @@ Single-threaded. Everything here runs inside `Application::Run` on the main thre
 
 ## 9. Unknowns and Limitations
 
-- **Which inventory add is intended.** The code doesn't say whether `ItemPickedUp` is meant to be a notification, so that `Handle(ItemPickedUp&)` should not add, or a command, so that `ItemPickupSystem` should not add. Either change fixes the double add, but they imply different contracts for the `GrantItem` interaction step.
+- **Which inventory add is intended.** The code doesn't say whether `ItemPickedUp` is meant to be a notification, so that `Handle(ItemPickedUp&)` should not add, or a command, so that `ItemPickupSystem` should not add.  *Changed in S04:* settled by D1: it is a fact.
 - **Session teardown.** `OnExit`, `changeMap` and the nullable `controller_` suggest a planned flow that leaves gameplay or switches maps. No code drives it yet, so its intended lifecycle can't be confirmed.
 - **Whether the 2:1 window is deliberate.** The integer truncation in `TILES_VISIBLE_Y` contradicts its own comment. The code doesn't show whether the result was accepted on purpose.
 - **Map loading internals** are summarized here only as far as `World::loadMap`. The JSON loading path is covered in [game-world](game-world.md). The behaviour of the individual systems listed in the frame order is covered in [game-ecs](game-ecs.md).

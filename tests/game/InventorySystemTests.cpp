@@ -1,13 +1,11 @@
-// Characterization tests for InventorySystem (game/ecs/inventory/InventorySystem.h).
+// Characterization tests for InventorySystem (game/ecs/inventory/InventorySystem.h),
+// the stacking rules InventoryService applies. Item use is tested in
+// InventoryServiceTests.cpp (S04 moved handleItemConsumed there as use()).
 #include <doctest/doctest.h>
 
 #include "TestAssets.h"
-#include "engine/ecs/Registry.h"
-#include "engine/ecs/components/PositionComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/inventory/InventorySystem.h"
-#include "game/ecs/tbd/HealthComponent.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
 
 namespace
 {
@@ -130,66 +128,5 @@ TEST_SUITE("InventorySystem")
         InventorySystem::addItem(inv, *assets, "potion", 3);
         CHECK(InventorySystem::hasItem(inv, "potion"));
         CHECK(InventorySystem::countItem(inv, "potion") == 3);
-    }
-
-    TEST_CASE("handleItemConsumed removes one, heals up to max HP and spawns a timed popup")
-    {
-        auto assets = TestAssets::makeItemAssets();
-        Registry registry;
-        EntityID owner = registry.create();
-        auto &inv = registry.add<InventoryComponent>(owner);
-        InventorySystem::addItem(inv, *assets, "potion", 2);
-        registry.add<HealthComponent>(owner, 15, 20);
-        registry.add<PositionComponent>(owner, 0.f, 0.f);
-
-        InventorySystem::handleItemConsumed(registry, *assets, ItemConsumed{owner, "potion"});
-
-        CHECK(InventorySystem::countItem(*registry.get<InventoryComponent>(owner), "potion") == 1);
-        CHECK(registry.get<HealthComponent>(owner)->currentHP == 20);
-        CHECK(registry.view<LifetimeComponent>().size() == 1);
-    }
-
-    TEST_CASE("handleItemConsumed on a non-healing item only removes it")
-    {
-        auto assets = TestAssets::makeItemAssets();
-        Registry registry;
-        EntityID owner = registry.create();
-        auto &inv = registry.add<InventoryComponent>(owner);
-        InventorySystem::addItem(inv, *assets, "ball", 1);
-        registry.add<HealthComponent>(owner, 5, 20);
-
-        InventorySystem::handleItemConsumed(registry, *assets, ItemConsumed{owner, "ball"});
-
-        CHECK(registry.get<InventoryComponent>(owner)->items.empty());
-        CHECK(registry.get<HealthComponent>(owner)->currentHP == 5);
-    }
-
-    TEST_CASE("handleItemConsumed with no HealthComponent removes the item and drops the heal")
-    {
-        auto assets = TestAssets::makeItemAssets();
-        Registry registry;
-        EntityID owner = registry.create();
-        auto &inv = registry.add<InventoryComponent>(owner);
-        InventorySystem::addItem(inv, *assets, "potion", 1);
-
-        InventorySystem::handleItemConsumed(registry, *assets, ItemConsumed{owner, "potion"});
-
-        CHECK(registry.get<InventoryComponent>(owner)->items.empty());
-        CHECK(registry.view<LifetimeComponent>().empty());
-    }
-
-    // Known bug, fixed in S04 (InventoryService::use removes first and fails if
-    // none is left). Today the heal is applied whether or not an item was removed.
-    TEST_CASE("handleItemConsumed with none of the item left does not heal" * doctest::should_fail())
-    {
-        auto assets = TestAssets::makeItemAssets();
-        Registry registry;
-        EntityID owner = registry.create();
-        registry.add<InventoryComponent>(owner);
-        registry.add<HealthComponent>(owner, 5, 20);
-
-        InventorySystem::handleItemConsumed(registry, *assets, ItemConsumed{owner, "potion"});
-
-        CHECK(registry.get<HealthComponent>(owner)->currentHP == 5);
     }
 }

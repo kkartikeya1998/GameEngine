@@ -3,29 +3,28 @@
 #include "engine/input/KeyBindings.h"
 #include "game/ui/MenuCommands.h"
 #include "game/ui/Panel.h"
-#include "engine/ecs/Registry.h"
-#include "game/ecs/inventory/InventoryComponent.h"
+#include "engine/ecs/EntityID.h"
 #include "game/core/GameContext.h"
-#include "game/events/GameEvents.h"
 
 #include <string>
 
 class InputManager;
+class InventoryService;
 
 struct InventoryActionContext
 {
-    InventoryComponent *inventory;
-    const AssetDatabase &assets;
+    InventoryService &inventory;
     EntityID player;
     StateMachine<IGameState> &stateMachine;
-    EventQueue<GameEvent> &events;
 };
 
 class InventoryState : public IGameState
 {
 public:
+    // `inventory` is owned by the GameplayState below this overlay on the
+    // stack, which outlives it (the overlay is popped first).
     InventoryState(GameContext ctx,
-                   Registry &registry,
+                   InventoryService &inventory,
                    EntityID player,
                    bool *openFlag = nullptr,
                    std::filesystem::path fontPath = {});
@@ -39,11 +38,10 @@ private:
     void RefreshOptions();
 
     GameContext ctx_;
-    Registry &registry_;
+    InventoryService &inventory_;
     EntityID player_;
 
     bool *openFlag_;
-    bool needsRefresh_ = false;
 
     KeyBindings<MenuContext> navInput_;
     Panel<InventoryActionContext> panel_;

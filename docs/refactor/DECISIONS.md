@@ -83,3 +83,13 @@ Bad content found at runtime is recovered locally. `ENGINE_ASSERT` aborts in Rel
   and wraps `json::exception` as `EngineException` with the map path, so a bad map stays fatal, now with a message.
 - `MapLoader` gained a constructor taking the maps directory (the old one uses `Assets::MAPS`), so tests load fixture maps.
 S18 decides whether these become load-time validation errors with `ENGINE_ASSERT_DEBUG` at runtime.
+
+### D14: `ecs` code grants items through an injected `ItemGrantFn` · **Proposed** · S04, S14
+`ItemPickupSystem` and `InteractionManager` live in `ecs/`, which may not include `domain/` (ARCHITECTURE §3.2), but
+S04 requires both to call `InventoryService::grant`. They take `ItemGrantFn = std::function<bool(owner, itemId, qty)>`
+(`ecs/inventory/ItemGrant.h`); `GameController::itemGrant()` binds it to its `InventoryService` and logs refusals at
+DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `UseOutcome{itemId, healed}`; errors are
+`InventoryError{NoInventory | NotInInventory | InvalidQuantity, owner, itemId}`. Unknown item ids are still granted
+(stack to 99) until S19's reference checks. When S14 moves the interaction code to `domain/`, the director may take
+`InventoryService&` directly; `ItemPickupSystem` keeps the function (or moves to the session schedule in S11).
+*Alternative:* move `ItemPickupSystem` to `domain/`. Rejected: it is a per-frame system that belongs in the schedule.
