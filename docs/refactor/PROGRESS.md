@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S08: Engine `SystemScheduler`** (no decisions).
+**S09: Engine `EventBus` with RAII subscriptions** (no decisions).
 
 ## Status
 
@@ -19,8 +19,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S04 | InventoryService ⚑ | done | dc4f0ad | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
 | S05 | GameConfig + Random | done | 5f265ce | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27) |
 | S06 | FrameTime + fixed step ⚑ | done | dd21b9c | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
-| S07 | Application owns game, hooks, shutdown ⚑ | done | (this commit) | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
-| S08 | SystemScheduler | todo | | | |
+| S07 | Application owns game, hooks, shutdown ⚑ | done | b1bc296 | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
+| S08 | SystemScheduler | done | (this commit) | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
 | S09 | EventBus | todo | | | |
 | S10 | GameSession | todo | | | L |
 | S11 | Session schedule + fixed step | todo | | | |
@@ -78,6 +78,19 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-07 — S08 Engine SystemScheduler — done
+- Changed: new header-only `engine/ecs/SystemScheduler.h`: `Stage` (`Input`, `FixedUpdate`, `Update`, `PostUpdate`,
+  `Presentation`), `stageName`, `SystemScheduler<Ctx>` with `add(stage, name, fn)`, `runFrame(ctx, FrameTime)`
+  (FixedUpdate × `fixedSteps` with `fixedDt`, the rest once with `dt`), `order(stage)`, `size()`. Not used yet.
+- Behaviour change: none (no game code touched).
+- Tests: 157 ctest cases = 78 engine + 79 game doctest cases (+9, new `SystemSchedulerTests`): stage order,
+  insertion order, fixed-step repetition count and dt (stage repeats as a unit), zero fixed steps, empty scheduler,
+  `order`, one scheduler over two contexts, a throwing system leaves it usable, `stageName`. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 157/157 in Debug and Release. Game started from
+  `build-debug/`, 257 frames, exit 0, `OnExit` logged at shutdown, no WARN/ERROR/FATAL. Smoke items 1–5 not
+  re-run: no game source changed.
+- Follow-ups: D18 added.
 
 ### 2026-12-07 — S07 Application owns the game; frame and shutdown hooks — done
 - Changed: `Application(std::unique_ptr<IGame>)` with `game_` as the first member (null → `EngineException`);

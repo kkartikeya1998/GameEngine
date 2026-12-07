@@ -144,3 +144,13 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Null game.** `Application(nullptr)` throws `EngineException` (a startup failure, ARCHITECTURE §8).
 - **`OnFrameEnd`** is called every frame from S07, but `PokemonGame` doesn't override it until S12 moves event
   dispatch there (D5).
+
+### D18: `SystemScheduler` details · **Proposed** · S08
+- **FixedUpdate repeats as a stage.** Each fixed step runs every `FixedUpdate` system once, in order, before the next
+  step starts (`move, ai, move, ai, …`), so a step sees a consistent simulation. Systems get `float dt`
+  (`fixedDt` in FixedUpdate, the frame `dt` elsewhere), cast from `FrameTime`'s `double`s once per frame.
+- **The table is fixed while it runs.** `add` during `runFrame`, re-entrant `runFrame`, an empty name, an empty
+  function or a duplicate name (across all stages) are `ENGINE_ASSERT`s: schedules are code, not content. A system
+  that throws leaves the scheduler usable (an RAII guard clears the running flag).
+- **No per-frame state.** The scheduler holds only the table, so one instance can run against any `Ctx`.
+  `order(stage)` returns `string_view`s valid until the next `add`. `stageName(Stage)` is for S11's DEBUG log.
