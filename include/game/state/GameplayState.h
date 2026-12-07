@@ -6,7 +6,6 @@
 #include "engine/input/KeyBindings.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/GameSession.h"
-#include "game/events/GameplayEventHandler.h"
 #include "game/ecs/interaction/InteractionManager.h"
 #include "engine/state/IGameState.h"
 
@@ -30,11 +29,9 @@ private:
 
     KeyBindings<PlayerControlComponent> bindings_;
     // Created in OnEnter in this order and reset in reverse in OnExit:
-    // interactions_ holds a grant function bound to session_'s InventoryService,
-    // and eventHandler_ holds interactions_. interactions_ and eventHandler_
-    // stay here (not in GameSession) until S14/S12: InteractionManager pushes
-    // states, and the session may not depend on state/.
+    // interactions_ holds a grant function bound to session_'s InventoryService.
+    // interactions_ stays here (not in GameSession) until S14: InteractionManager
+    // pushes states, and the session may not depend on state/ (D20).
     std::unique_ptr<GameSession> session_;
     std::unique_ptr<InteractionManager> interactions_;
-    std::unique_ptr<GameplayEventHandler> eventHandler_;
 };

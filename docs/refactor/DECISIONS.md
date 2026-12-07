@@ -202,3 +202,14 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   `FrameTime::alpha` is unused. If frames that run 0 or 2 steps cause visible jitter, interpolate in rendering (see
   *Discovered issues*).
 - **`InteractionManager::Update` stays in `GameplayState`** after `tick` (D20), so the Update stage is empty until S14.
+
+### D22: Event migration details · **Proposed** · S12
+- **Subscribers own their subscriptions.** `InteractionManager` subscribes in its constructor and holds the
+  `Subscription`s as its last member (ARCHITECTURE §7.6), so destroying it in `GameplayState::OnExit` ends delivery.
+  The plan put `subs_` in `GameSession`, but the session has no subscriber until the director moves in (S14, D20).
+- **`EventQueue` is deleted now** rather than in S30: nothing else in the engine used it.
+- **One header of plain structs.** `game/events/GameEvents.h` keeps the five events, each with its producer in a
+  comment. No variant, so adding an event no longer touches a central list.
+- **`PokemonGame::events()`** is public so tests (and later the session wiring) can reach the bus without a window.
+- **Leftover events at session end** stay queued and are dropped at the next dispatch if nobody subscribes, and stale
+  `EntityID`s in them are harmless: no current handler uses an id from a previous session.

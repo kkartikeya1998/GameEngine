@@ -4,10 +4,9 @@
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
-#include "engine/events/EventQueue.h"
+#include "engine/events/EventBus.h"
 #include "engine/utility/Result.h"
 #include "game/ecs/inventory/InventoryComponent.h"
-#include "game/events/GameEvents.h"
 
 class AssetDatabase;
 class Registry;
@@ -37,23 +36,23 @@ struct UseOutcome
 
 // ---------------------------------------------------------------------------
 // InventoryService — the only code that mutates InventoryComponent (D1).
-// Commands are method calls that take effect immediately; ItemPickedUp and
-// ItemConsumed are pushed afterwards as facts, and no handler changes the
+// Commands are method calls that take effect immediately; ItemGranted and
+// ItemUsed are published afterwards as facts, and no handler changes the
 // inventory in response to them. InventorySystem holds the stacking rules
 // this service applies.
 //
 // Owned by GameSession. Registry is the World's, which the same session
 // owns (declared before this service), so the references can't
 // outlive their targets. The AssetDatabase is immutable after finalize() and
-// outlives every state; the EventQueue is PokemonGame's.
+// outlives every state; the EventBus is PokemonGame's.
 // ---------------------------------------------------------------------------
 class InventoryService
 {
 public:
     // tileSize (GameConfig::tileSize) places the heal popup above the owner.
-    InventoryService(Registry &registry, const AssetDatabase &assets, EventQueue<GameEvent> &events, float tileSize);
+    InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events, float tileSize);
 
-    // Adds `quantity` of itemId to owner's inventory, then pushes ItemPickedUp.
+    // Adds `quantity` of itemId to owner's inventory, then publishes ItemGranted.
     // Ok(quantity added). Fails without side effects if the owner has no
     // inventory or quantity <= 0. Unknown item ids are accepted (they stack
     // to 99); load-time reference checks arrive in S19.
@@ -61,7 +60,7 @@ public:
 
     // Removes one itemId first and fails if there was none. Then applies the
     // item's heal (if any) and spawns a "+N HP" popup above the owner, and
-    // pushes ItemConsumed.
+    // publishes ItemUsed.
     [[nodiscard]] Result<UseOutcome, InventoryError> use(EntityID owner, const std::string &itemId);
 
     // Read-only view for menus: a copy of the owner's stacks (empty if none).
@@ -73,6 +72,6 @@ private:
 
     Registry &registry_;
     const AssetDatabase &assets_;
-    EventQueue<GameEvent> &events_;
+    EventBus &events_;
     float tileSize_;
 };

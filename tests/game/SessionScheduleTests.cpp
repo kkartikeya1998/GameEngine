@@ -30,7 +30,7 @@ namespace
         PlayerControlComponent intent;
         EntityID player{};
         EntityID camera{};
-        EventQueue<GameEvent> events;
+        EventBus events;
         Random random{1};
         AnimationSystem animation{*assets};
         ItemGrantFn grant = [](EntityID, const std::string &, int) { return true; };
@@ -71,9 +71,7 @@ TEST_SUITE("SessionSchedule")
         f.intent.move = {1.f, 0.f};
         f.intent.interactRequested = true;
         CHECK_NOTHROW(f.scheduler.runFrame(f.ctx, frame(3)));
-        int events = 0;
-        f.events.Drain([&](const auto &) { ++events; });
-        CHECK(events == 0);
+        CHECK(f.events.pendingCount() == 0);
     }
 
     TEST_CASE("presses are cleared after a fixed step and kept when the frame has none")

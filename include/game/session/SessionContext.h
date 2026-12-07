@@ -1,9 +1,8 @@
 #pragma once
 
 #include "engine/ecs/Registry.h"
-#include "engine/events/EventQueue.h"
+#include "engine/events/EventBus.h"
 #include "game/ecs/inventory/ItemGrant.h"
-#include "game/events/GameEvents.h"
 
 class AnimationSystem;
 struct GameConfig;
@@ -32,7 +31,7 @@ struct SessionContext
     // camera, so systems always read the current ones.
     const EntityID &player;
     const EntityID &camera;
-    EventQueue<GameEvent> &events;
+    EventBus &events;
     const GameConfig &config;
     Random &random;
     AnimationSystem &animation;

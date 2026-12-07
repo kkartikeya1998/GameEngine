@@ -1,5 +1,7 @@
 #include "game/domain/inventory/InventoryService.h"
 
+#include "game/events/GameEvents.h"
+
 #include <format>
 
 #include "engine/assets/AssetDatabase.h"
@@ -19,7 +21,7 @@ std::string InventoryError::toString() const
     return std::format("inventoryError[{}] owner={} item='{}'", names[static_cast<int>(code)], owner.index, itemId);
 }
 
-InventoryService::InventoryService(Registry &registry, const AssetDatabase &assets, EventQueue<GameEvent> &events,
+InventoryService::InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events,
                                    float tileSize)
     : registry_(registry), assets_(assets), events_(events), tileSize_(tileSize)
 {
@@ -39,7 +41,7 @@ Result<int, InventoryError> InventoryService::grant(EntityID owner, const std::s
     const int overflow = InventorySystem::addItem(*inv, assets_, itemId, quantity);
     const int added = quantity - overflow;
 
-    events_.Push(ItemPickedUp{owner, itemId, added});
+    events_.publish(ItemGranted{owner, itemId, added});
     return R::Ok(added);
 }
 
@@ -73,7 +75,7 @@ Result<UseOutcome, InventoryError> InventoryService::use(EntityID owner, const s
         }
     }
 
-    events_.Push(ItemConsumed{owner, itemId});
+    events_.publish(ItemUsed{owner, itemId});
     return R::Ok(std::move(outcome));
 }
 

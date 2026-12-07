@@ -2,10 +2,10 @@
 // only code that mutates InventoryComponent (D1).
 #include <doctest/doctest.h>
 
-#include <type_traits>
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestEvents.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "game/domain/inventory/InventoryService.h"
@@ -21,35 +21,27 @@ namespace
     {
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
-        EventQueue<GameEvent> events;
+        EventBus events;
         InventoryService inventory{registry, *assets, events, kTileSize};
         EntityID owner = registry.create();
 
         Fixture() { registry.add<InventoryComponent>(owner); }
 
-        // Drains the queue and returns the events of type E.
+        // Dispatches the bus and returns the delivered events of type E.
         template <typename E>
-        std::vector<E> drain()
-        {
-            std::vector<E> out;
-            events.Drain([&](const auto &e)
-                         {
-                if constexpr (std::is_same_v<std::decay_t<decltype(e)>, E>)
-                    out.push_back(e); });
-            return out;
-        }
+        std::vector<E> drain() { return TestEvents::drain<E>(events); }
 
         void give(const char *itemId, int quantity)
         {
             REQUIRE(inventory.grant(owner, itemId, quantity).ok());
-            (void)drain<ItemPickedUp>(); // setup only: discard the grant's fact
+            (void)drain<ItemGranted>(); // setup only: discard the grant's fact
         }
     };
 }
 
 TEST_SUITE("InventoryService")
 {
-    TEST_CASE("grant adds the items and pushes exactly one ItemPickedUp")
+    TEST_CASE("grant adds the items and publishes exactly one ItemGranted")
     {
         Fixture f;
         auto granted = f.inventory.grant(f.owner, "potion", 2);
@@ -57,7 +49,7 @@ TEST_SUITE("InventoryService")
         CHECK(granted.value() == 2);
         CHECK(f.inventory.count(f.owner, "potion") == 2);
 
-        auto facts = f.drain<ItemPickedUp>();
+        auto facts = f.drain<ItemGranted>();
         REQUIRE(facts.size() == 1);
         CHECK(facts[0].owner == f.owner);
         CHECK(facts[0].itemId == "potion");
@@ -71,7 +63,7 @@ TEST_SUITE("InventoryService")
         auto granted = f.inventory.grant(other, "potion", 1);
         REQUIRE_FALSE(granted.ok());
         CHECK(granted.error().code == InventoryErrorCode::NoInventory);
-        CHECK(f.drain<ItemPickedUp>().empty());
+        CHECK(f.drain<ItemGranted>().empty());
     }
 
     TEST_CASE("grant of a quantity below 1 fails with no side effects")
@@ -81,10 +73,10 @@ TEST_SUITE("InventoryService")
         REQUIRE_FALSE(granted.ok());
         CHECK(granted.error().code == InventoryErrorCode::InvalidQuantity);
         CHECK(f.inventory.stacks(f.owner).empty());
-        CHECK(f.drain<ItemPickedUp>().empty());
+        CHECK(f.drain<ItemGranted>().empty());
     }
 
-    TEST_CASE("use removes one, heals up to max HP, spawns a timed popup and pushes ItemConsumed")
+    TEST_CASE("use removes one, heals up to max HP, spawns a timed popup and publishes ItemUsed")
     {
         Fixture f;
         f.give("potion", 2);
@@ -99,7 +91,7 @@ TEST_SUITE("InventoryService")
         CHECK(f.registry.get<HealthComponent>(f.owner)->currentHP == 20);
         CHECK(f.registry.view<LifetimeComponent>().size() == 1);
 
-        auto facts = f.drain<ItemConsumed>();
+        auto facts = f.drain<ItemUsed>();
         REQUIRE(facts.size() == 1);
         CHECK(facts[0].owner == f.owner);
         CHECK(facts[0].itemId == "potion");
@@ -146,7 +138,7 @@ TEST_SUITE("InventoryService")
         CHECK(f.registry.view<LifetimeComponent>().empty());
     }
 
-    // Was a should_fail test in S02 (handleItemConsumed healed with nothing to
+    // Was a should_fail test in S02 (handleItemUsed healed with nothing to
     // spend). Fixed in S04: use() removes first and fails if none is left.
     TEST_CASE("use with none of the item left fails and does not heal")
     {
@@ -157,7 +149,7 @@ TEST_SUITE("InventoryService")
         REQUIRE_FALSE(used.ok());
         CHECK(used.error().code == InventoryErrorCode::NotInInventory);
         CHECK(f.registry.get<HealthComponent>(f.owner)->currentHP == 5);
-        CHECK(f.drain<ItemConsumed>().empty());
+        CHECK(f.drain<ItemUsed>().empty());
     }
 
     TEST_CASE("using the last potion succeeds once, then fails")

@@ -27,7 +27,6 @@ add_executable(engine_tests
 
     engine/RegistryTests.cpp
     engine/StateMachineTests.cpp
-    engine/EventQueueTests.cpp
     engine/EventBusTests.cpp
     engine/GameClockTests.cpp
     engine/ResultTests.cpp
@@ -72,6 +71,7 @@ add_executable(game_tests
     game/UILayoutResolverTests.cpp
     game/GameSessionTests.cpp
     game/SessionScheduleTests.cpp
+    game/InteractionManagerTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)

@@ -5,11 +5,10 @@
 #include "engine/ecs/EntityFactory.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/systems/AnimationSystem.h"
-#include "engine/events/EventQueue.h"
+#include "engine/events/EventBus.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/ItemGrant.h"
 #include "game/ecs/player/PlayerControlComponent.h"
-#include "game/events/GameEvents.h"
 #include "game/session/SessionContext.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/World.h"
@@ -24,7 +23,7 @@ class Random;
 struct SessionDeps
 {
     const AssetDatabase &assets;
-    EventQueue<GameEvent> &events;
+    EventBus &events;
     const GameConfig &config;
     Random &random;
     // Folder scanned for map JSON. Empty means the game's maps folder;
@@ -45,9 +44,9 @@ struct SpawnPoint
 // Constructed ⇒ playable: the constructor loads the map and spawns the player
 // and camera. Owned by GameplayState (created in OnEnter, reset in OnExit).
 //
-// Not yet here: InteractionManager and GameplayEventHandler stay in
-// GameplayState until S14/S12, because InteractionManager pushes states
-// (it needs the state machine and includes state/ headers).
+// Not yet here: InteractionManager stays in GameplayState until S14, because
+// it pushes states (it needs the state machine and includes state/ headers).
+// The session has no event subscriptions yet; InteractionManager owns its own.
 // ---------------------------------------------------------------------------
 class GameSession
 {

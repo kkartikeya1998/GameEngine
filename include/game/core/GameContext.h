@@ -1,8 +1,7 @@
 #pragma once
 
-#include "engine/events/EventQueue.h"
+#include "engine/events/EventBus.h"
 #include "engine/services/EngineServices.h"
-#include "game/events/GameEvents.h"
 
 struct GameConfig;
 class Random;
@@ -16,7 +15,7 @@ class Random;
 struct GameContext
 {
     EngineServices engine;
-    EventQueue<GameEvent>& events;
+    EventBus& events;
     const GameConfig& config;
     Random& random;
 };

@@ -40,7 +40,7 @@ void DialogueState::Update(const FrameTime &)
 
     if (nav.confirm || nav.cancel)
     {
-        ctx_.events.Push(DialogueFinished{});
+        ctx_.events.publish(DialogueFinished{});
         ctx_.engine.states.Pop();
         return;
     }

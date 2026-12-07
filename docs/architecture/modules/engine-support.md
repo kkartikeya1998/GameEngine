@@ -7,7 +7,7 @@ Four small infrastructure areas that the rest of the engine and the game build o
 | Area | Directory | What it provides |
 |---|---|---|
 | **Input** | `engine/include/engine/input/`, `engine/src/input/` | `InputManager` (raw keyboard state, quit flag), `KeyBindings<Context>` + `ICommand<Context>` (key → command mapping that builds a context value per state) |
-| **Events** | `engine/include/engine/events/` | `EventQueue<T>`, a deferred queue of value events, drained with `std::visit`. *Changed in S09:* `EventBus` + `Subscription` (`EventBus.h`, `src/events/EventBus.cpp`) added alongside, unused until S12 |
+| **Events** | `engine/include/engine/events/` | `EventQueue<T>`, a deferred queue of value events, drained with `std::visit`. *Changed in S09:* `EventBus` + `Subscription` (`EventBus.h`, `src/events/EventBus.cpp`) added alongside, unused until S12. *Changed in S12:* `EventQueue` deleted; the game uses `EventBus` |
 | **Logging** | `engine/include/engine/logging/`, `engine/src/logging/` | Static `Logger` with pluggable sinks (`ConsoleSink`, `FileSink`), `LOG_*` macros, frame-number stamping |
 | **Utility** | `engine/include/engine/utility/` | The engine's three error channels: `Result<T,E>` (recoverable), `ENGINE_ASSERT` (programmer error, aborts), `EngineException` hierarchy (fatal startup failures) |
 

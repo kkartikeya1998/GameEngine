@@ -28,6 +28,19 @@
         "steps": [
           { "type": "grant_item", "itemId": "potion", "quantity": 1 }
         ]
+      },
+      "dialogueThenGift": {
+        "steps": [
+          { "type": "dialogue", "text": "Take this." },
+          { "type": "grant_item", "itemId": "potion", "quantity": 1 },
+          { "type": "dialogue", "text": "Good luck." }
+        ]
+      },
+      "battleThenGift": {
+        "steps": [
+          { "type": "battle", "trainerId": "rival" },
+          { "type": "grant_item", "itemId": "potion", "quantity": 1 }
+        ]
       }
     }
   }
