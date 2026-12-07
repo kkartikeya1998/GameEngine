@@ -1,4 +1,5 @@
 #include "game/ecs/inventory/InventorySystem.h"
+#include "game/assets/metadata/ItemMetadata.h"
 #include "engine/ecs/Registry.h"
 #include "game/ecs/tbd/HealthComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -13,7 +14,7 @@ int InventorySystem::addItem(InventoryComponent& inv, const AssetDatabase& asset
                              const std::string& itemId, int quantity)
 {
     LOG_INFO("Attempting to add item: " + itemId);
-    const ItemMetadata* meta = assets.findItem(itemId);
+    const ItemMetadata* meta = assets.find<ItemMetadata>(itemId);
     int maxStack = meta ? meta->maxStack : 99;
 
     for (auto& stack : inv.items) {
@@ -61,7 +62,7 @@ void InventorySystem::handleItemConsumed(Registry& registry, const AssetDatabase
     if (auto* inv = registry.get<InventoryComponent>(e.owner))
         removeItem(*inv, e.itemId, 1);
 
-    const ItemMetadata* meta = assets.findItem(e.itemId);
+    const ItemMetadata* meta = assets.find<ItemMetadata>(e.itemId);
     if (!meta || meta->healAmount <= 0)
         return; // not a healing item — nothing further to do
 

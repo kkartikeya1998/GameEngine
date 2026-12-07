@@ -1,5 +1,6 @@
 #include "game/state/InventoryState.h"
-#include "engine/assets/AssetPaths.h"
+#include "game/assets/metadata/ItemMetadata.h"
+#include "game/assets/AssetPaths.h"
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 
@@ -78,7 +79,7 @@ void InventoryState::RefreshOptions()
         for (int i = 0; i < static_cast<int>(inv->items.size()); ++i)
         {
             const auto &stack = inv->items[i];
-            const auto *meta = services_.assets.findItem(stack.itemId); // ASSUMPTION: mirrors findRender/findInteraction naming — confirm against AssetDatabase.h
+            const auto *meta = services_.assets.find<ItemMetadata>(stack.itemId);
             std::string label = meta ? meta->name : stack.itemId;
             panel_.options.push_back(
                 {label + " x" + std::to_string(stack.quantity),

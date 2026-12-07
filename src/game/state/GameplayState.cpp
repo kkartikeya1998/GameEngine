@@ -13,7 +13,7 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
-#include "game/ecs/animation/MovementAnimationSystem.h"
+#include "game/ecs/animation/PmdClipResolver.h"
 #include "engine/ecs/systems/VelocityIntegrationSystem.h"
 #include "engine/logging/Logger.h"
 #include "game/GameConstants.h"
@@ -33,7 +33,7 @@ GameplayState::GameplayState(GameServices<GameEvent> services,
                              std::filesystem::path fontPath)
     : services_(services),
       interactions_(services_),
-      animationSystem_(services.assets),
+      animationSystem_(services.assets, PmdClipResolver::make(services.assets)),
       fontPath_(std::move(fontPath))
 {
     LOG_INFO("Creating state");
@@ -127,7 +127,7 @@ void GameplayState::Update(float dt)
     auto &registry = controller_->getWorld()->registry();
 
     VelocityIntegrationSystem::update<MovementStateComponent>(registry, dt);
-    // MovementAnimationSystem::update(registry);
+    // Clip selection (MovementAnimationSystem) already ran in controller_->update().
     animationSystem_.update(registry, dt);
 
     if (auto *pos = registry.get<PositionComponent>(controller_->getPlayer()))

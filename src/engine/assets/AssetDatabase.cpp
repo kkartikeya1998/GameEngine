@@ -1,6 +1,4 @@
-#include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/assets/AssetDatabase.h"
-#include "engine/assets/AssetPaths.h"
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
 
@@ -20,8 +18,8 @@ namespace
         }
     }
 
-    // Startup-only: every id here comes from mandatory engine content, so a
-    // duplicates shouldn't be propagated into our system. Keep only first one.
+    // Startup-only: every id here comes from mandatory content, so
+    // duplicates shouldn't be propagated into our system. Keep only the first one.
     void accumulate(nlohmann::json &dest, const nlohmann::json &src)
     {
         for (auto it = src.begin(); it != src.end(); ++it)
@@ -37,96 +35,96 @@ namespace
 }
 
 AssetDatabase::AssetDatabase(const EngineConfig &config)
-    : worldTileSize_(config.tileSize)
 {
     LOG_INFO("Initializing Asset Database...");
-    JsonMetadataSource jsonSource;
 
-    loadFile(Assets::Maps::OBJECT_METADATA, jsonSource);
-    loadFile(Assets::Maps::TILESET_METADATA, jsonSource);
-    loadFile(Assets::Items::ITEM_METADATA, jsonSource);
+    // Engine-owned sections.
+    registerSection<RenderAssetMetadata>(
+        "Render",
+        [tileSize = config.tileSize](const std::string &id, const nlohmann::json &entry)
+        { return RenderAssetMetadata::fromJson(id, entry, tileSize); },
+        FileDefaults::Apply);
+    registerSection<CollisionAssetMetadata>("Collision");
+    registerSection<AnimationAssetMetadata>("Animation", FileDefaults::Apply);
+    addSection("archetypes", SectionScope::Root, std::type_index(typeid(ArchetypeDefinition)), FileDefaults::Ignore,
+               [](const nlohmann::json &entries) -> std::unique_ptr<IAssetRepository>
+               { return std::make_unique<ComponentAssetRepository<ArchetypeDefinition>>(entries); });
+}
 
-    loadFile(Assets::Characters::CHARACTERS_METADATA, jsonSource);
-    loadFile(Assets::Characters::SPECIES_METADATA, jsonSource);
+void AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
+                               RepositoryBuilder build)
+{
+    ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: section '" + name + "' registered after finalize()");
+    ENGINE_ASSERT_MSG(!sections_.contains(name), "AssetDatabase: section '" + name + "' registered twice");
+    for (const auto &[otherName, other] : sections_)
+        ENGINE_ASSERT_MSG(other.type != type, "AssetDatabase: section '" + name + "' reuses the metadata type of '" +
+                                                  otherName + "'");
 
-    finalize();
+    sections_.emplace(std::move(name), Section{scope, type, defaults, std::move(build)});
 }
 
 void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataSource &source)
 {
+    ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: loadFile(" + path.string() + ") after finalize()");
     LOG_DEBUG(std::format("Loading metadata file: {}", path.string()));
 
-    // Every file loaded through this path (see the ctor above) is
-    // mandatory startup content, so a Result::Err here becomes a thrown
-    // AssetLoadException right at this boundary. IMetadataSource itself
-    // stays exception-free by design — this is the one call site that
-    // decides "for me, a miss is fatal." A future runtime metadata reload
-    // (mod support, hot-reload) would call source.load() directly and
-    // handle the Result without throwing.
+    // Every file loaded through this path is mandatory startup content, so
+    // a Result::Err here becomes a thrown AssetLoadException right at this
+    // boundary. IMetadataSource itself stays exception-free by design — this
+    // is the one call site that decides "for me, a miss is fatal." A future
+    // runtime metadata reload (mod support, hot-reload) would call
+    // source.load() directly and handle the Result without throwing.
     Result<nlohmann::json, AssetError> loaded = source.load(path);
     if (!loaded)
         throw AssetLoadException("AssetDatabase: " + loaded.error().toString());
 
-    nlohmann::json root = std::move(loaded.value());
-    nlohmann::json defaults = root.value("defaults", nlohmann::json::object());
+    const nlohmann::json root = std::move(loaded.value());
+    const nlohmann::json defaults = root.value("defaults", nlohmann::json::object());
+    const nlohmann::json components = root.value("components", nlohmann::json::object());
 
-    if (root.contains("components"))
+    for (auto &[name, section] : sections_)
     {
-        auto &components = root["components"];
+        const nlohmann::json &container = section.scope == SectionScope::Components ? components : root;
+        auto it = container.find(name);
+        if (it == container.end())
+            continue;
 
-        if (components.contains("Render"))
+        if (section.defaults == FileDefaults::Apply)
         {
-            auto section = components["Render"];
-            applyDefaults(section, defaults);
-            accumulate(renderSection_, section);
+            nlohmann::json entries = *it;
+            applyDefaults(entries, defaults);
+            accumulate(section.entries, entries);
         }
-        if (components.contains("Collision"))
+        else
         {
-            accumulate(collisionSection_, components["Collision"]);
-        }
-        if (components.contains("Animation"))
-        {
-            auto section = components["Animation"];
-            applyDefaults(section, defaults);
-            accumulate(animationSection_, section);
-        }
-
-        if (components.contains("PmdAnimation"))
-        {
-            accumulate(
-                pmdAnimationSection_,
-                components["PmdAnimation"]);
-        }
-
-        if (components.contains("Interaction"))
-        {
-            accumulate(interactionSection_, components["Interaction"]);
-        }
-
-        if (components.contains("Item"))
-        {
-            accumulate(itemSection_, components["Item"]);
+            accumulate(section.entries, *it);
         }
     }
 
-    if (root.contains("archetypes"))
-        accumulate(archetypeSection_, root["archetypes"]);
+    for (auto it = components.begin(); it != components.end(); ++it)
+    {
+        auto section = sections_.find(it.key());
+        if (section == sections_.end() || section->second.scope != SectionScope::Components)
+            LOG_DEBUG(std::format("AssetDatabase: skipping unregistered section '{}' in {}", it.key(), path.string()));
+    }
 }
 
 void AssetDatabase::finalize()
 {
+    ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: finalize() called twice");
     LOG_INFO("Finalizing Asset Database repositories...");
-    archetypeRepo_ = std::make_unique<ComponentAssetRepository<ArchetypeDefinition>>(archetypeSection_);
-    renderRepo_ = std::make_unique<ComponentAssetRepository<RenderAssetMetadata>>(
-        renderSection_, [tileSize = worldTileSize_](const std::string &id, const nlohmann::json &entry)
-        { return RenderAssetMetadata::fromJson(id, entry, tileSize); });
-    collisionRepo_ = std::make_unique<ComponentAssetRepository<CollisionAssetMetadata>>(collisionSection_);
-    animationRepo_ = std::make_unique<ComponentAssetRepository<AnimationAssetMetadata>>(animationSection_);
-    pmdAnimationRepo_ = std::make_unique<ComponentAssetRepository<PmdAnimationSetMetadata>>(pmdAnimationSection_);
-    interactionRepo_ = std::make_unique<ComponentAssetRepository<InteractionAssetMetadata>>(interactionSection_);
-    itemRepo_ = std::make_unique<ComponentAssetRepository<ItemMetadata>>(itemSection_);
 
-    LOG_TRACE("Animation repo:\n" + animationRepo_->debugString());
-    LOG_TRACE("PmdAnimation repo:\n" + pmdAnimationRepo_->debugString());
-    // Add as needed for debugging...
+    for (auto &[name, section] : sections_)
+    {
+        LOG_DEBUG(std::format("AssetDatabase: section '{}' has {} entries", name, section.entries.size()));
+        repositories_.emplace(section.type, section.build(section.entries));
+        section.entries = nlohmann::json(); // raw JSON is no longer needed
+    }
+    finalized_ = true;
+}
+
+const IAssetRepository *AssetDatabase::findRepository(std::type_index type) const
+{
+    auto it = repositories_.find(type);
+    return it == repositories_.end() ? nullptr : it->second.get();
 }

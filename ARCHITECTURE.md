@@ -14,7 +14,7 @@ Companion docs: [ECS_ARCHITECTURE.md](ECS_ARCHITECTURE.md), [RESOURCE_MANAGEMENT
   Header-only `nlohmann::json` in `include/external/json.hpp`.
 - Include root is `include/`; headers are addressed as `engine/...`, `game/...`.
 - `PROJECT_ROOT` compile definition is used to build absolute asset paths
-  (`engine/assets/AssetPaths.h`). `ENGINE_DEBUG` is defined in Debug.
+  (`game/assets/AssetPaths.h`). `ENGINE_DEBUG` is defined in Debug.
 - Build dirs: `build-debug/`, `build-release/` (Ninja). No test target exists.
 
 ## 2. Application lifecycle
@@ -29,7 +29,7 @@ main()                          src/main.cpp
 
 | Member | Type | Layer |
 |---|---|---|
-| `assets_` | `AssetDatabase` | engine (loads game files in its ctor) |
+| `assets_` | `AssetDatabase` | engine class; filled by `GameAssets::registerAndLoad` (game) |
 | `input_` | `InputManager` | engine |
 | `states_` | `StateMachine<IGameState>` | engine |
 | `events_` | `EventQueue<GameEvent>` | engine template, game payload |
@@ -60,13 +60,13 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 |---|---|---|
 | ECS | `Registry`, `ComponentPool<T>`, `EntityID`, `EntityFactory` | See ECS doc. |
 | Core components | `ecs/components/`: Position, Velocity, Direction, SpriteAsset, SpriteFrame, Animation, Collision, Camera | Moved from the game in step 3. `math/AABB.h` holds `AABB`. |
-| Core systems | `ecs/systems/`: `VelocityIntegrationSystem::update<Exclude...>`, `DirectionSystem`, `CameraSystem` (clamps to a world-bounds `sf::FloatRect`) | Moved in step 3. `AnimationSystem` is still in the game (see §7 step 4). |
+| Core systems | `ecs/systems/`: `VelocityIntegrationSystem::update<Exclude...>`, `DirectionSystem`, `CameraSystem` (clamps to a world-bounds `sf::FloatRect`), `AnimationSystem` (clip playback + packed strips, pluggable `ClipResolver`) | Moved in steps 3–4. |
 | State | `IGameState`, `StateMachine<State>` | Deferred stack ops. Depends on `RenderSystem`. |
 | Events | `EventQueue<T>` | Generic; `T` is a `std::variant`, drained with `std::visit`. |
 | Services | `GameServices<TEvent>` | Reference bundle passed to states. |
 | Input | `InputManager`, `KeyBindings<Ctx>`, `ICommand<Ctx>` | Raw key state + per-state command binding. |
 | Render | `RenderSystem`, `IRenderer`, `SFMLRenderer`, `TileAtlas`, `CameraView`, `RenderLayer` | Queue sorted by (layer, z). `RenderSystem` doesn't know about the camera; it receives a `CameraView`. |
-| Assets | `AssetDatabase`, `ComponentAssetRepository<T>`, `IMetadataSource`/`JsonMetadataSource`, metadata structs | See resource doc. |
+| Assets | `AssetDatabase` (`registerSection<T>`, `find<T>`), `ComponentAssetRepository<T>`, `IMetadataSource`/`JsonMetadataSource`, Render/Collision/Animation/Archetype metadata | See resource doc. |
 | Infra | `Logger` + sinks, `GameClock`, `Result<T,E>`, `Assert`, exceptions | Generic. |
 
 ### Game (`include/game`, `src/game`)
@@ -76,9 +76,10 @@ Variable timestep only. `GameClock` has a fixed-step accumulator, but nothing co
 | States | `GameplayState`, `PauseState`, `InventoryState`, `DialogueState`, `StateFactory`, `GameplayCommands`, `MenuInput` |
 | Gameplay | `GameController` (owns `World` + player id; runs per-frame system order) |
 | World | `World` (owns `Registry` + active `Map`), `Map`, `Tile`, `MapLoader` |
-| ECS components/systems | movement rules (`MovementSystem`, `MovementState`, `MovementMode`, ...), collision queries, `AnimationSystem` + `MovementAnimationSystem`, text/floating text, interaction, inventory, npc AI, player, `tbd/` (health, lifetime) |
+| ECS components/systems | movement rules (`MovementSystem`, `MovementState`, `MovementMode`, ...), collision queries, `MovementAnimationSystem` (clip choice), `PmdClipResolver`, text/floating text, interaction, inventory, npc AI, player, `tbd/` (health, lifetime) |
 | Events | `GameEvent` variant, `GameplayEventHandler` |
 | UI | `UISystem`, `Panel`, `UILayout*`, `UIFont`, `DialogueBoxData` |
+| Assets | `GameAssets::registerAndLoad` (Item/PMD/Interaction sections + file list), `AssetPaths`, `game/assets/metadata` |
 | Config | `GameConstants` (tile size, resolution, FPS, speeds) |
 
 ## 4. Engine → game dependency violations (verified)
@@ -90,11 +91,8 @@ The engine is not reusable today. These engine files include game headers or enc
 | ~~`render/SFMLRenderer`, `render/RenderSystem`, `render/atlases/Atlas.h`, `assets/metadata/RenderAssetMetadata`~~ | ~~`GameConstants`~~ (resolved in step 2: `EngineConfig`) |
 | ~~`assets/metadata/CollisionData.h`~~ | ~~`MovementMode`~~ (resolved in step 3: `movementFlags` removed; it was never parsed) |
 | ~~`assets/metadata/DirectionNaming.h`, `PmdDirectionOrder.h`~~ | ~~game `Direction`, `MovementState`~~ (resolved in step 3: `Direction` is engine; `toString(MovementState)` moved to the game) |
-| `ecs/EntityFactory.cpp` | `InteractableComponent` only (step 5). The other components moved to the engine in step 3. |
-| `assets/AssetDatabase.*` | hardcodes game files to load; owns Item/PMD/Interaction repos |
-| `assets/AssetPaths.h` | game asset layout (maps, characters, items, SimpleSummer tiles, Pixfay font) |
-| `assets/metadata/ItemMetadata.*` | RPG item catalog (`PokeBall`, `TM`, `healAmount`) |
-| `assets/metadata/PmdAnimationSetMetadata.h`, `InteractionAssetMetadata.*` | content-format / RPG-specific |
+| `ecs/EntityFactory.cpp` | `InteractableComponent` and `InteractionAssetMetadata` (temporary, removed in step 5). |
+| ~~`assets/AssetDatabase.*`, `AssetPaths.h`, `ItemMetadata`, `PmdAnimationSetMetadata`, `InteractionAssetMetadata`~~ | ~~game files and RPG metadata~~ (resolved in step 4: generic `AssetDatabase`; the rest moved to `game/assets`) |
 
 `Game` itself (`include/Game.h`, `src/Game.cpp`) mixes the application shell with game bootstrap
 (`GameEvent`, `StateFactory`, tile sheet path).
@@ -189,7 +187,7 @@ States are constructed by the game, so the engine never sees `GameEvent`.
 5. Engine→game includes (§4), the blocker for reuse.
 6. `StateMachine` depends on concrete `RenderSystem` (fine within the engine, but `Render` and
    `beginFrame/endFrame` are coupled into the state stack).
-7. `AssetDatabase` ctor hardcodes game files. It cannot be built without game assets.
+7. ~~`AssetDatabase` ctor hardcodes game files.~~ *(fixed in step 4: the game registers sections and loads files)*
 8. ~~`CameraSystem` header is in `game/ecs/tbd/`, but its `.cpp` is in `game/gameplay/`.~~ *(fixed in step 3: both are in
    `engine/ecs/systems/`)*
 9. ~~Dead code: `TileRepository`.~~ *(deleted after the `.gitignore` fix)*
@@ -217,11 +215,13 @@ Each step builds and runs on its own. Steps marked ⚑ change public APIs; confi
    when the game needs traversal rules (Water/Surfing), it registers its own tile metadata (step 4) and sets
    `Tile::movementFlags_`. `SpriteFrameComponent::sourceTileSize` defaults to 0 and `CameraComponent`'s view size
    to 0×0; creators set them. **`AnimationSystem` deferred** to step 4: it resolves PMD clips (game content).
-4. ⚑ **Generic AssetDatabase.** Add type-keyed `registerRepository<TMetadata>(sectionName)` and
-   `find<TMetadata>(id)`, and move the file list to the game. Move Item/PMD/Interaction metadata (and
-   `PmdDirectionOrder.h`) to `game/assets`. Then split `AnimationSystem`: engine clip playback + packed-strip clips,
-   with a game-supplied resolver for PMD clips.
-   Keep the existing `findX` helpers as thin wrappers during the transition.
+4. ✅ ⚑ **Generic AssetDatabase.** `registerSection<TMetadata>(name[, parser][, FileDefaults])`, `loadFile`,
+   `finalize`, `find<TMetadata>(id)` / `repository<TMetadata>()`; repositories keyed by `type_index`, raw JSON
+   released after `finalize`. The engine registers Render/Collision/Animation/archetypes;
+   `GameAssets::registerAndLoad` registers Item/PMD/Interaction and loads the file list. Item/PMD/Interaction
+   metadata, `PmdDirectionOrder` and `AssetPaths` moved to `game/assets`. `findRender/Collision/Animation/Archetype`
+   stay as wrappers; the game-type `findX` helpers became `find<T>`. `AnimationSystem` split: engine playback +
+   packed strips, game `PmdClipResolver`.
 5. ⚑ **Extensible EntityFactory.** The engine wires its core components. The game registers a builder
    for `interactionId` (and any future RPG archetype fields).
 6. ⚑ **Services.** Replace `GameServices<T>` with `EngineServices` + game-side `GameContext`.

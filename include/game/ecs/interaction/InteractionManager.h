@@ -1,6 +1,7 @@
 #pragma once
 
-#include "engine/assets/AssetPaths.h"
+#include "game/assets/AssetPaths.h"
+#include "game/assets/metadata/InteractionAssetMetadata.h"
 #include "game/state/DialogueState.h"
 #include "game/state/StateFactory.h"
 #include "game/events/GameEvents.h"
@@ -19,7 +20,7 @@ public:
     {
         if (active_)
             return; // ignore re-triggers mid-interaction
-        active_ = services_.assets.findInteraction(e.interactionId);
+        active_ = services_.assets.find<InteractionAssetMetadata>(e.interactionId);
         LOG_TRACE("findInteraction(" + e.interactionId + ") -> " + (active_ ? "FOUND, steps=" + std::to_string(active_->steps.size()) : "NULLPTR"));
         if (!active_ || active_->steps.empty())
         {

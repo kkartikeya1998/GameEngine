@@ -36,6 +36,7 @@ add_executable(PokemonProject
     src/game/ecs/movement/MovementSystem.cpp
     src/game/gameplay/GameController.cpp
     src/engine/ecs/systems/CameraSystem.cpp
+    src/engine/ecs/systems/AnimationSystem.cpp
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
@@ -57,9 +58,10 @@ add_executable(PokemonProject
     src/engine/assets/metadata/AnimationAssetMetadata.cpp
     src/engine/assets/metadata/CollisionAssetMetadata.cpp
     src/engine/assets/metadata/RenderAssetMetadata.cpp
-    src/engine/assets/metadata/InteractionAssetMetadata.cpp
+    src/game/assets/metadata/InteractionAssetMetadata.cpp
     src/engine/assets/metadata/ArchetypeDefinition.cpp
-    src/engine/assets/metadata/ItemMetadata.cpp
+    src/game/assets/metadata/ItemMetadata.cpp
+    src/game/assets/GameAssets.cpp
     src/engine/assets/source/JsonMetadataSource.cpp
 
     src/engine/logging/Logger.cpp

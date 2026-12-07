@@ -5,7 +5,7 @@
 #include "game/ecs/factories/WildPokemonFactory.h"
 #include "game/GameConstants.h"
 #include "engine/ecs/EntityFactory.h"
-#include "engine/assets/AssetPaths.h"
+#include "game/assets/AssetPaths.h"
 #include "engine/utility/EngineExceptions.h"
 #include "engine/assets/metadata/CollisionAssetMetadata.h"
 
