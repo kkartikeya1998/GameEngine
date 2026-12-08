@@ -138,7 +138,7 @@ Newest first. One entry per session.
   `[WARN ]`/`[ERROR]`/`[FATAL]`, no assertion, 7 `ResourceCache: loaded` lines (one per path), `129 draws submitted,
   5 culled` as in S26/S27, clean exit. Not verified: map changes (F5), pause/inventory overlays, and everything that
   needs eyes (walking, collisions, creature wandering/animation, E gift dialogue + potion, "+N HP" popup fade and
-  destroy, item pickup).
+  destroy, item pickup). Owner verified the smoke test afterwards (2026-12-08): passed.
 - Follow-ups: D38 added. ARCHITECTURE §4.4 Storage/Queries rows and §9 row, engine-ecs.md (ComponentPool row,
   ownership note, §7 trade-off) and the skill's pointer pitfall updated. No `view` range added (D38).
 
