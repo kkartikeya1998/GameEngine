@@ -85,12 +85,10 @@ void GameplayState::OnEnter()
         SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.content.maps},
         kStartMapId);
 
+    // The cache owns the font (loaded once per process) and outlives every
+    // state, so the popups' queued text can borrow it until endFrame.
     if (!fontPath_.empty())
-    {
-        fontLoaded_ = font_.openFromFile(fontPath_); // SFML 3 API
-        if (!fontLoaded_)
-            LOG_WARNING(std::format("GameplayState: failed to load font at {}", fontPath_.string()));
-    }
+        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
 }
 
 void GameplayState::OnExit()
@@ -168,11 +166,11 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
     }
 
-    if (fontLoaded_)
+    if (font_.valid())
         for (EntityID id : registry.view<TextRenderComponent, PositionComponent>())
         {
             const auto *text = registry.get<TextRenderComponent>(id);
             const auto *pos = registry.get<PositionComponent>(id);
-            renderSystem.submitText(text->layer, pos->y, font_, text->text, pos->x, pos->y, text->characterSize, text->color, false);
+            renderSystem.submitText(text->layer, pos->y, ctx_.engine.resources.get(font_), text->text, pos->x, pos->y, text->characterSize, text->color, false);
         }
 }

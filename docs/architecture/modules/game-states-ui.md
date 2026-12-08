@@ -2,6 +2,9 @@
 
 > *Changed in S20:* the UI font is the manifest's `fonts.ui` (`ctx.content.uiFont`), not `Assets::Fonts::PIXFAY`;
 > `UISystem::Render` has no default font argument.
+> *Changed in S23:* `UIFont` is deleted. Overlays get a `FontHandle` from `ctx.engine.resources` (the engine
+> `ResourceCache`, D33) at first `Render` and pass `resources.get(font_)` to `UISystem::Render`; `GameplayState`
+> fetches its handle in `OnEnter` instead of owning an `sf::Font`. The cache loads the font once per process.
 
 ## 1. Overview
 

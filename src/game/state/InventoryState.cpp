@@ -108,5 +108,9 @@ void InventoryState::Update(const FrameTime &)
 void InventoryState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
-    UISystem::Render(panel_, renderSystem, UIFont::GetShared(fontPath_));
+    // Fetched at first render: the cache loads the font once and owns it, so
+    // the queued text can borrow it until endFrame.
+    if (!font_.valid())
+        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
+    UISystem::Render(panel_, renderSystem, ctx_.engine.resources.get(font_));
 }

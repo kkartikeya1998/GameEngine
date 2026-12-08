@@ -28,11 +28,12 @@ namespace
         InputManager input;
         StateMachine<IGameState> states;
         GameClock clock;
+        ResourceCache resources{assets->resolver()};
         EventBus events;
         GameConfig config;
         Random random{1};
         ContentManifest content; // no files: the overlays are never rendered here
-        GameContext ctx{EngineServices{input, *assets, states, clock}, events, config, random, content};
+        GameContext ctx{EngineServices{input, *assets, states, clock, resources}, events, config, random, content};
         StateStackPresenter presenter{ctx};
 
         DialogueState *topDialogue() const { return dynamic_cast<DialogueState *>(states.Top()); }

@@ -1,11 +1,11 @@
 #include "engine/render/atlases/TileAtlas.h"
 
-TileAtlas::TileAtlas(const std::filesystem::path& spritesheet_path,
-                      const ComponentAssetRepository<RenderAssetMetadata>& renderRepository)
-    : Atlas(spritesheet_path)
+TileAtlas::TileAtlas(ResourceCache& resources,
+                     const std::filesystem::path& spritesheet_path,
+                     const ComponentAssetRepository<RenderAssetMetadata>& renderRepository)
+    : Atlas(resources, spritesheet_path)
     , renderRepository_(renderRepository)
 {
-    LOG_INFO("Initializing atlas with spritesheet: " + spritesheet_path.string());
 }
 
 Result<SpriteRegion, AssetError> TileAtlas::getTileSprite(const std::string& typeName) const

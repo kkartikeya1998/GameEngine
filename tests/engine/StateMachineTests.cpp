@@ -16,7 +16,9 @@
 #include "engine/assets/metadata/RenderAssetMetadata.h"
 #include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/render/IRenderer.h"
+#include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/render/RenderSystem.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/state/IGameState.h"
 #include "engine/state/StateMachine.h"
 
@@ -118,7 +120,7 @@ namespace
         explicit RenderFixture(Log &log)
             : repository(nlohmann::json::object(), [](const std::string &id, const nlohmann::json &entry)
                          { return RenderAssetMetadata::fromJson(id, entry, 16); }),
-              renderSystem(std::make_unique<RecordingRenderer>(log), repository, writeTileSheet(), 16)
+              renderSystem(std::make_unique<RecordingRenderer>(log), resources, repository, writeTileSheet(), 16)
         {
         }
 
@@ -131,6 +133,8 @@ namespace
         }
 
         ComponentAssetRepository<RenderAssetMetadata> repository;
+        FileSystemAssetResolver resolver{""}; // the tile sheet path is absolute
+        ResourceCache resources{resolver};
         RenderSystem renderSystem;
     };
 }

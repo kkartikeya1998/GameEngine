@@ -33,6 +33,7 @@ add_executable(engine_tests
     engine/AnimationSystemTests.cpp
     engine/AnimationAssetMetadataTests.cpp
     engine/RenderSystemTests.cpp
+    engine/ResourceCacheTests.cpp
     engine/SystemSchedulerTests.cpp
     engine/AssetDatabaseTests.cpp
     engine/FileSystemAssetResolverTests.cpp

@@ -6,7 +6,6 @@
 #include "game/ui/MenuCommands.h"
 #include "game/ui/Panel.h"
 #include "game/core/GameContext.h"
-#include <SFML/Graphics/Font.hpp>
 
 class InputManager;
 
@@ -44,4 +43,5 @@ private:
     Panel<PauseActionContext> panel_;
 
     std::filesystem::path fontPath_;
+    FontHandle font_; // from ctx_.engine.resources at first Render
 };

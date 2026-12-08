@@ -85,5 +85,9 @@ void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
     // the compile-time resolution).
     panel_.layout.offset.y = (viewport.y - kBoxHeight) * 0.7f;
 
-    UISystem::Render(panel_, renderSystem, UIFont::GetShared(fontPath_)); // panel backdrop + options, replaces old hardcoded box/text
+    // Fetched at first render: the cache loads the font once and owns it, so
+    // the queued text can borrow it until endFrame.
+    if (!font_.valid())
+        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
+    UISystem::Render(panel_, renderSystem, ctx_.engine.resources.get(font_)); // panel backdrop + options, replaces old hardcoded box/text
 }

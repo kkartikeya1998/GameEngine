@@ -10,6 +10,9 @@
 
 #include "engine/utility/Result.h"
 #include "engine/assets/AssetError.h"
+#include "engine/resources/ResourceHandles.h"
+
+class ResourceCache;
 
 // ---------------------------------------------------------------------------
 // SpriteRegion — a sub-rectangle within a texture, plus its size for
@@ -24,14 +27,17 @@ struct SpriteRegion {
 };
 
 // ---------------------------------------------------------------------------
-// Atlas — fetches the render metadata from repositories
+// Atlas — fetches the render metadata from repositories. The sheet's
+// texture is owned by the ResourceCache; the atlas keeps its handle.
 // ---------------------------------------------------------------------------
 class Atlas {
 public:
-    explicit Atlas(const std::filesystem::path& spritesheet_path);
+    // Throws AssetLoadException if the sheet doesn't load: every tile drawn
+    // through the atlas depends on it.
+    Atlas(ResourceCache& resources, const std::filesystem::path& spritesheet_path);
     virtual ~Atlas() = default;
 
-    const sf::Texture& texture() const { return *texture_; }
+    TextureHandle texture() const { return texture_; }
 
 protected:
     // Shared lookup-and-build logic for single-texture, repository-backed
@@ -66,5 +72,5 @@ protected:
     }
 
 private:
-    std::unique_ptr<sf::Texture> texture_;
+    TextureHandle texture_;
 };
