@@ -111,6 +111,8 @@ Newest first. One entry per session.
   Escape twice (pause in/out), I twice (inventory in/out), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`, each texture/font
   path loaded once. Not verified: that typing in another window doesn't move the player, and that a quick tap moves or
   interacts (PLAN's "done when"; walking can't be seen from here): for the owner.
+  Owner verified the smoke test afterwards (2026-12-08): passed, typing in another window doesn't move the
+  player, Escape/I open pause/inventory, and a quick tap moves or interacts.
 - Follow-ups: D35 added. No new discovered issues.
 
 ### 2026-12-08 — S24 Engine render value types — done
