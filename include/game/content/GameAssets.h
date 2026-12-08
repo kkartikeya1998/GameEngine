@@ -3,6 +3,7 @@
 #include <memory>
 
 class AssetDatabase;
+class ItemEffectRegistry;
 class StepRegistry;
 struct ContentManifest;
 
@@ -19,9 +20,11 @@ namespace GameAssets
     // (ArchetypeFields.h) with theirs (finalize() reports every error at
     // once). Call once, on a freshly constructed AssetDatabase. Tests use it
     // to load fixtures. Interaction steps are parsed and checked through
-    // `steps`; null means StepRegistry::withBuiltinSteps() (tests pass their
-    // own to add step types).
-    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr);
+    // `steps` and item effects through `effects`; null means the built-in
+    // ones (withBuiltinSteps, withBuiltinEffects). Tests pass their own to add
+    // types.
+    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr,
+                          std::shared_ptr<const ItemEffectRegistry> effects = nullptr);
 
     // registerSections, then loads the manifest's metadata files in order.
     // Call once, on a freshly constructed AssetDatabase.

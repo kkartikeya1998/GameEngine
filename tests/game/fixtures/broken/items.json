@@ -12,9 +12,9 @@
         "maxStack": -2
       },
       "negativeHeal": {
-        "displayName": "Broken (healAmount -5)",
+        "displayName": "Broken (heal amount -5)",
         "category": "medicine",
-        "healAmount": -5
+        "effects": [ { "type": "heal", "amount": -5 } ]
       }
     }
   }

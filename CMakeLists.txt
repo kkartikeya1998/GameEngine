@@ -74,6 +74,7 @@ add_library(game STATIC
     src/game/domain/inventory/InventoryService.cpp
     src/game/domain/interaction/InteractionDirector.cpp
     src/game/domain/interaction/StepHandlers.cpp
+    src/game/domain/items/ItemEffectHandlers.cpp
 
     src/game/state/GameplayState.cpp
     src/game/state/PauseState.cpp
@@ -84,6 +85,7 @@ add_library(game STATIC
 
     src/game/content/metadata/InteractionAssetMetadata.cpp
     src/game/content/metadata/StepRegistry.cpp
+    src/game/content/metadata/ItemEffects.cpp
     src/game/content/metadata/ItemMetadata.cpp
     src/game/content/metadata/PmdAnimationSetMetadata.cpp
     src/game/content/GameAssets.cpp

@@ -19,6 +19,10 @@
 > `InteractionStep` (`content/metadata/InteractionSteps.h`), parsed and validated through a `StepRegistry` keyed by the
 > `"type"` string (`registerSections(assets, steps)`); `InteractionAssetMetadata` also has `repeatable` (default false).
 > An unknown step type is still a parse error with the same message (D31).
+>
+> *Changed in S22:* `ItemMetadata::healAmount` and `interactionId` are replaced by `effects` (`ItemEffects.h`: heal,
+> interaction), parsed through an `ItemEffectRegistry`; the old keys are still read, with a deprecation WARN (D32).
+> `StepRegistry` and `ItemEffectRegistry` share `TypeRegistry.h`. Item `interaction` effects are now used at runtime.
 
 ## 1. Overview
 

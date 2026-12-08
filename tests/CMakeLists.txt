@@ -79,6 +79,8 @@ add_executable(game_tests
     game/InteractionDirectorTests.cpp
     game/InteractionAssetMetadataTests.cpp
     game/StepRegistryTests.cpp
+    game/ItemEffectRegistryTests.cpp
+    game/ItemMetadataTests.cpp
     game/StateStackPresenterTests.cpp
     game/GameAssetsTests.cpp
     game/ContentManifestLoaderTests.cpp

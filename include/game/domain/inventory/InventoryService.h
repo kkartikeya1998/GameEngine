@@ -1,11 +1,13 @@
 #pragma once
 
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
 #include "engine/utility/Result.h"
+#include "game/domain/items/ItemEffectHandlers.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 
 class AssetDatabase;
@@ -31,7 +33,7 @@ struct InventoryError
 struct UseOutcome
 {
     std::string itemId;
-    int healed = 0; // HP actually restored (0 for non-healing items or no HealthComponent)
+    int healed = 0; // HP actually restored by heal effects (0 for none, or no HealthComponent)
 };
 
 // ---------------------------------------------------------------------------
@@ -50,7 +52,9 @@ class InventoryService
 {
 public:
     // tileSize (GameConfig::tileSize) places the heal popup above the owner.
-    InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events, float tileSize);
+    // `effects` applies item effects (tests add their own types).
+    InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events, float tileSize,
+                     ItemEffectHandlers effects = ItemEffectHandlers::withBuiltinEffects());
 
     // Adds `quantity` of itemId to owner's inventory, then publishes ItemGranted.
     // Ok(quantity added). Fails without side effects if the owner has no
@@ -60,8 +64,10 @@ public:
     [[nodiscard]] Result<int, InventoryError> grant(EntityID owner, const std::string &itemId, int quantity);
 
     // Removes one itemId first and fails if there was none. Then applies the
-    // item's heal (if any) and spawns a "+N HP" popup above the owner, and
-    // publishes ItemUsed.
+    // item's effects in order (ItemMetadata::effects, through
+    // ItemEffectHandlers: a heal restores HP and shows a "+N HP" popup, an
+    // interaction requests its script), and publishes ItemUsed. An unknown
+    // item id has no effects.
     [[nodiscard]] Result<UseOutcome, InventoryError> use(EntityID owner, const std::string &itemId);
 
     // Read-only view for menus: a copy of the owner's stacks (empty if none).
@@ -69,10 +75,10 @@ public:
     int count(EntityID owner, const std::string &itemId) const;
 
 private:
-    void spawnHealPopup(EntityID owner, int amount);
-
     Registry &registry_;
     const AssetDatabase &assets_;
     EventBus &events_;
     float tileSize_;
+    ItemEffectHandlers effects_;
+    std::unordered_set<std::string> warnedTypes_; // effect types without a handler, warned once
 };
