@@ -49,12 +49,13 @@ add_custom_target(check_engine_boundary ALL
 # there. S20 replaces it with the asset resolver.
 # ---------------------------------------------------------------------------
 add_library(game STATIC
-    src/game/world/World.cpp
-    src/game/world/MapLoader.cpp
+    src/game/world/MapCatalog.cpp
+    src/game/world/MapParser.cpp
     src/game/world/Map.cpp
 
     src/game/ecs/movement/MovementSystem.cpp
     src/game/session/GameSession.cpp
+    src/game/session/MapSpawner.cpp
     src/game/session/SessionNavigation.cpp
     src/game/session/SessionSchedule.cpp
     src/game/ecs/factories/GameEntityFactory.cpp

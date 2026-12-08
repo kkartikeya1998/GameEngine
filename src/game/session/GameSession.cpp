@@ -15,6 +15,9 @@
 #include "game/ecs/animation/PmdClipResolver.h"
 #include "game/ecs/factories/GameEntityFactory.h"
 #include "game/events/GameEvents.h"
+#include "game/session/MapSpawner.h"
+#include "game/world/MapParser.h"
+#include "engine/utility/EngineExceptions.h"
 
 namespace
 {
@@ -33,9 +36,10 @@ namespace
 }
 
 GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<SpawnPoint> spawn)
-    : config_(deps.config), random_(deps.random), events_(deps.events),
+    : assets_(deps.assets), config_(deps.config), random_(deps.random), events_(deps.events),
       entityFactory_(makeGameEntityFactory(deps.assets)),
-      world_(deps.assets, entityFactory_, deps.config, mapsDirOrDefault(deps.mapsDir)),
+      catalog_(mapsDirOrDefault(deps.mapsDir)),
+      world_(deps.config.tileSize),
       navigation_(world_.getActiveMap(), world_.registry()),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, deps.presenter),
@@ -49,11 +53,34 @@ GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<Spawn
     loadMapAndSpawn(mapId, spawn, nullptr);
 }
 
+MapDescription GameSession::describeMap(int mapId) const
+{
+    LOG_INFO(std::format("Loading map ID: {}", mapId));
+    const std::filesystem::path *path = catalog_.find(mapId);
+    if (!path)
+    {
+        // Map ids come from code and content, not player input: an unknown one is a
+        // broken game state, fatal rather than a guessed fallback map.
+        LOG_ERROR(std::format("Map ID {} not found in the map catalog", mapId));
+        throw EngineException(std::format("GameSession: map id {} not found", mapId));
+    }
+
+    Result<MapDescription, AssetError> parsed = MapParser::parseFile(*path);
+    if (!parsed)
+        throw EngineException(std::format("GameSession: cannot load map {} — {}", mapId, parsed.error().toString()));
+    return std::move(parsed).value();
+}
+
 void GameSession::loadMapAndSpawn(int mapId, std::optional<SpawnPoint> requested, const PlayerCarryOver *carried)
 {
-    world_.loadMap(mapId, random_);
+    // Parse first: a bad map throws before the registry or map change.
+    const MapDescription map = describeMap(mapId);
+    world_.replaceMap(MapSpawner::buildMap(map, assets_, config_.tileSize));
+    MapSpawner::spawnEntities(map, world_.registry(), assets_, entityFactory_, config_.wildPokemonSpeed, random_);
+    LOG_INFO(std::format("Map loaded: {} ({}x{})", map.source, map.width, map.height));
+
     mapId_ = mapId;
-    const SpawnPoint spawn = requested.value_or(world_.getActiveMap().spawn().value_or(kFallbackSpawn));
+    const SpawnPoint spawn = requested.value_or(map.spawn.value_or(kFallbackSpawn));
 
     Registry &registry = world_.registry();
     player_ = makePlayer(registry, entityFactory_, spawn.x, spawn.y, config_.playerSpeed,

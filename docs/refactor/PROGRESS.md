@@ -5,8 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S16: `MapParser` / `MapDescription` / `MapSpawner`** `[L]`. Split point: (a) parser + description with the spawner on
-the old code path, (b) spawner + delete `MapLoader`. `MapDescription` carries the optional spawn (D23).
+**S17: Enforce layers + header diet** `[M]`. Turns the by-hand include greps of S15/S16 into a build check.
 
 ## Status
 
@@ -29,7 +28,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S13 | Map change flow | done | 5a7739e | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
 | S14 | Interaction port + director | done | 0ab4998 | 2026-12-08 | D24. 211 ctest cases, 1 `should_fail` (S27). Director owned by `GameSession`; Wait counts session time |
 | S15 | Navigation port + Traversal | done | 8631438 | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
-| S16 | MapParser / MapSpawner | todo | | | L |
+| S16 | MapParser / MapSpawner | done | | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
 | S17 | check_layers + header diet | todo | | | |
 | S18 | Asset validation phase | todo | | | |
 | S19 | AssetHandle + link phase | todo | | | L |
@@ -59,10 +58,11 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06, `EventQueue.h` deleted in S12): `RenderSystem.cpp` (`Game.cpp`) | S30 |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
-| S03 | `MapLoader`: `LOG_INFO("Map loaded …")` fires before entities spawn, and a failed load leaves a partly built `Map`/registry (fatal today) | S16 |
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
+| S16 | Archetypes in `object_metadatav3.json` (`obj_001`…) set `"giftInteraction"`, which `EntityFactory` ignores (TRACE only; the field builder is `"interaction"`). Rename in content, or have validation flag unknown archetype fields | S18/S19 (or owner) |
+| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -78,6 +78,35 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S16 MapParser / MapDescription / MapSpawner — done
+- Changed: `MapLoader` deleted. New in `world/`: `MapDescription.h` (plain structs: size, tile ids, spawn, objects,
+  creatures, items, each with an optional `interaction`), `MapParser::parseFile` (`Result<MapDescription,
+  AssetError>`: FileNotFound, ParseFailure, SchemaMismatch, all naming the file), `MapCatalog` (id → file via a SAX
+  scan for the top-level `"id"`; sorted, duplicate ids keep the first). New in `session/`: `MapSpawner::buildMap`
+  (tiles) and `spawnEntities` (objects, wild creatures, items; every kind honours `interaction`/`giftInteraction`,
+  checked against the asset database). `World` is now `Registry` + `Map` with `replaceMap(Map)`; `World.cpp` deleted.
+  `GameSession` owns the catalog and runs catalog → parse → replace → spawn (D26). `Map::spawn()` → `MapDescription::spawn`.
+- Behaviour change: (1) The blue banner on map 1 now gets its `route1_wild_gift` interaction (was dropped). (2) An
+  unknown map id or bad map file throws before the registry and map are cleared (still fatal). (3) "Map loaded" is
+  logged after the entities spawn. (4) Map discovery skips metadata JSON without building a tree, and logs
+  malformed JSON only when the error comes before `"id"`; a duplicate id logs a WARN. (5) A placed entity's
+  interaction id is checked; an unknown one is logged and the archetype's kept.
+- Tests: 233 ctest cases = 92 engine + 141 game doctest cases (+10). `MapLoaderTests` (11) replaced by
+  `MapParserTests` (8: valid map, placements and interactions, level defaults, spawn, FileNotFound/ParseFailure,
+  missing key, each schema rule, tile count message), `MapCatalogTests` (4), `MapSpawnerTests` (8: tiles and walls,
+  object interaction override vs archetype's, creatures and items honour interaction, unknown interaction id,
+  unknown archetype skipped, item fields, creature fields, seeded levels). `GameSessionTests` +1 (unknown map id
+  leaves the world untouched). New fixtures: `maps/` 909, 912, 913, `malformed.json`; `catalog/`; `session.json`
+  gains a `wall` tile and a `sign` archetype (interaction `dialogueThenGift`). Mutation check: dropping the object
+  interaction and accepting nested ids each failed exactly their test. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 233/233 in Debug and Release. `grep` for `game/(ecs|session|
+  domain|state|ui|app)` includes under `game/world`: empty. Nothing under `game/ecs`/`game/domain` includes
+  `session|state|ui|app`. Game started from `build-debug/` (PowerShell): maps 1 → 2 → 1 with F5, "Map loaded" after
+  each load, no `MapSpawner` error (so `route1_wild_gift` resolved), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`.
+  **Unverified:** talking to the blue banner (E) shows the gift script; needs the owner.
+- Follow-ups: D26 added. Discovered issues: S03 row (log before spawn, partial state) closed; new rows for the
+  archetype-level `giftInteraction` and `MapId`.
 
 ### 2026-12-08 — S15 Navigation port and Traversal — done
 - Changed: `ecs/movement/MovementMode.h` → `world/Traversal.h` (enum `Traversal`, no alias; `Tile`, `Map`,

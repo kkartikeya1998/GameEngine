@@ -1,33 +1,32 @@
 #pragma once
 
-#include <filesystem>
-
-#include "game/world/Map.h"
-#include "game/world/MapLoader.h"
-#include "engine/assets/AssetDatabase.h"
-#include "engine/ecs/EntityFactory.h"
 #include "engine/ecs/Registry.h"
+#include "game/world/Map.h"
 
-struct GameConfig;
-class Random;
-
+// ---------------------------------------------------------------------------
+// World — the session's entities and its active map. Knows nothing about map
+// files or spawning: GameSession parses (MapParser) and spawns (MapSpawner).
+// ---------------------------------------------------------------------------
 class World
 {
 public:
-    World(const AssetDatabase& assets, const EntityFactory& entities, const GameConfig& config);
-    // Loads maps from `mapsDir` instead of the game's maps folder (tests use fixture maps).
-    World(const AssetDatabase& assets, const EntityFactory& entities, const GameConfig& config,
-          std::filesystem::path mapsDir);
+    // Starts with a 1x1 placeholder map until the first replaceMap().
+    explicit World(float tileSize) : active_map_(1, 1, tileSize) {}
 
     const Map& getActiveMap() const { return active_map_; }
     Registry& registry() { return registry_; }
     const Registry& registry() const { return registry_; }
 
-    // Clears the registry (every EntityID becomes invalid) and loads mapId.
-    void loadMap(int mapId, Random& random);
+    // Clears the registry (every EntityID becomes invalid) and makes `map` the
+    // active map. The Map object is assigned in place, so references to
+    // getActiveMap() stay valid (SessionContext, SessionNavigation rely on it).
+    void replaceMap(Map map)
+    {
+        registry_.clear();
+        active_map_ = std::move(map);
+    }
 
 private:
-    MapLoader loader_;
     Registry registry_;
-    Map active_map_; // 1x1 placeholder until the first loadMap(); MapLoader replaces it
+    Map active_map_;
 };

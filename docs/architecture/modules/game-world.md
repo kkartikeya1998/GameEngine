@@ -1,5 +1,11 @@
 # Game World
 
+> *Changed in S16:* `MapLoader` is deleted. Loading is now `MapCatalog` (id → file; a SAX scan for the top-level
+> `"id"`, once per session) → `MapParser::parseFile` (`Result<MapDescription, AssetError>`, no registry) →
+> `World::replaceMap(MapSpawner::buildMap(...))` → `MapSpawner::spawnEntities` (`session/`). `GameSession` runs that
+> order, so a bad map fails before anything is cleared. `World` holds only `Registry` + `Map`. The map's spawn lives in
+> `MapDescription::spawn` (`Map::spawn()` is gone). Sections below that name `MapLoader` describe the code before S16.
+
 ## 1. Overview
 
 `game/world` holds the level a gameplay session plays in: the tile grid, the entity `Registry`, and the code that fills both from a map JSON file.
@@ -254,7 +260,7 @@ What the loading code establishes:
   | Unknown species | Kept as a `Position`-only entity ([game-ecs §6.1](game-ecs.md#61-entity-kinds)) |
   | Missing required keys (`width`, `height`, `tiles`, `type`, `origin`, `speciesId`, `itemId`) | Not checked at all (see Risks) |
   | *Changed in S03:* missing or mistyped keys, non-positive size | Fatal `EngineException` naming the map file (keys read with `at()`, `json::exception` wrapped in `loadInto`) |
-- **A failed load leaves partial state.** The registry is cleared and the `Map` replaced before the tile-count check (`MapLoader.cpp:113-120`). That doesn't matter today, because every such failure is fatal.
+- **A failed load leaves partial state.** The registry is cleared and the `Map` replaced before the tile-count check (`MapLoader.cpp:113-120`). That doesn't matter today, because every such failure is fatal. *Changed in S16:* fixed; parsing finishes before `replaceMap`, and spawning only logs and skips.
 - **The map is loaded before the player is spawned.** `loadMap` clears the registry. The player is created afterwards in `GameController`'s constructor body (`GameController.cpp:24-25`). Its spawn point (200, 800) is hard-coded in `GameplayState::OnEnter` and is not taken from the map file.
 - **Entity placement.** Map objects and item pickups are spawned on `RenderLayer::Characters` (`MapLoader.cpp:181`, `236`). Wild creatures are too, through `makeWildPokemon`. Map JSON origins are in world pixels. `allowedTiles` are in tile coordinates (`MapLoader.cpp:204-207`).
 
@@ -314,7 +320,7 @@ Single-threaded. Loading happens synchronously on the main thread inside the fir
 
 ### Observed behaviour
 
-- **The `giftInteraction` on map objects is ignored.** `simple_summer.json:61` gives `SS_Object_BlueBanner` a `giftInteraction`. Only the `wild_pokemon` loop reads that key (`MapLoader.cpp:219-220`), and the `map_objects` loop reads only `type` and `origin` (`175-177`). No warning is logged.
+- **The `giftInteraction` on map objects is ignored.** `simple_summer.json:61` gives `SS_Object_BlueBanner` a `giftInteraction`. Only the `wild_pokemon` loop reads that key (`MapLoader.cpp:219-220`), and the `map_objects` loop reads only `type` and `origin` (`175-177`). No warning is logged. *Changed in S16:* every placed entity kind honours `interaction` (or the older `giftInteraction`), checked against the asset database.
 - **`MapLoader.cpp:4` has a misleading comment.** It includes `TileRestrictionComponent.h` with the comment "not actually being used", but the same file uses `TileCoord`/`TileCoordHash` from that header for `allowedTiles` (`MapLoader.cpp:204-207`). The include is needed (it also arrives through `WildPokemonFactory.h:14`).
 - **Stale comment.** `MapLoader.cpp:209-213` says "I don't have WildPokemon.cpp", which is an editing note. `makeWildPokemon` does handle its `Result` (`include/game/ecs/factories/WildPokemonFactory.h:25-36`).
 - **Unused code:**

@@ -15,6 +15,8 @@
 #include "game/session/SessionContext.h"
 #include "game/session/SessionNavigation.h"
 #include "game/session/SessionSchedule.h"
+#include "game/world/MapCatalog.h"
+#include "game/world/MapDescription.h"
 #include "game/world/SpawnPoint.h"
 #include "game/world/World.h"
 
@@ -104,17 +106,22 @@ private:
         std::optional<SpawnPoint> spawn;
     };
 
-    // Loads mapId (clearing the registry) and spawns the player and camera.
+    // The parsed map file for mapId. Throws EngineException if the id is not in
+    // the catalog or the file doesn't parse; nothing has changed yet then.
+    MapDescription describeMap(int mapId) const;
+    // Loads mapId (clearing the registry), spawns its entities, then the player and camera.
     void loadMapAndSpawn(int mapId, std::optional<SpawnPoint> spawn, const PlayerCarryOver *carried);
     void applyMapChange(const MapChange &change);
 
     // Outlive the session (see SessionDeps).
+    const AssetDatabase &assets_;
     const GameConfig &config_;
     Random &random_;
     EventBus &events_;
 
     // Declaration order is construction order:
-    EntityFactory entityFactory_; // before world_: World/MapLoader hold a reference to it
+    EntityFactory entityFactory_; // MapSpawner and makePlayer populate entities with it
+    MapCatalog catalog_;          // map id -> file, scanned once from SessionDeps::mapsDir
     World world_;
     SessionNavigation navigation_; // after world_: holds references to its Map and Registry
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry

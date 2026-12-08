@@ -1,0 +1,183 @@
+// Tests for MapSpawner (game/session/MapSpawner.h): tiles from a description,
+// and entities with their interactions. Uses session.json ("grass", the solid
+// "wall" tile, archetype "sign" whose interaction is dialogueThenGift) and
+// items.json (interactions giftPotion and dialogueThenGift).
+#include <doctest/doctest.h>
+
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "TestAssets.h"
+#include "engine/ecs/EntityFactory.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "game/core/Random.h"
+#include "game/ecs/factories/GameEntityFactory.h"
+#include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/WorldItemComponent.h"
+#include "game/ecs/npc/TileRestrictionComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
+#include "game/ecs/npc/WildSpawnComponent.h"
+#include "game/session/MapSpawner.h"
+#include "game/world/MapParser.h"
+
+namespace
+{
+    constexpr float kTileSize = 32.f;
+    constexpr float kWildSpeed = 42.f;
+
+    struct Fixture
+    {
+        explicit Fixture(std::uint32_t seed = 7) : random(seed) {}
+
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "items.json"});
+        EntityFactory entities = makeGameEntityFactory(*assets);
+        Registry registry;
+        Random random;
+
+        void spawn(const MapDescription &map)
+        {
+            MapSpawner::spawnEntities(map, registry, *assets, entities, kWildSpeed, random);
+        }
+    };
+
+    MapDescription parsed(const char *file)
+    {
+        auto result = MapParser::parseFile(TestAssets::fixture("maps") / file);
+        REQUIRE(result.ok());
+        return result.value();
+    }
+
+    MapDescription oneTileMap()
+    {
+        MapDescription map;
+        map.source = "test";
+        map.width = 1;
+        map.height = 1;
+        map.tiles = {"grass"};
+        return map;
+    }
+
+    // The interaction of the entity at (x, y), or "" if it has none.
+    std::string interactionAt(Registry &registry, float x, float y)
+    {
+        for (EntityID id : registry.view<PositionComponent>())
+        {
+            const auto *pos = registry.get<PositionComponent>(id);
+            if (pos->x == x && pos->y == y)
+            {
+                const auto *interactable = registry.get<InteractableComponent>(id);
+                return interactable ? interactable->interactionId : "";
+            }
+        }
+        FAIL("no entity at that position");
+        return {};
+    }
+}
+
+TEST_SUITE("MapSpawner")
+{
+    TEST_CASE("buildMap sizes the map, draws known tiles, walls solid ones and leaves unknown ones blank")
+    {
+        Fixture f;
+        MapDescription desc = oneTileMap();
+        desc.width = 3;
+        desc.tiles = {"grass", "wall", "nope"};
+
+        const Map map = MapSpawner::buildMap(desc, *f.assets, kTileSize);
+        CHECK(map.getWidth() == 3);
+        CHECK(map.getHeight() == 1);
+        CHECK(map.getTileSize() == kTileSize);
+        CHECK(map.tile_at(0, 0).getSpriteAsset().assetId == "grass");
+        CHECK(map.tile_at(0, 0).getTerrain() == TerrainType::Ground);
+        CHECK(map.tile_at(1, 0).getTerrain() == TerrainType::Wall);
+        CHECK(map.tile_at(2, 0).getSpriteAsset().assetId.empty());
+    }
+
+    TEST_CASE("a placed object's interaction replaces its archetype's, and without one the archetype's stays")
+    {
+        Fixture f;
+        f.spawn(parsed("placements.json"));
+        CHECK(interactionAt(f.registry, 10.f, 20.f) == "giftPotion");
+        CHECK(interactionAt(f.registry, 30.f, 40.f) == "dialogueThenGift");
+    }
+
+    TEST_CASE("creatures and items honour their interaction too")
+    {
+        Fixture f;
+        MapDescription desc = oneTileMap();
+        PlacedItem item{"sign", "ball", 2, {71.f, 81.f}, std::string("giftPotion")};
+        desc.items = {item};
+        f.spawn(desc);
+        f.spawn(parsed("placements.json")); // its creature has giftInteraction "giftPotion"
+
+        CHECK(interactionAt(f.registry, 71.f, 81.f) == "giftPotion");
+        CHECK(interactionAt(f.registry, 70.f, 80.f) == "dialogueThenGift"); // the file's item: archetype's
+        CHECK(interactionAt(f.registry, 50.f, 60.f) == "giftPotion");
+    }
+
+    TEST_CASE("an unknown interaction id is skipped, keeping the archetype's")
+    {
+        Fixture f;
+        MapDescription desc = oneTileMap();
+        desc.objects = {PlacedObject{"sign", {1.f, 2.f}, std::string("noSuchInteraction")}};
+        f.spawn(desc);
+        CHECK(interactionAt(f.registry, 1.f, 2.f) == "dialogueThenGift");
+    }
+
+    TEST_CASE("unknown archetypes are skipped, not fatal")
+    {
+        Fixture f;
+        f.spawn(parsed("valid.json")); // one item_pickup with archetype "unknownArchetype"
+        CHECK(f.registry.view<WorldItemComponent>().empty());
+        CHECK(f.registry.view<PositionComponent>().empty());
+    }
+
+    TEST_CASE("item pickups carry their item and quantity")
+    {
+        Fixture f;
+        f.spawn(parsed("placements.json"));
+        const auto items = f.registry.view<WorldItemComponent>();
+        REQUIRE(items.size() == 1);
+        const auto *item = f.registry.get<WorldItemComponent>(items[0]);
+        CHECK(item->itemId == "ball");
+        CHECK(item->quantity == 2);
+    }
+
+    TEST_CASE("creatures wander at the given speed, keep their allowed tiles, and spawn without visuals for an unknown species")
+    {
+        Fixture f;
+        f.spawn(parsed("placements.json")); // species 4 is not in the fixtures
+        const auto wild = f.registry.view<WildSpawnComponent>();
+        REQUIRE(wild.size() == 1);
+        CHECK(f.registry.get<WildSpawnComponent>(wild[0])->speciesId == 4);
+        CHECK(f.registry.get<WildSpawnComponent>(wild[0])->level == 5);
+        CHECK(f.registry.get<WanderAIComponent>(wild[0])->wanderSpeed == kWildSpeed);
+        REQUIRE(f.registry.has<TileRestrictionComponent>(wild[0]));
+    }
+
+    TEST_CASE("wild levels are rolled in [level_min, level_max] with the injected Random")
+    {
+        const MapDescription desc = parsed("wild_levels.json");
+        auto levels = [&desc](std::uint32_t seed)
+        {
+            Fixture f{seed};
+            f.spawn(desc);
+            std::vector<int> result;
+            for (EntityID id : f.registry.view<WildSpawnComponent>())
+                result.push_back(f.registry.get<WildSpawnComponent>(id)->level);
+            return result;
+        };
+
+        const std::vector<int> rolled = levels(5);
+        REQUIRE(rolled.size() == 9);
+        for (int level : rolled)
+        {
+            CHECK(level >= 3);
+            CHECK(level <= 30);
+        }
+        CHECK(levels(5) == rolled); // same seed, same rolls
+    }
+}

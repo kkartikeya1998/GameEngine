@@ -1,0 +1,29 @@
+#pragma once
+
+#include "engine/ecs/Registry.h"
+#include "game/world/Map.h"
+#include "game/world/MapDescription.h"
+
+class AssetDatabase;
+class EntityFactory;
+class Random;
+
+// ---------------------------------------------------------------------------
+// MapSpawner — turns a MapDescription into a Map and entities. Bad content is
+// logged (ERROR) and skipped, never fatal: an unknown tile render id leaves a
+// blank tile, an unknown archetype skips that entity (an unknown creature
+// species still spawns, without visuals), and an unknown interaction id
+// leaves the entity without the override.
+// ---------------------------------------------------------------------------
+namespace MapSpawner
+{
+    // The map's tiles: sprites from the tile's render metadata, a Wall when its
+    // collision metadata is solid.
+    Map buildMap(const MapDescription &map, const AssetDatabase &assets, float tileSize);
+
+    // Spawns objects, wild creatures (levels rolled with `random`, in file
+    // order) and item pickups into `registry`. A placed entity's
+    // `interaction` replaces whatever its archetype set.
+    void spawnEntities(const MapDescription &map, Registry &registry, const AssetDatabase &assets,
+                       const EntityFactory &entities, float wildCreatureSpeed, Random &random);
+}

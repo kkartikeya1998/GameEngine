@@ -501,7 +501,7 @@ Single-threaded. `CreatureAISystem` and `MapLoader` use `std::rand()`, which is 
   - `addItem` is documented to return the amount that didn't fit (`InventorySystem.h:10-13`). It always returns 0 and has no capacity limit; it appends stacks without bound (`InventorySystem.cpp:26-33`).
   - The header says `handleItemConsumed` is "Wired into Game's EventQueue::Drain" (`InventorySystem.h:21`). That refers to the deleted `Game` class. *Changed in S04:* `handleItemConsumed` and that comment are gone.
   - The header comment says item behaviour goes "via ItemMetadata::interactionId" through `InteractionManager` (`InventorySystem.h:6-8`). `interactionId` is parsed (`src/game/assets/metadata/ItemMetadata.cpp:24`) but never read.
-- **Data on the shipped map is ignored.** `simple_summer.json:61` gives a `map_objects` entry a `giftInteraction`, but `MapLoader` reads that key only for `wild_pokemon` (`MapLoader.cpp:219-220`). The banner's interaction is dropped without a warning. Details are in [game-world](game-world.md).
+- **Data on the shipped map is ignored.** `simple_summer.json:61` gives a `map_objects` entry a `giftInteraction`, but `MapLoader` reads that key only for `wild_pokemon` (`MapLoader.cpp:219-220`). The banner's interaction is dropped without a warning. Details are in [game-world](game-world.md). *Changed in S16:* `MapSpawner` applies `interaction`/`giftInteraction` to objects, creatures and items alike.
 
 ### Potential risks
 
@@ -511,7 +511,7 @@ Single-threaded. `CreatureAISystem` and `MapLoader` use `std::rand()`, which is 
 - **Pickups can depend on data.** Pickup needs the player's box to *overlap* the item's (`AABB::intersects` is strict, `engine/include/engine/math/AABB.h:8-11`). Collision boxes default to `solid: true` when the JSON omits the key (`engine/src/assets/metadata/CollisionAssetMetadata.cpp:11`). A solid item would stop the player before any overlap, so the item would be unreachable. Item archetypes must declare `"solid": false`.
 - **`PmdClipResolver` doesn't bounds-check.** `frameDurationAt(frame)` indexes `frameDurations[frame]` (`PmdClipResolver.h:33-34`), and `frameCountAt` returns `pmd.frameCount` for every direction. If `frameCount` exceeds `frameDurations.size()` in metadata, the lookup reads out of bounds. Whether the parser enforces this is covered in [game-assets](game-assets.md). *Changed in S03:* the index is bounds-checked; a missing duration reads as 0 (see [engine-ecs](engine-ecs.md)).
 - **Unvalidated interaction ids:**
-  - `MapLoader`'s `giftInteraction` override isn't checked against the asset database, unlike the `"interaction"` field builder (`GameEntityFactory.cpp:13-14`).
+  - `MapLoader`'s `giftInteraction` override isn't checked against the asset database, unlike the `"interaction"` field builder (`GameEntityFactory.cpp:13-14`). *Changed in S16:* `MapSpawner` checks it (unknown id → ERROR, archetype's kept).
   - A typo only shows up as a trace-level "NULLPTR" log when the player presses E (`InteractionManager.h:24`).
 - **`toTile` truncates instead of flooring.** It casts to `int`, then divides by the `float` `TILE_SIZE` and converts back (`CreatureAISystem.h:25-28`). That rounds toward zero, which is only correct for non-negative coordinates. Positions are kept inside the map by `MovementSystem`, so this is latent.
 
