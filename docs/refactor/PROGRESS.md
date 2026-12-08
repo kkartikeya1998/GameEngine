@@ -33,7 +33,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S17 | check_layers + header diet | done | b71a521 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
 | S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
 | S19 | AssetHandle + link phase | done | a7f1d95 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
-| S20 | Manifest + asset resolver ⚑ | done | | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
+| S20 | Manifest + asset resolver ⚑ | done | 52067c8 | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
 | S21 | Interaction steps as types | todo | | | D6 accepted: once by default, `repeatable` opt-in |
 | S22 | Item effects registry | todo | | | |
 | S23 | ResourceCache | todo | | | |
