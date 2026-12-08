@@ -31,7 +31,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S15 | Navigation port + Traversal | done | 8631438 | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
 | S16 | MapParser / MapSpawner | done | 4faf4b4 | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
 | S17 | check_layers + header diet | done | b71a521 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
-| S18 | Asset validation phase | done | | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
+| S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
 | S19 | AssetHandle + link phase | todo | | | L |
 | S20 | Manifest + asset resolver ⚑ | todo | | | D10 |
 | S21 | Interaction steps as types | todo | | | D6 accepted: once by default, `repeatable` opt-in |
