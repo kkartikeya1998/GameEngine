@@ -1,5 +1,9 @@
 # Game Assets
 
+> *Changed in S17:* the folder is `game/content` (`include/game/content/`, `src/game/content/`); paths below that
+> say `game/assets` mean it. `GameAssets::registerSections` registers the sections and `registerAndLoad` calls it;
+> the tests' `TestAssets` uses `registerSections` instead of a copy of the registrations.
+
 ## 1. Overview
 
 `game/assets` is the game's side of asset loading. It does three things:

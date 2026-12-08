@@ -1,11 +1,11 @@
-#include "game/core/PokemonGame.h"
+#include "game/app/PokemonGame.h"
 
 #include <format>
 
 #include "engine/logging/Logger.h"
 #include "engine/state/IGameState.h"
-#include "game/assets/AssetPaths.h"
-#include "game/assets/GameAssets.h"
+#include "game/content/AssetPaths.h"
+#include "game/content/GameAssets.h"
 #include "game/core/GameContext.h"
 #include "game/state/StateFactory.h"
 

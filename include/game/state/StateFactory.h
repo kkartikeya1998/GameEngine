@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 #include <string>
-#include "engine/ecs/Registry.h"
+#include "engine/ecs/EntityID.h"
 #include "game/core/GameContext.h"
 #include "engine/state/IGameState.h"
 

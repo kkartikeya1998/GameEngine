@@ -295,3 +295,19 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **The spawn moved from `Map` to `MapDescription::spawn`** (D23 put it in `Map` "for now"); `Map::spawn()` is gone.
 - **Map ids stay `int`.** A `MapId` type would touch `GameSession`, `GameplayState`, `MapLoaded` and the tests without
   changing behaviour; deferred (see *Discovered issues*).
+
+### D27: Layer check and folder details · **Proposed** · S17
+- **`check_layers` reads only `#include "game/<dir>/..."`.** A file's layer is its first folder under `include/game` or
+  `src/game`. Same-layer includes are always allowed; `state` and `ui` may include each other (§3.2: "everything except
+  `app`"). Engine, SFML, `external` and standard headers are not checked (that is `check_engine_boundary`'s side).
+- **Unknown folders and `../` includes fail the check.** A new game folder must be added to the script's table (and
+  §3.2) before it builds, so a file can't escape the rules by living in an unlisted folder.
+- **`PokemonGame` moved to `app/`; `GameContext` stays in `core/`.** `PokemonGame` creates the first state and loads
+  content, so it needs `state/` and `content/`. `GameContext` holds only engine services and core types, and every
+  state takes it.
+- **`GameAssets::registerSections` is shared with the tests.** `TestAssets` used to repeat the three
+  `registerSection` calls; it now calls `registerSections`, so S18's validators are registered in one place, and
+  `TestAssets.h` includes no metadata header.
+- **`GameplayState` has two constructors** (game font; explicit path where empty means no font) instead of a default
+  argument, so its header doesn't include `AssetPaths.h`. Its destructor is out of line because it holds
+  `unique_ptr<GameSession>` to a forward-declared type.

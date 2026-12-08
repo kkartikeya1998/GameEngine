@@ -8,7 +8,7 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/logging/Logger.h"
-#include "game/assets/metadata/ItemMetadata.h"
+#include "game/content/metadata/ItemMetadata.h"
 #include "game/ecs/animation/FloatingTextComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
 #include "game/ecs/inventory/InventorySystem.h"

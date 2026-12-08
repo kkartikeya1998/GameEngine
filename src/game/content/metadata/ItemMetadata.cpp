@@ -1,4 +1,4 @@
-#include "game/assets/metadata/ItemMetadata.h"
+#include "game/content/metadata/ItemMetadata.h"
 #include <stdexcept>
 
 namespace {

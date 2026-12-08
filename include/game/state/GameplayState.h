@@ -1,21 +1,26 @@
 #pragma once
 
+#include <filesystem>
 #include <memory>
-#include <string>
-#include "game/assets/AssetPaths.h"
-#include "game/core/GameContext.h"
+
+#include <SFML/Graphics/Font.hpp>
+
 #include "engine/input/KeyBindings.h"
-#include "game/ecs/player/PlayerControlComponent.h"
-#include "game/session/GameSession.h"
-#include "game/state/StateStackPresenter.h"
 #include "engine/state/IGameState.h"
+#include "game/core/GameContext.h"
+#include "game/ecs/player/PlayerControlComponent.h"
+#include "game/state/StateStackPresenter.h"
+
+class GameSession;
 
 class GameplayState : public IGameState
 {
 public:
-    explicit GameplayState(
-        GameContext ctx,
-        std::filesystem::path fontPath = Assets::Fonts::PIXFAY);
+    // Uses the game font (Assets::Fonts::PIXFAY).
+    explicit GameplayState(GameContext ctx);
+    // An empty fontPath means no font: text is not drawn.
+    GameplayState(GameContext ctx, std::filesystem::path fontPath);
+    ~GameplayState() override; // out of line: GameSession is incomplete here
 
     void OnEnter() override;
     void OnExit() override;

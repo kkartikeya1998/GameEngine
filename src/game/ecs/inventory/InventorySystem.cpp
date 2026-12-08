@@ -1,5 +1,5 @@
 #include "game/ecs/inventory/InventorySystem.h"
-#include "game/assets/metadata/ItemMetadata.h"
+#include "game/content/metadata/ItemMetadata.h"
 #include "engine/logging/Logger.h"
 #include <algorithm>
 

@@ -7,12 +7,12 @@
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
 #include "game/domain/interaction/IInteractionPresenter.h"
-#include "game/events/GameEvents.h"
 
 class AssetDatabase;
 class InventoryService;
 class Registry;
 struct InteractionAssetMetadata;
+struct InteractionRequested;
 struct InteractionStepData;
 
 // ---------------------------------------------------------------------------

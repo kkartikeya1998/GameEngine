@@ -52,9 +52,9 @@ AssetDatabase::finalize
 | `CollisionAssetMetadata` / `CollisionData` | box + solid | engine |
 | `AnimationAssetMetadata` | packed-strip clips by direction | engine |
 | `ArchetypeDefinition` | id→id wiring: typed `render`/`collision`/`animation`, plus every other string field in `fields` for the game's `EntityFactory` field builders (parsed data, so it survives `finalize()`) | engine |
-| `PmdAnimationSetMetadata`, `PmdDirectionOrder` | PMD sprite-sheet format | game (`game/assets/metadata`) |
-| `InteractionAssetMetadata` | interaction definitions | game (`game/assets/metadata`) |
-| `ItemMetadata` | item catalog | game (`game/assets/metadata`) |
+| `PmdAnimationSetMetadata`, `PmdDirectionOrder` | PMD sprite-sheet format | game (`game/content/metadata`) |
+| `InteractionAssetMetadata` | interaction definitions | game (`game/content/metadata`) |
+| `ItemMetadata` | item catalog | game (`game/content/metadata`) |
 
 ### Ownership and lifetime
 - `Application::assets_` owns `AssetDatabase` and is declared right after `config_`, before every consumer, so it outlives them.
@@ -101,7 +101,7 @@ AssetDatabase::finalize
 
 ## 5. Paths
 
-`game/assets/AssetPaths.h` builds absolute paths from the compile-time `PROJECT_ROOT`. The
+`game/content/AssetPaths.h` builds absolute paths from the compile-time `PROJECT_ROOT`. The
 binary therefore reads assets from the source tree, not the copied `build-*/assets` (CMake copies them at
 configure time, but they are unused). The file layout is game-specific, so it lives in the game.
 

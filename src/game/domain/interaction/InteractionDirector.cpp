@@ -5,8 +5,9 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
 #include "engine/logging/Logger.h"
-#include "game/assets/metadata/InteractionAssetMetadata.h"
+#include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/events/GameEvents.h"
 
 InteractionDirector::InteractionDirector(Registry &registry, const AssetDatabase &assets, EventBus &events,
                                          InventoryService &inventory, IInteractionPresenter &presenter)
