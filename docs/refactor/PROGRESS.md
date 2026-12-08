@@ -39,7 +39,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S22 | Item effects registry | done | 7b0551d | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
 | S23 | ResourceCache | done | 7ec7ece | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
 | S24 | Engine render value types ⚑ | done | c495f1c | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
-| S25 | Event-driven input ⚑ | done | | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
+| S25 | Event-driven input ⚑ | done | 9a12f20 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
 | S26 | Sort keys + culling | todo | | | |
 | S27 | ECS API cleanup | todo | | | |
 | S28 | Sparse-set storage | todo | | | L |
