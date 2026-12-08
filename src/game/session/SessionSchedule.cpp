@@ -2,6 +2,7 @@
 
 #include <format>
 #include <string>
+#include <vector>
 
 #include "engine/math/Rect.h"
 
@@ -28,7 +29,9 @@
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/ecs/tbd/LifetimeSystem.h"
+#include "game/session/SessionSpatial.h"
 #include "game/world/Map.h"
+#include "game/world/SpatialIndex.h"
 
 namespace
 {
@@ -43,6 +46,7 @@ namespace
     void playerMovement(SessionContext &ctx, float dt)
     {
         MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, dt, &ctx.intent);
+        SessionSpatial::reindex(ctx.spatial, ctx.registry, ctx.player, ctx.map.getTileSize());
     }
 
     void aiMovement(SessionContext &ctx, float dt)
@@ -52,6 +56,8 @@ namespace
         ctx.registry.each<WanderAIComponent>([&ctx, dt](EntityID id, const WanderAIComponent &)
         {
             MovementSystem::update(ctx.registry, id, ctx.navigation, dt);
+            // Before the next creature moves, so it collides with where this one is now.
+            SessionSpatial::reindex(ctx.spatial, ctx.registry, id, ctx.map.getTileSize());
         });
     }
 
@@ -66,16 +72,23 @@ namespace
         AABB playerBox = playerCol ? playerCol->resolve(playerPos->x, playerPos->y)
                                    : AABB{playerPos->x, playerPos->y, 0.f, 0.f};
 
-        // collect, not each: pickup destroys the item entity.
-        for (EntityID id : registry.collect<WorldItemComponent, PositionComponent>())
+        // Hits are gathered first and picked up after the query: pickup destroys
+        // the item, and the index must not change while it is being queried.
+        std::vector<EntityID> hits;
+        ctx.spatial.query(playerBox, [&](EntityID id)
         {
-            auto *itemPos = registry.get<PositionComponent>(id);
-            auto *itemCol = registry.get<CollisionComponent>(id);
-            AABB itemBox = itemCol ? itemCol->resolve(itemPos->x, itemPos->y)
-                                   : AABB{itemPos->x, itemPos->y, ctx.config.tileSize, ctx.config.tileSize};
-
-            if (playerBox.intersects(itemBox))
-                ItemPickupSystem::pickup(registry, ctx.grantItem, ctx.player, id);
+            if (!registry.has<WorldItemComponent>(id))
+                return false;
+            const auto itemBox = SessionSpatial::boxOf(registry, id, ctx.map.getTileSize());
+            if (itemBox && playerBox.intersects(*itemBox))
+                hits.push_back(id);
+            return false;
+        });
+        for (EntityID id : hits)
+        {
+            ItemPickupSystem::pickup(registry, ctx.grantItem, ctx.player, id);
+            if (!registry.alive(id))
+                ctx.spatial.remove(id);
         }
     }
 
@@ -91,6 +104,9 @@ namespace
 void buildSessionSchedule(SessionScheduler &s)
 {
     // Simulation, once per fixed step with fixedDt.
+    // First: collision and detection below query the index; movers re-index themselves.
+    s.add(Stage::FixedUpdate, "SpatialIndex",
+          [](SessionContext &ctx, float) { SessionSpatial::rebuild(ctx.spatial, ctx.registry, ctx.map); });
     s.add(Stage::FixedUpdate, "PlayerMovement", playerMovement);
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
@@ -104,7 +120,7 @@ void buildSessionSchedule(SessionScheduler &s)
           { VelocityIntegrationSystem::update<MovementStateComponent>(ctx.registry, dt); });
     s.add(Stage::FixedUpdate, "ItemPickup", [](SessionContext &ctx, float) { itemPickups(ctx); });
     s.add(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
-          { InteractionSystem::Update(ctx.registry, ctx.player, ctx.events, ctx.intent); });
+          { InteractionSystem::Update(ctx.registry, ctx.spatial, ctx.player, ctx.events, ctx.intent); });
     s.add(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
     // however many steps the frame runs (a frame with none keeps it).

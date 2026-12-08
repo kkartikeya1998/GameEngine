@@ -70,11 +70,13 @@ add_library(game STATIC
     src/game/world/MapCatalog.cpp
     src/game/world/MapParser.cpp
     src/game/world/Map.cpp
+    src/game/world/SpatialIndex.cpp
 
     src/game/ecs/movement/MovementSystem.cpp
     src/game/session/GameSession.cpp
     src/game/session/MapSpawner.cpp
     src/game/session/SessionNavigation.cpp
+    src/game/session/SessionSpatial.cpp
     src/game/session/SessionSchedule.cpp
     src/game/ecs/factories/GameEntityFactory.cpp
     src/game/ecs/factories/PlayerFactory.cpp

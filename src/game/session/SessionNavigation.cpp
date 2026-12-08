@@ -16,5 +16,5 @@ bool SessionNavigation::isPassable(const AABB &box, Traversal traversal) const
 
 bool SessionNavigation::isBlocked(const AABB &box, EntityID self) const
 {
-    return CollisionSystem::isAreaBlocked(registry_, box, self);
+    return CollisionSystem::isAreaBlocked(registry_, index_, box, self);
 }

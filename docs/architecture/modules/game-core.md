@@ -385,7 +385,7 @@ flowchart TD
             direction TB
             G1["1 MovementSystem::update(player, input)<br/>velocity from input; per-axis collision + map test; sets MovementState"]
             G2["2 checkItemPickups → ItemPickupSystem::pickup<br/>add to inventory, Push ItemPickedUp, destroy item"]
-            G3["3 InteractionSystem::Update<br/>if E: Push InteractionRequested (first overlap)"]
+            G3["3 InteractionSystem::Update<br/>if E: Push InteractionRequested (first overlap; nearest from S29)"]
             G4["4 CreatureAISystem::update<br/>wanderers: set velocity + MovementState"]
             G5["5 [E] DirectionSystem::update<br/>8-way facing from velocity, all entities"]
             G6["6 MovementSystem::update per WanderAIComponent<br/>move by AI velocity with collision"]

@@ -6,7 +6,9 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "game/session/SessionNavigation.h"
+#include "game/session/SessionSpatial.h"
 #include "game/world/Map.h"
+#include "game/world/SpatialIndex.h"
 
 namespace
 {
@@ -41,7 +43,8 @@ TEST_SUITE("SessionNavigation")
     {
         Map map = makeMap();
         Registry registry;
-        SessionNavigation nav{map, registry};
+        SpatialIndex index;
+        SessionNavigation nav{map, registry, index};
 
         CHECK(nav.inBounds(tileBox(0, 0)));
         CHECK(nav.inBounds(AABB{0.f, 0.f, 4 * T, 2 * T}));
@@ -54,7 +57,8 @@ TEST_SUITE("SessionNavigation")
     {
         Map map = makeMap();
         Registry registry;
-        SessionNavigation nav{map, registry};
+        SpatialIndex index;
+        SessionNavigation nav{map, registry, index};
 
         // plain ground: walking only
         CHECK(nav.isPassable(tileBox(0, 1), Traversal::Walking));
@@ -74,7 +78,8 @@ TEST_SUITE("SessionNavigation")
     {
         Map map = makeMap();
         Registry registry;
-        SessionNavigation nav{map, registry};
+        SpatialIndex index;
+        SessionNavigation nav{map, registry, index};
 
         CHECK_FALSE(nav.isPassable(AABB{-T, 0.f, T, T}, Traversal::Walking));
         CHECK_FALSE(nav.isPassable(AABB{0.f, 2 * T, T, T}, Traversal::Walking));
@@ -84,10 +89,12 @@ TEST_SUITE("SessionNavigation")
     {
         Map map = makeMap();
         Registry registry;
-        SessionNavigation nav{map, registry};
+        SpatialIndex index;
+        SessionNavigation nav{map, registry, index};
         EntityID self = addTileBox(registry, 0, 1);
         EntityID other = addTileBox(registry, 2, 1);
         addTileBox(registry, 3, 1, /*solid=*/false);
+        SessionSpatial::rebuild(index, registry, map); // what the first fixed-step system does
 
         CHECK_FALSE(nav.isBlocked(tileBox(0, 1), self)); // only itself there
         CHECK(nav.isBlocked(tileBox(0, 1), other));
@@ -100,7 +107,8 @@ TEST_SUITE("SessionNavigation")
     {
         Map map = makeMap();
         Registry registry;
-        SessionNavigation nav{map, registry};
+        SpatialIndex index;
+        SessionNavigation nav{map, registry, index};
 
         map = Map(8, 8, T); // what World::replaceMap does to its active map
         CHECK(nav.inBounds(tileBox(7, 7)));

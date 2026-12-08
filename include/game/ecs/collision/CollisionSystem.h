@@ -2,9 +2,13 @@
 #include "engine/ecs/Registry.h"
 #include "engine/math/AABB.h"
 
+class SpatialIndex;
+
 namespace CollisionSystem {
-    // Checks box against every entity with both a CollisionComponent and a
-    // PositionComponent, excluding `self` (so a moving entity doesn't
-    // collide against its own not-yet-updated collision box).
-    bool isAreaBlocked(Registry& registry, const AABB& box, EntityID self = NullEntity);
+    // True if box overlaps the collision box of a solid entity other than
+    // `self` (so a moving entity doesn't collide with its own not-yet-updated
+    // box). Candidates come from the spatial index; the overlap is checked
+    // against their current Position and Collision (S29, D39).
+    bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const AABB& box,
+                       EntityID self = NullEntity);
 }

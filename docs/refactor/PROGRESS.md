@@ -5,11 +5,10 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S29: Spatial index + nearest interactable** `[M]` (see PLAN). Uniform-grid `SpatialIndex` from
-Position+Collision, rebuilt once per fixed step; `INavigationQuery::isBlocked` and pickup/interaction detection query
-it; interaction picks the nearest overlapping interactable (deterministic). Replaces the "found" flag loops in
-`InteractionSystem` and `CollisionSystem::isAreaBlocked`. Pool iteration order is dense order now (D38), so nothing
-may rely on it.
+**S30: Documentation refresh and cleanup** `[M]` (see PLAN). Regenerate `docs/architecture/**` and drop the
+"Changed in SNN" notes; update or fold `ECS_ARCHITECTURE.md`, `RESOURCE_MANAGEMENT.md`, `README.md`; delete leftovers
+(stale comments, `tbd/` folder → proper folders, unreferenced assets: ask first); retitle ARCHITECTURE.md "current"
+where true. Pick up the *Discovered issues* rows assigned to S30.
 
 ## Status
 
@@ -45,7 +44,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S26 | Sort keys + culling | done | e48ff67 | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
 | S27 | ECS API cleanup | done | a4f084d | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
 | S28 | Sparse-set storage | done | 54e1905 | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
-| S29 | Spatial index | todo | | | |
+| S29 | Spatial index | done | | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
 | S30 | Docs refresh + cleanup | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -72,7 +71,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S27 | `GameSession::world()` is still non-const, though `Registry` has const `get`/`has`/`each`/`collect` now (D37). A const `world()` (and const `World` accessors) would let render code take a read-only registry | S30 (or a session step) |
-| S27 | `each` has no early exit: "first match" loops (`InteractionSystem`, `CollisionSystem::isAreaBlocked`) keep a flag and skip the rest. S29's spatial index replaces both scans | S29 |
+| S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -88,6 +87,37 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S29 Spatial index + nearest interactable — done
+- Changed: new `world/SpatialIndex` (uniform grid, one cell per tile, broad phase only: `query(box, fn)` reports
+  candidates once in ascending id order and can stop early; off-grid boxes clamp to border cells) and
+  `session/SessionSpatial` (`boxOf`, `rebuild`, `reindex`). `GameSession` owns `spatial_`; `SessionNavigation` and
+  `SessionContext` reference it. New first fixed-step system `SpatialIndex` (rebuild); `PlayerMovement`/`AIMovement`
+  re-index each entity right after moving it; `loadMapAndSpawn` rebuilds too. `CollisionSystem::isAreaBlocked` takes
+  the index and stops at the first solid overlap; item pickups query it (hits gathered, then picked up, picked-up
+  items dropped from the index); `InteractionSystem::Update` takes the index and picks the nearest. D39.
+- Behaviour change: with several interactables in reach, the nearest (box centres) wins, ties to the lower id;
+  before, the first in pool order did. Several items overlapping the player at once are picked up in ascending id
+  order. Blocking is unchanged (same answer as the brute-force scan). Not split.
+- Tests: `SpatialIndexTests` (10), `SessionSpatialTests` (4), `CollisionSystemTests` (4: seeded random scenes, 5
+  seeds x 200 entities x 1000 queries, and 20 rounds of moves + re-index, all equal to the brute-force scan; self and
+  triggers; destroyed since the rebuild), `InteractionSystemTests` (4: nearest whatever the creation order, tie to the
+  lower id, no press / out of reach / not interactable, reach margin edge), `SessionScheduleTests` +2 (the index holds
+  the moved player / creature at its new box after a step) and its order table (+`SpatialIndex`, 15 systems).
+  `SessionNavigationTests` and the schedule fixture pass the index (the blocking case rebuilds it first). ctest: Debug
+  374 = 164 + 208 + 2, Release 373 = 164 + 208 + 1. Mutation check: no removal of the old cells on re-insert failed the
+  3 move/re-index tests; querying only the first cell failed 5 (both brute-force tests, 2 interaction, order); "first
+  wins" failed the nearest test; last-on-tie failed the tie test; no player re-index failed the player schedule test;
+  no creature re-index failed only the creature schedule test (added after this mutation first passed unnoticed).
+- Verified: both builds no warnings, boundary OK (103 files), layers OK (121 files: +4). Debug smoke run with the
+  window in front: Enter, F5 held (map 2 `viridian_forest_small`), F5 tap (map 1), Escape twice, I twice, exit 0; no
+  `[WARN ]`/`[ERROR]`/`[FATAL]`, no assertion; schedule logged with `SpatialIndex` first; 7 `ResourceCache: loaded`
+  lines, one per path; `129 draws submitted, 5 culled` on map 1 as before, `64 / 0` on map 2. Not verified (needs
+  eyes): walking and collisions feeling identical, creature wandering/animation, E gift dialogue + potion, "+N HP"
+  popup fade and destroy, item pickup (no shipped map places pickups).
+- Follow-ups: D39 added. ARCHITECTURE §5.2 diagram node, §5.3 FixedUpdate row and §9 row, game-ecs.md
+  (`isAreaBlocked`, `InteractionSystem`, order-dependence note) and game-core.md updated. The S27 "no early exit"
+  issue is reworded (no caller needs it now).
 
 ### 2026-12-08 — S28 Sparse-set component storage — done
 - Changed: `ComponentPool<T>` is a sparse set: dense `std::vector<T>` + dense `std::vector<EntityID>`, sparse index in

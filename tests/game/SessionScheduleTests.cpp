@@ -10,6 +10,10 @@
 #include "TestAssets.h"
 #include "TestPresenter.h"
 #include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
@@ -17,10 +21,14 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/ecs/movement/FreeMovementComponent.h"
+#include "game/ecs/movement/MovementStateComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/SessionNavigation.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/Map.h"
+#include "game/world/SpatialIndex.h"
 
 namespace
 {
@@ -43,9 +51,10 @@ namespace
         TestPresenter presenter;
         InteractionFlags flags;
         InteractionDirector interactions{registry, *assets, events, inventory, presenter, flags};
-        SessionNavigation navigation{map, registry};
-        SessionContext ctx{registry, map,       navigation, intent, player,      camera, events,
-                           config,   random,    animation,  grant,  interactions};
+        SpatialIndex spatial;
+        SessionNavigation navigation{map, registry, spatial};
+        SessionContext ctx{registry, map,    navigation, spatial,     intent, player, camera,
+                           events,   config, random,     animation,   grant,  interactions};
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }
@@ -68,12 +77,12 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"PlayerMovement", "CreatureAI", "AIMovement", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "AIMovement", "Direction", "VelocityIntegration", "ItemPickup",
                     "InteractionDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 14);
+        CHECK(f.scheduler.size() == 15);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")
@@ -100,5 +109,54 @@ TEST_SUITE("SessionSchedule")
         CHECK_FALSE(f.intent.interactRequested);
         CHECK_FALSE(f.intent.jumpRequested);
         CHECK(f.intent.move.y == 1.f); // held input is the caller's to overwrite
+    }
+
+    TEST_CASE("after a fixed step the index holds the moved player at its new box")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.player = f.registry.create();
+        f.registry.add<PositionComponent>(f.player, T * 0.5f, T);
+        f.registry.add<VelocityComponent>(f.player);
+        f.registry.add<DirectionComponent>(f.player);
+        f.registry.add<MovementStateComponent>(f.player);
+        f.registry.add<FreeMovementComponent>(f.player, 1.5f * T * 60.f); // 1.5 tiles per step
+        f.registry.add<CollisionComponent>(f.player, 0.f, 0.f, 32.f, 32.f);
+        f.intent.move = {1.f, 0.f};
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+
+        const auto *pos = f.registry.get<PositionComponent>(f.player);
+        REQUIRE(pos->x > T * 1.5f); // left its starting cell
+        auto findsPlayer = [&](const AABB &box)
+        { return f.spatial.query(box, [&](EntityID id) { return id == f.player; }); };
+        CHECK_FALSE(findsPlayer(AABB{1.f, 1.f, T - 2.f, T - 2.f})); // the cell it started in
+        CHECK(findsPlayer(AABB{pos->x - 1.f, pos->y - 1.f, 2.f, 2.f}));
+    }
+
+    TEST_CASE("after a fixed step the index holds a moved creature at its new box")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID creature = f.registry.create();
+        f.registry.add<PositionComponent>(creature, T * 0.5f, T);
+        f.registry.add<VelocityComponent>(creature);
+        f.registry.add<DirectionComponent>(creature);
+        f.registry.add<MovementStateComponent>(creature);
+        f.registry.add<CollisionComponent>(creature, 0.f, 0.f, 32.f, 32.f);
+        auto &ai = f.registry.add<WanderAIComponent>(creature);
+        ai.state = CreatureState::Moving; // heading for a target 3 tiles right
+        ai.targetX = T * 3.5f;
+        ai.targetY = T;
+        ai.wanderSpeed = 1.5f * T * 60.f; // 1.5 tiles per step
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+
+        const auto *pos = f.registry.get<PositionComponent>(creature);
+        REQUIRE(pos->x > T * 1.5f); // left its starting cell
+        auto findsCreature = [&](const AABB &box)
+        { return f.spatial.query(box, [&](EntityID id) { return id == creature; }); };
+        CHECK_FALSE(findsCreature(AABB{1.f, 1.f, T - 2.f, T - 2.f}));
+        CHECK(findsCreature(AABB{pos->x - 1.f, pos->y - 1.f, 2.f, 2.f}));
     }
 }

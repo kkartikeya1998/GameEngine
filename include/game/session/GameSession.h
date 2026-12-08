@@ -16,6 +16,7 @@
 #include "game/session/SessionNavigation.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/MapCatalog.h"
+#include "game/world/SpatialIndex.h"
 #include "game/world/SpawnPoint.h"
 #include "game/world/World.h"
 
@@ -127,7 +128,8 @@ private:
     EntityFactory entityFactory_; // MapSpawner and makePlayer populate entities with it
     MapCatalog catalog_;          // map id -> file, from SessionDeps::maps
     World world_;
-    SessionNavigation navigation_; // after world_: holds references to its Map and Registry
+    SpatialIndex spatial_;         // entity boxes for collision and detection queries (S29)
+    SessionNavigation navigation_; // after world_ and spatial_: holds references to them
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
     InteractionDirector interactions_; // after inventory_ and interactionFlags_: holds references to them and the Registry
