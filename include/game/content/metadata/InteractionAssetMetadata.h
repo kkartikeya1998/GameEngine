@@ -23,6 +23,7 @@ struct InteractionAssetMetadata : public AssetMetadataName {
     static InteractionAssetMetadata fromJson(const std::string& id, const nlohmann::json& entry);
     // Each step has its type's required fields: dialogue text, animation
     // animationId, battle trainerId, wait waitSeconds > 0, grant_item itemId and
-    // quantity >= 1. Whether the ids exist is checked by the link phase (S19).
+    // quantity >= 1, and a grant_item itemId names an Item (link phase).
+    // animationId and trainerId are not checked: no section holds them yet.
     static void validate(const InteractionAssetMetadata& meta, ValidationContext& ctx);
 };

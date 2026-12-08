@@ -60,7 +60,7 @@ Result<void, AssetError> EntityFactory::populate(Registry &registry, EntityID id
     }
 
     if (archetype->animationId)
-        registry.add<AnimationComponent>(id);
+        registry.add<AnimationComponent>(id).clipSet = *archetype->animationId;
 
     for (const FieldEntry &entry : fieldBuilders_)
     {

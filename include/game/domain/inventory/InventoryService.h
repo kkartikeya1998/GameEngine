@@ -55,7 +55,8 @@ public:
     // Adds `quantity` of itemId to owner's inventory, then publishes ItemGranted.
     // Ok(quantity added). Fails without side effects if the owner has no
     // inventory or quantity <= 0. Unknown item ids are accepted (they stack
-    // to 99); load-time reference checks arrive in S19.
+    // to 99): interaction scripts' item ids are checked at load, but item
+    // placements in map files are not.
     [[nodiscard]] Result<int, InventoryError> grant(EntityID owner, const std::string &itemId, int quantity);
 
     // Removes one itemId first and fails if there was none. Then applies the

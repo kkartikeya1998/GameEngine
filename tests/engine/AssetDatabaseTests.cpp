@@ -1,6 +1,8 @@
 // Tests for AssetDatabase (engine/assets/AssetDatabase.h): finalize() parses
 // every entry, runs the section validators, and reports every content error
 // as "<file>:<id>: <Section>: <message>" in one AssetLoadException (S18).
+// From S19: handles, and the link phase (ValidationContext::require, archetype
+// references and registered archetype fields).
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -116,8 +118,7 @@ TEST_SUITE("AssetDatabase")
               "\n  a.json:neg: Render: scale must be > 0 (got 0)");
     }
 
-    // Was AnimationSystemTests "a packed-strip clip with frame_duration 0 does
-    // not hang" (S03): the strip is now rejected before it can be played.
+    // Was AnimationSystemTests "a packed-strip clip with frame_duration 0 does\n    // not hang" (S03): the strip is now rejected before it can be played.
     TEST_CASE("a packed strip with frame_duration 0 is rejected at load")
     {
         AssetDatabase assets(EngineConfig{});
@@ -193,5 +194,85 @@ TEST_SUITE("AssetDatabase")
             finalizeError(assets, {{"c.json", components("Widget", {{"nosize", nlohmann::json::object()}})}});
         CHECK(error.starts_with("AssetDatabase: 1 content error:\n  c.json:nosize: Widget: "));
         CHECK(error.find("size") != std::string::npos); // the json exception names the missing key
+    }
+
+    TEST_CASE("handle and get reach the entry find returns, and an unknown id gives an invalid handle")
+    {
+        AssetDatabase assets(EngineConfig{});
+        nlohmann::json doc = components("Collision", {{"b", {{"width", 2}}}, {"a", {{"width", 1}}}});
+        REQUIRE(finalizeError(assets, {{"a.json", doc}}) == "");
+
+        const AssetHandle<CollisionAssetMetadata> a = assets.handle<CollisionAssetMetadata>("a");
+        const AssetHandle<CollisionAssetMetadata> b = assets.handle<CollisionAssetMetadata>("b");
+        REQUIRE(a.valid());
+        REQUIRE(b.valid());
+        CHECK(a != b);
+        CHECK(&assets.get(a) == assets.findCollision("a"));
+        CHECK(assets.get(b).data.width == doctest::Approx(2.f));
+        CHECK_FALSE(assets.handle<CollisionAssetMetadata>("missing").valid());
+        CHECK_FALSE(AssetHandle<CollisionAssetMetadata>{}.valid());
+    }
+
+    TEST_CASE("require reports an unknown id as unknown <Section> in field, and accepts a known one")
+    {
+        AssetDatabase assets(EngineConfig{});
+        assets.registerSection<Gadget>("Gadget");
+        assets.registerSection<Widget>("Widget", &Widget::fromJson,
+                                       [](const Widget &w, ValidationContext &ctx)
+                                       {
+                                           (void)ctx.require<Gadget>("g" + std::to_string(w.size), "gadget");
+                                       });
+        nlohmann::json doc = {{"components",
+                               {{"Gadget", {{"g1", {{"size", 1}}}}},
+                                {"Widget", {{"ok", {{"size", 1}}}, {"typo", {{"size", 2}}}}}}}};
+        CHECK(finalizeError(assets, {{"c.json", doc}}) ==
+              "AssetDatabase: 1 content error:\n  c.json:typo: Widget: unknown Gadget 'g2' in field 'gadget'");
+    }
+
+    TEST_CASE("an entry that failed to parse still counts as present for references to it")
+    {
+        AssetDatabase assets(EngineConfig{});
+        assets.registerSection<Gadget>("Gadget");
+        assets.registerSection<Widget>("Widget", &Widget::fromJson,
+                                       [](const Widget &, ValidationContext &ctx)
+                                       { (void)ctx.require<Gadget>("broken", "gadget"); });
+        nlohmann::json doc = {{"components",
+                               {{"Gadget", {{"broken", nlohmann::json::object()}}},
+                                {"Widget", {{"w", {{"size", 1}}}}}}}};
+        const std::string error = finalizeError(assets, {{"c.json", doc}});
+        CHECK(error.starts_with("AssetDatabase: 1 content error:\n  c.json:broken: Gadget: "));
+    }
+
+    TEST_CASE("a typo in an archetype's render, collision or animation reference fails the load")
+    {
+        AssetDatabase assets(EngineConfig{});
+        nlohmann::json doc = {{"components",
+                               {{"Animation", {{"hero_walk", kGoodAnimation}}},
+                                {"Collision", {{"box", {{"width", 1}}}}},
+                                {"Render", {{"hero", {{"texture", "hero.png"}}}}}}},
+                              {"archetypes",
+                               {{"good", {{"render", "hero"}, {"collision", "box"}, {"animation", "hero"}}},
+                                {"typos", {{"render", "heor"}, {"collision", "bx"}, {"animation", "hero_walk"}}}}}};
+        CHECK(finalizeError(assets, {{"a.json", doc}}) ==
+              "AssetDatabase: 3 content errors:"
+              "\n  a.json:typos: archetypes: unknown Render 'heor' in field 'render'"
+              "\n  a.json:typos: archetypes: unknown Collision 'bx' in field 'collision'"
+              "\n  a.json:typos: archetypes: unknown Animation set 'hero_walk' in field 'animation'");
+    }
+
+    TEST_CASE("an archetype field nobody registered fails the load, and a registered one is checked by its link")
+    {
+        AssetDatabase assets(EngineConfig{});
+        assets.registerSection<Gadget>("Gadget");
+        assets.registerArchetypeField("gadget", [](const std::string &value, ValidationContext &ctx)
+                                      { (void)ctx.require<Gadget>(value, "gadget"); });
+        nlohmann::json doc = {{"components", {{"Gadget", {{"g", {{"size", 1}}}}}}},
+                              {"archetypes",
+                               {{"good", {{"gadget", "g"}}},
+                                {"bad", {{"gadget", "h"}, {"giftGadget", "g"}}}}}};
+        CHECK(finalizeError(assets, {{"a.json", doc}}) ==
+              "AssetDatabase: 2 content errors:"
+              "\n  a.json:bad: archetypes: unknown Gadget 'h' in field 'gadget'"
+              "\n  a.json:bad: archetypes: unknown field 'giftGadget'");
     }
 }

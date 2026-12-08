@@ -21,39 +21,40 @@ void AnimationSystem::update(Registry &registry, float dt)
         auto &frame = *registry.get<SpriteFrameComponent>(id);
         auto &animation = *registry.get<AnimationComponent>(id);
         const Direction facing = registry.get<DirectionComponent>(id)->facing;
+        const std::string &clipSet = animation.clipSet.empty() ? asset->assetId : animation.clipSet;
 
-        auto clip = resolveClip(asset->assetId, animation.currentAnimation);
+        auto clip = resolveClip(clipSet, animation.currentAnimation);
         if (!clip)
         {
-            std::string warnKey = asset->assetId + "_" + animation.currentAnimation;
+            std::string warnKey = clipSet + "_" + animation.currentAnimation;
             if (warnedMissingClips_.insert(warnKey).second)
             {
                 LOG_WARNING("AnimationSystem: no clip '" + animation.currentAnimation +
-                            "' for asset '" + asset->assetId + "' — entity frame will freeze until this is fixed");
+                            "' in clip set '" + clipSet + "' — entity frame will freeze until this is fixed");
             }
             continue;
         }
 
-        advance(animation, dt, *clip, facing, asset->assetId);
+        advance(animation, dt, *clip, facing, clipSet);
         writeSpriteFrame(frame, animation, *clip, facing);
     }
 }
 
-std::optional<AnimationClip> AnimationSystem::resolveClip(const std::string &assetId,
+std::optional<AnimationClip> AnimationSystem::resolveClip(const std::string &clipSet,
                                                           const std::string &animationName) const
 {
     if (customResolver_)
     {
-        if (auto clip = customResolver_(assetId, animationName))
+        if (auto clip = customResolver_(clipSet, animationName))
             return clip;
     }
-    return resolvePackedStrip(assetId, animationName);
+    return resolvePackedStrip(clipSet, animationName);
 }
 
-std::optional<AnimationClip> AnimationSystem::resolvePackedStrip(const std::string &assetId,
+std::optional<AnimationClip> AnimationSystem::resolvePackedStrip(const std::string &clipSet,
                                                                  const std::string &animationName) const
 {
-    const AnimationAssetMetadata *anim = assets_.findAnimation(assetId + "_" + animationName);
+    const AnimationAssetMetadata *anim = assets_.findAnimation(clipSet + "_" + animationName);
     if (!anim)
         return std::nullopt;
 
@@ -74,7 +75,7 @@ std::optional<AnimationClip> AnimationSystem::resolvePackedStrip(const std::stri
 }
 
 void AnimationSystem::advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing,
-                             const std::string &assetId)
+                             const std::string &clipSet)
 {
     if (!animation.playing || animation.finished)
         return;
@@ -108,7 +109,7 @@ void AnimationSystem::advance(AnimationComponent &animation, float dt, const Ani
         {
             // Bad content (zero, negative, NaN or missing duration) would
             // never drain `elapsed`. Treat it as one frame per update.
-            const std::string clipKey = assetId + "_" + animation.currentAnimation;
+            const std::string clipKey = clipSet + "_" + animation.currentAnimation;
             if (warnedBadDurations_.insert(clipKey).second)
                 LOG_WARNING("AnimationSystem: clip '" + clipKey + "' has a frame duration <= 0 (frame " +
                             std::to_string(animation.currentFrame) + ") — advancing one frame per update");

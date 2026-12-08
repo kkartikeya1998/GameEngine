@@ -2,6 +2,8 @@
 #include <format>
 #include <stdexcept>
 
+#include "game/content/metadata/InteractionAssetMetadata.h"
+
 namespace {
 ItemCategory categoryFromString(const std::string& s) {
     if (s == "medicine")  return ItemCategory::Medicine;
@@ -31,4 +33,6 @@ void ItemMetadata::validate(const ItemMetadata& meta, ValidationContext& ctx) {
         ctx.error(std::format("maxStack must be >= 1 (got {})", meta.maxStack));
     if (meta.healAmount < 0)
         ctx.error(std::format("healAmount must be >= 0 (got {})", meta.healAmount));
+    if (!meta.interactionId.empty())
+        (void)ctx.require<InteractionAssetMetadata>(meta.interactionId, "interactionId");
 }

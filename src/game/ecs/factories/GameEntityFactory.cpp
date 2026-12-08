@@ -1,6 +1,7 @@
 #include "game/ecs/factories/GameEntityFactory.h"
 
 #include "engine/ecs/components/AnimationComponent.h"
+#include "game/content/ArchetypeFields.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 
@@ -8,7 +9,9 @@ EntityFactory makeGameEntityFactory(const AssetDatabase &assets)
 {
     EntityFactory factory(assets);
 
-    factory.addFieldBuilder("interaction", [&assets](Registry &registry, EntityID id, const std::string &interactionId)
+    // Both fields are checked at load (GameAssets::registerSections), so the
+    // lookups here fail only for a database loaded without those checks.
+    factory.addFieldBuilder(std::string(ArchetypeFields::kInteraction), [&assets](Registry &registry, EntityID id, const std::string &interactionId)
     {
         if (!assets.find<InteractionAssetMetadata>(interactionId))
             return false;
@@ -16,12 +19,15 @@ EntityFactory makeGameEntityFactory(const AssetDatabase &assets)
         return true;
     });
 
-    // The PMD set id is not stored: AnimationSystem resolves clips by the
-    // sprite's asset id. The field only marks the entity as animated.
-    factory.addFieldBuilder("pmdAnimation", [](Registry &registry, EntityID id, const std::string &)
+    // AnimationSystem resolves the entity's clips in this PMD set
+    // (PmdClipResolver), whatever its sprite id is.
+    factory.addFieldBuilder(std::string(ArchetypeFields::kPmdAnimation),
+                            [](Registry &registry, EntityID id, const std::string &pmdSetId)
     {
-        if (!registry.has<AnimationComponent>(id))
-            registry.add<AnimationComponent>(id);
+        AnimationComponent *animation = registry.get<AnimationComponent>(id);
+        if (!animation)
+            animation = &registry.add<AnimationComponent>(id);
+        animation->clipSet = pmdSetId;
         return true;
     });
 

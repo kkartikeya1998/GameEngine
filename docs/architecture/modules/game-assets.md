@@ -3,6 +3,11 @@
 > *Changed in S17:* the folder is `game/content` (`include/game/content/`, `src/game/content/`); paths below that
 > say `game/assets` mean it. `GameAssets::registerSections` registers the sections and `registerAndLoad` calls it;
 > the tests' `TestAssets` uses `registerSections` instead of a copy of the registrations.
+>
+> *Changed in S19:* `registerSections` also registers the archetype fields `interaction` and `pmdAnimation`
+> (`content/ArchetypeFields.h`) with their load-time checks; `Item::validate` checks `interactionId` and
+> `Interaction::validate` each `grant_item` `itemId` (`unknown <type> '<id>' in field '<f>'`, D29). The `pmdAnimation`
+> value now chooses the PMD set (`AnimationComponent::clipSet`).
 
 ## 1. Overview
 

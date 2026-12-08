@@ -17,6 +17,7 @@ struct ItemMetadata : public AssetMetadataName {
     int healAmount = 0;          // 0 = item has no direct HP effect (e.g. key items, poke balls)
     std::string interactionId;   // empty = item has no direct "use" (e.g. a plot key item); non-empty -> InteractionDirector
     static ItemMetadata fromJson(const std::string& id, const nlohmann::json& entry);
-    // maxStack >= 1, healAmount >= 0.
+    // maxStack >= 1, healAmount >= 0, a non-empty interactionId names an
+    // Interaction (link phase).
     static void validate(const ItemMetadata& meta, ValidationContext& ctx);
 };

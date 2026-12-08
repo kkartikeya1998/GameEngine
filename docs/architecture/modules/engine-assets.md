@@ -4,6 +4,12 @@
 > section validators (`registerSection<T>(name, parser, validator)`, `ValidationContext`), and throws one
 > `AssetLoadException` listing every `<file>:<id>: <Section>: <message>` before building any repository (D28).
 > The engine validates Render, Collision and Animation.
+>
+> *Changed in S19:* repositories store a `std::vector<T>` in id order plus `id → index`; `handle<T>(id)` and
+> `get<T>(handle)` sit next to `find<T>(id)` (`AssetHandle.h`). `finalize()` parses every section before validating
+> any, so validators can check references with `ValidationContext::require<T>(id, field)` (link phase). Archetypes
+> check `render`/`collision`/`animation` and each field registered with `registerArchetypeField`; other fields fail
+> the load. `InteractionManager::active_` (below) is now `InteractionDirector::active_`, an `AssetHandle` (D29).
 
 ## 1. Overview
 

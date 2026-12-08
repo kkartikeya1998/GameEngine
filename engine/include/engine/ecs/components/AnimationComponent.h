@@ -11,6 +11,9 @@
 // (e.g. characterName + "_" + "attack").
 // ---------------------------------------------------------------------------
 struct AnimationComponent {
+    // The clip set clips are looked up in (the archetype's animation field,
+    // or a game field such as a PMD set id). Empty: the sprite's asset id.
+    std::string clipSet;
     std::string currentAnimation = "walk";
     int currentFrame = 0;
     float elapsed = 0.f;

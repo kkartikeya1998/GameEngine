@@ -6,16 +6,17 @@
 #include "game/content/metadata/PmdDirectionOrder.h"
 
 // Plugs PMD-style sprite sheets (one row per direction, per-frame durations)
-// into the engine's AnimationSystem. The returned resolver holds references
+// into the engine's AnimationSystem. The clip set id is a PmdAnimation id
+// (the archetype's pmdAnimation field, or the sprite id when unset). The returned resolver holds references
 // into `assets`, which must outlive it (AssetDatabase is read-only after
 // finalize(), so the clip references stay valid).
 namespace PmdClipResolver
 {
     inline ClipResolver make(const AssetDatabase &assets)
     {
-        return [&assets](const std::string &assetId, const std::string &animationName) -> std::optional<AnimationClip>
+        return [&assets](const std::string &clipSet, const std::string &animationName) -> std::optional<AnimationClip>
         {
-            const auto *set = assets.find<PmdAnimationSetMetadata>(assetId);
+            const auto *set = assets.find<PmdAnimationSetMetadata>(clipSet);
             if (!set)
                 return std::nullopt;
 

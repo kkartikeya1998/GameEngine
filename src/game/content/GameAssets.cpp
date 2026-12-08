@@ -2,6 +2,7 @@
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/source/JsonMetadataSource.h"
+#include "game/content/ArchetypeFields.h"
 #include "game/content/AssetPaths.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
@@ -16,6 +17,14 @@ namespace GameAssets
         assets.registerSection<InteractionAssetMetadata>("Interaction", &InteractionAssetMetadata::fromJson,
                                                          &InteractionAssetMetadata::validate);
         assets.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &ItemMetadata::validate);
+
+        // Archetype fields read by makeGameEntityFactory's field builders.
+        assets.registerArchetypeField(std::string(ArchetypeFields::kInteraction),
+                                      [](const std::string &value, ValidationContext &ctx)
+                                      { (void)ctx.require<InteractionAssetMetadata>(value, ArchetypeFields::kInteraction); });
+        assets.registerArchetypeField(std::string(ArchetypeFields::kPmdAnimation),
+                                      [](const std::string &value, ValidationContext &ctx)
+                                      { (void)ctx.require<PmdAnimationSetMetadata>(value, ArchetypeFields::kPmdAnimation); });
     }
 
     void registerAndLoad(AssetDatabase &assets)

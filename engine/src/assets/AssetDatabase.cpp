@@ -57,12 +57,100 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
     registerSection<AnimationAssetMetadata>("Animation", &AnimationAssetMetadata::fromJson,
                                             &AnimationAssetMetadata::validate, FileDefaults::Apply);
     addSection("archetypes", SectionScope::Root, std::type_index(typeid(ArchetypeDefinition)), FileDefaults::Ignore,
-               makeBuilder<ArchetypeDefinition>(&ArchetypeDefinition::fromJson,
-                                                [](const ArchetypeDefinition &, ValidationContext &) {}));
+               makeParser<ArchetypeDefinition>(&ArchetypeDefinition::fromJson,
+                                               [fields = archetypeFields_](const ArchetypeDefinition &archetype,
+                                                                           ValidationContext &ctx)
+                                               { validateArchetype(*fields, archetype, ctx); }));
+}
+
+// What validators see of the other sections during finalize(): the ids
+// accumulated by loadFile, each with the index its entry gets in the
+// repository (repositories store entries in id order).
+class AssetDatabase::Lookup final : public AssetLookup
+{
+public:
+    explicit Lookup(const std::unordered_map<std::string, Section> &sections)
+    {
+        for (const auto &[name, section] : sections)
+        {
+            Ids &ids = byType_[section.type];
+            ids.section = &name;
+            std::uint32_t index = 0;
+            for (auto it = section.entries.begin(); it != section.entries.end(); ++it) // key order
+                ids.index.emplace(it.key(), index++);
+        }
+    }
+
+    const std::string *sectionName(std::type_index type) const override
+    {
+        auto it = byType_.find(type);
+        return it == byType_.end() ? nullptr : it->second.section;
+    }
+
+    std::optional<std::uint32_t> indexOf(std::type_index type, const std::string &id) const override
+    {
+        auto it = byType_.find(type);
+        if (it == byType_.end())
+            return std::nullopt;
+        auto found = it->second.index.find(id);
+        return found == it->second.index.end() ? std::nullopt : std::optional<std::uint32_t>(found->second);
+    }
+
+    bool anyIdStartsWith(std::type_index type, std::string_view prefix) const override
+    {
+        auto it = byType_.find(type);
+        if (it == byType_.end())
+            return false;
+        return std::ranges::any_of(it->second.index, [prefix](const auto &entry)
+                                   { return entry.first.starts_with(prefix); });
+    }
+
+private:
+    struct Ids
+    {
+        const std::string *section = nullptr;
+        std::unordered_map<std::string, std::uint32_t> index;
+    };
+    std::unordered_map<std::type_index, Ids> byType_;
+};
+
+void AssetDatabase::registerArchetypeField(std::string field, ArchetypeFieldLink link)
+{
+    ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: archetype field '" + field + "' registered after finalize()");
+    ENGINE_ASSERT_MSG(field != "render" && field != "collision" && field != "animation",
+                      "AssetDatabase: archetype field '" + field + "' is an engine field");
+    ENGINE_ASSERT_MSG(static_cast<bool>(link), "AssetDatabase: archetype field '" + field + "' has no link check");
+    const bool added = archetypeFields_->emplace(field, std::move(link)).second;
+    ENGINE_ASSERT_MSG(added, "AssetDatabase: archetype field '" + field + "' registered twice");
+}
+
+void AssetDatabase::validateArchetype(const ArchetypeFieldTable &table, const ArchetypeDefinition &archetype,
+                                      ValidationContext &ctx)
+{
+    if (archetype.renderId)
+        (void)ctx.require<RenderAssetMetadata>(*archetype.renderId, "render");
+    if (archetype.collisionId)
+        (void)ctx.require<CollisionAssetMetadata>(*archetype.collisionId, "collision");
+    // "animation" names a clip set: packed strips "<set>_<clip>" (AnimationSystem).
+    if (archetype.animationId && !ctx.anyIdStartsWith<AnimationAssetMetadata>(*archetype.animationId + "_"))
+        ctx.unknownReference("Animation set", *archetype.animationId, "animation");
+
+    std::vector<std::string> fields;
+    for (const auto &[field, value] : archetype.fields)
+        fields.push_back(field);
+    std::sort(fields.begin(), fields.end());
+    for (const std::string &field : fields)
+    {
+        auto link = table.find(field);
+        if (link == table.end())
+            ctx.error("unknown field '" + field + "'");
+        else
+            link->second(archetype.fields.at(field), ctx);
+    }
 }
 
 void AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
-                               RepositoryBuilder build)
+                               SectionParser parse)
 {
     ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: section '" + name + "' registered after finalize()");
     ENGINE_ASSERT_MSG(!sections_.contains(name), "AssetDatabase: section '" + name + "' registered twice");
@@ -70,7 +158,7 @@ void AssetDatabase::addSection(std::string name, SectionScope scope, std::type_i
         ENGINE_ASSERT_MSG(other.type != type, "AssetDatabase: section '" + name + "' reuses the metadata type of '" +
                                                   otherName + "'");
 
-    sections_.emplace(std::move(name), Section{scope, type, defaults, std::move(build)});
+    sections_.emplace(std::move(name), Section{scope, type, defaults, std::move(parse)});
 }
 
 void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataSource &source)
@@ -131,15 +219,22 @@ void AssetDatabase::finalize()
         names.push_back(name);
     std::sort(names.begin(), names.end());
 
-    // Parse and validate everything before giving up, so one run lists
-    // every content error.
+    // Parse every section, then validate and link every section, before
+    // giving up, so one run lists every content error.
     std::vector<std::string> errors;
-    std::vector<std::pair<std::type_index, std::unique_ptr<IAssetRepository>>> built;
+    std::vector<std::unique_ptr<ParsedSection>> parsed;
     for (const std::string &name : names)
     {
         const Section &section = sections_.at(name);
         LOG_DEBUG(std::format("AssetDatabase: section '{}' has {} entries", name, section.entries.size()));
-        built.emplace_back(section.type, section.build(SectionInput{name, section.entries, section.files}, errors));
+        parsed.push_back(section.parse(SectionInput{name, section.entries, section.files}, errors));
+    }
+
+    const Lookup lookup(sections_);
+    for (std::size_t i = 0; i < names.size(); ++i)
+    {
+        const Section &section = sections_.at(names[i]);
+        parsed[i]->validate(SectionInput{names[i], section.entries, section.files}, lookup, errors);
     }
 
     if (!errors.empty())
@@ -151,8 +246,8 @@ void AssetDatabase::finalize()
         throw AssetLoadException(message);
     }
 
-    for (auto &[type, repository] : built)
-        repositories_.emplace(type, std::move(repository));
+    for (std::size_t i = 0; i < names.size(); ++i)
+        repositories_.emplace(sections_.at(names[i]).type, parsed[i]->build());
     for (auto &[name, section] : sections_)
     {
         section.entries = nlohmann::json(); // raw JSON is no longer needed
