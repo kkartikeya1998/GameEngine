@@ -46,7 +46,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S29 | Spatial index | done | 7203bd8 | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
 | S30 | Docs refresh + cleanup | split → S30a/S30b/S30c | | | Owner: code first, then docs |
 | S30a | Cleanup | done | 9efbbaf | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
-| S30b | Content validation | done | | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
+| S30b | Content validation | done | 231b51d | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
 | S30c | Docs | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
