@@ -109,7 +109,8 @@ Newest first. One entry per session.
   maps 1 → 2 → 1, exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`. A typo in each kind of cross-reference is shown by
   `GameAssetsTests` through the same `finalize()`; the game binary was not started on broken content. Not verified:
   walking, the creature's animation on screen, the E gift dialogue/potion and the inventory (smoke items 2–5): the
-  owner needs to run the smoke test.
+  owner needs to run the smoke test. Owner verified the smoke test afterwards (2026-12-08): passed, animation looks
+  the same.
 - Follow-ups: D29 added. ARCHITECTURE §9 row and §4.5 sketch, `engine-assets`/`engine-ecs`/`game-assets` notes updated.
   The S16 `giftInteraction` issue is replaced by three S19 rows in *Discovered issues* (v3 content, map files not
   linked, step `animationId`/`trainerId`).
