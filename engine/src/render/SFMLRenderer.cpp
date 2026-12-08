@@ -69,23 +69,15 @@ bool SFMLRenderer::isOpen() const
     return window_ && window_->isOpen();
 }
 
-void SFMLRenderer::drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor)
+void SFMLRenderer::drawSprite(const SpriteDraw &sprite)
 {
     // RenderSystem::submit has resolved any texturePath to a handle.
     sf::Sprite sfSprite(resources_.storage().texture(sprite.texture));
     sfSprite.setTextureRect(toSf(sprite.textureRect));
+    sfSprite.setScale(sf::Vector2f(sprite.scale, sprite.scale));
 
-    const float scale = sprite.renderScale;
-    sfSprite.setScale(sf::Vector2f(scale, scale));
-
-    const float width = sprite.textureRect.size.x * scale;
-    const float height = sprite.textureRect.size.y * scale;
-
-    sf::Vector2f pos = (anchor == RenderAnchor::TopLeft)
-                           ? sf::Vector2f(sprite.x, sprite.y)
-                           : sf::Vector2f(sprite.x - width * 0.5f, sprite.y - height);
-
-    sfSprite.setPosition(pos);
+    const Vec2f topLeft = sprite.bounds().position; // applies the anchor
+    sfSprite.setPosition(sf::Vector2f(topLeft.x, topLeft.y));
     window_->draw(sfSprite);
 }
 

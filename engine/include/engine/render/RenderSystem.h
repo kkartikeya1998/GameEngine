@@ -1,8 +1,9 @@
 #pragma once
 
+#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
-#include <optional>
-#include <functional>
 #include <vector>
 #include <unordered_set>
 
@@ -13,15 +14,22 @@
 #include "engine/render/TileDrawInfo.h"
 #include "engine/render/CameraView.h"
 #include "engine/render/Color.h"
+#include "engine/render/DrawCommands.h"
 #include "engine/render/ResolvedText.h"
 #include "engine/resources/ResourceHandles.h"
 
 // ---------------------------------------------------------------------------
-// RenderSystem.h — owns the frame's renderable queue and the layer/z sort.
+// RenderSystem.h — owns the frame's draw commands and their sort.
 // Does NOT know about the world, the gameplay session or states; callers (GameplayState,
 // PauseState, ...) submit fully-formed draw requests during their Render().
 // Still owns the tile-atlas lookup, since that's a repository-facing
 // resolution step, not a per-state concern.
+//
+// Each submission becomes a small POD command {sort key, kind, payload index}
+// (D36). endFrame sorts the commands by (SortKey, submission order) and draws
+// them: world pass (camera view), debug overlay, screen pass (default view).
+// World-space sprites outside the camera view plus a one-tile margin are
+// dropped at submit (culled); set the camera before submitting.
 // ---------------------------------------------------------------------------
 class RenderSystem
 {
@@ -37,8 +45,9 @@ public:
     void beginFrame();
     void SetCameraView(const CameraView &view);
 
-    // Queue a sprite draw. Sorted by (layer, z) at endFrame(). A sprite
-    // without a texture handle has its texturePath looked up in the cache.
+    // Queue a world-space sprite draw. Sorted by (layer, z) at endFrame(). A
+    // sprite without a texture handle has its texturePath looked up in the
+    // cache. Culled (not queued) if it lies outside the camera view + margin.
     void submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor);
 
     // Queue a debug rect outline (world-space). Drawn after the sorted pass,
@@ -68,34 +77,39 @@ public:
 
     bool isOpen() const;
 
-private:
-    struct SpriteDraw
+    // Draw counts of one frame: every submission, and the world sprites
+    // culled. Debug builds also log the last frame's counts every 5 s.
+    struct FrameStats
     {
-        ResolvedSprite sprite;
-        RenderAnchor anchor;
+        std::size_t submitted = 0;
+        std::size_t culled = 0;
+    };
+    // The counts of the last frame drawn by endFrame().
+    const FrameStats &lastFrameStats() const { return lastStats_; }
+
+private:
+    enum class DrawKind : std::uint8_t
+    {
+        Sprite,
+        Rect,
+        Text,
+        DebugRect
+    };
+    // POD command: sorting moves these, never the payloads.
+    struct DrawCommand
+    {
+        std::uint64_t key;
+        std::uint32_t index; // into the payload vector of its kind
+        DrawKind kind;
     };
     struct RectDraw
     {
-        float x, y, width, height;
+        FloatRect rect;
         Color color;
     };
-    struct TextDraw
-    {
-        ResolvedText text;
-    };
 
-    struct Renderable
-    {
-        RenderLayer layer;
-        float z;
-        bool screenSpace;
-        std::variant<SpriteDraw, RectDraw, TextDraw> payload;
-    };
-
-    struct DebugRectDraw
-    {
-        float x, y, width, height;
-    };
+    void push(std::uint64_t key, DrawKind kind, std::size_t index);
+    void logStats();
 
     std::unique_ptr<IRenderer> renderer_;
     ResourceCache &resources_; // owned by Application, declared before the RenderSystem
@@ -103,7 +117,14 @@ private:
     int tileSize_; // world pixels per grid cell, for submitTile
     CameraView currentCamera_;
 
-    std::vector<Renderable> queue_;
-    std::vector<DebugRectDraw> debugQueue_;
+    std::vector<DrawCommand> commands_;
+    std::vector<SpriteDraw> sprites_;
+    std::vector<RectDraw> rects_; // flat rects and debug rects
+    std::vector<ResolvedText> texts_;
+
+    FrameStats stats_;
+    FrameStats lastStats_;
+    std::chrono::steady_clock::time_point lastStatsLog_{};
+
     std::unordered_set<std::string> warnedMissingTiles_;
 };

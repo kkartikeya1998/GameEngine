@@ -574,3 +574,28 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Boundary rule.** `check_engine_boundary` covers `engine/include/engine/input/**` too, and D34's `sf::Event`
   exception is deleted. `core/` (`Application.h`'s `sf::Clock`) is still outside the rule.
 - **Tests.** `engine_tests` adds `engine/src` as a PRIVATE include directory (white-box `SfmlInputTests` only).
+
+### D36: Draw commands, sort keys and culling · **Proposed** · S26, D34
+- **Commands.** `RenderSystem` turns each submission into a POD `DrawCommand{key, index, kind}`; payloads live in
+  per-kind vectors (`SpriteDraw`, rects, `ResolvedText`; text keeps its string there). `endFrame` stable-sorts the
+  commands by key, so sorting moves 16-byte commands, never strings. Debug rects are commands too (pass 1), so one
+  sorted list is drawn: world pass (camera view), debug overlay, then screen pass (default view).
+- **Key** (`engine/render/SortKey.h`): `pass:2 | layer:6 | z:32 | texture:24`. `z` is the float mapped to an unsigned
+  of the same order (`-0` = `+0`); the texture is the handle id (fonts: the font id; rects and debug rects: 0),
+  saturating at 2^24 - 1. Equal keys keep submission order.
+  *Consequence:* within one (pass, layer, z), untextured draws come first and textured draws group by texture, where
+  the old sort kept submission order. Every current call site gives same-(layer, z) draws the same texture or submits
+  the rect first (dialogue box: backdrop, then text), so nothing on screen changes. A caller that wants a rect over a
+  sprite at the same (layer, z) must give it a higher z.
+- **Backend.** `IRenderer::drawEntity(ResolvedSprite, RenderAnchor)` → `drawSprite(const SpriteDraw&)` (texture
+  handle, rect, position, scale, anchor; `bounds()` applies the anchor). `RenderAnchor` moved to
+  `engine/render/DrawCommands.h`. `ResolvedSprite` stays the submit type (callers may give a texture path).
+- **Culling.** `RenderSystem::submit` drops world-space sprites (tiles included) whose bounds don't overlap the camera
+  view grown by one tile (`EngineConfig::tileSize`) on each side; set the camera before submitting. No camera (zero
+  size) culls nothing. World text and rects aren't culled (text has no measured bounds; rects are rare). Tiles are
+  also culled before submission: `Culling::visibleTiles(view, tileSize, width, height, margin = 1)` gives the grid
+  range `GameplayState::Render` loops over (game `GameConfig::tileSize`, the same value the engine gets).
+  `GameplayState` still only sets the camera when the camera entity exists.
+- **Stats.** `RenderSystem::lastFrameStats()` (`submitted`: every submission; `culled`: dropped world sprites).
+  Debug builds log it at DEBUG every 5 s (`steady_clock`). PLAN called this a "debug overlay"; it is a log line only,
+  no on-screen text.

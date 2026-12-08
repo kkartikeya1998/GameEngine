@@ -6,17 +6,12 @@
 #include "engine/math/Vec2.h"
 #include "engine/render/CameraView.h"
 #include "engine/render/Color.h"
-#include "engine/render/ResolvedSprite.h"
+#include "engine/render/DrawCommands.h"
 #include "engine/render/ResolvedText.h"
-
-enum class RenderAnchor
-{
-    TopLeft,
-    CenterBottom
-};
 
 // The backend contract. Speaks only engine types (D34): textures and fonts
 // arrive as ResourceCache handles, colours and sizes as engine values.
+// RenderSystem calls the draw functions in sorted order (D36).
 class IRenderer
 {
 public:
@@ -27,7 +22,7 @@ public:
     virtual void setDefaultView() = 0;
 
     // sprite.texture is always valid here (RenderSystem resolves paths).
-    virtual void drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor) = 0;
+    virtual void drawSprite(const SpriteDraw &sprite) = 0;
 
     virtual void drawDebugRect(float x, float y, float width, float height) = 0;
     virtual void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) = 0;

@@ -10,6 +10,8 @@
 > *Changed in S25:* `GameplayState` binds into a `GameplayIntent` (`control` for the session tick, plus `openPause`,
 > `openInventory`, debug `cycleDebugMap`) built by `GameplayBindings::makeDefault()`; Escape, I and F5 are bindings,
 > not direct key checks (D35). Key state is event-driven, so a key is pressed for exactly the frame its press arrives.
+> *Changed in S26:* `GameplayState::Render` submits only the tiles in `Culling::visibleTiles` (camera view ± 1 tile),
+> and `RenderSystem` culls world sprites outside the view (D36).
 
 ## 1. Overview
 

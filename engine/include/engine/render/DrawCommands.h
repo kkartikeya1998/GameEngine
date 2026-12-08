@@ -1,0 +1,49 @@
+#pragma once
+
+#include <cstdint>
+#include <type_traits>
+
+#include "engine/math/Rect.h"
+#include "engine/math/Vec2.h"
+#include "engine/render/Color.h"
+#include "engine/resources/ResourceHandles.h"
+
+enum class RenderAnchor
+{
+    TopLeft,
+    CenterBottom
+};
+
+// Which pass a draw belongs to: the first field of its sort key (D36).
+// World draws use the camera view, then the debug overlay (same view), then
+// screen-space draws use the default view.
+enum class DrawPass : std::uint8_t
+{
+    World = 0,
+    Debug = 1,
+    Screen = 2
+};
+
+// One sprite as the backend draws it. Plain data (D36): RenderSystem builds it
+// from a ResolvedSprite at submit, with the texture already a cache handle.
+struct SpriteDraw
+{
+    TextureHandle texture;
+    IntRect textureRect;
+    Vec2f position;     // world pixels; meaning depends on anchor
+    float scale = 1.f;
+    RenderAnchor anchor = RenderAnchor::TopLeft;
+
+    // The world rectangle the sprite covers.
+    FloatRect bounds() const
+    {
+        const Vec2f size{static_cast<float>(textureRect.size.x) * scale,
+                         static_cast<float>(textureRect.size.y) * scale};
+        const Vec2f topLeft = anchor == RenderAnchor::TopLeft
+                                  ? position
+                                  : Vec2f{position.x - size.x * 0.5f, position.y - size.y};
+        return FloatRect{topLeft, size};
+    }
+};
+
+static_assert(std::is_trivially_copyable_v<SpriteDraw>);

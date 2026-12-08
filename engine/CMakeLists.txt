@@ -22,6 +22,7 @@ add_library(engine STATIC
     src/input/SfmlInput.cpp
 
     src/render/RenderSystem.cpp
+    src/render/Culling.cpp
     src/render/SFMLRenderer.cpp
     src/render/atlases/Atlas.cpp
     src/render/atlases/TileAtlas.cpp
