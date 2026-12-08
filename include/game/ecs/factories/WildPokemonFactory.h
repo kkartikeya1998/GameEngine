@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <unordered_set>
 
 #include "engine/ecs/EntityID.h"
@@ -8,7 +9,10 @@
 class EntityFactory;
 class Registry;
 
-// Creates a wild creature from the "species<speciesId>" archetype plus
+// The archetype a creature of `speciesId` is built from: "species<speciesId>".
+std::string speciesArchetype(int speciesId);
+
+// Creates a wild creature from the speciesArchetype(speciesId) archetype plus
 // movement, wander AI and its species/level. A non-empty `allowedTiles`
 // restricts where it may wander.
 EntityID makeWildPokemon(

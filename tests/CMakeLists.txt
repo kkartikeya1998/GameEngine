@@ -134,6 +134,7 @@ add_executable(game_tests
     game/PmdClipResolverTests.cpp
     game/MapParserTests.cpp
     game/MapCatalogTests.cpp
+    game/MapLinksTests.cpp
     game/MapSpawnerTests.cpp
     game/RandomTests.cpp
     game/GameConfigTests.cpp

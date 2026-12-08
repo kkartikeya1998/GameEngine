@@ -74,6 +74,7 @@ add_library(game STATIC
 
     src/game/ecs/movement/MovementSystem.cpp
     src/game/session/GameSession.cpp
+    src/game/session/MapLinks.cpp
     src/game/session/MapSpawner.cpp
     src/game/session/SessionNavigation.cpp
     src/game/session/SessionSpatial.cpp

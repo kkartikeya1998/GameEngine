@@ -19,7 +19,8 @@ namespace GameAssets
         if (!effects)
             effects = std::make_shared<const ItemEffectRegistry>(ItemEffectRegistry::withBuiltinEffects());
 
-        // Clip textures are asset references; the renderer gets file paths.
+        // Clip textures are asset references; the renderer gets file paths. A
+        // reference that leaves the root or names a missing file fails the load.
         const IAssetResolver &resolver = assets.resolver(); // lives as long as `assets`
         assets.registerSection<PmdAnimationSetMetadata>(
             "PmdAnimation",
@@ -27,7 +28,8 @@ namespace GameAssets
             {
                 PmdAnimationSetMetadata set = PmdAnimationSetMetadata::fromJson(id, entry);
                 for (auto &[name, clip] : set.clips)
-                    clip.texturePath = resolver.resolve(clip.texturePath).generic_string();
+                    clip.texturePath =
+                        resolver.resolveChecked(clip.texturePath, "clip '" + name + "' texture").generic_string();
                 return set;
             },
             &PmdAnimationSetMetadata::validate);

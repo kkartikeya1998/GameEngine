@@ -28,6 +28,7 @@ public:
 
     EngineConfig Config() const override;
     void RegisterAssets(AssetDatabase &assets) override;
+    // Throws AssetLoadException if a listed map fails MapLinks::checkAll.
     std::unique_ptr<IGameState> CreateInitialState(EngineServices engine) override;
     void OnFrameEnd(const FrameTime &frameTime) override;
 

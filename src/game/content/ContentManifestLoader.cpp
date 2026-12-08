@@ -1,6 +1,7 @@
 #include "game/content/ContentManifestLoader.h"
 
 #include <format>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -22,7 +23,8 @@ namespace ContentManifestLoader
         public:
             Reader(const IAssetResolver &resolver, std::string file) : resolver_(resolver), file_(std::move(file)) {}
 
-            // A string naming a file that must exist; empty path on error.
+            // A string naming a file that must exist inside the asset root;
+            // empty path on error.
             std::filesystem::path file(const json *value, const std::string &where)
             {
                 if (!value || !value->is_string())
@@ -30,8 +32,13 @@ namespace ContentManifestLoader
                     error(where + " must be a string");
                     return {};
                 }
-                std::filesystem::path path = resolver_.resolve(value->get<std::string>());
-                if (!std::filesystem::is_regular_file(path))
+                const std::string reference = value->get<std::string>();
+                std::filesystem::path path = resolver_.resolve(reference);
+                // check() covers both with a root; the second test keeps
+                // the existence check when the root is empty.
+                if (std::optional<std::string> problem = resolver_.check(reference))
+                    error(where + " " + *problem);
+                else if (!std::filesystem::is_regular_file(path))
                     error(std::format("{} names a missing file: {}", where, path.generic_string()));
                 return path;
             }

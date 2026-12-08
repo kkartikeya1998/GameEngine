@@ -427,11 +427,11 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery` ✔ (S15; `SessionNavigation` in `session/`, D25), `world/Traversal.h` ✔ (S15) | S15 |
-| `MapLoader` parses and spawns | `MapCatalog` + `MapParser` + `MapDescription` + `MapSpawner` ✔ (S16, D26) | S16 |
+| `MapLoader` parses and spawns | `MapCatalog` + `MapParser` + `MapDescription` + `MapSpawner` ✔ (S16, D26); listed maps linked at startup ✔ (S30b, D40, `MapLinks`) | S16, S30b |
 | include cycles allowed | `check_layers` ✔ (S17; `assets/` → `content/`, `PokemonGame` in `app/`, header-only factories moved to `.cpp`) | S17 |
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors ✔ (S18, D28; runtime guards kept as cheap checks) | S18 |
 | string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle, archetype fields registered with `registerArchetypeField`) | S19 |
-| hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured) | S20 |
+| hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured); references must stay in the root and name a file ✔ (S30b, D40) | S20, S30b |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields removed in S30 (a parse error, D40), shared `TypeRegistry` with steps) | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |

@@ -1,5 +1,5 @@
 {
-  "metadata": ["assets://metadata/missing.json", 7],
+  "metadata": ["assets://metadata/missing.json", 7, "assets://../../content/manifest.json"],
   "maps": [
     { "id": 1, "path": "assets://maps/missing.json" },
     { "id": 1, "path": "assets://maps/also_missing.json" },

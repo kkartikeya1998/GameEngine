@@ -11,6 +11,11 @@
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/npc/WildSpawnComponent.h"
 
+std::string speciesArchetype(int speciesId)
+{
+    return "species" + std::to_string(speciesId);
+}
+
 EntityID makeWildPokemon(
     Registry &registry, int speciesId, int level, float x, float y,
     const EntityFactory &entities,
@@ -18,7 +23,7 @@ EntityID makeWildPokemon(
     std::unordered_set<TileCoord, TileCoordHash> allowedTiles)
 {
     EntityID id = registry.create();
-    std::string archetypeId = "species" + std::to_string(speciesId);
+    const std::string archetypeId = speciesArchetype(speciesId);
 
     Result<void, AssetError> result =
         entities.populate(registry, id, archetypeId, x, y, RenderLayer::Characters);

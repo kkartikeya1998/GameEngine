@@ -675,7 +675,7 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   not change mid-query); a picked-up item is dropped from the index. Several items overlapping at once are picked up
   in ascending id order (was pool order).
 
-### D40: S30 cleanup choices · **Proposed** · S30, D22, D37
+### D40: S30 cleanup and content-validation choices · **Proposed** · S30, D22, D26, D30, D33, D37
 - **Removed item keys fail the parse.** `healAmount` and `interactionId` (deprecated in S22) are no longer read; an
   item that still has either is a parse error naming the key (`ItemMetadata::fromJson`), so old content can't load
   and silently lose its effect. *Alternative:* ignore unknown keys. Rejected: the item would do nothing, with no log.
@@ -688,3 +688,17 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **`ComponentAssetRepository` is built only from parsed entries.** Its JSON-section constructors (from before
   `AssetDatabase::finalize` parsed and validated sections) are deleted; tests build an empty repository from an empty
   map.
+- **Content references must stay in the asset root and name a file** (S30b). `IAssetResolver::check` rejects a
+  reference whose resolved path leaves the root (`..` out of it, an absolute path elsewhere) or names no file;
+  `resolveChecked` throws it for parsers. The `Render`, `Animation` and `PmdAnimation` parsers resolve their textures
+  through it, so a bad texture is a `file:id: Section: texture ...` content error and `finalize` fails; the manifest
+  loader uses `check` too. It runs in the parse phase, not in the validators, because that is where references become
+  paths. An empty root (unit tests that never touch files) checks nothing. Fonts and the tile sheet are manifest
+  entries, already checked. `ResourceCache` keeps its placeholder + one ERROR (D33) for references built in code.
+- **Maps are linked at startup** (S30b). `session/MapLinks::checkAll` parses every map the manifest lists, checks
+  that the file's `id` is the listed id, and reports every tile render id, archetype, `species<id>` archetype, item id
+  and `interaction` override that `MapSpawner` would log and skip, in one `AssetLoadException` ("MapLinks: N content
+  errors"). `PokemonGame::CreateInitialState` calls it: the first hook with a finalized database, after the window is
+  created. `MapSpawner` keeps its guards (D26) for maps built in code. *Alternatives:* a map section in the
+  `AssetDatabase` (maps aren't metadata sections and the engine can't know game references), or an `IGame` hook after
+  `finalize` (engine API for one caller). Unknown tile ids are reported once per id with a count.

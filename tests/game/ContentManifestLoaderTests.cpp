@@ -1,6 +1,7 @@
 // Tests for ContentManifestLoader (game/content/ContentManifestLoader.h): the
 // manifest is the only list of content files (S20). Fixtures:
-// fixtures/content/ (a complete asset root) and fixtures/broken/manifest/.
+// fixtures/content/ (a complete asset root) and fixtures/broken/manifest/
+// (missing files, wrong types, a duplicate id, a path out of the root).
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -51,9 +52,10 @@ TEST_SUITE("ContentManifestLoader")
         const std::string dir = root.generic_string();
 
         CHECK(loadError(root) ==
-              "ContentManifest: 8 errors:"
+              "ContentManifest: 9 errors:"
               "\n  " + at + "metadata[0] names a missing file: " + dir + "/metadata/missing.json" +
               "\n  " + at + "metadata[1] must be a string" +
+              "\n  " + at + "metadata[2] 'assets://../../content/manifest.json' leaves the asset root" +
               "\n  " + at + "maps[0].path names a missing file: " + dir + "/maps/missing.json" +
               "\n  " + at + "maps[1]: map id 1 is listed twice" +
               "\n  " + at + "maps[1].path names a missing file: " + dir + "/maps/also_missing.json" +

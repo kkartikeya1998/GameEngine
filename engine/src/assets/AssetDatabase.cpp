@@ -49,7 +49,8 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
     LOG_INFO(std::format("Initializing Asset Database (asset root '{}')...", config.assetRoot.generic_string()));
 
     // Engine-owned sections. Texture references become file paths here, so
-    // the renderer gets paths it can open.
+    // the renderer gets paths it can open; a reference that leaves the root
+    // or names a missing file is a content error of its entry.
     const IAssetResolver *resolver = resolver_.get();
     registerSection<RenderAssetMetadata>(
         "Render",
@@ -57,7 +58,8 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
         {
             RenderAssetMetadata meta = RenderAssetMetadata::fromJson(id, entry, tileSize);
             if (!meta.RenderData.texturePath.empty())
-                meta.RenderData.texturePath = resolver->resolve(meta.RenderData.texturePath).generic_string();
+                meta.RenderData.texturePath =
+                    resolver->resolveChecked(meta.RenderData.texturePath, "texture").generic_string();
             return meta;
         },
         &RenderAssetMetadata::validate, FileDefaults::Apply);
@@ -69,7 +71,7 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
         {
             AnimationAssetMetadata meta = AnimationAssetMetadata::fromJson(id, entry);
             if (!meta.texturePath.empty())
-                meta.texturePath = resolver->resolve(meta.texturePath).generic_string();
+                meta.texturePath = resolver->resolveChecked(meta.texturePath, "texture").generic_string();
             return meta;
         },
         &AnimationAssetMetadata::validate, FileDefaults::Apply);
