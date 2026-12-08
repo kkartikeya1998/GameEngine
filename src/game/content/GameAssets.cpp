@@ -11,10 +11,13 @@
 
 namespace GameAssets
 {
-    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps)
+    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps,
+                          std::shared_ptr<const ItemEffectRegistry> effects)
     {
         if (!steps)
             steps = std::make_shared<const StepRegistry>(StepRegistry::withBuiltinSteps());
+        if (!effects)
+            effects = std::make_shared<const ItemEffectRegistry>(ItemEffectRegistry::withBuiltinEffects());
 
         // Clip textures are asset references; the renderer gets file paths.
         const IAssetResolver &resolver = assets.resolver(); // lives as long as `assets`
@@ -28,7 +31,7 @@ namespace GameAssets
                 return set;
             },
             &PmdAnimationSetMetadata::validate);
-        // The parser and validator share the registry; the database may be
+        // Each parser and validator share their registry; the database may be
         // moved (Application::LoadAssets returns it), so they hold it, not `this`.
         assets.registerSection<InteractionAssetMetadata>(
             "Interaction",
@@ -36,7 +39,11 @@ namespace GameAssets
             { return InteractionAssetMetadata::fromJson(id, entry, *steps); },
             [steps](const InteractionAssetMetadata &meta, ValidationContext &ctx)
             { InteractionAssetMetadata::validate(meta, ctx, *steps); });
-        assets.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &ItemMetadata::validate);
+        assets.registerSection<ItemMetadata>(
+            "Item",
+            [effects](const std::string &id, const nlohmann::json &entry)
+            { return ItemMetadata::fromJson(id, entry, *effects); },
+            [effects](const ItemMetadata &meta, ValidationContext &ctx) { ItemMetadata::validate(meta, ctx, *effects); });
 
         // Archetype fields read by makeGameEntityFactory's field builders.
         assets.registerArchetypeField(std::string(ArchetypeFields::kInteraction),

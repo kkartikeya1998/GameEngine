@@ -5,12 +5,22 @@
         "displayName": "Potion",
         "category": "medicine",
         "maxStack": 99,
-        "healAmount": 10
+        "effects": [ { "type": "heal", "amount": 10 } ]
       },
       "ball": {
         "displayName": "Ball",
         "category": "pokeball",
         "maxStack": 3
+      },
+      "doubleHeal": {
+        "displayName": "Double heal",
+        "category": "medicine",
+        "effects": [ { "type": "heal", "amount": 3 }, { "type": "heal", "amount": 4 } ]
+      },
+      "giftBox": {
+        "displayName": "Gift box",
+        "category": "misc",
+        "effects": [ { "type": "interaction", "id": "giftPotion" } ]
       }
     },
     "Interaction": {

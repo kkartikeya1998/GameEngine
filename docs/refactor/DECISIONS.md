@@ -433,3 +433,32 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   wants, and `item_pickup`, `oak_intro` and `cat_meow` are not placed anywhere.
 - **Animation steps** stay a no-op (TRACE). `animationId` and `trainerId` are still not linked: no section holds script
   animations or trainers.
+
+### D32: Item effects details · **Proposed** · S22, D31
+- **Same shape as interaction steps (D31).** Effect data is a struct derived from `ItemEffect`
+  (`content/metadata/ItemEffects.h`: `HealEffect{amount}`, `InteractionEffect{interactionId}`, JSON
+  `{"type":"heal","amount":N}` / `{"type":"interaction","id":"x"}`), parsed and validated by `ItemEffectRegistry`
+  (content) keyed by `"type"`, and applied by `ItemEffectHandlers` (domain, `domain/items/`) keyed by the C++ type
+  through an `ItemUseContext` (user, item id, registry, events, tile size, `healed`). `InventoryService::use` applies
+  an item's effects in order after removing it; an effect without a handler is skipped with one WARN per type. PLAN put
+  the effect structs in `domain/items/`; they are in `content/` because `ItemMetadata` (content) holds them (§3.2).
+  ARCHITECTURE's `IItemEffect::apply` is not used, for the reason D31 gives.
+- **One registry template.** `TypeRegistry<TBase>` (`content/metadata/TypeRegistry.h`) holds the type-string → parser
+  and validator map for both; `StepRegistry` and `ItemEffectRegistry` derive from it and only set the names
+  (`step`/`steps`, `effect`/`effects`) used in messages. `StepCheck`/`EffectCheck` are `TypeCheck`. S21's messages are
+  unchanged. Effect messages: `effect <i> (<type>): ...`, links in `effects[<i>].<field>`, unknown type
+  `ItemMetadata: unknown effect type: <type>`. `registerSections(assets, steps, effects)`.
+- **Validation.** A heal `amount` must be >= 1 (`healAmount` allowed 0 as "no heal"; an item without a heal now
+  simply has no heal effect). An interaction `id` is required and linked to `Interaction`.
+- **The interaction effect publishes `InteractionRequested{user, user, id}` with no target key**, the same request the
+  interaction system makes, delivered in `OnFrameEnd`. An empty key is untracked (D31), so an item's script runs on
+  every use: the item is spent each time. *Alternative:* a port into the director. Rejected: the director already
+  holds `InventoryService`, so a direct call would be a construction cycle. If a script is already running the request
+  is ignored and the item is still spent (today only reachable while a Wait step runs; logged in *Discovered issues*).
+- **Legacy fields, for one step.** `"healAmount": N` (N != 0) and `"interactionId": "x"` are converted through the
+  registry into the matching effects and logged at WARN (`'<id>' uses deprecated "<key>"; write "effects": [...]`);
+  `healAmount: 0` adds nothing. Either one together with `"effects"` is a parse error. `ItemMetadata::healAmount` and
+  `interactionId` are gone. Shipped content was migrated (owner, 2026-12-08: the potion's `healAmount` 10 became a heal
+  effect). Removing the legacy parsing is logged in *Discovered issues*.
+- **The heal popup moved** from `InventoryService` into the heal handler, unchanged (it still shows the effect's full
+  amount even when the heal is clamped at max HP).

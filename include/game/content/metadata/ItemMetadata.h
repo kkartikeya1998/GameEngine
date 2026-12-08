@@ -1,8 +1,11 @@
 #pragma once
+#include <memory>
 #include <string>
+#include <vector>
 #include "engine/assets/metadata/AssetMetadataName.h"
 #include "engine/assets/ValidationContext.h"
 #include "external/json.hpp"
+#include "game/content/metadata/ItemEffects.h"
 
 enum class ItemCategory { Medicine, PokeBall, KeyItem, TM, Berry, HeldItem, Misc };
 
@@ -14,10 +17,18 @@ struct ItemMetadata : public AssetMetadataName {
     ItemCategory category = ItemCategory::Misc;
     std::string icon;            // key into render/atlas lookup, same convention as RenderAssetMetadata's sprite key
     int maxStack = 99;
-    int healAmount = 0;          // 0 = item has no direct HP effect (e.g. key items, poke balls)
-    std::string interactionId;   // empty = item has no direct "use" (e.g. a plot key item); non-empty -> InteractionDirector
-    static ItemMetadata fromJson(const std::string& id, const nlohmann::json& entry);
-    // maxStack >= 1, healAmount >= 0, a non-empty interactionId names an
-    // Interaction (link phase).
-    static void validate(const ItemMetadata& meta, ValidationContext& ctx);
+    // What using the item does, in order (InventoryService::use). Empty = only
+    // removes it (e.g. poke balls, key items). Shared because entries are
+    // copied while loading; an effect is immutable.
+    std::vector<std::shared_ptr<const ItemEffect>> effects;
+
+    // Parses "effects" (optional) through `effects` (an unknown type throws).
+    // Deprecated since S22: "healAmount": N (N != 0) is read as a heal effect
+    // and "interactionId": "x" as an interaction effect, each with a WARN;
+    // either one together with "effects" is a parse error.
+    static ItemMetadata fromJson(const std::string& id, const nlohmann::json& entry,
+                                 const ItemEffectRegistry& effects);
+    // maxStack >= 1, then each effect's validator (ItemEffectRegistry), e.g.
+    // heal amount >= 1 and an interaction id names an Interaction (link phase).
+    static void validate(const ItemMetadata& meta, ValidationContext& ctx, const ItemEffectRegistry& effects);
 };

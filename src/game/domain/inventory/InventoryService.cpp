@@ -3,17 +3,13 @@
 #include "game/events/GameEvents.h"
 
 #include <format>
+#include <utility>
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
-#include "engine/ecs/components/PositionComponent.h"
 #include "engine/logging/Logger.h"
 #include "game/content/metadata/ItemMetadata.h"
-#include "game/ecs/animation/FloatingTextComponent.h"
-#include "game/ecs/graphics/TextRenderComponent.h"
 #include "game/ecs/inventory/InventorySystem.h"
-#include "game/ecs/tbd/HealthComponent.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
 
 std::string InventoryError::toString() const
 {
@@ -22,8 +18,8 @@ std::string InventoryError::toString() const
 }
 
 InventoryService::InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events,
-                                   float tileSize)
-    : registry_(registry), assets_(assets), events_(events), tileSize_(tileSize)
+                                   float tileSize, ItemEffectHandlers effects)
+    : registry_(registry), assets_(assets), events_(events), tileSize_(tileSize), effects_(std::move(effects))
 {
 }
 
@@ -56,24 +52,18 @@ Result<UseOutcome, InventoryError> InventoryService::use(EntityID owner, const s
     if (InventorySystem::removeItem(*inv, itemId, 1) == 0)
         return R::Err({InventoryErrorCode::NotInInventory, owner, itemId});
 
-    UseOutcome outcome{itemId, 0};
-
-    const auto *meta = assets_.find<ItemMetadata>(itemId);
-    if (meta && meta->healAmount > 0)
+    ItemUseContext ctx{owner, itemId, registry_, events_, tileSize_, 0};
+    if (const auto *meta = assets_.find<ItemMetadata>(itemId))
     {
-        if (auto *health = registry_.get<HealthComponent>(owner))
+        for (const auto &effect : meta->effects)
         {
-            const int before = health->currentHP;
-            health->Heal(meta->healAmount);
-            outcome.healed = health->currentHP - before;
-            spawnHealPopup(owner, meta->healAmount);
-        }
-        else
-        {
-            LOG_WARNING(std::format("InventoryService: '{}' used by entity {} with no HealthComponent — heal dropped",
-                                    itemId, owner.index));
+            if (const ItemEffectHandlers::AnyHandler *apply = effects_.find(*effect))
+                (*apply)(*effect, ctx);
+            else if (warnedTypes_.insert(effect->type).second)
+                LOG_WARNING("InventoryService: no handler for item effect type '" + effect->type + "', skipping it");
         }
     }
+    UseOutcome outcome{itemId, ctx.healed};
 
     events_.publish(ItemUsed{owner, itemId});
     return R::Ok(std::move(outcome));
@@ -89,27 +79,4 @@ int InventoryService::count(EntityID owner, const std::string &itemId) const
 {
     const auto *inv = registry_.get<InventoryComponent>(owner);
     return inv ? InventorySystem::countItem(*inv, itemId) : 0;
-}
-
-void InventoryService::spawnHealPopup(EntityID owner, int amount)
-{
-    // Short-lived "+N HP" popup above the owner. FloatingTextSystem tracks
-    // the owner's position, drifts it upward and fades it out each frame;
-    // LifetimeSystem destroys it once its time runs out.
-    const auto *ownerPos = registry_.get<PositionComponent>(owner);
-    if (!ownerPos)
-        return;
-
-    constexpr float kPopupDuration = 1.2f;
-    constexpr float kPopupRiseSpeed = 30.f;
-    const sf::Vector2f baseOffset{0.f, -tileSize_ * 0.5f}; // starts close to the owner, not a full tile up
-    const float x = ownerPos->x + baseOffset.x;
-    const float y = ownerPos->y + baseOffset.y;
-
-    EntityID popup = registry_.create(); // may grow the Position pool: ownerPos is not used after this
-    registry_.add<PositionComponent>(popup, x, y);
-    registry_.add<TextRenderComponent>(popup, "+" + std::to_string(amount) + " HP", sf::Color::Green, 16u,
-                                       RenderLayer::ForegroundEffects);
-    registry_.add<LifetimeComponent>(popup, kPopupDuration);
-    registry_.add<FloatingTextComponent>(popup, owner, baseOffset, kPopupRiseSpeed, kPopupDuration);
 }

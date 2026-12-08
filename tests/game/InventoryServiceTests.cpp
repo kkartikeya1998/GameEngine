@@ -1,7 +1,9 @@
 // Tests for InventoryService (game/domain/inventory/InventoryService.h), the
-// only code that mutates InventoryComponent (D1).
+// only code that mutates InventoryComponent (D1), and the item effects use()
+// applies (ItemEffectHandlers, D32).
 #include <doctest/doctest.h>
 
+#include <string>
 #include <vector>
 
 #include "TestAssets.h"
@@ -12,6 +14,7 @@
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/tbd/HealthComponent.h"
 #include "game/ecs/tbd/LifetimeComponent.h"
+#include "game/events/GameEvents.h"
 
 namespace
 {
@@ -188,5 +191,72 @@ TEST_SUITE("InventoryService")
         EntityID other = f.registry.create();
         CHECK(f.inventory.stacks(other).empty());
         CHECK(f.inventory.count(other, "potion") == 0);
+    }
+
+    TEST_CASE("an item's effects apply in order and the heals add up")
+    {
+        Fixture f;
+        f.give("doubleHeal", 1);
+        f.registry.add<HealthComponent>(f.owner, 5, 20);
+
+        auto used = f.inventory.use(f.owner, "doubleHeal");
+        REQUIRE(used.ok());
+        CHECK(used.value().healed == 7);
+        CHECK(f.registry.get<HealthComponent>(f.owner)->currentHP == 12);
+    }
+
+    TEST_CASE("an interaction effect requests its script with the user as actor and no target key")
+    {
+        Fixture f;
+        f.give("giftBox", 1);
+
+        REQUIRE(f.inventory.use(f.owner, "giftBox").ok());
+        const auto requests = f.drain<InteractionRequested>();
+        REQUIRE(requests.size() == 1);
+        CHECK(requests[0].actor == f.owner);
+        CHECK(requests[0].interactionId == "giftPotion");
+        CHECK(requests[0].targetKey.empty()); // not tracked: runs on every use
+        CHECK(f.inventory.count(f.owner, "giftBox") == 0);
+    }
+
+    // S22: a new effect type needs no change to InventoryService.
+    TEST_CASE("an effect type added by a test is applied, and one without a handler is skipped")
+    {
+        struct ShoutEffect : ItemEffect
+        {
+            std::string text;
+        };
+        ItemEffectRegistry types = ItemEffectRegistry::withBuiltinEffects();
+        types.add<ShoutEffect>("shout",
+                               [](const nlohmann::json &j)
+                               {
+                                   ShoutEffect e;
+                                   e.text = j.at("text").get<std::string>();
+                                   return e;
+                               });
+        auto assets = TestAssets::makeAssets({"custom_effects.json"}, StepRegistry::withBuiltinSteps(), types);
+
+        std::vector<std::string> shouts;
+        ItemEffectHandlers handlers = ItemEffectHandlers::withBuiltinEffects();
+        handlers.add<ShoutEffect>([&shouts](const ShoutEffect &e, ItemUseContext &) { shouts.push_back(e.text); });
+
+        for (bool withHandler : {true, false})
+        {
+            CAPTURE(withHandler);
+            Registry registry;
+            EventBus events;
+            InventoryService inventory = withHandler
+                                             ? InventoryService{registry, *assets, events, kTileSize, handlers}
+                                             : InventoryService{registry, *assets, events, kTileSize};
+            const EntityID owner = registry.create();
+            registry.add<InventoryComponent>(owner);
+            registry.add<HealthComponent>(owner, 5, 20);
+            REQUIRE(inventory.grant(owner, "horn", 1).ok());
+
+            auto used = inventory.use(owner, "horn");
+            REQUIRE(used.ok());
+            CHECK(used.value().healed == 2); // the heal after the shout still applies
+        }
+        CHECK(shouts == std::vector<std::string>{"Hey!"}); // only the run with the handler
     }
 }

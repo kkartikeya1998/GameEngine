@@ -484,6 +484,23 @@ TEST_SUITE("GameSession")
         CHECK(session->interactionFlags().completed("910/map_objects/0", "giftPotion"));
     }
 
+    // S22 "done when": an item with an interaction effect starts its script.
+    TEST_CASE("using an item with an interaction effect runs its script through the session's director")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        const EntityID player = session->player();
+        REQUIRE(session->inventory().grant(player, "giftBox", 1).ok()); // starts giftPotion
+        f.events.dispatch();
+
+        REQUIRE(session->inventory().use(player, "giftBox").ok());
+        f.events.dispatch(); // OnFrameEnd: the director runs the requested script
+
+        CHECK(session->inventory().count(player, "giftBox") == 0);
+        CHECK(session->inventory().count(player, "potion") == 1);
+        CHECK(session->interactionFlags().size() == 0); // item scripts are not one-shot per target
+    }
+
     // Was a discovered issue in S13: the request carried the old player's id
     // and started the script before MapLoaded aborted it.
     TEST_CASE("an interact press in the tick that changes the map starts no script")

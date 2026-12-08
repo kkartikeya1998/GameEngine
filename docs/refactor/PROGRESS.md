@@ -5,10 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S22: Item effects registry** `[S]`. `domain/items/ItemEffect.h` (`heal{amount}`, `interaction{id}`),
-`ItemEffectRegistry` keyed by `"type"`; migrate `healAmount` (legacy field accepted for one step, with a deprecation
-log). An `interaction` effect can start a script through `InteractionDirector` (S21: steps run through `StepHandlers`;
-think about which target key an item use has, D31).
+**S23: Engine `ResourceCache`** `[M]` (see PLAN). Before it: S22's smoke item (use a potion from the inventory; it heals
+and shows "+10 HP") needs the owner's run.
 
 ## Status
 
@@ -37,7 +35,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S19 | AssetHandle + link phase | done | a7f1d95 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
 | S20 | Manifest + asset resolver ⚑ | done | 52067c8 | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
 | S21 | Interaction steps as types | done | 27bb98b | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
-| S22 | Item effects registry | todo | | | |
+| S22 | Item effects registry | done | | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
 | S23 | ResourceCache | todo | | | |
 | S24 | Engine render value types ⚑ | todo | | | L |
 | S25 | Event-driven input ⚑ | todo | | | |
@@ -59,7 +57,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06, `EventQueue.h` deleted in S12): `RenderSystem.cpp` (`Game.cpp`) | S30 |
-| S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | S22 or UI step |
+| S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | UI step |
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
@@ -70,6 +68,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
 | S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | save step (new) |
+| S22 | The deprecated item keys `healAmount` and `interactionId` are still parsed (converted to effects, WARN). Shipped content no longer uses them; remove the legacy parsing and its test | S30 (or the next game step) |
+| S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
@@ -86,6 +86,28 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S22 Item effects registry — done
+- Changed: `ItemMetadata::healAmount`/`interactionId` replaced by `effects` (`content/metadata/ItemEffects.h`: `heal`,
+  `interaction`), parsed and validated by `ItemEffectRegistry`; `InventoryService::use` applies them in order through
+  `ItemEffectHandlers` (`domain/items/`; the heal popup moved there). `StepRegistry` and `ItemEffectRegistry` now share
+  `TypeRegistry<TBase>` (S21 messages unchanged). `registerSections(assets, steps, effects)`. D32.
+- Behaviour change: an item's `interaction` effect now starts its script (a request with the user as actor, untracked,
+  so it runs on every use). A heal must be >= 1 (`effect <i> (heal): amount must be >= 1`). The old keys still load,
+  with a deprecation WARN; either one with `effects` is a parse error. Owner approved migrating
+  `assets/metadata/items.json` (potion: `"effects": [{"type": "heal", "amount": 10}]`), so nothing on screen changes.
+- Tests: 291 ctest cases = 111 engine + 180 game doctest cases (+10). New `ItemEffectRegistryTests` (3),
+  `ItemMetadataTests` (3: effects, legacy keys, legacy + effects rejected); `InventoryServiceTests` +3 (effects in
+  order, interaction request, a test-only effect type and one without a handler); `GameSessionTests` +1 (an item
+  starts its script, PLAN's "done when"). `GameAssetsTests` messages updated deliberately (`negativeHeal`,
+  `badUse` now in `effects`). Fixtures: `items.json` (`doubleHeal`, `giftBox`, potion as effects), `custom_effects.json`,
+  `broken/items.json`, `broken/links.json`. Mutation check: no publish in the interaction handler, ignoring legacy
+  `healAmount`, and allowing a heal of 0 each failed exactly their tests. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, layers OK (115 files), ctest 291/291 in Debug and Release. Debug exe:
+  Enter, F5 twice (maps 1, 2, 1), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]` and no deprecation line in `game.log`.
+  Not verified: using a potion from the inventory menu (keyboard navigation in the menu can't be checked from here).
+- Follow-ups: D32 added. Discovered issues: remove the legacy item keys; an item's script request is dropped while
+  another script runs. The S04 use-feedback issue now points at a UI step.
 
 ### 2026-12-08 — S21 Interaction steps as types + once-by-default — done
 - Changed: `InteractionStepData`/`InteractionStepType` replaced by step structs (`content/metadata/InteractionSteps.h`)

@@ -7,7 +7,7 @@
         "category": "medicine",
         "icon": "potion",
         "maxStack": 99,
-        "healAmount": 10
+        "effects": [ { "type": "heal", "amount": 10 } ]
       }, 
       "pokeball" : {
         "displayName": "Pokeball",

@@ -18,8 +18,10 @@
       }
     },
     "Item": {
-      "potion": { "displayName": "Potion", "category": "medicine", "interactionId": "usePotion" },
-      "badUse": { "displayName": "Bad use", "category": "misc", "interactionId": "usePotoin" }
+      "potion": { "displayName": "Potion", "category": "medicine",
+                  "effects": [ { "type": "interaction", "id": "usePotion" } ] },
+      "badUse": { "displayName": "Bad use", "category": "misc",
+                  "effects": [ { "type": "heal", "amount": 5 }, { "type": "interaction", "id": "usePotoin" } ] }
     },
     "Interaction": {
       "usePotion": {

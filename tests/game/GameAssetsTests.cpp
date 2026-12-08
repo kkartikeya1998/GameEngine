@@ -58,7 +58,7 @@ TEST_SUITE("GameAssets")
               "\n  " + interactions + "missingFields: Interaction: step 3 (wait): waitSeconds must be > 0" +
               "\n  " + interactions + "missingFields: Interaction: step 4 (grant_item): itemId is required" +
               "\n  " + interactions + "missingFields: Interaction: step 4 (grant_item): quantity must be >= 1" +
-              "\n  " + items + "negativeHeal: Item: healAmount must be >= 0 (got -5)" +
+              "\n  " + items + "negativeHeal: Item: effect 0 (heal): amount must be >= 1 (got -5)" +
               "\n  " + items + "negativeStack: Item: maxStack must be >= 1 (got -2)" +
               "\n  " + items + "zeroStack: Item: maxStack must be >= 1 (got 0)" +
               "\n  " + pmd + "badClips: PmdAnimation: Idle: frameWidth and frameHeight must be > 0 (got 0x40)" +
@@ -111,7 +111,7 @@ TEST_SUITE("GameAssets")
         CHECK(loadError({"broken/links.json"}) ==
               "AssetDatabase: 6 content errors:"
               "\n  " + links + "badGift: Interaction: unknown Item 'potoin' in field 'steps[1].itemId'" +
-              "\n  " + links + "badUse: Item: unknown Interaction 'usePotoin' in field 'interactionId'" +
+              "\n  " + links + "badUse: Item: unknown Interaction 'usePotoin' in field 'effects[1].id'" +
               "\n  " + links + "badRefs: archetypes: unknown Render 'statu' in field 'render'" +
               "\n  " + links + "badRefs: archetypes: unknown Interaction 'usePotoin' in field 'interaction'" +
               "\n  " + links + "badRefs: archetypes: unknown PmdAnimation 'walkr' in field 'pmdAnimation'" +

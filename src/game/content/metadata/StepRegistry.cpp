@@ -1,33 +1,6 @@
 #include "game/content/metadata/StepRegistry.h"
 
-#include <stdexcept>
-
 #include "game/content/metadata/ItemMetadata.h"
-
-std::shared_ptr<const InteractionStep> StepRegistry::parse(const nlohmann::json &step) const
-{
-    const std::string type = step.at("type").get<std::string>();
-    const auto it = entries_.find(type);
-    if (it == entries_.end())
-        throw std::runtime_error("InteractionAssetMetadata: unknown step type: " + type);
-    return it->second.parse(step);
-}
-
-void StepRegistry::validate(const InteractionStep &step, std::size_t index, ValidationContext &ctx) const
-{
-    const auto it = entries_.find(step.type);
-    if (it == entries_.end() || !it->second.validate)
-        return; // parse() made every step, so the type is known
-    StepCheck check(ctx, index, step.type);
-    it->second.validate(step, check);
-}
-
-void StepRegistry::insert(std::string type, Entry entry)
-{
-    if (contains(type))
-        throw std::logic_error("StepRegistry: step type '" + type + "' added twice");
-    entries_.emplace(std::move(type), std::move(entry));
-}
 
 StepRegistry StepRegistry::withBuiltinSteps()
 {

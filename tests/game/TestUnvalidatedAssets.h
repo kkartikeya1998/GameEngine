@@ -24,7 +24,9 @@ namespace TestAssets
         assets->registerSection<InteractionAssetMetadata>(
             "Interaction", [steps = StepRegistry::withBuiltinSteps()](const std::string &id, const nlohmann::json &entry)
             { return InteractionAssetMetadata::fromJson(id, entry, steps); });
-        assets->registerSection<ItemMetadata>("Item");
+        assets->registerSection<ItemMetadata>(
+            "Item", [effects = ItemEffectRegistry::withBuiltinEffects()](const std::string &id, const nlohmann::json &entry)
+            { return ItemMetadata::fromJson(id, entry, effects); });
         for (const char *file : files)
             assets->loadFile(fixture(file), JsonMetadataSource{});
         assets->finalize();
