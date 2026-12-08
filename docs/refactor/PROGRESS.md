@@ -116,7 +116,7 @@ Newest first. One entry per session.
   `[WARN ]`/`[ERROR]`/`[FATAL]`, expected OnEnter/OnExit and map lines, 8 `ResourceCache: loaded` lines, one per path
   (a creature walk texture was used this run), stats `129 draws submitted, 5 culled` on map 1 as in S26. Not verified
   (needs eyes): walking, collisions, creature wandering/animation, E gift dialogue + potion, "+N HP" popup fade and
-  destroy, item pickup.
+  destroy, item pickup. Owner verified the smoke test afterwards (2026-12-08): passed.
 - Follow-ups: D37 added; D20's read-access note annotated. Discovered issues: const `GameSession::world()`, `each`
   has no early exit. The S01 dead-id issue is closed.
 
