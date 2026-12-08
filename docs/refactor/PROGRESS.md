@@ -47,7 +47,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S30 | Docs refresh + cleanup | done (S30a/S30b/S30c) | | 2026-12-08 | Owner: code first, then docs |
 | S30a | Cleanup | done | 9efbbaf | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
 | S30b | Content validation | done | 231b51d | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
-| S30c | Docs | done | | 2026-12-08 | D40. Docs review in the session log. 382 ctest cases in Debug, 381 in Release (unchanged) |
+| S30c | Docs | done | 3370eed | 2026-12-08 | D40. Docs review in the session log. 382 ctest cases in Debug, 381 in Release (unchanged) |
 
 ## Discovered issues (not yet assigned to a step)
 
