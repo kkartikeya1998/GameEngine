@@ -16,6 +16,7 @@
 #include "game/ecs/factories/PlayerFactory.h"
 #include "game/events/GameEvents.h"
 #include "game/session/MapSpawner.h"
+#include "game/session/SessionSpatial.h"
 #include "game/world/MapParser.h"
 #include "engine/utility/EngineExceptions.h"
 
@@ -35,12 +36,12 @@ GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<Spawn
       entityFactory_(makeGameEntityFactory(deps.assets)),
       catalog_(deps.maps),
       world_(deps.config.tileSize),
-      navigation_(world_.getActiveMap(), world_.registry()),
+      navigation_(world_.getActiveMap(), world_.registry(), spatial_),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, deps.presenter, interactionFlags_),
       animation_(deps.assets, PmdClipResolver::make(deps.assets)),
       grantItem_(itemGrant()),
-      ctx_{world_.registry(), world_.getActiveMap(), navigation_, intent_, player_, camera_, deps.events, deps.config,
+      ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
            deps.random, animation_, grantItem_, interactions_}
 {
     buildSessionSchedule(scheduler_);
@@ -92,6 +93,10 @@ void GameSession::loadMapAndSpawn(int mapId, std::optional<SpawnPoint> requested
     // the world origin before the first tick.
     if (auto *pos = registry.get<PositionComponent>(player_))
         CameraSystem::update(*pos, mapWorldBounds(world_.getActiveMap()), cam);
+
+    // The next fixed step rebuilds it anyway; done here too so the index never
+    // describes the previous map's entities.
+    SessionSpatial::rebuild(spatial_, registry, world_.getActiveMap());
 }
 
 void GameSession::tick(const FrameTime &frameTime, const PlayerControlComponent &input)

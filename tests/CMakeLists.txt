@@ -126,6 +126,10 @@ add_executable(game_tests
     game/MapTests.cpp
     game/MovementSystemTests.cpp
     game/SessionNavigationTests.cpp
+    game/SpatialIndexTests.cpp
+    game/SessionSpatialTests.cpp
+    game/CollisionSystemTests.cpp
+    game/InteractionSystemTests.cpp
     game/CreatureAISystemTests.cpp
     game/PmdClipResolverTests.cpp
     game/MapParserTests.cpp

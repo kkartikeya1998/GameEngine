@@ -1,23 +1,21 @@
 #include "game/ecs/collision/CollisionSystem.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "game/world/SpatialIndex.h"
 
 namespace CollisionSystem {
 
-bool isAreaBlocked(Registry& registry, const AABB& box, EntityID self)
+bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const AABB& box, EntityID self)
 {
-    bool blocked = false;
-    registry.each<CollisionComponent, PositionComponent>(
-        [&](EntityID id, const CollisionComponent& collision, const PositionComponent& position) {
-            if (blocked || id == self)
-                return;
-            if (!collision.solid)
-                return; // triggers (ground items, warps) never block movement
-
-            if (box.intersects(collision.resolve(position.x, position.y)))
-                blocked = true;
-        });
-    return blocked;
+    return index.query(box, [&](EntityID id) {
+        if (id == self)
+            return false;
+        const auto* collision = registry.get<CollisionComponent>(id);
+        const auto* position = registry.get<PositionComponent>(id);
+        if (!collision || !position || !collision->solid)
+            return false; // destroyed since the rebuild, or a trigger (ground items, warps): never blocks
+        return box.intersects(collision->resolve(position->x, position->y));
+    });
 }
 
 }

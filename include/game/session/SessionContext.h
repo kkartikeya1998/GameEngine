@@ -11,12 +11,13 @@ struct GameConfig;
 class Map;
 struct PlayerControlComponent;
 class Random;
+class SpatialIndex;
 
 // ---------------------------------------------------------------------------
 // SessionContext — what the session's scheduled systems receive each frame.
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
-// the context: the session's members (registry, map, navigation, intent, ids, animation,
+// the context: the session's members (registry, map, navigation, spatial index, intent, ids, animation,
 // grant, interactions) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
@@ -28,6 +29,10 @@ struct SessionContext
     // The session's SessionNavigation (a GameSession member over the same map
     // and registry), so it outlives the context and survives map changes too.
     const INavigationQuery &navigation;
+    // The session's spatial index (a GameSession member, read by navigation):
+    // rebuilt first in each fixed step, and an entity is re-indexed right
+    // after it moves (S29, D39).
+    SpatialIndex &spatial;
     // This frame's player intent. Held state (move, sprint) is overwritten each
     // frame; presses (interact, jump) are kept until a fixed step has run, then
     // cleared by ConsumeInputPresses.

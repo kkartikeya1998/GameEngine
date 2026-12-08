@@ -649,3 +649,28 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   covers every caller. Add it when a caller needs a range (for example, to break out early).
 - **Benchmark.** `tests/engine/EcsBenchmark.cpp` builds `ecs_benchmark`, which ctest doesn't run. It times
   `each<A, B, C>` over 10k entities against a copy of the pre-S28 `unordered_map` pool. Results are in PROGRESS (S28).
+
+### D39: Spatial index and nearest interactable · **Accepted** (owner, 2026-12-08) · S29, D25, D38
+- **A broad phase only.** `world/SpatialIndex` is a uniform grid (one cell per tile, sized to the map) of
+  `(EntityID, AABB)` entries; it knows no components. `query(box, fn)` reports every entity sharing a cell with `box`
+  once, in ascending (index, generation) order, and `fn` returns true to stop early. Callers check the real overlap
+  against the entity's **live** Position and Collision, so a destroyed entity (its id misses, D38) is skipped. Boxes
+  off the grid are clamped to its border cells. Insert, remove or a nested query during a query asserts (every build).
+- **Freshness** (owner's choice): `SessionSpatial::rebuild` runs first in each fixed step (`SpatialIndex` system);
+  `PlayerMovement` and `AIMovement` call `SessionSpatial::reindex` right after `MovementSystem` moves an entity, so the
+  next mover and the later detection systems see where it is now. `isBlocked` therefore gives exactly the old
+  brute-force answer (tested on seeded random scenes, also after moves). `GameSession::loadMapAndSpawn` rebuilds
+  too, so the index never describes the previous map. *Rule:* anything that moves an entity with a box during the
+  fixed step must re-index it; today only `MovementSystem` does (`VelocityIntegration` moves popups, which have none).
+  *Alternatives:* rebuild once per step (stale within the step) or before each phase. Rejected by the owner.
+- **What is indexed:** every entity with Position + Collision (at `CollisionComponent::resolve`), and world items
+  without a Collision box at a one-tile box, the box item pickups always used for them (`SessionSpatial::boxOf`).
+- **Ownership.** `SpatialIndex spatial_` is a `GameSession` member declared before `navigation_`; `SessionNavigation`
+  holds `const SpatialIndex&` and `SessionContext` holds `SpatialIndex&`. It is not in `World`: filling it needs
+  components, which `world/` may not include.
+- **Nearest interactable** (owner's choice): of the interactables whose box overlaps the player's reach box, the one
+  whose box centre is closest to the player box's centre (squared distance) wins; ties go to the lower entity index,
+  then generation. *Alternative:* the gap between the boxes. Rejected: it ties at 0 whenever several overlap.
+- **Pickups** gather their hits during the query and pick up after it (pickup destroys the item and the index must
+  not change mid-query); a picked-up item is dropped from the index. Several items overlapping at once are picked up
+  in ascending id order (was pool order).

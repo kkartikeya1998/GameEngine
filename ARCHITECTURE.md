@@ -301,7 +301,7 @@ flowchart TD
     GPS["GameplayState (presentation)<br/>bindings, overlays, rendering,<br/>implements IInteractionPresenter"]
     GS["GameSession (session/)<br/>constructed ⇒ playable"]
     EF[EntityFactory]
-    W["World: Registry, Map, SpatialIndex (S29)"]
+    W["World: Registry, Map<br/>(S29: SpatialIndex is a GameSession member, D39)"]
     SCH["SystemScheduler&lt;SessionContext&gt;"]
     INV["InventoryService (domain)"]
     DIR["InteractionDirector (domain)"]
@@ -334,7 +334,7 @@ Registered in `buildSessionSchedule` (`session/SessionSchedule.cpp`), the only p
 | Stage | Systems (in order) |
 |---|---|
 | Input | — (intent is polled by `GameplayState` and stored in `SessionContext::intent` by `GameSession::tick`) |
-| FixedUpdate | `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `InteractionDetect` → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once) |
+| FixedUpdate | `SpatialIndex` (S29) → `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `InteractionDetect` → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once). *S29:* `SpatialIndex` rebuilds the grid first; `PlayerMovement` and `AIMovement` re-index each entity right after moving it (D39) |
 | Update | `InteractionDirector` (timed steps, frame `dt`) |
 | PostUpdate | `MovementAnimation` (state → clip) → `FloatingText` |
 | Presentation | `Animation` [E] (playback) → `Camera` [E] |
@@ -440,7 +440,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `stable_sort` of fat renderables, no culling | sort keys, culling ✔ (S26, D36; POD commands + `SortKey`, `SpriteDraw` backend type, sprite and tile culling, draw stats) | S26 |
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts ✔ (S27, D37; `Component.h` deleted, `each`/`collect`, const `get`/`has`/`each`/`collect`, `add` death test) | S03, S27 |
 | `unordered_map` pools | sparse sets ✔ (S28, D38; paged sparse index, swap-and-pop, Debug-only guard on add/remove during `each`, `each<A,B,C>` over 10k entities about 4× faster) | S28 |
-| O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable | S29 |
+| O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable ✔ (S29, D39; `world/SpatialIndex` broad phase, `session/SessionSpatial` rebuild per fixed step + re-index after each move, `isBlocked`/pickups/interaction query it, nearest by centre distance, ties to the lower id) | S29 |
 
 ## 10. Non-goals (for this plan)
 
