@@ -1,16 +1,19 @@
 // Tests for InteractionDirector (game/domain/interaction/InteractionDirector.h):
 // scripts started by InteractionRequested on the EventBus, dialogue and battle
 // through the presenter port (TestPresenter), grants through InventoryService,
-// Wait steps on update() time, and aborts on MapLoaded.
+// Wait steps on update() time, aborts on MapLoaded, once per target unless
+// repeatable (InteractionFlags), and step types added by a test (TestSteps.h).
 #include <doctest/doctest.h>
 
 #include <memory>
 
 #include "TestAssets.h"
 #include "TestPresenter.h"
+#include "TestSteps.h"
 #include "engine/ecs/Registry.h"
 #include "engine/events/EventBus.h"
 #include "game/domain/interaction/InteractionDirector.h"
+#include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/events/GameEvents.h"
@@ -24,8 +27,9 @@ namespace
         EventBus events;
         InventoryService inventory{registry, *assets, events, 128.f};
         TestPresenter presenter;
+        InteractionFlags flags;
         std::unique_ptr<InteractionDirector> director =
-            std::make_unique<InteractionDirector>(registry, *assets, events, inventory, presenter);
+            std::make_unique<InteractionDirector>(registry, *assets, events, inventory, presenter, flags);
         EntityID player = registry.create();
         EntityID npc = registry.create();
 
@@ -34,9 +38,10 @@ namespace
         int potions() const { return inventory.count(player, "potion"); }
 
         // InteractionSystem's request, delivered as in PokemonGame::OnFrameEnd.
-        void request(const std::string &interactionId)
+        // targetKey: the npc's placement (MapSpawner); "" = not tracked.
+        void request(const std::string &interactionId, const std::string &targetKey = "1/map_objects/0")
         {
-            events.publish(InteractionRequested{player, npc, interactionId});
+            events.publish(InteractionRequested{player, npc, interactionId, targetKey});
             events.dispatch();
         }
     };
@@ -139,7 +144,7 @@ TEST_SUITE("InteractionDirector")
         CHECK_FALSE(f.director->isRunning());
         CHECK(f.presenter.dialogues.size() == 1); // the script did not continue
 
-        f.events.publish(InteractionRequested{newPlayer, f.npc, "giftPotion"});
+        f.events.publish(InteractionRequested{newPlayer, f.npc, "giftPotion", "1/map_objects/0"});
         f.events.dispatch(); // a new script starts with the new actor
         CHECK(f.inventory.count(newPlayer, "potion") == 1);
     }
@@ -148,7 +153,7 @@ TEST_SUITE("InteractionDirector")
     {
         Fixture f;
         // InteractionSystem published it in the tick that then applied a map change.
-        f.events.publish(InteractionRequested{f.player, f.npc, "dialogueThenGift"});
+        f.events.publish(InteractionRequested{f.player, f.npc, "dialogueThenGift", "1/map_objects/0"});
         f.registry.clear();
         f.events.dispatch();
 
@@ -165,5 +170,122 @@ TEST_SUITE("InteractionDirector")
         f.director.reset();
         CHECK(f.presenter.finishDialogue()); // must not touch the destroyed director
         CHECK(f.potions() == 0);
+    }
+
+    TEST_CASE("a one-shot script does not run again for the same target")
+    {
+        Fixture f;
+        f.request("giftPotion");
+        CHECK(f.potions() == 1);
+        CHECK(f.flags.completed("1/map_objects/0", "giftPotion"));
+
+        f.request("giftPotion"); // E on the same target again: nothing
+        CHECK(f.potions() == 1);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.flags.size() == 1);
+    }
+
+    TEST_CASE("a one-shot script runs once for each target")
+    {
+        Fixture f;
+        f.request("giftPotion", "1/map_objects/0");
+        f.request("giftPotion", "1/wild_pokemon/0");
+        f.request("giftPotion", "1/wild_pokemon/0");
+        CHECK(f.potions() == 2);
+        CHECK(f.flags.size() == 2);
+    }
+
+    TEST_CASE("a repeatable script runs again for the same target")
+    {
+        Fixture f;
+        f.request("repeatableGift");
+        f.request("repeatableGift");
+        CHECK(f.potions() == 2);
+        CHECK(f.flags.size() == 0);
+    }
+
+    TEST_CASE("a request without a target key is not tracked")
+    {
+        Fixture f;
+        f.request("giftPotion", "");
+        f.request("giftPotion", "");
+        CHECK(f.potions() == 2);
+        CHECK(f.flags.size() == 0);
+    }
+
+    TEST_CASE("a one-shot is completed when its last step ends, not when it starts")
+    {
+        Fixture f;
+        f.request("dialogueThenGift");
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.flags.size() == 0); // granted, but the last dialogue is still open
+
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.flags.completed("1/map_objects/0", "dialogueThenGift"));
+    }
+
+    TEST_CASE("an aborted one-shot is not completed and runs again, and completion survives MapLoaded")
+    {
+        Fixture f;
+        f.request("giftPotion"); // completed before the map change
+        f.request("dialogueThenGift");
+        f.events.publish(MapLoaded{2, f.player, f.registry.create()});
+        f.events.dispatch();
+        REQUIRE_FALSE(f.director->isRunning());
+
+        f.request("dialogueThenGift");
+        CHECK(f.director->isRunning());
+        CHECK(f.presenter.dialogues.size() == 2); // shown again
+
+        CHECK(f.flags.completed("1/map_objects/0", "giftPotion"));
+        REQUIRE(f.presenter.finishDialogue()); // the aborted script's dialogue: ignored
+        REQUIRE(f.presenter.finishDialogue());
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.potions() == 2);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    // S21's "done when": the director has no case for "count" or "signal".
+    TEST_CASE("step types added by a test run without changes to the director")
+    {
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps.json"}, TestSteps::registry());
+        Registry registry;
+        EventBus events;
+        InventoryService inventory{registry, *assets, events, 128.f};
+        TestPresenter presenter;
+        InteractionFlags flags;
+        TestSteps::Log log;
+        InteractionDirector director(registry, *assets, events, inventory, presenter, flags, TestSteps::handlers(log));
+        const EntityID player = registry.create();
+        registry.add<InventoryComponent>(player);
+
+        events.publish(InteractionRequested{player, registry.create(), "countThenSignal", "1/map_objects/0"});
+        events.dispatch();
+        CHECK(log.count == 2);
+        REQUIRE(log.signals.size() == 1);
+        CHECK(director.isRunning()); // the signal step is Running
+
+        log.signals[0]();
+        CHECK(log.count == 5);
+        CHECK_FALSE(director.isRunning());
+        CHECK(flags.completed("1/map_objects/0", "countThenSignal"));
+    }
+
+    TEST_CASE("a step type without a handler is skipped and the script goes on")
+    {
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps.json"}, TestSteps::registry());
+        Registry registry;
+        EventBus events;
+        InventoryService inventory{registry, *assets, events, 128.f};
+        TestPresenter presenter;
+        InteractionFlags flags;
+        InteractionDirector director(registry, *assets, events, inventory, presenter, flags); // built-in handlers only
+        const EntityID player = registry.create();
+        registry.add<InventoryComponent>(player);
+
+        events.publish(InteractionRequested{player, registry.create(), "countThenGift", "1/map_objects/0"});
+        events.dispatch();
+        CHECK(inventory.count(player, "potion") == 1);
+        CHECK_FALSE(director.isRunning());
     }
 }

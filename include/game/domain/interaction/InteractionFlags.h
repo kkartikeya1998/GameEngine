@@ -1,0 +1,40 @@
+#pragma once
+
+#include <cstddef>
+#include <functional>
+#include <map>
+#include <set>
+#include <string>
+#include <string_view>
+#include <utility>
+
+// ---------------------------------------------------------------------------
+// InteractionFlags — which one-shot interactions have completed, per target
+// (D6, D31). A target is its placement key (InteractableComponent::targetKey,
+// e.g. "1/wild_pokemon/0"), which stays the same when the map is loaded again,
+// unlike its EntityID. Owned by GameSession: it lasts the session, across map
+// changes. A future save system persists it.
+// ---------------------------------------------------------------------------
+class InteractionFlags
+{
+public:
+    bool completed(std::string_view target, std::string_view interactionId) const
+    {
+        const auto it = done_.find(target);
+        return it != done_.end() && it->second.contains(interactionId);
+    }
+
+    void markCompleted(std::string target, std::string interactionId)
+    {
+        if (done_[std::move(target)].insert(std::move(interactionId)).second)
+            ++size_;
+    }
+
+    // The number of completed (target, interactionId) pairs.
+    std::size_t size() const { return size_; }
+
+private:
+    // target -> its completed interaction ids. std::less<> looks up string_views without copies.
+    std::map<std::string, std::set<std::string, std::less<>>, std::less<>> done_;
+    std::size_t size_ = 0;
+};

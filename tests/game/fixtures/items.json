@@ -32,6 +32,12 @@
           { "type": "grant_item", "itemId": "potion", "quantity": 1 }
         ]
       },
+      "repeatableGift": {
+        "repeatable": true,
+        "steps": [
+          { "type": "grant_item", "itemId": "potion", "quantity": 1 }
+        ]
+      },
       "waitThenGift": {
         "steps": [
           { "type": "wait", "waitSeconds": 0.5 },

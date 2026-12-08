@@ -15,6 +15,11 @@
 > `Interaction::validate` each `grant_item` `itemId` (`unknown <type> '<id>' in field '<f>'`, D29). The `pmdAnimation`
 > value now chooses the PMD set (`AnimationComponent::clipSet`).
 
+> *Changed in S21:* `InteractionStepData` and `InteractionStepType` are gone. Steps are structs derived from
+> `InteractionStep` (`content/metadata/InteractionSteps.h`), parsed and validated through a `StepRegistry` keyed by the
+> `"type"` string (`registerSections(assets, steps)`); `InteractionAssetMetadata` also has `repeatable` (default false).
+> An unknown step type is still a parse error with the same message (D31).
+
 ## 1. Overview
 
 `game/assets` is the game's side of asset loading. It does three things:

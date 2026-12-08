@@ -5,11 +5,13 @@
 #include <filesystem>
 #include <initializer_list>
 #include <memory>
+#include <utility>
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/core/EngineConfig.h"
 #include "game/content/GameAssets.h"
+#include "game/content/metadata/StepRegistry.h"
 
 namespace TestAssets
 {
@@ -19,10 +21,12 @@ namespace TestAssets
     }
 
     // Loads the named fixture files, in order, into a finalized database.
-    inline std::unique_ptr<AssetDatabase> makeAssets(std::initializer_list<const char *> files)
+    // Interaction steps are parsed through `steps` (the built-in ones if not given).
+    inline std::unique_ptr<AssetDatabase> makeAssets(std::initializer_list<const char *> files,
+                                                     StepRegistry steps = StepRegistry::withBuiltinSteps())
     {
         auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
-        GameAssets::registerSections(*assets);
+        GameAssets::registerSections(*assets, std::make_shared<const StepRegistry>(std::move(steps)));
         for (const char *file : files)
             assets->loadFile(fixture(file), JsonMetadataSource{});
         assets->finalize();
@@ -32,7 +36,8 @@ namespace TestAssets
     // Item fixture: "potion" (maxStack 99, heals 10), "ball" (maxStack 3);
     // interactions "giftPotion" (one grant_item step: 1 potion),
     // "dialogueThenGift" (dialogue, grant 1 potion, dialogue),
-    // "battleThenGift" (battle stub, grant 1 potion) and "waitThenGift".
+    // "battleThenGift" (battle stub, grant 1 potion), "waitThenGift" and
+    // "repeatableGift" (like giftPotion, with "repeatable": true).
     inline std::unique_ptr<AssetDatabase> makeItemAssets() { return makeAssets({"items.json"}); }
 
     // PMD fixture: "walker" has a Walk clip of 4 frames, 6 ticks each.

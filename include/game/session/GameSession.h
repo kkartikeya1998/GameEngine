@@ -8,6 +8,7 @@
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/events/EventBus.h"
 #include "game/domain/interaction/InteractionDirector.h"
+#include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/ItemGrant.h"
 #include "game/ecs/player/PlayerControlComponent.h"
@@ -80,6 +81,8 @@ public:
     EntityID camera() const { return camera_; }
     InventoryService &inventory() { return inventory_; }
     const InteractionDirector &interactions() const { return interactions_; }
+    // One-shot interactions completed this session, kept across map changes (D6).
+    const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
     // InventoryService::grant as an ItemGrantFn for ecs code (D14). Bound to
     // this session: don't call it after the session is destroyed.
@@ -125,7 +128,8 @@ private:
     World world_;
     SessionNavigation navigation_; // after world_: holds references to its Map and Registry
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry
-    InteractionDirector interactions_; // after inventory_: holds references to it and the Registry
+    InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
+    InteractionDirector interactions_; // after inventory_ and interactionFlags_: holds references to them and the Registry
     AnimationSystem animation_;
     int mapId_ = 0;
     EntityID player_{};

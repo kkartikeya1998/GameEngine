@@ -9,6 +9,7 @@
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
+#include "game/content/metadata/StepRegistry.h"
 
 namespace TestAssets
 {
@@ -20,7 +21,9 @@ namespace TestAssets
     {
         auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
         assets->registerSection<PmdAnimationSetMetadata>("PmdAnimation");
-        assets->registerSection<InteractionAssetMetadata>("Interaction");
+        assets->registerSection<InteractionAssetMetadata>(
+            "Interaction", [steps = StepRegistry::withBuiltinSteps()](const std::string &id, const nlohmann::json &entry)
+            { return InteractionAssetMetadata::fromJson(id, entry, steps); });
         assets->registerSection<ItemMetadata>("Item");
         for (const char *file : files)
             assets->loadFile(fixture(file), JsonMetadataSource{});

@@ -345,7 +345,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 |---|---|---|
 | `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int>`, `use(owner, item) → Result<UseOutcome, UseError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` |
 | `ItemEffectRegistry` (S22) | domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","id":"..."}]` → `IItemEffect::apply` |
-| `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` keyed by `"type"`. Interactions run once per target by default; `"repeatable": true` opts in (D6) |
+| `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6) |
 | `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `startBattle(trainer, onDone)`. Implemented by `StateStackPresenter` in `state/` |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement; AI takes it when it first needs the map |
 
@@ -429,7 +429,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors ✔ (S18, D28; runtime guards kept as cheap checks) | S18 |
 | string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle, archetype fields registered with `registerArchetypeField`) | S19 |
 | hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured) | S20 |
-| `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` | S21 |
+| `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` | S23 |
 | SFML types in engine render API | engine value types + handles | S24 |

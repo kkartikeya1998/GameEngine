@@ -168,7 +168,7 @@ TEST_SUITE("GameSession")
         auto session = f.makeSession();
         Registry &registry = session->world().registry();
         EntityID sign = spawnAtPlayer(*session);
-        registry.add<InteractableComponent>(sign, "giftPotion");
+        registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "910/map_objects/0";
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
         PlayerControlComponent input;
@@ -180,6 +180,7 @@ TEST_SUITE("GameSession")
         CHECK(requests[0].actor == session->player());
         CHECK(requests[0].target == sign);
         CHECK(requests[0].interactionId == "giftPotion");
+        CHECK(requests[0].targetKey == "910/map_objects/0");
     }
 
     TEST_CASE("itemGrant grants into the session's inventory")
@@ -440,6 +441,47 @@ TEST_SUITE("GameSession")
         REQUIRE(f.presenter.finishDialogue()); // the open dialogue closes
         CHECK(f.presenter.dialogues.size() == 1);
         CHECK(session->inventory().count(session->player(), "potion") == 0);
+    }
+
+    // D6: the gift works once per target, also after leaving the map and
+    // coming back (the target is respawned with a new EntityID).
+    TEST_CASE("a completed one-shot stays completed after a map change and back")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        auto placeSign = [&]
+        {
+            Registry &registry = session->world().registry();
+            EntityID sign = spawnAtPlayer(*session);
+            registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "910/map_objects/0";
+            registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        };
+        auto interact = [&]
+        {
+            PlayerControlComponent press;
+            press.interactRequested = true;
+            session->tick(frame(1.0 / 60.0), press);
+            f.events.dispatch();
+        };
+        auto changeMap = [&](int mapId)
+        {
+            session->requestMapChange(mapId, kSpawn);
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            f.events.dispatch();
+        };
+
+        placeSign();
+        interact();
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        interact(); // E again on the same target: nothing
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+
+        changeMap(kSecondMap);
+        changeMap(kStartMap);
+        placeSign(); // as MapSpawner would: a new entity with the same key
+        interact();
+        CHECK(session->inventory().count(session->player(), "potion") == 1); // carried over, not granted again
+        CHECK(session->interactionFlags().completed("910/map_objects/0", "giftPotion"));
     }
 
     // Was a discovered issue in S13: the request carried the old player's id

@@ -1,0 +1,12 @@
+{
+  "components": {
+    "Interaction": {
+      "badCount": {
+        "steps": [
+          { "type": "dialogue", "text": "Hi." },
+          { "type": "count", "n": 0 }
+        ]
+      }
+    }
+  }
+}

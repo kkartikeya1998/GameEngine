@@ -18,7 +18,7 @@
 | `factories/` | none | `makeGameEntityFactory`, `makePlayer`, `makeWildPokemon` |
 
 The style is the same throughout. **Components are plain structs. Systems are free functions in a namespace that take `Registry&` and keep no state.** The exceptions:
-- `InteractionManager`, a stateful class that is really a session-level orchestrator (§3). *Changed in S14:* `InteractionManager` is replaced by `InteractionDirector` (`include/game/domain/interaction/`), owned by `GameSession` and run in the schedule's Update stage; it shows dialogue through the `IInteractionPresenter` port (`StateStackPresenter` in `state/`) and grants through `InventoryService`.
+- `InteractionManager`, a stateful class that is really a session-level orchestrator (§3). *Changed in S14:* `InteractionManager` is replaced by `InteractionDirector` (`include/game/domain/interaction/`), owned by `GameSession` and run in the schedule's Update stage; it shows dialogue through the `IInteractionPresenter` port (`StateStackPresenter` in `state/`) and grants through `InventoryService`. *Changed in S21:* steps run through `StepHandlers`; `InteractableComponent::targetKey` (set by `MapSpawner`) is carried by `InteractionRequested`, and one-shot completion is kept in the session's `InteractionFlags` (D31).
 - `PmdClipResolver::make`, which returns a closure for the engine's `AnimationSystem`.
 
 All gameplay systems are called from one place, `GameController::update`, in a fixed order. That order and how it interleaves with engine systems are documented in [game-core §7](game-core.md#per-frame-execution-order).

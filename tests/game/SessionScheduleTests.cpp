@@ -15,6 +15,7 @@
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
 #include "game/domain/interaction/InteractionDirector.h"
+#include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/SessionNavigation.h"
@@ -40,7 +41,8 @@ namespace
         ItemGrantFn grant = [](EntityID, const std::string &, int) { return true; };
         InventoryService inventory{registry, *assets, events, config.tileSize};
         TestPresenter presenter;
-        InteractionDirector interactions{registry, *assets, events, inventory, presenter};
+        InteractionFlags flags;
+        InteractionDirector interactions{registry, *assets, events, inventory, presenter, flags};
         SessionNavigation navigation{map, registry};
         SessionContext ctx{registry, map,       navigation, intent, player,      camera, events,
                            config,   random,    animation,  grant,  interactions};

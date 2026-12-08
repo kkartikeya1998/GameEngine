@@ -5,8 +5,10 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S21: Interaction steps as types + once-by-default** `[M]`. D6 is Accepted (once by default, `"repeatable"` opts in);
-D8 (step representation) is Proposed. Step `animationId`/`trainerId` linking is logged for S21 (*Discovered issues*).
+**S22: Item effects registry** `[S]`. `domain/items/ItemEffect.h` (`heal{amount}`, `interaction{id}`),
+`ItemEffectRegistry` keyed by `"type"`; migrate `healAmount` (legacy field accepted for one step, with a deprecation
+log). An `interaction` effect can start a script through `InteractionDirector` (S21: steps run through `StepHandlers`;
+think about which target key an item use has, D31).
 
 ## Status
 
@@ -34,7 +36,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
 | S19 | AssetHandle + link phase | done | a7f1d95 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
 | S20 | Manifest + asset resolver ⚑ | done | 52067c8 | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
-| S21 | Interaction steps as types | todo | | | D6 accepted: once by default, `repeatable` opt-in |
+| S21 | Interaction steps as types | done | | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
 | S22 | Item effects registry | todo | | | |
 | S23 | ResourceCache | todo | | | |
 | S24 | Engine render value types ⚑ | todo | | | L |
@@ -66,7 +68,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S20 | `FileSystemAssetResolver` doesn't reject references that leave the root (`assets://../x`) and doesn't check existence (the manifest loader checks its own files; a missing texture is a runtime placeholder + ERROR). Validation could check texture files exist | S23 (`ResourceCache`) |
 | S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build, and files deleted from `assets/` stay in the build copy until its `assets/` folder is removed. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
-| S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO) | S21 |
+| S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
+| S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | save step (new) |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
@@ -83,6 +86,31 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S21 Interaction steps as types + once-by-default — done
+- Changed: `InteractionStepData`/`InteractionStepType` replaced by step structs (`content/metadata/InteractionSteps.h`)
+  parsed and validated by a `StepRegistry` keyed by `"type"` (`registerSections(assets, steps)`), and run by
+  `StepHandlers` (domain, keyed by C++ type) through `StepContext` (`done()`, `finishAfter()`), so the director has no
+  per-type code (D31, D8 superseded). `InteractionAssetMetadata::repeatable`. `InteractionFlags` owned by `GameSession`;
+  `MapSpawner` gives every placed interactable a `targetKey` (`1/wild_pokemon/0`), carried by `InteractionRequested`.
+- Behaviour change: an interaction that isn't `"repeatable"` runs once per map placement per session; E on a completed
+  target does nothing (TRACE). On map 1 the banner and the wild creature each give one potion, also after F5 there and
+  back. An interaction aborted by a map change isn't completed. Validation messages are unchanged.
+  No shipped interaction needs `"repeatable"` (only `route1_wild_gift` is placed), so no content was edited.
+- Tests: 281 ctest cases = 111 engine + 170 game doctest cases (+17). `InteractionDirectorTests` +8 (one-shot,
+  per target, repeatable, untracked, completed at the end, abort + MapLoaded, a test step type with no director change,
+  a step without a handler), new `StepRegistryTests` (5) and `InteractionAssetMetadataTests` (2), `MapSpawnerTests` +1
+  (target keys), `GameSessionTests` +1 (completion survives a map change and back; the request test checks
+  `targetKey`). Fixtures: `repeatableGift` in `items.json`, `custom_steps.json`, `broken/custom_steps.json`,
+  `TestSteps.h`. Mutation check: ignoring the flags failed exactly the 3 one-shot tests; recording repeatables failed
+  exactly the repeatable test; a constant spawner index failed exactly the target key test. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, layers OK, ctest 281/281 in Debug and Release. Debug exe started,
+  Enter and F5 sent: map 1, then map 2 loaded, exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]` in `game.log`. Not verified:
+  the gift itself (walking and E can't be driven), so smoke item 4 is for the owner: E on the banner or the wild
+  creature gives one potion, E again does nothing, the other target gives one more, and after F5 twice neither gives
+  another.
+- Follow-ups: D31 added. Discovered issues: target keys depend on list order (save step); `animationId`/`trainerId`
+  linking moved to a future battle/animation step.
 
 ### 2026-12-08 — S20 Content manifest + asset resolver — done
 - Changed: owner decisions first (D30): D10 accepted, `/assets/` tracked in git (ignore rule removed), the folder

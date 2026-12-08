@@ -7,11 +7,15 @@
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
+#include "game/content/metadata/StepRegistry.h"
 
 namespace GameAssets
 {
-    void registerSections(AssetDatabase &assets)
+    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps)
     {
+        if (!steps)
+            steps = std::make_shared<const StepRegistry>(StepRegistry::withBuiltinSteps());
+
         // Clip textures are asset references; the renderer gets file paths.
         const IAssetResolver &resolver = assets.resolver(); // lives as long as `assets`
         assets.registerSection<PmdAnimationSetMetadata>(
@@ -24,8 +28,14 @@ namespace GameAssets
                 return set;
             },
             &PmdAnimationSetMetadata::validate);
-        assets.registerSection<InteractionAssetMetadata>("Interaction", &InteractionAssetMetadata::fromJson,
-                                                         &InteractionAssetMetadata::validate);
+        // The parser and validator share the registry; the database may be
+        // moved (Application::LoadAssets returns it), so they hold it, not `this`.
+        assets.registerSection<InteractionAssetMetadata>(
+            "Interaction",
+            [steps](const std::string &id, const nlohmann::json &entry)
+            { return InteractionAssetMetadata::fromJson(id, entry, *steps); },
+            [steps](const InteractionAssetMetadata &meta, ValidationContext &ctx)
+            { InteractionAssetMetadata::validate(meta, ctx, *steps); });
         assets.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &ItemMetadata::validate);
 
         // Archetype fields read by makeGameEntityFactory's field builders.

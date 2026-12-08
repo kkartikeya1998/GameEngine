@@ -23,7 +23,9 @@ namespace MapSpawner
 
     // Spawns objects, wild creatures (levels rolled with `random`, in file
     // order) and item pickups into `registry`. A placed entity's
-    // `interaction` replaces whatever its archetype set.
+    // `interaction` replaces whatever its archetype set. Every placed
+    // interactable gets the targetKey "<map id>/<list>/<index in the list>"
+    // (lists: map_objects, wild_pokemon, item_pickups), e.g. "1/wild_pokemon/0".
     void spawnEntities(const MapDescription &map, Registry &registry, const AssetDatabase &assets,
                        const EntityFactory &entities, float wildCreatureSpeed, Random &random);
 }

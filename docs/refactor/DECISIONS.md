@@ -50,7 +50,7 @@ Types are `PascalCase`. New functions and methods are `camelCase`. Members use a
 Existing PascalCase engine APIs (`Push`, `Update`, `OnEnter`, …) are **not** renamed, except when a ⚑ step already
 changes that signature.
 
-### D8: Interaction step representation · **Proposed** · S21
+### D8: Interaction step representation · **Superseded by D31** · S21
 Use `std::variant` of step structs with a `StepRegistry` (type string → parser/validator) and `std::visit` in the director.
 Prefer that over virtual `IInteractionStep`: the data is plain, it can be copied, and a missing handler is a compile error.
 
@@ -398,3 +398,38 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Build copy.** A `copy_assets` target (`ALL`, a dependency of the exe) runs `cmake -E copy_directory` on every build.
   `copy_directory_if_different` needs CMake 3.26 and the project declares 3.20. Deleted files linger in the build copy
   until its `assets/` folder is removed; nothing reads unlisted files.
+
+### D31: Interaction steps, handlers and once-per-target details · **Proposed** · S21, D6, D8
+- **Steps are open types, not a `std::variant`** (supersedes D8). A closed variant can't meet S21's "done when" (a
+  test adds a step type without touching the director): the test would have to edit the variant. Step data is a
+  struct derived from `InteractionStep` (`content/metadata/InteractionSteps.h`: `DialogueStep`, `AnimationStep`,
+  `BattleStep`, `WaitStep`, `GrantItemStep`), held as `shared_ptr<const InteractionStep>` (immutable; metadata is
+  copied while loading). *Alternative:* a virtual `IInteractionStep::begin` on the data. Rejected: running a step needs
+  domain services, and `content/` may not include `domain/` (§3.2).
+- **Two registries, split by layer.** `StepRegistry` (content) maps the `"type"` string to a parser and an optional
+  validator (`StepCheck`: `step <i> (<type>): <message>`, links as `steps[<i>].<field>`; wording unchanged from
+  S18/S19). `StepHandlers` (domain) maps the C++ type (`typeid`) to `begin(step, StepContext&) → Done | Running`. A
+  Running step ends when its `done()` callback runs (dialogue, battle) or after `finishAfter(seconds)` of update time
+  (wait). The director implements `StepContext` (actor, inventory, presenter, `done`, `finishAfter`) and knows no step
+  type; the D24 guards (synchronous `done`, run counter, weak token) are unchanged. A parsed step without a handler is
+  skipped with one WARN per type. `GameAssets::registerSections(assets, steps)` and the director's constructor take
+  the registries (defaults: `withBuiltinSteps()`); the Interaction parser and validator share one registry through a
+  `shared_ptr` (the database is movable, D29).
+- **The target is the placement, not the entity.** `MapSpawner` sets `InteractableComponent::targetKey` to
+  `"<map id>/<list>/<index>"` (`map_objects`, `wild_pokemon`, `item_pickups`; e.g. `1/wild_pokemon/0`) on every
+  placed entity that is interactable (from its archetype or its entry). The key is the same every time the map loads,
+  so a respawned creature is the same target; `InteractionRequested::targetKey` carries it. No content or schema
+  change. *Alternatives:* `EntityID` (forgets completion on every map load, D23), or a placement `"id"` in map files (a
+  content change; worth it once a save system needs keys that survive reordering a map's lists). Reordering or
+  inserting entries in a map's list changes later keys; flags are session-scoped, so today that only matters while
+  editing content.
+- **Completion.** `InteractionFlags` (domain; `(targetKey, interactionId)` pairs) is owned by `GameSession`, declared
+  before the director, and is not cleared by map changes: it lasts the session (a new `GameplayState` starts a new
+  one). A non-repeatable script is recorded when its last step ends; one aborted by `MapLoaded` is not completed and
+  can run again. A request for a completed pair does nothing (TRACE). A request with an empty `targetKey` (an
+  interactable not placed by a map: today only tests) is not tracked.
+- **`"repeatable"`** is an optional boolean on the interaction asset (default false; a non-boolean is a parse error).
+  No shipped interaction sets it: `route1_wild_gift` (banner and wild creature on map 1) is once per target as D6
+  wants, and `item_pickup`, `oak_intro` and `cat_meow` are not placed anywhere.
+- **Animation steps** stay a no-op (TRACE). `animationId` and `trainerId` are still not linked: no section holds script
+  animations or trainers.

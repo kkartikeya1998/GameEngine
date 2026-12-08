@@ -14,7 +14,8 @@
 // ---------------------------------------------------------------------------
 
 // InteractionSystem: the player pressed interact next to an interactable.
-struct InteractionRequested { EntityID actor; EntityID target; std::string interactionId; };
+// targetKey is the target's InteractableComponent::targetKey (empty = none).
+struct InteractionRequested { EntityID actor; EntityID target; std::string interactionId; std::string targetKey; };
 
 // InventoryService::grant: `quantity` of itemId was added to owner's inventory.
 struct ItemGranted { EntityID owner; std::string itemId; int quantity; };
