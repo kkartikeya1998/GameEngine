@@ -16,7 +16,8 @@
 //   of A and B, without allocating. It walks the smallest of the pools (the
 //   first listed on a tie). fn may read and write any component and call
 //   get/has, but must not create or destroy entities or add/remove components
-//   of the queried types: that invalidates the iteration.
+//   of the queried types: that invalidates the iteration (asserted in debug
+//   builds, D38).
 // - collect<A, B>() returns the same entities as a vector snapshot. Use it
 //   when the loop destroys entities or changes the queried pools.
 // Both have const overloads (each passes const references).
@@ -125,6 +126,8 @@ private:
         std::apply([&fn](auto*... pools) {
             if (((pools == nullptr) || ...))
                 return; // a type nobody has added yet: no entity matches
+            // Debug builds: add/remove on any queried pool asserts until the walk ends (D38).
+            [[maybe_unused]] std::tuple<typename std::remove_cvref_t<decltype(*pools)>::IterationScope...> scopes(*pools...);
             const std::size_t smallest = std::min({pools->size()...});
             bool walked = false;
             auto walk = [&](auto* driver) {

@@ -622,3 +622,30 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   *Consequence:* ctest's total is `engine_tests --count` + `game_tests --count` + 1.
 - **InteractionSystem** now finds the first overlapping interactable inside `each` and publishes
   `InteractionRequested` after the loop, so handlers never run mid-iteration.
+
+### D38: Sparse-set component pools and the each guard · **Accepted** (owner, 2026-12-08) · S28, D37
+- **Storage.** `ComponentPool<T>` is a sparse set: a dense `std::vector<T>`, a parallel dense `std::vector<EntityID>`
+  and a sparse index of 4096-entry pages (owner's choice), indexed by `id.index >> 12` and allocated on the first add
+  to that page. An entry holds a dense slot or a tombstone. Lookup reads the entry and then compares the dense
+  `EntityID`, so a stale generation misses. Removal is swap-and-pop. The interface is the S27 one (`add` (insert or
+  assign), `get`, `has`, `remove`, `forEachId`, `size`, D37), so `Registry` and its tests are unchanged.
+  *Alternative:* one flat sparse vector sized to the largest index. Rejected: every pool would grow to the largest
+  index any entity has.
+- **One entry per entity index.** The registry removes an entity's components before reusing its index, so a pool
+  never holds two generations of one index. `add` on an index held by another generation replaces it.
+- **Pointer stability.** A `T*`/`T&` from `get`/`add` is invalidated by any `add` or `remove` in the **same pool**
+  (vector growth, swap-and-pop), and by `destroy` of any entity that has a `T`, and by `clear()`. Other pools don't
+  affect it. The S28 audit found no caller holding a pointer across such a change (PROGRESS, S28 entry).
+- **The each guard** (owner's choice). While `Registry::each` runs, every queried pool counts an open
+  `IterationScope` (`forEachId` opens one on its own pool too); `add` and `remove` on such a pool fail
+  `ENGINE_ASSERT_DEBUG(iterating_ == 0)`. Since `Registry::destroy` calls `remove` on every pool, destroying any entity
+  inside `each` asserts as well. Debug builds only: the counter and the check compile out under `NDEBUG`, so Release
+  pays nothing. Tested by `registry_each_guard_death_test` (own executable, D37's pattern), built and registered only
+  when `CMAKE_BUILD_TYPE` is `Debug`. *Consequence:* ctest's total is both `--count` values + 2 in Debug and + 1 in
+  Release. *Alternatives:* the same check with `ENGINE_ASSERT` in every build, or a comment only. Rejected by the owner.
+- **Iteration order** is dense order: insertion order until a removal moves the last entry into the gap. It was
+  unspecified before (hash order) and still is; nothing may depend on it (S29 makes interaction pick the nearest).
+- **No `view<A, B>()` range.** ARCHITECTURE §4.4 sketched one for S28, but PLAN's S28 doesn't ask for it and `each`
+  covers every caller. Add it when a caller needs a range (for example, to break out early).
+- **Benchmark.** `tests/engine/EcsBenchmark.cpp` builds `ecs_benchmark`, which ctest doesn't run. It times
+  `each<A, B, C>` over 10k entities against a copy of the pre-S28 `unordered_map` pool. Results are in PROGRESS (S28).

@@ -5,10 +5,11 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S28: Sparse-set component storage** `[L]` (see PLAN). Dense `T` + dense `EntityID` arrays, paged sparse index,
-swap-and-pop, generation check. Audit `T*` held across add/remove of the same pool (`itemPickups`' `playerPos`), add a
-removal-during-`each` test (assert in debug) and a 10k-entity benchmark. Split point: (a) new pool behind the same
-interface (`add`/`get`/`has`/`remove`/`forEachId`/`size`, D37) + tests, (b) audit + `each` over dense arrays.
+**S29: Spatial index + nearest interactable** `[M]` (see PLAN). Uniform-grid `SpatialIndex` from
+Position+Collision, rebuilt once per fixed step; `INavigationQuery::isBlocked` and pickup/interaction detection query
+it; interaction picks the nearest overlapping interactable (deterministic). Replaces the "found" flag loops in
+`InteractionSystem` and `CollisionSystem::isAreaBlocked`. Pool iteration order is dense order now (D38), so nothing
+may rely on it.
 
 ## Status
 
@@ -43,7 +44,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S25 | Event-driven input ⚑ | done | 9a12f20 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
 | S26 | Sort keys + culling | done | e48ff67 | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
 | S27 | ECS API cleanup | done | a4f084d | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
-| S28 | Sparse-set storage | todo | | | L |
+| S28 | Sparse-set storage | done | | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
 | S29 | Spatial index | todo | | | |
 | S30 | Docs refresh + cleanup | todo | | | |
 
@@ -87,6 +88,59 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S28 Sparse-set component storage — done
+- Changed: `ComponentPool<T>` is a sparse set: dense `std::vector<T>` + dense `std::vector<EntityID>`, sparse index in
+  4096-entry pages (`id.index >> 12`, allocated on first add), tombstone entries, generation checked against the dense
+  id, swap-and-pop `remove`. Same interface as S27, so `Registry` keeps its code; `each` now walks the driver pool's
+  dense id array. Debug-only each guard: `IterationScope` counts on every queried pool during `each` (and in
+  `forEachId`), and `add`/`remove` check `ENGINE_ASSERT_DEBUG(iterating_ == 0)`; nothing of it exists under `NDEBUG`.
+  New `ecs_benchmark` executable (not in ctest). One comment in `ItemEffectHandlers.cpp` moved to the line that can
+  move the Position pool. D38. Not split (owner's choice).
+- Behaviour change: none intended. Iteration order is dense order (insertion order, reshuffled by swap-and-pop)
+  instead of hash order; both are unspecified. Debug builds abort on add/remove/destroy touching a pool that `each`
+  is walking (no current caller does: Debug ctest and the Debug smoke run hit no assertion).
+- Pointer audit (every `get`/`add` holding a `T*`/`T&`, and every `add`/`remove`/`destroy` site): no pointer is held
+  across a structural change of its own pool.
+  - `SessionSchedule.cpp` `itemPickups`: `playerPos`/`playerCol` are read only to build `playerBox`, before the
+    `collect` loop; in the loop `itemPos`/`itemCol` are used before `ItemPickupSystem::pickup` destroys the item, and
+    are fetched again for the next id. Safe (verified, as the S27 docs guessed).
+  - `ItemPickupSystem::pickup`: copies `itemId`/`quantity` before `grant` and `destroy`. Safe.
+  - `LifetimeSystem`: `lifetime` is used before `destroy(id)` only. Safe.
+  - `ItemEffectHandlers` (heal): `health` is used before `spawnHealPopup`; the popup reads `userPos` into `x`/`y` before
+    adding Position/TextRender/Lifetime/FloatingText to the new entity, and never touches Health. Safe. Its comment
+    sat on `create()` (which touches no pool) and now sits on `add<PositionComponent>`.
+  - `InventoryService::use`: `inv` (InventoryComponent) is held while effect handlers run; they add other types only
+    and `inv` isn't used after them. Safe.
+  - Factories (`EntityFactory::populate`, `GameEntityFactory` pmdAnimation builder, `PlayerFactory`,
+    `WildPokemonFactory`, `MapSpawner`): references from `add` are used in the same statement
+    (`add<WanderAIComponent>(id).wanderSpeed = ...`, `add<AnimationComponent>(id).clipSet = ...`) or before the next
+    add; `takePlayerCarryOver` copies values. `GameSession::loadMapAndSpawn` holds `cam` (Camera) across a `get<Position>`
+    only. Safe.
+  - Systems that hold pointers (`MovementSystem`, `CreatureAISystem`, `InteractionSystem`, `FloatingTextSystem`,
+    `CameraSystem` step, `GameplayState::Render`) do no structural change while holding them. Safe.
+- Tests: `tests/engine/ComponentPoolTests.cpp` (11 cases: add/get/has/remove, replace, re-add after remove,
+  swap-and-pop keeps others' values, removing an absent id, stale generation misses after reuse, newer generation
+  misses, paging across 4096 and an unallocated page between, null id, `forEachId` once each + size over three
+  pages, const pool). `registry_each_guard_death_test` (Debug only): `add<Vel>` inside `each<Pos, Vel>` (Vel is the
+  non-driving pool) must print `Assertion failed: iterating_ == 0`. The 18 Registry tests and every system test are
+  unchanged and pass, so none depended on hash order. ctest: Debug 350 = 164 + 184 + 2, Release 349 = 164 + 184 + 1.
+  Mutation check (each case run alone): no generation check failed the 2 generation pool tests and the Registry
+  stale-id test; no page lookup (always page 0) failed the paging and `forEachId` tests; no sparse fix-up after the
+  swap failed the swap-and-pop test; no guard in `add` failed only the guard death test. Restored from a backup.
+- Benchmark (`build-release/tests/ecs_benchmark.exe`, Release, 10k entities with 3 components after churning a third
+  of them, `each<A, B, C>`, median of 2000 passes, two runs): before (unordered_map pools, same walk-the-smallest
+  algorithm) 390 µs/pass = 39.0 ns/entity; after (Registry::each over sparse sets) 88.5–110 µs/pass =
+  8.9–11.0 ns/entity; 3.6–4.4× faster.
+- Verified: both builds no warnings, boundary OK (103 files), layers OK (117 files), ctest 350/350 Debug and 349/349
+  Release. Debug smoke run: the game window could not be brought to the foreground (Windows refused focus twice), so
+  no keys were sent; the run itself entered gameplay on map 1 with creatures moving (each guard active), no
+  `[WARN ]`/`[ERROR]`/`[FATAL]`, no assertion, 7 `ResourceCache: loaded` lines (one per path), `129 draws submitted,
+  5 culled` as in S26/S27, clean exit. Not verified: map changes (F5), pause/inventory overlays, and everything that
+  needs eyes (walking, collisions, creature wandering/animation, E gift dialogue + potion, "+N HP" popup fade and
+  destroy, item pickup).
+- Follow-ups: D38 added. ARCHITECTURE §4.4 Storage/Queries rows and §9 row, engine-ecs.md (ComponentPool row,
+  ownership note, §7 trade-off) and the skill's pointer pitfall updated. No `view` range added (D38).
 
 ### 2026-12-08 — S27 ECS API cleanup — done
 - Changed: `Registry::each<Ts...>(fn)` (no allocation, walks the smallest pool, passes references) and
