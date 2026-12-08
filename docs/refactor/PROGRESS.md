@@ -45,7 +45,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S28 | Sparse-set storage | done | 54e1905 | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
 | S29 | Spatial index | done | 7203bd8 | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
 | S30 | Docs refresh + cleanup | split → S30a/S30b/S30c | | | Owner: code first, then docs |
-| S30a | Cleanup | done | | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
+| S30a | Cleanup | done | 9efbbaf | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
 | S30b | Content validation | todo | | | |
 | S30c | Docs | todo | | | |
 
