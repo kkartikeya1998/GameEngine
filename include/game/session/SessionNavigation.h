@@ -21,7 +21,7 @@ public:
     bool isBlocked(const AABB &box, EntityID self) const override;
 
 private:
-    // World's active map: World::loadMap replaces its contents in place, so the
+    // World's active map: World::replaceMap assigns it in place, so the
     // reference stays valid across map changes (World outlives this, GameSession).
     const Map &map_;
     // World's registry: a World member, declared before this in GameSession.

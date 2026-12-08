@@ -362,6 +362,18 @@ TEST_SUITE("GameSession")
         CHECK_FALSE(session->mapChangePending());
     }
 
+    TEST_CASE("an unknown map id throws before the current map and entities are touched")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        const EntityID player = session->player();
+        session->requestMapChange(12345);
+        CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
+        CHECK(session->world().registry().alive(player));
+        CHECK(session->activeMap().getWidth() == 20);
+        CHECK(session->mapId() == kStartMap);
+    }
+
     TEST_CASE("the session's director runs a requested script, and its Wait steps advance with tick")
     {
         Fixture f;

@@ -347,10 +347,13 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 ### 5.5 World
 
-- `MapParser` (S16): JSON → `MapDescription` (plain data: size, tiles, objects, creatures, items, spawn,
-  warps). No `Registry`. Unit-tested with fixtures.
-- `MapSpawner` (`session/`, S16): `MapDescription` → entities via `EntityFactory`. Every placed entity kind
-  handles `giftInteraction`/`interaction` the same way.
+- `MapCatalog` (S16): map id → file, scanned once per session (until the S20 manifest). Only `.json` files with a
+  top-level integer `"id"` are maps; the scan stops at that key.
+- `MapParser` (S16): `parseFile(path)` → `Result<MapDescription, AssetError>` (plain data: size, tiles, objects,
+  creatures, items, spawn; warps when they exist). No `Registry`. Unit-tested with fixtures.
+- `MapSpawner` (`session/`, S16): `buildMap(MapDescription, assets, tileSize)` → `Map`, and
+  `spawnEntities(...)` → entities via `EntityFactory`. Every placed entity kind handles `interaction` (or the older
+  `giftInteraction`) the same way. `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
 - `Map`/`Tile` keep tiles as values (not entities). `Traversal` (formerly `MovementMode`) lives in
   `world/Traversal.h`.
 
@@ -418,7 +421,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery` ✔ (S15; `SessionNavigation` in `session/`, D25), `world/Traversal.h` ✔ (S15) | S15 |
-| `MapLoader` parses and spawns | `MapParser` + `MapDescription` + `MapSpawner` | S16 |
+| `MapLoader` parses and spawns | `MapCatalog` + `MapParser` + `MapDescription` + `MapSpawner` ✔ (S16, D26) | S16 |
 | include cycles allowed | `check_layers` | S17 |
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors | S18 |
 | string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase | S19 |

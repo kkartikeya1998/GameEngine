@@ -275,3 +275,23 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   targets), which would be a behaviour change.
 - **`MovementMode` is renamed `Traversal` everywhere**, with no `using` alias: it had 7 users. Member and accessor
   names (`MovementCapabilityComponent::flags`, `Tile::getMovementFlags`) are unchanged.
+
+### D26: Map parsing and spawning details · **Proposed** · S16
+- **Load order in `GameSession`:** `MapCatalog::find` → `MapParser::parseFile` → `World::replaceMap(MapSpawner::buildMap)`
+  → `MapSpawner::spawnEntities` → player and camera. Everything that can fail runs before `replaceMap`, so an unknown
+  id or a bad file throws `EngineException` (still fatal, as before) with the current map and entities untouched.
+  Spawning never throws: unknown tiles, archetypes and interaction ids are logged (ERROR) and skipped.
+- **`MapSpawner` has two functions.** `buildMap` returns a `Map` value (tiles need the asset database, so this is not
+  in `world/`), and `World::replaceMap(Map)` clears the registry and assigns it in place, keeping the reference
+  `SessionContext`/`SessionNavigation` hold. `World` has no constructor dependencies beyond the tile size.
+- **`interaction` is the key; `giftInteraction` is still read** for every placed entity kind (shipped maps use it). An
+  entry with both is a `SchemaMismatch`. The override is checked against the `Interaction` section like the
+  archetype field builder does; an unknown id keeps the archetype's interaction. *Alternative:* rename the key in
+  content and read only `interaction`. Not done: content edits are outside the step.
+- **`MapCatalog` lives in `world/`, owned by `GameSession`.** It scans once per session (as before) and finds maps by a
+  SAX scan that stops at the top-level `"id"`, so metadata JSON in the folder is tokenized but never built into a tree
+  and needs no name-based skip. Files are scanned in sorted name order; a duplicate id keeps the first file (WARN). A
+  syntax error after the id is reported by `MapParser` when that map loads; before it, the file is skipped (ERROR).
+- **The spawn moved from `Map` to `MapDescription::spawn`** (D23 put it in `Map` "for now"); `Map::spawn()` is gone.
+- **Map ids stay `int`.** A `MapId` type would touch `GameSession`, `GameplayState`, `MapLoaded` and the tests without
+  changing behaviour; deferred (see *Discovered issues*).

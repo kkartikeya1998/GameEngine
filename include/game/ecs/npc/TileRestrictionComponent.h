@@ -4,7 +4,7 @@
 #include <cstddef>
 
 // Grid tile coordinate — x,y in tile units (world_x / TILE_SIZE),
-// matching how MapLoader::loadMapById already indexes tiles.
+// matching how MapSpawner::buildMap indexes tiles.
 struct TileCoord {
     int x = 0;
     int y = 0;

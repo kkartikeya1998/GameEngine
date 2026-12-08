@@ -102,7 +102,7 @@ TEST_SUITE("SessionNavigation")
         Registry registry;
         SessionNavigation nav{map, registry};
 
-        map = Map(8, 8, T); // what World::loadMap does to its active map
+        map = Map(8, 8, T); // what World::replaceMap does to its active map
         CHECK(nav.inBounds(tileBox(7, 7)));
         CHECK(nav.isPassable(tileBox(1, 0), Traversal::Walking));
     }

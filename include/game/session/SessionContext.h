@@ -22,7 +22,7 @@ class Random;
 struct SessionContext
 {
     Registry &registry;
-    // World's active map. World::loadMap replaces its contents in place, so the
+    // World's active map. World::replaceMap assigns it in place, so the
     // reference stays valid across map changes.
     const Map &map;
     // The session's SessionNavigation (a GameSession member over the same map
