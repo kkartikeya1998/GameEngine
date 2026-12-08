@@ -41,25 +41,29 @@ namespace InteractionSystem
             playerBox.width + kInteractMargin * 2.f,
             playerBox.height + kInteractMargin * 2.f};
 
-        for (EntityID candidate : registry.view<InteractableComponent, PositionComponent>())
+        // First overlap wins. Published after the loop: handlers may change the registry.
+        EntityID hit = NullEntity;
+        registry.each<InteractableComponent, PositionComponent>(
+            [&](EntityID candidate, const InteractableComponent &, const PositionComponent &cPos)
         {
-            if (candidate.index == player.index && candidate.generation == player.generation)
-                continue; // safety guard, shouldn't normally trigger
+            if (hit != NullEntity)
+                return;
+            if (candidate == player)
+                return; // safety guard, shouldn't normally trigger
 
-            auto *cPos = registry.get<PositionComponent>(candidate);
-            auto *cCollision = registry.get<CollisionComponent>(candidate);
-            if (!cPos || !cCollision)
-                continue; // an Interactable with no collision box can't be reached this way
+            const auto *cCollision = registry.get<CollisionComponent>(candidate);
+            if (!cCollision)
+                return; // an Interactable with no collision box can't be reached this way
 
-            AABB candidateBox = cCollision->resolve(cPos->x, cPos->y);
-            if (reachBox.intersects(candidateBox))
-            {
-                auto *interactable = registry.get<InteractableComponent>(candidate);
-                events.publish(
-                    InteractionRequested{player, candidate, interactable->interactionId, interactable->targetKey});
-                LOG_INFO("InteractionSystem: HIT -> " + interactable->interactionId);
-                return; // first overlap wins
-            }
+            if (reachBox.intersects(cCollision->resolve(cPos.x, cPos.y)))
+                hit = candidate;
+        });
+
+        if (hit != NullEntity)
+        {
+            const auto *interactable = registry.get<InteractableComponent>(hit);
+            events.publish(InteractionRequested{player, hit, interactable->interactionId, interactable->targetKey});
+            LOG_INFO("InteractionSystem: HIT -> " + interactable->interactionId);
         }
     }
 }

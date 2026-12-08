@@ -1,6 +1,5 @@
 #pragma once
 #include <string>
-#include "engine/ecs/Component.h"
 
 enum class MovementState {
     Idle,
@@ -9,7 +8,7 @@ enum class MovementState {
     Jumping
 };
 
-struct MovementStateComponent : public Component {
+struct MovementStateComponent {
     MovementState current = MovementState::Idle;
 };
 

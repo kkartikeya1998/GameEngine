@@ -17,16 +17,15 @@ namespace VelocityIntegrationSystem {
 template <typename... Exclude>
 inline void update(Registry &registry, float dt)
 {
-    for (EntityID id : registry.view<VelocityComponent, PositionComponent>())
+    registry.each<VelocityComponent, PositionComponent>(
+        [&registry, dt](EntityID id, const VelocityComponent &vel, PositionComponent &pos)
     {
-        if ((registry.get<Exclude>(id) || ...))
-            continue;
+        if ((registry.has<Exclude>(id) || ...))
+            return;
 
-        auto &vel = *registry.get<VelocityComponent>(id);
-        auto &pos = *registry.get<PositionComponent>(id);
         pos.x += vel.vx * dt;
         pos.y += vel.vy * dt;
-    }
+    });
 }
 
 }

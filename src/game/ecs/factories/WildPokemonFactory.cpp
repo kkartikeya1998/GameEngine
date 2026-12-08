@@ -41,7 +41,7 @@ EntityID makeWildPokemon(
     // AnimationComponent added by populate() when the archetype
     // declares animation, or pmdAnimation via the game's field builder. species4 has
     // neither in species_metadatav2.json, so it gets no animation
-    // player and AnimationSystem's view<> simply skips it — same as
+    // player and AnimationSystem's each<> simply skips it — same as
     // any entity lacking the component today.
 
     if (!allowedTiles.empty())

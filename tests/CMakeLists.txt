@@ -66,6 +66,25 @@ endfunction()
 
 configure_test_target(engine_tests)
 
+# Death test (D37): Registry::add on a dead id must abort through ENGINE_ASSERT.
+# ENGINE_ASSERT has no handler hook, so this is its own executable and ctest
+# entry: it passes only if the assertion message is printed, and fails if the
+# program reports that add returned. Not a doctest case, so ctest's total is
+# engine_tests --count + game_tests --count + 1.
+add_executable(registry_death_test engine/RegistryDeathTest.cpp)
+target_link_libraries(registry_death_test PRIVATE engine)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(registry_death_test PRIVATE -Wall -Wextra)
+endif()
+if(MINGW)
+    target_link_options(registry_death_test PRIVATE -static-libgcc -static-libstdc++ -static)
+endif()
+add_test(NAME "registry_death_test: add on a dead id asserts" COMMAND registry_death_test)
+set_tests_properties("registry_death_test: add on a dead id asserts" PROPERTIES
+    PASS_REGULAR_EXPRESSION "Assertion failed: alive\\(id\\)"
+    FAIL_REGULAR_EXPRESSION "returned without asserting"
+)
+
 add_executable(game_tests
     TestMain.cpp
 

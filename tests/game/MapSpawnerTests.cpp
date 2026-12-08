@@ -63,7 +63,7 @@ namespace
     // The InteractableComponent of the entity at (x, y), or null if it has none.
     const InteractableComponent *interactableAt(Registry &registry, float x, float y)
     {
-        for (EntityID id : registry.view<PositionComponent>())
+        for (EntityID id : registry.collect<PositionComponent>())
         {
             const auto *pos = registry.get<PositionComponent>(id);
             if (pos->x == x && pos->y == y)
@@ -155,15 +155,15 @@ TEST_SUITE("MapSpawner")
     {
         Fixture f;
         f.spawn(parsed("valid.json")); // one item_pickup with archetype "unknownArchetype"
-        CHECK(f.registry.view<WorldItemComponent>().empty());
-        CHECK(f.registry.view<PositionComponent>().empty());
+        CHECK(f.registry.collect<WorldItemComponent>().empty());
+        CHECK(f.registry.collect<PositionComponent>().empty());
     }
 
     TEST_CASE("item pickups carry their item and quantity")
     {
         Fixture f;
         f.spawn(parsed("placements.json"));
-        const auto items = f.registry.view<WorldItemComponent>();
+        const auto items = f.registry.collect<WorldItemComponent>();
         REQUIRE(items.size() == 1);
         const auto *item = f.registry.get<WorldItemComponent>(items[0]);
         CHECK(item->itemId == "ball");
@@ -174,7 +174,7 @@ TEST_SUITE("MapSpawner")
     {
         Fixture f;
         f.spawn(parsed("placements.json")); // species 4 is not in the fixtures
-        const auto wild = f.registry.view<WildSpawnComponent>();
+        const auto wild = f.registry.collect<WildSpawnComponent>();
         REQUIRE(wild.size() == 1);
         CHECK(f.registry.get<WildSpawnComponent>(wild[0])->speciesId == 4);
         CHECK(f.registry.get<WildSpawnComponent>(wild[0])->level == 5);
@@ -190,7 +190,7 @@ TEST_SUITE("MapSpawner")
             Fixture f{seed};
             f.spawn(desc);
             std::vector<int> result;
-            for (EntityID id : f.registry.view<WildSpawnComponent>())
+            for (EntityID id : f.registry.collect<WildSpawnComponent>())
                 result.push_back(f.registry.get<WildSpawnComponent>(id)->level);
             return result;
         };

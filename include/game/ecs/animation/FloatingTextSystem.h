@@ -14,25 +14,22 @@ namespace FloatingTextSystem {
 
 inline void update(Registry &registry)
 {
-    for (EntityID id : registry.view<FloatingTextComponent, PositionComponent, TextRenderComponent, LifetimeComponent>())
+    registry.each<FloatingTextComponent, PositionComponent, TextRenderComponent, LifetimeComponent>(
+        [&registry](EntityID, const FloatingTextComponent &floating, PositionComponent &pos,
+                    TextRenderComponent &text, const LifetimeComponent &lifetime)
     {
-        auto *floating = registry.get<FloatingTextComponent>(id);
-        auto *pos = registry.get<PositionComponent>(id);
-        auto *text = registry.get<TextRenderComponent>(id);
-        auto *lifetime = registry.get<LifetimeComponent>(id);
-
-        auto *ownerPos = registry.get<PositionComponent>(floating->owner);
+        const auto *ownerPos = registry.get<PositionComponent>(floating.owner);
         if (!ownerPos)
-            continue; // owner gone — leave the popup at its last position rather than guessing
+            return; // owner gone — leave the popup at its last position rather than guessing
 
-        float elapsed = std::max(0.f, floating->totalSeconds - lifetime->remainingSeconds);
+        float elapsed = std::max(0.f, floating.totalSeconds - lifetime.remainingSeconds);
 
-        pos->x = ownerPos->x + floating->baseOffset.x;
-        pos->y = ownerPos->y + floating->baseOffset.y - (elapsed * floating->riseSpeed);
+        pos.x = ownerPos->x + floating.baseOffset.x;
+        pos.y = ownerPos->y + floating.baseOffset.y - (elapsed * floating.riseSpeed);
 
-        float fadeFraction = std::clamp(lifetime->remainingSeconds / floating->totalSeconds, 0.f, 1.f);
-        text->color.a = static_cast<std::uint8_t>(255.f * fadeFraction);
-    }
+        float fadeFraction = std::clamp(lifetime.remainingSeconds / floating.totalSeconds, 0.f, 1.f);
+        text.color.a = static_cast<std::uint8_t>(255.f * fadeFraction);
+    });
 }
 
 }

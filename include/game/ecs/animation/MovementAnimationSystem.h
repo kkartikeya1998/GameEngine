@@ -26,12 +26,11 @@ inline std::string clipNameFor(MovementState state)
 
 inline void update(Registry &registry)
 {
-    for (EntityID id : registry.view<MovementStateComponent, AnimationComponent>())
+    registry.each<MovementStateComponent, AnimationComponent>(
+        [](EntityID, const MovementStateComponent &movement, AnimationComponent &animation)
     {
-        auto &movement = *registry.get<MovementStateComponent>(id);
-        auto &player   = *registry.get<AnimationComponent>(id);
-        player.play(clipNameFor(movement.current));
-    }
+        animation.play(clipNameFor(movement.current));
+    });
 }
 
 }

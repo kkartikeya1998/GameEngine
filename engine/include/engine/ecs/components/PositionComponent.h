@@ -1,7 +1,6 @@
 #pragma once
-#include "engine/ecs/Component.h"
 
-struct PositionComponent : public Component {
+struct PositionComponent {
     float x = 0.f;
     float y = 0.f;
 

@@ -1,7 +1,6 @@
 #pragma once
 #include <string>
 #include <vector>
-#include "engine/ecs/Component.h"
 
 // One stack of a single item type. No displayName — resolved from
 // ItemMetadata via itemId at query/display time, so renaming an item
@@ -11,6 +10,6 @@ struct ItemStack {
     int quantity = 0;
 };
 
-struct InventoryComponent : public Component {
+struct InventoryComponent {
     std::vector<ItemStack> items;
 };

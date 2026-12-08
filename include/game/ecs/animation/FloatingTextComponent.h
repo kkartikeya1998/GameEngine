@@ -1,6 +1,5 @@
 #pragma once
 #include "engine/math/Vec2.h"
-#include "engine/ecs/Component.h"
 #include "engine/ecs/EntityID.h"
 
 // Attaches a presentation-only entity (e.g. a "+10 HP" popup) to an owner
@@ -9,7 +8,7 @@
 // LifetimeComponent was created with — kept here rather than added to
 // LifetimeComponent itself so LifetimeComponent stays a generic countdown
 // with no knowledge of fading.
-struct FloatingTextComponent : public Component {
+struct FloatingTextComponent {
     EntityID owner;
     Vec2f baseOffset;   // offset from owner's position at spawn time
     float riseSpeed = 20.f;    // pixels/second drifted upward over totalSeconds

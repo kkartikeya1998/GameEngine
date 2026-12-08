@@ -1,8 +1,7 @@
 #pragma once
-#include "engine/ecs/Component.h"
 #include <string>
 
-struct InteractableComponent : public Component {
+struct InteractableComponent {
     std::string interactionId;
     // Which placement this is, e.g. "1/wild_pokemon/0" (MapSpawner): the same
     // every time the map loads, so one-shot interactions stay completed

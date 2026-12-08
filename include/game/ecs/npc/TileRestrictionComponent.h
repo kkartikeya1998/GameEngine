@@ -1,5 +1,4 @@
 #pragma once
-#include "engine/ecs/Component.h"
 #include <unordered_set>
 #include <cstddef>
 
@@ -21,7 +20,7 @@ struct TileCoordHash {
 // Restricts an entity's valid tiles for e.g. wander targets.
 // Empty set = unrestricted. CreatureAISystem checks isAllowed()
 // before committing to a target; a disallowed tile is never chosen.
-struct TileRestrictionComponent : public Component {
+struct TileRestrictionComponent {
     std::unordered_set<TileCoord, TileCoordHash> allowedTiles;
 
     TileRestrictionComponent() = default;

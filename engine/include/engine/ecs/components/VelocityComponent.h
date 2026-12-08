@@ -1,7 +1,6 @@
 #pragma once
-#include "engine/ecs/Component.h"
 
-struct VelocityComponent : public Component {
+struct VelocityComponent {
     float vx = 0.f;
     float vy = 0.f;
 
