@@ -433,7 +433,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle, archetype fields registered with `registerArchetypeField`) | S19 |
 | hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured) | S20 |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
-| `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields read with a deprecation WARN, shared `TypeRegistry` with steps) | S22 |
+| `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields removed in S30 (a parse error, D40), shared `TypeRegistry` with steps) | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |
 | SFML types in engine render API | engine value types + handles ✔ (S24, D34; `Vec2`/`Rect`/`Color`, text as `ResolvedText`, backend in `engine/src`, boundary rule; `sf::Event` exception removed in S25) | S24 |
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound ✔ (S25, D35; engine `Key`/`WindowEvent`, `GameplayIntent` + `GameplayBindings`, boundary rule covers `input/`) | S25 |

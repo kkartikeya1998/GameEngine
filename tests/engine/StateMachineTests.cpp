@@ -118,8 +118,7 @@ namespace
     struct RenderFixture
     {
         explicit RenderFixture(Log &log)
-            : repository(nlohmann::json::object(), [](const std::string &id, const nlohmann::json &entry)
-                         { return RenderAssetMetadata::fromJson(id, entry, 16); }),
+            : repository(std::unordered_map<std::string, RenderAssetMetadata>{}),
               renderSystem(std::make_unique<RecordingRenderer>(log), resources, repository, writeTileSheet(), 16)
         {
         }

@@ -93,9 +93,7 @@ namespace
 
     ComponentAssetRepository<RenderAssetMetadata> emptyRepository()
     {
-        return ComponentAssetRepository<RenderAssetMetadata>(
-            nlohmann::json::object(), [](const std::string &id, const nlohmann::json &entry)
-            { return RenderAssetMetadata::fromJson(id, entry, 16); });
+        return ComponentAssetRepository<RenderAssetMetadata>(std::unordered_map<std::string, RenderAssetMetadata>{});
     }
 }
 

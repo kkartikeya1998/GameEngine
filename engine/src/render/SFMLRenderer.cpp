@@ -30,7 +30,7 @@ SFMLRenderer::SFMLRenderer(const EngineConfig &config, ResourceCache &resources)
         // Unrecoverable: no display, driver failure, headless environment,
         // etc. — there's nothing sensible to render into. Thrown with full
         // context in the message and NOT logged here too; this propagates
-        // through Game's constructor to main()'s single top-level
+        // through Application's constructor to main()'s single top-level
         // boundary, which logs it once (see main.cpp) rather than twice.
         throw RendererInitException(
             std::format("SFMLRenderer: failed to create window ({}x{})", width, height));

@@ -3,8 +3,6 @@
 #include <format>
 #include <stdexcept>
 
-#include "engine/logging/Logger.h"
-
 namespace {
 ItemCategory categoryFromString(const std::string& s) {
     if (s == "medicine")  return ItemCategory::Medicine;
@@ -26,27 +24,15 @@ ItemMetadata ItemMetadata::fromJson(const std::string& id, const nlohmann::json&
     m.icon        = entry.value("icon", "");
     m.maxStack    = entry.value("maxStack", 99);
 
-    const bool hasEffects = entry.contains("effects");
-    // Deprecated fields (S22): converted through the registry, so they are
-    // validated exactly like the "effects" they stand for.
-    auto legacy = [&](const char* key, const nlohmann::json& effect) {
-        if (hasEffects)
-            throw std::runtime_error(std::format("ItemMetadata: \"{}\" and \"effects\" together; use only \"effects\"", key));
-        LOG_WARNING(std::format("ItemMetadata: '{}' uses deprecated \"{}\"; write \"effects\": [{}]", id, key,
-                                effect.dump()));
-        m.effects.push_back(effects.parse(effect));
-    };
-    if (entry.contains("healAmount")) {
-        const int amount = entry.at("healAmount").get<int>();
-        if (amount != 0) // 0 meant "no heal"
-            legacy("healAmount", {{"type", "heal"}, {"amount", amount}});
-        else if (hasEffects)
-            throw std::runtime_error("ItemMetadata: \"healAmount\" and \"effects\" together; use only \"effects\"");
-    }
-    if (entry.contains("interactionId"))
-        legacy("interactionId", {{"type", "interaction"}, {"id", entry.at("interactionId").get<std::string>()}});
+    // "healAmount" and "interactionId" were replaced by "effects" in S22 and
+    // removed in S30. They fail the parse rather than being ignored, so old
+    // content can't silently lose its effect (D40).
+    for (const char* removed : {"healAmount", "interactionId"})
+        if (entry.contains(removed))
+            throw std::runtime_error(
+                std::format("ItemMetadata: \"{}\" is no longer supported; write \"effects\" instead", removed));
 
-    if (hasEffects)
+    if (entry.contains("effects"))
         for (const auto& effect : entry.at("effects"))
             m.effects.push_back(effects.parse(effect));
     return m;

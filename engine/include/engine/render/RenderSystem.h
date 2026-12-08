@@ -72,7 +72,7 @@ public:
     // out against this, not against compile-time constants.
     Vec2f viewportSize() const;
 
-    // Sorts the queue, draws everything, clears the queue, presents.
+    // Sorts the queue, draws everything, presents. beginFrame clears the queue.
     void endFrame();
 
     bool isOpen() const;

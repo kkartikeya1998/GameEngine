@@ -73,9 +73,10 @@ public:
     // Then applies a pending map change, if any.
     void tick(const FrameTime &frameTime, const PlayerControlComponent &input);
 
-    // Read access for rendering and overlays; callers outside the session only
-    // read. Still non-const: Registry has a const API since S27 (D37), but a
-    // const world() is not done yet.
+    // Read access for rendering and overlays (Registry has a const API, D37).
+    const World &world() const { return world_; }
+    // Mutable access: tests use it to set up and inspect entities. Game code
+    // outside the session only reads, through the const overload.
     World &world() { return world_; }
     const Map &activeMap() const { return world_.getActiveMap(); }
     int mapId() const { return mapId_; }

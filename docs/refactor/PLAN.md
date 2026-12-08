@@ -452,6 +452,17 @@ accepting the legacy field for one step and logging a deprecation. `InventorySer
 - Rename ARCHITECTURE.md's title from "target" to "current" where it is now true.
 **Done when:** A docs review finds no statement contradicted by the code.
 
+**Split (owner, 2026-12-08): code first, so the docs describe the final paths.**
+- **S30a: Cleanup.** `tbd/` → `ecs/health`, `ecs/lifetime`; stale comments; leftover code (the JSON-section
+  constructors of `ComponentAssetRepository`); the small discovered issues the owner picked: `IDLE_TIMER_MAX_ADD`
+  (S05), the removed item keys `healAmount`/`interactionId` (S22), const `GameSession::world()` (S27).
+- **S30b: Content validation.** The owner also picked: the resolver rejects references that leave the root and
+  texture/font files must exist at validation (S20), and the manifest's maps are linked at load (S19). `MapId` (S16)
+  goes to a later step. Unreferenced asset files stay (owner).
+- **S30c: Docs.** Regenerate `docs/architecture/**` to the current layers with Mermaid diagrams, fold
+  `ECS_ARCHITECTURE.md` and `RESOURCE_MANAGEMENT.md` into it and delete them, rewrite `README.md` as the entry point
+  (owner), retitle ARCHITECTURE.md where true, and write the docs review into PROGRESS.
+
 ---
 
 ## Dependency overview

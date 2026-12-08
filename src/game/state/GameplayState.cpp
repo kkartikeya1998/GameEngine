@@ -1,4 +1,5 @@
 #include <iterator>
+#include <utility>
 
 #include "engine/input/InputManager.h"
 
@@ -109,7 +110,7 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
     if (!session_)
         return;
 
-    Registry &registry = session_->world().registry();
+    const Registry &registry = std::as_const(*session_).world().registry(); // render only reads
 
     CameraView view; // no camera: every tile is submitted
     if (const auto *cam = registry.get<CameraComponent>(session_->camera()))

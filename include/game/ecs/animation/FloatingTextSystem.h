@@ -4,7 +4,7 @@
 #include "game/ecs/animation/FloatingTextComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
+#include "game/ecs/lifetime/LifetimeComponent.h"
 
 // Drives popup text (damage numbers, "+N HP", etc.): follows its owner's
 // current position, drifts upward over its lifetime, and fades out as

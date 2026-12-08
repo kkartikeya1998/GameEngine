@@ -1,16 +1,11 @@
 #pragma once
 
 // ---------------------------------------------------------------------------
-// IAssetRepository — marker base for anything AssetManager can own.
+// IAssetRepository — type-erased base of ComponentAssetRepository<T>.
 //
-// Deliberately empty. The contract is just "derives from this," which lets
-// AssetManager store heterogeneous repositories behind one pointer type and
-// retrieve them by concrete type via typeid. Loading itself happens in each
-// concrete repository's own constructor — this interface doesn't mandate
-// *how* a repository loads, only that it can be held polymorphically.
-//
-// Adding a new asset category (e.g. AnimationRepository) means: derive from
-// this, nothing else. AssetManager's public interface never changes.
+// Deliberately empty. AssetDatabase keeps one repository per metadata type in
+// a map keyed by typeid(T) and casts back to ComponentAssetRepository<T> in
+// repository<T>(); this base only lets it hold them behind one pointer type.
 // ---------------------------------------------------------------------------
 class IAssetRepository {
 public:

@@ -23,9 +23,7 @@ struct ItemMetadata : public AssetMetadataName {
     std::vector<std::shared_ptr<const ItemEffect>> effects;
 
     // Parses "effects" (optional) through `effects` (an unknown type throws).
-    // Deprecated since S22: "healAmount": N (N != 0) is read as a heal effect
-    // and "interactionId": "x" as an interaction effect, each with a WARN;
-    // either one together with "effects" is a parse error.
+    // The removed keys "healAmount" and "interactionId" are a parse error.
     static ItemMetadata fromJson(const std::string& id, const nlohmann::json& entry,
                                  const ItemEffectRegistry& effects);
     // maxStack >= 1, then each effect's validator (ItemEffectRegistry), e.g.

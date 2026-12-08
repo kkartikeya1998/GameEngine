@@ -1,6 +1,6 @@
 // Tests for ItemMetadata::fromJson (game/content/metadata/ItemMetadata.h):
-// the "effects" list, and the deprecated "healAmount" and "interactionId"
-// fields it replaced in S22 (read as effects, with a WARN).
+// the "effects" list, and the "healAmount" and "interactionId" keys it
+// replaced (removed in S30: a parse error).
 #include <doctest/doctest.h>
 
 #include "game/content/metadata/ItemMetadata.h"
@@ -26,26 +26,12 @@ TEST_SUITE("ItemMetadata")
         CHECK(parse({{"displayName", "Ball"}}).effects.empty());
     }
 
-    TEST_CASE("the deprecated healAmount and interactionId are read as effects")
+    TEST_CASE("the removed healAmount and interactionId keys are a parse error")
     {
-        const ItemMetadata legacy = parse({{"healAmount", 10}, {"interactionId", "usePotion"}});
-        REQUIRE(legacy.effects.size() == 2);
-        const auto *heal = dynamic_cast<const HealEffect *>(legacy.effects[0].get());
-        REQUIRE(heal != nullptr);
-        CHECK(heal->amount == 10);
-        const auto *use = dynamic_cast<const InteractionEffect *>(legacy.effects[1].get());
-        REQUIRE(use != nullptr);
-        CHECK(use->interactionId == "usePotion");
-
-        CHECK(parse({{"healAmount", 0}}).effects.empty()); // 0 meant "no heal"
-    }
-
-    TEST_CASE("a deprecated field together with effects is a parse error")
-    {
-        const nlohmann::json effects = {{{"type", "heal"}, {"amount", 1}}};
-        CHECK_THROWS_WITH(parse({{"healAmount", 10}, {"effects", effects}}),
-                          "ItemMetadata: \"healAmount\" and \"effects\" together; use only \"effects\"");
-        CHECK_THROWS(parse({{"healAmount", 0}, {"effects", effects}}));
-        CHECK_THROWS(parse({{"interactionId", "usePotion"}, {"effects", effects}}));
+        CHECK_THROWS_WITH(parse({{"healAmount", 10}}),
+                          "ItemMetadata: \"healAmount\" is no longer supported; write \"effects\" instead");
+        CHECK_THROWS_WITH(parse({{"interactionId", "usePotion"}}),
+                          "ItemMetadata: \"interactionId\" is no longer supported; write \"effects\" instead");
+        CHECK_THROWS(parse({{"healAmount", 0}, {"effects", nlohmann::json::array()}}));
     }
 }

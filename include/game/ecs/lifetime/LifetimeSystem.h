@@ -1,6 +1,6 @@
 #pragma once
 #include "engine/ecs/Registry.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
+#include "game/ecs/lifetime/LifetimeComponent.h"
 
 // Ticks down any entity carrying a LifetimeComponent and destroys it at zero.
 // Generic on purpose (second-pressure already met: floating heal-amount

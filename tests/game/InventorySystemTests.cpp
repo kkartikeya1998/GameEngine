@@ -1,6 +1,6 @@
 // Characterization tests for InventorySystem (game/ecs/inventory/InventorySystem.h),
 // the stacking rules InventoryService applies. Item use is tested in
-// InventoryServiceTests.cpp (S04 moved handleItemConsumed there as use()).
+// InventoryServiceTests.cpp.
 #include <doctest/doctest.h>
 
 #include "TestAssets.h"

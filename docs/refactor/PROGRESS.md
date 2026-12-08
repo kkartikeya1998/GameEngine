@@ -5,10 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S30: Documentation refresh and cleanup** `[M]` (see PLAN). Regenerate `docs/architecture/**` and drop the
-"Changed in SNN" notes; update or fold `ECS_ARCHITECTURE.md`, `RESOURCE_MANAGEMENT.md`, `README.md`; delete leftovers
-(stale comments, `tbd/` folder → proper folders, unreferenced assets: ask first); retitle ARCHITECTURE.md "current"
-where true. Pick up the *Discovered issues* rows assigned to S30.
+**S30b: Content validation** (see PLAN S30). The resolver rejects references that leave the asset root, texture and
+font files must exist at validation, and the manifest's maps are linked at load (discovered issues S19, S20). Then
+S30c (docs).
 
 ## Status
 
@@ -45,7 +44,10 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S27 | ECS API cleanup | done | a4f084d | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
 | S28 | Sparse-set storage | done | 54e1905 | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
 | S29 | Spatial index | done | 7203bd8 | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
-| S30 | Docs refresh + cleanup | todo | | | |
+| S30 | Docs refresh + cleanup | split → S30a/S30b/S30c | | | Owner: code first, then docs |
+| S30a | Cleanup | done | | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
+| S30b | Content validation | todo | | | |
+| S30c | Docs | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -57,20 +59,17 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | UI step |
-| S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
 | S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
-| S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). The manifest now lists the maps (S20), so a load-time pass could parse and check them | new step / S30 |
-| S20 | `FileSystemAssetResolver` doesn't reject references that leave the root (`assets://../x`) and doesn't check existence (the manifest loader checks its own files). S23: a missing texture or font is a `ResourceCache` placeholder + one ERROR at first use, never retried (D33). Still open: reject `..` and check texture files exist at validation, so a bad reference fails the load | S30 (or a content-validation step) |
+| S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). The manifest now lists the maps (S20), so a load-time pass could parse and check them | S30b (owner) |
+| S20 | `FileSystemAssetResolver` doesn't reject references that leave the root (`assets://../x`) and doesn't check existence (the manifest loader checks its own files). S23: a missing texture or font is a `ResourceCache` placeholder + one ERROR at first use, never retried (D33). Still open: reject `..` and check texture files exist at validation, so a bad reference fails the load | S30b (owner) |
 | S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build, and files deleted from `assets/` stay in the build copy until its `assets/` folder is removed. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
 | S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | save step (new) |
-| S22 | The deprecated item keys `healAmount` and `interactionId` are still parsed (converted to effects, WARN). Shipped content no longer uses them; remove the legacy parsing and its test | S30 (or the next game step) |
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
-| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
-| S27 | `GameSession::world()` is still non-const, though `Registry` has const `get`/`has`/`each`/`collect` now (D37). A const `world()` (and const `World` accessors) would let render code take a read-only registry | S30 (or a session step) |
+| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | new step (owner, S30) |
 | S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
@@ -87,6 +86,34 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S30a Cleanup — done
+- Changed: S30 split into S30a cleanup, S30b content validation, S30c docs (owner; PLAN). `tbd/` deleted:
+  `HealthComponent` → `game/ecs/health/`, `LifetimeComponent` + `LifetimeSystem` → `game/ecs/lifetime/` (7 includes
+  updated; same `ecs` layer, so no CMake or `check_layers` change). Owner-picked discovered issues: the idle roll uses
+  `IDLE_TIMER_MAX_ADD` (`CreatureAISystem::idleJitter`, same 0–199 hundredths); `healAmount`/`interactionId` parsing
+  removed; `GameSession::world() const` added and `GameplayState::Render` reads a `const Registry&`. Leftover code:
+  `ComponentAssetRepository`'s JSON-section constructors (only tests used them) and its `json.hpp` include. Stale
+  comments fixed: `IAssetRepository` (`AssetManager`), `ComponentAssetRepository` (deleted repository classes),
+  `EngineExceptions` (`Game::Run`/`Game::Update`), `SFMLRenderer.cpp` (`Game`'s constructor), `AssetError.h` and
+  `Result.h` (`exceptions/` paths → `utility/`), `RenderSystem::endFrame` (says it clears; `beginFrame` does),
+  `PmdDirectionOrder` (said 4 rows; maps 8), `InventorySystem.h` (item use and the always-0 overflow), `PauseState.cpp`
+  (`OnResume` doesn't exist), `EngineServices.h` (event queue → bus), `InventorySystemTests.cpp` (`handleItemConsumed`).
+  D40.
+- Behaviour change: an item with `healAmount` or `interactionId` now fails the load ("... is no longer supported;
+  write \"effects\" instead") instead of loading with a WARN. Shipped content has neither. Nothing else.
+- Tests: `ItemMetadataTests`: the two legacy cases replaced by one (both keys are a parse error, also with an empty
+  `effects`). `CreatureAISystemTests` bounds the idle timer by `IDLE_TIMER_MAX_ADD`. `GameSessionTests` reads through
+  the const `world()`. `RenderSystemTests`/`StateMachineTests` build the empty repository from a map. ctest: Debug
+  373 = 164 + 207 + 2, Release 372 = 164 + 207 + 1.
+- Verified: both builds no warnings, boundary OK (103 files), layers OK (121 files). Debug smoke run (script, window in
+  front): Enter, F5 held (map 2), F5 tap (map 1), Escape twice, I twice, exit 0; no `[WARN ]`/`[ERROR]`/`[FATAL]`;
+  maps 1/2/1 loaded; 7 `ResourceCache: loaded` lines; `129 draws submitted` on map 1, `64` on map 2. Not verified:
+  how the pause/inventory overlays looked (no screen).
+- Follow-ups: unreferenced asset files stay (owner): `_archive/` (8), `maps/steam_caves.json`,
+  `textures/tiles/SpriteResource_Objects.png`, `textures/tiles/steam_caves.png`, `textures/characters/player.png`,
+  `fonts/Readme-1.txt` (font licence) and 129 unused politoed/bulbasaur sprite-pack frames. Docs under
+  `docs/architecture` are not touched here; S30c rewrites them.
 
 ### 2026-12-08 — S29 Spatial index + nearest interactable — done
 - Changed: new `world/SpatialIndex` (uniform grid, one cell per tile, broad phase only: `query(box, fn)` reports

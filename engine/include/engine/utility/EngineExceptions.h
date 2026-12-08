@@ -3,9 +3,9 @@
 #include <string>
 
 // Unrecoverable engine failures. These propagate to a single boundary
-// (main.cpp) which logs and terminates cleanly — see main.cpp and the note
-// on Game::Run() below. Never thrown *or caught* mid-frame: if you're
-// tempted to catch one inside Game::Update or a system, the condition
+// (main.cpp) which logs and terminates cleanly. Never thrown *or caught*
+// mid-frame: if you're tempted to catch one inside a state's Update or a
+// system, the condition
 // you're actually handling is either a programmer error (ENGINE_ASSERT) or
 // recoverable (Result<T,E>), not this.
 class EngineException : public std::runtime_error

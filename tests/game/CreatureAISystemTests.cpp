@@ -170,7 +170,7 @@ TEST_SUITE("CreatureAISystem")
 
         CHECK(ai.state == CreatureState::Idle);
         CHECK(ai.stateTimer >= CreatureAISystem::IDLE_TIMER_MIN);
-        CHECK(ai.stateTimer < CreatureAISystem::IDLE_TIMER_MIN + 2.f);
+        CHECK(ai.stateTimer < CreatureAISystem::IDLE_TIMER_MIN + CreatureAISystem::IDLE_TIMER_MAX_ADD);
         CHECK(ai.movingElapsed == 0.f);
         CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
         CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
