@@ -1,0 +1,81 @@
+#pragma once
+
+#include <concepts>
+#include <functional>
+#include <typeindex>
+#include <typeinfo>
+#include <unordered_map>
+#include <utility>
+
+#include "engine/ecs/EntityID.h"
+#include "game/content/metadata/InteractionSteps.h"
+#include "game/domain/interaction/IInteractionPresenter.h"
+
+class InventoryService;
+
+// What a step handler returns from begin: Done moves on to the next step at
+// once; Running waits until the step's done() callback runs or its
+// finishAfter() time has passed. A Running step that arranges neither waits
+// until the script is aborted.
+enum class StepStatus
+{
+    Done,
+    Running,
+};
+
+// What a step handler may use while it begins its step. Implemented by
+// InteractionDirector; valid only during the handler call (the callback from
+// done() may be kept and called later, once).
+class StepContext
+{
+public:
+    virtual EntityID actor() const = 0; // who started the interaction (the player)
+    virtual InventoryService &inventory() = 0;
+    virtual IInteractionPresenter &presenter() = 0;
+    // A callback that finishes this step. It may run before the handler
+    // returns, later, or never (an aborted script's callback does nothing).
+    virtual IInteractionPresenter::DoneFn done() = 0;
+    // Finishes this step after `seconds` of update() time (gameplay time).
+    virtual void finishAfter(float seconds) = 0;
+
+protected:
+    ~StepContext() = default;
+};
+
+// ---------------------------------------------------------------------------
+// StepHandlers — how each interaction step type runs, keyed by its C++ type
+// (the data comes from StepRegistry, D31). InteractionDirector looks up the
+// handler of each step it begins; a step type without a handler is skipped
+// with a warning.
+// ---------------------------------------------------------------------------
+class StepHandlers
+{
+public:
+    template <typename TStep>
+    using Handler = std::function<StepStatus(const TStep &step, StepContext &ctx)>;
+    using AnyHandler = std::function<StepStatus(const InteractionStep &step, StepContext &ctx)>;
+
+    // Sets the handler of TStep, replacing any earlier one.
+    template <typename TStep>
+        requires std::derived_from<TStep, InteractionStep>
+    void add(Handler<TStep> handler)
+    {
+        handlers_[std::type_index(typeid(TStep))] =
+            [handler = std::move(handler)](const InteractionStep &step, StepContext &ctx)
+        { return handler(static_cast<const TStep &>(step), ctx); }; // looked up by typeid(step)
+    }
+
+    // The handler for step's dynamic type, or nullptr.
+    const AnyHandler *find(const InteractionStep &step) const
+    {
+        const auto it = handlers_.find(std::type_index(typeid(step)));
+        return it == handlers_.end() ? nullptr : &it->second;
+    }
+
+    // Dialogue and Battle through the presenter, Wait on finishAfter,
+    // GrantItem through InventoryService, Animation a logged no-op.
+    static StepHandlers withBuiltinSteps();
+
+private:
+    std::unordered_map<std::type_index, AnyHandler> handlers_;
+};

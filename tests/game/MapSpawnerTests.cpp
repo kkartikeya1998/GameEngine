@@ -60,20 +60,31 @@ namespace
         return map;
     }
 
-    // The interaction of the entity at (x, y), or "" if it has none.
-    std::string interactionAt(Registry &registry, float x, float y)
+    // The InteractableComponent of the entity at (x, y), or null if it has none.
+    const InteractableComponent *interactableAt(Registry &registry, float x, float y)
     {
         for (EntityID id : registry.view<PositionComponent>())
         {
             const auto *pos = registry.get<PositionComponent>(id);
             if (pos->x == x && pos->y == y)
-            {
-                const auto *interactable = registry.get<InteractableComponent>(id);
-                return interactable ? interactable->interactionId : "";
-            }
+                return registry.get<InteractableComponent>(id);
         }
         FAIL("no entity at that position");
-        return {};
+        return nullptr;
+    }
+
+    // The interaction of the entity at (x, y), or "" if it has none.
+    std::string interactionAt(Registry &registry, float x, float y)
+    {
+        const auto *interactable = interactableAt(registry, x, y);
+        return interactable ? interactable->interactionId : "";
+    }
+
+    // The target key of the entity at (x, y), or "(none)" if it isn't interactable.
+    std::string targetKeyAt(Registry &registry, float x, float y)
+    {
+        const auto *interactable = interactableAt(registry, x, y);
+        return interactable ? interactable->targetKey : "(none)";
     }
 }
 
@@ -116,6 +127,19 @@ TEST_SUITE("MapSpawner")
         CHECK(interactionAt(f.registry, 71.f, 81.f) == "giftPotion");
         CHECK(interactionAt(f.registry, 70.f, 80.f) == "dialogueThenGift"); // the file's item: archetype's
         CHECK(interactionAt(f.registry, 50.f, 60.f) == "giftPotion");
+    }
+
+    TEST_CASE("every placed interactable gets a target key naming its map, list and index, the same on every load")
+    {
+        for (int load = 0; load < 2; ++load)
+        {
+            Fixture f;
+            f.spawn(parsed("placements.json")); // map 912
+            CHECK(targetKeyAt(f.registry, 10.f, 20.f) == "912/map_objects/0");
+            CHECK(targetKeyAt(f.registry, 30.f, 40.f) == "912/map_objects/1"); // archetype's interaction
+            CHECK(targetKeyAt(f.registry, 50.f, 60.f) == "912/wild_pokemon/0");
+            CHECK(targetKeyAt(f.registry, 70.f, 80.f) == "912/item_pickups/0");
+        }
     }
 
     TEST_CASE("an unknown interaction id is skipped, keeping the archetype's")

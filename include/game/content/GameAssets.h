@@ -1,6 +1,9 @@
 #pragma once
 
+#include <memory>
+
 class AssetDatabase;
+class StepRegistry;
 struct ContentManifest;
 
 // ---------------------------------------------------------------------------
@@ -15,8 +18,10 @@ namespace GameAssets
     // its validator and reference checks, and the RPG archetype fields
     // (ArchetypeFields.h) with theirs (finalize() reports every error at
     // once). Call once, on a freshly constructed AssetDatabase. Tests use it
-    // to load fixtures.
-    void registerSections(AssetDatabase &assets);
+    // to load fixtures. Interaction steps are parsed and checked through
+    // `steps`; null means StepRegistry::withBuiltinSteps() (tests pass their
+    // own to add step types).
+    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr);
 
     // registerSections, then loads the manifest's metadata files in order.
     // Call once, on a freshly constructed AssetDatabase.

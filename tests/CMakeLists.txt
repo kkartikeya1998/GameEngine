@@ -77,6 +77,8 @@ add_executable(game_tests
     game/GameSessionTests.cpp
     game/SessionScheduleTests.cpp
     game/InteractionDirectorTests.cpp
+    game/InteractionAssetMetadataTests.cpp
+    game/StepRegistryTests.cpp
     game/StateStackPresenterTests.cpp
     game/GameAssetsTests.cpp
     game/ContentManifestLoaderTests.cpp

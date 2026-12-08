@@ -10,6 +10,7 @@
 #include "engine/ecs/Registry.h"
 #include "TestPresenter.h"
 #include "game/domain/interaction/InteractionDirector.h"
+#include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
@@ -44,10 +45,11 @@ namespace
     struct Session
     {
         TestPresenter presenter;
+        InteractionFlags flags;
         InteractionDirector interactions;
 
         explicit Session(PickupFixture &f)
-            : interactions(f.registry, *f.assets, f.events, f.inventory, presenter)
+            : interactions(f.registry, *f.assets, f.events, f.inventory, presenter, flags)
         {
         }
     };
@@ -108,7 +110,7 @@ TEST_SUITE("ItemPickupSystem")
         PickupFixture f;
         Session session(f);
 
-        f.events.publish(InteractionRequested{f.player, f.worldItem, "giftPotion"});
+        f.events.publish(InteractionRequested{f.player, f.worldItem, "giftPotion", ""});
         f.events.dispatch(); // runs the script (its only step grants 1 potion) and delivers ItemGranted
 
         CHECK(f.potions() == 1);

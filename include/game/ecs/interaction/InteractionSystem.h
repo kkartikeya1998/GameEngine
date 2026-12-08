@@ -55,7 +55,8 @@ namespace InteractionSystem
             if (reachBox.intersects(candidateBox))
             {
                 auto *interactable = registry.get<InteractableComponent>(candidate);
-                events.publish(InteractionRequested{player, candidate, interactable->interactionId});
+                events.publish(
+                    InteractionRequested{player, candidate, interactable->interactionId, interactable->targetKey});
                 LOG_INFO("InteractionSystem: HIT -> " + interactable->interactionId);
                 return; // first overlap wins
             }
