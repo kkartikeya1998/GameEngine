@@ -107,6 +107,8 @@ Newest first. One entry per session.
   Release. Debug exe: Enter, F5 twice (maps 1, 2, 1), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`, each texture/font
   path loaded once. Not verified: that the game looks identical (PLAN's "done when": tiles, sprites, dialogue/menu
   text, "+N HP" popup, pause dim) and the 4 debug rings: for the owner.
+  Owner verified the smoke test afterwards (2026-12-08): passed, tiles, sprites, text colours, "+N HP" popup,
+  pause dim and the 4 debug rings all look right.
 - Follow-ups: D34 added. Discovered issues: the `drawDebugRect` and stale `Game.cpp` comment rows are resolved;
   the UI pixel-size row now points at a UI step only.
 
