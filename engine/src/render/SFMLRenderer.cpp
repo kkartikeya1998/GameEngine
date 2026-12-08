@@ -3,6 +3,7 @@
 #include "engine/logging/Logger.h"
 #include "engine/resources/ResourceCache.h"
 #include "resources/ResourceStorage.h"
+#include "input/SfmlInput.h"
 #include <SFML/Graphics.hpp>
 #include <format>
 
@@ -36,6 +37,8 @@ SFMLRenderer::SFMLRenderer(const EngineConfig &config, ResourceCache &resources)
     }
 
     window_->setFramerateLimit(config.frameRateLimit);
+    // One KeyPressed per physical press: InputManager wants edges, not OS repeats.
+    window_->setKeyRepeatEnabled(false);
     LOG_INFO(std::format("SFML Renderer initialized: {}x{}", width, height));
 }
 
@@ -140,7 +143,12 @@ void SFMLRenderer::setDefaultView()
     window_->setView(window_->getDefaultView());
 }
 
-std::optional<sf::Event> SFMLRenderer::pollEvent()
+std::optional<WindowEvent> SFMLRenderer::pollEvent()
 {
-    return window_->pollEvent();
+    while (const std::optional<sf::Event> event = window_->pollEvent())
+    {
+        if (auto translated = SfmlInput::toWindowEvent(*event))
+            return translated;
+    }
+    return std::nullopt;
 }

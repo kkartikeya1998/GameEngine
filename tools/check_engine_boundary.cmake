@@ -9,11 +9,10 @@
 # engine's include path doesn't contain them. This also catches:
 #   - relative includes ("../...") that could reach outside engine/
 #   - game names (GameConstants, AssetPaths), even in comments
-#   - SFML in the public render/ECS/asset/resource/math headers (S24, D34):
-#     no "sf::" and no <SFML/...> include in engine/include/engine/{render,
-#     ecs,assets,resources,math}/**. The SFML backend lives in engine/src.
-#     Exception until S25 moves event pumping out of the render API: lines
-#     naming sf::Event / <SFML/Window/Event.hpp> (pollEvent).
+#   - SFML in the public render/ECS/asset/resource/math/input headers (S24,
+#     D34; input from S25, D35): no "sf::" and no <SFML/...> include in
+#     engine/include/engine/{render,ecs,assets,resources,math,input}/**.
+#     The SFML backend lives in engine/src.
 # Scans engine/include and engine/src. third_party/ is vendored and skipped.
 # Exit code: 0 = clean, non-zero (FATAL_ERROR) = violations, listed as file:line.
 # ---------------------------------------------------------------------------
@@ -52,19 +51,15 @@ foreach(file IN LISTS sources)
     endforeach()
 endforeach()
 
-# SFML out of the public render API (S24).
+# SFML out of the public engine API (S24, input from S25).
 set(sfml_forbidden "sf::|#include[ \t]*<SFML/")
-set(sfml_allowed "sf::Event|<SFML/Window/Event\\.hpp>")
 set(sfml_violations "")
-foreach(dir render ecs assets resources math)
+foreach(dir render ecs assets resources math input)
     file(GLOB_RECURSE public_headers "${ENGINE_DIR}/include/engine/${dir}/*.h" "${ENGINE_DIR}/include/engine/${dir}/*.hpp")
     foreach(file IN LISTS public_headers)
         file(STRINGS "${file}" hits REGEX "${sfml_forbidden}")
         file(RELATIVE_PATH rel "${ENGINE_DIR}/.." "${file}")
         foreach(hit IN LISTS hits)
-            if(hit MATCHES "${sfml_allowed}")
-                continue()
-            endif()
             string(STRIP "${hit}" hit)
             string(APPEND sfml_violations "  ${rel}: ${hit}\n")
         endforeach()
@@ -76,6 +71,6 @@ if(violations)
     message(FATAL_ERROR "Engine boundary violated (engine/ must not depend on the game):\n${violations}")
 endif()
 if(sfml_violations)
-    message(FATAL_ERROR "Engine boundary violated (no SFML in public render/ecs/assets/resources/math headers, D34):\n${sfml_violations}")
+    message(FATAL_ERROR "Engine boundary violated (no SFML in public render/ecs/assets/resources/math/input headers, D34/D35):\n${sfml_violations}")
 endif()
 message(STATUS "Engine boundary OK (${count} files scanned)")

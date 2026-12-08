@@ -6,7 +6,7 @@
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
 #include "game/core/GameContext.h"
-#include "game/ecs/player/PlayerControlComponent.h"
+#include "game/state/GameplayIntent.h"
 #include "game/state/StateStackPresenter.h"
 
 class GameSession;
@@ -30,7 +30,7 @@ private:
     std::filesystem::path fontPath_;
     FontHandle font_; // from the ResourceCache in OnEnter; invalid if fontPath_ is empty
 
-    KeyBindings<PlayerControlComponent> bindings_;
+    KeyBindings<GameplayIntent> bindings_; // GameplayBindings::makeDefault()
     // Before session_: the session's InteractionDirector holds a reference to it.
     StateStackPresenter presenter_;
     // Created in OnEnter, reset in OnExit.

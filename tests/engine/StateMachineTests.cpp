@@ -108,7 +108,7 @@ namespace
         Vec2f viewportSize() const override { return {16.f, 16.f}; }
         void present() override { log_.push_back("renderer:present"); }
         bool isOpen() const override { return true; }
-        std::optional<sf::Event> pollEvent() override { return std::nullopt; }
+        std::optional<WindowEvent> pollEvent() override { return std::nullopt; }
 
     private:
         Log &log_; // the test's log outlives the RenderSystem that owns this

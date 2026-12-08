@@ -5,7 +5,6 @@
 #include <functional>
 #include <vector>
 #include <unordered_set>
-#include <SFML/Window/Event.hpp> // pollEvent: leaves the render API in S25
 
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderLayer.h"
@@ -67,7 +66,6 @@ public:
     // Sorts the queue, draws everything, clears the queue, presents.
     void endFrame();
 
-    std::optional<sf::Event> pollEvent();
     bool isOpen() const;
 
 private:

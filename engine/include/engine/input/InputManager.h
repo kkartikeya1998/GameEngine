@@ -1,23 +1,30 @@
 #pragma once
 
-#include <SFML/Window/Keyboard.hpp>
-#include <SFML/Window/Mouse.hpp>
 #include <array>
-#include <SFML/Window/Event.hpp>
 
+#include "engine/input/Key.h"
+#include "engine/input/WindowEvent.h"
 #include "engine/math/Vec2.h"
-
-using Key = sf::Keyboard::Key;
 
 // ---------------------------------------------------------------------------
 // InputManager — answers raw physical-input questions only. It has no
 // idea what "W" or "Escape" mean to the game; states decide that.
+//
+// Key state is built from window events (D35), so it is focus-aware and
+// doesn't miss taps. Each frame Application calls beginFrame(), then
+// handleEvent() for every pending window event, then updates the states:
+//   - WasKeyPressed(k): a press of k arrived this frame (key repeats don't
+//     count). True for exactly one frame per press.
+//   - IsKeyDown(k): k is held, or was pressed this frame. A tap pressed and
+//     released between two frames reads as down for that one frame.
+//   - Losing focus releases every key, so keys typed into another window
+//     never reach the game.
 // ---------------------------------------------------------------------------
 class InputManager
 {
 public:
-    void PollEvents();
-    void ProcessEvent(const sf::Event &event);
+    void beginFrame();
+    void handleEvent(const WindowEvent &event);
 
     bool ShouldQuit() const { return shouldQuit_; }
     void RequestQuit() { shouldQuit_ = true; }
@@ -25,13 +32,16 @@ public:
     bool IsKeyDown(Key key) const;
     bool WasKeyPressed(Key key) const;
 
-    Vec2f MousePosition() const;
+    // Last mouse position seen in a MouseMoved event, in window pixels.
+    Vec2f MousePosition() const { return mousePosition_; }
 
 private:
     bool shouldQuit_ = false;
 
-    static constexpr int kKeyCount = sf::Keyboard::KeyCount;
+    std::array<bool, kKeyCount> held_{};          // physical state, from press/release events
+    std::array<bool, kKeyCount> pressedFrame_{};  // a press arrived since beginFrame()
 
-    std::array<bool, kKeyCount> currentKeys_{};
-    std::array<bool, kKeyCount> previousKeys_{};
+    Vec2f mousePosition_{};
+
+    void releaseAll();
 };

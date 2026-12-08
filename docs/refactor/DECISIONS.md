@@ -528,7 +528,7 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Boundary rule.** `check_engine_boundary` also fails on `sf::` or `#include <SFML/...>` in
   `engine/include/engine/{render,ecs,assets,resources,math}/**` (PLAN named render, ecs, assets; resources and math
   added). Lines naming `sf::Event` / `<SFML/Window/Event.hpp>` are allowed until S25 removes `pollEvent` from
-  `IRenderer`/`RenderSystem`; S25 deletes the exception. `input/` and `core/` (`Application.h`'s `sf::Clock`) are
+  `IRenderer`/`RenderSystem`; S25 deletes the exception (done, D35). `input/` and `core/` (`Application.h`'s `sf::Clock`) are
   outside the rule.
 - **`drawDebugRect`** draws all four rings (the loop stopped two short; logged since the analysis). Debug builds only.
 - **Link fix (found in S24).** SFML 3.1's bundled static FreeType calls HarfBuzz, but SFML only gives the
@@ -537,3 +537,40 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   once text is built only in `SFMLRenderer`, the test binaries failed with undefined `hb_*` symbols (collect2 printed
   only "ld returned 5"). The root `CMakeLists.txt` now declares `freetype INTERFACE harfbuzz` after fetching SFML
   (guarded by `if(TARGET ...)`), so CMake repeats the cycle. No new dependency.
+
+### D35: Event-driven input and the engine `Key` · **Accepted** (owner, 2026-12-08) · S25, D34
+- **The owner chose** (asked before S25 started): a subset `Key` enum; a tap reads as held for its frame;
+  `IRenderer::pollEvent` returns an engine `WindowEvent` (the window stays in the backend); F5 becomes a binding;
+  `MousePosition` stays, event-driven.
+- **`Key`** (`engine/input/Key.h`, `enum class Key : uint8_t`): `Unknown`, A–Z, `Num0`–`Num9`, arrows, `Enter`,
+  `Escape`, `Space`, `Tab`, `Backspace`, L/R `Shift`/`Control`/`Alt`, F1–F12, `Count`. Same names as SFML's, so no
+  binding call site changed. A key the backend can't map arrives as `Unknown` and is ignored. Adding a key = one
+  enumerator + one mapping case (the mapping test checks every engine key is produced by exactly one SFML key).
+  *Alternative:* a full mirror of SFML's ~100 keys. Rejected by the owner (a long table nobody uses yet).
+- **`WindowEvent`** (`engine/input/WindowEvent.h`): a variant of `Closed`, `FocusLost`, `FocusGained`,
+  `KeyPressed{Key}`, `KeyReleased{Key}`, `MouseMoved{Vec2i}` (window pixels), `Resized{Vec2u}`, with `is<T>()` /
+  `getIf<T>()` like SFML's. It lives in `input/` because Input is its consumer; `IRenderer.h` includes it.
+- **Event source.** The backend owns the window, so `IRenderer::pollEvent()` returns `std::optional<WindowEvent>`;
+  `SFMLRenderer` translates with the engine-private `engine/src/input/SfmlInput` (`toKey`, `toWindowEvent`) and skips
+  SFML events the engine doesn't use. Key repeat is disabled on the window. `RenderSystem::pollEvent` is gone, so
+  states (which get `RenderSystem&`) can't pump events. `Application` keeps a non-owning `IRenderer *window_` to the
+  backend it built (owned by `renderSystem_`, a member of the same object) and pumps it each frame.
+  *Alternative:* an engine-private window/platform object owned by `Application`. Rejected by the owner (bigger change
+  to `SFMLRenderer`/`Application` for no current need).
+- **Key state.** Each frame `Application` calls `input.beginFrame()` (clears this frame's press edges), then
+  `handleEvent()` for every pending event, then updates the states. `WasKeyPressed(k)`: a press of `k` arrived this
+  frame (a press while already held is a repeat and doesn't count). `IsKeyDown(k)`: held, or pressed this frame, so a
+  tap pressed and released between two frames reads as down for exactly that frame (the owner chose this: Hold
+  bindings see taps too). `FocusLost` releases every key (their releases would go to another window). `Closed` sets
+  the quit flag; `RequestQuit()` is unchanged. The new methods are camelCase (D7); `IsKeyDown`/`WasKeyPressed`/
+  `ShouldQuit`/`RequestQuit`/`MousePosition` keep their names. `PollEvents`/`ProcessEvent(sf::Event)` are gone.
+- **Mouse.** `MousePosition()` returns the last `MouseMoved` position in window pixels (was the desktop position via
+  `sf::Mouse`). Still no callers.
+- **Game.** `GameplayIntent` (`game/state/`) = `PlayerControlComponent control` + `openPause`, `openInventory`,
+  `cycleDebugMap`; `GameplayBindings::makeDefault()` builds the keymap (Escape → pause, I → inventory, F5 → debug map
+  cycle bound only under `ENGINE_DEBUG`), and the commands write the intent. `GameplayState` reads no key directly. The
+  session still ticks with `PlayerControlComponent` (the intent's `control`): pause/inventory are presentation, not
+  ECS data. Menu bindings are unchanged.
+- **Boundary rule.** `check_engine_boundary` covers `engine/include/engine/input/**` too, and D34's `sf::Event`
+  exception is deleted. `core/` (`Application.h`'s `sf::Clock`) is still outside the rule.
+- **Tests.** `engine_tests` adds `engine/src` as a PRIVATE include directory (white-box `SfmlInputTests` only).

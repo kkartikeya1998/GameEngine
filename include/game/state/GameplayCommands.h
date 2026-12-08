@@ -1,10 +1,10 @@
 #pragma once
 
 #include "engine/math/Vec2.h"
-#include "game/ecs/player/PlayerControlComponent.h"
 #include "engine/input/ICommand.h"
+#include "game/state/GameplayIntent.h"
 
-class MoveCommand : public ICommand<PlayerControlComponent>
+class MoveCommand : public ICommand<GameplayIntent>
 {
 public:
     explicit MoveCommand(Vec2f movement)
@@ -12,38 +12,65 @@ public:
     {
     }
 
-    void execute(PlayerControlComponent &playerControl) const override
+    void execute(GameplayIntent &intent) const override
     {
-        playerControl.move += movement_;
+        intent.control.move += movement_;
     }
 
 private:
     Vec2f movement_;
 };
 
-class SprintCommand : public ICommand<PlayerControlComponent>
+class SprintCommand : public ICommand<GameplayIntent>
 {
 public:
-    void execute(PlayerControlComponent &playerControl) const override
+    void execute(GameplayIntent &intent) const override
     {
-        playerControl.sprinting = true;
+        intent.control.sprinting = true;
     }
 };
 
-class JumpCommand : public ICommand<PlayerControlComponent>
+class JumpCommand : public ICommand<GameplayIntent>
 {
 public:
-    void execute(PlayerControlComponent &playerControl) const override
+    void execute(GameplayIntent &intent) const override
     {
-        playerControl.jumpRequested = true;
+        intent.control.jumpRequested = true;
     }
 };
 
-class InteractCommand : public ICommand<PlayerControlComponent>
+class InteractCommand : public ICommand<GameplayIntent>
 {
 public:
-    void execute(PlayerControlComponent &playerControl) const override
+    void execute(GameplayIntent &intent) const override
     {
-        playerControl.interactRequested = true;
+        intent.control.interactRequested = true;
+    }
+};
+
+class OpenPauseCommand : public ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.openPause = true;
+    }
+};
+
+class OpenInventoryCommand : public ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.openInventory = true;
+    }
+};
+
+class CycleDebugMapCommand : public ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.cycleDebugMap = true;
     }
 };

@@ -16,6 +16,10 @@
 > calls. `SpriteRegion` lost its unused `tile_size`/`texture`. `drawDebugRect` draws all four rings.
 > `check_engine_boundary` fails on SFML in public render/ecs/assets/resources/math headers (except `sf::Event`
 > until S25).
+>
+> *Changed in S25:* `IRenderer::pollEvent()` returns `std::optional<WindowEvent>` (engine type, D35; `SFMLRenderer`
+> translates and skips unused SFML events, key repeat off). `RenderSystem::pollEvent` is removed; `Application` pumps
+> the backend directly. No `sf::` is left in public render headers, and the boundary rule has no exception.
 
 ## 1. Overview
 

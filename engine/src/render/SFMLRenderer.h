@@ -32,7 +32,7 @@ public:
     Vec2f viewportSize() const override;
     void present() override;
     bool isOpen() const override;
-    std::optional<sf::Event> pollEvent() override;
+    std::optional<WindowEvent> pollEvent() override; // skips SFML events the engine doesn't use
 
 private:
     std::unique_ptr<sf::RenderWindow> window_;

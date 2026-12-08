@@ -3,6 +3,13 @@
 > *Changed in S20:* `main` parses `LaunchOptions` (`--assets`, `--log`, `POKEMON_ASSETS`) and logs to
 > `<exe dir>/game.log` by default, not `PROJECT_ROOT/game.log`. `PokemonGame(assetRoot)` reads the content manifest;
 > the tile sheet and asset root in `EngineConfig` come from it. `GameContext` carries `const ContentManifest&`.
+>
+> *Changed in S25:* input is event-driven (D35). `InputManager` has no SFML: it takes engine `WindowEvent`s
+> (`engine/input/WindowEvent.h`) through `handleEvent` after `beginFrame`, keys are the engine `Key` enum
+> (`engine/input/Key.h`), focus loss releases every key, and a tap within one frame counts as pressed and down for
+> that frame. `PollEvents`/`ProcessEvent`/`sf::Keyboard::isKeyPressed` are gone; `MousePosition` is window pixels
+> from `MouseMoved`. The SFML mapping is engine-private (`engine/src/input/SfmlInput`). The sections below that
+> describe sampled, global keyboard state are out of date.
 
 ## 1. Overview
 

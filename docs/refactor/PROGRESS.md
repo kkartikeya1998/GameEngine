@@ -5,8 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S25: Event-driven input and actions** ⚑ `[M]` (see PLAN). ⚑: ask the owner about the API before starting.
-S25 also removes D34's `sf::Event` exception from `check_engine_boundary` (`pollEvent` leaves `IRenderer`/`RenderSystem`).
+**S26: Render sort keys + culling** `[M]` (see PLAN). POD draw commands with a 64-bit key (pass|layer|z|texture); every
+sprite already has a `TextureHandle` at submit (D34). `steam_caves` isn't in the manifest yet (owner item), so its
+"done when" may need the owner.
 
 ## Status
 
@@ -38,7 +39,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S22 | Item effects registry | done | 7b0551d | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
 | S23 | ResourceCache | done | 7ec7ece | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
 | S24 | Engine render value types ⚑ | done | c495f1c | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
-| S25 | Event-driven input ⚑ | todo | | | |
+| S25 | Event-driven input ⚑ | done | | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
 | S26 | Sort keys + culling | todo | | | |
 | S27 | ECS API cleanup | todo | | | |
 | S28 | Sparse-set storage | todo | | | L |
@@ -84,6 +85,33 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S25 Event-driven input and actions — done
+- Changed: owner answered the ⚑ API questions first (D35). Engine: `engine/input/Key.h` (engine `Key` subset),
+  `WindowEvent.h` (Closed, Focus Lost/Gained, Key Pressed/Released, MouseMoved, Resized); `InputManager` builds key
+  state from events (`beginFrame`, `handleEvent`; no SFML); `IRenderer::pollEvent` returns `WindowEvent`, translated
+  by the engine-private `engine/src/input/SfmlInput` in `SFMLRenderer` (key repeat off); `RenderSystem::pollEvent`
+  removed; `Application` pumps the backend through a non-owning `window_`. `check_engine_boundary` covers
+  `engine/include/engine/input/**` and D34's `sf::Event` exception is deleted. Game: `GameplayIntent` +
+  `GameplayBindings::makeDefault()`; Escape, I and (Debug) F5 are bindings, `GameplayState` reads no key directly.
+- Behaviour change: keys typed while the window is unfocused don't reach the game, and focus loss releases held keys.
+  A tap pressed and released within one frame counts as pressed and down for that frame (was missed). OS key repeat no
+  longer re-triggers presses. `MousePosition` is window pixels from move events (was desktop position; no callers).
+  Key bindings and what they do are unchanged.
+- Tests: 324 ctest cases = 140 engine + 184 game doctest cases (+16). New `InputManagerTests` (7: hold, tap within a
+  frame, repeat, focus loss, unknown keys, quit, mouse), `KeyBindingsTests` (3), `SfmlInputTests` (2: every engine key
+  mapped from exactly one SFML key, event translation; `engine_tests` gets `engine/src` as a PRIVATE include dir),
+  `GameplayBindingsTests` (4: Escape/I, movement/sprint/jump/interact, F5 in Debug only, rebinding). Fakes in
+  `RenderSystemTests`/`StateMachineTests` updated. Boundary rule checked by planting `sf::` and an `<SFML/...>`
+  include in `engine/include/engine/input/` (both reported). Mutation check: a tap not reading as down, no release on
+  focus loss, counting repeats, no Escape binding and a wrong F5 mapping each failed exactly their tests. Still 1
+  `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK (100 files), layers OK (117 files), ctest 324/324 in Debug and
+  Release. Debug exe with the game window in front (checked): Enter, F5 held (map 2), F5 tapped for 5 ms (map 1),
+  Escape twice (pause in/out), I twice (inventory in/out), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`, each texture/font
+  path loaded once. Not verified: that typing in another window doesn't move the player, and that a quick tap moves or
+  interacts (PLAN's "done when"; walking can't be seen from here): for the owner.
+- Follow-ups: D35 added. No new discovered issues.
 
 ### 2026-12-08 — S24 Engine render value types — done
 - Changed: owner answered the ⚑ API questions first (D34). New `engine/math/Vec2.h`, `Rect.h`, `engine/render/Color.h`,
