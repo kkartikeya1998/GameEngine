@@ -42,7 +42,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S24 | Engine render value types ⚑ | done | c495f1c | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
 | S25 | Event-driven input ⚑ | done | 9a12f20 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
 | S26 | Sort keys + culling | done | e48ff67 | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
-| S27 | ECS API cleanup | done | | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
+| S27 | ECS API cleanup | done | a4f084d | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
 | S28 | Sparse-set storage | todo | | | L |
 | S29 | Spatial index | todo | | | |
 | S30 | Docs refresh + cleanup | todo | | | |
