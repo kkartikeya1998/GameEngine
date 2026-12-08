@@ -114,7 +114,8 @@ Newest first. One entry per session.
   `[WARN ]`/`[ERROR]`/`[FATAL]`, no assertion; schedule logged with `SpatialIndex` first; 7 `ResourceCache: loaded`
   lines, one per path; `129 draws submitted, 5 culled` on map 1 as before, `64 / 0` on map 2. Not verified (needs
   eyes): walking and collisions feeling identical, creature wandering/animation, E gift dialogue + potion, "+N HP"
-  popup fade and destroy, item pickup (no shipped map places pickups).
+  popup fade and destroy, item pickup (no shipped map places pickups). Owner verified the smoke test afterwards
+  (2026-12-08): passed.
 - Follow-ups: D39 added. ARCHITECTURE §5.2 diagram node, §5.3 FixedUpdate row and §9 row, game-ecs.md
   (`isAreaBlocked`, `InteractionSystem`, order-dependence note) and game-core.md updated. The S27 "no early exit"
   issue is reworded (no caller needs it now).
