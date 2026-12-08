@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 // FileSystemAssetResolver — resolves references under one root folder
 // (EngineConfig::assetRoot). An empty root leaves relative references
-// relative (tests that never touch files). Doesn't check that files exist.
+// relative and check() accepts everything (tests that never touch files).
 // ---------------------------------------------------------------------------
 class FileSystemAssetResolver final : public IAssetResolver
 {
@@ -16,6 +16,7 @@ public:
     explicit FileSystemAssetResolver(std::filesystem::path root);
 
     std::filesystem::path resolve(std::string_view reference) const override;
+    std::optional<std::string> check(std::string_view reference) const override;
     const std::filesystem::path &root() const { return root_; }
 
 private:

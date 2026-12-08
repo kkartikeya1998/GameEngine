@@ -8,6 +8,7 @@
 #include "game/content/ContentManifestLoader.h"
 #include "game/content/GameAssets.h"
 #include "game/core/GameContext.h"
+#include "game/session/MapLinks.h"
 #include "game/state/StateFactory.h"
 
 PokemonGame::PokemonGame(std::filesystem::path assetRoot)
@@ -43,5 +44,8 @@ void PokemonGame::OnFrameEnd(const FrameTime &)
 
 std::unique_ptr<IGameState> PokemonGame::CreateInitialState(EngineServices engine)
 {
+    // The first hook with a finalized database: link the listed maps against
+    // it, so a bad map reference fails startup like any content error.
+    MapLinks::checkAll(content_.maps, engine.assets);
     return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_, content_});
 }

@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include <filesystem>
+#include <fstream>
 #include <string>
 
 #include "engine/assets/FileSystemAssetResolver.h"
@@ -13,6 +14,15 @@ namespace
     std::filesystem::path testRoot()
     {
         return std::filesystem::absolute("resolver-root");
+    }
+
+    // A real root holding textures/a.png, for check().
+    std::filesystem::path rootWithFile()
+    {
+        const auto root = std::filesystem::temp_directory_path() / "engine_tests_resolver_check";
+        std::filesystem::create_directories(root / "textures");
+        std::ofstream(root / "textures" / "a.png") << "x";
+        return root;
     }
 }
 
@@ -50,5 +60,37 @@ TEST_SUITE("FileSystemAssetResolver")
         FileSystemAssetResolver resolver({});
         CHECK(resolver.resolve("assets://a.png") == std::filesystem::path("a.png"));
         CHECK(resolver.resolve("creature-walk.png") == std::filesystem::path("creature-walk.png"));
+    }
+
+    TEST_CASE("check accepts an existing file inside the root and names a missing one")
+    {
+        const auto root = rootWithFile();
+        FileSystemAssetResolver resolver(root);
+        CHECK_FALSE(resolver.check("assets://textures/a.png").has_value());
+        CHECK_FALSE(resolver.check("textures/sub/../a.png").has_value()); // ".." that stays inside
+        CHECK(resolver.check("assets://textures/b.png") ==
+              "names a missing file: " + (root.lexically_normal() / "textures" / "b.png").generic_string());
+    }
+
+    TEST_CASE("check rejects a reference that leaves the root")
+    {
+        const auto root = rootWithFile();
+        FileSystemAssetResolver resolver(root);
+        CHECK(resolver.check("assets://../outside.png") == "'assets://../outside.png' leaves the asset root");
+        CHECK(resolver.check("textures/../../x.png") == "'textures/../../x.png' leaves the asset root");
+        const std::string elsewhere = std::filesystem::absolute("elsewhere/a.png").generic_string();
+        CHECK(resolver.check(elsewhere) == "'" + elsewhere + "' leaves the asset root");
+        // An absolute path inside the root is fine.
+        CHECK_FALSE(resolver.check((root / "textures" / "a.png").generic_string()).has_value());
+    }
+
+    TEST_CASE("resolveChecked throws the problem and with an empty root checks nothing")
+    {
+        FileSystemAssetResolver resolver(rootWithFile());
+        CHECK_THROWS_WITH(resolver.resolveChecked("../x.png", "texture"), "texture '../x.png' leaves the asset root");
+
+        FileSystemAssetResolver unrooted({});
+        CHECK_FALSE(unrooted.check("../missing.png").has_value());
+        CHECK(unrooted.resolveChecked("missing.png", "texture") == std::filesystem::path("missing.png"));
     }
 }

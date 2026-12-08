@@ -5,9 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S30b: Content validation** (see PLAN S30). The resolver rejects references that leave the asset root, texture and
-font files must exist at validation, and the manifest's maps are linked at load (discovered issues S19, S20). Then
-S30c (docs).
+**S30c: Docs** (see PLAN S30). Regenerate `docs/architecture/**` to the current layers with Mermaid diagrams and no
+"Changed in SNN" notes, fold `ECS_ARCHITECTURE.md` and `RESOURCE_MANAGEMENT.md` into it and delete them, rewrite
+`README.md` as the entry point, retitle ARCHITECTURE.md "current" where true, and log the docs review.
 
 ## Status
 
@@ -46,7 +46,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S29 | Spatial index | done | 7203bd8 | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
 | S30 | Docs refresh + cleanup | split → S30a/S30b/S30c | | | Owner: code first, then docs |
 | S30a | Cleanup | done | 9efbbaf | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
-| S30b | Content validation | todo | | | |
+| S30b | Content validation | done | | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
 | S30c | Docs | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -62,8 +62,6 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
 | S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
-| S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). The manifest now lists the maps (S20), so a load-time pass could parse and check them | S30b (owner) |
-| S20 | `FileSystemAssetResolver` doesn't reject references that leave the root (`assets://../x`) and doesn't check existence (the manifest loader checks its own files). S23: a missing texture or font is a `ResourceCache` placeholder + one ERROR at first use, never retried (D33). Still open: reject `..` and check texture files exist at validation, so a bad reference fails the load | S30b (owner) |
 | S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build, and files deleted from `assets/` stay in the build copy until its `assets/` folder is removed. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
@@ -86,6 +84,33 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S30b Content validation — done
+- Changed: `IAssetResolver::check` (+ `resolveChecked`): a content reference must stay inside the asset root and name
+  a file; `FileSystemAssetResolver` implements it (an empty root checks nothing). The `Render`/`Animation` parsers
+  (`AssetDatabase`) and the `PmdAnimation` parser (`GameAssets`) resolve textures through it; the manifest loader
+  checks every entry with it. New `session/MapLinks` (`check`, `checkAll`): every listed map is parsed, its file id
+  compared with the manifest's, and its tile render ids, archetypes, `species<id>` archetypes, item ids and
+  `interaction` overrides checked; `PokemonGame::CreateInitialState` runs it. `speciesArchetype(int)` added to
+  `WildPokemonFactory.h` (shared by the spawner and the check). D40 extended.
+- Behaviour change: startup now fails (FATAL, exit 1) on a texture reference that leaves the root or names a missing
+  file, on a manifest path that leaves the root, and on any bad reference in a listed map, a map file whose `id`
+  isn't the listed one, or a listed map that doesn't parse. Before, textures became a placeholder + ERROR at first
+  use and map problems were logged and skipped when that map spawned (or threw on load). Shipped content passes.
+- Tests: `FileSystemAssetResolverTests` +3 (existing/missing/`..` inside, leaving the root incl. an absolute path,
+  `resolveChecked` and the empty root), `AssetDatabaseTests` +1 (both texture errors as `file:id` content errors;
+  the resolve test now uses a temp root holding the files), `ContentManifestLoaderTests` (fixture gains a `..` entry:
+  9 errors), new `MapLinksTests` (5: clean map, every unknown reference once with its place, a parsed file, a clean
+  `checkAll`, one exception for an id mismatch + a missing file + a bad map). ctest: Debug 382 = 168 + 212 + 2,
+  Release 381 = 168 + 212 + 1.
+- Verified: both builds no warnings, boundary OK (103 files), layers OK (123 files: +2). Debug smoke run (script):
+  exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`, `MapLinks: 2 maps checked`, maps 1/2/1 loaded, 7 `ResourceCache: loaded`
+  lines, `129 draws submitted` on map 1, `64` on map 2. Negative runs on a copy of the assets (`--assets`): an
+  `objects.json` texture rewritten to `assets://../...` → exit 1, FATAL `objects.json:SS_Object_Campfire: Render:
+  texture '...' leaves the asset root`; a map object archetype renamed → exit 1, FATAL `MapLinks: 1 content error:
+  ...simple_summer.json: map_objects[0]: unknown archetype 'SS_Object_Nope'`. Not verified: how the overlays looked;
+  the window opens briefly before a MapLinks failure closes it (the check runs after the window is created).
+- Follow-ups: none new. Discovered issues S19 (map link pass) and S20 (resolver) closed.
 
 ### 2026-12-08 — S30a Cleanup — done
 - Changed: S30 split into S30a cleanup, S30b content validation, S30c docs (owner; PLAN). `tbd/` deleted:

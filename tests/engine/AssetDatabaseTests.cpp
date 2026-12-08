@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <string>
@@ -49,6 +50,16 @@ namespace
             return e.what();
         }
         return "";
+    }
+
+    // A real asset root holding hero.png and sprites/hero.png.
+    std::filesystem::path rootWithTextures()
+    {
+        const auto root = std::filesystem::temp_directory_path() / "engine_tests_asset_root";
+        std::filesystem::create_directories(root / "sprites");
+        std::ofstream(root / "hero.png") << "x";
+        std::ofstream(root / "sprites" / "hero.png") << "x";
+        return root;
     }
 
     nlohmann::json components(const char *section, nlohmann::json entries)
@@ -280,7 +291,7 @@ TEST_SUITE("AssetDatabase")
     TEST_CASE("Render and Animation texture references resolve under the asset root")
     {
         EngineConfig config;
-        config.assetRoot = std::filesystem::absolute("asset-root");
+        config.assetRoot = rootWithTextures();
         AssetDatabase assets(config);
         nlohmann::json doc = {{"components",
                                {{"Animation", {{"hero_walk", kGoodAnimation}}}, // "hero.png"
@@ -291,5 +302,22 @@ TEST_SUITE("AssetDatabase")
         CHECK(assets.findRender("hero")->RenderData.texturePath == (root / "sprites" / "hero.png").generic_string());
         CHECK(assets.findAnimation("hero_walk")->texturePath == (root / "hero.png").generic_string());
         CHECK(assets.resolver().resolve("assets://x.png") == root / "x.png");
+    }
+
+    TEST_CASE("a texture that leaves the root or is missing is a content error of its entry")
+    {
+        EngineConfig config;
+        config.assetRoot = rootWithTextures();
+        AssetDatabase assets(config);
+        nlohmann::json walk = kGoodAnimation;
+        walk["texture"] = "assets://missing.png";
+        nlohmann::json doc = {{"components",
+                               {{"Animation", {{"hero_walk", walk}}},
+                                {"Render", {{"hero", {{"texture", "assets://../hero.png"}}}}}}}};
+        CHECK(finalizeError(assets, {{"a.json", doc}}) ==
+              "AssetDatabase: 2 content errors:"
+              "\n  a.json:hero_walk: Animation: texture names a missing file: " +
+                  (config.assetRoot.lexically_normal() / "missing.png").generic_string() +
+              "\n  a.json:hero: Render: texture 'assets://../hero.png' leaves the asset root");
     }
 }
