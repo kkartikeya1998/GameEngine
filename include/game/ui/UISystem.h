@@ -3,7 +3,6 @@
 #include "game/ui/Panel.h"
 #include "game/ui/MenuCommands.h"
 #include "game/ui/DialogueBoxData.h"
-#include "game/ui/UIFont.h"
 #include "game/ui/UILayoutResolver.h"
 #include "engine/render/RenderSystem.h"
 #include <SFML/Graphics/Font.hpp>

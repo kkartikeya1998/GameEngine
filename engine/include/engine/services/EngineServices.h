@@ -2,6 +2,7 @@
 
 #include "engine/input/InputManager.h"
 #include "engine/assets/AssetDatabase.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/state/StateMachine.h"
 #include "engine/state/IGameState.h"
 #include "engine/time/GameClock.h"
@@ -19,4 +20,5 @@ struct EngineServices
     const AssetDatabase& assets;
     StateMachine<IGameState>& states;
     const GameClock& clock;
+    ResourceCache& resources; // textures and fonts, loaded once on first request
 };

@@ -431,7 +431,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured) | S20 |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields read with a deprecation WARN, shared `TypeRegistry` with steps) | S22 |
-| `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` | S23 |
+| `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |
 | SFML types in engine render API | engine value types + handles | S24 |
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound | S25 |
 | `stable_sort` of fat renderables, no culling | sort keys, culling | S26 |

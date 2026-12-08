@@ -5,11 +5,12 @@
 #include <format>
 
 RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer,
+                           ResourceCache &resources,
                            const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
                            const std::filesystem::path &tileSpritesheetPath,
                            int tileSize)
-    : renderer_(std::move(renderer)), tileAtlas_(tileSpritesheetPath, renderRepository),
-      tileTexturePath_(tileSpritesheetPath.string()), tileSize_(tileSize)
+    : renderer_(std::move(renderer)), tileAtlas_(resources, tileSpritesheetPath, renderRepository),
+      tileSize_(tileSize)
 {
     // A null renderer here means the one call site that constructs
     // RenderSystem (Game.cpp) was changed to pass something other than a
@@ -62,7 +63,7 @@ void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
     const SpriteRegion &region = result.value();
 
     ResolvedSprite sprite;
-    sprite.texturePath = tileTexturePath_;
+    sprite.texture = tileAtlas_.texture();
     sprite.textureRect = sf::IntRect(region.subrect);
     sprite.sourceTileSize = region.sourceTileSize;
     sprite.renderScale = tile.renderScale;

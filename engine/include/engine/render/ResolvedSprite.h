@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <SFML/Graphics/Rect.hpp>
+#include "engine/resources/ResourceHandles.h"
 
 // What RenderSystem needs to actually draw one sprite, after resolving
 // SpriteAssetComponent + SpriteFrameComponent + world position at
@@ -13,4 +14,7 @@ struct ResolvedSprite {
     float renderScale;
     float x;
     float y;
+    // Set when the caller already holds a handle (tiles, via the atlas); the
+    // renderer then skips the path lookup. Otherwise texturePath is used.
+    TextureHandle texture{};
 };

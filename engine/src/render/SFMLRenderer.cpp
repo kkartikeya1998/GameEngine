@@ -1,10 +1,12 @@
 #include "engine/render/SFMLRenderer.h"
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
+#include "engine/resources/ResourceCache.h"
 #include <SFML/Graphics.hpp>
 #include <format>
 
-SFMLRenderer::SFMLRenderer(const EngineConfig &config)
+SFMLRenderer::SFMLRenderer(const EngineConfig &config, ResourceCache &resources)
+    : resources_(resources)
 {
     const unsigned int width = config.windowWidth;
     const unsigned int height = config.windowHeight;
@@ -56,67 +58,12 @@ bool SFMLRenderer::isOpen() const
     return window_ && window_->isOpen();
 }
 
-std::unique_ptr<sf::Texture> SFMLRenderer::buildMissingTexture()
-{
-    LOG_WARNING("Procedurally generated missing texture");
-    // The traditional magenta/black "missing texture" checkerboard —
-    // visible enough in-game to get noticed and reported, without taking
-    // the frame down over one bad asset reference.
-    constexpr unsigned kSize = 32;
-    sf::Image image({kSize, kSize}, sf::Color::Black);
-    for (unsigned y = 0; y < kSize; ++y)
-        for (unsigned x = 0; x < kSize; ++x)
-            if (((x / 8) + (y / 8)) % 2 == 0)
-                image.setPixel({x, y}, sf::Color::Magenta);
-
-    auto tex = std::make_unique<sf::Texture>();
-    if (!tex->loadFromImage(image))
-    {
-        // If even a procedurally-generated in-memory texture fails to
-        // load, the graphics context itself is broken — that's no longer
-        // a content problem, it's a renderer failure.
-        throw RendererInitException("SFMLRenderer: failed to create fallback placeholder texture");
-    }
-    return tex;
-}
-
-const sf::Texture &SFMLRenderer::getOrLoadTexture(const std::string &path)
-{
-    LOG_TRACE("Fetching texture: " + path);
-    auto it = textureCache_.find(path);
-    if (it != textureCache_.end())
-        return *it->second;
-
-    auto tex = std::make_unique<sf::Texture>();
-    if (!tex->loadFromFile(path))
-    {
-        // Recoverable: a bad/missing texture path is content data, not an
-        // engine invariant. Log once per unique path (see warnedMissingTextures_
-        // on why), then draw a placeholder instead of throwing — a wrong-
-        // looking sprite is far better than losing the whole session over
-        // one bad reference.
-        if (warnedMissingTextures_.insert(path).second)
-            LOG_ERROR(std::format("Failed to load texture: {} — using placeholder", path));
-
-        if (!missingTexture_)
-            missingTexture_ = buildMissingTexture();
-
-        // Cache under the requested path too, so repeated draws of the
-        // same broken reference hit the cache instead of retrying the
-        // failed disk read on every single call.
-        auto [inserted, _] = textureCache_.emplace(path, std::make_unique<sf::Texture>(*missingTexture_));
-        return *inserted->second;
-    }
-
-    LOG_DEBUG(std::format("Loaded texture: {}", path));
-    auto [inserted, _] = textureCache_.emplace(path, std::move(tex));
-    return *inserted->second;
-}
-
 void SFMLRenderer::drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor)
 {
-    const sf::Texture &tex = getOrLoadTexture(sprite.texturePath);
-    sf::Sprite sfSprite(tex);
+    // Tiles arrive with a handle; entity sprites still carry a path (until
+    // S24), looked up in the cache's reference map.
+    const TextureHandle handle = sprite.texture.valid() ? sprite.texture : resources_.texture(sprite.texturePath);
+    sf::Sprite sfSprite(resources_.get(handle));
     sfSprite.setTextureRect(sprite.textureRect);
 
     const float scale = sprite.renderScale;

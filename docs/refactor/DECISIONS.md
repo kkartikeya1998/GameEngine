@@ -462,3 +462,35 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   effect). Removing the legacy parsing is logged in *Discovered issues*.
 - **The heal popup moved** from `InventoryService` into the heal handler, unchanged (it still shows the effect's full
   amount even when the heal is clamped at max HP).
+
+### D33: `ResourceCache` and resource handles · **Proposed** · S23, D30
+- **Handles are slot indices.** `TextureHandle`/`FontHandle` (`engine/resources/ResourceHandles.h`) are a `uint32_t`
+  id: slot index + 1, so a default handle (0) names nothing. The cache keeps every slot (`unique_ptr`, stable
+  addresses) until it is destroyed, so a handle never dangles while the cache lives. `get(handle)` returns the SFML
+  object (`const sf::Texture&`, `const sf::Font&`) and asserts on an invalid handle; the renderer and `submitText`
+  still take SFML types until S24. *Alternative:* a pointer wrapper. Rejected: an index is plain data, hashes and
+  compares cheaply and fits S26's 24-bit texture sort-key field.
+- **Lookups take references.** `texture(ref)`/`font(ref)` accept `assets://x`, a path under the root or an absolute
+  path and resolve it with the `AssetDatabase`'s resolver (D30), so metadata's already-resolved file paths and
+  `assets://` references to one file share one slot. Two maps: reference as given → handle (the per-frame lookup,
+  no resolve), resolved path → handle (one read per file).
+- **Logging.** Each file read logs one INFO line, `ResourceCache: loaded texture <path>` / `loaded font <path>`, so
+  the log shows each path once. A failed read logs one ERROR and maps the file to a shared placeholder (the
+  magenta/black checkerboard moved from `SFMLRenderer`; for fonts an empty `sf::Font`, which draws nothing); it is not
+  retried. `Atlas`'s INFO "Loading texture from", `TileAtlas`'s "Initializing atlas" and the renderer's DEBUG
+  "Loaded texture" are gone.
+- **The tile sheet stays mandatory.** `Atlas` gets its handle from the cache and throws `AssetLoadException` if it
+  is the placeholder (`isPlaceholder`), as before; the ERROR comes from the cache. Other textures and fonts are never
+  fatal.
+- **Ownership.** `Application` declares `resources_` after `assets_` (it holds `const IAssetResolver&`, owned by the
+  database through a `unique_ptr`, so moves don't move it) and before `input_`, `states_` and `renderSystem_`: states
+  and queued text that borrow its fonts are destroyed first. `SFMLRenderer` and `RenderSystem` take `ResourceCache&`;
+  `EngineServices::resources` is non-const (loading on first request). The cache is not thread-safe (main thread only).
+- **Who asks.** Tiles: `ResolvedSprite::texture` carries the atlas's handle, and the renderer uses it directly.
+  Entity sprites still carry `texturePath` (components hold paths until S24) and the renderer looks it up in the
+  cache's reference map per draw, as its own map did before. Overlay states fetch the UI font handle at first
+  `Render` (so tests that never render load nothing); `GameplayState` fetches it in `OnEnter` (an empty path still
+  means no text). `UIFont` is deleted.
+- **Not done here (S20's resolver issue).** The resolver still accepts `..` and doesn't check existence; a missing
+  texture is a placeholder + one ERROR at first draw, not a load error. Checking texture/font files at validation is
+  logged in *Discovered issues* (S30 or a new step).

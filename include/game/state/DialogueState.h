@@ -7,7 +7,6 @@
 #include "game/ui/MenuCommands.h"
 #include "game/ui/DialogueBoxData.h"
 #include "game/core/GameContext.h"
-#include <SFML/Graphics/Font.hpp>
 
 class InputManager;
 
@@ -33,6 +32,7 @@ private:
     DialogueBoxData box_;
     std::string text_;
     std::filesystem::path fontPath_;
+    FontHandle font_; // from ctx_.engine.resources at first Render
     std::function<void()> onDone_;
     bool finished_ = false;
 };

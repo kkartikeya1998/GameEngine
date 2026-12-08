@@ -10,6 +10,7 @@
 #include "engine/state/StateMachine.h"
 #include "engine/state/IGameState.h"
 #include "engine/render/RenderSystem.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/services/EngineServices.h"
 #include "engine/time/GameClock.h"
 
@@ -17,12 +18,14 @@
 // Application — owns the engine subsystems and runs the main loop.
 //
 // Construction: config from the game, AssetDatabase (engine sections, then
-// game sections/files, then finalize), RenderSystem (opens the window), then
-// the game's initial state.
+// game sections/files, then finalize), ResourceCache (on the database's
+// resolver), RenderSystem (opens the window, loads the tile sheet through the
+// cache), then the game's initial state.
 //
 // Run() returns the process exit code. On exit it drains the state stack
 // (OnExit top to bottom), then calls IGame::OnShutdown. Members are destroyed
-// in reverse order: the state stack goes before the assets it reads, and the
+// in reverse order: the state stack and the renderer go before the assets and
+// resources they read (queued text borrows its font until endFrame), and the
 // game, declared first, goes last, so services the game owns outlive every
 // state. If Run() exits by exception, states are destroyed without OnExit.
 // ---------------------------------------------------------------------------
@@ -37,6 +40,7 @@ private:
     std::unique_ptr<IGame> game_; // first member: outlives every subsystem and state below
     EngineConfig config_; // every engine subsystem below is built from it
     AssetDatabase assets_;
+    ResourceCache resources_; // after assets_ (uses its resolver), before everything holding its handles
     InputManager input_;
     StateMachine<IGameState> states_;
     std::unique_ptr<RenderSystem> renderSystem_;

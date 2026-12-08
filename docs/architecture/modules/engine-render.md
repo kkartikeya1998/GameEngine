@@ -1,5 +1,12 @@
 # Engine Render
 
+> *Changed in S23:* textures (and fonts) are owned by the engine `ResourceCache` (`engine/resources/`, owned by
+> `Application`, D33), not by `SFMLRenderer`: its texture map, placeholder and warned set are gone, and it draws
+> `ResolvedSprite::texture` (a `TextureHandle`) or looks `texturePath` up in the cache. `Atlas` holds the tile sheet's
+> `TextureHandle` (the tile sheet is loaded once; it still throws if the sheet doesn't load), and tile sprites carry
+> it. `RenderSystem` and `SFMLRenderer` take `ResourceCache&`. Queued text borrows fonts from the cache, which
+> outlives the renderer and every state.
+
 ## 1. Overview
 
 The engine's 2D rendering layer. It collects draw requests during a frame, sorts them by layer and depth, and draws them through a backend interface. Three parts make it up:

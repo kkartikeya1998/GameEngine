@@ -47,4 +47,5 @@ private:
     Panel<InventoryActionContext> panel_;
 
     std::filesystem::path fontPath_;
+    FontHandle font_; // from ctx_.engine.resources at first Render
 };

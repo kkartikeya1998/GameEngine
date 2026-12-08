@@ -26,8 +26,10 @@ Application::Application(std::unique_ptr<IGame> game)
     : game_(std::move(game)),
       config_(RequireGame(game_).Config()),
       assets_(LoadAssets(config_, *game_)),
+      resources_(assets_.resolver()),
       renderSystem_(std::make_unique<RenderSystem>(
-          std::make_unique<SFMLRenderer>(config_),
+          std::make_unique<SFMLRenderer>(config_, resources_),
+          resources_,
           assets_.renderRepository(),
           config_.tileSheetPath,
           config_.tileSize)),
@@ -38,7 +40,7 @@ Application::Application(std::unique_ptr<IGame> game)
 
 EngineServices Application::Services()
 {
-    return EngineServices{input_, assets_, states_, clock_};
+    return EngineServices{input_, assets_, states_, clock_, resources_};
 }
 
 void Application::Shutdown()

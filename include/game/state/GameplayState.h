@@ -3,8 +3,6 @@
 #include <filesystem>
 #include <memory>
 
-#include <SFML/Graphics/Font.hpp>
-
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
 #include "game/core/GameContext.h"
@@ -30,8 +28,7 @@ public:
 private:
     GameContext ctx_;
     std::filesystem::path fontPath_;
-    sf::Font font_;
-    bool fontLoaded_ = false;
+    FontHandle font_; // from the ResourceCache in OnEnter; invalid if fontPath_ is empty
 
     KeyBindings<PlayerControlComponent> bindings_;
     // Before session_: the session's InteractionDirector holds a reference to it.

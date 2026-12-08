@@ -25,6 +25,8 @@ add_library(engine STATIC
     src/render/atlases/Atlas.cpp
     src/render/atlases/TileAtlas.cpp
 
+    src/resources/ResourceCache.cpp
+
     src/assets/AssetDatabase.cpp
     src/assets/FileSystemAssetResolver.cpp
     src/assets/metadata/AnimationAssetMetadata.cpp
