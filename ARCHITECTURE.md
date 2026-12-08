@@ -207,8 +207,8 @@ class Subscription { /* RAII: unsubscribes on destruction; move-only */ };
 
 | Aspect | Target |
 |---|---|
-| Storage (S28) | Sparse set per component type: dense `std::vector<T>` + dense entity list + sparse index. Pointers are stable only until the next structural change of that pool (documented) |
-| Queries (S27) | `registry.each<A, B>([](EntityID, A&, B&) {...})` and `view<A,B>()` returning a lightweight range. The snapshot `std::vector<EntityID>` stays available as `registry.collect<A,B>()` for loops that destroy entities. *S27:* `each` + `collect` (+ const overloads) done; `view` deleted, the range comes with S28's dense pools (D37) |
+| Storage (S28) | Sparse set per component type: dense `std::vector<T>` + dense entity list + sparse index. Pointers are stable only until the next structural change of that pool (documented). *S28:* done (D38): 4096-entry sparse pages, swap-and-pop, generation checked against the dense id. A `T*`/`T&` is invalidated by `add`/`remove` in the same pool (and `destroy` of an entity that has a `T`, and `clear`); add/remove on a pool that `each` is walking asserts in Debug |
+| Queries (S27) | `registry.each<A, B>([](EntityID, A&, B&) {...})` and `view<A,B>()` returning a lightweight range. The snapshot `std::vector<EntityID>` stays available as `registry.collect<A,B>()` for loops that destroy entities. *S27:* `each` + `collect` (+ const overloads) done; `view` deleted, the range comes with S28's dense pools (D37). *S28:* `each` walks the driver pool's dense id array; no `view` range was added (not needed by any caller, D38) |
 | Components (S27) | Plain aggregates. No `Component` base class, no vtable |
 | Handles (S03, S27) | `EntityID{}` == `NullEntity`. `add<T>` asserts `alive(id)` |
 | Factory | `EntityFactory` + game `FieldBuilder`s (unchanged). Field references are validated at asset link time (S19) |
@@ -439,7 +439,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound ✔ (S25, D35; engine `Key`/`WindowEvent`, `GameplayIntent` + `GameplayBindings`, boundary rule covers `input/`) | S25 |
 | `stable_sort` of fat renderables, no culling | sort keys, culling ✔ (S26, D36; POD commands + `SortKey`, `SpriteDraw` backend type, sprite and tile culling, draw stats) | S26 |
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts ✔ (S27, D37; `Component.h` deleted, `each`/`collect`, const `get`/`has`/`each`/`collect`, `add` death test) | S03, S27 |
-| `unordered_map` pools | sparse sets | S28 |
+| `unordered_map` pools | sparse sets ✔ (S28, D38; paged sparse index, swap-and-pop, Debug-only guard on add/remove during `each`, `each<A,B,C>` over 10k entities about 4× faster) | S28 |
 | O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable | S29 |
 
 ## 10. Non-goals (for this plan)

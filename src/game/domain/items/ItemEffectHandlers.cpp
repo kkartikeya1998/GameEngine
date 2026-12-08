@@ -29,8 +29,8 @@ namespace
         const float x = userPos->x + baseOffset.x;
         const float y = userPos->y + baseOffset.y;
 
-        EntityID popup = ctx.registry.create(); // may grow the Position pool: userPos is not used after this
-        ctx.registry.add<PositionComponent>(popup, x, y);
+        EntityID popup = ctx.registry.create();
+        ctx.registry.add<PositionComponent>(popup, x, y); // may move the Position pool: userPos is not used after this
         ctx.registry.add<TextRenderComponent>(popup, "+" + std::to_string(amount) + " HP", Color::Green, 16u,
                                               RenderLayer::ForegroundEffects);
         ctx.registry.add<LifetimeComponent>(popup, kPopupDuration);

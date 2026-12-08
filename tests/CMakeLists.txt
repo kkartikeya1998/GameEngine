@@ -26,6 +26,7 @@ add_executable(engine_tests
     TestMain.cpp
 
     engine/RegistryTests.cpp
+    engine/ComponentPoolTests.cpp
     engine/StateMachineTests.cpp
     engine/EventBusTests.cpp
     engine/GameClockTests.cpp
@@ -84,6 +85,37 @@ set_tests_properties("registry_death_test: add on a dead id asserts" PROPERTIES
     PASS_REGULAR_EXPRESSION "Assertion failed: alive\\(id\\)"
     FAIL_REGULAR_EXPRESSION "returned without asserting"
 )
+
+# Death test (D38): add/remove on a pool that Registry::each is iterating
+# asserts through ENGINE_ASSERT_DEBUG, which compiles out under NDEBUG. Built
+# and registered in Debug only, so ctest's total is engine_tests --count +
+# game_tests --count + 2 in Debug and + 1 in Release.
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_executable(registry_each_guard_death_test engine/RegistryEachGuardDeathTest.cpp)
+    target_link_libraries(registry_each_guard_death_test PRIVATE engine)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(registry_each_guard_death_test PRIVATE -Wall -Wextra)
+    endif()
+    if(MINGW)
+        target_link_options(registry_each_guard_death_test PRIVATE -static-libgcc -static-libstdc++ -static)
+    endif()
+    add_test(NAME "registry_each_guard_death_test: add inside each asserts" COMMAND registry_each_guard_death_test)
+    set_tests_properties("registry_each_guard_death_test: add inside each asserts" PROPERTIES
+        PASS_REGULAR_EXPRESSION "Assertion failed: iterating_ == 0"
+        FAIL_REGULAR_EXPRESSION "returned without asserting"
+    )
+endif()
+
+# ECS iteration benchmark (S28, D38). Not registered with ctest: run
+# ecs_benchmark by hand from a Release build.
+add_executable(ecs_benchmark engine/EcsBenchmark.cpp)
+target_link_libraries(ecs_benchmark PRIVATE engine)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(ecs_benchmark PRIVATE -Wall -Wextra)
+endif()
+if(MINGW)
+    target_link_options(ecs_benchmark PRIVATE -static-libgcc -static-libstdc++ -static)
+endif()
 
 add_executable(game_tests
     TestMain.cpp
