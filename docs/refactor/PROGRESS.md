@@ -35,7 +35,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S20 | Manifest + asset resolver ⚑ | done | 52067c8 | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
 | S21 | Interaction steps as types | done | 27bb98b | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
 | S22 | Item effects registry | done | 7b0551d | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
-| S23 | ResourceCache | done | | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
+| S23 | ResourceCache | done | 7ec7ece | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
 | S24 | Engine render value types ⚑ | todo | | | L |
 | S25 | Event-driven input ⚑ | todo | | | |
 | S26 | Sort keys + culling | todo | | | |
