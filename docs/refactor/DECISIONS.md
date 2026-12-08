@@ -702,3 +702,8 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   created. `MapSpawner` keeps its guards (D26) for maps built in code. *Alternatives:* a map section in the
   `AssetDatabase` (maps aren't metadata sections and the engine can't know game references), or an `IGame` hook after
   `finalize` (engine API for one caller). Unknown tile ids are reported once per id with a count.
+- **`docs/architecture` describes the current code, with no change notes** (S30c). One page per module of the current
+  layers, each with a class diagram and a flowchart or sequence diagram whose types all exist in the code. A step
+  that makes a page wrong rewrites that part of the page instead of adding a "Changed in SNN" note. ARCHITECTURE.md
+  stays the design document and marks what isn't implemented. `ECS_ARCHITECTURE.md` and `RESOURCE_MANAGEMENT.md` are
+  folded into `docs/architecture` and deleted; `README.md` is the entry point (owner).

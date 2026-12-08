@@ -82,7 +82,7 @@ namespace UISystem
             kUiLayer, kUiZ,
             rect.x, rect.y, rect.width, rect.height,
             Color(0, 0, 0, 180),
-            /*screenSpace=*/true); // semi-transparent backdrop, matches old DialogueBox
+            /*screenSpace=*/true); // semi-transparent backdrop
 
         float textY = rect.y + 12.f;
 
@@ -102,8 +102,7 @@ namespace UISystem
     }
 
     // Default "back = pop this state" behavior. Returns true if it fired, so the
-    // caller's Update() can early-return the same way the hand-written
-    // `if (nav.cancel) { stateMachine.Pop(); return; }` blocks did. A state that
+    // caller's Update() can return early. A state that
     // needs different back behavior (e.g. closing a submenu instead of popping
     // the whole state) just skips this and handles nav.cancel itself.
     template <typename State>

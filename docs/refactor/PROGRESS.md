@@ -5,9 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S30c: Docs** (see PLAN S30). Regenerate `docs/architecture/**` to the current layers with Mermaid diagrams and no
-"Changed in SNN" notes, fold `ECS_ARCHITECTURE.md` and `RESOURCE_MANAGEMENT.md` into it and delete them, rewrite
-`README.md` as the entry point, retitle ARCHITECTURE.md "current" where true, and log the docs review.
+**None planned.** S01–S30 are done. Next, the owner plans follow-up steps from *Discovered issues*; the `MapId` type
+(S16 row) is already set aside as a new step. From now on a step that changes behaviour updates the affected
+`docs/architecture` page itself; there are no "Changed in SNN" notes (D40).
 
 ## Status
 
@@ -44,10 +44,10 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S27 | ECS API cleanup | done | a4f084d | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
 | S28 | Sparse-set storage | done | 54e1905 | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
 | S29 | Spatial index | done | 7203bd8 | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
-| S30 | Docs refresh + cleanup | split → S30a/S30b/S30c | | | Owner: code first, then docs |
+| S30 | Docs refresh + cleanup | done (S30a/S30b/S30c) | | 2026-12-08 | Owner: code first, then docs |
 | S30a | Cleanup | done | 9efbbaf | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
 | S30b | Content validation | done | 231b51d | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
-| S30c | Docs | todo | | | |
+| S30c | Docs | done | | 2026-12-08 | D40. Docs review in the session log. 382 ctest cases in Debug, 381 in Release (unchanged) |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -69,7 +69,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | new step (owner, S30) |
 | S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
-| S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
+| S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine. *S30c:* documented in `README.md` | owner |
 
 ## Session log
 
@@ -84,6 +84,52 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S30c Docs — done
+- Changed: `docs/architecture/**` rewritten from the code, one page per current module: engine core, ecs, render,
+  assets, events (new), input (new), support; game core, events (new), content (new, replaces game-assets), world,
+  ecs, domain (new), session (new), state-ui (new, replaces game-states-ui), app (new). `project-overview.md` has the
+  layer graph, component graph, frame sequence and startup/asset-load flow; every module page has a class diagram
+  and at least one flowchart or sequence diagram (ECS, fixed-step schedule with the SpatialIndex rebuild/re-index,
+  map change, interaction, item use, input, render). No "Changed in SNN" notes. `ECS_ARCHITECTURE.md` and
+  `RESOURCE_MANAGEMENT.md` folded in (engine-ecs §4, engine-assets, engine-render) and deleted; `README.md` rewritten
+  as the entry point (build, run, controls, layout, links, demo gif). ARCHITECTURE.md retitled (no longer "target"),
+  §4/§5 headings, wrong signatures fixed, the unimplemented items marked *Not implemented* and listed in §9.
+- Code (comments and dead code only): `InventoryState`'s `openFlag` parameter removed (no caller passed it);
+  comments that described old code or history fixed in `KeyBindings.h`, `Atlas.h`, `AssetDatabase.cpp`
+  (`applyDefaults`), `CreatureAISystem.h` (facing), `WildPokemonFactory.cpp`, `UISystem.h` (`Render`,
+  `HandleDefaultBack`), `PauseState.cpp` (twice), `InventoryService.h` (`grant`: content item ids are checked at
+  load), `InventoryState.cpp`.
+- Behaviour change: none.
+- Tests: none added (no behaviour change). ctest: Debug 382 = 168 + 212 + 2, Release 381. Both builds no warnings,
+  boundary OK (103 files), layers OK (123 files). Debug smoke run (script, PowerShell): exit 0, no `[ERROR]`/`[FATAL]`,
+  `MapLinks: 2 maps checked`, maps 1 → 2 → 1 loaded, Pause and Inventory entered and exited. Not verified: how the
+  screens looked, walking, interaction and item use in the window (covered by tests only).
+- Docs review (claims checked, by script over every page in `docs/architecture` and `README.md`): every class in a
+  class diagram and every sequence-diagram participant exists in the code (`git grep -w`); every backticked
+  repository path exists; every relative link resolves; Mermaid labels are quoted, use `#lt;`/`#gt;` and have no `;`;
+  no "Changed in S"; no control characters. No `file:line` references are used (files only).
+- Docs review (claims checked by hand against the code): the stage table and system order
+  (`SessionSchedule.cpp`); the SpatialIndex rebuild first and re-index after each mover (`SessionSpatial`,
+  `GameSession.cpp`); map change order, with everything that can throw before `replaceMap`; interaction flow
+  (director guards, `done()` token and run/step numbers, `MapLoaded` abort, one-shot flags); item use (one item
+  removed before effects run, then `ItemUsed`); interaction detection (8 px reach, nearest by box centres, ties to the
+  lower id); sort-key bit layout and `stable_sort`; sprite culling (view plus one tile) and `Culling::visibleTiles`;
+  `ResourceCache` placeholder + one ERROR; `AssetDatabase` lifecycle and `file:id: Section: message` errors;
+  `EventBus` rounds (4) and `Subscription` lifetime; `StateMachine` deferred ops (8 rounds), `Clear` order, render
+  walk; blocking defaults (`BlocksUpdateBelow` true, `BlocksRenderBelow` false); `GameClock` clamp, 60 Hz, 5 steps;
+  key bindings; the layer table against `check_layers.cmake`; `Application` member order; `LaunchOptions`
+  precedence; `main`'s exit codes (2 bad argument, 1 exception).
+- Docs review (fixes made): `Vec<T>` → `Vec2<T>`; `Subscription`'s member is `id_`; `GameContext` lifetime wording;
+  the overview's include-cycle explanation, with `IGameState` and `IInteractionPresenter` added to its diagram;
+  the link-error wording in game-content; the `MovementState` values; draw stats "at most every 5 s"; `state` and
+  `ui` may include each other; `Random` is a game core type, not engine support. In ARCHITECTURE.md: `InputEvent` →
+  `WindowEvent`, `render_` → `window_` + `renderSystem_`, `&validateItem` → `&ItemMetadata::validate`,
+  `GameContext::content` added, `GameSession` takes `int` map ids and `const PlayerControlComponent&`, the session
+  doesn't hold subscriptions (the director does), no `IInventoryView`, `InventoryError` (not `UseError`), no
+  `InteractionStarted` event, `FrameTime::alpha` unused.
+- Follow-ups: S01 Git Bash row now documented. The local `rpg-engine-dev` skill (gitignored) still says
+  `docs/architecture` is "as of 8c8e9d2 plus Changed in SNN notes"; updated on this machine.
 
 ### 2026-12-08 — S30b Content validation — done
 - Changed: `IAssetResolver::check` (+ `resolveChecked`): a content reference must stay inside the asset root and name

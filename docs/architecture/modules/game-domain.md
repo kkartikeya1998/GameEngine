@@ -1,0 +1,174 @@
+# game-domain
+
+Folders: `include/game/domain/{interaction,inventory,items}`, `src/game/domain/...`. Layer `domain`: may include
+`core`, `content`, `world`, `ecs`, `events`.
+
+## 1. Overview
+
+Gameplay services with rules: running interaction scripts (`InteractionDirector`) and owning the inventory
+(`InventoryService`, the only code that mutates `InventoryComponent`). Domain code needs UI, so it declares a port,
+`IInteractionPresenter`, which the `state` layer implements. Step types and item effects are applied through handler
+tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the content registries
+([game-content](game-content.md)).
+
+## 2. Important types
+
+| Type | Role |
+|---|---|
+| `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; runs one script at a time, step by step; `update(dt)` advances timed steps; marks one-shot scripts completed. |
+| `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `startBattle(trainerId, onDone)`. |
+| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `inventory`, `presenter`, `done()`, `finishAfter(s)`) and returns `Done` or `Running`. |
+| `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
+| `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; read-only `stacks`, `count`. |
+| `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, bus and tile size, and collects `healed`. |
+| `UseOutcome`, `InventoryError` | What a use did; why a grant or use was refused (`NoInventory`, `NotInInventory`, ...). |
+
+Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
+`finishAfter(seconds)`, `GrantItemStep` → `inventory().grant` (Done), `BattleStep` → `presenter().startBattle`
+(Running), `AnimationStep` → nothing yet (Done). Built-in effects: `HealEffect` restores HP (`HealthComponent`) and
+spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with the user as actor and target.
+
+## 3. Class relationships
+
+```mermaid
+classDiagram
+    class InteractionDirector {
+        +update(float)
+        +isRunning() bool
+        -handleRequested(InteractionRequested)
+        -abort()
+        -runSteps()
+        -active_ AssetHandle~InteractionAssetMetadata~
+        -subs_ vector~Subscription~
+    }
+    class StepContext {
+        <<interface>>
+        +actor() EntityID*
+        +inventory() InventoryService*
+        +presenter() IInteractionPresenter*
+        +done() DoneFn*
+        +finishAfter(float)*
+    }
+    class StepHandlers {
+        +add~TStep~(Handler)
+        +find(InteractionStep) AnyHandler_ptr
+        +withBuiltinSteps()$ StepHandlers
+    }
+    class IInteractionPresenter {
+        <<interface>>
+        +showDialogue(string, DoneFn)*
+        +startBattle(string, DoneFn)*
+    }
+    class InteractionFlags {
+        +completed(target, id) bool
+        +markCompleted(target, id)
+    }
+    class InventoryService {
+        +grant(EntityID, string, int) Result
+        +use(EntityID, string) Result
+        +stacks(EntityID) vector~ItemStack~
+        -effects_ ItemEffectHandlers
+    }
+    class ItemEffectHandlers {
+        +add~TEffect~(Handler)
+        +find(ItemEffect) AnyHandler_ptr
+        +withBuiltinEffects()$ ItemEffectHandlers
+    }
+    class StateStackPresenter
+    class Registry
+    class AssetDatabase
+    class EventBus
+
+    StepContext <|.. InteractionDirector : private base
+    InteractionDirector "1" *-- "1" StepHandlers
+    InteractionDirector --> InventoryService : reference
+    InteractionDirector --> IInteractionPresenter : reference
+    InteractionDirector --> InteractionFlags : reference
+    InteractionDirector --> Registry : reference
+    InteractionDirector --> AssetDatabase : const reference
+    IInteractionPresenter <|.. StateStackPresenter : state layer
+    InventoryService "1" *-- "1" ItemEffectHandlers
+    InventoryService --> Registry : reference
+    InventoryService --> EventBus : reference
+```
+
+## 4. Ownership and lifetime
+
+- `GameSession` owns `InventoryService`, `InteractionFlags` and `InteractionDirector` by value and declares them after
+  the `World`, so the `Registry&` they hold outlives them. The presenter is `GameplayState::presenter_`, declared
+  before the session in `GameplayState`.
+- The director's handlers capture `this`. Its `Subscription`s are its last member, released first. Callbacks handed
+  to the presenter (`done()`) hold a `weak_ptr` to a token the director owns, so a dialogue that closes after the
+  session is gone does nothing; they also carry the run and step number, so a callback from an aborted script is
+  ignored.
+- The running script is an `AssetHandle`, valid for the database's life.
+
+## 5. Runtime flow
+
+### 5.1 Interaction
+
+```mermaid
+sequenceDiagram
+    participant IS as "InteractionSystem"
+    participant Bus as "EventBus"
+    participant Dir as "InteractionDirector"
+    participant H as "StepHandlers"
+    participant P as "StateStackPresenter"
+    participant D as "DialogueState"
+
+    IS->>Bus: publish(InteractionRequested)
+    Note over Bus: delivered in PokemonGame::OnFrameEnd
+    Bus->>Dir: handleRequested
+    Dir->>Dir: ignore if a script runs, the actor is dead, the script is empty, or (once) the target is completed
+    Dir->>H: find(step), handler(step, ctx)
+    H->>P: showDialogue(text, ctx.done())
+    P->>D: Push(MakeDialogue(text, onDone))
+    H-->>Dir: Running (wait for the callback)
+    Note over D: player confirms, DialogueState::finish pops itself
+    D->>Dir: onDone(): stepDone(run, step)
+    Dir->>H: next step (GrantItemStep: grant, Done)
+    Dir->>Dir: last step done: markCompleted(targetKey, id) unless repeatable
+```
+
+`MapLoaded` aborts a running script: the run number changes, so its pending callback does nothing.
+
+### 5.2 Item use
+
+```mermaid
+sequenceDiagram
+    participant UI as "InventoryState"
+    participant Inv as "InventoryService"
+    participant Sys as "InventorySystem"
+    participant FX as "ItemEffectHandlers"
+    participant Bus as "EventBus"
+
+    UI->>Inv: use(player, itemId)
+    Inv->>Sys: removeItem(inventory, itemId, 1)
+    alt "none removed"
+        Inv-->>UI: Err(NotInInventory)
+    else "removed"
+        loop "each effect in ItemMetadata::effects"
+            Inv->>FX: find(effect), apply(effect, ItemUseContext)
+            Note over FX: heal: HealthComponent + "+N HP" popup; interaction: publish InteractionRequested
+        end
+        Inv->>Bus: publish(ItemUsed)
+        Inv-->>UI: Ok(UseOutcome{itemId, healed})
+    end
+```
+
+The item is removed before any effect runs, so a failed use changes nothing and a use always costs one item.
+
+## 6. Notes and risks
+
+- `BattleStep` finishes at once (no battle state exists) and `AnimationStep` does nothing.
+- An `interaction` item effect whose request arrives while another script runs is ignored, and the item is spent.
+- `UseOutcome` is only logged; the inventory menu shows no message.
+
+## 7. Source references
+
+| Topic | File |
+|---|---|
+| Script runner | `src/game/domain/interaction/InteractionDirector.cpp` |
+| Step handlers | `src/game/domain/interaction/StepHandlers.cpp` |
+| Inventory rules | `src/game/domain/inventory/InventoryService.cpp` |
+| Effects | `src/game/domain/items/ItemEffectHandlers.cpp` |

@@ -1,0 +1,87 @@
+# game-events
+
+Folder: `include/game/events` (header-only). Layer `events`: may include `core` (and engine headers).
+
+## 1. Overview
+
+The game's event types: plain structs carried by the engine `EventBus` ([engine-events](engine-events.md)). Each is
+a fact with one producer. Handlers must not repeat the change the event reports; commands are method calls.
+
+## 2. Events
+
+| Event | Fields | Published by | Subscribed by |
+|---|---|---|---|
+| `InteractionRequested` | `actor`, `target`, `interactionId`, `targetKey` | `InteractionSystem::Update` (player pressed interact near an interactable); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script) |
+| `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
+| `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
+| `MapLoaded` | `mapId`, `player`, `camera` | `GameSession` after a requested map change | `InteractionDirector` (aborts a running script) |
+
+`targetKey` names the placement (`"<map id>/<list>/<index>"`) so a one-shot interaction stays completed when the map
+is loaded again; it is empty for item-started interactions.
+
+## 3. Class relationships
+
+```mermaid
+classDiagram
+    class InteractionRequested {
+        +actor EntityID
+        +target EntityID
+        +interactionId string
+        +targetKey string
+    }
+    class ItemGranted {
+        +owner EntityID
+        +itemId string
+        +quantity int
+    }
+    class ItemUsed {
+        +owner EntityID
+        +itemId string
+    }
+    class MapLoaded {
+        +mapId int
+        +player EntityID
+        +camera EntityID
+    }
+    class InteractionSystem
+    class ItemEffectHandlers
+    class InventoryService
+    class GameSession
+    class InteractionDirector
+
+    InteractionSystem ..> InteractionRequested : publishes
+    ItemEffectHandlers ..> InteractionRequested : publishes
+    InventoryService ..> ItemGranted : publishes
+    InventoryService ..> ItemUsed : publishes
+    GameSession ..> MapLoaded : publishes
+    InteractionDirector ..> InteractionRequested : subscribes
+    InteractionDirector ..> MapLoaded : subscribes
+```
+
+## 4. Runtime flow
+
+```mermaid
+sequenceDiagram
+    participant Sys as "InteractionSystem (FixedUpdate)"
+    participant Bus as "EventBus"
+    participant Game as "PokemonGame::OnFrameEnd"
+    participant Dir as "InteractionDirector"
+
+    Sys->>Bus: publish(InteractionRequested)
+    Note over Sys,Bus: rest of the frame's update runs
+    Game->>Bus: dispatch()
+    Bus->>Dir: handleRequested(event)
+    Dir->>Dir: start the script (if none runs and the target isn't completed)
+```
+
+Events published during a frame are delivered after every state has updated, never inside the publisher's call.
+A request published before a map change in the same frame reaches the director after the registry was cleared; the
+director ignores it because its actor is no longer alive.
+
+## 5. Source references
+
+| Topic | File |
+|---|---|
+| Event structs | `include/game/events/GameEvents.h` |
+| Producers | `include/game/ecs/interaction/InteractionSystem.h`, `src/game/domain/inventory/InventoryService.cpp`, `src/game/domain/items/ItemEffectHandlers.cpp`, `src/game/session/GameSession.cpp` |
+| Subscriber | `src/game/domain/interaction/InteractionDirector.cpp` |

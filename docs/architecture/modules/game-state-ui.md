@@ -1,0 +1,183 @@
+# game-state-ui
+
+Folders: `include/game/state`, `src/game/state`, `include/game/ui` (header-only). Layers `state` and `ui`: may include
+every layer up to `session`, and each other.
+
+## 1. Overview
+
+The screens on the engine's state stack and the menu helpers they draw with. `GameplayState` owns the
+`GameSession`, turns keys into a `GameplayIntent`, ticks the session and renders the world. Overlays (`PauseState`,
+`InventoryState`, `DialogueState`) are pushed on top of it; they get services (`InventoryService&`, the state
+machine), never the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
+domain's `IInteractionPresenter` port by pushing dialogue states.
+
+## 2. Important types
+
+| Type | Role |
+|---|---|
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites and popup text. |
+| `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap` (Debug only). |
+| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles maps 1 and 2 (Debug). |
+| `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand` | `ICommand<GameplayIntent>`: each sets one field. |
+| `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::RequestQuit`. |
+| `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
+| `DialogueState` | One text box at the bottom of the screen. Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. |
+| `StateStackPresenter` | `showDialogue` → `Push(MakeDialogue(text, onDone))`; `startBattle` logs and calls `onDone` at once (no battle state). |
+| `StateFactory` | `MakeGameplay`, `MakePause`, `MakeInventory(ctx, inventory, player)`, `MakeDialogue(ctx, text, onDone)`. |
+| `MenuInput` | `BindDefaults` (Up/Down/Enter/Escape) and `BindBackKey` for `KeyBindings<MenuContext>`. |
+| `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
+| `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
+| `UISystem` | `HandleNavigation` (wrapping cursor, run the selected command on confirm), `HandleDefaultBack` (cancel pops), `Render` for a `Panel` and for a `DialogueBoxData`. |
+| `UILayout`, `UILayoutResolver` | Anchor + size (fixed pixels or a fraction of the viewport) + offset, resolved against `RenderSystem::viewportSize()`. |
+| `DialogueBoxData` | Speaker (unused today), text and layout. |
+| `UIType` | Classifies a panel (`NonDiegetic`, ...); stored, not read. |
+
+## 3. Class relationships
+
+```mermaid
+classDiagram
+    class IGameState {
+        <<interface>>
+        +OnEnter()*
+        +OnExit()*
+        +Update(FrameTime)*
+        +Render(RenderSystem, FrameTime)*
+        +BlocksUpdateBelow() bool
+        +BlocksRenderBelow() bool
+    }
+    class GameplayState {
+        -bindings_ KeyBindings~GameplayIntent~
+        -presenter_ StateStackPresenter
+        -session_ unique_ptr~GameSession~
+    }
+    class PauseState {
+        -panel_ Panel~PauseActionContext~
+    }
+    class InventoryState {
+        -inventory_ InventoryService
+        -panel_ Panel~InventoryActionContext~
+    }
+    class DialogueState {
+        -box_ DialogueBoxData
+        -onDone_ function
+        +finish()
+    }
+    class IInteractionPresenter {
+        <<interface>>
+    }
+    class StateStackPresenter
+    class StateFactory {
+        <<namespace>>
+    }
+    class GameSession
+    class InventoryService
+    class GameContext
+    class Panel~Ctx~ {
+        +title string
+        +options vector~MenuOption~
+        +selectedIndex int
+        +layout UILayout
+    }
+    class UISystem {
+        <<namespace>>
+    }
+
+    IGameState <|-- GameplayState
+    IGameState <|-- PauseState
+    IGameState <|-- InventoryState
+    IGameState <|-- DialogueState
+    IInteractionPresenter <|.. StateStackPresenter
+    GameplayState "1" *-- "1" StateStackPresenter
+    GameplayState "1" *-- "0..1" GameSession
+    GameSession "1" *-- "1" InventoryService
+    InventoryState --> InventoryService : reference, owned by the session below
+    GameplayState ..> StateFactory : MakePause, MakeInventory
+    StateStackPresenter ..> StateFactory : MakeDialogue
+    PauseState "1" *-- "1" Panel~Ctx~
+    InventoryState "1" *-- "1" Panel~Ctx~
+    UISystem ..> Panel~Ctx~ : navigates, renders
+    GameplayState --> GameContext : copy
+```
+
+`GameContext` holds `EngineServices` (references to the engine's services) and references to `PokemonGame`'s
+event bus, config, random and content manifest. Every state keeps a copy.
+
+## 4. Ownership and lifetime
+
+- The engine's `StateMachine` owns the states. `GameplayState` is the bottom of the stack.
+- `presenter_` is declared before `session_`: the session's `InteractionDirector` holds a reference to it.
+- `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
+  it on the stack, so it is popped (or, at shutdown, exited by `Clear`, top to bottom) first.
+- Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `OnEnter` (gameplay) or at first `Render`
+  (overlays). The cache owns the font.
+- Blocking: every state keeps the default `BlocksUpdateBelow() == true` (the session doesn't tick under an overlay)
+  and `BlocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
+
+## 5. Runtime flow
+
+### 5.1 Input to intent
+
+```mermaid
+sequenceDiagram
+    participant SM as "StateMachine"
+    participant G as "GameplayState"
+    participant KB as "KeyBindings#lt;GameplayIntent#gt;"
+    participant IM as "InputManager"
+    participant S as "GameSession"
+
+    SM->>G: Update(frameTime) (top of the stack)
+    G->>KB: poll(input)
+    KB->>IM: IsKeyDown / WasKeyPressed per binding
+    KB-->>G: GameplayIntent (each bound command executed on it)
+    alt "openPause"
+        G->>SM: Push(MakePause(ctx)), return
+    else "openInventory"
+        G->>SM: Push(MakeInventory(ctx, session.inventory(), session.player())), return
+    else "otherwise"
+        G->>S: requestMapChange(next) (cycleDebugMap, Debug only)
+        G->>S: tick(frameTime, intent.control)
+    end
+```
+
+Pushes apply at the end of `StateMachine::Update`, so the new overlay updates first on the next frame and the key
+that opened it can't also close it.
+
+### 5.2 Render
+
+```mermaid
+flowchart TD
+    A["StateMachine::Render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::Render"]
+    B --> C["CameraComponent of session.camera(): SetCameraView(view)"]
+    C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
+    D --> E["submitTile for each visible tile"]
+    E --> F["each Sprite + Frame + Position: z = bottom of the collision box (else y), submit(layer, z, sprite, CenterBottom)"]
+    F --> G["Debug: submitDebugRect for each collision box"]
+    G --> H["each TextRenderComponent + Position: submitText (world space)"]
+    H --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
+```
+
+Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws
+everything in `RenderSystem::endFrame` ([engine-render](engine-render.md)).
+
+### 5.3 Menus
+
+`PauseState` and `InventoryState` poll a `KeyBindings<MenuContext>`, call `UISystem::HandleDefaultBack` (cancel pops
+the state), then `UISystem::HandleNavigation`, which moves the cursor and on confirm executes the selected option's
+command with the state's action context (`PauseActionContext`, `InventoryActionContext`). Item use runs synchronously,
+so `InventoryState` rebuilds its options in the same frame.
+
+## 6. Notes and risks
+
+- `PauseState` places its panel 70% of the way down the free space, recomputed from the viewport every frame.
+- `UseOutcome` and use errors are only logged (INFO).
+- `DialogueBoxData::speaker` and `UIType` are set or stored but nothing varies them yet.
+
+## 7. Source references
+
+| Topic | File |
+|---|---|
+| Gameplay update and render | `src/game/state/GameplayState.cpp` |
+| Key map | `src/game/state/GameplayBindings.cpp` |
+| Overlays | `src/game/state/PauseState.cpp`, `src/game/state/InventoryState.cpp`, `src/game/state/DialogueState.cpp` |
+| Presenter | `src/game/state/StateStackPresenter.cpp` |
+| Menu helpers | `include/game/ui/UISystem.h`, `include/game/ui/UILayoutResolver.h` |

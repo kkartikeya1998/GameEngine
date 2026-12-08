@@ -137,11 +137,10 @@ namespace CreatureAISystem
             vel.vy = (toY / dist) * ai.wanderSpeed;
             moveState.current = MovementState::Walking;
 
-            // Facing is no longer decided here — DirectionSystem::update
-            // resolves the full 8-way facing from vel.vx/vel.vy for every
-            // entity with a DirectionComponent, this one included. It must
-            // run after this system each frame (see GameSession::tick)
-            // so it picks up the velocity just set above.
+            // Facing isn't decided here: DirectionSystem::update resolves
+            // the 8-way facing from vel.vx/vel.vy for every entity with a
+            // DirectionComponent. It runs after this system in each fixed
+            // step (SessionSchedule.cpp), so it sees the velocity set above.
             break;
         }
         case CreatureState::Jumping:
