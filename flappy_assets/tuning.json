@@ -1,0 +1,32 @@
+{
+  "components": {
+    "FlappyTuning": {
+      "default": {
+        "gravity": 1800,
+        "flapSpeed": 560,
+        "maxFallSpeed": 900,
+        "birdX": 140,
+        "birdSize": 34,
+
+        "pipeWidth": 80,
+        "pipeSpacing": 280,
+        "gapMargin": 60,
+        "groundHeight": 80,
+
+        "gapStart": 200,
+        "gapMin": 130,
+        "speedStart": 180,
+        "speedMax": 320,
+        "rampEvery": 5,
+        "gapStep": 10,
+        "speedStep": 20,
+
+        "skyColor": [112, 197, 206],
+        "groundColor": [222, 216, 149],
+        "pipeColor": [94, 168, 62],
+        "birdColor": [245, 196, 40],
+        "textColor": [255, 255, 255]
+      }
+    }
+  }
+}

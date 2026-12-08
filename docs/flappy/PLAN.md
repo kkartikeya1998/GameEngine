@@ -44,7 +44,7 @@ The game shares only the genre mechanic with the well-known original: no names, 
 | `AssetDatabase` + `ValidationContext` | `FlappyTuning` is a section registered with `fromJson` + `validate`, from `flappy_assets/tuning.json`. |
 | `FileSystemAssetResolver` / `assets://` | The tuning file and the font are references under Flappy's own asset root. |
 | `RenderSystem::submitRect` / `submitText` | All drawing: coloured blocks in world space, text for the score and prompts in screen space. No sprites, no textures. |
-| `InputManager` + `KeyBindings`/`ICommand` | Space / Up / left mouse = flap (`TriggerMode::Press`), Esc = pause. |
+| `InputManager` + `KeyBindings`/`ICommand` | Space / Up / W = flap (the engine's `Key` has no mouse buttons) (`TriggerMode::Press`), Esc = pause. |
 | `Logger`, `Result`, `ENGINE_ASSERT`, `executableDir()` | Used as they are. |
 | **Not used** | `TileAtlas`/`submitTile`, `AnimationSystem`, `CameraSystem` (the view is fixed), `EntityFactory`/archetypes (three entity kinds are built in code), render/animation metadata. |
 
@@ -65,13 +65,13 @@ content is tested).
   sheet).
 
 **1b. Build wiring and boundaries.**
-- Root CMake: a `flappy` static library (explicit source list), a `Flappy` executable (`src/flappy_main.cpp`), and
-  `copy_flappy_assets` (copies `flappy_assets/` and `assets/fonts/Pixfay.otf` next to `Flappy.exe`).
+- Root CMake: a `flappy` static library (explicit source list). The `Flappy` executable and `copy_flappy_assets`
+  moved to 2a (as built), since they need the app layer.
 - `tests/CMakeLists.txt`: a `flappy_tests` executable linking only `flappy`.
 - `tools/check_engine_boundary.cmake`: also forbid `flappy/` includes.
 - `tools/check_layers.cmake`: also forbid `flappy/` includes from `game/`.
-- New `tools/check_flappy_layers.cmake`: the layer table above, and no `game/` includes. Runs as a build target,
-  like `check_layers`.
+- As built: `tools/check_layers.cmake` takes `-DGAME=game|flappy` (one script, two layer tables) and rejects an
+  include of the other game in either. A `check_flappy_layers` build target runs it for Flappy.
 
 **1c. Core + content.**
 - `flappy/core`: `FlappyConfig` (window, fixed Hz, seed), `Random` (a seeded `std::mt19937` wrapper).
@@ -81,13 +81,14 @@ content is tested).
   (start/min), scroll speed (start/max), spawn interval, ramp step (points per level), colours. `fromJson` +
   `validate` (positive sizes, min ≤ start, gap smaller than the playfield). Section `"FlappyTuning"`, one entry
   `"default"`.
-- `flappy_assets/tuning.json` and `flappy_assets/manifest.json` (tuning file, font reference).
+- `flappy_assets/tuning.json`. As built: no manifest. The two references (tuning file, font) are fields of
+  `FlappyConfig`.
 - Tests: parse, defaults, each validator error.
 
 **1d. ECS + domain + session (the simulation).**
 - Components (plain structs): `BirdComponent`, `PipeComponent { bool scored; }`, `ShapeComponent { w, h, Color,
   layer }`, `SpawnerComponent { float timer; }`, `GroundComponent`.
-- Systems (free functions, each in its own file):
+- Systems (free functions; as built, all in `ecs/Systems.h/.cpp`, tested in one `SystemsTests.cpp`):
   - `FlapSystem` — a flap intent sets the bird's `vy` to `-flapImpulse` and publishes `Flapped`.
   - `GravitySystem` — `vy += g·dt`, clamped to the max fall speed.
   - engine `VelocityIntegrationSystem` — moves the bird and the pipes.
@@ -104,8 +105,9 @@ content is tested).
 - `flappy/session/FlappySession`: owns the `Registry`, the `SystemScheduler<FlappySessionCtx>` and the
   subscriptions. Holds non-owning references to tuning, `Random`, `EventBus` and `ScoreService` (all owned by
   `FlappyGame`, which outlives every state). Methods: `reset()`, `tick(FrameTime, bool flap)`, `isOver()`.
-  Schedule: Input (`Flap`), FixedUpdate (`Gravity`, `VelocityIntegration`, `Crash`, `Score`), Update
-  (`PipeSpawn`, `PipeCleanup`).
+  Schedule (as built, all FixedUpdate at 120 Hz): `Flap`, `Gravity`, `Scroll`, `PipeSpawn`,
+  `VelocityIntegration`, `Score`, `Crash`, `PipeCleanup`. Score runs before Crash, so a pipe passed in the crash step
+  still counts. `ScrollSystem` sets every pipe's `vx` each step, so all pipes speed up together.
 - Tests: one file per system, `difficultyFor` curve, `ScoreService` (best is kept, the store is called once per
   new best, using a fake store), the session schedule order, and a seeded session run (N steps with no flaps →
   `BirdCrashed` on the ground; a pipe passed → score 1).
@@ -115,7 +117,8 @@ and are shown to fail when a forbidden include is added. RPG smoke test unchange
 
 ### Session 2 — States, app, persistence, docs `[M]`
 
-**2a. App.** `FlappyGame : IGame` (owns `FlappyConfig`, `Random`, `EventBus`, `ScoreService`,
+**2a. App.** Root CMake: the `Flappy` executable (`src/flappy_main.cpp`) and `copy_flappy_assets` (copies
+`flappy_assets/` and `assets/fonts/Pixfay.otf` next to `Flappy.exe`). `FlappyGame : IGame` (owns `FlappyConfig`, `Random`, `EventBus`, `ScoreService`,
 `FileBestScoreStore`). `Config()`: title "Blockwing", 480×720, empty `tileSheetPath`, `assetRoot`. `OnFrameEnd`
 dispatches the bus. `FileBestScoreStore` reads and writes `<exe dir>/flappy_best.txt` (a missing or bad file reads
 as 0 and logs a warning; a failed write is logged, not fatal). `src/flappy_main.cpp`: `--assets <dir>`,
