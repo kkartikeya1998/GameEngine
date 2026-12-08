@@ -154,6 +154,8 @@ add_library(flappy STATIC
     src/flappy/ecs/Systems.cpp
     src/flappy/domain/Domain.cpp
     src/flappy/session/FlappySession.cpp
+    src/flappy/state/FlappyStates.cpp
+    src/flappy/app/FlappyApp.cpp
     )
 
 target_include_directories(flappy PUBLIC
@@ -162,3 +164,23 @@ target_include_directories(flappy PUBLIC
 
 target_link_libraries(flappy PUBLIC engine)
 add_dependencies(flappy check_engine_boundary check_flappy_layers)
+
+add_executable(Flappy
+    src/flappy_main.cpp
+)
+
+target_link_libraries(Flappy PRIVATE flappy)
+
+# flappy_assets/ next to the exe (default asset root, see FlappyLaunch), plus
+# the RPG's UI font, so the repo holds one copy of it (docs/flappy/PLAN.md F3).
+add_custom_target(copy_flappy_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/flappy_assets $<TARGET_FILE_DIR:Flappy>/flappy_assets
+    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:Flappy>/flappy_assets/fonts
+    COMMAND ${CMAKE_COMMAND} -E copy
+            ${CMAKE_SOURCE_DIR}/assets/fonts/Pixfay.otf ${CMAKE_SOURCE_DIR}/assets/fonts/Readme-1.txt
+            $<TARGET_FILE_DIR:Flappy>/flappy_assets/fonts
+    COMMENT "Copying flappy assets next to Flappy"
+    VERBATIM
+)
+add_dependencies(Flappy copy_flappy_assets)
