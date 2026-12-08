@@ -5,7 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S15: Navigation port and `Traversal`** `[S]`.
+**S16: `MapParser` / `MapDescription` / `MapSpawner`** `[L]`. Split point: (a) parser + description with the spawner on
+the old code path, (b) spawner + delete `MapLoader`. `MapDescription` carries the optional spawn (D23).
 
 ## Status
 
@@ -27,7 +28,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S12 | Events → EventBus ⚑ | done | 4e64d33 | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
 | S13 | Map change flow | done | 5a7739e | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
 | S14 | Interaction port + director | done | 0ab4998 | 2026-12-08 | D24. 211 ctest cases, 1 `should_fail` (S27). Director owned by `GameSession`; Wait counts session time |
-| S15 | Navigation port + Traversal | todo | | | |
+| S15 | Navigation port + Traversal | done | | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
 | S16 | MapParser / MapSpawner | todo | | | L |
 | S17 | check_layers + header diet | todo | | | |
 | S18 | Asset validation phase | todo | | | |
@@ -77,6 +78,31 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S15 Navigation port and Traversal — done
+- Changed: `ecs/movement/MovementMode.h` → `world/Traversal.h` (enum `Traversal`, no alias; `Tile`, `Map`,
+  `MovementCapabilityComponent`, `MovementSystem` updated). New port `world/INavigationQuery.h` (`inBounds`,
+  `isPassable`, `isBlocked`), implemented by `session/SessionNavigation` over World's `Map` + `Registry` +
+  `CollisionSystem::isAreaBlocked` (D25, owner's choice), owned by `GameSession` after `world_` and passed as
+  `SessionContext::navigation`. `MovementSystem::update(Registry&, EntityID, const INavigationQuery&, dt, input)`: no
+  `Map.h` include, no `std::function`. `MovementSystem::mapBoundsCheck` → `Map::inBounds`. `CreatureAISystem`
+  unchanged (owner). `SessionSchedule.cpp` no longer includes `CollisionSystem.h`; system order unchanged.
+- Behaviour change: none. (`SessionNavigation::isPassable` is false out of bounds instead of asserting; no caller
+  reached that before.)
+- Tests: 223 ctest cases = 92 engine + 131 game doctest cases (+12). `MovementSystemTests` rewritten against a fake
+  `INavigationQuery` (7: AI moves, `isBlocked` gets self, blocked AI stays put and keeps velocity for each refusal, no
+  tile query out of bounds, traversal from capability else walking, player moves at speed, blocked player zeroes
+  velocity and idles). The 3 `mapBoundsCheck` cases moved to `MapTests` as `inBounds`. New `SessionNavigationTests`
+  (5: bounds, passability per traversal, false out of bounds, `isBlocked` excludes self and ignores non-solid, sees
+  the map replaced in place). `SessionScheduleTests` fixture builds a `SessionNavigation`. Mutation check: passing
+  `NullEntity` as self and dropping the X-axis `inBounds` guard failed exactly the matching 3 tests. Still 1
+  `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, ctest 223/223 in Debug and Release. Done-when grep: `game/ecs`
+  includes under `game/world` are only `MapLoader.cpp` (S16); no `game/session|state|ui|app` includes under
+  `game/ecs`, `game/domain` or `game/world`. Game started from `build-debug/` (PowerShell): Enter, D held 2 s, F5 ×2 →
+  maps 1 → 2 → 1, exit, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`. **Unverified:** walking into walls, NPCs and
+  objects (collision) and wandering NPCs, which need the owner's eyes.
+- Follow-ups: D25 added. ARCHITECTURE §5.4 row and §9 row updated. No new discovered issues.
 
 ### 2026-12-08 — S14 Interaction port and InteractionDirector — done
 - Changed: `InteractionManager` (header-only, `ecs/`) replaced by `InteractionDirector` (`domain/interaction/`, + .cpp),

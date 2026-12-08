@@ -257,3 +257,21 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **`ItemGrantFn` stays for `ItemPickupSystem` only** (D14); the director calls `InventoryService::grant` and logs a
   refusal at WARN, as before.
 
+
+### D25: Navigation port details · **Proposed** · S15
+- **`SessionNavigation` in `session/` implements `INavigationQuery`** (owner's choice, 2026-12-08), not `World` as
+  the plan and ARCHITECTURE §5.4 said. `isBlocked` needs `CollisionSystem::isAreaBlocked`, which is in `game/ecs`, and
+  `world` may not include `ecs` (§3.2: world knows nothing about entities). The adapter holds `const Map&` (World's
+  active map, replaced in place by `World::loadMap`) and `Registry&` (World's), and is a `GameSession` member after
+  `world_`. `SessionContext` gains `const INavigationQuery &navigation`; it keeps `const Map &map` for the camera
+  bounds. *Alternatives:* move the collision query into `world/` or `engine/` so `World` implements the whole port.
+  Rejected by the owner: it would put entities into `world`.
+- **`Map::inBounds(AABB)` replaces `MovementSystem::mapBoundsCheck`** (same arithmetic). `INavigationQuery::isPassable`
+  returns false out of bounds (`SessionNavigation` checks `inBounds` first), so no caller can reach the `tile_at`
+  assert through the port. `Map::isPassable` itself still requires an in-bounds box. `MovementSystem` keeps its
+  order: `!isBlocked && inBounds && isPassable`.
+- **`CreatureAISystem` keeps its signature** (owner's choice). It never reads the map today, and an unused
+  `const INavigationQuery&` would be noise. It takes the port when AI first needs passability (e.g. choosing wander
+  targets), which would be a behaviour change.
+- **`MovementMode` is renamed `Traversal` everywhere**, with no `using` alias: it had 7 users. Member and accessor
+  names (`MovementCapabilityComponent::flags`, `Tile::getMovementFlags`) are unchanged.

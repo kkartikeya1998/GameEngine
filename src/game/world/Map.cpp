@@ -35,11 +35,17 @@ void Map::set_tile(int x, int y, Tile tile) {
     tiles[index(x, y)] = Tile(std::move(tile));
 }
 
-bool Map::isWalkable(const AABB& box) const {
-    return isPassable(box, MovementMode::Walking);
+bool Map::inBounds(const AABB& box) const {
+    return box.x >= 0.f && box.y >= 0.f &&
+           box.x + box.width <= width * tileSize &&
+           box.y + box.height <= height * tileSize;
 }
 
-bool Map::isPassable(const AABB& box, MovementMode allowedModes) const {
+bool Map::isWalkable(const AABB& box) const {
+    return isPassable(box, Traversal::Walking);
+}
+
+bool Map::isPassable(const AABB& box, Traversal allowedModes) const {
     int startX = static_cast<int>(static_cast<int>(box.x) / tileSize);
     int startY = static_cast<int>(static_cast<int>(box.y) / tileSize);
     int endX = static_cast<int>(static_cast<int>(box.x + box.width - 0.01f) / tileSize);
@@ -53,7 +59,7 @@ bool Map::isPassable(const AABB& box, MovementMode allowedModes) const {
                 return false; // walls block every mode, including flight
 
             if (t.getTerrain() == TerrainType::Water) {
-                if (!any(allowedModes & (MovementMode::Surfing | MovementMode::Flying)))
+                if (!any(allowedModes & (Traversal::Surfing | Traversal::Flying)))
                     return false;
                 continue;
             }

@@ -62,6 +62,7 @@ add_executable(game_tests
     game/ItemPickupSystemTests.cpp
     game/MapTests.cpp
     game/MovementSystemTests.cpp
+    game/SessionNavigationTests.cpp
     game/CreatureAISystemTests.cpp
     game/PmdClipResolverTests.cpp
     game/MapLoaderTests.cpp

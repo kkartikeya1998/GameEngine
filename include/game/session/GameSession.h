@@ -13,6 +13,7 @@
 #include "game/ecs/inventory/ItemGrant.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/SessionContext.h"
+#include "game/session/SessionNavigation.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/SpawnPoint.h"
 #include "game/world/World.h"
@@ -115,6 +116,7 @@ private:
     // Declaration order is construction order:
     EntityFactory entityFactory_; // before world_: World/MapLoader hold a reference to it
     World world_;
+    SessionNavigation navigation_; // after world_: holds references to its Map and Registry
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry
     InteractionDirector interactions_; // after inventory_: holds references to it and the Registry
     AnimationSystem animation_;
