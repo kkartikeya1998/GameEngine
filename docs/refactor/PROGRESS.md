@@ -5,8 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S23: Engine `ResourceCache`** `[M]` (see PLAN). Before it: S22's smoke item (use a potion from the inventory; it heals
-and shows "+10 HP") needs the owner's run.
+**S23: Engine `ResourceCache`** `[M]` (see PLAN).
 
 ## Status
 
@@ -106,6 +105,7 @@ Newest first. One entry per session.
 - Verified: both builds no warnings, boundary OK, layers OK (115 files), ctest 291/291 in Debug and Release. Debug exe:
   Enter, F5 twice (maps 1, 2, 1), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]` and no deprecation line in `game.log`.
   Not verified: using a potion from the inventory menu (keyboard navigation in the menu can't be checked from here).
+  Owner verified the smoke test afterwards (2026-12-08): passed, the potion heals and interactions run once only.
 - Follow-ups: D32 added. Discovered issues: remove the legacy item keys; an item's script request is dropped while
   another script runs. The S04 use-feedback issue now points at a UI step.
 
