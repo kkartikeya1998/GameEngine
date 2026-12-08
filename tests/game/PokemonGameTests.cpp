@@ -1,6 +1,7 @@
 // Tests for PokemonGame (game/app/PokemonGame.h): the engine config is
-// derived from GameConfig (S05), and OnFrameEnd dispatches the game's
-// EventBus (S12, D5). Neither opens a window.
+// derived from GameConfig (S05) and the content manifest (S20), and OnFrameEnd
+// dispatches the game's EventBus (S12, D5). Neither opens a window. The game
+// reads its manifest from fixtures/content/.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -11,6 +12,7 @@
 #include "engine/state/IGameState.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/FrameTime.h"
+#include "TestAssets.h"
 #include "game/app/PokemonGame.h"
 #include "game/events/GameEvents.h"
 
@@ -42,7 +44,7 @@ TEST_SUITE("PokemonGame")
 {
     TEST_CASE("Config derives the engine config from GameConfig")
     {
-        PokemonGame game;
+        PokemonGame game(TestAssets::fixture("content"));
         const GameConfig &config = game.config();
         const EngineConfig engine = game.Config();
 
@@ -55,9 +57,21 @@ TEST_SUITE("PokemonGame")
         CHECK(engine.windowHeight == 576u);
     }
 
+    TEST_CASE("Config takes the asset root and the manifest's tile sheet")
+    {
+        const std::filesystem::path root = TestAssets::fixture("content");
+        PokemonGame game(root);
+        const EngineConfig engine = game.Config();
+
+        CHECK(engine.assetRoot == root);
+        CHECK(engine.tileSheetPath == root.lexically_normal() / "textures" / "tiles.png");
+        REQUIRE(game.content().maps.size() == 1);
+        CHECK(game.content().maps[0].id == 910);
+    }
+
     TEST_CASE("an event published under a blocking overlay is delivered in the same frame's OnFrameEnd")
     {
-        PokemonGame game;
+        PokemonGame game(TestAssets::fixture("content"));
         std::vector<std::string> log;
         int delivered = 0;
         Subscription sub = game.events().subscribe<ItemUsed>([&](const ItemUsed &)

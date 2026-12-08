@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <format>
 
+#include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
 
@@ -43,19 +44,35 @@ namespace
 }
 
 AssetDatabase::AssetDatabase(const EngineConfig &config)
+    : resolver_(std::make_unique<FileSystemAssetResolver>(config.assetRoot))
 {
-    LOG_INFO("Initializing Asset Database...");
+    LOG_INFO(std::format("Initializing Asset Database (asset root '{}')...", config.assetRoot.generic_string()));
 
-    // Engine-owned sections.
+    // Engine-owned sections. Texture references become file paths here, so
+    // the renderer gets paths it can open.
+    const IAssetResolver *resolver = resolver_.get();
     registerSection<RenderAssetMetadata>(
         "Render",
-        [tileSize = config.tileSize](const std::string &id, const nlohmann::json &entry)
-        { return RenderAssetMetadata::fromJson(id, entry, tileSize); },
+        [tileSize = config.tileSize, resolver](const std::string &id, const nlohmann::json &entry)
+        {
+            RenderAssetMetadata meta = RenderAssetMetadata::fromJson(id, entry, tileSize);
+            if (!meta.RenderData.texturePath.empty())
+                meta.RenderData.texturePath = resolver->resolve(meta.RenderData.texturePath).generic_string();
+            return meta;
+        },
         &RenderAssetMetadata::validate, FileDefaults::Apply);
     registerSection<CollisionAssetMetadata>("Collision", &CollisionAssetMetadata::fromJson,
                                             &CollisionAssetMetadata::validate);
-    registerSection<AnimationAssetMetadata>("Animation", &AnimationAssetMetadata::fromJson,
-                                            &AnimationAssetMetadata::validate, FileDefaults::Apply);
+    registerSection<AnimationAssetMetadata>(
+        "Animation",
+        [resolver](const std::string &id, const nlohmann::json &entry)
+        {
+            AnimationAssetMetadata meta = AnimationAssetMetadata::fromJson(id, entry);
+            if (!meta.texturePath.empty())
+                meta.texturePath = resolver->resolve(meta.texturePath).generic_string();
+            return meta;
+        },
+        &AnimationAssetMetadata::validate, FileDefaults::Apply);
     addSection("archetypes", SectionScope::Root, std::type_index(typeid(ArchetypeDefinition)), FileDefaults::Ignore,
                makeParser<ArchetypeDefinition>(&ArchetypeDefinition::fromJson,
                                                [fields = archetypeFields_](const ArchetypeDefinition &archetype,

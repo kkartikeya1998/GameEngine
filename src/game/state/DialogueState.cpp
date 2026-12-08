@@ -1,5 +1,5 @@
 #include "game/state/DialogueState.h"
-#include "game/content/AssetPaths.h"
+#include "game/core/ContentManifest.h"
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 
@@ -18,7 +18,7 @@ DialogueState::DialogueState(GameContext ctx, std::string text, std::function<vo
     : ctx_(ctx), text_(std::move(text)), onDone_(std::move(onDone))
 {
     LOG_INFO("Creating state");
-    fontPath_ = fontPath.empty() ? std::filesystem::path(Assets::Fonts::PIXFAY) : std::move(fontPath);
+    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
 
     navInput_.bind(Key::Enter, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
     navInput_.bind(Key::E, std::make_shared<ConfirmCommand>(), TriggerMode::Press);

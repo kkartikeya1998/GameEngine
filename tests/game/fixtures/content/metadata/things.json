@@ -1,0 +1,22 @@
+{
+  "components": {
+    "Render": {
+      "rock": {
+        "texture": "assets://textures/tiles.png"
+      }
+    },
+    "PmdAnimation": {
+      "walker": {
+        "Walk": {
+          "texturePath": "assets://textures\\tiles.png",
+          "frameWidth": 32,
+          "frameHeight": 40,
+          "frameCount": 1,
+          "frameDurations": [
+            6
+          ]
+        }
+      }
+    }
+  }
+}

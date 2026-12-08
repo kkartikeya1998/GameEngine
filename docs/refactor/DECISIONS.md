@@ -57,7 +57,7 @@ Prefer that over virtual `IInteractionStep`: the data is plain, it can be copied
 ### D9: `OnExit` runs at shutdown · **Proposed** · S07
 `Application` drains the stack with `StateMachine::Clear()` (top → bottom) before calling `IGame::OnShutdown()`.
 
-### D10: Asset root resolution · **Proposed** · S20
+### D10: Asset root resolution · **Accepted** (owner, 2026-12-08) · S20
 The default root is `<exe dir>/assets`, overridable with `--assets <dir>` or the `POKEMON_ASSETS` env var. The build copies `assets/` at
 build time (not configure time). The log file goes to `<exe dir>/game.log` unless `--log <path>` is given.
 
@@ -68,7 +68,7 @@ build time (not configure time). The log file goes to `<exe dir>/game.log` unles
 exe is unchanged, so it still needs the ucrt64 runtime first on `PATH`.
 *Alternative:* copy the runtime DLLs next to the exe (fragile), or `DISCOVERY_MODE PRE_TEST` (moves the failure to ctest).
 
-### D12: `PROJECT_ROOT` is PUBLIC on `game` until S20 · **Proposed** · S02, S20
+### D12: `PROJECT_ROOT` is PUBLIC on `game` until S20 · **Superseded by D30** · S02, S20
 `game/assets/AssetPaths.h` `#error`s without it, and it is reachable from headers `game_tests` includes (e.g. through
 `InteractionManager.h`); `main.cpp` also puts `game.log` under it. A PRIVATE define would force every consumer to redefine it.
 S20's asset resolver removes the define. ARCHITECTURE.md §2 is updated to match.
@@ -369,3 +369,32 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   the field table through a `shared_ptr`, not `this`.
 - **Runtime guards stay** (D28): `EntityFactory` and the field builders still log and skip unknown ids, for databases
   loaded without the game's checks.
+
+### D30: Content manifest, resolver and asset layout · **Accepted** (owner, 2026-12-08) · S20, D10
+- **The owner chose:** D10 as written; `/assets/` is tracked in git as a whole (the ignore rule is gone; 15 stale files
+  were already tracked from `39ae325`); the folder is restructured (below); map 3 (`steam_caves.json`) is not listed.
+- **Layout.** `assets/manifest.json`; `metadata/` (`objects`, `tileset`, `items`, `characters`, `species` `.json`,
+  formerly the `v2`/`v21` files); `maps/`; `textures/tiles/`, `textures/characters/` (incl. `politoed/`),
+  `textures/creatures/bulbasaur/`; `fonts/`; `_archive/` (unloaded old metadata, `tmp/`, `poke_species_gen1.h`: kept
+  for reference, never listed). Texture references in metadata are `assets://textures/...` (backslashes gone). A copy
+  of the old folder is at `C:\dev\PokemonProject-assets-backup-2026-12-08` (outside the repo).
+- **References.** `IAssetResolver::resolve` accepts `assets://x` or a plain relative path, both under the root;
+  backslashes are separators; absolute paths pass through; an empty root leaves relative paths relative (tests).
+  The resolver doesn't check existence or reject `..`.
+- **Who resolves.** `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)` (`resolver()`), and
+  Render/Animation texture paths are resolved in their parsers; the game resolves PMD clip textures in its
+  `PmdAnimation` parser. Metadata keeps file paths from then on, so the renderer and atlases are unchanged until
+  S23's `ResourceCache`. *Alternative:* resolve at texture load. Rejected: it would touch the renderer twice.
+- **Manifest.** `ContentManifestLoader::load` reads `assets://manifest.json`, resolves every path, and throws one
+  `AssetLoadException` listing every problem (missing key, wrong type, duplicate map id, missing file). It runs in the
+  `PokemonGame` constructor (with its own resolver on the same root) because `Config()` needs the tile sheet before
+  the database exists. `ContentManifest` is plain data in `core/` so `GameContext` (states: UI font) and
+  `SessionDeps::maps` (session: `MapCatalog`) can carry it without a layer violation.
+- **`MapCatalog`** takes the manifest's `{id, path}` list (no scan, the SAX id reader is gone). The id in a map file is
+  no longer used to find it.
+- **Launch.** `LaunchOptions::parse` (in `app/`): `--assets` > `POKEMON_ASSETS` > `<exe dir>/assets`; `--log` >
+  `<exe dir>/game.log`; both made absolute. A bad argument prints to stderr and exits 2. `executableDir()` is an engine
+  utility (`GetModuleFileNameW` on Windows, `/proc/self/exe` elsewhere).
+- **Build copy.** A `copy_assets` target (`ALL`, a dependency of the exe) runs `cmake -E copy_directory` on every build.
+  `copy_directory_if_different` needs CMake 3.26 and the project declares 3.20. Deleted files linger in the build copy
+  until its `assets/` folder is removed; nothing reads unlisted files.

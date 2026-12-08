@@ -4,6 +4,12 @@
 > say `game/assets` mean it. `GameAssets::registerSections` registers the sections and `registerAndLoad` calls it;
 > the tests' `TestAssets` uses `registerSections` instead of a copy of the registrations.
 >
+> *Changed in S20:* `AssetPaths.h` is deleted. The metadata files come from `assets/manifest.json`
+> (`ContentManifestLoader`, `ContentManifest` in `core/`), and `registerAndLoad(assets, manifest)` loads them in order.
+> Texture paths are `assets://...` references resolved under the asset root at parse time (PMD clips in the game's
+> parser). The folder was restructured (`metadata/`, `maps/`, `textures/`, `fonts/`, `_archive/`, D30). Paths and
+> `PROJECT_ROOT` notes below describe the old layout.
+>
 > *Changed in S19:* `registerSections` also registers the archetype fields `interaction` and `pmdAnimation`
 > (`content/ArchetypeFields.h`) with their load-time checks; `Item::validate` checks `interactionId` and
 > `Interaction::validate` each `grant_item` `itemId` (`unknown <type> '<id>' in field '<f>'`, D29). The `pmdAnimation`

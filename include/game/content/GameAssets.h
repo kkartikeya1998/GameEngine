@@ -1,6 +1,7 @@
 #pragma once
 
 class AssetDatabase;
+struct ContentManifest;
 
 // ---------------------------------------------------------------------------
 // GameAssets — the game's side of asset loading. The engine's AssetDatabase
@@ -17,8 +18,8 @@ namespace GameAssets
     // to load fixtures.
     void registerSections(AssetDatabase &assets);
 
-    // registerSections, then loads the game's metadata files.
+    // registerSections, then loads the manifest's metadata files in order.
     // Call once, on a freshly constructed AssetDatabase.
     // Throws AssetLoadException if a metadata file can't be loaded.
-    void registerAndLoad(AssetDatabase &assets);
+    void registerAndLoad(AssetDatabase &assets, const ContentManifest &manifest);
 }

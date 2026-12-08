@@ -2,7 +2,8 @@
 // every entry, runs the section validators, and reports every content error
 // as "<file>:<id>: <Section>: <message>" in one AssetLoadException (S18).
 // From S19: handles, and the link phase (ValidationContext::require, archetype
-// references and registered archetype fields).
+// references and registered archetype fields). From S20: texture references
+// resolve under EngineConfig::assetRoot.
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -274,5 +275,21 @@ TEST_SUITE("AssetDatabase")
               "AssetDatabase: 2 content errors:"
               "\n  a.json:bad: archetypes: unknown Gadget 'h' in field 'gadget'"
               "\n  a.json:bad: archetypes: unknown field 'giftGadget'");
+    }
+
+    TEST_CASE("Render and Animation texture references resolve under the asset root")
+    {
+        EngineConfig config;
+        config.assetRoot = std::filesystem::absolute("asset-root");
+        AssetDatabase assets(config);
+        nlohmann::json doc = {{"components",
+                               {{"Animation", {{"hero_walk", kGoodAnimation}}}, // "hero.png"
+                                {"Render", {{"hero", {{"texture", "assets://sprites/hero.png"}}}}}}}};
+        REQUIRE(finalizeError(assets, {{"a.json", doc}}) == "");
+
+        const std::filesystem::path root = config.assetRoot.lexically_normal();
+        CHECK(assets.findRender("hero")->RenderData.texturePath == (root / "sprites" / "hero.png").generic_string());
+        CHECK(assets.findAnimation("hero_walk")->texturePath == (root / "hero.png").generic_string());
+        CHECK(assets.resolver().resolve("assets://x.png") == root / "x.png");
     }
 }

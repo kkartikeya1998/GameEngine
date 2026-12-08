@@ -1,0 +1,184 @@
+{
+  "components": {
+    "Render": {
+      "species1": {
+        "texture": "assets://textures/characters/pokemon.jpeg",
+        "tile_size": 64,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "species4": {
+        "texture": "assets://textures/characters/pokemon.jpeg",
+        "tile_size": 64,
+        "x": 32,
+        "y": 0,
+        "w": 32,
+        "h": 32
+      }
+    },
+    "Collision": {
+      "species1": {
+        "offset_x": 0,
+        "offset_y": -20,
+        "width": 16,
+        "height": 12
+      },
+      "species4": {
+        "offset_x": 4,
+        "offset_y": 20,
+        "width": 24,
+        "height": 10
+      }
+    },
+    "PmdAnimation": {
+      "species1": {
+        "walk": {
+          "texturePath": "assets://textures/creatures/bulbasaur/Walk-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 40,
+          "frameCount": 6,
+          "frameDurations": [
+            4.0,
+            4.0,
+            4.0,
+            4.0,
+            4.0,
+            4.0
+          ],
+          "loop": true
+        },
+        "attack": {
+          "texturePath": "assets://textures/creatures/bulbasaur/Attack-Anim.png",
+          "frameWidth": 64,
+          "frameHeight": 72,
+          "frameCount": 11,
+          "frameDurations": [
+            4.0,
+            2.0,
+            4.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            4.0
+          ],
+          "loop": false
+        },
+        "sleep": {
+          "texturePath": "assets://textures/creatures/bulbasaur/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 24,
+          "frameCount": 2,
+          "frameDurations": [
+            30.0,
+            35.0
+          ],
+          "loop": true
+        },
+        "hurt": {
+          "texturePath": "assets://textures/creatures/bulbasaur/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 56,
+          "frameCount": 2,
+          "frameDurations": [
+            2.0,
+            8.0
+          ],
+          "loop": false
+        },
+        "idle": {
+          "texturePath": "assets://textures/creatures/bulbasaur/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 40,
+          "frameCount": 3,
+          "frameDurations": [
+            40.0,
+            6.0,
+            6.0
+          ],
+          "loop": true
+        },
+        "faint": {
+          "texturePath": "assets://textures/creatures/bulbasaur/Faint-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 24,
+          "frameCount": 4,
+          "frameDurations": [
+            8.0,
+            12.0,
+            4.0,
+            10.0
+          ],
+          "loop": false
+        }
+      }
+    },
+    "Interaction": {
+      "route1_wild_gift": {
+        "steps": [
+          {
+            "type": "dialogue",
+            "text": "Meow?"
+          },
+          {
+            "type": "grant_item",
+            "itemId": "potion",
+            "quantity": 1
+          },
+          {
+            "type": "dialogue",
+            "text": "The wild Pokemon dropped something!"
+          }
+        ]
+      },
+      "item_pickup" : {
+        "steps": [
+          {
+            "type": "grant_item",
+            "itemId": "pokeball"
+          }
+        ]
+      },
+      "oak_intro": {
+        "steps": [
+          {
+            "type": "dialogue",
+            "text": "Hello there! Welcome to the world of Pokemon!"
+          },
+          {
+            "type": "battle",
+            "trainerId": "oak"
+          }
+        ]
+      },
+      "cat_meow": {
+        "steps": [
+          {
+            "type": "dialogue",
+            "text": "Meow!"
+          },
+          {
+            "type": "dialogue",
+            "text": "Hello there! Welcome to the world of Pokemon!"
+          }
+        ]
+      }
+    }
+  },
+  "archetypes": {
+    "species1": {
+      "render": "species1",
+      "pmdAnimation": "species1",
+      "collision": "species1"
+    },
+    "species4": {
+      "render": "species4",
+      "collision": "species4"
+    }
+  }
+}

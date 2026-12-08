@@ -2,7 +2,7 @@
 #include "engine/logging/Logger.h"
 #include "engine/state/StateMachine.h"
 #include "engine/input/InputManager.h"
-#include "game/content/AssetPaths.h"
+#include "game/core/ContentManifest.h"
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 
@@ -41,7 +41,7 @@ PauseState::PauseState(GameContext ctx,
     : ctx_(ctx)
 {
     LOG_INFO("Creating state");
-    fontPath_ = fontPath.empty() ? std::filesystem::path(Assets::Fonts::PIXFAY) : std::move(fontPath);
+    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
 
     MenuInput::BindDefaults(navInput_);
     MenuInput::BindBackKey(navInput_, Key::Escape);

@@ -1,5 +1,9 @@
 # Game Core
 
+> *Changed in S20:* `main` parses `LaunchOptions` (`--assets`, `--log`, `POKEMON_ASSETS`) and logs to
+> `<exe dir>/game.log` by default, not `PROJECT_ROOT/game.log`. `PokemonGame(assetRoot)` reads the content manifest;
+> the tile sheet and asset root in `EngineConfig` come from it. `GameContext` carries `const ContentManifest&`.
+
 ## 1. Overview
 
 Game core is the top of the game executable. It connects the RPG to the engine and runs a gameplay session frame by frame.

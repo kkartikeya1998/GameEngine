@@ -9,7 +9,6 @@
 #include "engine/ecs/systems/CameraSystem.h"
 #include "engine/logging/Logger.h"
 #include "engine/time/FrameTime.h"
-#include "game/content/AssetPaths.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
 #include "game/ecs/animation/PmdClipResolver.h"
@@ -29,17 +28,12 @@ namespace
                              {static_cast<float>(map.getWidth()) * map.getTileSize(),
                               static_cast<float>(map.getHeight()) * map.getTileSize()}};
     }
-
-    std::filesystem::path mapsDirOrDefault(const std::filesystem::path &mapsDir)
-    {
-        return mapsDir.empty() ? Assets::MAPS : mapsDir;
-    }
 }
 
 GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<SpawnPoint> spawn)
     : assets_(deps.assets), config_(deps.config), random_(deps.random), events_(deps.events),
       entityFactory_(makeGameEntityFactory(deps.assets)),
-      catalog_(mapsDirOrDefault(deps.mapsDir)),
+      catalog_(deps.maps),
       world_(deps.config.tileSize),
       navigation_(world_.getActiveMap(), world_.registry()),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),

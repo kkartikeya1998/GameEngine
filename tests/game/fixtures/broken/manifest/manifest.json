@@ -1,0 +1,9 @@
+{
+  "metadata": ["assets://metadata/missing.json", 7],
+  "maps": [
+    { "id": 1, "path": "assets://maps/missing.json" },
+    { "id": 1, "path": "assets://maps/also_missing.json" },
+    { "id": "two", "path": "assets://maps/x.json" }
+  ],
+  "fonts": {}
+}

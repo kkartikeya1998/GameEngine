@@ -1,0 +1,201 @@
+{
+  "components": {
+    "Render": {
+      "player": {
+        "texture": "assets://textures/characters/pokemon.jpeg",
+        "tile_size": 64,
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0
+      },
+      "fox": {
+        "texture": "assets://textures/characters/fox.png",
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256,
+        "tile_size": 256
+      }
+    },
+    "Animation": {
+      "fox_idle": {
+        "texture": "assets://textures/characters/fox.png",
+        "frame_width": 256,
+        "frame_height": 256,
+        "columns": 20,
+        "frame_duration": 0.1,
+        "loop": true,
+        "directions": {
+          "down": {
+            "start_index": 0,
+            "frame_count": 20
+          },
+          "right": {
+            "start_index": 20,
+            "frame_count": 20
+          },
+          "up": {
+            "start_index": 40,
+            "frame_count": 20
+          },
+          "left": {
+            "start_index": 60,
+            "frame_count": 20
+          }
+        }
+      },
+      "fox_walk": {
+        "texture": "assets://textures/characters/fox.png",
+        "frame_width": 256,
+        "frame_height": 256,
+        "columns": 20,
+        "frame_duration": 0.1,
+        "loop": true,
+        "directions": {
+          "down": {
+            "start_index": 80,
+            "frame_count": 12
+          },
+          "right": {
+            "start_index": 92,
+            "frame_count": 12
+          },
+          "up": {
+            "start_index": 104,
+            "frame_count": 12
+          },
+          "left": {
+            "start_index": 116,
+            "frame_count": 12
+          }
+        }
+      }
+    },
+    "Collision": {
+      "playerPolitoed": {
+        "offset_x": 0.0,
+        "offset_y": -30.0,
+        "width": 10.0,
+        "height": 8.0
+      },
+      "playerAssasin": {
+        "offset_x": 0.0,
+        "offset_y": -110.0,
+        "width": 80.0,
+        "height": 50.0
+      },
+      "fox": {
+        "offset_x": 0.0,
+        "offset_y": -120.0,
+        "width": 50.0,
+        "height": 40.0
+      }
+    },
+    "PmdAnimation" : {
+      "player": {
+        "walk": {
+          "texturePath": "assets://textures/characters/politoed/Walk-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 72,
+          "frameCount": 7,
+          "frameDurations": [
+            4.0,
+            4.0,
+            4.0,
+            4.0,
+            4.0,
+            4.0,
+            10.0
+          ],
+          "loop": true
+        },
+        "run": {
+          "texturePath": "assets://textures/characters/politoed/Walk-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 72,
+          "frameCount": 7,
+          "frameDurations": [
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            5.0
+          ],
+          "loop": true
+        },
+        "attack": {
+          "texturePath": "assets://textures/characters/politoed/Attack-Anim.png",
+          "frameWidth": 72,
+          "frameHeight": 104,
+          "frameCount": 12,
+          "frameDurations": [
+            4.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0,
+            2.0
+          ],
+          "loop": false
+        },
+        "sleep": {
+          "texturePath": "assets://textures/characters/politoed/Sleep-Anim.png",
+          "frameWidth": 24,
+          "frameHeight": 32,
+          "frameCount": 2,
+          "frameDurations": [
+            30.0,
+            35.0
+          ],
+          "loop": true
+        },
+        "hurt": {
+          "texturePath": "assets://textures/characters/politoed/Hurt-Anim.png",
+          "frameWidth": 40,
+          "frameHeight": 56,
+          "frameCount": 2,
+          "frameDurations": [
+            2.0,
+            8.0
+          ],
+          "loop": false
+        },
+        "idle": {
+          "texturePath": "assets://textures/characters/politoed/Idle-Anim.png",
+          "frameWidth": 32,
+          "frameHeight": 64,
+          "frameCount": 5,
+          "frameDurations": [
+            40.0,
+            3.0,
+            5.0,
+            3.0,
+            6.0
+          ],
+          "loop": true
+        }
+      }
+    }
+  },
+  "archetypes": {
+    "player": {
+      "render": "player",
+      "collision": "playerPolitoed",
+      "pmdAnimation": "player"
+    },
+    "fox": {
+      "render": "fox",
+      "collision": "fox",
+      "animation": "fox"
+    }
+  }
+}

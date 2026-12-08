@@ -1,5 +1,8 @@
 # Game States and UI
 
+> *Changed in S20:* the UI font is the manifest's `fonts.ui` (`ctx.content.uiFont`), not `Assets::Fonts::PIXFAY`;
+> `UISystem::Render` has no default font argument.
+
 ## 1. Overview
 
 This module holds the game's concrete screens and the small menu toolkit they share.

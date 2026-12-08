@@ -1,7 +1,7 @@
 #include "game/state/InventoryState.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/content/metadata/ItemMetadata.h"
-#include "game/content/AssetPaths.h"
+#include "game/core/ContentManifest.h"
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 
@@ -42,7 +42,7 @@ InventoryState::InventoryState(GameContext ctx,
 {
     LOG_INFO("Creating state");
 
-    fontPath_ = fontPath.empty() ? std::filesystem::path(Assets::Fonts::PIXFAY) : std::move(fontPath);
+    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
     MenuInput::BindDefaults(navInput_);
     MenuInput::BindBackKey(navInput_, Key::Escape);
     MenuInput::BindBackKey(navInput_, Key::I);

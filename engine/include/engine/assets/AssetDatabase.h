@@ -10,6 +10,7 @@
 #include <vector>
 #include "engine/core/EngineConfig.h"
 #include "engine/assets/AssetHandle.h"
+#include "engine/assets/IAssetResolver.h"
 #include "engine/assets/source/IMetadataSource.h"
 #include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/assets/ValidationContext.h"
@@ -68,7 +69,14 @@ public:
     // reporting problems through ctx (usually ctx.require<T>(value, field)).
     using ArchetypeFieldLink = std::function<void(const std::string &value, ValidationContext &ctx)>;
 
+    // Resolves asset references under config.assetRoot
+    // (FileSystemAssetResolver). Texture paths in Render and Animation
+    // metadata are resolved when parsed.
     explicit AssetDatabase(const EngineConfig &config);
+
+    // Turns asset references in content into file paths. Game parsers use it
+    // for their own texture paths; lives as long as the database.
+    const IAssetResolver &resolver() const { return *resolver_; }
 
     // Registers a "components.<section>" section parsed by TMetadata::fromJson(id, entry),
     // without a validator.
@@ -253,6 +261,8 @@ private:
                                   ValidationContext &ctx);
     const IAssetRepository *findRepository(std::type_index type) const;
 
+    // On the heap: parsers capture it, and the database may be moved.
+    std::unique_ptr<IAssetResolver> resolver_;
     std::unordered_map<std::string, Section> sections_;
     // On the heap: the archetype section's validator holds it, and the
     // database may be moved (Application returns it from a function).

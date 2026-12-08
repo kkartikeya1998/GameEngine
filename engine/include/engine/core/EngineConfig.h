@@ -29,4 +29,7 @@ struct EngineConfig
 
     // Spritesheet that grid tiles (RenderSystem::submitTile) are cut from.
     std::filesystem::path tileSheetPath;
+    // Folder that asset references ("assets://x") resolve under. Empty: they
+    // stay relative (tests). See FileSystemAssetResolver.
+    std::filesystem::path assetRoot;
 };

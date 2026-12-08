@@ -5,7 +5,7 @@
 #include "engine/render/RenderSystem.h"
 
 #include "game/state/GameplayState.h"
-#include "game/content/AssetPaths.h"
+#include "game/core/ContentManifest.h"
 #include "game/session/GameSession.h"
 #include "game/state/GameplayCommands.h"
 #include "game/state/StateFactory.h"
@@ -41,7 +41,7 @@ namespace
 }
 
 GameplayState::GameplayState(GameContext ctx)
-    : GameplayState(ctx, Assets::Fonts::PIXFAY)
+    : GameplayState(ctx, ctx.content.uiFont)
 {
 }
 
@@ -82,7 +82,8 @@ void GameplayState::OnEnter()
     // Map/player load happens on entering gameplay, not at app boot. The
     // session's constructor loads the map and spawns the player and camera.
     session_ = std::make_unique<GameSession>(
-        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_}, kStartMapId);
+        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.content.maps},
+        kStartMapId);
 
     if (!fontPath_.empty())
     {
