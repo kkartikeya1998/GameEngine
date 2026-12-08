@@ -41,7 +41,8 @@ Listed in layer order: each may include only the layers above it in this table (
 
 | Page | Scope |
 |---|---|
-| [flappy](modules/flappy.md) | A one-button flapper drawn with rects: all its layers on one page. How it reuses the engine: [ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md) |
+| [flappy](modules/flappy.md) | A one-button flapper drawn with rects: all its layers on one page, with one frame as a sequence of engine and Flappy calls |
+| [ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md) | Which engine pieces Flappy uses and how (with call sites), which it leaves out, what it implements itself and why, the RPG and Flappy on the same seams, the one engine change and the gaps that are candidates for the engine |
 
 Each module page has: overview, important types, a class diagram, ownership and lifetime, at least one flowchart or
 sequence diagram of its runtime behaviour, notes and risks, and source references.

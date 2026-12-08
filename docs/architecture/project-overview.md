@@ -147,7 +147,11 @@ flowchart LR
 ```
 
 Both executables follow the same pattern: `main` parses launch options, adds a file log sink and runs
-`Application(std::make_unique<XGame>(...))`. See [modules/flappy.md](modules/flappy.md) and
+`Application(std::make_unique<XGame>(...))`. Both games then plug into the same seams: an `IGame` that owns the game's
+services and dispatches its `EventBus` in `OnFrameEnd`, a session that owns a `Registry` and a `SystemScheduler`, states
+on the engine's `StateMachine`, and their own asset sections. Flappy needed one engine change (the tile sheet became
+optional, `EngineConfig::tileSheetPath` empty = no atlas) and works around a few gaps (no engine random source, launch
+options, coloured shapes, text measuring or mouse buttons). See [modules/flappy.md](modules/flappy.md) and
 [ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md).
 
 ## 3. Main runtime objects
