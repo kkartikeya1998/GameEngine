@@ -2,7 +2,7 @@
 
 #include <optional>
 #include <string>
-#include <SFML/Window/Event.hpp> // pollEvent: leaves the render API in S25
+#include "engine/input/WindowEvent.h"
 #include "engine/math/Vec2.h"
 #include "engine/render/CameraView.h"
 #include "engine/render/Color.h"
@@ -39,5 +39,7 @@ public:
 
     virtual void present() = 0;
     virtual bool isOpen() const = 0;
-    virtual std::optional<sf::Event> pollEvent() = 0;
+    // The backend owns the window, so it reports the window's events, in
+    // engine terms (D35). Only Application pumps them (into InputManager).
+    virtual std::optional<WindowEvent> pollEvent() = 0;
 };

@@ -263,7 +263,9 @@ db.registerArchetypeField("interaction", link);  // game archetype fields and th
 ### 4.7 Input (S25)
 
 - `InputManager` builds key state from **window events** (`KeyPressed`/`KeyReleased`, `FocusLost` clears
-  state), so it is focus-aware and doesn't miss taps.
+  state), so it is focus-aware and doesn't miss taps. Engine `Key` enum and `WindowEvent` (`engine/input/`);
+  the backend translates SFML's events (`IRenderer::pollEvent`), and `Application` pumps them each frame
+  (`beginFrame`, then `handleEvent` per event). A tap within one frame is pressed and down for that frame (D35).
 - `KeyBindings<Ctx>` stays. All keys, including Pause and Inventory, are bindings, so every key can be rebound.
 - `sf::Event` doesn't appear in any public engine header.
 
@@ -432,8 +434,8 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields read with a deprecation WARN, shared `TypeRegistry` with steps) | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |
-| SFML types in engine render API | engine value types + handles ✔ (S24, D34; `Vec2`/`Rect`/`Color`, text as `ResolvedText`, backend in `engine/src`, boundary rule; `sf::Event` allowed until S25) | S24 |
-| polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound | S25 |
+| SFML types in engine render API | engine value types + handles ✔ (S24, D34; `Vec2`/`Rect`/`Color`, text as `ResolvedText`, backend in `engine/src`, boundary rule; `sf::Event` exception removed in S25) | S24 |
+| polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound ✔ (S25, D35; engine `Key`/`WindowEvent`, `GameplayIntent` + `GameplayBindings`, boundary rule covers `input/`) | S25 |
 | `stable_sort` of fat renderables, no culling | sort keys, culling | S26 |
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts | S03, S27 |
 | `unordered_map` pools | sparse sets | S28 |

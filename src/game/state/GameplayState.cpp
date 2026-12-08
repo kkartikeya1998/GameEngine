@@ -7,7 +7,7 @@
 #include "game/state/GameplayState.h"
 #include "game/core/ContentManifest.h"
 #include "game/session/GameSession.h"
-#include "game/state/GameplayCommands.h"
+#include "game/state/GameplayBindings.h"
 #include "game/state/StateFactory.h"
 
 #include "engine/ecs/components/PositionComponent.h"
@@ -25,7 +25,7 @@ namespace
     constexpr int kStartMapId = 1;
 
 #ifdef ENGINE_DEBUG
-    // F5 cycles these maps to exercise GameSession::requestMapChange. Map 3
+    // The F5 binding cycles these maps to exercise GameSession::requestMapChange. Map 3
     // (steam_caves) is left out: it references content that isn't loaded.
     constexpr int kDebugMapCycle[] = {1, 2};
 
@@ -51,29 +51,10 @@ GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
     : ctx_(ctx),
       fontPath_(std::move(fontPath)),
+      bindings_(GameplayBindings::makeDefault()),
       presenter_(ctx)
 {
     LOG_INFO("Creating state");
-
-    auto up = std::make_shared<MoveCommand>(Vec2f{0.f, -1.f});
-    auto down = std::make_shared<MoveCommand>(Vec2f{0.f, 1.f});
-    auto left = std::make_shared<MoveCommand>(Vec2f{-1.f, 0.f});
-    auto right = std::make_shared<MoveCommand>(Vec2f{1.f, 0.f});
-    auto sprint = std::make_shared<SprintCommand>();
-    auto jump = std::make_shared<JumpCommand>();
-    auto interact = std::make_shared<InteractCommand>();
-
-    bindings_.bind(Key::W, up);
-    bindings_.bind(Key::Up, up);
-    bindings_.bind(Key::S, down);
-    bindings_.bind(Key::Down, down);
-    bindings_.bind(Key::A, left);
-    bindings_.bind(Key::Left, left);
-    bindings_.bind(Key::D, right);
-    bindings_.bind(Key::Right, right);
-    bindings_.bind(Key::LShift, sprint);
-    bindings_.bind(Key::Space, jump, TriggerMode::Press);
-    bindings_.bind(Key::E, interact, TriggerMode::Press);
 }
 
 void GameplayState::OnEnter()
@@ -101,24 +82,25 @@ void GameplayState::Update(const FrameTime &frameTime)
     LOG_TRACE("Updating State");
     if (!session_)
         return;
-    if (ctx_.engine.input.WasKeyPressed(Key::Escape))
+
+    const GameplayIntent intent = bindings_.poll(ctx_.engine.input);
+    if (intent.openPause)
     {
         ctx_.engine.states.Push(StateFactory::MakePause(ctx_));
         return;
     }
-    if (ctx_.engine.input.WasKeyPressed(Key::I))
+    if (intent.openInventory)
     {
         ctx_.engine.states.Push(StateFactory::MakeInventory(ctx_, session_->inventory(), session_->player()));
         return;
     }
 
 #ifdef ENGINE_DEBUG
-    if (ctx_.engine.input.WasKeyPressed(Key::F5))
+    if (intent.cycleDebugMap)
         session_->requestMapChange(nextDebugMap(session_->mapId())); // applied at the end of this tick
 #endif
 
-    const PlayerControlComponent input = bindings_.poll(ctx_.engine.input);
-    session_->tick(frameTime, input);
+    session_->tick(frameTime, intent.control);
 }
 
 void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)

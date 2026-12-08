@@ -133,8 +133,3 @@ bool RenderSystem::isOpen() const
 {
     return renderer_->isOpen();
 }
-
-std::optional<sf::Event> RenderSystem::pollEvent()
-{
-    return renderer_->pollEvent();
-}

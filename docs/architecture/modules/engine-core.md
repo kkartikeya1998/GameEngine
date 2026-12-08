@@ -1,5 +1,9 @@
 # Engine Core
 
+> *Changed in S25:* the frame loop calls `input_.beginFrame()`, then pumps `IRenderer::pollEvent()` (engine
+> `WindowEvent`s, D35) into `input_.handleEvent()` through `Application::window_` (the backend, owned by
+> `renderSystem_`); `PollEvents`/`ProcessEvent` and `RenderSystem::pollEvent` are gone.
+
 ## 1. Overview
 
 Engine core is the engine's top layer. It owns every engine subsystem, runs the main loop, and defines how a game plugs in.

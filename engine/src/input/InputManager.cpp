@@ -1,40 +1,66 @@
 #include "engine/input/InputManager.h"
 
+namespace
+{
+    // Unknown and out-of-range keys have no slot.
+    bool hasSlot(Key key)
+    {
+        return key != Key::Unknown && static_cast<std::size_t>(key) < kKeyCount;
+    }
+
+    std::size_t slot(Key key) { return static_cast<std::size_t>(key); }
+}
+
+void InputManager::beginFrame()
+{
+    pressedFrame_.fill(false);
+}
+
+void InputManager::handleEvent(const WindowEvent &event)
+{
+    if (event.is<WindowEvent::Closed>())
+    {
+        shouldQuit_ = true;
+    }
+    else if (const auto *pressed = event.getIf<WindowEvent::KeyPressed>())
+    {
+        if (!hasSlot(pressed->key))
+            return;
+        // A press while already held is an OS key repeat, not a new press.
+        if (!held_[slot(pressed->key)])
+            pressedFrame_[slot(pressed->key)] = true;
+        held_[slot(pressed->key)] = true;
+    }
+    else if (const auto *released = event.getIf<WindowEvent::KeyReleased>())
+    {
+        if (hasSlot(released->key))
+            held_[slot(released->key)] = false;
+    }
+    else if (event.is<WindowEvent::FocusLost>())
+    {
+        // Releases for keys held now go to whichever window has focus, so
+        // they would stay "held" here forever.
+        releaseAll();
+    }
+    else if (const auto *moved = event.getIf<WindowEvent::MouseMoved>())
+    {
+        mousePosition_ = Vec2f(moved->position);
+    }
+    // FocusGained, Resized: nothing to track.
+}
+
+void InputManager::releaseAll()
+{
+    held_.fill(false);
+    pressedFrame_.fill(false);
+}
+
 bool InputManager::IsKeyDown(Key key) const
 {
-    return currentKeys_[static_cast<int>(key)];
+    return hasSlot(key) && (held_[slot(key)] || pressedFrame_[slot(key)]);
 }
 
 bool InputManager::WasKeyPressed(Key key) const
 {
-    int i = static_cast<int>(key);
-    return currentKeys_[i] && !previousKeys_[i];
-}
-
-Vec2f InputManager::MousePosition() const
-{
-    // Desktop-space position — mapping into window/view space needs a
-    // window reference which lives in the render system, so we just 
-    // return the raw desktop position here.
-    auto pos = sf::Mouse::getPosition();
-    return { static_cast<float>(pos.x), static_cast<float>(pos.y) };
-}
-
-void InputManager::PollEvents()
-{
-    previousKeys_ = currentKeys_;
-
-    for (int i = 0; i < kKeyCount; ++i)
-    {
-        currentKeys_[i] =
-            sf::Keyboard::isKeyPressed(static_cast<Key>(i));
-    }
-}
-
-void InputManager::ProcessEvent(const sf::Event& event)
-{
-    if (event.is<sf::Event::Closed>())
-    {
-        shouldQuit_ = true;
-    }
+    return hasSlot(key) && pressedFrame_[slot(key)];
 }

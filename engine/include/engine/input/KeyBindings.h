@@ -2,8 +2,8 @@
 
 #include <memory>
 #include <vector>
-#include "InputManager.h"
-#include "ICommand.h"
+#include "engine/input/InputManager.h"
+#include "engine/input/ICommand.h"
 
 enum class TriggerMode { Hold, Press };
 

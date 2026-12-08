@@ -19,6 +19,7 @@ add_library(engine STATIC
     src/ecs/systems/CameraSystem.cpp
 
     src/input/InputManager.cpp
+    src/input/SfmlInput.cpp
 
     src/render/RenderSystem.cpp
     src/render/SFMLRenderer.cpp

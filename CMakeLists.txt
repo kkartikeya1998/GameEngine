@@ -88,6 +88,7 @@ add_library(game STATIC
     src/game/domain/items/ItemEffectHandlers.cpp
 
     src/game/state/GameplayState.cpp
+    src/game/state/GameplayBindings.cpp
     src/game/state/PauseState.cpp
     src/game/state/InventoryState.cpp
     src/game/state/DialogueState.cpp

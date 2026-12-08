@@ -43,6 +43,9 @@ private:
     ResourceCache resources_; // after assets_ (uses its resolver), before everything holding its handles
     InputManager input_;
     StateMachine<IGameState> states_;
+    // The backend inside renderSystem_, which owns it (same lifetime as this
+    // object). Only Application pumps its window events; states can't.
+    IRenderer *window_ = nullptr;
     std::unique_ptr<RenderSystem> renderSystem_;
     sf::Clock wallClock_;
     GameClock clock_; // built from config_ (declared above)

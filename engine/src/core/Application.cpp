@@ -22,6 +22,17 @@ namespace
         assets.finalize();
         return assets;
     }
+
+    // Opens the window. window is set to the backend, which the returned
+    // RenderSystem owns.
+    std::unique_ptr<RenderSystem> MakeRenderSystem(const EngineConfig &config, ResourceCache &resources,
+                                                   const AssetDatabase &assets, IRenderer *&window)
+    {
+        auto backend = std::make_unique<SFMLRenderer>(config, resources);
+        window = backend.get();
+        return std::make_unique<RenderSystem>(
+            std::move(backend), resources, assets.renderRepository(), config.tileSheetPath, config.tileSize);
+    }
 }
 
 Application::Application(std::unique_ptr<IGame> game)
@@ -29,12 +40,7 @@ Application::Application(std::unique_ptr<IGame> game)
       config_(RequireGame(game_).Config()),
       assets_(LoadAssets(config_, *game_)),
       resources_(assets_.resolver()),
-      renderSystem_(std::make_unique<RenderSystem>(
-          std::make_unique<SFMLRenderer>(config_, resources_),
-          resources_,
-          assets_.renderRepository(),
-          config_.tileSheetPath,
-          config_.tileSize)),
+      renderSystem_(MakeRenderSystem(config_, resources_, assets_, window_)),
       clock_(config_.fixedHz, config_.maxFixedSteps)
 {
     states_.Push(game_->CreateInitialState(Services()));
@@ -60,17 +66,18 @@ int Application::Run()
         const FrameTime &frameTime = clock_.BeginFrame(wallClock_.restart().asSeconds());
         Logger::SetFrameNumber(frameTime.frame);
 
-        while (auto event = renderSystem_->pollEvent())
+        // Pump the window's events into Input (D35): this frame's presses,
+        // releases and focus changes, before any state reads them.
+        input_.beginFrame();
+        while (const std::optional<WindowEvent> event = window_->pollEvent())
         {
-            input_.ProcessEvent(*event);
+            input_.handleEvent(*event);
         }
 
         if (input_.ShouldQuit())
         {
             break;
         }
-
-        input_.PollEvents();
 
         states_.Update(frameTime);
         game_->OnFrameEnd(frameTime);

@@ -7,6 +7,9 @@
 > fetches its handle in `OnEnter` instead of owning an `sf::Font`. The cache loads the font once per process.
 > *Changed in S24:* `UISystem::Render` takes the `FontHandle` itself (not `resources.get(font_)`), and UI colours
 > and sizes are engine `Color`/`Vec2f` (D34); no SFML type is left in game code.
+> *Changed in S25:* `GameplayState` binds into a `GameplayIntent` (`control` for the session tick, plus `openPause`,
+> `openInventory`, debug `cycleDebugMap`) built by `GameplayBindings::makeDefault()`; Escape, I and F5 are bindings,
+> not direct key checks (D35). Key state is event-driven, so a key is pressed for exactly the frame its press arrives.
 
 ## 1. Overview
 

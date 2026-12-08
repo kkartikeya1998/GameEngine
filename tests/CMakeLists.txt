@@ -39,9 +39,14 @@ add_executable(engine_tests
     engine/SystemSchedulerTests.cpp
     engine/AssetDatabaseTests.cpp
     engine/FileSystemAssetResolverTests.cpp
+    engine/InputManagerTests.cpp
+    engine/KeyBindingsTests.cpp
+    engine/SfmlInputTests.cpp
 )
 
 target_link_libraries(engine_tests PRIVATE engine)
+# White-box: SfmlInputTests checks the engine-private SFML key/event mapping (D35).
+target_include_directories(engine_tests PRIVATE ${PROJECT_SOURCE_DIR}/engine/src)
 
 # MinGW: link the C++ runtime statically (D11). doctest_discover_tests runs
 # the exe during the build, and a shell whose PATH finds another toolchain's
@@ -89,6 +94,7 @@ add_executable(game_tests
     game/ContentManifestLoaderTests.cpp
     game/LaunchOptionsTests.cpp
     game/GameEntityFactoryTests.cpp
+    game/GameplayBindingsTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)
