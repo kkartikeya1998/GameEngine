@@ -106,6 +106,7 @@ Newest first. One entry per session.
   Release. Debug exe: Enter, F5 twice (maps 1, 2, 1), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]` in `game.log`; each of
   the 6 texture paths and the font path has exactly one `ResourceCache: loaded` line. Not verified: that tiles, sprites,
   dialogue/menu text and the "+N HP" popup still render (needs eyes on the window): for the owner.
+  Owner verified the smoke test afterwards (2026-12-08): passed, text and tiles render fine.
 - Follow-ups: D33 added. The S20 resolver issue (reject `..`, check texture files at validation) is re-targeted to
   S30 or a content-validation step.
 
