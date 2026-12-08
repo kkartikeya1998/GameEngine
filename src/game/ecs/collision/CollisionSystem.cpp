@@ -6,21 +6,18 @@ namespace CollisionSystem {
 
 bool isAreaBlocked(Registry& registry, const AABB& box, EntityID self)
 {
-    for (EntityID id : registry.view<CollisionComponent, PositionComponent>()) {
-        if (id == self)
-            continue;
+    bool blocked = false;
+    registry.each<CollisionComponent, PositionComponent>(
+        [&](EntityID id, const CollisionComponent& collision, const PositionComponent& position) {
+            if (blocked || id == self)
+                return;
+            if (!collision.solid)
+                return; // triggers (ground items, warps) never block movement
 
-        auto* collision = registry.get<CollisionComponent>(id);
-        if (!collision->solid)
-            continue; // triggers (ground items, warps) never block movement
-
-        auto* position = registry.get<PositionComponent>(id);
-
-        AABB objBox = collision->resolve(position->x, position->y);
-        if (box.intersects(objBox))
-            return true;
-    }
-    return false;
+            if (box.intersects(collision.resolve(position.x, position.y)))
+                blocked = true;
+        });
+    return blocked;
 }
 
 }

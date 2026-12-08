@@ -1,11 +1,10 @@
 #pragma once
 #include <algorithm>
-#include "engine/ecs/Component.h"
 
 // Authoritative HP for any entity that can take damage or be healed.
 // currentHP is the single source of truth — presentation (health bar fill,
 // drain animation) reads from this but never writes it.
-struct HealthComponent : public Component {
+struct HealthComponent {
     int currentHP = 0;
     int maxHP = 0;
 

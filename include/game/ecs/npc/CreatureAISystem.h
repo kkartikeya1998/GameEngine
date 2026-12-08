@@ -155,8 +155,11 @@ namespace CreatureAISystem
 
     inline void update(Registry &registry, const GameConfig &config, Random &random, float dt)
     {
-        for (EntityID id : registry.view<WanderAIComponent>())
+        // updateOne reads and writes components only (no add/remove/destroy).
+        registry.each<WanderAIComponent>([&](EntityID id, const WanderAIComponent &)
+        {
             updateOne(registry, config, random, id, dt);
+        });
     }
 
 } // namespace CreatureAISystem

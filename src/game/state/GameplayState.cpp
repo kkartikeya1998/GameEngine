@@ -134,11 +134,13 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         }
     }
 
-    for (EntityID id : registry.view<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>())
+    registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
+        [&](EntityID id, const SpriteAssetComponent &assetRef, const SpriteFrameComponent &frameRef,
+            const PositionComponent &posRef)
     {
-        const auto *asset = registry.get<SpriteAssetComponent>(id);
-        const auto *frame = registry.get<SpriteFrameComponent>(id);
-        const auto *pos = registry.get<PositionComponent>(id);
+        const auto *asset = &assetRef;
+        const auto *frame = &frameRef;
+        const auto *pos = &posRef;
         const auto *collision = registry.get<CollisionComponent>(id);
 
         float z = static_cast<float>(pos->y);
@@ -153,13 +155,12 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         }
         ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
-    }
+    });
 
     if (font_.valid())
-        for (EntityID id : registry.view<TextRenderComponent, PositionComponent>())
+        registry.each<TextRenderComponent, PositionComponent>(
+            [&](EntityID, const TextRenderComponent &text, const PositionComponent &pos)
         {
-            const auto *text = registry.get<TextRenderComponent>(id);
-            const auto *pos = registry.get<PositionComponent>(id);
-            renderSystem.submitText(text->layer, pos->y, font_, text->text, pos->x, pos->y, text->characterSize, text->color, false);
-        }
+            renderSystem.submitText(text.layer, pos.y, font_, text.text, pos.x, pos.y, text.characterSize, text.color, false);
+        });
 }

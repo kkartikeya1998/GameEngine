@@ -40,10 +40,10 @@ The engine owns the ECS **machinery**. The game owns the **instances**: the only
 | Type | Kind | Role |
 |---|---|---|
 | `EntityID` | value struct `{index, generation}` | Entity handle. Equality compares both fields. `EntityIDHash` packs them into 64 bits. `NullEntity = {0xFFFFFFFF, 0}`. *Changed in S03:* a default `EntityID{}` is `NullEntity`. `engine/include/engine/ecs/EntityID.h:5-21` |
-| `Registry` | header-only class | Allocates IDs (free list plus generations), owns one pool per component type keyed by `std::type_index`, and provides `add`/`get`/`has`/`remove`/`view`/`destroy`/`clear`. `engine/include/engine/ecs/Registry.h:11-110` |
+| `Registry` | header-only class | Allocates IDs (free list plus generations), owns one pool per component type keyed by `std::type_index`, and provides `add`/`get`/`has`/`remove`/`view`/`destroy`/`clear`. `engine/include/engine/ecs/Registry.h:11-110`. *Changed in S27:* `view` is replaced by `each` (no allocation) and `collect` (snapshot); `get`/`has`/`each`/`collect` have const overloads; `add` asserts `alive(id)` (D37) |
 | `IComponentPoolBase` | abstract class | Type-erased `remove(EntityID)`, so `Registry::destroy` can sweep every pool. `engine/include/engine/ecs/ComponentPool.h:8-12` |
 | `ComponentPool<T>` | class template | `std::unordered_map<EntityID, T>` storage for a single component type. `engine/include/engine/ecs/ComponentPool.h:14-37` |
-| `Component` | empty base with virtual destructor | Optional base that some components derive from. Never used polymorphically (see §7). `engine/include/engine/ecs/Component.h:4-6` |
+| `Component` | empty base with virtual destructor | Optional base that some components derive from. Never used polymorphically (see §7). `engine/include/engine/ecs/Component.h:4-6`. *Changed in S27:* deleted; components are plain structs and `ComponentPool` rejects polymorphic types |
 | `EntityFactory` | class | Builds components from an `ArchetypeDefinition`. Handles the engine fields (`render`, `collision`, `animation`) plus game-registered `FieldBuilder`s. `engine/include/engine/ecs/EntityFactory.h:20-54` |
 | `AnimationSystem` | class (stateful) | Advances `AnimationComponent` and writes `SpriteFrameComponent`. Clips come from a game-supplied `ClipResolver` first, then from the engine's packed-strip metadata. `engine/include/engine/ecs/systems/AnimationSystem.h:45-63` |
 | `CameraSystem` | free function | Centres a `CameraComponent` on a target position, clamped to world bounds. `engine/include/engine/ecs/systems/CameraSystem.h:8-15` |
@@ -317,7 +317,7 @@ flowchart LR
     R2 --> R4
 ```
 
-`get`/`has`/`remove` never create a pool. `add` and `view` (for the first type only) do (`Registry.h:56-60, 87-95, 98-105`).
+`get`/`has`/`remove` never create a pool. `add` and `view` (for the first type only) do (`Registry.h:56-60, 87-95, 98-105`). *Changed in S27:* only `add` creates a pool; `each`/`collect` over a missing pool visit nothing.
 
 ### 6.3 EntityFactory
 
@@ -343,8 +343,8 @@ The engine doesn't schedule systems. The game calls them in a fixed order (the f
 | Decision | Benefit | Cost / tradeoff |
 |---|---|---|
 | One `unordered_map<EntityID, T>` per component type | Stable component pointers; any type works as a component with zero registration; simple code | Not cache-friendly: every `get` is a hash lookup, and iteration walks hash buckets. Fine at current entity counts, but it is the main scaling limit |
-| `view<First, Rest...>()` iterates `First`'s pool and returns a `std::vector<EntityID>` | Callers can freely add, remove and destroy during iteration, because they iterate a snapshot | Allocates a vector per call per frame. Performance depends on putting the rarest component first (documented at `Registry.h:85-86`). Systems then `get<T>()` each component again (another hash lookup) |
-| Generational IDs plus generation-keyed pools | Stale handles are always safe misses, even across `clear()` | `add<T>()` doesn't check `alive()`, so adding to a dead ID creates an orphan component that no `view` over live entities can distinguish |
+| `view<First, Rest...>()` iterates `First`'s pool and returns a `std::vector<EntityID>` | Callers can freely add, remove and destroy during iteration, because they iterate a snapshot | Allocates a vector per call per frame. Performance depends on putting the rarest component first (documented at `Registry.h:85-86`). Systems then `get<T>()` each component again (another hash lookup) *Changed in S27:* systems use `each` (no allocation, smallest pool, references passed in); only destroying loops use `collect` (D37). |
+| Generational IDs plus generation-keyed pools | Stale handles are always safe misses, even across `clear()` | `add<T>()` doesn't check `alive()`, so adding to a dead ID creates an orphan component that no `view` over live entities can distinguish *Changed in S27:* `add` asserts `alive(id)`. |
 | Type erasure through `std::type_index` and `static_cast` | No component registration, no RTTI casts at runtime | Correct only by construction: the map key and the pool type are always derived from the same `T` (`Registry.h:98-105`) |
 | `EntityFactory` keeps engine fields typed and game fields as string → builder | The engine stays game-agnostic. Content errors degrade to warnings | Field names and ids are unchecked strings |
 | Systems are mostly free functions; `AnimationSystem` is the only stateful one | Stateless systems need no ownership and are trivial to call | No uniform system interface or scheduler, so ordering is implicit in caller code |
@@ -361,8 +361,8 @@ The engine doesn't schedule systems. The game calls them in a fixed order (the f
 
 - **A zero frame duration hangs the frame.** If a clip's `frameDurationAt()` returns `0` (for example a metadata `frameDuration` of 0), the `while` loop in `AnimationSystem::advance` never terminates (`AnimationSystem.cpp:82-101`). Nothing validates this. *Changed in S03:* a duration that is not > 0 advances one frame per update and logs a warning once per clip; a frame count below 1 is treated as 1.
 - **The default `EntityID{}` is a valid handle.** `EntityID{}` is `{0, 0}`, which is the first entity ever created, not `NullEntity`. `CameraComponent::followTarget{}` and `GameplayState::cameraEntity_{}` (`include/game/state/GameplayState.h:38`) default to it. Today both are assigned before use. *Changed in S03:* `EntityID{}` is now `NullEntity`, so both defaults are null ids that `alive()` rejects.
-- **Systems dereference `get<T>()` without checking for null.** They rely on the view having filtered it, as in `VelocityIntegrationSystem.h:25-26` and `AnimationSystem.cpp:19-21`. This is correct as long as nothing removes a component between `view()` and `get()` in the same loop.
-- **The `Component` base is inconsistent and unused.** Four engine components (and most game ones) derive from `Component`, which adds a vtable pointer to each instance and makes them non-trivially-copyable. Four engine components don't. Nothing uses `Component` polymorphically.
+- **Systems dereference `get<T>()` without checking for null.** They rely on the view having filtered it, as in `VelocityIntegrationSystem.h:25-26` and `AnimationSystem.cpp:19-21`. This is correct as long as nothing removes a component between `view()` and `get()` in the same loop. *Changed in S27:* systems take the components as `each` parameters instead.
+- **The `Component` base is inconsistent and unused.** Four engine components (and most game ones) derive from `Component`, which adds a vtable pointer to each instance and makes them non-trivially-copyable. Four engine components don't. Nothing uses `Component` polymorphically. *Changed in S27:* removed.
 - **Unused members:** `CameraComponent::active` has no reader or writer in engine or game code.
 
 ## 8. Source References

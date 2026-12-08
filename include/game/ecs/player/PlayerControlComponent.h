@@ -1,9 +1,8 @@
 #pragma once
 
 #include "engine/math/Vec2.h"
-#include "engine/ecs/Component.h"
 
-struct PlayerControlComponent : public Component
+struct PlayerControlComponent
 {
     Vec2f move{0.f, 0.f};
 

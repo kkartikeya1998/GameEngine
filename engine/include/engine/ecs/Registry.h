@@ -1,12 +1,25 @@
 #pragma once
 
+#include <algorithm>
 #include <memory>
+#include <tuple>
 #include <typeindex>
 #include <unordered_map>
 #include <vector>
 #include "engine/ecs/EntityID.h"
 #include "engine/ecs/ComponentPool.h"
 #include "engine/logging/Logger.h"
+#include "engine/utility/Assert.h"
+
+// Queries:
+// - each<A, B>(fn) calls fn(EntityID, A&, B&) for every entity that has all
+//   of A and B, without allocating. It walks the smallest of the pools (the
+//   first listed on a tie). fn may read and write any component and call
+//   get/has, but must not create or destroy entities or add/remove components
+//   of the queried types: that invalidates the iteration.
+// - collect<A, B>() returns the same entities as a vector snapshot. Use it
+//   when the loop destroys entities or changes the queried pools.
+// Both have const overloads (each passes const references).
 
 class Registry {
 public:
@@ -55,22 +68,27 @@ public:
 
     template <typename T, typename... Args>
     T& add(EntityID id, Args&&... args) {
+        ENGINE_ASSERT_MSG(alive(id), "Registry::add on a dead or null entity");
         LOG_TRACE("Registry: add<" + std::string(typeid(T).name()) + "> to entity " + std::to_string(id.index));
         return pool<T>().add(id, std::forward<Args>(args)...);
     }
 
     template <typename T>
     T* get(EntityID id) {
-        auto it = pools_.find(std::type_index(typeid(T)));
-        if (it == pools_.end()) return nullptr;
-        return static_cast<ComponentPool<T>&>(*it->second).get(id);
+        ComponentPool<T>* p = findPool<T>();
+        return p ? p->get(id) : nullptr;
     }
 
     template <typename T>
-    bool has(EntityID id) {
-        auto it = pools_.find(std::type_index(typeid(T)));
-        if (it == pools_.end()) return false;
-        return static_cast<ComponentPool<T>&>(*it->second).has(id);
+    const T* get(EntityID id) const {
+        const ComponentPool<T>* p = findPool<T>();
+        return p ? p->get(id) : nullptr;
+    }
+
+    template <typename T>
+    bool has(EntityID id) const {
+        const ComponentPool<T>* p = findPool<T>();
+        return p && p->has(id);
     }
 
     template <typename T>
@@ -82,19 +100,59 @@ public:
         }
     }
 
-    // Iterates the FIRST type's pool, filters by has<Rest>() on the others.
-    // Put the rarest component first at the call site for efficiency.
-    template <typename First, typename... Rest>
-    std::vector<EntityID> view() {
+    template <typename... Ts, typename Fn>
+    void each(Fn&& fn) {
+        eachIn<Ts...>(*this, fn);
+    }
+
+    template <typename... Ts, typename Fn>
+    void each(Fn&& fn) const {
+        eachIn<Ts...>(*this, fn);
+    }
+
+    template <typename... Ts>
+    std::vector<EntityID> collect() const {
         std::vector<EntityID> result;
-        for (auto& [id, _] : pool<First>()) {
-            if ((has<Rest>(id) && ...))
-                result.push_back(id);
-        }
+        each<Ts...>([&result](EntityID id, const Ts&...) { result.push_back(id); });
         return result;
     }
 
 private:
+    // Self is Registry or const Registry: one body for both each overloads.
+    template <typename... Ts, typename Self, typename Fn>
+    static void eachIn(Self& self, Fn& fn) {
+        static_assert(sizeof...(Ts) > 0, "each/collect need at least one component type");
+        std::apply([&fn](auto*... pools) {
+            if (((pools == nullptr) || ...))
+                return; // a type nobody has added yet: no entity matches
+            const std::size_t smallest = std::min({pools->size()...});
+            bool walked = false;
+            auto walk = [&](auto* driver) {
+                if (walked || driver->size() != smallest)
+                    return;
+                walked = true;
+                driver->forEachId([&](EntityID id) {
+                    auto components = std::make_tuple(pools->get(id)...);
+                    if (std::apply([](auto*... c) { return ((c != nullptr) && ...); }, components))
+                        std::apply([&](auto*... c) { fn(id, *c...); }, components);
+                });
+            };
+            (walk(pools), ...);
+        }, std::make_tuple(self.template findPool<Ts>()...));
+    }
+
+    template <typename T>
+    ComponentPool<T>* findPool() {
+        auto it = pools_.find(std::type_index(typeid(T)));
+        return it == pools_.end() ? nullptr : static_cast<ComponentPool<T>*>(it->second.get());
+    }
+
+    template <typename T>
+    const ComponentPool<T>* findPool() const {
+        auto it = pools_.find(std::type_index(typeid(T)));
+        return it == pools_.end() ? nullptr : static_cast<const ComponentPool<T>*>(it->second.get());
+    }
+
     template <typename T>
     ComponentPool<T>& pool() {
         auto key = std::type_index(typeid(T));

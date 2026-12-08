@@ -47,10 +47,12 @@ namespace
 
     void aiMovement(SessionContext &ctx, float dt)
     {
-        for (EntityID id : ctx.registry.view<WanderAIComponent>())
+        // MovementSystem only reads and writes components; it never adds,
+        // removes or destroys, so iterating with each is safe.
+        ctx.registry.each<WanderAIComponent>([&ctx, dt](EntityID id, const WanderAIComponent &)
         {
             MovementSystem::update(ctx.registry, id, ctx.navigation, dt);
-        }
+        });
     }
 
     // Grants every world item the player's box overlaps.
@@ -64,7 +66,8 @@ namespace
         AABB playerBox = playerCol ? playerCol->resolve(playerPos->x, playerPos->y)
                                    : AABB{playerPos->x, playerPos->y, 0.f, 0.f};
 
-        for (EntityID id : registry.view<WorldItemComponent, PositionComponent>())
+        // collect, not each: pickup destroys the item entity.
+        for (EntityID id : registry.collect<WorldItemComponent, PositionComponent>())
         {
             auto *itemPos = registry.get<PositionComponent>(id);
             auto *itemCol = registry.get<CollisionComponent>(id);

@@ -5,8 +5,10 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S27: ECS API cleanup** `[M]` (see PLAN). `each`/`collect`, components lose the `Component` base, and `add<T>` asserts
-`alive(id)` (the `should_fail` test `add on a dead id is rejected` becomes a real check).
+**S28: Sparse-set component storage** `[L]` (see PLAN). Dense `T` + dense `EntityID` arrays, paged sparse index,
+swap-and-pop, generation check. Audit `T*` held across add/remove of the same pool (`itemPickups`' `playerPos`), add a
+removal-during-`each` test (assert in debug) and a 10k-entity benchmark. Split point: (a) new pool behind the same
+interface (`add`/`get`/`has`/`remove`/`forEachId`/`size`, D37) + tests, (b) audit + `each` over dense arrays.
 
 ## Status
 
@@ -40,7 +42,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S24 | Engine render value types ⚑ | done | c495f1c | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
 | S25 | Event-driven input ⚑ | done | 9a12f20 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
 | S26 | Sort keys + culling | done | e48ff67 | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
-| S27 | ECS API cleanup | todo | | | |
+| S27 | ECS API cleanup | done | | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
 | S28 | Sparse-set storage | todo | | | L |
 | S29 | Spatial index | todo | | | |
 | S30 | Docs refresh + cleanup | todo | | | |
@@ -54,7 +56,6 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | analysis | `steam_caves.json` (map 3) references archetypes/tiles not in loaded metadata. Not listed in the manifest (owner, S20); list it once its content exists | owner |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
-| S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | UI step |
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
@@ -69,6 +70,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S22 | The deprecated item keys `healAmount` and `interactionId` are still parsed (converted to effects, WARN). Shipped content no longer uses them; remove the legacy parsing and its test | S30 (or the next game step) |
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
+| S27 | `GameSession::world()` is still non-const, though `Registry` has const `get`/`has`/`each`/`collect` now (D37). A const `world()` (and const `World` accessors) would let render code take a read-only registry | S30 (or a session step) |
+| S27 | `each` has no early exit: "first match" loops (`InteractionSystem`, `CollisionSystem::isAreaBlocked`) keep a flag and skip the rest. S29's spatial index replaces both scans | S29 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
 ## Session log
@@ -84,6 +87,38 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S27 ECS API cleanup — done
+- Changed: `Registry::each<Ts...>(fn)` (no allocation, walks the smallest pool, passes references) and
+  `collect<Ts...>()` (snapshot vector); `view` deleted. Const `get` (→ `const T*`), `has`, `each`, `collect`.
+  `add<T>` asserts `alive(id)`. `ComponentPool` gained const `get` and `forEachId`, lost `begin`/`end`, and
+  `static_assert`s non-polymorphic `T`. `engine/ecs/Component.h` deleted; 16 components lost the base. Every system and
+  `GameplayState::Render` use `each`; `LifetimeSystem` and the session's item pickups (both destroy) use `collect`.
+  `InteractionSystem` picks the hit inside `each` and publishes after the loop. D37.
+- Behaviour change: adding a component to a dead or null id aborts (FATAL + `std::abort`, every build) instead of
+  creating an orphan component. Systems no longer allocate a vector per frame to iterate. `InteractionRequested` is
+  published after the scan instead of from inside it (same target: Interactable is the smaller pool, so iteration
+  order is unchanged). `PlayerControlComponent`, `InventoryComponent` and `MovementStateComponent` are aggregates now
+  (their `{}` means the same).
+- Tests: 338 ctest cases = 153 engine + 184 game doctest cases + 1 death test (engine +5: the `should_fail` case is
+  gone, 6 new `each`/`collect`/const tests). The 3 `view` cases were renamed to `collect` and the other `view` calls in
+  Registry, InventoryService and MapSpawner tests became `collect` (same checks). Death test (owner's choice, D37):
+  `registry_death_test` executable, ctest passes only on `Assertion failed: alive\(id\)` and fails on its "returned"
+  line. Mutation check: no membership filter in `each` failed 3 Registry tests; `collect` dropping one id failed 5;
+  no assert failed only the death test; InteractionSystem never hitting failed the 6 interaction tests (game). Walking
+  the first pool instead of the smallest failed nothing: it changes cost, not results, and no test observes it.
+  System behaviour is covered by the unchanged MovementSystem, CreatureAI, ItemPickup, InventorySystem, GameSession
+  and SessionSchedule tests.
+- Verified: both builds no warnings, boundary OK (103 files: `Component.h` gone), layers OK (117 files), ctest 338/338
+  in Debug and Release. `grep` for `collect<`/`view<` in engine/src/include: only `LifetimeSystem.h` and
+  `SessionSchedule.cpp` item pickups, both destroy (PLAN's "no system allocates per frame for iteration"). Debug exe
+  with the window in front: Enter, F5 held (map 2), F5 tap (map 1), Escape twice, I twice, exit 0, no
+  `[WARN ]`/`[ERROR]`/`[FATAL]`, expected OnEnter/OnExit and map lines, 8 `ResourceCache: loaded` lines, one per path
+  (a creature walk texture was used this run), stats `129 draws submitted, 5 culled` on map 1 as in S26. Not verified
+  (needs eyes): walking, collisions, creature wandering/animation, E gift dialogue + potion, "+N HP" popup fade and
+  destroy, item pickup.
+- Follow-ups: D37 added; D20's read-access note annotated. Discovered issues: const `GameSession::world()`, `each`
+  has no early exit. The S01 dead-id issue is closed.
 
 ### 2026-12-08 — S26 Render sort keys + culling — done
 - Changed: `RenderSystem` queues POD `DrawCommand{key, index, kind}` with payloads in per-kind vectors and sorts by a

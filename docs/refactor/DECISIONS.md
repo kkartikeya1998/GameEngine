@@ -186,6 +186,7 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   edge instead of removing it, and S14 replaces it with a presenter port anyway.
 - **Read access.** `world()` is non-const because `Registry` has no const `view`/`get` until S27; callers outside the
   session only read. The session is non-copyable and non-movable (`itemGrant()` and `InventoryService` capture it).
+  *S27:* `Registry` now has const `get`/`has`/`each`/`collect` (D37); making `world()` const is a follow-up.
 
 ### D21: Session schedule details · **Proposed** · S11
 - **Presses survive frames without a fixed step.** `GameSession::tick` overwrites held input (`move`, `sprinting`) in the
@@ -599,3 +600,25 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Stats.** `RenderSystem::lastFrameStats()` (`submitted`: every submission; `culled`: dropped world sprites).
   Debug builds log it at DEBUG every 5 s (`steady_clock`). PLAN called this a "debug overlay"; it is a log line only,
   no on-screen text.
+
+### D37: ECS queries, plain components and the dead-id assert · **Accepted** (owner, 2026-12-08) · S27, D3
+- **Queries.** `Registry::each<Ts...>(fn)` calls `fn(EntityID, Ts&...)` for every entity that has all of `Ts`,
+  without allocating. It walks the smallest of the pools (the first listed on a tie, so a call site that lists the
+  rarest type first keeps the old `view` order) and looks the others up. `fn` may read and write any component and
+  call `get`/`has`, but must not create or destroy entities or add/remove components of the queried types.
+  `collect<Ts...>()` returns the same entities as a `std::vector<EntityID>` snapshot, for loops that destroy
+  (`LifetimeSystem`, the session's item pickups). A query over a type with no pool visits nothing and creates no pool.
+  Pools expose `forEachId(fn)` and `size()` only, so S28's dense pools can drive `each` the same way.
+- **`view` is deleted** (owner's choice) once every caller used `each`/`collect`, not kept as a deprecated alias.
+  ARCHITECTURE's lightweight `view<A,B>()` range is left to S28, where dense arrays make it cheap.
+- **Const API** (owner's choice): `get` (returning `const T*`), `has`, `each` (passing `const T&`) and `collect` work
+  on a `const Registry`. `GameSession::world()` stays non-const in S27 (follow-up).
+- **Plain components.** `engine/ecs/Component.h` is deleted; no component has a base class.
+  `ComponentPool<T>` `static_assert`s `!std::is_polymorphic_v<T>`. `PlayerControlComponent`, `InventoryComponent` and
+  `MovementStateComponent` became aggregates; every existing `T{}` / `T(args)` means the same.
+- **Dead ids.** `add<T>` asserts `alive(id)` (`ENGINE_ASSERT_MSG`, every build). It is tested by a death test (owner's
+  choice): `tests/engine/RegistryDeathTest.cpp` is its own executable, run by one ctest entry that passes only if the
+  output matches `Assertion failed: alive\(id\)` and fails if the program says `add` returned. No engine hook was added.
+  *Consequence:* ctest's total is `engine_tests --count` + `game_tests --count` + 1.
+- **InteractionSystem** now finds the first overlapping interactable inside `each` and publishes
+  `InteractionRequested` after the loop, so handlers never run mid-iteration.

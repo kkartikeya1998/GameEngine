@@ -12,15 +12,12 @@ AnimationSystem::AnimationSystem(const AssetDatabase &assets, ClipResolver custo
 
 void AnimationSystem::update(Registry &registry, float dt)
 {
-    for (EntityID id : registry.view<AnimationComponent, SpriteFrameComponent, DirectionComponent>())
+    registry.each<AnimationComponent, SpriteFrameComponent, DirectionComponent, SpriteAssetComponent>(
+        [this, dt](EntityID, AnimationComponent &animation, SpriteFrameComponent &frame,
+                   const DirectionComponent &direction, const SpriteAssetComponent &spriteAsset)
     {
-        const auto *asset = registry.get<SpriteAssetComponent>(id);
-        if (!asset)
-            continue;
-
-        auto &frame = *registry.get<SpriteFrameComponent>(id);
-        auto &animation = *registry.get<AnimationComponent>(id);
-        const Direction facing = registry.get<DirectionComponent>(id)->facing;
+        const auto *asset = &spriteAsset;
+        const Direction facing = direction.facing;
         const std::string &clipSet = animation.clipSet.empty() ? asset->assetId : animation.clipSet;
 
         auto clip = resolveClip(clipSet, animation.currentAnimation);
@@ -32,12 +29,12 @@ void AnimationSystem::update(Registry &registry, float dt)
                 LOG_WARNING("AnimationSystem: no clip '" + animation.currentAnimation +
                             "' in clip set '" + clipSet + "' — entity frame will freeze until this is fixed");
             }
-            continue;
+            return;
         }
 
         advance(animation, dt, *clip, facing, clipSet);
         writeSpriteFrame(frame, animation, *clip, facing);
-    }
+    });
 }
 
 std::optional<AnimationClip> AnimationSystem::resolveClip(const std::string &clipSet,

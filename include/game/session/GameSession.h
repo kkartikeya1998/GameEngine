@@ -72,8 +72,9 @@ public:
     // Then applies a pending map change, if any.
     void tick(const FrameTime &frameTime, const PlayerControlComponent &input);
 
-    // Read access for rendering and overlays. Registry has no const view/get
-    // yet (S27), so world() is non-const; callers outside the session only read.
+    // Read access for rendering and overlays; callers outside the session only
+    // read. Still non-const: Registry has a const API since S27 (D37), but a
+    // const world() is not done yet.
     World &world() { return world_; }
     const Map &activeMap() const { return world_.getActiveMap(); }
     int mapId() const { return mapId_; }

@@ -11,9 +11,8 @@ namespace LifetimeSystem {
 
 inline void update(Registry &registry, float dt)
 {
-    // Registry::view<T>() materializes a vector before iteration, so destroy()
-    // mid-loop here is safe by the same guarantee CollisionSystem relies on.
-    for (EntityID id : registry.view<LifetimeComponent>())
+    // collect, not each: it snapshots the ids first, so destroy() mid-loop is safe.
+    for (EntityID id : registry.collect<LifetimeComponent>())
     {
         auto *lifetime = registry.get<LifetimeComponent>(id);
         lifetime->remainingSeconds -= dt;

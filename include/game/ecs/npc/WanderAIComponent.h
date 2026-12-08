@@ -1,6 +1,5 @@
 // WanderAIComponent.h
 #pragma once
-#include "engine/ecs/Component.h"
 
 enum class CreatureState {
     Idle,
@@ -11,7 +10,7 @@ enum class CreatureState {
 // AI-driven counterpart to PlayerControlComponent: this is what
 // decides velocity/direction each frame for a non-player creature.
 // Pure state — all logic lives in CreatureAISystem.
-struct WanderAIComponent : public Component {
+struct WanderAIComponent {
     CreatureState state = CreatureState::Idle;
     float stateTimer = 0.f;
     float targetX = 0.f;

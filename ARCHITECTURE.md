@@ -208,7 +208,7 @@ class Subscription { /* RAII: unsubscribes on destruction; move-only */ };
 | Aspect | Target |
 |---|---|
 | Storage (S28) | Sparse set per component type: dense `std::vector<T>` + dense entity list + sparse index. Pointers are stable only until the next structural change of that pool (documented) |
-| Queries (S27) | `registry.each<A, B>([](EntityID, A&, B&) {...})` and `view<A,B>()` returning a lightweight range. The snapshot `std::vector<EntityID>` stays available as `registry.collect<A,B>()` for loops that destroy entities |
+| Queries (S27) | `registry.each<A, B>([](EntityID, A&, B&) {...})` and `view<A,B>()` returning a lightweight range. The snapshot `std::vector<EntityID>` stays available as `registry.collect<A,B>()` for loops that destroy entities. *S27:* `each` + `collect` (+ const overloads) done; `view` deleted, the range comes with S28's dense pools (D37) |
 | Components (S27) | Plain aggregates. No `Component` base class, no vtable |
 | Handles (S03, S27) | `EntityID{}` == `NullEntity`. `add<T>` asserts `alive(id)` |
 | Factory | `EntityFactory` + game `FieldBuilder`s (unchanged). Field references are validated at asset link time (S19) |
@@ -438,7 +438,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | SFML types in engine render API | engine value types + handles ✔ (S24, D34; `Vec2`/`Rect`/`Color`, text as `ResolvedText`, backend in `engine/src`, boundary rule; `sf::Event` exception removed in S25) | S24 |
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound ✔ (S25, D35; engine `Key`/`WindowEvent`, `GameplayIntent` + `GameplayBindings`, boundary rule covers `input/`) | S25 |
 | `stable_sort` of fat renderables, no culling | sort keys, culling ✔ (S26, D36; POD commands + `SortKey`, `SpriteDraw` backend type, sprite and tile culling, draw stats) | S26 |
-| `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts | S03, S27 |
+| `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts ✔ (S27, D37; `Component.h` deleted, `each`/`collect`, const `get`/`has`/`each`/`collect`, `add` death test) | S03, S27 |
 | `unordered_map` pools | sparse sets | S28 |
 | O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable | S29 |
 

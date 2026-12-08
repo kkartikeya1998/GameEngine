@@ -1,9 +1,8 @@
 #pragma once
 
-#include "engine/ecs/Component.h"
 #include "engine/math/AABB.h"
 
-struct CollisionComponent : public Component {
+struct CollisionComponent {
     float offsetX = 0.f;
     float offsetY = 0.f;
     float width = 0.f;

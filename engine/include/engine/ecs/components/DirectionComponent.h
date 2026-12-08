@@ -1,6 +1,5 @@
 #pragma once
 
-#include "engine/ecs/Component.h"
 
 enum class Direction {
     UP,
@@ -14,7 +13,7 @@ enum class Direction {
     NONE
 };
 
-struct DirectionComponent : public Component {
+struct DirectionComponent {
     Direction facing = Direction::NONE;
 
     DirectionComponent() = default;

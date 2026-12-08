@@ -92,7 +92,7 @@ TEST_SUITE("InventoryService")
         CHECK(used.value().healed == 5);
         CHECK(f.inventory.count(f.owner, "potion") == 1);
         CHECK(f.registry.get<HealthComponent>(f.owner)->currentHP == 20);
-        CHECK(f.registry.view<LifetimeComponent>().size() == 1);
+        CHECK(f.registry.collect<LifetimeComponent>().size() == 1);
 
         auto facts = f.drain<ItemUsed>();
         REQUIRE(facts.size() == 1);
@@ -109,7 +109,7 @@ TEST_SUITE("InventoryService")
 
         REQUIRE(f.inventory.use(f.owner, "potion").ok());
 
-        auto popups = f.registry.view<LifetimeComponent, PositionComponent>();
+        auto popups = f.registry.collect<LifetimeComponent, PositionComponent>();
         REQUIRE(popups.size() == 1);
         const auto *pos = f.registry.get<PositionComponent>(popups[0]);
         CHECK(pos->x == doctest::Approx(200.f));
@@ -138,7 +138,7 @@ TEST_SUITE("InventoryService")
         REQUIRE(used.ok());
         CHECK(used.value().healed == 0);
         CHECK(f.inventory.stacks(f.owner).empty());
-        CHECK(f.registry.view<LifetimeComponent>().empty());
+        CHECK(f.registry.collect<LifetimeComponent>().empty());
     }
 
     // Was a should_fail test in S02 (handleItemUsed healed with nothing to
