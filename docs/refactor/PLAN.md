@@ -28,7 +28,7 @@ Decisions: [DECISIONS.md](DECISIONS.md). Current code reference: [docs/architect
 
 ### Smoke test
 
-Run from `build-debug/` (texture paths are relative to the working directory until S20):
+Run `build-debug/PokemonProject.exe` from any directory (from S20 it reads `<exe dir>/assets` and logs to `<exe dir>/game.log`):
 
 1. The game starts and the map renders, centred on the player.
 2. Walk with WASD and the arrows, sprint with Shift. The player collides with solid map objects and stops at the map edges.

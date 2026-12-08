@@ -16,7 +16,7 @@ class GameSession;
 class GameplayState : public IGameState
 {
 public:
-    // Uses the game font (Assets::Fonts::PIXFAY).
+    // Uses the manifest's UI font.
     explicit GameplayState(GameContext ctx);
     // An empty fontPath means no font: text is not drawn.
     GameplayState(GameContext ctx, std::filesystem::path fontPath);

@@ -35,9 +35,9 @@ struct SessionDeps
     const GameConfig &config;
     Random &random;
     IInteractionPresenter &presenter; // for the session's InteractionDirector
-    // Folder scanned for map JSON. Empty means the game's maps folder;
-    // tests pass a fixture folder.
-    std::filesystem::path mapsDir{};
+    // The maps this session can load (ContentManifest::maps; tests list
+    // fixtures). Copied into the session's MapCatalog.
+    std::vector<MapRef> maps;
 };
 
 // ---------------------------------------------------------------------------
@@ -121,7 +121,7 @@ private:
 
     // Declaration order is construction order:
     EntityFactory entityFactory_; // MapSpawner and makePlayer populate entities with it
-    MapCatalog catalog_;          // map id -> file, scanned once from SessionDeps::mapsDir
+    MapCatalog catalog_;          // map id -> file, from SessionDeps::maps
     World world_;
     SessionNavigation navigation_; // after world_: holds references to its Map and Registry
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry

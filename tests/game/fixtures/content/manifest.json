@@ -1,0 +1,6 @@
+{
+  "metadata": ["assets://metadata/things.json"],
+  "maps": [{ "id": 910, "path": "assets://maps/start.json" }],
+  "tileSheet": "assets://textures/tiles.png",
+  "fonts": { "ui": "assets://fonts/ui.otf" }
+}

@@ -5,9 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S20: Content manifest + asset resolver** ⚑ `[M]`. D10 is `Proposed`: confirm it with the owner before starting, and
-agree how `assets/manifest.json` gets tracked (`/assets/` is gitignored). The manifest also decides whether map files
-are linked at load (see *Discovered issues*).
+**S21: Interaction steps as types + once-by-default** `[M]`. D6 is Accepted (once by default, `"repeatable"` opts in);
+D8 (step representation) is Proposed. Step `animationId`/`trainerId` linking is logged for S21 (*Discovered issues*).
 
 ## Status
 
@@ -34,7 +33,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S17 | check_layers + header diet | done | b71a521 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
 | S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
 | S19 | AssetHandle + link phase | done | a7f1d95 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
-| S20 | Manifest + asset resolver ⚑ | todo | | | D10 |
+| S20 | Manifest + asset resolver ⚑ | done | | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
 | S21 | Interaction steps as types | todo | | | D6 accepted: once by default, `repeatable` opt-in |
 | S22 | Item effects registry | todo | | | |
 | S23 | ResourceCache | todo | | | |
@@ -53,9 +52,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | Found in | Issue | Proposed step |
 |---|---|---|
 | analysis | `drawDebugRect` draws 2 of 4 rings (`SFMLRenderer.cpp` loop bound) | S24 |
-| analysis | `steam_caves.json` references archetypes/tiles not in loaded metadata | S20 (manifest decides) |
+| analysis | `steam_caves.json` (map 3) references archetypes/tiles not in loaded metadata. Not listed in the manifest (owner, S20); list it once its content exists | owner |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
-| setup | `/assets/` is gitignored, so tests must not depend on it. Use `tests/game/fixtures/`. `assets/manifest.json` (S20) will be untracked unless the rule changes | S02, S20 |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
 | S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06, `EventQueue.h` deleted in S12): `RenderSystem.cpp` (`Game.cpp`) | S30 |
@@ -63,8 +61,11 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
-| S19 | `object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't loaded; if the manifest ever loads it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner / S20 |
-| S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). Once the manifest lists the maps, the link phase could check them | S20 or later |
+| S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
+| S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). The manifest now lists the maps (S20), so a load-time pass could parse and check them | new step / S30 |
+| S20 | `FileSystemAssetResolver` doesn't reject references that leave the root (`assets://../x`) and doesn't check existence (the manifest loader checks its own files; a missing texture is a runtime placeholder + ERROR). Validation could check texture files exist | S23 (`ResourceCache`) |
+| S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build, and files deleted from `assets/` stay in the build copy until its `assets/` folder is removed. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
+| S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO) | S21 |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
@@ -82,6 +83,37 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S20 Content manifest + asset resolver — done
+- Changed: owner decisions first (D30): D10 accepted, `/assets/` tracked in git (ignore rule removed), the folder
+  restructured into `metadata/`, `maps/`, `textures/{tiles,characters,creatures}/`, `fonts/`, `_archive/` (backup of the
+  old folder outside the repo), metadata texture paths rewritten to `assets://textures/...` (114 strings, backslashes
+  gone), map 3 not listed, `textures/characters/pokemon.jpeg` restored from `39ae325^` (still referenced by `player`,
+  `species1`, `species4`; it had only survived in a stale build copy). Engine: `IAssetResolver`,
+  `FileSystemAssetResolver`, `EngineConfig::assetRoot`, `AssetDatabase::resolver()` (Render/Animation textures resolved
+  at parse), `executableDir()`. Game: `core/ContentManifest`, `content/ContentManifestLoader` (all problems in one
+  exception), `assets/manifest.json`, `registerAndLoad(assets, manifest)` (PMD textures resolved), `PokemonGame(assetRoot)`,
+  `GameContext::content` (UI font), `SessionDeps::maps` → `MapCatalog` (scan removed), `app/LaunchOptions` + `main`
+  (`--assets`, `POKEMON_ASSETS`, `--log`). `AssetPaths.h` and the `PROJECT_ROOT` define are gone; `copy_assets` copies
+  `assets/` next to the exe on every build.
+- Behaviour change: the exe runs from any working directory; content and the log are found next to the exe (or via the
+  options); a missing or broken manifest stops startup with every problem listed; a bad command-line argument exits 2.
+  Maps are found by the manifest's id, not the id inside the file. Nothing changes on screen.
+- Tests: 264 ctest cases = 111 engine + 153 game doctest cases (+13). New `FileSystemAssetResolverTests` (5),
+  `ContentManifestLoaderTests` (3; fixtures `content/` and `broken/manifest/`), `LaunchOptionsTests` (4);
+  `AssetDatabaseTests` +1 (textures resolved), `GameAssetsTests` +1 (manifest load, PMD backslash path),
+  `PokemonGameTests` +1 (tile sheet and root from the manifest; the others construct the game on `fixtures/content`).
+  `MapCatalogTests` rewritten for lists (4 → 2); `fixtures/catalog/` deleted. Mutation check: ignoring `POKEMON_ASSETS`
+  failed exactly its test. Removing the backslash replacement failed nothing: on Windows `std::filesystem` already
+  splits on `\`, so that line only matters on POSIX, which wasn't tested. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, layers OK, ctest 264/264 in Debug and Release. Debug and Release exes
+  started from `%TEMP%` with `_archive/object_metadatav3.json` deleted from the build copy: exit 0, log next to the exe
+  (none in the cwd), no `[WARN ]`/`[ERROR]`/`[FATAL]`; Debug F5 ×2 → maps 1 → 2 → 1. `--assets <source assets> --log
+  <temp>` ran clean; `--bogus` exited 2 with the message on stderr. Not verified: smoke items 2–5 (walking, the
+  creature, the gift, the inventory) need the owner.
+- Follow-ups: D30 added. ARCHITECTURE §2/§4.5/§5/§9 and module notes updated; PLAN's smoke-test note no longer says
+  "run from build-debug/". New *Discovered issues*: resolver doesn't confine or check paths (S23), the 9 MB copy per
+  build (CMake 3.26), unlisted content in the build copy.
 
 ### 2026-12-08 — S19 AssetHandle + link phase — done
 - Changed: engine `AssetHandle<T>` (new header); `ComponentAssetRepository` stores `std::vector<T>` in id order plus

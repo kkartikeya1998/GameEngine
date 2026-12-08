@@ -1,5 +1,8 @@
 # Game World
 
+> *Changed in S20:* `MapCatalog` takes the manifest's `{id, path}` list (`SessionDeps::maps`); the folder scan and its
+> SAX id reader are gone, and map paths no longer come from `AssetPaths.h` (deleted).
+
 > *Changed in S16:* `MapLoader` is deleted. Loading is now `MapCatalog` (id → file; a SAX scan for the top-level
 > `"id"`, once per session) → `MapParser::parseFile` (`Result<MapDescription, AssetError>`, no registry) →
 > `World::replaceMap(MapSpawner::buildMap(...))` → `MapSpawner::spawnEntities` (`session/`). `GameSession` runs that

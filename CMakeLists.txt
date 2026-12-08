@@ -52,10 +52,8 @@ add_custom_target(check_layers ALL
 
 # ---------------------------------------------------------------------------
 # game — the RPG built on the engine (static library), so tests can link it.
-# PROJECT_ROOT is PUBLIC (not PRIVATE) because consumers need it too:
-# game/content/AssetPaths.h #errors without it and is reachable from headers
-# game_tests includes (e.g. GameplayState.h), and main.cpp puts game.log
-# there. S20 replaces it with the asset resolver.
+# Content paths come from assets/manifest.json under the asset root
+# (LaunchOptions, D10); nothing at runtime depends on the source tree.
 # ---------------------------------------------------------------------------
 add_library(game STATIC
     src/game/world/MapCatalog.cpp
@@ -87,17 +85,14 @@ add_library(game STATIC
     src/game/content/metadata/ItemMetadata.cpp
     src/game/content/metadata/PmdAnimationSetMetadata.cpp
     src/game/content/GameAssets.cpp
+    src/game/content/ContentManifestLoader.cpp
 
     src/game/app/PokemonGame.cpp
+    src/game/app/LaunchOptions.cpp
     )
 
 target_include_directories(game PUBLIC
     ${CMAKE_SOURCE_DIR}/include
-)
-
-# ENGINE_DEBUG comes from engine (PUBLIC).
-target_compile_definitions(game PUBLIC
-    PROJECT_ROOT=\"${CMAKE_SOURCE_DIR}\"
 )
 
 target_link_libraries(game PUBLIC engine SFML::Graphics SFML::Window SFML::System)
@@ -109,5 +104,15 @@ add_executable(PokemonProject
 
 target_link_libraries(PokemonProject PRIVATE game)
 
-set(ASSETS_DIR ${CMAKE_SOURCE_DIR}/assets)
-file(COPY ${ASSETS_DIR} DESTINATION ${CMAKE_BINARY_DIR})
+# assets/ is copied next to the exe on every build (about 9 MB; plain
+# copy_directory, since copy_directory_if_different needs CMake 3.26), so
+# content edits need no reconfigure. The exe reads <exe dir>/assets by
+# default (D10). Files deleted from assets/ stay in the copy until the build
+# folder's assets/ is removed; unlisted files are never read.
+add_custom_target(copy_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+            ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:PokemonProject>/assets
+    COMMENT "Copying assets next to PokemonProject"
+    VERBATIM
+)
+add_dependencies(PokemonProject copy_assets)

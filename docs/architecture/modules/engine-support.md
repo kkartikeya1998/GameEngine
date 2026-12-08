@@ -1,5 +1,9 @@
 # Engine Support
 
+> *Changed in S20:* `main` parses `LaunchOptions` (`--assets`, `--log`, `POKEMON_ASSETS`) and logs to
+> `<exe dir>/game.log` by default, not `PROJECT_ROOT/game.log`. `PokemonGame(assetRoot)` reads the content manifest;
+> the tile sheet and asset root in `EngineConfig` come from it. `GameContext` carries `const ContentManifest&`.
+
 ## 1. Overview
 
 Four small infrastructure areas that the rest of the engine and the game build on. None of them depends on any other engine module.

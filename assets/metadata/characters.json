@@ -2,7 +2,7 @@
   "components": {
     "Render": {
       "player": {
-        "texture": "assets/characters/pokemon.jpeg",
+        "texture": "assets://textures/characters/pokemon.jpeg",
         "tile_size": 64,
         "x": 0,
         "y": 0,
@@ -10,7 +10,7 @@
         "h": 0
       },
       "fox": {
-        "texture": "assets/characters/fox.png",
+        "texture": "assets://textures/characters/fox.png",
         "x": 0,
         "y": 0,
         "w": 256,
@@ -20,7 +20,7 @@
     },
     "Animation": {
       "fox_idle": {
-        "texture": "assets/characters/fox.png",
+        "texture": "assets://textures/characters/fox.png",
         "frame_width": 256,
         "frame_height": 256,
         "columns": 20,
@@ -46,7 +46,7 @@
         }
       },
       "fox_walk": {
-        "texture": "assets/characters/fox.png",
+        "texture": "assets://textures/characters/fox.png",
         "frame_width": 256,
         "frame_height": 256,
         "columns": 20,
@@ -95,7 +95,7 @@
     "PmdAnimation" : {
       "player": {
         "walk": {
-          "texturePath": "assets\\characters\\politoed\\Walk-Anim.png",
+          "texturePath": "assets://textures/characters/politoed/Walk-Anim.png",
           "frameWidth": 40,
           "frameHeight": 72,
           "frameCount": 7,
@@ -111,7 +111,7 @@
           "loop": true
         },
         "run": {
-          "texturePath": "assets\\characters\\politoed\\Walk-Anim.png",
+          "texturePath": "assets://textures/characters/politoed/Walk-Anim.png",
           "frameWidth": 40,
           "frameHeight": 72,
           "frameCount": 7,
@@ -127,7 +127,7 @@
           "loop": true
         },
         "attack": {
-          "texturePath": "assets\\characters\\politoed\\Attack-Anim.png",
+          "texturePath": "assets://textures/characters/politoed/Attack-Anim.png",
           "frameWidth": 72,
           "frameHeight": 104,
           "frameCount": 12,
@@ -148,7 +148,7 @@
           "loop": false
         },
         "sleep": {
-          "texturePath": "assets\\characters\\politoed\\Sleep-Anim.png",
+          "texturePath": "assets://textures/characters/politoed/Sleep-Anim.png",
           "frameWidth": 24,
           "frameHeight": 32,
           "frameCount": 2,
@@ -159,7 +159,7 @@
           "loop": true
         },
         "hurt": {
-          "texturePath": "assets\\characters\\politoed\\Hurt-Anim.png",
+          "texturePath": "assets://textures/characters/politoed/Hurt-Anim.png",
           "frameWidth": 40,
           "frameHeight": 56,
           "frameCount": 2,
@@ -170,7 +170,7 @@
           "loop": false
         },
         "idle": {
-          "texturePath": "assets\\characters\\politoed\\Idle-Anim.png",
+          "texturePath": "assets://textures/characters/politoed/Idle-Anim.png",
           "frameWidth": 32,
           "frameHeight": 64,
           "frameCount": 5,

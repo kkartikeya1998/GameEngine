@@ -5,6 +5,10 @@
 > `AssetLoadException` listing every `<file>:<id>: <Section>: <message>` before building any repository (D28).
 > The engine validates Render, Collision and Animation.
 >
+> *Changed in S20:* the database owns a `FileSystemAssetResolver(EngineConfig::assetRoot)` (`resolver()`, engine
+> `IAssetResolver`), and Render/Animation texture paths are resolved when parsed. Game registration reads the manifest,
+> not `AssetPaths.h` (deleted).
+>
 > *Changed in S19:* repositories store a `std::vector<T>` in id order plus `id → index`; `handle<T>(id)` and
 > `get<T>(handle)` sit next to `find<T>(id)` (`AssetHandle.h`). `finalize()` parses every section before validating
 > any, so validators can check references with `ValidationContext::require<T>(id, field)` (link phase). Archetypes

@@ -1,0 +1,17 @@
+{
+  "metadata": [
+    "assets://metadata/objects.json",
+    "assets://metadata/tileset.json",
+    "assets://metadata/items.json",
+    "assets://metadata/characters.json",
+    "assets://metadata/species.json"
+  ],
+  "maps": [
+    { "id": 1, "path": "assets://maps/simple_summer.json" },
+    { "id": 2, "path": "assets://maps/viridian_forest_small.json" }
+  ],
+  "tileSheet": "assets://textures/tiles/SimpleSummer_Tiles.png",
+  "fonts": {
+    "ui": "assets://fonts/Pixfay.otf"
+  }
+}

@@ -13,6 +13,7 @@
 #include "engine/state/StateMachine.h"
 #include "engine/time/FrameTime.h"
 #include "engine/time/GameClock.h"
+#include "game/core/ContentManifest.h"
 #include "game/core/GameConfig.h"
 #include "game/core/GameContext.h"
 #include "game/core/Random.h"
@@ -30,7 +31,8 @@ namespace
         EventBus events;
         GameConfig config;
         Random random{1};
-        GameContext ctx{EngineServices{input, *assets, states, clock}, events, config, random};
+        ContentManifest content; // no files: the overlays are never rendered here
+        GameContext ctx{EngineServices{input, *assets, states, clock}, events, config, random, content};
         StateStackPresenter presenter{ctx};
 
         DialogueState *topDialogue() const { return dynamic_cast<DialogueState *>(states.Top()); }

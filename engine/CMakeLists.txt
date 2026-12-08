@@ -26,11 +26,13 @@ add_library(engine STATIC
     src/render/atlases/TileAtlas.cpp
 
     src/assets/AssetDatabase.cpp
+    src/assets/FileSystemAssetResolver.cpp
     src/assets/metadata/AnimationAssetMetadata.cpp
     src/assets/metadata/ArchetypeDefinition.cpp
     src/assets/metadata/CollisionAssetMetadata.cpp
     src/assets/metadata/RenderAssetMetadata.cpp
     src/assets/source/JsonMetadataSource.cpp
+    src/utility/ExecutablePath.cpp
 
     src/logging/Logger.cpp
     src/logging/sinks/ConsoleSink.cpp

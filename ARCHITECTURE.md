@@ -44,7 +44,7 @@ complete: the engine is a separate static library, and the build fails if the en
 | Target | Kind | Contents |
 |---|---|---|
 | `engine` | static lib | `engine/src/**`. PUBLIC `engine/include`, `engine/third_party/include`, SFML, `ENGINE_DEBUG` (Debug) |
-| `game` | static lib *(S02)* | `src/game/**`. PUBLIC `include/` (`"game/..."`), PUBLIC `PROJECT_ROOT` until S20 (D12) |
+| `game` | static lib *(S02)* | `src/game/**`. PUBLIC `include/` (`"game/..."`); no `PROJECT_ROOT` from S20 (D30) |
 | `PokemonProject` | executable | `src/main.cpp` only. Links `game` |
 | `engine_tests` | executable + CTest *(S01)* | `tests/engine/**`, doctest |
 | `game_tests` | executable + CTest *(S02)* | `tests/game/**`, doctest, fixture JSON under `tests/game/fixtures/` |
@@ -240,11 +240,14 @@ struct ValidationContext {                     // passed to validators
 db.registerArchetypeField("interaction", link);  // game archetype fields and their checks (S19)
 ```
 
-- **Asset resolver (S20).** `IAssetResolver::resolve("assets://characters/x.png")` maps to an absolute path under
-  a single root (default: `<exe dir>/assets`, overridable). Separators are normalized. Metadata, maps, textures
-  and fonts all go through it, so there are no `PROJECT_ROOT` paths at runtime.
-- **Manifest (S20).** `assets/manifest.json` lists the metadata files in load order and maps as `{id, path}`. There is no
-  folder scanning.
+- **Asset resolver (S20).** `IAssetResolver::resolve("assets://textures/x.png")` maps to an absolute path under
+  a single root (`<exe dir>/assets`, else `--assets <dir>` or `POKEMON_ASSETS`, D10). Separators are normalized.
+  `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)`; texture paths are resolved when metadata
+  is parsed, the manifest's files when it is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
+  `<exe dir>/game.log` (or `--log`).
+- **Manifest (S20).** `assets/manifest.json` lists the metadata files in load order, maps as `{id, path}`, the tile
+  sheet and fonts (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). There is no folder scanning.
+  Layout: `metadata/`, `maps/`, `textures/`, `fonts/`, `_archive/` (never listed) (D30).
 
 ### 4.6 Render and resources (S23–S26)
 
@@ -348,8 +351,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 ### 5.5 World
 
-- `MapCatalog` (S16): map id → file, scanned once per session (until the S20 manifest). Only `.json` files with a
-  top-level integer `"id"` are maps; the scan stops at that key.
+- `MapCatalog` (S16, S20): map id → file, from the manifest's `maps` list (`SessionDeps::maps`); nothing is scanned.
 - `MapParser` (S16): `parseFile(path)` → `Result<MapDescription, AssetError>` (plain data: size, tiles, objects,
   creatures, items, spawn; warps when they exist). No `Registry`. Unit-tested with fixtures.
 - `MapSpawner` (`session/`, S16): `buildMap(MapDescription, assets, tileSize)` → `Map`, and
@@ -426,7 +428,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | include cycles allowed | `check_layers` ✔ (S17; `assets/` → `content/`, `PokemonGame` in `app/`, header-only factories moved to `.cpp`) | S17 |
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors ✔ (S18, D28; runtime guards kept as cheap checks) | S18 |
 | string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle, archetype fields registered with `registerArchetypeField`) | S19 |
-| hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` | S20 |
+| hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured) | S20 |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` | S23 |

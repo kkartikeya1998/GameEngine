@@ -2,7 +2,7 @@
   "components": {
     "Render": {
       "SS_Object_Campfire": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1085,
         "y": 1,
@@ -10,7 +10,7 @@
         "h": 160
       },
       "SS_Object_Flag": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1249,
         "y": 887,
@@ -18,7 +18,7 @@
         "h": 160
       },
       "SS_Object_RedBanner": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 967,
         "y": 1789,
@@ -26,7 +26,7 @@
         "h": 240
       },
       "SS_Object_BlueBanner": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1129,
         "y": 1789,
@@ -34,7 +34,7 @@
         "h": 240
       },
       "SS_Object_Tent": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 723,
         "y": 403,
@@ -42,7 +42,7 @@
         "h": 280
       },
       "SS_Object_House": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1,
         "y": 723,
@@ -50,7 +50,7 @@
         "h": 640
       },
       "SS_Object_Windmill": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1,
         "y": 1,
@@ -58,7 +58,7 @@
         "h": 720
       },
       "SS_Object_CastleRound": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 403,
         "y": 1365,
@@ -66,7 +66,7 @@
         "h": 480
       },
       "SS_Object_CastleSquare": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 723,
         "y": 1,
@@ -74,7 +74,7 @@
         "h": 400
       },
       "SS_Object_TreeLarge": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1,
         "y": 1365,
@@ -82,7 +82,7 @@
         "h": 480
       },
       "SS_Object_TreeMedium": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 725,
         "y": 1045,
@@ -90,7 +90,7 @@
         "h": 400
       },
       "SS_Object_TreeSmall": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 483,
         "y": 1045,
@@ -98,7 +98,7 @@
         "h": 280
       },
       "SS_Object_TreeStumpTall": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1087,
         "y": 1007,
@@ -106,7 +106,7 @@
         "h": 140
       },
       "SS_Object_TreeStumpShort": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1267,
         "y": 325,
@@ -114,7 +114,7 @@
         "h": 100
       },
       "SS_Object_MagicStoneTower": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 725,
         "y": 1447,
@@ -122,7 +122,7 @@
         "h": 400
       },
       "SS_Object_WatchtowerTall": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 967,
         "y": 1447,
@@ -130,7 +130,7 @@
         "h": 340
       },
       "SS_Object_WatchtowerShort": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1025,
         "y": 403,
@@ -138,7 +138,7 @@
         "h": 260
       },
       "SS_Object_Well": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 323,
         "y": 1847,
@@ -146,7 +146,7 @@
         "h": 200
       },
       "SS_Object_BushesLarge": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 525,
         "y": 1849,
@@ -154,7 +154,7 @@
         "h": 140
       },
       "SS_Object_BushesMedium": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 767,
         "y": 1849,
@@ -162,7 +162,7 @@
         "h": 140
       },
       "SS_Object_BushesSmall": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1209,
         "y": 1231,
@@ -170,7 +170,7 @@
         "h": 120
       },
       "SS_Object_WoodenBridgeHorizontal": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 483,
         "y": 723,
@@ -178,7 +178,7 @@
         "h": 320
       },
       "SS_Object_WoodenBridgeVertical": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 965,
         "y": 685,
@@ -186,7 +186,7 @@
         "h": 320
       },
       "SS_Object_WoodenFenceHorizontal": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1087,
         "y": 1149,
@@ -194,7 +194,7 @@
         "h": 80
       },
       "SS_Object_WoodenFenceVertical": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1207,
         "y": 665,
@@ -202,7 +202,7 @@
         "h": 220
       },
       "SS_Object_WoodenCart": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1,
         "y": 1849,
@@ -210,7 +210,7 @@
         "h": 160
       },
       "SS_Object_WoodenBarrel": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1087,
         "y": 1231,
@@ -218,7 +218,7 @@
         "h": 140
       },
       "SS_Object_TreasureChest": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1085,
         "y": 163,
@@ -226,7 +226,7 @@
         "h": 160
       },
       "SS_Object_Rock01": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1309,
         "y": 1049,
@@ -234,7 +234,7 @@
         "h": 100
       },
       "SS_Object_Rock02": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1087,
         "y": 1373,
@@ -242,7 +242,7 @@
         "h": 60
       },
       "SS_Object_Rock03": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1189,
         "y": 1373,
@@ -250,7 +250,7 @@
         "h": 60
       },
       "SS_Object_Rock04": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1085,
         "y": 325,
@@ -258,7 +258,7 @@
         "h": 60
       },
       "SS_Object_Rock05": {
-        "texture": "assets/objects/SimpleSummer_Objects.png",
+        "texture": "assets://textures/tiles/SimpleSummer_Objects.png",
         "tile_size": 256,
         "x": 1147,
         "y": 325,

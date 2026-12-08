@@ -1,5 +1,8 @@
 # Project Overview
 
+> *Changed in S20:* no `PROJECT_ROOT` define. The exe reads `<exe dir>/assets` (copied there on every build by the
+> `copy_assets` target) or `--assets`/`POKEMON_ASSETS`, and logs to `<exe dir>/game.log`. `/assets/` is tracked in git.
+
 ## 1. What the project is
 
 A C++20 2D game written as two layers:

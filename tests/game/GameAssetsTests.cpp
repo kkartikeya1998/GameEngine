@@ -1,13 +1,18 @@
 // Tests for the game's asset sections (game/content/GameAssets.h): the
 // validators registered by GameAssets::registerSections (Item, Interaction,
 // PmdAnimation) report every problem of a broken fixture set in one
-// AssetLoadException (S18). Fixtures: tests/game/fixtures/broken/.
+// AssetLoadException (S18); references are linked (S19); registerAndLoad
+// loads the manifest's files with texture paths resolved (S20).
+// Fixtures: tests/game/fixtures/broken/, tests/game/fixtures/content/.
 #include <doctest/doctest.h>
 
 #include <string>
 
 #include "TestAssets.h"
+#include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/utility/EngineExceptions.h"
+#include "game/content/ContentManifestLoader.h"
+#include "game/content/metadata/PmdAnimationSetMetadata.h"
 
 namespace
 {
@@ -76,6 +81,25 @@ TEST_SUITE("GameAssets")
         CHECK(error.find("frameDurations") != std::string::npos); // the missing key is named
         CHECK(error.find("\n  " + at("broken/items.json") + "zeroStack: Item: maxStack must be >= 1 (got 0)") !=
               std::string::npos);
+    }
+
+    // S20: the manifest's files are loaded, and texture references resolve
+    // under the asset root (backslashes included).
+    TEST_CASE("registerAndLoad loads the manifest's metadata and resolves texture paths")
+    {
+        const std::filesystem::path root = TestAssets::fixture("content").lexically_normal();
+        EngineConfig config;
+        config.assetRoot = root;
+        AssetDatabase assets(config);
+        GameAssets::registerAndLoad(assets, ContentManifestLoader::load(FileSystemAssetResolver(root)));
+        assets.finalize();
+
+        const std::string tiles = (root / "textures" / "tiles.png").generic_string();
+        REQUIRE(assets.findRender("rock") != nullptr);
+        CHECK(assets.findRender("rock")->RenderData.texturePath == tiles);
+        const auto *walker = assets.find<PmdAnimationSetMetadata>("walker");
+        REQUIRE(walker != nullptr);
+        CHECK(walker->clips.at("Walk").texturePath == tiles);
     }
 
     // S19 link phase: every kind of cross-reference, plus an archetype field

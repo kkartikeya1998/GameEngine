@@ -2,7 +2,7 @@
   "components": {
     "Render": {
       "species1": {
-        "texture": "assets/characters/pokemon.jpeg",
+        "texture": "assets://textures/characters/pokemon.jpeg",
         "tile_size": 64,
         "x": 0,
         "y": 0,
@@ -10,7 +10,7 @@
         "h": 0
       },
       "species4": {
-        "texture": "assets/characters/pokemon.jpeg",
+        "texture": "assets://textures/characters/pokemon.jpeg",
         "tile_size": 64,
         "x": 32,
         "y": 0,
@@ -35,7 +35,7 @@
     "PmdAnimation": {
       "species1": {
         "walk": {
-          "texturePath": "assets\\sprite\\bulbasaur\\Walk-Anim.png",
+          "texturePath": "assets://textures/creatures/bulbasaur/Walk-Anim.png",
           "frameWidth": 40,
           "frameHeight": 40,
           "frameCount": 6,
@@ -50,7 +50,7 @@
           "loop": true
         },
         "attack": {
-          "texturePath": "assets\\sprite\\bulbasaur\\Attack-Anim.png",
+          "texturePath": "assets://textures/creatures/bulbasaur/Attack-Anim.png",
           "frameWidth": 64,
           "frameHeight": 72,
           "frameCount": 11,
@@ -70,7 +70,7 @@
           "loop": false
         },
         "sleep": {
-          "texturePath": "assets\\sprite\\bulbasaur\\Sleep-Anim.png",
+          "texturePath": "assets://textures/creatures/bulbasaur/Sleep-Anim.png",
           "frameWidth": 24,
           "frameHeight": 24,
           "frameCount": 2,
@@ -81,7 +81,7 @@
           "loop": true
         },
         "hurt": {
-          "texturePath": "assets\\sprite\\bulbasaur\\Hurt-Anim.png",
+          "texturePath": "assets://textures/creatures/bulbasaur/Hurt-Anim.png",
           "frameWidth": 40,
           "frameHeight": 56,
           "frameCount": 2,
@@ -92,7 +92,7 @@
           "loop": false
         },
         "idle": {
-          "texturePath": "assets\\sprite\\bulbasaur\\Idle-Anim.png",
+          "texturePath": "assets://textures/creatures/bulbasaur/Idle-Anim.png",
           "frameWidth": 32,
           "frameHeight": 40,
           "frameCount": 3,
@@ -104,7 +104,7 @@
           "loop": true
         },
         "faint": {
-          "texturePath": "assets\\sprite\\bulbasaur\\Faint-Anim.png",
+          "texturePath": "assets://textures/creatures/bulbasaur/Faint-Anim.png",
           "frameWidth": 32,
           "frameHeight": 24,
           "frameCount": 4,

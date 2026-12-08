@@ -62,7 +62,9 @@ namespace
 
         SessionDeps deps()
         {
-            return SessionDeps{*assets, events, config, random, presenter, TestAssets::fixture("session_maps")};
+            return SessionDeps{*assets, events, config, random, presenter,
+                               {MapRef{910, TestAssets::fixture("session_maps/start.json")},
+                                MapRef{911, TestAssets::fixture("session_maps/second.json")}}};
         }
 
         std::unique_ptr<GameSession> makeSession(SpawnPoint spawn = kSpawn)

@@ -1,0 +1,21 @@
+{
+  "components": {
+    "Item": {
+      "potion": {
+        "displayName": "Potion",
+        "description": "A basic medicine. Restores a small amount of HP.",
+        "category": "medicine",
+        "icon": "potion",
+        "maxStack": 99,
+        "healAmount": 10
+      }, 
+      "pokeball" : {
+        "displayName": "Pokeball",
+        "description": "A device used to catch Pokemon.",
+        "category": "pokeball",
+        "icon": "pokeball",
+        "maxStack": 99
+      }
+    }
+  }
+}

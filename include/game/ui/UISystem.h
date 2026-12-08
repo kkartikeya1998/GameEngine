@@ -6,7 +6,6 @@
 #include "game/ui/UIFont.h"
 #include "game/ui/UILayoutResolver.h"
 #include "engine/render/RenderSystem.h"
-#include "game/content/AssetPaths.h"
 #include <SFML/Graphics/Font.hpp>
 
 // Stateless navigation + rendering for UI data structs — mirrors MovementSystem's free-function pattern
@@ -32,7 +31,7 @@ namespace UISystem
 
     // Draws panel background and each option, highlighting the current selection
     template <typename ActionContext>
-    void Render(const Panel<ActionContext> &panel, RenderSystem &renderSystem, const sf::Font &font = UIFont::GetShared(Assets::Fonts::PIXFAY))
+    void Render(const Panel<ActionContext> &panel, RenderSystem &renderSystem, const sf::Font &font)
     {
         const UIRect rect = UILayoutResolver::Resolve(
             panel.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize())); // layout math ends here — everything below is pure drawing
