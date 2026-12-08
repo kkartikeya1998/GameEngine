@@ -13,6 +13,7 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/InventoryComponent.h"
+#include "game/events/GameEvents.h"
 
 namespace
 {

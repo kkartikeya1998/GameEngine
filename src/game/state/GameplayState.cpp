@@ -5,6 +5,8 @@
 #include "engine/render/RenderSystem.h"
 
 #include "game/state/GameplayState.h"
+#include "game/content/AssetPaths.h"
+#include "game/session/GameSession.h"
 #include "game/state/GameplayCommands.h"
 #include "game/state/StateFactory.h"
 
@@ -37,6 +39,13 @@ namespace
     }
 #endif
 }
+
+GameplayState::GameplayState(GameContext ctx)
+    : GameplayState(ctx, Assets::Fonts::PIXFAY)
+{
+}
+
+GameplayState::~GameplayState() = default;
 
 GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)

@@ -1,4 +1,4 @@
-#include "game/assets/metadata/InteractionAssetMetadata.h"
+#include "game/content/metadata/InteractionAssetMetadata.h"
 
 namespace
 {

@@ -2,8 +2,8 @@
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/systems/AnimationSystem.h"
-#include "game/assets/metadata/PmdAnimationSetMetadata.h"
-#include "game/assets/metadata/PmdDirectionOrder.h"
+#include "game/content/metadata/PmdAnimationSetMetadata.h"
+#include "game/content/metadata/PmdDirectionOrder.h"
 
 // Plugs PMD-style sprite sheets (one row per direction, per-frame durations)
 // into the engine's AnimationSystem. The returned resolver holds references

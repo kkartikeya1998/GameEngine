@@ -9,7 +9,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/logging/Logger.h"
-#include "game/assets/metadata/InteractionAssetMetadata.h"
+#include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/core/Random.h"
 #include "game/ecs/factories/WildPokemonFactory.h"
 #include "game/ecs/interaction/InteractableComponent.h"

@@ -1,6 +1,7 @@
 #pragma once
 // Builds a finalized AssetDatabase from tests/game/fixtures/, registering the
-// same game sections as GameAssets::registerAndLoad but loading only fixtures.
+// game sections through GameAssets::registerSections but loading only fixtures.
+// Include the metadata headers a test reads directly.
 #include <filesystem>
 #include <initializer_list>
 #include <memory>
@@ -8,9 +9,7 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/core/EngineConfig.h"
-#include "game/assets/metadata/InteractionAssetMetadata.h"
-#include "game/assets/metadata/ItemMetadata.h"
-#include "game/assets/metadata/PmdAnimationSetMetadata.h"
+#include "game/content/GameAssets.h"
 
 namespace TestAssets
 {
@@ -23,9 +22,7 @@ namespace TestAssets
     inline std::unique_ptr<AssetDatabase> makeAssets(std::initializer_list<const char *> files)
     {
         auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
-        assets->registerSection<PmdAnimationSetMetadata>("PmdAnimation");
-        assets->registerSection<InteractionAssetMetadata>("Interaction");
-        assets->registerSection<ItemMetadata>("Item");
+        GameAssets::registerSections(*assets);
         for (const char *file : files)
             assets->loadFile(fixture(file), JsonMetadataSource{});
         assets->finalize();

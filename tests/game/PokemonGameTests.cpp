@@ -1,4 +1,4 @@
-// Tests for PokemonGame (game/core/PokemonGame.h): the engine config is
+// Tests for PokemonGame (game/app/PokemonGame.h): the engine config is
 // derived from GameConfig (S05), and OnFrameEnd dispatches the game's
 // EventBus (S12, D5). Neither opens a window.
 #include <doctest/doctest.h>
@@ -11,7 +11,7 @@
 #include "engine/state/IGameState.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/FrameTime.h"
-#include "game/core/PokemonGame.h"
+#include "game/app/PokemonGame.h"
 #include "game/events/GameEvents.h"
 
 namespace

@@ -1,7 +1,7 @@
 #include "game/state/InventoryState.h"
 #include "game/domain/inventory/InventoryService.h"
-#include "game/assets/metadata/ItemMetadata.h"
-#include "game/assets/AssetPaths.h"
+#include "game/content/metadata/ItemMetadata.h"
+#include "game/content/AssetPaths.h"
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 

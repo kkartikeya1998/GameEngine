@@ -2,7 +2,7 @@
 #include "engine/logging/Logger.h"
 #include "engine/logging/ConsoleSink.h"
 #include "engine/logging/FileSink.h"
-#include "game/core/PokemonGame.h"
+#include "game/app/PokemonGame.h"
 
 #include <stdexcept>
 

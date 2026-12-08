@@ -5,7 +5,7 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S17: Enforce layers + header diet** `[M]`. Turns the by-hand include greps of S15/S16 into a build check.
+**S18: Asset validation phase with `file:id` errors** `[M]`. Owes the D13 decision (S03 runtime guards).
 
 ## Status
 
@@ -29,7 +29,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S14 | Interaction port + director | done | 0ab4998 | 2026-12-08 | D24. 211 ctest cases, 1 `should_fail` (S27). Director owned by `GameSession`; Wait counts session time |
 | S15 | Navigation port + Traversal | done | 8631438 | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
 | S16 | MapParser / MapSpawner | done | 4faf4b4 | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
-| S17 | check_layers + header diet | todo | | | |
+| S17 | check_layers + header diet | done | | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
 | S18 | Asset validation phase | todo | | | |
 | S19 | AssetHandle + link phase | todo | | | L |
 | S20 | Manifest + asset resolver ⚑ | todo | | | D10 |
@@ -78,6 +78,30 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S17 check_layers + header diet — done
+- Changed: `game/assets` → `game/content` (`git mv`, includes replaced byte-wise, re-grep for `game/assets/` empty);
+  `PokemonGame` → `game/app/` (it was the only violation: `core` including `content` and `state`). New
+  `tools/check_layers.cmake` (§3.2 table; unknown folders and `../` includes also fail) and a `check_layers` target
+  (`ALL`, dependency of `game`). Header diet: `PlayerFactory`/`WildPokemonFactory` defined in new `.cpp` files
+  (duplicate includes gone); `GameSession.h` forward-declares `PlayerCarryOver`/`MapDescription`;
+  `InteractionDirector.h` forward-declares `InteractionRequested` (no `GameEvents.h`); `GameplayState.h`
+  forward-declares `GameSession` (out-of-line destructor, two constructors instead of an `AssetPaths` default);
+  `PauseState.h` drops an unused `GameEvents.h`; `StateFactory.h` includes `EntityID.h`, not `Registry.h`.
+  `GameAssets::registerSections` split out of `registerAndLoad`; `TestAssets` calls it instead of copying it.
+- Behaviour change: none.
+- Tests: 233 ctest cases = 92 engine + 141 game doctest cases (unchanged); `InteractionDirectorTests` includes
+  `GameEvents.h` itself. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, "Game layers OK (98 files scanned)", ctest 233/233 in Debug and
+  Release. Bad-include check: adding `#include "game/session/GameSession.h"` to `world/Map.h` and a file in an
+  unknown `game/misc/` folder failed with `include/game/world/Map.h:2: ... (world may not include session)` and
+  `'misc' is not a layer`; reverted, check passes. Objects recompiled after `touch` (`ninja -n`, Debug, game lib +
+  tests): `GameEvents.h` 13 → 9, `ItemMetadata.h` 16 → 5, `InteractionAssetMetadata.h` 16 → 5,
+  `PmdAnimationSetMetadata.h` 13 → 3, `GameSession.h` 4 → 3. Game started from `build-debug/` (PowerShell):
+  Enter, F5 ×2 → maps 1 → 2 → 1, exit 0, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`.
+  **Unverified:** the in-game smoke test (walking, collision, E on the creature, inventory use, pause); needs the
+  owner. (S16's banner check is still open too.)
+- Follow-ups: D27 added. ARCHITECTURE §9 row, skill §3/§4/§6 and `game-assets`/`game-core`/`game-ecs` notes updated.
 
 ### 2026-12-08 — S16 MapParser / MapDescription / MapSpawner — done
 - Changed: `MapLoader` deleted. New in `world/`: `MapDescription.h` (plain structs: size, tile ids, spawn, objects,

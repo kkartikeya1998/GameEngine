@@ -9,19 +9,19 @@
 #include "engine/events/EventBus.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/inventory/InventoryService.h"
-#include "game/ecs/factories/PlayerFactory.h"
 #include "game/ecs/inventory/ItemGrant.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/SessionContext.h"
 #include "game/session/SessionNavigation.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/MapCatalog.h"
-#include "game/world/MapDescription.h"
 #include "game/world/SpawnPoint.h"
 #include "game/world/World.h"
 
 struct FrameTime;
 struct GameConfig;
+struct MapDescription;
+struct PlayerCarryOver;
 class Random;
 
 // What a session needs from outside. Everything referenced is owned by

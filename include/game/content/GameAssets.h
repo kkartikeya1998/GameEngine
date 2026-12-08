@@ -10,6 +10,11 @@ class AssetDatabase;
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {
+    // Registers the RPG sections (PmdAnimation, Interaction, Item). Call once,
+    // on a freshly constructed AssetDatabase. Tests use it to load fixtures.
+    void registerSections(AssetDatabase &assets);
+
+    // registerSections, then loads the game's metadata files.
     // Call once, on a freshly constructed AssetDatabase.
     // Throws AssetLoadException if a metadata file can't be loaded.
     void registerAndLoad(AssetDatabase &assets);

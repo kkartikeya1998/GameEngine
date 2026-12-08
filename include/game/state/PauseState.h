@@ -6,7 +6,6 @@
 #include "game/ui/MenuCommands.h"
 #include "game/ui/Panel.h"
 #include "game/core/GameContext.h"
-#include "game/events/GameEvents.h" // TODO: replace by PauseEventHandler
 #include <SFML/Graphics/Font.hpp>
 
 class InputManager;

@@ -7,7 +7,7 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 | Location | Contents |
 |---|---|
 | `src/main.cpp` | Process entry point: logger sink, `PokemonGame`, `Application`, exception boundary |
-| `include/game/core/`, `src/game/core/` | `PokemonGame` (the game's `IGame`), `GameContext` (engine services plus game services) |
+| `include/game/core/`, `src/game/core/` | `PokemonGame` (the game's `IGame`), `GameContext` (engine services plus game services). *Changed in S17:* `PokemonGame` is in `include/game/app/`, `src/game/app/` (the only layer that may include `state/` and `content/` together); `GameContext` stays in `core/` |
 | `include/game/gameplay/`, `src/game/gameplay/` | `GameController`: owns the `World` and the player, and runs the game's ECS systems in a fixed order. *Changed in S10:* replaced by `include/game/session/`, `src/game/session/` (`GameSession`) |
 | `include/game/events/`, `src/game/events/` | `GameEvent` (a `std::variant` of event structs), `GameplayEventHandler` (drains the queue each gameplay frame) |
 | `include/game/GameConstants.h` | Tile size, visible tiles, resolution, speeds, frame rate | *Changed in S05:* deleted; replaced by `include/game/core/GameConfig.h` and `Random.h` |
@@ -19,7 +19,7 @@ Game core is the top of the game executable. It connects the RPG to the engine a
 - **CMake project:** `PokemonProject` (root). This module is part of the `PokemonProject` executable target (`CMakeLists.txt:37`). It is not a separate library. *Changed in S02:* `src/game/**` is now the `game` static library; the `PokemonProject` exe is only `src/main.cpp`.
 - **Translation units:**
   - `src/main.cpp`
-  - `src/game/core/PokemonGame.cpp`
+  - `src/game/core/PokemonGame.cpp` (*Changed in S17:* `src/game/app/PokemonGame.cpp`)
   - `src/game/gameplay/GameController.cpp`
   - `src/game/events/GameplayEventHandler.cpp`
 

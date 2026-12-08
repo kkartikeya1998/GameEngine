@@ -1,7 +1,7 @@
 #include "game/ecs/factories/GameEntityFactory.h"
 
 #include "engine/ecs/components/AnimationComponent.h"
-#include "game/assets/metadata/InteractionAssetMetadata.h"
+#include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 
 EntityFactory makeGameEntityFactory(const AssetDatabase &assets)

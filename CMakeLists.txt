@@ -41,10 +41,19 @@ add_custom_target(check_engine_boundary ALL
     VERBATIM
 )
 
+# Fails the build if a game layer includes one it may not (ARCHITECTURE.md
+# section 3.2; see the script header).
+add_custom_target(check_layers ALL
+    COMMAND ${CMAKE_COMMAND} -DGAME_ROOT=${CMAKE_SOURCE_DIR}
+            -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
+    COMMENT "Checking game layer includes"
+    VERBATIM
+)
+
 # ---------------------------------------------------------------------------
 # game — the RPG built on the engine (static library), so tests can link it.
 # PROJECT_ROOT is PUBLIC (not PRIVATE) because consumers need it too:
-# game/assets/AssetPaths.h #errors without it and is reachable from headers
+# game/content/AssetPaths.h #errors without it and is reachable from headers
 # game_tests includes (e.g. GameplayState.h), and main.cpp puts game.log
 # there. S20 replaces it with the asset resolver.
 # ---------------------------------------------------------------------------
@@ -59,6 +68,8 @@ add_library(game STATIC
     src/game/session/SessionNavigation.cpp
     src/game/session/SessionSchedule.cpp
     src/game/ecs/factories/GameEntityFactory.cpp
+    src/game/ecs/factories/PlayerFactory.cpp
+    src/game/ecs/factories/WildPokemonFactory.cpp
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
@@ -72,11 +83,11 @@ add_library(game STATIC
     src/game/state/StateFactory.cpp
     src/game/state/StateStackPresenter.cpp
 
-    src/game/assets/metadata/InteractionAssetMetadata.cpp
-    src/game/assets/metadata/ItemMetadata.cpp
-    src/game/assets/GameAssets.cpp
+    src/game/content/metadata/InteractionAssetMetadata.cpp
+    src/game/content/metadata/ItemMetadata.cpp
+    src/game/content/GameAssets.cpp
 
-    src/game/core/PokemonGame.cpp
+    src/game/app/PokemonGame.cpp
     )
 
 target_include_directories(game PUBLIC
@@ -89,7 +100,7 @@ target_compile_definitions(game PUBLIC
 )
 
 target_link_libraries(game PUBLIC engine SFML::Graphics SFML::Window SFML::System)
-add_dependencies(game check_engine_boundary)
+add_dependencies(game check_engine_boundary check_layers)
 
 add_executable(PokemonProject
     src/main.cpp
