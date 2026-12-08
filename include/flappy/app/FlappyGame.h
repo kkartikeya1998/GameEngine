@@ -1,0 +1,45 @@
+#pragma once
+
+#include <filesystem>
+#include <memory>
+
+#include "engine/core/IGame.h"
+#include "engine/events/EventBus.h"
+#include "flappy/app/FileBestScoreStore.h"
+#include "flappy/core/FlappyConfig.h"
+#include "flappy/core/Random.h"
+#include "flappy/domain/ScoreService.h"
+
+// ---------------------------------------------------------------------------
+// FlappyGame — Flappy's bootstrap for the engine's Application.
+//
+// Supplies the engine config (window = playfield, no tile sheet), registers
+// the FlappyTuning section and loads tuning.json, and creates PlayState.
+// Owns Flappy's services (config, random, event bus, best-score store, score
+// service), which states reach through FlappyContext. Application owns this
+// object and destroys it last, after every state. The bus is dispatched in
+// OnFrameEnd, after the states update and before they render.
+// ---------------------------------------------------------------------------
+class FlappyGame final : public IGame
+{
+public:
+    // config.seed is used as given; the app picks a random one.
+    FlappyGame(FlappyConfig config, std::filesystem::path assetRoot, std::filesystem::path bestScoreFile);
+
+    EngineConfig Config() const override;
+    void RegisterAssets(AssetDatabase &assets) override;
+    // Throws AssetLoadException if the tuning has no "default" entry.
+    std::unique_ptr<IGameState> CreateInitialState(EngineServices engine) override;
+    void OnFrameEnd(const FrameTime &frameTime) override;
+
+    const ScoreService &score() const { return score_; }
+    EventBus &events() { return events_; }
+
+private:
+    FlappyConfig config_;
+    std::filesystem::path assetRoot_;
+    Random random_;           // after config_: seeded from it
+    EventBus events_;
+    FileBestScoreStore store_;
+    ScoreService score_;      // after store_: loads the best from it
+};

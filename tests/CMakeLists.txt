@@ -170,6 +170,8 @@ add_executable(flappy_tests
     flappy/DifficultyTests.cpp
     flappy/ScoreServiceTests.cpp
     flappy/FlappySessionTests.cpp
+    flappy/FlappyStatesTests.cpp
+    flappy/FlappyAppTests.cpp
 )
 
 target_link_libraries(flappy_tests PRIVATE flappy)
