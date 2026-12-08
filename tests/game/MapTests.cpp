@@ -1,6 +1,6 @@
 // Characterization tests for Map (game/world/Map.h). Out-of-bounds boxes
-// assert in tile_at, so callers guard with MovementSystem::mapBoundsCheck
-// (see MovementSystemTests.cpp).
+// assert in tile_at, so callers guard isPassable with inBounds
+// (SessionNavigation::isPassable does).
 #include <doctest/doctest.h>
 
 #include <stdexcept>
@@ -20,7 +20,7 @@ namespace
         Map map(4, 2, T);
         map.tile_at(1, 0).setTerrain(TerrainType::Wall);
         map.tile_at(2, 0).setTerrain(TerrainType::Water);
-        map.tile_at(3, 0).setMovementFlags(MovementMode::Surfing);
+        map.tile_at(3, 0).setMovementFlags(Traversal::Surfing);
         return map;
     }
 }
@@ -55,26 +55,26 @@ TEST_SUITE("Map")
         Map map = makeMap();
         CHECK(map.tile_at(0, 1).getTerrain() == TerrainType::Ground);
         CHECK(map.isWalkable(tileBox(0, 0)));
-        CHECK(map.isPassable(tileBox(0, 1), MovementMode::Walking));
+        CHECK(map.isPassable(tileBox(0, 1), Traversal::Walking));
     }
 
     TEST_CASE("ground passes only movers whose modes overlap the tile's flags")
     {
         Map map = makeMap();
-        CHECK_FALSE(map.isPassable(tileBox(0, 0), MovementMode::Surfing));
-        CHECK_FALSE(map.isPassable(tileBox(0, 0), MovementMode::Flying));
-        CHECK(map.isPassable(tileBox(0, 0), MovementMode::Walking | MovementMode::Flying));
+        CHECK_FALSE(map.isPassable(tileBox(0, 0), Traversal::Surfing));
+        CHECK_FALSE(map.isPassable(tileBox(0, 0), Traversal::Flying));
+        CHECK(map.isPassable(tileBox(0, 0), Traversal::Walking | Traversal::Flying));
 
         CHECK_FALSE(map.isWalkable(tileBox(3, 0)));
-        CHECK(map.isPassable(tileBox(3, 0), MovementMode::Surfing));
+        CHECK(map.isPassable(tileBox(3, 0), Traversal::Surfing));
     }
 
     TEST_CASE("walls block every movement mode")
     {
         Map map = makeMap();
-        const auto all = MovementMode::Walking | MovementMode::Surfing | MovementMode::Flying;
+        const auto all = Traversal::Walking | Traversal::Surfing | Traversal::Flying;
         CHECK_FALSE(map.isWalkable(tileBox(1, 0)));
-        CHECK_FALSE(map.isPassable(tileBox(1, 0), MovementMode::Flying));
+        CHECK_FALSE(map.isPassable(tileBox(1, 0), Traversal::Flying));
         CHECK_FALSE(map.isPassable(tileBox(1, 0), all));
     }
 
@@ -82,8 +82,8 @@ TEST_SUITE("Map")
     {
         Map map = makeMap();
         CHECK_FALSE(map.isWalkable(tileBox(2, 0)));
-        CHECK(map.isPassable(tileBox(2, 0), MovementMode::Surfing));
-        CHECK(map.isPassable(tileBox(2, 0), MovementMode::Flying));
+        CHECK(map.isPassable(tileBox(2, 0), Traversal::Surfing));
+        CHECK(map.isPassable(tileBox(2, 0), Traversal::Flying));
     }
 
     TEST_CASE("a box spanning several tiles is blocked if any covered tile blocks")
@@ -104,5 +104,33 @@ TEST_SUITE("Map")
 
         AABB intoWall{0.f, 0.f, T + 1.f, T};
         CHECK_FALSE(map.isWalkable(intoWall));
+    }
+
+    // Moved from MovementSystemTests in S15 (was MovementSystem::mapBoundsCheck).
+    TEST_CASE("inBounds accepts boxes inside the map, including ones touching the far edges")
+    {
+        Map map(3, 2, T);
+
+        CHECK(map.inBounds(AABB{0.f, 0.f, T, T}));
+        CHECK(map.inBounds(AABB{2 * T, T, T, T}));
+        CHECK(map.inBounds(AABB{0.f, 0.f, 3 * T, 2 * T}));
+    }
+
+    TEST_CASE("inBounds rejects boxes past any edge")
+    {
+        Map map(3, 2, T);
+
+        CHECK_FALSE(map.inBounds(AABB{-0.5f, 0.f, T, T}));
+        CHECK_FALSE(map.inBounds(AABB{0.f, -0.5f, T, T}));
+        CHECK_FALSE(map.inBounds(AABB{2 * T + 0.5f, 0.f, T, T}));
+        CHECK_FALSE(map.inBounds(AABB{0.f, T + 0.5f, T, T}));
+    }
+
+    TEST_CASE("inBounds measures the map with its own tile size")
+    {
+        Map map(3, 2, 32.f); // 96 x 64 px
+        CHECK(map.inBounds(AABB{86.f, 54.f, 10.f, 10.f}));
+        CHECK_FALSE(map.inBounds(AABB{90.f, 0.f, 10.f, 10.f}));
+        CHECK_FALSE(map.inBounds(AABB{0.f, 60.f, 10.f, 10.f}));
     }
 }

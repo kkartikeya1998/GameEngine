@@ -4,8 +4,7 @@
 namespace MovementSystem
 {
 
-    void update(Registry &registry, EntityID id, const Map &map, float dt,
-                const std::function<bool(const AABB &)> &isBlocked,
+    void update(Registry &registry, EntityID id, const INavigationQuery &navigation, float dt,
                 const PlayerControlComponent *input)
     {
         auto *position = registry.get<PositionComponent>(id);
@@ -17,7 +16,7 @@ namespace MovementSystem
         if (!position || !velocity || !direction || !state)
             return;
 
-        MovementMode allowedModes = capability ? capability->flags : MovementMode::Walking;
+        Traversal allowedModes = capability ? capability->flags : Traversal::Walking;
 
         bool sprintRequested = false;
 
@@ -52,7 +51,8 @@ namespace MovementSystem
             float dx = velocity->vx * dt;
             AABB testX = collision ? collision->resolve(position->x + dx, position->y)
                                    : AABB{position->x + dx, position->y, 0.f, 0.f};
-            if (!isBlocked(testX) && mapBoundsCheck(map, testX) && map.isPassable(testX, allowedModes))
+            if (!navigation.isBlocked(testX, id) && navigation.inBounds(testX) &&
+                navigation.isPassable(testX, allowedModes))
             {
                 position->x += dx;
                 moved = true;
@@ -66,7 +66,8 @@ namespace MovementSystem
             float dy = velocity->vy * dt;
             AABB testY = collision ? collision->resolve(position->x, position->y + dy)
                                    : AABB{position->x, position->y + dy, 0.f, 0.f};
-            if (!isBlocked(testY) && mapBoundsCheck(map, testY) && map.isPassable(testY, allowedModes))
+            if (!navigation.isBlocked(testY, id) && navigation.inBounds(testY) &&
+                navigation.isPassable(testY, allowedModes))
             {
                 position->y += dy;
                 moved = true;
@@ -80,12 +81,5 @@ namespace MovementSystem
             state->current = !moved ? MovementState::Idle
                                     : (sprintRequested ? MovementState::Sprinting : MovementState::Walking);
         }
-    }
-
-    bool mapBoundsCheck(const Map &map, const AABB &aabb)
-    {
-        return aabb.x >= 0.f && aabb.y >= 0.f &&
-               aabb.x + aabb.width <= map.getWidth() * map.getTileSize() &&
-               aabb.y + aabb.height <= map.getHeight() * map.getTileSize();
     }
 }

@@ -343,7 +343,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 | `ItemEffectRegistry` (S22) | domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","id":"..."}]` → `IItemEffect::apply` |
 | `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` keyed by `"type"`. Interactions run once per target by default; `"repeatable": true` opts in (D6) |
 | `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `startBattle(trainer, onDone)`. Implemented by `StateStackPresenter` in `state/` |
-| `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `World`. Used by movement and AI |
+| `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement; AI takes it when it first needs the map |
 
 ### 5.5 World
 
@@ -417,7 +417,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
-| `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery`, `world/Traversal.h` | S15 |
+| `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery` ✔ (S15; `SessionNavigation` in `session/`, D25), `world/Traversal.h` ✔ (S15) | S15 |
 | `MapLoader` parses and spawns | `MapParser` + `MapDescription` + `MapSpawner` | S16 |
 | include cycles allowed | `check_layers` | S17 |
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors | S18 |

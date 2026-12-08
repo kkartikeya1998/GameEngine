@@ -36,6 +36,9 @@ public:
     const Tile &tile_at(int x, int y) const;
     void set_tile(int x, int y, Tile tile);
 
+    // The box lies wholly inside the map, in world pixels (touching the far
+    // edges counts). isPassable asserts (via tile_at) on boxes that fail this.
+    bool inBounds(const AABB &box) const;
     bool isWalkable(const AABB &box) const;
-    bool isPassable(const AABB &box, MovementMode allowedModes) const;
+    bool isPassable(const AABB &box, Traversal allowedModes) const;
 };

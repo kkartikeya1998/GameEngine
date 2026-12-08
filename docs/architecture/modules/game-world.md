@@ -8,7 +8,7 @@
 |---|---|
 | `World` | Owns the `MapLoader`, the session's `Registry` and the active `Map`. `loadMap(id)` clears the registry and repopulates it. |
 | `Map` | Fixed-size `vector<Tile>` grid. Answers "can a box in this mode stand here?" (`isPassable`). |
-| `Tile` | Value type: the sprite to draw (`SpriteAssetComponent` + `SpriteFrameComponent`), a `TerrainType`, and allowed `MovementMode`s. |
+| `Tile` | Value type: the sprite to draw (`SpriteAssetComponent` + `SpriteFrameComponent`), a `TerrainType`, and allowed `MovementMode`s. *Changed in S15:* `MovementMode` is `Traversal` (`world/Traversal.h`), so `Tile.h` no longer includes `game/ecs`. |
 | `MapLoader` | Discovers map files by scanning `assets/maps/`, then for one id builds the `Map` and spawns map objects, wild creatures and item pickups through the game's `EntityFactory`. |
 
 Tiles are **not** entities. They live in `Map` as plain values and are drawn directly by `GameplayState::Render`. Everything that moves, collides as an object, or can be interacted with is an entity in `World::registry_`.
@@ -286,7 +286,7 @@ In practice, much of this model is inactive:
 - **Terrain only ever becomes `Wall`.** `MapLoader` sets `Wall` only when the tile id has a solid `Collision` entry (`MapLoader.cpp:145-153`). It never sets `Water` or calls `setMovementFlags`, so every tile is Ground/Walking or Wall. The comment at `MapLoader.cpp:150-152` says traversal modes await game-side metadata.
 - **No tiles are solid in the reachable content.** No tile id used by map 1 (`simple_summer.json`) or map 2 (`viridian_forest_small.json`) has a `Collision` entry. So **`isPassable` always returns `true` on the shipped maps**. All blocking comes from solid map-object entities, through `CollisionSystem`, and from `MovementSystem::mapBoundsCheck`.
 - **Entities never have Surf or Fly.** No entity has a `MovementCapabilityComponent` ([game-ecs](game-ecs.md#observed-behaviour)), so every mover asks for `Walking`.
-- **Call order matters.** `isPassable` is only safe after bounds checking. `tile_at` asserts in-bounds and aborts the process on failure, even in Release. `MovementSystem` relies on `&&` short-circuiting to call `mapBoundsCheck` first (`src/game/ecs/movement/MovementSystem.cpp:58`, `72`). Tile indices are computed by truncation (`static_cast<int>(box.x) / TILE_SIZE`, `Map.cpp:40-43`). That is correct only for non-negative coordinates, which the bounds check guarantees. *Changed in S05:* divides by `Map::getTileSize()`.
+- **Call order matters.** `isPassable` is only safe after bounds checking. `tile_at` asserts in-bounds and aborts the process on failure, even in Release. `MovementSystem` relies on `&&` short-circuiting to call `mapBoundsCheck` first (`src/game/ecs/movement/MovementSystem.cpp:58`, `72`). Tile indices are computed by truncation (`static_cast<int>(box.x) / TILE_SIZE`, `Map.cpp:40-43`). That is correct only for non-negative coordinates, which the bounds check guarantees. *Changed in S05:* divides by `Map::getTileSize()`. *Changed in S15:* the guard is `Map::inBounds` (was `MovementSystem::mapBoundsCheck`), and `SessionNavigation::isPassable` checks it itself; `INavigationQuery` (`world/INavigationQuery.h`) is the port movement uses.
 
 ### Content as loaded (measured from the JSON at `8c8e9d2`)
 

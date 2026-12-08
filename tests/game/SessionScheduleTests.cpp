@@ -17,6 +17,7 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/player/PlayerControlComponent.h"
+#include "game/session/SessionNavigation.h"
 #include "game/session/SessionSchedule.h"
 #include "game/world/Map.h"
 
@@ -40,8 +41,9 @@ namespace
         InventoryService inventory{registry, *assets, events, config.tileSize};
         TestPresenter presenter;
         InteractionDirector interactions{registry, *assets, events, inventory, presenter};
-        SessionContext ctx{registry, map,    intent,    player, camera,      events,
-                           config,   random, animation, grant,  interactions};
+        SessionNavigation navigation{map, registry};
+        SessionContext ctx{registry, map,       navigation, intent, player,      camera, events,
+                           config,   random,    animation,  grant,  interactions};
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }

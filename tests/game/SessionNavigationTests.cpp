@@ -1,0 +1,109 @@
+// Tests for SessionNavigation (game/session/SessionNavigation.h), the session's
+// INavigationQuery: bounds and tiles from the Map, blocking from the registry.
+#include <doctest/doctest.h>
+
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "game/session/SessionNavigation.h"
+#include "game/world/Map.h"
+
+namespace
+{
+    constexpr float T = 64.f;
+
+    AABB tileBox(int x, int y) { return AABB{x * T, y * T, T, T}; }
+
+    // 4x2: (1,0) wall, (2,0) water, (3,0) ground that only allows surfing.
+    Map makeMap()
+    {
+        Map map(4, 2, T);
+        map.tile_at(1, 0).setTerrain(TerrainType::Wall);
+        map.tile_at(2, 0).setTerrain(TerrainType::Water);
+        map.tile_at(3, 0).setMovementFlags(Traversal::Surfing);
+        return map;
+    }
+
+    // An entity whose collision box covers tile (x, y). Positions are the
+    // feet (bottom centre): CollisionComponent::resolve builds the box from them.
+    EntityID addTileBox(Registry &registry, int x, int y, bool solid = true)
+    {
+        EntityID id = registry.create();
+        registry.add<PositionComponent>(id, x * T + T / 2.f, (y + 1) * T);
+        registry.add<CollisionComponent>(id, 0.f, 0.f, T, T, solid);
+        return id;
+    }
+}
+
+TEST_SUITE("SessionNavigation")
+{
+    TEST_CASE("inBounds follows the map's size in pixels")
+    {
+        Map map = makeMap();
+        Registry registry;
+        SessionNavigation nav{map, registry};
+
+        CHECK(nav.inBounds(tileBox(0, 0)));
+        CHECK(nav.inBounds(AABB{0.f, 0.f, 4 * T, 2 * T}));
+        CHECK_FALSE(nav.inBounds(AABB{-1.f, 0.f, T, T}));
+        CHECK_FALSE(nav.inBounds(AABB{3 * T + 1.f, 0.f, T, T}));
+        CHECK_FALSE(nav.inBounds(AABB{0.f, T + 1.f, T, T}));
+    }
+
+    TEST_CASE("isPassable checks the tiles for each traversal")
+    {
+        Map map = makeMap();
+        Registry registry;
+        SessionNavigation nav{map, registry};
+
+        // plain ground: walking only
+        CHECK(nav.isPassable(tileBox(0, 1), Traversal::Walking));
+        CHECK_FALSE(nav.isPassable(tileBox(0, 1), Traversal::Surfing));
+        // wall: nothing
+        CHECK_FALSE(nav.isPassable(tileBox(1, 0), Traversal::Walking | Traversal::Surfing | Traversal::Flying));
+        // water: surfing or flying
+        CHECK_FALSE(nav.isPassable(tileBox(2, 0), Traversal::Walking));
+        CHECK(nav.isPassable(tileBox(2, 0), Traversal::Surfing));
+        CHECK(nav.isPassable(tileBox(2, 0), Traversal::Flying));
+        // surf-only ground
+        CHECK(nav.isPassable(tileBox(3, 0), Traversal::Surfing));
+        CHECK_FALSE(nav.isPassable(tileBox(3, 0), Traversal::Walking));
+    }
+
+    TEST_CASE("isPassable is false out of bounds instead of reading past the map")
+    {
+        Map map = makeMap();
+        Registry registry;
+        SessionNavigation nav{map, registry};
+
+        CHECK_FALSE(nav.isPassable(AABB{-T, 0.f, T, T}, Traversal::Walking));
+        CHECK_FALSE(nav.isPassable(AABB{0.f, 2 * T, T, T}, Traversal::Walking));
+    }
+
+    TEST_CASE("isBlocked finds solid boxes other than self")
+    {
+        Map map = makeMap();
+        Registry registry;
+        SessionNavigation nav{map, registry};
+        EntityID self = addTileBox(registry, 0, 1);
+        EntityID other = addTileBox(registry, 2, 1);
+        addTileBox(registry, 3, 1, /*solid=*/false);
+
+        CHECK_FALSE(nav.isBlocked(tileBox(0, 1), self)); // only itself there
+        CHECK(nav.isBlocked(tileBox(0, 1), other));
+        CHECK(nav.isBlocked(tileBox(2, 1), self));
+        CHECK_FALSE(nav.isBlocked(tileBox(3, 1), self)); // non-solid trigger
+        CHECK_FALSE(nav.isBlocked(tileBox(1, 0), self)); // empty
+    }
+
+    TEST_CASE("queries see the map's new contents after it is replaced in place")
+    {
+        Map map = makeMap();
+        Registry registry;
+        SessionNavigation nav{map, registry};
+
+        map = Map(8, 8, T); // what World::loadMap does to its active map
+        CHECK(nav.inBounds(tileBox(7, 7)));
+        CHECK(nav.isPassable(tileBox(1, 0), Traversal::Walking));
+    }
+}

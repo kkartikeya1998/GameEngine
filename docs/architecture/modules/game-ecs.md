@@ -6,7 +6,7 @@
 
 | Folder | Components | Logic |
 |---|---|---|
-| `movement/` | `FreeMovementComponent`, `MovementStateComponent`, `MovementCapabilityComponent`, `MovementMode` (bitmask) | `MovementSystem` (input → velocity, per-axis collision-checked moves) |
+| `movement/` | `FreeMovementComponent`, `MovementStateComponent`, `MovementCapabilityComponent`, `MovementMode` (bitmask) | `MovementSystem` (input → velocity, per-axis collision-checked moves) *Changed in S15:* `MovementMode` is `Traversal` in `world/Traversal.h`; `MovementSystem` asks an `INavigationQuery` |
 | `collision/` | none (uses the engine's `CollisionComponent`) | `CollisionSystem::isAreaBlocked` |
 | `interaction/` | `InteractableComponent`, `WorldItemComponent` | `InteractionSystem` (E → `InteractionRequested`), `ItemPickupSystem`, `InteractionManager` (script runner) |
 | `inventory/` | `InventoryComponent` (`vector<ItemStack>`) | `InventorySystem` (stacking, removal, `ItemConsumed` handling) |
@@ -216,7 +216,7 @@ classDiagram
 ```
 
 Notes:
-- **`MovementSystem` never calls `CollisionSystem` directly.** `GameController` passes `isAreaBlocked` in as the `isBlocked` callback (`GameController.cpp:28-31`, `36`), so the diagram draws no edge between them.
+- **`MovementSystem` never calls `CollisionSystem` directly.** `GameController` passes `isAreaBlocked` in as the `isBlocked` callback (`GameController.cpp:28-31`, `36`), so the diagram draws no edge between them. *Changed in S15:* it takes `const INavigationQuery&`; `SessionNavigation` (`session/`) calls `isAreaBlocked`, and `mapBoundsCheck` became `Map::inBounds`.
 - **Every system edge is a dependency (`..>`).** Systems are namespaces with no members, so they hold nothing between calls. Components are stored by value in `Registry` pools ([engine-ecs](engine-ecs.md)). They are not owned by systems.
 - **`FloatingTextComponent::owner` is a handle, not ownership.** It is an `EntityID`. The popup reads the owner's `PositionComponent` each frame, and stops following if the owner disappears (`FloatingTextSystem.h:24-26`).
 - **Component base classes are inconsistent.** Most game components derive from the engine's empty `Component` (virtual destructor only, `engine/include/engine/ecs/Component.h:4-6`). `TextRenderComponent` and `LifetimeComponent` don't, and neither does the engine's `AnimationComponent`. `Registry` doesn't require the base, so this only makes a difference in object size (a vtable pointer).

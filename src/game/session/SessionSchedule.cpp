@@ -19,7 +19,6 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
-#include "game/ecs/collision/CollisionSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
@@ -43,20 +42,14 @@ namespace
 
     void playerMovement(SessionContext &ctx, float dt)
     {
-        const EntityID player = ctx.player;
-        MovementSystem::update(ctx.registry, player, ctx.map, dt,
-                               [&ctx, player](const AABB &box)
-                               { return CollisionSystem::isAreaBlocked(ctx.registry, box, player); },
-                               &ctx.intent);
+        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, dt, &ctx.intent);
     }
 
     void aiMovement(SessionContext &ctx, float dt)
     {
         for (EntityID id : ctx.registry.view<WanderAIComponent>())
         {
-            MovementSystem::update(ctx.registry, id, ctx.map, dt,
-                                   [&ctx, id](const AABB &box)
-                                   { return CollisionSystem::isAreaBlocked(ctx.registry, box, id); });
+            MovementSystem::update(ctx.registry, id, ctx.navigation, dt);
         }
     }
 

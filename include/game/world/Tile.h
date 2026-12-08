@@ -2,7 +2,7 @@
 
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
-#include "game/ecs/movement/MovementMode.h"
+#include "game/world/Traversal.h"
 
 #pragma once
 
@@ -31,8 +31,8 @@ public:
     TerrainType getTerrain() const { return terrain_; }
     void setTerrain(TerrainType terrain) { terrain_ = terrain; }
 
-    MovementMode getMovementFlags() const { return movementFlags_; }
-    void setMovementFlags(MovementMode flags) { movementFlags_ = flags; }
+    Traversal getMovementFlags() const { return movementFlags_; }
+    void setMovementFlags(Traversal flags) { movementFlags_ = flags; }
 
     void setSpriteAsset(const SpriteAssetComponent &asset) { spriteAsset_ = asset; }
     void setSpriteFrame(const SpriteFrameComponent &frame) { spriteFrame_ = frame; }
@@ -41,5 +41,5 @@ private:
     SpriteAssetComponent spriteAsset_;
     SpriteFrameComponent spriteFrame_;
     TerrainType terrain_ = TerrainType::Ground;          // defaults to walkable
-    MovementMode movementFlags_ = MovementMode::Walking; // default preserves original walk-only behavior
+    Traversal movementFlags_ = Traversal::Walking; // default preserves original walk-only behavior
 };

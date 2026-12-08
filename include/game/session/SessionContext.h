@@ -5,6 +5,7 @@
 #include "game/ecs/inventory/ItemGrant.h"
 
 class AnimationSystem;
+class INavigationQuery;
 class InteractionDirector;
 struct GameConfig;
 class Map;
@@ -15,7 +16,7 @@ class Random;
 // SessionContext — what the session's scheduled systems receive each frame.
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
-// the context: the session's members (registry, map, intent, ids, animation,
+// the context: the session's members (registry, map, navigation, intent, ids, animation,
 // grant, interactions) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
@@ -24,6 +25,9 @@ struct SessionContext
     // World's active map. World::loadMap replaces its contents in place, so the
     // reference stays valid across map changes.
     const Map &map;
+    // The session's SessionNavigation (a GameSession member over the same map
+    // and registry), so it outlives the context and survives map changes too.
+    const INavigationQuery &navigation;
     // This frame's player intent. Held state (move, sprint) is overwritten each
     // frame; presses (interact, jump) are kept until a fixed step has run, then
     // cleared by ConsumeInputPresses.

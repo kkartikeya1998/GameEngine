@@ -125,7 +125,7 @@ Thick arrows (`==>`) cross the engine/game boundary. Only the main crossing edge
   - `IGameState.h` includes `Registry.h` but doesn't use it (`engine/include/engine/state/IGameState.h:4`). *Changed in S06:* removed.
 - **Within the game, the directories form cycles:**
   - `game-ecs ⇄ game-states-ui`: `InteractionManager` (in `game/ecs/interaction`) includes `StateFactory` and `DialogueState` (`include/game/ecs/interaction/InteractionManager.h:5-6`) and pushes states. The states, in turn, include ECS components.
-  - `game-ecs ⇄ game-world`: `MovementSystem.h` includes `Map.h` (`include/game/ecs/movement/MovementSystem.h:6`). `Tile.h` includes `MovementMode.h` (`include/game/world/Tile.h:5`), and `MapLoader.cpp` spawns entities with ECS components.
+  - `game-ecs ⇄ game-world`: `MovementSystem.h` includes `Map.h` (`include/game/ecs/movement/MovementSystem.h:6`). `Tile.h` includes `MovementMode.h` (`include/game/world/Tile.h:5`), and `MapLoader.cpp` spawns entities with ECS components. *Changed in S15:* the movement side is gone (`INavigationQuery`, `world/Traversal.h`); only `MapLoader.cpp` still includes `game/ecs` (S16).
   - `game-states-ui ⇄ game-core`: states take `GameContext` and `GameplayState` owns `GameController`. `PokemonGame` creates the first state through `StateFactory`.
 
   These are include-level cycles only. Every target still compiles, because the cycle is broken by headers. They show where responsibilities are mixed (see §8).
