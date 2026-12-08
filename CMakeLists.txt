@@ -53,11 +53,19 @@ add_custom_target(check_engine_boundary ALL
 )
 
 # Fails the build if a game layer includes one it may not (ARCHITECTURE.md
-# section 3.2; see the script header).
+# section 3.2; see the script header), or includes the other game.
 add_custom_target(check_layers ALL
     COMMAND ${CMAKE_COMMAND} -DGAME_ROOT=${CMAKE_SOURCE_DIR}
             -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
     COMMENT "Checking game layer includes"
+    VERBATIM
+)
+
+# The same check for Flappy's layers (docs/flappy/PLAN.md).
+add_custom_target(check_flappy_layers ALL
+    COMMAND ${CMAKE_COMMAND} -DGAME_ROOT=${CMAKE_SOURCE_DIR} -DGAME=flappy
+            -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
+    COMMENT "Checking flappy layer includes"
     VERBATIM
 )
 
@@ -135,3 +143,22 @@ add_custom_target(copy_assets ALL
     VERBATIM
 )
 add_dependencies(PokemonProject copy_assets)
+
+# ---------------------------------------------------------------------------
+# flappy — a second game on the same engine (docs/flappy/PLAN.md): a
+# one-button flapper drawn with flat rects. Depends on engine only; it never
+# includes game/, and game/ never includes it (check_layers).
+# ---------------------------------------------------------------------------
+add_library(flappy STATIC
+    src/flappy/content/FlappyTuning.cpp
+    src/flappy/ecs/Systems.cpp
+    src/flappy/domain/Domain.cpp
+    src/flappy/session/FlappySession.cpp
+    )
+
+target_include_directories(flappy PUBLIC
+    ${CMAKE_SOURCE_DIR}/include
+)
+
+target_link_libraries(flappy PUBLIC engine)
+add_dependencies(flappy check_engine_boundary check_flappy_layers)

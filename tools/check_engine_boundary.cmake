@@ -5,8 +5,9 @@
 #   cmake -DENGINE_DIR=<dir> -P tools/check_engine_boundary.cmake
 #
 # Runs on every build via the `check_engine_boundary` target (root
-# CMakeLists). The compiler already rejects "game/..." includes, because the
-# engine's include path doesn't contain them. This also catches:
+# CMakeLists). The compiler already rejects "game/..." and "flappy/..."
+# includes, because the engine's include path doesn't contain them. This also
+# catches the includes themselves, and:
 #   - relative includes ("../...") that could reach outside engine/
 #   - game names (GameConstants, AssetPaths), even in comments
 #   - SFML in the public render/ECS/asset/resource/math/input headers (S24,
@@ -25,7 +26,7 @@ if(NOT IS_DIRECTORY "${ENGINE_DIR}")
     message(FATAL_ERROR "check_engine_boundary: ENGINE_DIR '${ENGINE_DIR}' is not a directory")
 endif()
 
-set(forbidden "#include[ \t]*\"(game/|\\.\\./)|GameConstants|AssetPaths")
+set(forbidden "#include[ \t]*\"(game/|flappy/|\\.\\./)|GameConstants|AssetPaths")
 
 file(GLOB_RECURSE sources
     "${ENGINE_DIR}/include/*.h" "${ENGINE_DIR}/include/*.hpp" "${ENGINE_DIR}/include/*.inl"
