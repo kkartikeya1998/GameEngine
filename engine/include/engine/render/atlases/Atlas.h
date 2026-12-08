@@ -41,8 +41,7 @@ protected:
     // Returns Result rather than throwing: this is reachable from
     // TileAtlas::getTileSprite, which RenderSystem::submitTile calls once
     // per visible tile, every frame. A single unresolvable name here is
-    // recoverable content data, not grounds to take the whole frame (and
-    // via the old uncaught-throw path, the whole session) down.
+    // recoverable content data, not grounds to take the whole frame down.
     template <typename Repository, typename KeyT>
     Result<SpriteRegion, AssetError> regionFromRepository(const Repository& repo,
                                        const KeyT& key,

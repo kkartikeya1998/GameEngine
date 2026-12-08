@@ -36,9 +36,8 @@ public:
 InventoryState::InventoryState(GameContext ctx,
                                InventoryService &inventory,
                                EntityID player,
-                               bool *openFlag,
                                std::filesystem::path fontPath)
-    : ctx_(ctx), inventory_(inventory), player_(player), openFlag_(openFlag)
+    : ctx_(ctx), inventory_(inventory), player_(player)
 {
     LOG_INFO("Creating state");
 
@@ -65,8 +64,6 @@ void InventoryState::OnEnter()
 void InventoryState::OnExit()
 {
     LOG_INFO("Exiting state");
-    if (openFlag_)
-        *openFlag_ = false;
 }
 
 void InventoryState::RefreshOptions()
@@ -95,7 +92,7 @@ void InventoryState::Update(const FrameTime &)
 
     MenuContext nav = navInput_.poll(ctx_.engine.input);
     if (UISystem::HandleDefaultBack(nav, ctx_.engine.states))
-        return; // OnExit() fires here, clearing openFlag_
+        return; // popped: OnExit runs at the end of the stack's Update
 
     InventoryActionContext actionCtx{inventory_, player_, ctx_.engine.states};
     UISystem::HandleNavigation(panel_, nav, actionCtx);

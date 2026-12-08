@@ -11,8 +11,7 @@ namespace
 {
     // File-level "defaults" (e.g. shared texture path) get merged into
     // every entry in a section before that entry is handed to fromJson,
-    // so per-entry overrides still win. Mirrors what MapObjectRepository
-    // used to do inline with j.value("texture", "").
+    // so per-entry overrides still win.
     void applyDefaults(nlohmann::json &section, const nlohmann::json &defaults)
     {
         for (auto &[id, entry] : section.items())

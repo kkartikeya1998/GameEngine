@@ -1,18 +1,19 @@
-# Architecture (target)
+# Architecture
 
 C++20 / SFML 3.1 2D engine (`engine/`, static library) plus an open-world creature-collecting RPG built on it
 (`include/game`, `src/game`).
 
-This document describes the **target** architecture: where the code is going. It is the reference that every
-step of the refactor plan works toward.
+This document describes the architecture that the refactor plan (S01–S30) worked toward. The plan is complete and the
+code now follows this design, except where a line is marked *Not implemented*. Signatures shown are the current
+ones. For how the code works in detail, see [docs/architecture/](docs/architecture/README.md).
 
 | Document | Describes |
 |---|---|
-| **This file** | Target design, layering rules, ownership rules, current → target mapping |
+| **This file** | Design, layering rules, ownership rules, old code → current design mapping |
 | [docs/refactor/PLAN.md](docs/refactor/PLAN.md) | The step-by-step migration (one session per step) |
 | [docs/refactor/PROGRESS.md](docs/refactor/PROGRESS.md) | Which steps are done, session log, next step |
 | [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions, open questions for the owner |
-| [docs/architecture/](docs/architecture/README.md) | The code **as it is** (as of commit `8c8e9d2`). Refreshed in step S30 |
+| [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams (rewritten in S30) |
 
 The previous version of this file (engine/game split, steps 1–8) is in git history at `8c8e9d2`. Those steps are
 complete: the engine is a separate static library, and the build fails if the engine depends on the game.
@@ -62,7 +63,7 @@ Build dirs: `build-debug/`, `build-release/` (Ninja). Source files are listed ex
 ```mermaid
 flowchart TB
     subgraph EXE["PokemonProject (exe)"]
-        MAIN["main.cpp: log sinks, exception boundary,<br/>Application(make_unique&lt;PokemonGame&gt;())"]
+        MAIN["main.cpp: log sinks, exception boundary,<br/>Application(make_unique&lt;PokemonGame&gt;(assetRoot))"]
     end
     subgraph GAME["game (static lib)"]
         APP["app/ — PokemonGame (IGame), bootstrap"]
@@ -114,13 +115,12 @@ Rules of thumb:
 ### 3.3 Engine module rules
 
 Unchanged from today: `engine/**` may include only `engine/**`, `external/**`, SFML and the standard library.
-SFML stays **private to the engine's implementation** for render and input once S24/S25 land. Public engine
-headers then expose engine value types (`Color`, `IntRect`, `Vec2f`, `TextureHandle`, `FontHandle`, `Key`,
-`InputEvent`).
+SFML is **private to the engine's implementation** for render and input (S24, S25). Public engine headers expose
+engine value types (`Color`, `IntRect`, `Vec2f`, `TextureHandle`, `FontHandle`, `Key`, `WindowEvent`).
 
 ---
 
-## 4. Engine (target)
+## 4. Engine
 
 ### 4.1 Application and the game hooks
 
@@ -129,7 +129,7 @@ struct FrameTime {                 // engine/time/FrameTime.h  (S06)
     double   dt;                   // variable, clamped (0.25 s), scaled
     double   fixedDt;              // 1/60 s (EngineConfig::fixedHz)
     int      fixedSteps;           // steps to run this frame, capped (EngineConfig::maxFixedSteps)
-    double   alpha;                // interpolation in [0,1) after fixed steps
+    double   alpha;                // leftover fraction of a fixed step, in [0,1). Not implemented: nothing interpolates with it
     double   total;                // scaled total time
     uint64_t frame;
 };
@@ -155,7 +155,7 @@ Frame loop:
 
 ```mermaid
 flowchart LR
-    A[clock.BeginFrame → FrameTime] --> B[pump platform events → Input]
+    A["clock.BeginFrame → FrameTime"] --> B["pump platform events → Input"]
     B --> C{quit?}
     C -->|no| D["states.Update(ft)<br/>top-down until BlocksUpdateBelow;<br/>apply pending ops"]
     D --> E["game.OnFrameEnd(ft)<br/>(game dispatches its EventBus)"]
@@ -165,7 +165,8 @@ flowchart LR
 ```
 
 Ownership: `Application` owns, in declaration order: `game_` (`unique_ptr<IGame>`), `config_`, `assets_`,
-`resources_` (S23), `input_`, `states_`, `render_`, `clock_`. The game is declared first, so it outlives every
+`resources_` (S23), `input_`, `states_`, `window_` (the backend, owned by the render system), `renderSystem_`,
+`clock_`. The game is declared first, so it outlives every
 state. That guarantee comes from the type, not from `main`.
 
 ### 4.2 System scheduler (S08)
@@ -230,7 +231,7 @@ flowchart LR
 ```cpp
 template <class T> struct AssetHandle { uint32_t index = UINT32_MAX; bool valid() const; };
 
-db.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &validateItem);
+db.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &ItemMetadata::validate);
 db.find<T>(id) -> const T*;   db.handle<T>(id) -> AssetHandle<T>;   db.get<T>(handle) -> const T&;
 
 struct ValidationContext {                     // passed to validators
@@ -277,7 +278,7 @@ db.registerArchetypeField("interaction", link);  // game archetype fields and th
 
 ---
 
-## 5. Game (target)
+## 5. Game
 
 ### 5.1 Bootstrap and context
 
@@ -288,10 +289,11 @@ struct GameContext {
     EventBus&          events;     // owned by PokemonGame (S12)
     const GameConfig&  config;     // tile size, resolution, tuning (S05)
     Random&            random;     // seeded (S05)
+    const ContentManifest& content; // maps, tile sheet, UI font (S20)
 };
 ```
 
-`PokemonGame` (`game/app/`) owns `GameConfig`, `Random` and `EventBus`. `Application` owns `PokemonGame`. The
+`PokemonGame` (`game/app/`) owns `GameConfig`, `Random`, `EventBus` and the `ContentManifest`. `Application` owns `PokemonGame`. The
 game dispatches its bus in `OnFrameEnd`, so events are delivered **every frame, even while an overlay is open**.
 
 ### 5.2 Gameplay session
@@ -305,7 +307,7 @@ flowchart TD
     SCH["SystemScheduler&lt;SessionContext&gt;"]
     INV["InventoryService (domain)"]
     DIR["InteractionDirector (domain)"]
-    SUBS["vector&lt;Subscription&gt;"]
+    SUBS["vector&lt;Subscription&gt; (in the director)"]
     IDS["player_, camera_ (EntityID)"]
 
     GPS -->|"unique_ptr: owns"| GS
@@ -314,18 +316,20 @@ flowchart TD
     GS -->|value| SCH
     GS -->|value| INV
     GS -->|value| DIR
-    GS -->|value| SUBS
+    DIR -->|value| SUBS
     GS -->|value| IDS
     DIR -.->|"IInteractionPresenter& (port)"| GPS
 ```
 
-- `GameSession(const SessionDeps&, MapId, std::optional<SpawnPoint>)` loads the map, spawns the player and
-  camera, registers systems and subscribes to events. If construction throws, nothing is half-built.
-- `GameSession::tick(const FrameTime&, const PlayerIntent&)` runs the scheduler.
-- `requestMapChange(MapId, std::optional<SpawnPoint>)` is deferred to the end of the tick. It reloads, respawns, then publishes
+- `GameSession(const SessionDeps&, int mapId, std::optional<SpawnPoint>)` loads the map, spawns the player and
+  camera, and builds the schedule. If construction throws, nothing is half-built. *Not implemented:* a `MapId`
+  type; map ids are plain `int`s.
+- `GameSession::tick(const FrameTime&, const PlayerControlComponent&)` runs the scheduler (the control part of
+  `GameplayIntent`).
+- `requestMapChange(int mapId, std::optional<SpawnPoint>)` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{mapId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
 - `GameplayState` owns `unique_ptr<GameSession>`, creates it in `OnEnter` and destroys it in `OnExit`. Overlays get
-  **services** (`InventoryService&`, `IInventoryView`), never `Registry&`.
+  **services** (`InventoryService&`), never `Registry&`.
 
 ### 5.3 Frame schedule (S11) ✔
 
@@ -346,7 +350,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 | Type | Layer | Responsibility |
 |---|---|---|
-| `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int>`, `use(owner, item) → Result<UseOutcome, UseError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` |
+| `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int, InventoryError>`, `use(owner, item) → Result<UseOutcome, InventoryError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` |
 | `ItemEffectRegistry` (S22) | content + domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","id":"..."}]` parsed by `ItemEffectRegistry` (content, keyed by `"type"`), applied by `ItemEffectHandlers` (domain, keyed by type) in `InventoryService::use` (D32) |
 | `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6) |
 | `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `startBattle(trainer, onDone)`. Implemented by `StateStackPresenter` in `state/` |
@@ -376,7 +380,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 | | Event (fact) | Command (request) |
 |---|---|---|
-| Naming | Past tense: `ItemUsed`, `ItemGranted`, `MapLoaded`, `InteractionStarted` | Imperative method on a service: `inventory.use(...)`, `session.requestMapChange(...)` |
+| Naming | Past tense: `ItemUsed`, `ItemGranted`, `MapLoaded` | Imperative method on a service: `inventory.use(...)`, `session.requestMapChange(...)` |
 | Delivery | `EventBus::publish`, dispatched in `OnFrameEnd` | Synchronous call that returns `Result` |
 | Handlers | 0..n subscribers, **must not repeat the state change** the fact reports | Exactly one owner |
 | Example rule | `ItemGranted` drives popups and sounds. It never adds to the inventory | `InventoryService::grant` adds, then publishes `ItemGranted` |
@@ -410,9 +414,12 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 
 ---
 
-## 9. Current → target mapping
+## 9. Old code → current design
 
-| Current | Target | Step |
+Every row is done. The *Not implemented* items elsewhere in this file are: a `MapId` type (§5.2), interpolation with
+`FrameTime::alpha` (§4.1), and battle and script-animation behaviour (`BattleStep`, `AnimationStep` are stubs, §10).
+
+| Old code | Now | Step |
 |---|---|---|
 | no tests | `engine_tests` ✔ (S01), `game_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
 | `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant` ✔ (S04), fact `ItemGranted` ✔ (S12) | S04 |

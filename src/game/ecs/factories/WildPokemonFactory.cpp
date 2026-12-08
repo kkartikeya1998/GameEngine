@@ -31,10 +31,9 @@ EntityID makeWildPokemon(
     if (!result)
     {
         // populate() already logged the specific failure (unknown
-        // archetype). We still add PositionComponent so this entity
-        // isn't left in the broken half-state the old catch() block
-        // silently produced — MovementSystem, VelocityIntegrationSystem,
-        // etc. all early-out on missing PositionComponent otherwise.
+        // archetype). We still add PositionComponent so the creature
+        // exists and moves (without visuals): MovementSystem,
+        // VelocityIntegrationSystem, etc. all early-out without one.
         registry.add<PositionComponent>(id, x, y);
     }
 

@@ -81,13 +81,12 @@ void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
         Color(0, 0, 0, 150),
         /*screenSpace=*/true); // fullscreen dim, drawn beneath the panel
 
-    // 70% of the way down the free space, as before S05 (then computed from
-    // the compile-time resolution).
+    // 70% of the way down the space the panel leaves free.
     panel_.layout.offset.y = (viewport.y - kBoxHeight) * 0.7f;
 
     // Fetched at first render (tests that never render load nothing); the
     // cache loads the font once and owns it.
     if (!font_.valid())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::Render(panel_, renderSystem, font_); // panel backdrop + options, replaces old hardcoded box/text
+    UISystem::Render(panel_, renderSystem, font_); // panel backdrop + options
 }

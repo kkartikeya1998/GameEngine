@@ -39,8 +39,7 @@ private:
         TriggerMode mode;
     };
     std::vector<Binding> bindings_;
-    // Bindings execute in insertion order; for fields like `direction`
-    // that a later command can overwrite, the last matching bound key
-    // wins if two opposing keys are held simultaneously — a behavior
-    // change from the old if/else-if chain worth knowing about.
+    // Bindings execute in insertion order; for fields that a later command
+    // can overwrite (the move direction), the last matching bound key wins
+    // if two opposing keys are held simultaneously.
 };

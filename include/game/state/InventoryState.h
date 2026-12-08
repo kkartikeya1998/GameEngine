@@ -26,7 +26,6 @@ public:
     InventoryState(GameContext ctx,
                    InventoryService &inventory,
                    EntityID player,
-                   bool *openFlag = nullptr,
                    std::filesystem::path fontPath = {});
 
     void OnEnter() override;
@@ -40,8 +39,6 @@ private:
     GameContext ctx_;
     InventoryService &inventory_;
     EntityID player_;
-
-    bool *openFlag_;
 
     KeyBindings<MenuContext> navInput_;
     Panel<InventoryActionContext> panel_;
