@@ -2,17 +2,15 @@
 
 #include <format>
 
-#include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Image.hpp>
-#include <SFML/Graphics/Texture.hpp>
 
 #include "engine/assets/IAssetResolver.h"
 #include "engine/logging/Logger.h"
-#include "engine/utility/Assert.h"
 #include "engine/utility/EngineExceptions.h"
+#include "resources/ResourceStorage.h"
 
 ResourceCache::ResourceCache(const IAssetResolver &resolver)
-    : resolver_(resolver)
+    : resolver_(resolver), storage_(std::make_unique<ResourceStorage>())
 {
 }
 
@@ -50,16 +48,10 @@ FontHandle ResourceCache::font(std::string_view reference)
     return handle;
 }
 
-const sf::Texture &ResourceCache::get(TextureHandle handle) const
+Vec2u ResourceCache::textureSize(TextureHandle handle) const
 {
-    ENGINE_ASSERT_MSG(handle.valid() && handle.id <= textures_.size(), "ResourceCache: invalid texture handle");
-    return *textures_[handle.id - 1];
-}
-
-const sf::Font &ResourceCache::get(FontHandle handle) const
-{
-    ENGINE_ASSERT_MSG(handle.valid() && handle.id <= fonts_.size(), "ResourceCache: invalid font handle");
-    return *fonts_[handle.id - 1];
+    const sf::Vector2u size = storage_->texture(handle).getSize();
+    return Vec2u{size.x, size.y};
 }
 
 TextureHandle ResourceCache::loadTexture(const std::string &path)
@@ -76,8 +68,8 @@ TextureHandle ResourceCache::loadTexture(const std::string &path)
     }
 
     LOG_INFO(std::format("ResourceCache: loaded texture {}", path));
-    textures_.push_back(std::move(texture));
-    return TextureHandle{static_cast<std::uint32_t>(textures_.size())};
+    storage_->textures.push_back(std::move(texture));
+    return TextureHandle{static_cast<std::uint32_t>(storage_->textures.size())};
 }
 
 FontHandle ResourceCache::loadFont(const std::string &path)
@@ -91,8 +83,8 @@ FontHandle ResourceCache::loadFont(const std::string &path)
     }
 
     LOG_INFO(std::format("ResourceCache: loaded font {}", path));
-    fonts_.push_back(std::move(font));
-    return FontHandle{static_cast<std::uint32_t>(fonts_.size())};
+    storage_->fonts.push_back(std::move(font));
+    return FontHandle{static_cast<std::uint32_t>(storage_->fonts.size())};
 }
 
 TextureHandle ResourceCache::placeholderTexture()
@@ -116,8 +108,8 @@ TextureHandle ResourceCache::placeholderTexture()
         // itself is broken: a renderer failure, not a content problem.
         throw RendererInitException("ResourceCache: failed to create the placeholder texture");
     }
-    textures_.push_back(std::move(texture));
-    placeholderTexture_ = TextureHandle{static_cast<std::uint32_t>(textures_.size())};
+    storage_->textures.push_back(std::move(texture));
+    placeholderTexture_ = TextureHandle{static_cast<std::uint32_t>(storage_->textures.size())};
     return placeholderTexture_;
 }
 
@@ -126,8 +118,8 @@ FontHandle ResourceCache::placeholderFont()
     if (!placeholderFont_.valid())
     {
         // An empty sf::Font has no glyphs, so text drawn with it is invisible.
-        fonts_.push_back(std::make_unique<sf::Font>());
-        placeholderFont_ = FontHandle{static_cast<std::uint32_t>(fonts_.size())};
+        storage_->fonts.push_back(std::make_unique<sf::Font>());
+        placeholderFont_ = FontHandle{static_cast<std::uint32_t>(storage_->fonts.size())};
     }
     return placeholderFont_;
 }

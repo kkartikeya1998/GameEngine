@@ -25,13 +25,13 @@ namespace
 
         constexpr float kPopupDuration = 1.2f;
         constexpr float kPopupRiseSpeed = 30.f;
-        const sf::Vector2f baseOffset{0.f, -ctx.tileSize * 0.5f}; // starts close to the user, not a full tile up
+        const Vec2f baseOffset{0.f, -ctx.tileSize * 0.5f}; // starts close to the user, not a full tile up
         const float x = userPos->x + baseOffset.x;
         const float y = userPos->y + baseOffset.y;
 
         EntityID popup = ctx.registry.create(); // may grow the Position pool: userPos is not used after this
         ctx.registry.add<PositionComponent>(popup, x, y);
-        ctx.registry.add<TextRenderComponent>(popup, "+" + std::to_string(amount) + " HP", sf::Color::Green, 16u,
+        ctx.registry.add<TextRenderComponent>(popup, "+" + std::to_string(amount) + " HP", Color::Green, 16u,
                                               RenderLayer::ForegroundEffects);
         ctx.registry.add<LifetimeComponent>(popup, kPopupDuration);
         ctx.registry.add<FloatingTextComponent>(popup, ctx.user, baseOffset, kPopupRiseSpeed, kPopupDuration);

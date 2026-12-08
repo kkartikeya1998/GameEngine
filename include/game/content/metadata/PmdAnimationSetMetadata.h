@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <vector>
 #include <unordered_map>
-#include <SFML/Graphics.hpp>
+#include "engine/math/Rect.h"
 #include "engine/assets/metadata/AssetMetadataName.h"
 #include "engine/assets/ValidationContext.h"
 #include "external/json.hpp"
@@ -20,9 +20,9 @@ struct PmdClipMetadata
     std::vector<float> frameDurations; // seconds, size == frameCount
     bool loop = true;
 
-    sf::IntRect frameRect(int directionRow, int frameIndex) const
+    IntRect frameRect(int directionRow, int frameIndex) const
     {
-        return sf::IntRect{
+        return IntRect{
             {frameIndex * frameWidth, directionRow * frameHeight},
             {frameWidth, frameHeight}};
     }

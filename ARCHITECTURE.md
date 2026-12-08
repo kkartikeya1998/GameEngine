@@ -432,7 +432,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields read with a deprecation WARN, shared `TypeRegistry` with steps) | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |
-| SFML types in engine render API | engine value types + handles | S24 |
+| SFML types in engine render API | engine value types + handles ✔ (S24, D34; `Vec2`/`Rect`/`Color`, text as `ResolvedText`, backend in `engine/src`, boundary rule; `sf::Event` allowed until S25) | S24 |
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound | S25 |
 | `stable_sort` of fat renderables, no culling | sort keys, culling | S26 |
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts | S03, S27 |

@@ -1,13 +1,13 @@
 #pragma once
 
-#include <SFML/System/Vector2.hpp>
+#include "engine/math/Vec2.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "engine/input/ICommand.h"
 
 class MoveCommand : public ICommand<PlayerControlComponent>
 {
 public:
-    explicit MoveCommand(sf::Vector2f movement)
+    explicit MoveCommand(Vec2f movement)
         : movement_(movement)
     {
     }
@@ -18,7 +18,7 @@ public:
     }
 
 private:
-    sf::Vector2f movement_;
+    Vec2f movement_;
 };
 
 class SprintCommand : public ICommand<PlayerControlComponent>

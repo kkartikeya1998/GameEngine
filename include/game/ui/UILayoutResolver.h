@@ -1,6 +1,6 @@
 #pragma once
 #include "game/ui/UILayout.h"
-#include <SFML/System/Vector2.hpp>
+#include "engine/math/Vec2.h"
 
 // Stateless conversion of a UILayout into absolute screen-space pixels.
 // Pure function: same layout + bounds always produce the same UIRect.
@@ -8,7 +8,7 @@
 // see viewportBounds), not against compile-time constants.
 namespace UILayoutResolver
 {
-    inline UIRect viewportBounds(sf::Vector2f viewportSize)
+    inline UIRect viewportBounds(Vec2f viewportSize)
     {
         return UIRect{0.f, 0.f, viewportSize.x, viewportSize.y};
     }

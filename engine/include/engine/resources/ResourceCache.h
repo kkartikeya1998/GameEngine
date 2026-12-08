@@ -6,12 +6,12 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <vector>
 
+#include "engine/math/Vec2.h"
 #include "engine/resources/ResourceHandles.h"
 
 class IAssetResolver;
-namespace sf { class Texture; class Font; }
+struct ResourceStorage; // the loaded backend objects; engine/src/resources/ResourceStorage.h
 
 // ---------------------------------------------------------------------------
 // ResourceCache — loads each texture and font file once and owns it.
@@ -31,6 +31,9 @@ namespace sf { class Texture; class Font; }
 // Owned by Application (declared after the asset database whose resolver it
 // uses, before the renderer and the states that hold its handles), exposed to
 // states as EngineServices::resources. Not thread-safe: main thread only.
+// The backend objects behind the handles are only reachable through
+// storage(), whose type is defined in an engine-private header: callers
+// outside the render backend see handles, never SFML types (D34).
 // ---------------------------------------------------------------------------
 class ResourceCache
 {
@@ -45,10 +48,12 @@ public:
     TextureHandle texture(std::string_view reference);
     FontHandle font(std::string_view reference);
 
-    // The resource behind a handle from this cache. Asserts on an invalid
-    // handle. References stay valid for the cache's lifetime.
-    const sf::Texture &get(TextureHandle handle) const;
-    const sf::Font &get(FontHandle handle) const;
+    // Size in pixels of the texture behind a handle (32x32 for the
+    // placeholder). Asserts on an invalid handle.
+    Vec2u textureSize(TextureHandle handle) const;
+
+    // For the render backend only (ResourceStorage is incomplete elsewhere).
+    const ResourceStorage &storage() const { return *storage_; }
 
     bool isPlaceholder(TextureHandle handle) const { return handle.valid() && handle == placeholderTexture_; }
     bool isPlaceholder(FontHandle handle) const { return handle.valid() && handle == placeholderFont_; }
@@ -68,9 +73,8 @@ private:
 
     const IAssetResolver &resolver_; // owned by the AssetDatabase, which Application declares before the cache
 
-    // Slot i holds handle id i + 1. unique_ptr keeps addresses stable.
-    std::vector<std::unique_ptr<sf::Texture>> textures_;
-    std::vector<std::unique_ptr<sf::Font>> fonts_;
+    // Slot i holds handle id i + 1, in storage_.
+    std::unique_ptr<ResourceStorage> storage_;
 
     // Reference as given → handle (the per-frame lookup), and resolved
     // file path → handle (so two spellings of one file share a slot).

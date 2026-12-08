@@ -72,22 +72,22 @@ void PauseState::Update(const FrameTime &)
 void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
-    const sf::Vector2f viewport = renderSystem.viewportSize();
+    const Vec2f viewport = renderSystem.viewportSize();
     renderSystem.submitRect(
         RenderLayer::ScreenOverlay, 0.f,
         0.f, 0.f,
         viewport.x,
         viewport.y,
-        sf::Color(0, 0, 0, 150),
+        Color(0, 0, 0, 150),
         /*screenSpace=*/true); // fullscreen dim, drawn beneath the panel
 
     // 70% of the way down the free space, as before S05 (then computed from
     // the compile-time resolution).
     panel_.layout.offset.y = (viewport.y - kBoxHeight) * 0.7f;
 
-    // Fetched at first render: the cache loads the font once and owns it, so
-    // the queued text can borrow it until endFrame.
+    // Fetched at first render (tests that never render load nothing); the
+    // cache loads the font once and owns it.
     if (!font_.valid())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::Render(panel_, renderSystem, ctx_.engine.resources.get(font_)); // panel backdrop + options, replaces old hardcoded box/text
+    UISystem::Render(panel_, renderSystem, font_); // panel backdrop + options, replaces old hardcoded box/text
 }

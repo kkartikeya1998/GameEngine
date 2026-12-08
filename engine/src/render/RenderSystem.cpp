@@ -1,4 +1,5 @@
 #include "engine/render/RenderSystem.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/utility/Assert.h"
 #include "engine/logging/Logger.h"
 #include <algorithm>
@@ -9,11 +10,12 @@ RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer,
                            const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
                            const std::filesystem::path &tileSpritesheetPath,
                            int tileSize)
-    : renderer_(std::move(renderer)), tileAtlas_(resources, tileSpritesheetPath, renderRepository),
+    : renderer_(std::move(renderer)), resources_(resources),
+      tileAtlas_(resources, tileSpritesheetPath, renderRepository),
       tileSize_(tileSize)
 {
     // A null renderer here means the one call site that constructs
-    // RenderSystem (Game.cpp) was changed to pass something other than a
+    // RenderSystem (Application) was changed to pass something other than a
     // freshly-made_unique concrete renderer — a wiring/logic bug, not a
     // condition that can arise from bad data or a bad frame at runtime.
     // That's an assertion, not an exception (exceptions/Assert.h): it fails
@@ -35,6 +37,8 @@ void RenderSystem::SetCameraView(const CameraView &view)
 
 void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor)
 {
+    if (!sprite.texture.valid())
+        sprite.texture = resources_.texture(sprite.texturePath);
     queue_.push_back(Renderable{layer, z, false, SpriteDraw{std::move(sprite), anchor}});
 }
 
@@ -44,7 +48,7 @@ void RenderSystem::submitDebugRect(float x, float y, float width, float height)
 }
 
 void RenderSystem::submitRect(RenderLayer layer, float z, float x, float y,
-                              float width, float height, sf::Color color, bool screenSpace)
+                              float width, float height, Color color, bool screenSpace)
 {
     queue_.push_back(Renderable{layer, z, screenSpace, RectDraw{x, y, width, height, color}});
 }
@@ -64,7 +68,7 @@ void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
 
     ResolvedSprite sprite;
     sprite.texture = tileAtlas_.texture();
-    sprite.textureRect = sf::IntRect(region.subrect);
+    sprite.textureRect = region.subrect;
     sprite.sourceTileSize = region.sourceTileSize;
     sprite.renderScale = tile.renderScale;
     sprite.x = static_cast<float>(gridX * tileSize_);
@@ -74,17 +78,13 @@ void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
 }
 
 void RenderSystem::submitText(RenderLayer layer, float z,
-                              const sf::Font &font, const std::string &text,
+                              FontHandle font, const std::string &text,
                               float x, float y, unsigned int characterSize,
-                              sf::Color color, bool screenSpace)
+                              Color color, bool screenSpace)
 {
-    sf::Text sfText(font);
-    sfText.setString(text);
-    sfText.setCharacterSize(characterSize);
-    sfText.setFillColor(color);
-    sfText.setPosition(sf::Vector2f{x, y});
-
-    queue_.push_back(Renderable{layer, z, screenSpace, TextDraw{std::move(sfText)}});
+    ENGINE_ASSERT_MSG(font.valid(), "RenderSystem::submitText: invalid font handle");
+    queue_.push_back(Renderable{layer, z, screenSpace,
+                                TextDraw{ResolvedText{font, text, Vec2f{x, y}, characterSize, color}}});
 }
 
 void RenderSystem::endFrame()
@@ -102,7 +102,7 @@ void RenderSystem::endFrame()
                    {
             using T = std::decay_t<decltype(payload)>;
             if constexpr (std::is_same_v<T, SpriteDraw>)
-                renderer_->drawEntity(payload.sprite, payload.anchor); // IRenderer::drawEntity signature must change to take ResolvedSprite
+                renderer_->drawEntity(payload.sprite, payload.anchor);
             else if constexpr (std::is_same_v<T, RectDraw>)
                 renderer_->drawRect(payload.x, payload.y, payload.width, payload.height, payload.color, screenSpace);
             else if constexpr (std::is_same_v<T, TextDraw>)
@@ -124,7 +124,7 @@ void RenderSystem::endFrame()
     renderer_->present();
 }
 
-sf::Vector2f RenderSystem::viewportSize() const
+Vec2f RenderSystem::viewportSize() const
 {
     return renderer_->viewportSize();
 }

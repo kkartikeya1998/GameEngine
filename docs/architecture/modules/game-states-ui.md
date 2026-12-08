@@ -5,6 +5,8 @@
 > *Changed in S23:* `UIFont` is deleted. Overlays get a `FontHandle` from `ctx.engine.resources` (the engine
 > `ResourceCache`, D33) at first `Render` and pass `resources.get(font_)` to `UISystem::Render`; `GameplayState`
 > fetches its handle in `OnEnter` instead of owning an `sf::Font`. The cache loads the font once per process.
+> *Changed in S24:* `UISystem::Render` takes the `FontHandle` itself (not `resources.get(font_)`), and UI colours
+> and sizes are engine `Color`/`Vec2f` (D34); no SFML type is left in game code.
 
 ## 1. Overview
 

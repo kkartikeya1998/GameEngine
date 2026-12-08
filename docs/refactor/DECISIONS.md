@@ -494,3 +494,46 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Not done here (S20's resolver issue).** The resolver still accepts `..` and doesn't check existence; a missing
   texture is a placeholder + one ERROR at first draw, not a load error. Checking texture/font files at validation is
   logged in *Discovered issues* (S30 or a new step).
+
+### D34: Engine render value types and the SFML boundary · **Accepted** (owner, 2026-12-08) · S24, D33
+- **The owner chose** (asked before S24 started): SFML-3-shaped templates for the math types; game code moves to
+  them too; RenderSystem resolves sprite texture paths at submit; `sf::Event` allowlisted until S25 and the cache's
+  SFML objects hidden from public headers.
+- **Types.** `engine/math/Vec2.h`: `Vec2<T>{x, y}` (+, -, unary -, scalar *, ==, explicit converting constructor),
+  `Vec2f`/`Vec2i`/`Vec2u`. `engine/math/Rect.h`: `Rect<T>{position, size}` with half-open `contains` and
+  interior-overlap `intersects` (a negative size is empty, not normalised), `IntRect`/`FloatRect`.
+  `engine/render/Color.h`: `Color{r, g, b, a = 255}` (`uint8_t`) with `Black`, `White`, `Red`, `Green`, `Blue`,
+  `Yellow`, `Magenta`, `Transparent`. Same layout as SFML's, so call sites kept their shape. The input header's
+  unused flat `Vec2` (`InputManager::MousePosition`) became `Vec2f`. `AABB` is unchanged.
+  *Alternative:* flat non-template structs. Rejected by the owner (every rect call site would change).
+- **Where they are used.** Metadata (`RenderData::textureRect`, `AnimationAssetMetadata::frameRect`, the game's
+  PMD `frameRect`), `SpriteFrameComponent`, `AnimationClip::frameRectAt`, `CameraSystem::update` bounds,
+  `ResolvedSprite`, `SpriteRegion` (its unused `tile_size` and `texture` pointer are gone), `RenderSystem`/`IRenderer`
+  (`Color`, `Vec2f viewportSize()`), and game code: `PlayerControlComponent::move`, `MoveCommand`,
+  `FloatingTextComponent::baseOffset`, `TextRenderComponent::color`, `UISystem`, `UILayoutResolver`, the session's
+  map bounds. No `sf::` is left in `include/game` or `src/game`.
+- **Text is data.** `submitText(layer, z, FontHandle, text, x, y, size, Color, screenSpace)` queues a
+  `ResolvedText{font, text, position, characterSize, color}` (asserts the handle is valid); `IRenderer::drawText`
+  takes it and `SFMLRenderer` builds the `sf::Text` at draw time from the cache's font. Queued text no longer borrows
+  an `sf::Font`. `UISystem::Render` takes a `FontHandle`.
+- **Sprites.** `RenderSystem::submit` fills `ResolvedSprite::texture` from `texturePath` through the cache when the
+  caller gave no handle (components keep paths, as the owner chose), so the backend always gets a valid handle and S26
+  can put it in the sort key. *Alternative:* handles in components, resolved at spawn. Rejected for now: it would pass
+  the cache into the ECS and the factories.
+- **Backend is engine-private.** `SFMLRenderer.h` moved to `engine/src/render/`; `engine/src` is a PRIVATE include
+  directory of the engine (`"render/SFMLRenderer.h"`, `"resources/ResourceStorage.h"`). The cache's SFML objects live in
+  `ResourceStorage` (engine-private; `ResourceCache::storage()` returns it, an incomplete type elsewhere), so the
+  public `ResourceCache` has no SFML (`get()` is gone; `textureSize(handle) → Vec2u` replaces the tests' use of it).
+  SFML graphics calls are made only by `SFMLRenderer.cpp` and `ResourceCache.cpp` (loading).
+- **Boundary rule.** `check_engine_boundary` also fails on `sf::` or `#include <SFML/...>` in
+  `engine/include/engine/{render,ecs,assets,resources,math}/**` (PLAN named render, ecs, assets; resources and math
+  added). Lines naming `sf::Event` / `<SFML/Window/Event.hpp>` are allowed until S25 removes `pollEvent` from
+  `IRenderer`/`RenderSystem`; S25 deletes the exception. `input/` and `core/` (`Application.h`'s `sf::Clock`) are
+  outside the rule.
+- **`drawDebugRect`** draws all four rings (the loop stopped two short; logged since the analysis). Debug builds only.
+- **Link fix (found in S24).** SFML 3.1's bundled static FreeType calls HarfBuzz, but SFML only gives the
+  `freetype` target HarfBuzz's include dirs, so the link line is `harfbuzz freetype` with no second harfbuzz. It
+  worked while every binary shaped text itself (`sf::Text` in `RenderSystem.cpp` pulled the `hb_*` objects in first);
+  once text is built only in `SFMLRenderer`, the test binaries failed with undefined `hb_*` symbols (collect2 printed
+  only "ld returned 5"). The root `CMakeLists.txt` now declares `freetype INTERFACE harfbuzz` after fetching SFML
+  (guarded by `if(TARGET ...)`), so CMake repeats the cycle. No new dependency.

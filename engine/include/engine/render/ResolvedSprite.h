@@ -1,20 +1,19 @@
 #pragma once
 #include <string>
-#include <SFML/Graphics/Rect.hpp>
+#include "engine/math/Rect.h"
 #include "engine/resources/ResourceHandles.h"
 
-// What RenderSystem needs to actually draw one sprite, after resolving
-// SpriteAssetComponent + SpriteFrameComponent + world position at
-// submit() time. Proposed replacement for IRenderer::drawEntity's
-// RenderComponent parameter — needs IRenderer.h/SFMLRenderer.cpp review.
+// What the renderer needs to draw one sprite: built by the caller from
+// SpriteAssetComponent + SpriteFrameComponent + world position.
 struct ResolvedSprite {
     std::string texturePath;
-    sf::IntRect textureRect;
+    IntRect textureRect;
     int sourceTileSize;
     float renderScale;
     float x;
     float y;
-    // Set when the caller already holds a handle (tiles, via the atlas); the
-    // renderer then skips the path lookup. Otherwise texturePath is used.
+    // Callers may leave it unset and give texturePath instead: RenderSystem::
+    // submit looks the path up in the ResourceCache, so the renderer always
+    // gets a valid handle (tiles already carry the atlas's).
     TextureHandle texture{};
 };

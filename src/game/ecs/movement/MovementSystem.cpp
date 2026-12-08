@@ -29,7 +29,7 @@ namespace MovementSystem
             sprintRequested = input->sprinting;
             float effectiveSpeed = movement->speed * (sprintRequested ? movement->sprintMultiplier : 1.f);
 
-            sf::Vector2f move = input->move;
+            Vec2f move = input->move;
 
             float lengthSq = move.x * move.x + move.y * move.y;
 

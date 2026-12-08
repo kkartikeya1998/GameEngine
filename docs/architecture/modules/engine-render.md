@@ -6,6 +6,16 @@
 > `TextureHandle` (the tile sheet is loaded once; it still throws if the sheet doesn't load), and tile sprites carry
 > it. `RenderSystem` and `SFMLRenderer` take `ResourceCache&`. Queued text borrows fonts from the cache, which
 > outlives the renderer and every state.
+>
+> *Changed in S24:* the public render API speaks engine types (D34): `Vec2f`/`IntRect`/`FloatRect`
+> (`engine/math/`), `Color` (`engine/render/Color.h`), `TextureHandle`/`FontHandle`. `submitText` takes a
+> `FontHandle` and queues a `ResolvedText` (plain data; no `sf::Text`, no borrowed font); `submit` fills a sprite's
+> texture handle from its path through the cache. `IRenderer::drawText(const ResolvedText&)`,
+> `drawRect(..., Color, ...)`, `Vec2f viewportSize()`. `SFMLRenderer.h` moved to `engine/src/render/` (engine-private,
+> with `resources/ResourceStorage.h`, the cache's SFML objects) and is the only code turning draw data into SFML
+> calls. `SpriteRegion` lost its unused `tile_size`/`texture`. `drawDebugRect` draws all four rings.
+> `check_engine_boundary` fails on SFML in public render/ecs/assets/resources/math headers (except `sf::Event`
+> until S25).
 
 ## 1. Overview
 
