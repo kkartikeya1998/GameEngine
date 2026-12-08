@@ -1,7 +1,8 @@
 # Project overview
 
 PokemonProject is a C++20 / SFML 3.1 2D engine (`engine/`) and a creature-collecting RPG built on it
-(`include/game`, `src/game`). This page shows how the pieces fit together. The module pages go into detail.
+(`include/game`, `src/game`). The `flappy` branch adds a second game on the same engine (`include/flappy`,
+`src/flappy`, [modules/flappy.md](modules/flappy.md)). This page shows how the pieces fit together. The module pages go into detail.
 
 ## 1. Build structure
 
@@ -13,11 +14,13 @@ One CMake project (`project(PokemonProject)` in the root `CMakeLists.txt`). `eng
 | `engine` | static library | SFML Graphics/Window/System | `engine/include/engine/**`, `engine/src/**` |
 | `game` | static library | `engine` (public) | `include/game/**`, `src/game/**` except `main.cpp` |
 | `PokemonProject` | executable | `game` | `src/main.cpp` |
-| `engine_tests`, `game_tests` | doctest executables | `engine` / `game` | `tests/engine`, `tests/game` |
+| `flappy` | static library | `engine` (public) | `include/flappy/**`, `src/flappy/**` |
+| `Flappy` | executable | `flappy` | `src/flappy_main.cpp` |
+| `engine_tests`, `game_tests`, `flappy_tests` | doctest executables | `engine` / `game` / `flappy` | `tests/engine`, `tests/game`, `tests/flappy` |
 | `registry_death_test`, `registry_each_guard_death_test` (Debug only) | death tests | `engine` | `tests/engine` |
 | `ecs_benchmark` | executable | `engine` | `tests/engine/EcsBenchmark.cpp` |
-| `check_engine_boundary`, `check_layers` | build-time checks | | `tools/*.cmake` |
-| `copy_assets` | build step | | copies `assets/` next to the executable |
+| `check_engine_boundary`, `check_layers`, `check_flappy_layers` | build-time checks | | `tools/*.cmake` |
+| `copy_assets`, `copy_flappy_assets` | build steps | | copy `assets/` next to `PokemonProject`, and `flappy_assets/` plus the UI font next to `Flappy` |
 
 Every source file is listed explicitly in CMake; nothing is globbed.
 
@@ -25,7 +28,7 @@ Every source file is listed explicitly in CMake; nothing is globbed.
 
 ### 2.1 Engine
 
-The engine never includes game code. `check_engine_boundary` fails the build on a `game/` include, a `../` include
+The engine never includes game code. `check_engine_boundary` fails the build on a `game/` or `flappy/` include, a `../` include
 or a game name, even in a comment. Inside the engine, folders are grouped into modules but are not strictly layered:
 the graph below is the real include graph between engine folders (`logging` and `utility`, which nearly every
 folder uses, are left out).
@@ -87,7 +90,7 @@ enum, and `ecs` reads `RenderLayer` and `FrameTime`.
 
 The game is layered (ARCHITECTURE.md §3.2). A layer includes only layers to its left:
 `core ← events ← content ← world ← ecs ← domain ← session ← state/ui ← app`. `check_layers` enforces it on every
-build; a file in an unknown folder or a `../` include fails it too. The graph shows the includes that exist
+build; a file in an unknown folder, a `../` include or a `flappy/` include fails it too. The graph shows the includes that exist
 today (an arrow means "includes").
 
 ```mermaid
@@ -123,6 +126,29 @@ flowchart RL
 ```
 
 Every game layer includes engine headers (dotted arrows shown for two only). `ui` includes no other game layer.
+
+### 2.3 Flappy (second game)
+
+Flappy depends on `engine` only and has its own layer table, checked by the same script
+(`check_layers.cmake -DGAME=flappy`, target `check_flappy_layers`): `core ← events ← content ← ecs ← domain ← session ←
+state ← app`. Neither game includes the other, so the engine is their only shared code.
+
+```mermaid
+flowchart LR
+    engine["engine"]
+    game["game (RPG)"]
+    flappy["flappy"]
+    PokemonProject["PokemonProject.exe"]
+    Flappy["Flappy.exe"]
+    game --> engine
+    flappy --> engine
+    PokemonProject --> game
+    Flappy --> flappy
+```
+
+Both executables follow the same pattern: `main` parses launch options, adds a file log sink and runs
+`Application(std::make_unique<XGame>(...))`. See [modules/flappy.md](modules/flappy.md) and
+[ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md).
 
 ## 3. Main runtime objects
 

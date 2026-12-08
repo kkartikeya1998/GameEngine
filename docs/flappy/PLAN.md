@@ -135,6 +135,12 @@ candidate).
   restart callback on `PlayState`, so it doesn't reach into the session). Esc → quit.
 - Tests: the state flow, driven through `StateMachine` with a fake renderer (the same approach as
   `StateMachineTests`).
+- As built: Ready is an overlay that `PlayState::OnEnter` pushes over the waiting world, so the world is drawn
+  behind it and no second world exists. Ready pops and calls `PlayState::start()`. Game over's Space calls
+  `PlayState::restart()` and replaces itself with a new Ready. Esc on Ready or Game over quits. Game over ignores
+  input for 0.4 s. All four states are in `state/FlappyStates.h/.cpp` with `FlappyStates::make*` factory functions.
+  Overlays hold `PlayState &` (it is below them on the stack). The state tests drive `Update` only, through real
+  `InputManager` key events, so no renderer is needed.
 
 **2c. Docs (cpp-architecture-docs).**
 - `docs/architecture/modules/flappy.md` in the module template, with a class diagram, an ownership diagram
