@@ -2,7 +2,7 @@
 
 #include "engine/ecs/EntityID.h"
 #include "game/ecs/inventory/InventoryComponent.h"
-#include "game/ecs/tbd/HealthComponent.h"
+#include "game/ecs/health/HealthComponent.h"
 
 class EntityFactory;
 class Registry;

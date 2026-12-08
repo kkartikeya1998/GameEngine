@@ -8,8 +8,8 @@
 #include "engine/logging/Logger.h"
 #include "game/ecs/animation/FloatingTextComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
-#include "game/ecs/tbd/HealthComponent.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
+#include "game/ecs/health/HealthComponent.h"
+#include "game/ecs/lifetime/LifetimeComponent.h"
 #include "game/events/GameEvents.h"
 
 namespace

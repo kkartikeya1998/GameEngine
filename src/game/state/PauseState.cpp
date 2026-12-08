@@ -6,7 +6,7 @@
 #include "game/ui/UISystem.h"
 #include "game/state/MenuInput.h"
 
-// Resumes gameplay by popping this state — OnResume() fires on GameplayState below
+// Resumes gameplay by popping this state; GameplayState below updates again next frame
 class ResumeCommand : public ICommand<PauseActionContext>
 {
 public:

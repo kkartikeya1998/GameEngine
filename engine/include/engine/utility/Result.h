@@ -8,9 +8,9 @@
 // "silently return nullptr" with an explicit, inspectable outcome.
 // [[nodiscard]]: handle it, or discard it with (void) and a comment saying why.
 //
-//   Exceptions  -> "the engine cannot continue"        (exceptions/EngineExceptions.h)
+//   Exceptions  -> "the engine cannot continue"        (utility/EngineExceptions.h)
 //   Result<T,E> -> "something went wrong, we continue"  (this file)
-//   ENGINE_ASSERT -> "the programmer broke an assumption" (exceptions/Assert.h)
+//   ENGINE_ASSERT -> "the programmer broke an assumption" (utility/Assert.h)
 //
 // Pulling a value/error out the wrong way (value() on a failed Result,
 // error() on a successful one) is itself a programmer error — that's a bug

@@ -21,7 +21,7 @@
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
-#include "game/ecs/tbd/HealthComponent.h"
+#include "game/ecs/health/HealthComponent.h"
 #include "game/session/GameSession.h"
 
 namespace
@@ -372,7 +372,8 @@ TEST_SUITE("GameSession")
         const EntityID player = session->player();
         session->requestMapChange(12345);
         CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
-        CHECK(session->world().registry().alive(player));
+        const GameSession &readOnly = *session; // the const world() renderers use
+        CHECK(readOnly.world().registry().alive(player));
         CHECK(session->activeMap().getWidth() == 20);
         CHECK(session->mapId() == kStartMap);
     }

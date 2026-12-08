@@ -29,6 +29,13 @@ namespace CreatureAISystem
         return static_cast<int>(static_cast<int>(worldCoord) / tileSize);
     }
 
+    // A random extra idle time in [0, IDLE_TIMER_MAX_ADD), in 1/100 s steps.
+    inline float idleJitter(Random &random)
+    {
+        constexpr int steps = static_cast<int>(IDLE_TIMER_MAX_ADD * 100.f);
+        return static_cast<float>(random.range(0, steps - 1)) / 100.f;
+    }
+
     inline void stopAndEnterIdle(VelocityComponent &vel, MovementStateComponent &moveState,
                                   WanderAIComponent &ai, float timer)
     {
@@ -115,7 +122,7 @@ namespace CreatureAISystem
 
             if (dist < ARRIVE_THRESHOLD)
             {
-                stopAndEnterIdle(vel, moveState, ai, IDLE_TIMER_MIN + static_cast<float>(random.range(0, 199)) / 100.f);
+                stopAndEnterIdle(vel, moveState, ai, IDLE_TIMER_MIN + idleJitter(random));
                 break;
             }
 

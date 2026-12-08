@@ -4,10 +4,10 @@
 
 // Recoverable asset-resolution failures. Every runtime asset/entity lookup
 // that can plausibly miss (bad map data, a modder's typo, a missing
-// sprite reference) returns Result<T, AssetError> — see exceptions/Result.h —
+// sprite reference) returns Result<T, AssetError> — see utility/Result.h —
 // instead of throwing or returning a bare nullptr for the caller to
 // forget to check. Startup-mandatory loads still throw AssetLoadException
-// (exceptions/EngineExceptions.h); this is for everything after that boundary.
+// (utility/EngineExceptions.h); this is for everything after that boundary.
 enum class AssetErrorCode
 {
     FileNotFound,

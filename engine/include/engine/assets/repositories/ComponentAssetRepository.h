@@ -9,12 +9,9 @@
 #include "engine/assets/AssetHandle.h"
 #include "engine/assets/repositories/IAssetRepository.h"
 #include "engine/utility/Assert.h"
-#include "external/json.hpp"
 
-// One repository type, instantiated per asset-backed component metadata
-// struct. Replaces TileRepository/MapObjectRepository/CharacterRepository
-// as distinct classes — they were all doing this exact loop, keyed by a
-// domain-specific metadata struct.
+// The read-only store of one asset section: one instantiation per metadata
+// struct, built by AssetDatabase::finalize from the parsed, validated entries.
 //
 // Entries live in a vector in id order, with an id -> index map, so an
 // AssetHandle<TMetadata> is an index into the vector. The repository never
@@ -24,22 +21,6 @@ template <typename TMetadata>
 class ComponentAssetRepository : public IAssetRepository
 {
 public:
-    explicit ComponentAssetRepository(const nlohmann::json &section)
-        : ComponentAssetRepository(section, [](const std::string &id, const nlohmann::json &entry)
-                                   { return TMetadata::fromJson(id, entry); })
-    {
-    }
-
-    // For metadata whose parsing needs context beyond (id, entry), e.g.
-    // engine config. parse(id, entry) must return a TMetadata.
-    template <typename Parser>
-    ComponentAssetRepository(const nlohmann::json &section, Parser &&parse)
-    {
-        // nlohmann::json objects iterate in key order.
-        for (auto it = section.begin(); it != section.end(); ++it)
-            add(it.key(), parse(it.key(), it.value()));
-    }
-
     // Already parsed entries (AssetDatabase::finalize parses and validates first).
     explicit ComponentAssetRepository(std::unordered_map<std::string, TMetadata> metadata)
     {

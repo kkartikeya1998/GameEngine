@@ -1,9 +1,8 @@
 #pragma once
 #include "engine/ecs/components/DirectionComponent.h"
 
-// Maps engine Direction (4-way) onto PMD's 8-row sheet layout, using
-// only the 4 cardinal rows. Diagonal rows (1,3,5,7) go unused until the
-// engine supports diagonal movement.
+// Maps engine Direction (8-way) onto PMD's 8-row sheet layout: one row per
+// direction, clockwise from Down.
 namespace PmdDirectionOrder {
     inline int rowFor(Direction d) {
         switch (d) {

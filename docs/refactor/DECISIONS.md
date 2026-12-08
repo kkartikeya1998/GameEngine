@@ -674,3 +674,17 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Pickups** gather their hits during the query and pick up after it (pickup destroys the item and the index must
   not change mid-query); a picked-up item is dropped from the index. Several items overlapping at once are picked up
   in ascending id order (was pool order).
+
+### D40: S30 cleanup choices · **Proposed** · S30, D22, D37
+- **Removed item keys fail the parse.** `healAmount` and `interactionId` (deprecated in S22) are no longer read; an
+  item that still has either is a parse error naming the key (`ItemMetadata::fromJson`), so old content can't load
+  and silently lose its effect. *Alternative:* ignore unknown keys. Rejected: the item would do nothing, with no log.
+- **`tbd/` is gone.** `HealthComponent` → `game/ecs/health/`, `LifetimeComponent` + `LifetimeSystem` →
+  `game/ecs/lifetime/`: one folder per component area, like `inventory/`. Both stay in the `ecs` layer, so
+  `check_layers` needs no change.
+- **`GameSession::world()` has a const overload.** Game code outside the session reads the world through it
+  (`GameplayState::Render` takes a `const Registry&`). The non-const overload stays for tests, which set up and
+  inspect entities through it; that is a convention, not enforced by the type.
+- **`ComponentAssetRepository` is built only from parsed entries.** Its JSON-section constructors (from before
+  `AssetDatabase::finalize` parsed and validated sections) are deleted; tests build an empty repository from an empty
+  map.

@@ -28,7 +28,7 @@
 #include "game/ecs/npc/CreatureAISystem.h"
 #include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
-#include "game/ecs/tbd/LifetimeSystem.h"
+#include "game/ecs/lifetime/LifetimeSystem.h"
 #include "game/session/SessionSpatial.h"
 #include "game/world/Map.h"
 #include "game/world/SpatialIndex.h"

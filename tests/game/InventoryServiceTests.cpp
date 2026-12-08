@@ -12,8 +12,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/InventoryComponent.h"
-#include "game/ecs/tbd/HealthComponent.h"
-#include "game/ecs/tbd/LifetimeComponent.h"
+#include "game/ecs/health/HealthComponent.h"
+#include "game/ecs/lifetime/LifetimeComponent.h"
 #include "game/events/GameEvents.h"
 
 namespace
