@@ -109,6 +109,7 @@ Newest first. One entry per session.
   the gift itself (walking and E can't be driven), so smoke item 4 is for the owner: E on the banner or the wild
   creature gives one potion, E again does nothing, the other target gives one more, and after F5 twice neither gives
   another.
+  Owner verified the smoke test afterwards (2026-12-08): passed, the gift works once.
 - Follow-ups: D31 added. Discovered issues: target keys depend on list order (save step); `animationId`/`trainerId`
   linking moved to a future battle/animation step.
 
