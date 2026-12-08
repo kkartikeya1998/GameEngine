@@ -1,28 +1,22 @@
 #pragma once
 
-#include <SFML/Graphics.hpp>
 #include <string>
-#include <unordered_map>
-#include <memory>
-#include <stdexcept>
-#include <type_traits>
 #include <filesystem>
 
 #include "engine/utility/Result.h"
 #include "engine/assets/AssetError.h"
+#include "engine/math/Rect.h"
 #include "engine/resources/ResourceHandles.h"
 
 class ResourceCache;
 
 // ---------------------------------------------------------------------------
-// SpriteRegion — a sub-rectangle within a texture, plus its size for
-// scaling. Returned by every concrete atlas's sprite-lookup method.
+// SpriteRegion — a sub-rectangle within the atlas's texture, plus the source
+// tile size for scaling. Returned by every concrete atlas's sprite lookup.
 
 // ---------------------------------------------------------------------------
 struct SpriteRegion {
-    sf::Rect<int> subrect;
-    sf::Vector2f tile_size;
-    const sf::Texture* texture = nullptr;
+    IntRect subrect;
     int sourceTileSize = 0; // always set from RenderData by regionFromRepository
 };
 
@@ -42,7 +36,7 @@ public:
 protected:
     // Shared lookup-and-build logic for single-texture, repository-backed
     // atlases. Repository must expose: const Metadata* find(const KeyT&) const
-    // Metadata must expose: sf::IntRect textureRect
+    // Metadata must expose: RenderData.textureRect (IntRect), RenderData.sourceTileSize
     //
     // Returns Result rather than throwing: this is reachable from
     // TileAtlas::getTileSprite, which RenderSystem::submitTile calls once
@@ -62,10 +56,6 @@ protected:
 
         SpriteRegion region;
         region.subrect = meta->RenderData.textureRect;
-        region.tile_size = sf::Vector2f(
-            static_cast<float>(meta->RenderData.textureRect.size.x),
-            static_cast<float>(meta->RenderData.textureRect.size.y)
-        );
         region.sourceTileSize = meta->RenderData.sourceTileSize;
 
         return Result<SpriteRegion, AssetError>::Ok(std::move(region));

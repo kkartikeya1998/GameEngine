@@ -46,6 +46,11 @@ target_include_directories(engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/third_party/include
 )
 
+# engine/src holds engine-private headers (the SFML backend: SFMLRenderer.h,
+# resources/ResourceStorage.h), included as "render/..." / "resources/...".
+# Not visible to the game or tests, so SFML stays out of the public API (D34).
+target_include_directories(engine PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
 target_compile_features(engine PUBLIC cxx_std_20)
 
 # Logger.h tests ENGINE_DEBUG, so every consumer must see the same value.

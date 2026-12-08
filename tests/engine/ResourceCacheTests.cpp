@@ -7,9 +7,7 @@
 
 #include <filesystem>
 
-#include <SFML/Graphics/Font.hpp>
 #include <SFML/Graphics/Image.hpp>
-#include <SFML/Graphics/Texture.hpp>
 
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/resources/ResourceCache.h"
@@ -44,8 +42,7 @@ TEST_SUITE("ResourceCache")
         CHECK(first == again);
         CHECK(cache.fileLoads() == 1);
         CHECK_FALSE(cache.isPlaceholder(first));
-        CHECK(cache.get(first).getSize() == sf::Vector2u{1, 1});
-        CHECK(&cache.get(first) == &cache.get(again));
+        CHECK(cache.textureSize(first) == Vec2u{1, 1});
     }
 
     TEST_CASE("references that resolve to the same file share one texture")
@@ -72,7 +69,6 @@ TEST_SUITE("ResourceCache")
         const TextureHandle b = cache.texture("assets://textures/b.png");
 
         CHECK_FALSE(a == b);
-        CHECK(&cache.get(a) != &cache.get(b));
         CHECK(cache.fileLoads() == 2);
     }
 
@@ -89,7 +85,7 @@ TEST_SUITE("ResourceCache")
         CHECK(missing == again);
         CHECK(missing == other); // one shared placeholder
         CHECK(cache.fileLoads() == 2); // one read per file, none per repeat
-        CHECK(cache.get(missing).getSize() == sf::Vector2u{32, 32});
+        CHECK(cache.textureSize(missing) == Vec2u{32, 32});
     }
 
     TEST_CASE("a missing font is the empty placeholder and is not read again")
@@ -104,7 +100,6 @@ TEST_SUITE("ResourceCache")
         CHECK(cache.isPlaceholder(missing));
         CHECK(missing == again);
         CHECK(cache.fileLoads() == 1);
-        CHECK(cache.get(missing).getInfo().family.empty());
     }
 
     TEST_CASE("a default handle is invalid and never a placeholder")

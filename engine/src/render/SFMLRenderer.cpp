@@ -1,9 +1,17 @@
-#include "engine/render/SFMLRenderer.h"
+#include "render/SFMLRenderer.h"
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
 #include "engine/resources/ResourceCache.h"
+#include "resources/ResourceStorage.h"
 #include <SFML/Graphics.hpp>
 #include <format>
+
+namespace
+{
+    // Engine value types → SFML, at the draw call (D34).
+    sf::Color toSf(Color c) { return sf::Color(c.r, c.g, c.b, c.a); }
+    sf::IntRect toSf(const IntRect &r) { return sf::IntRect{{r.position.x, r.position.y}, {r.size.x, r.size.y}}; }
+}
 
 SFMLRenderer::SFMLRenderer(const EngineConfig &config, ResourceCache &resources)
     : resources_(resources)
@@ -60,11 +68,9 @@ bool SFMLRenderer::isOpen() const
 
 void SFMLRenderer::drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor)
 {
-    // Tiles arrive with a handle; entity sprites still carry a path (until
-    // S24), looked up in the cache's reference map.
-    const TextureHandle handle = sprite.texture.valid() ? sprite.texture : resources_.texture(sprite.texturePath);
-    sf::Sprite sfSprite(resources_.get(handle));
-    sfSprite.setTextureRect(sprite.textureRect);
+    // RenderSystem::submit has resolved any texturePath to a handle.
+    sf::Sprite sfSprite(resources_.storage().texture(sprite.texture));
+    sfSprite.setTextureRect(toSf(sprite.textureRect));
 
     const float scale = sprite.renderScale;
     sfSprite.setScale(sf::Vector2f(scale, scale));
@@ -91,7 +97,7 @@ void SFMLRenderer::drawDebugRect(float x, float y, float width, float height)
         sf::Color(255, 210, 210),
     };
 
-    for (std::size_t i = 0; i < std::size(kMargins) - 2; ++i)
+    for (std::size_t i = 0; i < std::size(kMargins); ++i)
     {
         float margin = kMargins[i];
         sf::RectangleShape rect(sf::Vector2f(width + 2.f * margin, height + 2.f * margin));
@@ -104,24 +110,29 @@ void SFMLRenderer::drawDebugRect(float x, float y, float width, float height)
 }
 
 void SFMLRenderer::drawRect(float x, float y, float width, float height,
-                            sf::Color color, bool /*screenSpace*/)
+                            Color color, bool /*screenSpace*/)
 {
     sf::RectangleShape rect(sf::Vector2f(width, height));
     rect.setPosition(sf::Vector2f(x, y));
-    rect.setFillColor(color);
+    rect.setFillColor(toSf(color));
     window_->draw(rect);
 }
 
-void SFMLRenderer::drawText(const sf::Text &text)
+void SFMLRenderer::drawText(const ResolvedText &text)
 {
-    window_->draw(text);
+    // Built per draw from plain data; the font is owned by the cache.
+    sf::Text sfText(resources_.storage().font(text.font), text.text, text.characterSize);
+    sfText.setFillColor(toSf(text.color));
+    sfText.setPosition(sf::Vector2f{text.position.x, text.position.y});
+    window_->draw(sfText);
 }
 
-sf::Vector2f SFMLRenderer::viewportSize() const
+Vec2f SFMLRenderer::viewportSize() const
 {
     // The default view keeps the creation size when the window is resized
     // (SFML stretches it), so screen-space coordinates stay stable.
-    return window_->getDefaultView().getSize();
+    const sf::Vector2f size = window_->getDefaultView().getSize();
+    return Vec2f{size.x, size.y};
 }
 
 void SFMLRenderer::setDefaultView()

@@ -1,11 +1,11 @@
 #pragma once
 
-#include <SFML/System/Vector2.hpp>
+#include "engine/math/Vec2.h"
 #include "engine/ecs/Component.h"
 
 struct PlayerControlComponent : public Component
 {
-    sf::Vector2f move{0.f, 0.f};
+    Vec2f move{0.f, 0.f};
 
     bool sprinting = false;
     bool jumpRequested = false;

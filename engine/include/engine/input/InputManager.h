@@ -5,13 +5,9 @@
 #include <array>
 #include <SFML/Window/Event.hpp>
 
-using Key = sf::Keyboard::Key;
+#include "engine/math/Vec2.h"
 
-struct Vec2
-{
-    float x = 0.f;
-    float y = 0.f;
-};
+using Key = sf::Keyboard::Key;
 
 // ---------------------------------------------------------------------------
 // InputManager — answers raw physical-input questions only. It has no
@@ -29,7 +25,7 @@ public:
     bool IsKeyDown(Key key) const;
     bool WasKeyPressed(Key key) const;
 
-    Vec2 MousePosition() const;
+    Vec2f MousePosition() const;
 
 private:
     bool shouldQuit_ = false;

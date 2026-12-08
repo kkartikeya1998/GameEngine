@@ -24,6 +24,17 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(SFML)
 
+# SFML's bundled static FreeType calls HarfBuzz (auto-hinting), but SFML only
+# gives the freetype target HarfBuzz's include dirs, not a link dependency.
+# Without it the link line is "harfbuzz freetype" with no harfbuzz after
+# freetype, and a binary that doesn't shape text itself (the tests, since
+# S24 builds sf::Text only in SFMLRenderer) fails with undefined hb_* symbols.
+# Declaring the edge makes freetype <-> harfbuzz a cycle, which CMake repeats
+# on the link line. No new dependency: both libraries are already linked.
+if(TARGET freetype AND TARGET harfbuzz)
+    target_link_libraries(freetype INTERFACE harfbuzz)
+endif()
+
 add_subdirectory(engine)
 
 # Tests (doctest, see tests/CMakeLists.txt). Run with: ctest --test-dir <build-dir>

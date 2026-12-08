@@ -4,8 +4,9 @@
 #include "game/ui/MenuCommands.h"
 #include "game/ui/DialogueBoxData.h"
 #include "game/ui/UILayoutResolver.h"
+#include "engine/render/Color.h"
 #include "engine/render/RenderSystem.h"
-#include <SFML/Graphics/Font.hpp>
+#include "engine/resources/ResourceHandles.h"
 
 // Stateless navigation + rendering for UI data structs — mirrors MovementSystem's free-function pattern
 namespace UISystem
@@ -30,7 +31,7 @@ namespace UISystem
 
     // Draws panel background and each option, highlighting the current selection
     template <typename ActionContext>
-    void Render(const Panel<ActionContext> &panel, RenderSystem &renderSystem, const sf::Font &font)
+    void Render(const Panel<ActionContext> &panel, RenderSystem &renderSystem, FontHandle font)
     {
         const UIRect rect = UILayoutResolver::Resolve(
             panel.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize())); // layout math ends here — everything below is pure drawing
@@ -38,7 +39,7 @@ namespace UISystem
         renderSystem.submitRect(
             RenderLayer::ScreenOverlay, 1.f,
             rect.x, rect.y, rect.width, rect.height,
-            sf::Color(0, 0, 0, 200),
+            Color(0, 0, 0, 200),
             /*screenSpace=*/true); // panel backdrop, above whatever tint the caller drew first
 
         const float paddingX = 20.f;
@@ -50,7 +51,7 @@ namespace UISystem
             renderSystem.submitText(
                 RenderLayer::ScreenOverlay, 2.f, font, panel.title,
                 rect.x + paddingX, rect.y + paddingY,
-                24u, sf::Color::White, true); // title line
+                24u, Color::White, true); // title line
         }
 
         const float listStartY = rect.y + paddingY + (panel.title.empty() ? 0.f : lineHeight);
@@ -59,7 +60,7 @@ namespace UISystem
         {
             const bool selected = (i == panel.selectedIndex);
             const std::string prefix = selected ? "> " : "  ";                       // cursor marker
-            const sf::Color color = selected ? sf::Color::Yellow : sf::Color::White; // highlight selection
+            const Color color = selected ? Color::Yellow : Color::White; // highlight selection
 
             renderSystem.submitText(
                 RenderLayer::ScreenOverlay, 2.f, font, prefix + panel.options[i].label,
@@ -69,7 +70,7 @@ namespace UISystem
     }
 
     // Draws dialogue box background, optional speaker line, and body text
-    inline void Render(const DialogueBoxData &box, RenderSystem &renderSystem, const sf::Font &font)
+    inline void Render(const DialogueBoxData &box, RenderSystem &renderSystem, FontHandle font)
     {
         constexpr RenderLayer kUiLayer = RenderLayer::UI;
         constexpr float kUiZ = 0.f;
@@ -80,7 +81,7 @@ namespace UISystem
         renderSystem.submitRect(
             kUiLayer, kUiZ,
             rect.x, rect.y, rect.width, rect.height,
-            sf::Color(0, 0, 0, 180),
+            Color(0, 0, 0, 180),
             /*screenSpace=*/true); // semi-transparent backdrop, matches old DialogueBox
 
         float textY = rect.y + 12.f;
@@ -90,14 +91,14 @@ namespace UISystem
             renderSystem.submitText(
                 kUiLayer, kUiZ, font, box.speaker,
                 rect.x + 12.f, textY,
-                20u, sf::Color::Yellow, true);
+                20u, Color::Yellow, true);
             textY += 26.f; // reserve a line for the speaker name
         }
 
         renderSystem.submitText(
             kUiLayer, kUiZ, font, box.text,
             rect.x + 12.f, textY,
-            24u, sf::Color::White, true);
+            24u, Color::White, true);
     }
 
     // Default "back = pop this state" behavior. Returns true if it fired, so the

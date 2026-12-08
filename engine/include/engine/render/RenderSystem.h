@@ -5,7 +5,7 @@
 #include <functional>
 #include <vector>
 #include <unordered_set>
-#include <SFML/Window/Event.hpp>
+#include <SFML/Window/Event.hpp> // pollEvent: leaves the render API in S25
 
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderLayer.h"
@@ -13,6 +13,9 @@
 #include "engine/render/ResolvedSprite.h"
 #include "engine/render/TileDrawInfo.h"
 #include "engine/render/CameraView.h"
+#include "engine/render/Color.h"
+#include "engine/render/ResolvedText.h"
+#include "engine/resources/ResourceHandles.h"
 
 // ---------------------------------------------------------------------------
 // RenderSystem.h — owns the frame's renderable queue and the layer/z sort.
@@ -35,7 +38,8 @@ public:
     void beginFrame();
     void SetCameraView(const CameraView &view);
 
-    // Queue a sprite draw. Sorted by (layer, z) at endFrame().
+    // Queue a sprite draw. Sorted by (layer, z) at endFrame(). A sprite
+    // without a texture handle has its texturePath looked up in the cache.
     void submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor);
 
     // Queue a debug rect outline (world-space). Drawn after the sorted pass,
@@ -44,7 +48,7 @@ public:
 
     // Queue a flat-colored rect, e.g. pause overlay. World-space by default;
     // screenSpace=true skips the camera view transform (fullscreen overlays).
-    void submitRect(RenderLayer layer, float z, float x, float y, float width, float height, sf::Color color, bool screenSpace = false);
+    void submitRect(RenderLayer layer, float z, float x, float y, float width, float height, Color color, bool screenSpace = false);
 
     // Resolves a tile's texture rect via the atlas and submits it.
     // Kept here (not GameplayState) since it needs tileAtlas_.
@@ -52,12 +56,13 @@ public:
     // (not drawn) and logged once — see RenderSystem.cpp.
     void submitTile(int gridX, int gridY, const TileDrawInfo &tile);
 
-    void submitText(RenderLayer layer, float z, const sf::Font &font, const std::string &text,
-                    float x, float y, unsigned int characterSize, sf::Color color, bool screenSpace = false);
+    // Stores the text as data; the font is drawn from the cache at endFrame.
+    void submitText(RenderLayer layer, float z, FontHandle font, const std::string &text,
+                    float x, float y, unsigned int characterSize, Color color, bool screenSpace = false);
 
     // Size of screen space in pixels (see IRenderer::viewportSize). UI lays
     // out against this, not against compile-time constants.
-    sf::Vector2f viewportSize() const;
+    Vec2f viewportSize() const;
 
     // Sorts the queue, draws everything, clears the queue, presents.
     void endFrame();
@@ -74,11 +79,11 @@ private:
     struct RectDraw
     {
         float x, y, width, height;
-        sf::Color color;
+        Color color;
     };
     struct TextDraw
     {
-        sf::Text text;
+        ResolvedText text;
     };
 
     struct Renderable
@@ -95,6 +100,7 @@ private:
     };
 
     std::unique_ptr<IRenderer> renderer_;
+    ResourceCache &resources_; // owned by Application, declared before the RenderSystem
     TileAtlas tileAtlas_; // holds the tile sheet's handle; the cache owns the texture
     int tileSize_; // world pixels per grid cell, for submitTile
     CameraView currentCamera_;

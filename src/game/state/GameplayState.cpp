@@ -55,10 +55,10 @@ GameplayState::GameplayState(GameContext ctx,
 {
     LOG_INFO("Creating state");
 
-    auto up = std::make_shared<MoveCommand>(sf::Vector2f{0.f, -1.f});
-    auto down = std::make_shared<MoveCommand>(sf::Vector2f{0.f, 1.f});
-    auto left = std::make_shared<MoveCommand>(sf::Vector2f{-1.f, 0.f});
-    auto right = std::make_shared<MoveCommand>(sf::Vector2f{1.f, 0.f});
+    auto up = std::make_shared<MoveCommand>(Vec2f{0.f, -1.f});
+    auto down = std::make_shared<MoveCommand>(Vec2f{0.f, 1.f});
+    auto left = std::make_shared<MoveCommand>(Vec2f{-1.f, 0.f});
+    auto right = std::make_shared<MoveCommand>(Vec2f{1.f, 0.f});
     auto sprint = std::make_shared<SprintCommand>();
     auto jump = std::make_shared<JumpCommand>();
     auto interact = std::make_shared<InteractCommand>();
@@ -85,8 +85,7 @@ void GameplayState::OnEnter()
         SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.content.maps},
         kStartMapId);
 
-    // The cache owns the font (loaded once per process) and outlives every
-    // state, so the popups' queued text can borrow it until endFrame.
+    // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
 }
@@ -171,6 +170,6 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         {
             const auto *text = registry.get<TextRenderComponent>(id);
             const auto *pos = registry.get<PositionComponent>(id);
-            renderSystem.submitText(text->layer, pos->y, ctx_.engine.resources.get(font_), text->text, pos->x, pos->y, text->characterSize, text->color, false);
+            renderSystem.submitText(text->layer, pos->y, font_, text->text, pos->x, pos->y, text->characterSize, text->color, false);
         }
 }

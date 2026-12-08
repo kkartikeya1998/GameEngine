@@ -5,7 +5,7 @@
 #include <string>
 #include <unordered_set>
 
-#include <SFML/Graphics/Rect.hpp>
+#include "engine/math/Rect.h"
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
@@ -24,7 +24,7 @@ struct AnimationClip
     bool loop = true;
     std::function<int(Direction)> frameCountAt;
     std::function<float(int frame)> frameDurationAt;
-    std::function<sf::IntRect(Direction, int frame)> frameRectAt;
+    std::function<IntRect(Direction, int frame)> frameRectAt;
 };
 
 // Resolves (clip set id, animation name) to a clip, or nullopt if this

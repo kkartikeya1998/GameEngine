@@ -1,6 +1,8 @@
 #include "engine/core/Application.h"
 
-#include "engine/render/SFMLRenderer.h"
+#include "render/SFMLRenderer.h"
+
+#include <SFML/System/Time.hpp>
 #include "engine/logging/Logger.h"
 #include "engine/utility/EngineExceptions.h"
 

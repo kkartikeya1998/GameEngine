@@ -3,7 +3,7 @@
 #include <format>
 #include <string>
 
-#include <SFML/Graphics/Rect.hpp>
+#include "engine/math/Rect.h"
 
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
@@ -33,9 +33,9 @@
 namespace
 {
     // World bounds (pixels) the gameplay camera is clamped to.
-    sf::FloatRect mapWorldBounds(const Map &map)
+    FloatRect mapWorldBounds(const Map &map)
     {
-        return sf::FloatRect{{0.f, 0.f},
+        return FloatRect{{0.f, 0.f},
                              {static_cast<float>(map.getWidth()) * map.getTileSize(),
                               static_cast<float>(map.getHeight()) * map.getTileSize()}};
     }

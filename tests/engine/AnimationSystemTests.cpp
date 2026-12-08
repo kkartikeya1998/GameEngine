@@ -57,7 +57,7 @@ namespace
             clip.loop = loop;
             clip.frameCountAt = [frames](Direction) { return frames; };
             clip.frameDurationAt = [duration](int) { return duration; };
-            clip.frameRectAt = [](Direction, int frame) { return sf::IntRect{{frame * 16, 0}, {16, 16}}; };
+            clip.frameRectAt = [](Direction, int frame) { return IntRect{{frame * 16, 0}, {16, 16}}; };
             return clip;
         };
     }

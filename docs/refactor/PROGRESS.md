@@ -5,7 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S24: Engine render value types** ⚑ `[L]` (see PLAN). ⚑: ask the owner about the API before starting.
+**S25: Event-driven input and actions** ⚑ `[M]` (see PLAN). ⚑: ask the owner about the API before starting.
+S25 also removes D34's `sf::Event` exception from `check_engine_boundary` (`pollEvent` leaves `IRenderer`/`RenderSystem`).
 
 ## Status
 
@@ -36,7 +37,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S21 | Interaction steps as types | done | 27bb98b | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
 | S22 | Item effects registry | done | 7b0551d | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
 | S23 | ResourceCache | done | 7ec7ece | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
-| S24 | Engine render value types ⚑ | todo | | | L |
+| S24 | Engine render value types ⚑ | done | | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
 | S25 | Event-driven input ⚑ | todo | | | |
 | S26 | Sort keys + culling | todo | | | |
 | S27 | ECS API cleanup | todo | | | |
@@ -50,15 +51,13 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| analysis | `drawDebugRect` draws 2 of 4 rings (`SFMLRenderer.cpp` loop bound) | S24 |
 | analysis | `steam_caves.json` (map 3) references archetypes/tiles not in loaded metadata. Not listed in the manifest (owner, S20); list it once its content exists | owner |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S01 | `Registry::add<T>()` doesn't check `alive()`: a component can be attached to a dead id, and `view<T>()` then returns that dead id. Test `add on a dead id is rejected` is `should_fail` | S27 (or S28 with sparse sets) |
-| S01 | Stale comments name the deleted `Game` class (`GameClock.h` fixed in S06, `EventQueue.h` deleted in S12): `RenderSystem.cpp` (`Game.cpp`) | S30 |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | UI step |
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
-| S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
+| S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
 | S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
 | S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). The manifest now lists the maps (S20), so a load-time pass could parse and check them | new step / S30 |
@@ -85,6 +84,31 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S24 Engine render value types — done
+- Changed: owner answered the ⚑ API questions first (D34). New `engine/math/Vec2.h`, `Rect.h`, `engine/render/Color.h`,
+  `ResolvedText.h`. Part (a): metadata rects, `SpriteFrameComponent`, `AnimationClip`, `CameraSystem` bounds,
+  `SpriteRegion` (unused fields dropped), game vectors/rects. Part (b): `IRenderer`/`RenderSystem` take `Color`,
+  `Vec2f`, `FontHandle`; text is queued as `ResolvedText`; `submit` resolves sprite paths to handles.
+  `SFMLRenderer.h` and the cache's SFML objects (`ResourceStorage`) are engine-private (`engine/src`, a PRIVATE include
+  dir); `ResourceCache::get()` replaced by `textureSize()` + backend-only `storage()`. `check_engine_boundary` fails on
+  SFML in public render/ecs/assets/resources/math headers (`sf::Event` allowed until S25). The input header's unused
+  flat `Vec2` became `Vec2f`. Root `CMakeLists.txt` declares `freetype INTERFACE harfbuzz` (SFML packaging gap that
+  broke the test link once tests stopped shaping text; D34).
+- Behaviour change: none on screen intended. `drawDebugRect` draws all 4 rings (Debug only). `sf::Text` is built per
+  draw in the backend, so queued text no longer borrows a font. `submitText` asserts on an invalid font handle.
+- Tests: 308 ctest cases = 128 engine + 180 game doctest cases (+9). New `Vec2Tests` (3), `RectTests` (4);
+  `RenderSystemTests` +2 (a sprite's path reaches the backend as the cache's handle; text and rects arrive as data
+  with font handle and colour). Fakes in `RenderSystemTests`/`StateMachineTests` and `ResourceCacheTests` updated.
+  The boundary rule was checked by planting `sf::` and an `<SFML/...>` include in public headers (both reported).
+  Mutation check: not resolving sprite paths, dropping the text colour and an inclusive `contains` edge each failed
+  exactly their test. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK (96 files), layers OK (114 files), ctest 308/308 in Debug and
+  Release. Debug exe: Enter, F5 twice (maps 1, 2, 1), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`, each texture/font
+  path loaded once. Not verified: that the game looks identical (PLAN's "done when": tiles, sprites, dialogue/menu
+  text, "+N HP" popup, pause dim) and the 4 debug rings: for the owner.
+- Follow-ups: D34 added. Discovered issues: the `drawDebugRect` and stale `Game.cpp` comment rows are resolved;
+  the UI pixel-size row now points at a UI step only.
 
 ### 2026-12-08 — S23 Engine ResourceCache — done
 - Changed: new `engine/resources/` (`ResourceCache`, `TextureHandle`/`FontHandle` = slot index + 1), owned by

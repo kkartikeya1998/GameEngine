@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-void CameraSystem::update(const PositionComponent &target, const sf::FloatRect &worldBounds, CameraComponent &camera)
+void CameraSystem::update(const PositionComponent &target, const FloatRect &worldBounds, CameraComponent &camera)
 {
     const float left = worldBounds.position.x;
     const float top = worldBounds.position.y;

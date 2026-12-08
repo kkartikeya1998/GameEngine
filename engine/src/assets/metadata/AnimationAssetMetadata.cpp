@@ -33,7 +33,7 @@ AnimationAssetMetadata AnimationAssetMetadata::fromJson(const std::string &id, c
     return meta;
 }
 
-sf::IntRect AnimationAssetMetadata::frameRect(const std::string &direction, int frameIndex) const
+IntRect AnimationAssetMetadata::frameRect(const std::string &direction, int frameIndex) const
 {
     // Content guards (validate() rejects these at load time; D28 keeps the
     // guards for metadata built in code): an unknown direction
@@ -57,7 +57,7 @@ sf::IntRect AnimationAssetMetadata::frameRect(const std::string &direction, int 
     int row = linearIdx / cols;
     int col = linearIdx % cols;
 
-    return sf::IntRect{{col * frameWidth, row * frameHeight}, {frameWidth, frameHeight}};
+    return IntRect{{col * frameWidth, row * frameHeight}, {frameWidth, frameHeight}};
 }
 void AnimationAssetMetadata::validate(const AnimationAssetMetadata &meta, ValidationContext &ctx)
 {

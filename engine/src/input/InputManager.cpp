@@ -11,7 +11,7 @@ bool InputManager::WasKeyPressed(Key key) const
     return currentKeys_[i] && !previousKeys_[i];
 }
 
-Vec2 InputManager::MousePosition() const
+Vec2f InputManager::MousePosition() const
 {
     // Desktop-space position — mapping into window/view space needs a
     // window reference which lives in the render system, so we just 

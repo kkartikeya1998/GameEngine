@@ -2,11 +2,12 @@
 
 #include <optional>
 #include <string>
-#include <SFML/Window/Event.hpp>
-#include <SFML/Graphics/Text.hpp>
-#include <SFML/System/Vector2.hpp>
-#include "engine/render/ResolvedSprite.h"
+#include <SFML/Window/Event.hpp> // pollEvent: leaves the render API in S25
+#include "engine/math/Vec2.h"
 #include "engine/render/CameraView.h"
+#include "engine/render/Color.h"
+#include "engine/render/ResolvedSprite.h"
+#include "engine/render/ResolvedText.h"
 
 enum class RenderAnchor
 {
@@ -14,6 +15,8 @@ enum class RenderAnchor
     CenterBottom
 };
 
+// The backend contract. Speaks only engine types (D34): textures and fonts
+// arrive as ResourceCache handles, colours and sizes as engine values.
 class IRenderer
 {
 public:
@@ -23,15 +26,16 @@ public:
     virtual void beginWorldView(const CameraView &camera) = 0;
     virtual void setDefaultView() = 0;
 
+    // sprite.texture is always valid here (RenderSystem resolves paths).
     virtual void drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor) = 0;
 
     virtual void drawDebugRect(float x, float y, float width, float height) = 0;
-    virtual void drawRect(float x, float y, float width, float height, sf::Color color, bool screenSpace) = 0;
-    virtual void drawText(const sf::Text &text) = 0;
+    virtual void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) = 0;
+    virtual void drawText(const ResolvedText &text) = 0;
 
     // Size of the screen-space coordinate system (the default view) in
     // pixels: what screenSpace draws and UI layouts are measured against.
-    virtual sf::Vector2f viewportSize() const = 0;
+    virtual Vec2f viewportSize() const = 0;
 
     virtual void present() = 0;
     virtual bool isOpen() const = 0;

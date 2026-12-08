@@ -1,16 +1,20 @@
 #pragma once
 
 #include <memory>
-#include <SFML/Graphics/Color.hpp>
 
 #include "engine/core/EngineConfig.h"
 #include "engine/render/IRenderer.h"
-#include "engine/render/ResolvedSprite.h"
 
 
 namespace sf { class RenderWindow; }
 class ResourceCache;
 
+// ---------------------------------------------------------------------------
+// SFMLRenderer — the SFML backend, and with ResourceCache.cpp the only engine
+// code that makes SFML graphics calls. Engine-private (engine/src): it
+// converts the engine's draw data (ResolvedSprite/ResolvedText, Color, Rect)
+// to SFML at draw time (D34).
+// ---------------------------------------------------------------------------
 class SFMLRenderer : public IRenderer
 {
 public:
@@ -23,9 +27,9 @@ public:
     void setDefaultView() override;
     void drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor) override;
     void drawDebugRect(float x, float y, float width, float height) override;
-    void drawRect(float x, float y, float width, float height, sf::Color color, bool screenSpace) override;
-    void drawText(const sf::Text& text) override;
-    sf::Vector2f viewportSize() const override;
+    void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) override;
+    void drawText(const ResolvedText &text) override;
+    Vec2f viewportSize() const override;
     void present() override;
     bool isOpen() const override;
     std::optional<sf::Event> pollEvent() override;

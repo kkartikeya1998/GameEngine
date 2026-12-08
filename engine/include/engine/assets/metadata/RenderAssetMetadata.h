@@ -1,7 +1,8 @@
 #pragma once
 #include "engine/assets/metadata/AssetMetadataName.h"
 #include "engine/assets/ValidationContext.h"
-#include <SFML/Graphics.hpp>
+#include <string>
+#include "engine/math/Rect.h"
 #include "external/json.hpp"
 
 struct RenderData
@@ -10,7 +11,7 @@ struct RenderData
 
     std::string texturePath;
 
-    sf::IntRect textureRect;
+    IntRect textureRect;
 
     int sourceTileSize = 32;
     float renderScale = 1.0f;

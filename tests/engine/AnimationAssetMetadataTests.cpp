@@ -25,8 +25,8 @@ TEST_SUITE("AnimationAssetMetadata")
         CHECK(meta.name == "hero_walk");
         CHECK(meta.directions.size() == 2);
         CHECK(meta.directions.at("up").startIndex == 4);
-        CHECK(meta.frameRect("up", 1) == sf::IntRect{{16, 32}, {16, 32}}); // index 5 -> row 1, col 1
-        CHECK(meta.frameRect("down", 5) == sf::IntRect{{16, 0}, {16, 32}}); // loops: 5 % 4 = 1
+        CHECK(meta.frameRect("up", 1) == IntRect{{16, 32}, {16, 32}}); // index 5 -> row 1, col 1
+        CHECK(meta.frameRect("down", 5) == IntRect{{16, 0}, {16, 32}}); // loops: 5 % 4 = 1
     }
 
     TEST_CASE("fromJson throws AssetLoadException when directions is missing")
@@ -52,17 +52,17 @@ TEST_SUITE("AnimationAssetMetadata")
     TEST_CASE("frameRect with no strips at all returns frame 0")
     {
         AnimationAssetMetadata meta = AnimationAssetMetadata::fromJson("hero_walk", strip(nlohmann::json::object()));
-        CHECK(meta.frameRect("down", 3) == sf::IntRect{{0, 0}, {16, 32}});
+        CHECK(meta.frameRect("down", 3) == IntRect{{0, 0}, {16, 32}});
     }
 
     TEST_CASE("frameRect treats frame_count 0 and columns 0 as 1")
     {
         AnimationAssetMetadata looping = AnimationAssetMetadata::fromJson(
             "a", strip({{"down", {{"start_index", 0}, {"frame_count", 0}}}}, /*columns=*/0));
-        CHECK(looping.frameRect("down", 7) == sf::IntRect{{0, 0}, {16, 32}});
+        CHECK(looping.frameRect("down", 7) == IntRect{{0, 0}, {16, 32}});
 
         AnimationAssetMetadata once = AnimationAssetMetadata::fromJson(
             "b", strip({{"down", {{"start_index", 0}, {"frame_count", 0}}}}, 4, /*loop=*/false));
-        CHECK(once.frameRect("down", 7) == sf::IntRect{{0, 0}, {16, 32}});
+        CHECK(once.frameRect("down", 7) == IntRect{{0, 0}, {16, 32}});
     }
 }
