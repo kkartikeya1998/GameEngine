@@ -27,18 +27,20 @@ struct AnimationClip
     std::function<sf::IntRect(Direction, int frame)> frameRectAt;
 };
 
-// Resolves (assetId, animation name) to a clip, or nullopt if this
+// Resolves (clip set id, animation name) to a clip, or nullopt if this
 // resolver doesn't know it. Lets a game plug in its own sheet formats.
-using ClipResolver = std::function<std::optional<AnimationClip>(const std::string &assetId,
+using ClipResolver = std::function<std::optional<AnimationClip>(const std::string &clipSet,
                                                                 const std::string &animationName)>;
 
 // ---------------------------------------------------------------------------
 // AnimationSystem — advances AnimationComponent playback and writes the
 // current frame into SpriteFrameComponent, for every entity with
-// Animation + SpriteFrame + Direction (+ SpriteAsset for the asset id).
+// Animation + SpriteFrame + Direction (+ SpriteAsset).
 //
-// Clips are resolved by the optional custom resolver first, then from the
-// engine's packed-strip AnimationAssetMetadata ("<assetId>_<animation>").
+// Clips are looked up in the entity's clip set (AnimationComponent::clipSet,
+// or the sprite's asset id when that is empty): by the optional custom
+// resolver first, then from the engine's packed-strip AnimationAssetMetadata
+// ("<clipSet>_<animation>").
 // Which animation should play (AnimationComponent::play) is decided by the
 // game before update() runs.
 // ---------------------------------------------------------------------------
@@ -50,14 +52,14 @@ public:
     void update(Registry &registry, float dt);
 
 private:
-    std::optional<AnimationClip> resolveClip(const std::string &assetId, const std::string &animationName) const;
-    std::optional<AnimationClip> resolvePackedStrip(const std::string &assetId, const std::string &animationName) const;
+    std::optional<AnimationClip> resolveClip(const std::string &clipSet, const std::string &animationName) const;
+    std::optional<AnimationClip> resolvePackedStrip(const std::string &clipSet, const std::string &animationName) const;
 
     // A clip whose duration for the current frame is <= 0 (or not a number)
     // advances one frame per update instead of looping forever, and is
-    // logged once per "<assetId>_<animation>".
+    // logged once per "<clipSet>_<animation>".
     void advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing,
-                 const std::string &assetId);
+                 const std::string &clipSet);
     static void writeSpriteFrame(SpriteFrameComponent &frame, const AnimationComponent &animation,
                                  const AnimationClip &clip, Direction facing);
 

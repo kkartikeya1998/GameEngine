@@ -4,6 +4,7 @@
 #include <memory>
 #include <vector>
 
+#include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
 #include "game/domain/interaction/IInteractionPresenter.h"
@@ -45,7 +46,7 @@ public:
     // Advances a running Wait step by dt seconds.
     void update(float dt);
 
-    bool isRunning() const { return active_ != nullptr; }
+    bool isRunning() const { return active_.valid(); }
 
 private:
     enum class Waiting
@@ -63,13 +64,15 @@ private:
     // The presenter's onDone for the step started in `run` at `step`.
     void presenterDone(unsigned run, std::size_t step);
     IInteractionPresenter::DoneFn doneCallback();
+    // The running script; active_ must be valid.
+    const InteractionAssetMetadata &activeScript() const;
 
     Registry &registry_;
     const AssetDatabase &assets_;
     InventoryService &inventory_;
     IInteractionPresenter &presenter_;
 
-    const InteractionAssetMetadata *active_ = nullptr;
+    AssetHandle<InteractionAssetMetadata> active_; // invalid when no script runs
     EntityID actor_{};
     std::size_t stepIndex_ = 0;
     Waiting waiting_ = Waiting::None;

@@ -36,7 +36,7 @@ TEST_SUITE("GameAssets")
 {
     TEST_CASE("the fixtures the other tests load pass validation")
     {
-        CHECK(loadError({"items.json", "pmd.json", "session.json"}) == "");
+        CHECK(loadError({"items.json", "pmd.json", "session.json", "pmd_archetype.json"}) == "");
     }
 
     TEST_CASE("a broken fixture set lists every validation error in one exception")
@@ -76,5 +76,21 @@ TEST_SUITE("GameAssets")
         CHECK(error.find("frameDurations") != std::string::npos); // the missing key is named
         CHECK(error.find("\n  " + at("broken/items.json") + "zeroStack: Item: maxStack must be >= 1 (got 0)") !=
               std::string::npos);
+    }
+
+    // S19 link phase: every kind of cross-reference, plus an archetype field
+    // no builder reads (the old "giftInteraction" key).
+    TEST_CASE("a typo in any cross-reference fails the load with unknown <type> in field")
+    {
+        const std::string links = at("broken/links.json");
+
+        CHECK(loadError({"broken/links.json"}) ==
+              "AssetDatabase: 6 content errors:"
+              "\n  " + links + "badGift: Interaction: unknown Item 'potoin' in field 'steps[1].itemId'" +
+              "\n  " + links + "badUse: Item: unknown Interaction 'usePotoin' in field 'interactionId'" +
+              "\n  " + links + "badRefs: archetypes: unknown Render 'statu' in field 'render'" +
+              "\n  " + links + "badRefs: archetypes: unknown Interaction 'usePotoin' in field 'interaction'" +
+              "\n  " + links + "badRefs: archetypes: unknown PmdAnimation 'walkr' in field 'pmdAnimation'" +
+              "\n  " + links + "oldKey: archetypes: unknown field 'giftInteraction'");
     }
 }

@@ -4,6 +4,8 @@
 #include <format>
 #include <stdexcept>
 
+#include "game/content/metadata/ItemMetadata.h"
+
 namespace
 {
     InteractionStepType parseType(const std::string &s)
@@ -72,6 +74,8 @@ void InteractionAssetMetadata::validate(const InteractionAssetMetadata &meta, Va
             break;
         case InteractionStepType::GrantItem:
             require(!step.itemId.empty(), "grant_item", "itemId is required");
+            if (!step.itemId.empty())
+                (void)ctx.require<ItemMetadata>(step.itemId, std::format("steps[{}].itemId", i));
             require(step.quantity >= 1, "grant_item", "quantity must be >= 1");
             break;
         }

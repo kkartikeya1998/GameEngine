@@ -1,0 +1,41 @@
+{
+  "components": {
+    "Render": {
+      "statue": { "texture": "statue.png" }
+    },
+    "Collision": {
+      "statueBox": { "width": 16, "height": 16 }
+    },
+    "PmdAnimation": {
+      "walker": {
+        "Walk": {
+          "texturePath": "creature-walk.png",
+          "frameWidth": 32,
+          "frameHeight": 40,
+          "frameCount": 1,
+          "frameDurations": [6]
+        }
+      }
+    },
+    "Item": {
+      "potion": { "displayName": "Potion", "category": "medicine", "interactionId": "usePotion" },
+      "badUse": { "displayName": "Bad use", "category": "misc", "interactionId": "usePotoin" }
+    },
+    "Interaction": {
+      "usePotion": {
+        "steps": [ { "type": "dialogue", "text": "Used." } ]
+      },
+      "badGift": {
+        "steps": [
+          { "type": "grant_item", "itemId": "potion", "quantity": 1 },
+          { "type": "grant_item", "itemId": "potoin", "quantity": 1 }
+        ]
+      }
+    }
+  },
+  "archetypes": {
+    "good": { "render": "statue", "collision": "statueBox", "interaction": "usePotion", "pmdAnimation": "walker" },
+    "badRefs": { "render": "statu", "collision": "statueBox", "interaction": "usePotoin", "pmdAnimation": "walkr" },
+    "oldKey": { "render": "statue", "giftInteraction": "usePotion" }
+  }
+}

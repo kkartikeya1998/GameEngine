@@ -1,0 +1,10 @@
+{
+  "components": {
+    "Render": {
+      "statue": { "texture": "statue.png" }
+    }
+  },
+  "archetypes": {
+    "walkingStatue": { "render": "statue", "pmdAnimation": "walker" }
+  }
+}

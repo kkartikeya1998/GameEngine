@@ -150,4 +150,24 @@ TEST_SUITE("AnimationSystem")
         system.update(registry, 0.25f);
         CHECK(registry.get<AnimationComponent>(e)->currentFrame == 0);
     }
+
+    TEST_CASE("clips are looked up in the component's clip set, or the sprite's asset id when it is empty")
+    {
+        auto assets = makeAssets();
+        std::string asked;
+        AnimationSystem system(*assets, [&asked](const std::string &clipSet, const std::string &animation)
+                               {
+                                   asked = clipSet + "/" + animation;
+                                   return fixedClip(2, 0.1f)(clipSet, animation);
+                               });
+        Registry registry;
+        EntityID e = makeAnimated(registry, "hero", "walk");
+
+        system.update(registry, 0.f);
+        CHECK(asked == "hero/walk");
+
+        registry.get<AnimationComponent>(e)->clipSet = "set";
+        system.update(registry, 0.f);
+        CHECK(asked == "set/walk");
+    }
 }

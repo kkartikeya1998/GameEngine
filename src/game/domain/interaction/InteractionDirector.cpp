@@ -29,10 +29,10 @@ void InteractionDirector::handleRequested(const InteractionRequested &e)
         return;
     }
 
-    const auto *script = assets_.find<InteractionAssetMetadata>(e.interactionId);
+    const AssetHandle<InteractionAssetMetadata> script = assets_.handle<InteractionAssetMetadata>(e.interactionId);
     LOG_TRACE("findInteraction(" + e.interactionId + ") -> " +
-              (script ? "FOUND, steps=" + std::to_string(script->steps.size()) : "NULLPTR"));
-    if (!script || script->steps.empty())
+              (script ? "FOUND, steps=" + std::to_string(assets_.get(script).steps.size()) : "NULLPTR"));
+    if (!script || assets_.get(script).steps.empty())
         return;
 
     active_ = script;
@@ -46,8 +46,8 @@ void InteractionDirector::handleRequested(const InteractionRequested &e)
 void InteractionDirector::abort()
 {
     if (active_)
-        LOG_DEBUG("InteractionDirector: map changed, aborting '" + active_->name + "'");
-    active_ = nullptr;
+        LOG_DEBUG("InteractionDirector: map changed, aborting '" + activeScript().name + "'");
+    active_ = {};
     actor_ = EntityID{};
     stepIndex_ = 0;
     waiting_ = Waiting::None;
@@ -73,19 +73,19 @@ void InteractionDirector::runSteps()
     // presenterDone only clears waiting_, and this loop moves on, so steps
     // never recurse into each other.
     inRunSteps_ = true;
-    while (active_ && stepIndex_ < active_->steps.size())
+    while (active_ && stepIndex_ < activeScript().steps.size())
     {
-        startStep(active_->steps[stepIndex_]);
+        startStep(activeScript().steps[stepIndex_]);
         if (waiting_ != Waiting::None)
             break;
         ++stepIndex_;
     }
     inRunSteps_ = false;
 
-    if (active_ && stepIndex_ >= active_->steps.size())
+    if (active_ && stepIndex_ >= activeScript().steps.size())
     {
-        LOG_TRACE("InteractionDirector: '" + active_->name + "' finished");
-        active_ = nullptr;
+        LOG_TRACE("InteractionDirector: '" + activeScript().name + "' finished");
+        active_ = {};
         actor_ = EntityID{};
     }
 }
@@ -120,6 +120,11 @@ void InteractionDirector::startStep(const InteractionStepData &step)
         break;
     }
     }
+}
+
+const InteractionAssetMetadata &InteractionDirector::activeScript() const
+{
+    return assets_.get(active_);
 }
 
 IInteractionPresenter::DoneFn InteractionDirector::doneCallback()

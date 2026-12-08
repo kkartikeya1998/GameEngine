@@ -337,3 +337,35 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   aren't backed by the database. `ENGINE_ASSERT_DEBUG` would make Debug abort where Release recovers. Each guard costs
   one comparison. Their tests load `fixtures/broken/` with the validators left out (`TestUnvalidatedAssets.h`).
   *Alternative:* `ENGINE_ASSERT_DEBUG`. Rejected for the reasons above.
+
+### D29: Handles and link phase details · **Proposed** · S19
+- **Validators link.** There is no separate linker signature: `finalize()` parses every section first, then runs
+  every section's validator, which may call `ValidationContext::require<T>(id, field)` against any section. An
+  unknown id is `<file>:<id>: <Section>: unknown <type> '<id>' in field '<field>'`. A reference to an entry that
+  failed to parse is not reported again (its parse error is). Error order: all parse errors (sections in name order),
+  then all validation and link errors (sections in name order); within a section, ids in order (D28's per-section
+  order otherwise holds). *Alternative:* a third pass with `link(T&, LinkContext&)` that writes handles into
+  metadata. Rejected for now: nothing stores handles in metadata yet; add it when a consumer needs one.
+- **Repositories** keep entries in a `std::vector<T>` in id order plus `id → index`; `AssetHandle<T>` is that index,
+  valid for the database's lifetime. `require` returns the index the entry will get, so it equals the final handle.
+- **Archetype fields are declared.** `AssetDatabase::registerArchetypeField(name, link)` registers a game field and its
+  check; the engine checks `render`/`collision` (`require`) and `animation` (a clip set: some `Animation` id must start
+  with `<value>_`; shipped `fox` → `fox_idle`/`fox_walk`). Any other string field fails the load as
+  `unknown field '<f>'`. This settles the S16 `giftInteraction` item: no loaded archetype uses it
+  (`object_metadatav3.json`, the only file with it in archetypes, isn't loaded), so the check rejects it if that file
+  is ever loaded. Map placements keep reading `giftInteraction` (D26). Non-string fields are still skipped at parse
+  (DEBUG), not checked.
+- **Field names live in `content/ArchetypeFields.h`**, not next to the field builders: `GameAssets::registerSections`
+  (content) registers the checks and may not include `ecs/` (§3.2), and the builders (`makeGameEntityFactory`, ecs)
+  use the same constants. *Alternative:* a `registerGameArchetypeFields` in `ecs/factories` called from `app/` and
+  `TestAssets`. Rejected: two registration calls that every loader must remember.
+- **Clip sets.** `AnimationComponent::clipSet` (engine) names the set clips are resolved in; empty means the sprite's
+  asset id (the old behaviour). The archetype's `animation` field and the game's `pmdAnimation` builder set it, so
+  `PmdClipResolver` looks up the archetype's PMD set. In shipped content every value equals the render id, so nothing
+  changes on screen. *Alternative:* a game `PmdAnimationRef` component. Rejected: the engine `AnimationSystem` calls
+  the resolver and can't read a game component.
+- **`InteractionDirector` holds `AssetHandle<InteractionAssetMetadata>`.** Other `find` call sites are transient
+  lookups and stay. The database stays movable (`Application::LoadAssets` returns it): the archetype validator holds
+  the field table through a `shared_ptr`, not `this`.
+- **Runtime guards stay** (D28): `EntityFactory` and the field builders still log and skip unknown ids, for databases
+  loaded without the game's checks.

@@ -5,8 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S19: `AssetHandle<T>` and the link phase** `[L]`. Cross-reference checks (archetype → render/collision/interaction ids,
-interaction steps → item ids, map placements → archetypes); unknown archetype fields (`giftInteraction`) belong here.
+**S20: Content manifest + asset resolver** ⚑ `[M]`. D10 is `Proposed`: confirm it with the owner before starting, and
+agree how `assets/manifest.json` gets tracked (`/assets/` is gitignored). The manifest also decides whether map files
+are linked at load (see *Discovered issues*).
 
 ## Status
 
@@ -32,7 +33,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S16 | MapParser / MapSpawner | done | 4faf4b4 | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
 | S17 | check_layers + header diet | done | b71a521 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
 | S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
-| S19 | AssetHandle + link phase | todo | | | L |
+| S19 | AssetHandle + link phase | done | | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
 | S20 | Manifest + asset resolver ⚑ | todo | | | D10 |
 | S21 | Interaction steps as types | todo | | | D6 accepted: once by default, `repeatable` opt-in |
 | S22 | Item effects registry | todo | | | |
@@ -62,7 +63,9 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
-| S16 | Archetypes in `object_metadatav3.json` (`obj_001`…) set `"giftInteraction"`, which `EntityFactory` ignores (TRACE only; the field builder is `"interaction"`). Rename in content, or have validation flag unknown archetype fields | S19 (or owner; not in S18) |
+| S19 | `object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't loaded; if the manifest ever loads it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner / S20 |
+| S19 | Map files aren't linked at load: placement archetypes, `interaction` overrides and item ids in maps are only checked when a map spawns (logged and skipped, D26). Once the manifest lists the maps, the link phase could check them | S20 or later |
+| S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO) | S21 |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
@@ -79,6 +82,37 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S19 AssetHandle + link phase — done
+- Changed: engine `AssetHandle<T>` (new header); `ComponentAssetRepository` stores `std::vector<T>` in id order plus
+  `id → index`, with `handle`/`get`/`size`; `AssetDatabase::handle<T>`/`get<T>`. `finalize()` parses every section,
+  then validates every section with an `AssetLookup`, so validators call `ValidationContext::require<T>(id, field)`
+  (`unknown <type> '<id>' in field '<f>'`). Archetypes check `render`/`collision`/`animation` (clip set prefix) and
+  every field registered with the new `registerArchetypeField`; other fields are errors. Game: `content/ArchetypeFields.h`
+  names `interaction`/`pmdAnimation`, registered with their checks in `GameAssets::registerSections` and used by the
+  field builders; `Item::validate` links `interactionId`, `Interaction::validate` links `steps[i].itemId`.
+  `AnimationComponent::clipSet` (set by `animation` and `pmdAnimation`) is the set `AnimationSystem` resolves clips in,
+  so `PmdClipResolver` uses the archetype's PMD set. `InteractionDirector::active_` is an `AssetHandle`.
+- Behaviour change: a broken cross-reference or an unregistered archetype field now stops startup with every error
+  listed (shipped content passes: the only odd value, `fox`'s `animation: "fox"`, is a clip set with `fox_idle`/
+  `fox_walk`). Clips resolve in the archetype's `pmdAnimation`/`animation` set rather than the sprite id (same values
+  in shipped content). Validation and link errors now come after all parse errors (D29).
+- Tests: 251 ctest cases = 105 engine + 146 game doctest cases (+8). `AssetDatabaseTests` +5 (handle/get, `require`
+  message, parse-failed target not reported twice, archetype engine-field typos, registered vs unknown archetype
+  field), `AnimationSystemTests` +1 (clip set before sprite id), `GameAssetsTests` +1 (`fixtures/broken/links.json`:
+  all 6 messages incl. `giftInteraction`), new `GameEntityFactoryTests` (pmdAnimation plays `walker` for sprite
+  `statue`, fixture `pmd_archetype.json`, also added to the "fixtures pass validation" set). Mutation check: dropping
+  the unknown-field error + the pmd builder's `clipSet` failed exactly the 3 matching tests; `AnimationSystem` ignoring
+  `clipSet` + dropping the Item link failed exactly the 3 matching tests. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, layers OK, ctest 251/251 in Debug and Release. Game started from
+  `build-debug/` (PowerShell) with the shipped content: finalize (now with the link phase) passed, Enter, F5 ×2 →
+  maps 1 → 2 → 1, exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`. A typo in each kind of cross-reference is shown by
+  `GameAssetsTests` through the same `finalize()`; the game binary was not started on broken content. Not verified:
+  walking, the creature's animation on screen, the E gift dialogue/potion and the inventory (smoke items 2–5): the
+  owner needs to run the smoke test.
+- Follow-ups: D29 added. ARCHITECTURE §9 row and §4.5 sketch, `engine-assets`/`engine-ecs`/`game-assets` notes updated.
+  The S16 `giftInteraction` issue is replaced by three S19 rows in *Discovered issues* (v3 content, map files not
+  linked, step `animationId`/`trainerId`).
 
 ### 2026-12-08 — S18 Asset validation phase — done
 - Changed: engine `ValidationContext` (new header); `AssetDatabase` records each entry's source file,

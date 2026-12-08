@@ -78,6 +78,7 @@ add_executable(game_tests
     game/InteractionDirectorTests.cpp
     game/StateStackPresenterTests.cpp
     game/GameAssetsTests.cpp
+    game/GameEntityFactoryTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)

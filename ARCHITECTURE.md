@@ -235,8 +235,9 @@ db.find<T>(id) -> const T*;   db.handle<T>(id) -> AssetHandle<T>;   db.get<T>(ha
 
 struct ValidationContext {                     // passed to validators
     void error(std::string message);           // prefixed with file:id automatically
-    template <class T> AssetHandle<T> require(std::string_view id, std::string_view field);
+    template <class T> AssetHandle<T> require(const std::string &id, std::string_view field);
 };
+db.registerArchetypeField("interaction", link);  // game archetype fields and their checks (S19)
 ```
 
 - **Asset resolver (S20).** `IAssetResolver::resolve("assets://characters/x.png")` maps to an absolute path under
@@ -424,7 +425,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `MapLoader` parses and spawns | `MapCatalog` + `MapParser` + `MapDescription` + `MapSpawner` ✔ (S16, D26) | S16 |
 | include cycles allowed | `check_layers` ✔ (S17; `assets/` → `content/`, `PokemonGame` in `app/`, header-only factories moved to `.cpp`) | S17 |
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors ✔ (S18, D28; runtime guards kept as cheap checks) | S18 |
-| string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase | S19 |
+| string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle, archetype fields registered with `registerArchetypeField`) | S19 |
 | hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` | S20 |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` | S22 |

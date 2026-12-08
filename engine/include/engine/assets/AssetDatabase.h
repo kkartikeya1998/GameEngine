@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 #include "engine/core/EngineConfig.h"
+#include "engine/assets/AssetHandle.h"
 #include "engine/assets/source/IMetadataSource.h"
 #include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/assets/ValidationContext.h"
@@ -27,15 +28,24 @@
 //   2. loadFile(path, source)     — any number of times. Entries of each
 //                                   registered section are accumulated, each
 //                                   remembering the file it came from.
-//   3. finalize()                 — parses every entry, then runs each
-//                                   section's validator on every parsed entry.
-//                                   Any parse or validation error → one
+//   3. finalize()                 — parses every entry of every section,
+//                                   then runs each section's validator on
+//                                   every parsed entry. Validators may check
+//                                   references to other sections
+//                                   (ValidationContext::require, the link
+//                                   phase); archetypes check their engine
+//                                   fields and every registered archetype
+//                                   field, and reject unregistered ones.
+//                                   Any parse, validation or link error → one
 //                                   AssetLoadException listing every
 //                                   "<file>:<id>: <Section>: <message>".
 //                                   Otherwise builds one
 //                                   ComponentAssetRepository<T> per section and
 //                                   releases the raw JSON.
-//   4. find<T>(id) / repository<T>()
+//   4. find<T>(id) / handle<T>(id) + get<T>(handle) / repository<T>()
+//
+// Read-only after finalize(): pointers from find() and handles stay valid
+// for the database's lifetime.
 //
 // A metadata file looks like:
 //   { "defaults": {...}, "components": { "<Section>": { "<id>": {...} } },
@@ -53,6 +63,10 @@ public:
         Ignore,
         Apply
     };
+
+    // Checks one value of a game-defined archetype field at finalize(),
+    // reporting problems through ctx (usually ctx.require<T>(value, field)).
+    using ArchetypeFieldLink = std::function<void(const std::string &value, ValidationContext &ctx)>;
 
     explicit AssetDatabase(const EngineConfig &config);
 
@@ -82,8 +96,14 @@ public:
                          FileDefaults defaults = FileDefaults::Ignore)
     {
         addSection(std::move(section), SectionScope::Components, std::type_index(typeid(TMetadata)), defaults,
-                   makeBuilder<TMetadata>(std::move(parse), std::move(validate)));
+                   makeParser<TMetadata>(std::move(parse), std::move(validate)));
     }
+
+    // Declares an archetype field the game understands (e.g. the field an
+    // EntityFactory field builder reads) and how its value is checked. An
+    // archetype with a string field that is neither an engine field (render,
+    // collision, animation) nor registered here fails finalize().
+    void registerArchetypeField(std::string field, ArchetypeFieldLink link);
 
     // Throws AssetLoadException if the file can't be loaded.
     void loadFile(const std::filesystem::path &path, const IMetadataSource &source);
@@ -105,6 +125,14 @@ public:
 
     template <typename TMetadata>
     const TMetadata *find(const std::string &id) const { return repository<TMetadata>().find(id); }
+
+    // Invalid when the id is unknown. Look ids up once and keep the handle.
+    template <typename TMetadata>
+    AssetHandle<TMetadata> handle(const std::string &id) const { return repository<TMetadata>().handle(id); }
+
+    // `handle` must be valid and come from this database.
+    template <typename TMetadata>
+    const TMetadata &get(AssetHandle<TMetadata> handle) const { return repository<TMetadata>().get(handle); }
 
     // Shorthands for the engine's own metadata types.
     const ComponentAssetRepository<RenderAssetMetadata> &renderRepository() const { return repository<RenderAssetMetadata>(); }
@@ -131,58 +159,104 @@ private:
         const std::string &fileOf(const std::string &id) const { return files.at(id); }
     };
 
-    // Parses and validates one section, appending every error; returns the repository.
-    using RepositoryBuilder =
-        std::function<std::unique_ptr<IAssetRepository>(const SectionInput &in, std::vector<std::string> &errors)>;
+    // One section's parsed entries, between parsing and building.
+    class ParsedSection
+    {
+    public:
+        virtual ~ParsedSection() = default;
+        // Runs the validator on every parsed entry, in id order.
+        virtual void validate(const SectionInput &in, const AssetLookup &lookup,
+                              std::vector<std::string> &errors) const = 0;
+        virtual std::unique_ptr<IAssetRepository> build() = 0;
+    };
+
+    template <typename TMetadata>
+    class ParsedSectionOf final : public ParsedSection
+    {
+    public:
+        using Validator = std::function<void(const TMetadata &, ValidationContext &)>;
+
+        explicit ParsedSectionOf(Validator validate) : validate_(std::move(validate)) {}
+
+        void validate(const SectionInput &in, const AssetLookup &lookup,
+                      std::vector<std::string> &errors) const override
+        {
+            for (auto it = in.entries.begin(); it != in.entries.end(); ++it)
+            {
+                auto found = entries.find(it.key());
+                if (found == entries.end())
+                    continue; // failed to parse; its error is listed already
+                ValidationContext ctx(in.fileOf(it.key()), in.name, it.key(), &lookup);
+                validate_(found->second, ctx);
+                errors.insert(errors.end(), ctx.errors().begin(), ctx.errors().end());
+            }
+        }
+
+        std::unique_ptr<IAssetRepository> build() override
+        {
+            return std::make_unique<ComponentAssetRepository<TMetadata>>(std::move(entries));
+        }
+
+        std::unordered_map<std::string, TMetadata> entries;
+
+    private:
+        Validator validate_;
+    };
+
+    // Parses one section, appending an error per entry whose parser throws.
+    using SectionParser =
+        std::function<std::unique_ptr<ParsedSection>(const SectionInput &in, std::vector<std::string> &errors)>;
 
     struct Section
     {
         SectionScope scope;
         std::type_index type;
         FileDefaults defaults;
-        RepositoryBuilder build;
+        SectionParser parse;
         nlohmann::json entries = nlohmann::json::object();  // accumulated until finalize()
         std::unordered_map<std::string, std::string> files; // id -> the file its entry came from
     };
 
-    // Parse every entry (a throwing parser becomes an error), then validate
-    // every parsed entry, both in id order.
+    // Parses every entry in id order (a throwing parser becomes an error);
+    // the result validates with `validate` later.
     template <typename TMetadata, typename Parser, typename Validator>
-    static RepositoryBuilder makeBuilder(Parser parse, Validator validate)
+    static SectionParser makeParser(Parser parse, Validator validate)
     {
         return [parse = std::move(parse), validate = std::move(validate)](
-                   const SectionInput &in, std::vector<std::string> &errors) -> std::unique_ptr<IAssetRepository>
+                   const SectionInput &in, std::vector<std::string> &errors) -> std::unique_ptr<ParsedSection>
         {
-            std::unordered_map<std::string, TMetadata> parsed;
+            auto parsed = std::make_unique<ParsedSectionOf<TMetadata>>(validate);
             for (auto it = in.entries.begin(); it != in.entries.end(); ++it)
             {
                 try
                 {
-                    parsed.emplace(it.key(), parse(it.key(), it.value()));
+                    parsed->entries.emplace(it.key(), parse(it.key(), it.value()));
                 }
                 catch (const std::exception &e)
                 {
                     errors.push_back(ValidationContext::format(in.fileOf(it.key()), in.name, it.key(), e.what()));
                 }
             }
-            for (auto it = in.entries.begin(); it != in.entries.end(); ++it)
-            {
-                auto found = parsed.find(it.key());
-                if (found == parsed.end())
-                    continue;
-                ValidationContext ctx(in.fileOf(it.key()), in.name, it.key());
-                validate(std::as_const(found->second), ctx);
-                errors.insert(errors.end(), ctx.errors().begin(), ctx.errors().end());
-            }
-            return std::make_unique<ComponentAssetRepository<TMetadata>>(std::move(parsed));
+            return parsed;
         };
     }
 
+    class Lookup;
+
     void addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
-                    RepositoryBuilder build);
+                    SectionParser parse);
+    using ArchetypeFieldTable = std::unordered_map<std::string, ArchetypeFieldLink>;
+
+    // Engine fields, then each field in name order: fields in `fields` are
+    // linked, others are errors.
+    static void validateArchetype(const ArchetypeFieldTable &fields, const ArchetypeDefinition &archetype,
+                                  ValidationContext &ctx);
     const IAssetRepository *findRepository(std::type_index type) const;
 
     std::unordered_map<std::string, Section> sections_;
+    // On the heap: the archetype section's validator holds it, and the
+    // database may be moved (Application returns it from a function).
+    std::shared_ptr<ArchetypeFieldTable> archetypeFields_ = std::make_shared<ArchetypeFieldTable>();
     std::unordered_map<std::type_index, std::unique_ptr<IAssetRepository>> repositories_;
     bool finalized_ = false;
 };
