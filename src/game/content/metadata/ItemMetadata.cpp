@@ -1,4 +1,5 @@
 #include "game/content/metadata/ItemMetadata.h"
+#include <format>
 #include <stdexcept>
 
 namespace {
@@ -23,4 +24,11 @@ ItemMetadata ItemMetadata::fromJson(const std::string& id, const nlohmann::json&
     m.healAmount  = entry.value("healAmount", 0);
     m.interactionId = entry.value("interactionId", "");
     return m;
+}
+
+void ItemMetadata::validate(const ItemMetadata& meta, ValidationContext& ctx) {
+    if (meta.maxStack < 1)
+        ctx.error(std::format("maxStack must be >= 1 (got {})", meta.maxStack));
+    if (meta.healAmount < 0)
+        ctx.error(std::format("healAmount must be >= 0 (got {})", meta.healAmount));
 }

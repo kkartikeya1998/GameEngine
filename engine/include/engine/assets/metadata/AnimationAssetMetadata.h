@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <SFML/Graphics.hpp>
 #include "engine/assets/metadata/AssetMetadataName.h"
+#include "engine/assets/ValidationContext.h"
 #include "external/json.hpp"
 
 struct AnimationDirectionData
@@ -22,6 +23,9 @@ struct AnimationAssetMetadata : public AssetMetadataName
     std::unordered_map<std::string, AnimationDirectionData> directions;
 
     static AnimationAssetMetadata fromJson(const std::string &id, const nlohmann::json &entry);
+    // frame_duration > 0, frame sizes and columns > 0, a "down" strip, and
+    // per strip frame_count > 0 and start_index >= 0.
+    static void validate(const AnimationAssetMetadata &meta, ValidationContext &ctx);
     sf::IntRect frameRect(const std::string &direction, int frameIndex) const;
 };
 

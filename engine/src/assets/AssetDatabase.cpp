@@ -1,4 +1,8 @@
 #include "engine/assets/AssetDatabase.h"
+
+#include <algorithm>
+#include <format>
+
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
 
@@ -20,16 +24,20 @@ namespace
 
     // Startup-only: every id here comes from mandatory content, so
     // duplicates shouldn't be propagated into our system. Keep only the first one.
-    void accumulate(nlohmann::json &dest, const nlohmann::json &src)
+    // Records the source file of each kept entry.
+    void accumulate(nlohmann::json &dest, std::unordered_map<std::string, std::string> &files,
+                    const nlohmann::json &src, const std::string &file)
     {
         for (auto it = src.begin(); it != src.end(); ++it)
         {
             if (dest.contains(it.key()))
             {
-                LOG_WARNING("AssetDatabase: duplicate asset id: " + it.key());
+                LOG_WARNING(std::format("AssetDatabase: duplicate asset id '{}' in {} (kept the one from {})",
+                                        it.key(), file, files.at(it.key())));
                 continue;
             }
             dest[it.key()] = it.value();
+            files.emplace(it.key(), file);
         }
     }
 }
@@ -43,12 +51,14 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
         "Render",
         [tileSize = config.tileSize](const std::string &id, const nlohmann::json &entry)
         { return RenderAssetMetadata::fromJson(id, entry, tileSize); },
-        FileDefaults::Apply);
-    registerSection<CollisionAssetMetadata>("Collision");
-    registerSection<AnimationAssetMetadata>("Animation", FileDefaults::Apply);
+        &RenderAssetMetadata::validate, FileDefaults::Apply);
+    registerSection<CollisionAssetMetadata>("Collision", &CollisionAssetMetadata::fromJson,
+                                            &CollisionAssetMetadata::validate);
+    registerSection<AnimationAssetMetadata>("Animation", &AnimationAssetMetadata::fromJson,
+                                            &AnimationAssetMetadata::validate, FileDefaults::Apply);
     addSection("archetypes", SectionScope::Root, std::type_index(typeid(ArchetypeDefinition)), FileDefaults::Ignore,
-               [](const nlohmann::json &entries) -> std::unique_ptr<IAssetRepository>
-               { return std::make_unique<ComponentAssetRepository<ArchetypeDefinition>>(entries); });
+               makeBuilder<ArchetypeDefinition>(&ArchetypeDefinition::fromJson,
+                                                [](const ArchetypeDefinition &, ValidationContext &) {}));
 }
 
 void AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
@@ -79,6 +89,7 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
         throw AssetLoadException("AssetDatabase: " + loaded.error().toString());
 
     const nlohmann::json root = std::move(loaded.value());
+    const std::string file = path.generic_string();
     const nlohmann::json defaults = root.value("defaults", nlohmann::json::object());
     const nlohmann::json components = root.value("components", nlohmann::json::object());
 
@@ -93,11 +104,11 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
         {
             nlohmann::json entries = *it;
             applyDefaults(entries, defaults);
-            accumulate(section.entries, entries);
+            accumulate(section.entries, section.files, entries, file);
         }
         else
         {
-            accumulate(section.entries, *it);
+            accumulate(section.entries, section.files, *it, file);
         }
     }
 
@@ -114,11 +125,38 @@ void AssetDatabase::finalize()
     ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: finalize() called twice");
     LOG_INFO("Finalizing Asset Database repositories...");
 
+    // Sections in name order, so the error list doesn't depend on hashing.
+    std::vector<std::string> names;
+    for (const auto &[name, section] : sections_)
+        names.push_back(name);
+    std::sort(names.begin(), names.end());
+
+    // Parse and validate everything before giving up, so one run lists
+    // every content error.
+    std::vector<std::string> errors;
+    std::vector<std::pair<std::type_index, std::unique_ptr<IAssetRepository>>> built;
+    for (const std::string &name : names)
+    {
+        const Section &section = sections_.at(name);
+        LOG_DEBUG(std::format("AssetDatabase: section '{}' has {} entries", name, section.entries.size()));
+        built.emplace_back(section.type, section.build(SectionInput{name, section.entries, section.files}, errors));
+    }
+
+    if (!errors.empty())
+    {
+        std::string message = std::format("AssetDatabase: {} content error{}:", errors.size(),
+                                          errors.size() == 1 ? "" : "s");
+        for (const std::string &error : errors)
+            message += "\n  " + error;
+        throw AssetLoadException(message);
+    }
+
+    for (auto &[type, repository] : built)
+        repositories_.emplace(type, std::move(repository));
     for (auto &[name, section] : sections_)
     {
-        LOG_DEBUG(std::format("AssetDatabase: section '{}' has {} entries", name, section.entries.size()));
-        repositories_.emplace(section.type, section.build(section.entries));
         section.entries = nlohmann::json(); // raw JSON is no longer needed
+        section.files.clear();
     }
     finalized_ = true;
 }

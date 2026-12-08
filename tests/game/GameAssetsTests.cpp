@@ -1,0 +1,80 @@
+// Tests for the game's asset sections (game/content/GameAssets.h): the
+// validators registered by GameAssets::registerSections (Item, Interaction,
+// PmdAnimation) report every problem of a broken fixture set in one
+// AssetLoadException (S18). Fixtures: tests/game/fixtures/broken/.
+#include <doctest/doctest.h>
+
+#include <string>
+
+#include "TestAssets.h"
+#include "engine/utility/EngineExceptions.h"
+
+namespace
+{
+    // The AssetLoadException message makeAssets(files) throws, or "" if none.
+    std::string loadError(std::initializer_list<const char *> files)
+    {
+        try
+        {
+            (void)TestAssets::makeAssets(files); // only the exception matters
+        }
+        catch (const AssetLoadException &e)
+        {
+            return e.what();
+        }
+        return "";
+    }
+
+    // "<fixture path>:" as the database prints it.
+    std::string at(const char *file)
+    {
+        return TestAssets::fixture(file).generic_string() + ":";
+    }
+}
+
+TEST_SUITE("GameAssets")
+{
+    TEST_CASE("the fixtures the other tests load pass validation")
+    {
+        CHECK(loadError({"items.json", "pmd.json", "session.json"}) == "");
+    }
+
+    TEST_CASE("a broken fixture set lists every validation error in one exception")
+    {
+        const std::string interactions = at("broken/interactions.json");
+        const std::string items = at("broken/items.json");
+        const std::string pmd = at("broken/pmd.json");
+
+        CHECK(loadError({"broken/items.json", "broken/pmd.json", "broken/interactions.json"}) ==
+              "AssetDatabase: 13 content errors:"
+              "\n  " + interactions + "missingFields: Interaction: step 0 (dialogue): text is required" +
+              "\n  " + interactions + "missingFields: Interaction: step 1 (animation): animationId is required" +
+              "\n  " + interactions + "missingFields: Interaction: step 2 (battle): trainerId is required" +
+              "\n  " + interactions + "missingFields: Interaction: step 3 (wait): waitSeconds must be > 0" +
+              "\n  " + interactions + "missingFields: Interaction: step 4 (grant_item): itemId is required" +
+              "\n  " + interactions + "missingFields: Interaction: step 4 (grant_item): quantity must be >= 1" +
+              "\n  " + items + "negativeHeal: Item: healAmount must be >= 0 (got -5)" +
+              "\n  " + items + "negativeStack: Item: maxStack must be >= 1 (got -2)" +
+              "\n  " + items + "zeroStack: Item: maxStack must be >= 1 (got 0)" +
+              "\n  " + pmd + "badClips: PmdAnimation: Idle: frameWidth and frameHeight must be > 0 (got 0x40)" +
+              "\n  " + pmd + "badClips: PmdAnimation: Idle: frameDurations[1] must be > 0" +
+              "\n  " + pmd + "badClips: PmdAnimation: Sleep: frameCount must be > 0 (got 0)" +
+              "\n  " + pmd + "shortDurations: PmdAnimation: Walk: frameDurations has 2 entries, frameCount is 4");
+    }
+
+    TEST_CASE("entries that fail to parse are listed with the validation errors of the rest")
+    {
+        const std::string parse = at("broken/parse_errors.json");
+        const std::string error = loadError({"broken/parse_errors.json", "broken/items.json"});
+
+        CHECK(error.starts_with("AssetDatabase: 7 content errors:"));
+        CHECK(error.find("\n  " + parse + "noSteps: Interaction: ") != std::string::npos);
+        CHECK(error.find("\n  " + parse + "unknownStep: Interaction: InteractionAssetMetadata: unknown step type: "
+                                          "dance") != std::string::npos);
+        CHECK(error.find("\n  " + parse + "stringStack: Item: ") != std::string::npos);
+        CHECK(error.find("\n  " + parse + "noDurations: PmdAnimation: Walk: ") != std::string::npos);
+        CHECK(error.find("frameDurations") != std::string::npos); // the missing key is named
+        CHECK(error.find("\n  " + at("broken/items.json") + "zeroStack: Item: maxStack must be >= 1 (got 0)") !=
+              std::string::npos);
+    }
+}

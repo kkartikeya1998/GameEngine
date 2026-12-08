@@ -1,5 +1,10 @@
 # Engine Assets
 
+> *Changed in S18:* each accumulated entry records its source file. `finalize()` parses every entry, runs the
+> section validators (`registerSection<T>(name, parser, validator)`, `ValidationContext`), and throws one
+> `AssetLoadException` listing every `<file>:<id>: <Section>: <message>` before building any repository (D28).
+> The engine validates Render, Collision and Animation.
+
 ## 1. Overview
 
 The engine's **metadata** database: everything that describes assets, as opposed to the binary assets themselves. The game loads JSON files at startup, and the database turns them into typed, immutable lookup tables keyed by string id:

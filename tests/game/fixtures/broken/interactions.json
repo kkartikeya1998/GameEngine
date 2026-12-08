@@ -1,0 +1,20 @@
+{
+  "components": {
+    "Interaction": {
+      "missingFields": {
+        "steps": [
+          { "type": "dialogue" },
+          { "type": "animation" },
+          { "type": "battle" },
+          { "type": "wait" },
+          { "type": "grant_item", "quantity": 0 }
+        ]
+      },
+      "fine": {
+        "steps": [
+          { "type": "dialogue", "text": "Hello." }
+        ]
+      }
+    }
+  }
+}

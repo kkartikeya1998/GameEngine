@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include "engine/assets/metadata/AssetMetadataName.h"
+#include "engine/assets/ValidationContext.h"
 #include "external/json.hpp"
 
 enum class ItemCategory { Medicine, PokeBall, KeyItem, TM, Berry, HeldItem, Misc };
@@ -16,4 +17,6 @@ struct ItemMetadata : public AssetMetadataName {
     int healAmount = 0;          // 0 = item has no direct HP effect (e.g. key items, poke balls)
     std::string interactionId;   // empty = item has no direct "use" (e.g. a plot key item); non-empty -> InteractionDirector
     static ItemMetadata fromJson(const std::string& id, const nlohmann::json& entry);
+    // maxStack >= 1, healAmount >= 0.
+    static void validate(const ItemMetadata& meta, ValidationContext& ctx);
 };

@@ -5,7 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S18: Asset validation phase with `file:id` errors** `[M]`. Owes the D13 decision (S03 runtime guards).
+**S19: `AssetHandle<T>` and the link phase** `[L]`. Cross-reference checks (archetype → render/collision/interaction ids,
+interaction steps → item ids, map placements → archetypes); unknown archetype fields (`giftInteraction`) belong here.
 
 ## Status
 
@@ -30,7 +31,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S15 | Navigation port + Traversal | done | 8631438 | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
 | S16 | MapParser / MapSpawner | done | 4faf4b4 | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
 | S17 | check_layers + header diet | done | b71a521 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
-| S18 | Asset validation phase | todo | | | |
+| S18 | Asset validation phase | done | | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
 | S19 | AssetHandle + link phase | todo | | | L |
 | S20 | Manifest + asset resolver ⚑ | todo | | | D10 |
 | S21 | Interaction steps as types | todo | | | D6 accepted: once by default, `repeatable` opt-in |
@@ -61,7 +62,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S05 | `CreatureAISystem::IDLE_TIMER_MAX_ADD` is unused (the idle roll hard-codes `range(0, 199) / 100`), pre-existing. (The other half, AI movement after `DirectionSystem`, was fixed by the S11 schedule) | S30 |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes | UI step / S24 |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
-| S16 | Archetypes in `object_metadatav3.json` (`obj_001`…) set `"giftInteraction"`, which `EntityFactory` ignores (TRACE only; the field builder is `"interaction"`). Rename in content, or have validation flag unknown archetype fields | S18/S19 (or owner) |
+| S16 | Archetypes in `object_metadatav3.json` (`obj_001`…) set `"giftInteraction"`, which `EntityFactory` ignores (TRACE only; the field builder is `"interaction"`). Rename in content, or have validation flag unknown archetype fields | S19 (or owner; not in S18) |
 | S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | warps step or S30 |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine | owner / S20 (docs) |
 
@@ -78,6 +79,36 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S18 Asset validation phase — done
+- Changed: engine `ValidationContext` (new header); `AssetDatabase` records each entry's source file,
+  `registerSection<T>(name, parser, validator[, defaults])` (the old overloads register none), and `finalize()`
+  parses all entries (parser exceptions become errors), validates all, and throws one `AssetLoadException` listing
+  every `<file>:<id>: <Section>: <message>` before building any repository. `ComponentAssetRepository` takes
+  already-parsed entries. Static `validate` next to `fromJson` for Render, Collision, Animation (engine) and Item,
+  Interaction, PmdAnimation (game, new `PmdAnimationSetMetadata.cpp`; a PMD parse error names the clip), registered
+  in the engine ctor and `GameAssets::registerSections`. Duplicate-id WARN names both files. D13 decided (D28):
+  the S03 runtime guards stay as cheap checks.
+- Behaviour change: content that breaks a rule (D28) now stops startup with every error listed, where it used to
+  load and be guarded at runtime. Shipped content passes.
+- Tests: 243 ctest cases = 99 engine + 144 game doctest cases (+10). New `AssetDatabaseTests` (8: valid content,
+  every engine validator message in order, packed strip with `frame_duration` 0 rejected (moved from
+  `AnimationSystemTests`, −1 there), parse errors converted, file per entry, duplicate keeps the first
+  unvalidated, custom validator vs none, custom parser throwing) and `GameAssetsTests` (3: the shared fixtures
+  validate, the `fixtures/broken/` set gives all 13 messages in one exception, parse errors listed with validation
+  errors). Fixtures: `items.json` lost `zeroStack`/`negativeStack`, `pmd.json` is now a valid `walker`; the broken
+  entries moved to `fixtures/broken/` (`items.json`, `pmd.json`, `interactions.json`, `parse_errors.json`). The
+  guard tests in `InventorySystemTests` and `PmdClipResolverTests` load `broken/` through the new
+  `TestUnvalidatedAssets.h` (validators left out). Mutation check: skipping the validator call failed exactly the 5
+  engine validation tests and the 2 game broken-set tests; `maxStack < 0` instead of `< 1` failed exactly the 2 game
+  tests. Still 1 `should_fail` (S27).
+- Verified: both builds no warnings, boundary OK, layers OK, ctest 243/243 in Debug and Release. Game started from
+  `build-debug/` (PowerShell) with the shipped content: finalize passed, Enter, F5 ×2 → maps 1 → 2 → 1, exit 0, no
+  `[WARN ]`/`[ERROR]`/`[FATAL]`. "Startup with a broken fixture lists every error" is shown by `GameAssetsTests`
+  through the same `finalize()`; the game binary itself was not started on broken content. **Unverified:** the
+  in-game smoke test (needs the owner), as for S16 and S17.
+- Follow-ups: D28 added, D13 marked decided. ARCHITECTURE §9 row, skill §6 recipe, `engine-assets`/`game-assets`
+  notes updated. Unknown archetype fields (`giftInteraction`) left for S19 as planned.
 
 ### 2026-12-08 — S17 check_layers + header diet — done
 - Changed: `game/assets` → `game/content` (`git mv`, includes replaced byte-wise, re-grep for `game/assets/` empty);

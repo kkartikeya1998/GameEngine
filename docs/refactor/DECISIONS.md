@@ -83,6 +83,7 @@ Bad content found at runtime is recovered locally. `ENGINE_ASSERT` aborts in Rel
   and wraps `json::exception` as `EngineException` with the map path, so a bad map stays fatal, now with a message.
 - `MapLoader` gained a constructor taking the maps directory (the old one uses `Assets::MAPS`), so tests load fixture maps.
 S18 decides whether these become load-time validation errors with `ENGINE_ASSERT_DEBUG` at runtime.
+*Decided in S18 (D28):* validation reports this content at load, and the guards stay as cheap runtime checks.
 
 ### D14: `ecs` code grants items through an injected `ItemGrantFn` · **Proposed** · S04, S14
 `ItemPickupSystem` and `InteractionManager` live in `ecs/`, which may not include `domain/` (ARCHITECTURE §3.2), but
@@ -311,3 +312,28 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **`GameplayState` has two constructors** (game font; explicit path where empty means no font) instead of a default
   argument, so its header doesn't include `AssetPaths.h`. Its destructor is out of line because it holds
   `unique_ptr<GameSession>` to a forward-declared type.
+
+### D28: Asset validation details; the S03 guards stay · **Proposed** · S18, D13
+- **One error format:** `<file>:<id>: <Section>: <message>`, `file` being the path given to `loadFile`
+  (`generic_string`, so forward slashes). `finalize()` parses every entry (any exception a parser throws, JSON ones
+  included, becomes an error), then validates every parsed entry, and throws one `AssetLoadException`
+  (`AssetDatabase: N content errors:` plus one indented line per error). Sections come in name order, ids in
+  order, and within a section parse errors come before validation errors. After a throw the database is unusable;
+  startup is fatal as before (`main` logs it at FATAL). A file that can't be read still throws from `loadFile` at once.
+- **Validators sit next to `fromJson`** as static `validate(const T&, ValidationContext&)`, registered with
+  `registerSection<T>(name, parser, validator[, defaults])`; the older overloads register no validator. The engine
+  validates Render, Collision and Animation; the game Item, Interaction and PmdAnimation (one place:
+  `GameAssets::registerSections`, D27). Archetypes have none yet: unknown fields and references are S19's link phase.
+- **Rules:** Render `w`/`h` >= 0, `tile_size` and `scale` > 0; Collision `width`/`height` >= 0 (0×0 is shipped
+  content: bushes, and render rects of animated entities); Animation `frame_duration`, frame size and `columns` > 0,
+  a `down` strip, each strip `frame_count` > 0 and `start_index` >= 0; PMD per clip sizes and `frameCount` > 0, one
+  duration per frame, each > 0 (a parse error names the clip); Item `maxStack` >= 1, `healAmount` >= 0; Interaction
+  steps have their type's fields (`text`, `animationId`, `trainerId`, `waitSeconds` > 0, `itemId` and `quantity` >= 1).
+  Whether referenced ids exist is S19.
+- **Duplicate ids** keep the first entry (as before); the WARN names both files, and the dropped entry is neither
+  parsed nor validated.
+- **The D13 runtime guards stay as cheap checks** (not `ENGINE_ASSERT_DEBUG`). Metadata can still reach the systems
+  without validation: a section registered without a validator, metadata built in code, and clip resolvers that
+  aren't backed by the database. `ENGINE_ASSERT_DEBUG` would make Debug abort where Release recovers. Each guard costs
+  one comparison. Their tests load `fixtures/broken/` with the validators left out (`TestUnvalidatedAssets.h`).
+  *Alternative:* `ENGINE_ASSERT_DEBUG`. Rejected for the reasons above.

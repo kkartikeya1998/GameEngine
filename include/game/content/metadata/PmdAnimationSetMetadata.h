@@ -1,9 +1,11 @@
 #pragma once
 #include <string>
+#include <stdexcept>
 #include <vector>
 #include <unordered_map>
 #include <SFML/Graphics.hpp>
 #include "engine/assets/metadata/AssetMetadataName.h"
+#include "engine/assets/ValidationContext.h"
 #include "external/json.hpp"
 
 // One clip (Walk, Attack, Idle...) within a PMD-style sprite set.
@@ -49,9 +51,23 @@ struct PmdAnimationSetMetadata : public AssetMetadataName
         PmdAnimationSetMetadata set;
         set.name = id;
         for (auto it = entry.begin(); it != entry.end(); ++it)
-            set.clips.emplace(it.key(), PmdClipMetadata::fromJson(it.value()));
+        {
+            try
+            {
+                set.clips.emplace(it.key(), PmdClipMetadata::fromJson(it.value()));
+            }
+            catch (const nlohmann::json::exception &e)
+            {
+                // Name the clip; AssetDatabase::finalize adds the file and id.
+                throw std::runtime_error(it.key() + ": " + e.what());
+            }
+        }
         return set;
     }
+
+    // Per clip: frameWidth, frameHeight and frameCount > 0, one duration per
+    // frame (frameDurations.size() == frameCount), every duration > 0.
+    static void validate(const PmdAnimationSetMetadata &meta, ValidationContext &ctx);
 };
 
 #include <ostream>

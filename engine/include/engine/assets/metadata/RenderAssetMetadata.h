@@ -1,5 +1,6 @@
 #pragma once
 #include "engine/assets/metadata/AssetMetadataName.h"
+#include "engine/assets/ValidationContext.h"
 #include <SFML/Graphics.hpp>
 #include "external/json.hpp"
 
@@ -31,4 +32,7 @@ struct RenderAssetMetadata : public AssetMetadataName
     // worldTileSize (EngineConfig::tileSize) is the default "tile_size" and
     // the basis for the default "scale" when the entry omits them.
     static RenderAssetMetadata fromJson(const std::string &id, const nlohmann::json &entry, int worldTileSize);
+
+    // Sizes: w, h >= 0 (0 is used by animated entities), tile_size and scale > 0.
+    static void validate(const RenderAssetMetadata &meta, ValidationContext &ctx);
 };

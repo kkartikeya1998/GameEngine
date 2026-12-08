@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include "engine/assets/metadata/AssetMetadataName.h"
+#include "engine/assets/ValidationContext.h"
 #include "external/json.hpp"
 
 enum class InteractionStepType { Dialogue, Animation, Battle, Wait, GrantItem };
@@ -20,4 +21,8 @@ struct InteractionStepData {
 struct InteractionAssetMetadata : public AssetMetadataName {
     std::vector<InteractionStepData> steps;
     static InteractionAssetMetadata fromJson(const std::string& id, const nlohmann::json& entry);
+    // Each step has its type's required fields: dialogue text, animation
+    // animationId, battle trainerId, wait waitSeconds > 0, grant_item itemId and
+    // quantity >= 1. Whether the ids exist is checked by the link phase (S19).
+    static void validate(const InteractionAssetMetadata& meta, ValidationContext& ctx);
 };

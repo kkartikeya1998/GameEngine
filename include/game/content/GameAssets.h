@@ -10,7 +10,8 @@ class AssetDatabase;
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {
-    // Registers the RPG sections (PmdAnimation, Interaction, Item). Call once,
+    // Registers the RPG sections (PmdAnimation, Interaction, Item), each with
+    // its validator (finalize() reports every error at once). Call once,
     // on a freshly constructed AssetDatabase. Tests use it to load fixtures.
     void registerSections(AssetDatabase &assets);
 
