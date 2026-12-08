@@ -85,6 +85,7 @@ add_library(game STATIC
 
     src/game/content/metadata/InteractionAssetMetadata.cpp
     src/game/content/metadata/ItemMetadata.cpp
+    src/game/content/metadata/PmdAnimationSetMetadata.cpp
     src/game/content/GameAssets.cpp
 
     src/game/app/PokemonGame.cpp

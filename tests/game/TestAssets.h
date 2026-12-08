@@ -29,14 +29,19 @@ namespace TestAssets
         return assets;
     }
 
-    // Item fixture: "potion" (maxStack 99, heals 10), "ball" (maxStack 3), and
-    // the broken "zeroStack" (maxStack 0) and "negativeStack" (maxStack -2);
+    // Item fixture: "potion" (maxStack 99, heals 10), "ball" (maxStack 3);
     // interactions "giftPotion" (one grant_item step: 1 potion),
-    // "dialogueThenGift" (dialogue, grant 1 potion, dialogue) and
-    // "battleThenGift" (battle stub, grant 1 potion).
+    // "dialogueThenGift" (dialogue, grant 1 potion, dialogue),
+    // "battleThenGift" (battle stub, grant 1 potion) and "waitThenGift".
     inline std::unique_ptr<AssetDatabase> makeItemAssets() { return makeAssets({"items.json"}); }
 
-    // PMD fixture: "shortDurations" has a Walk clip with frameCount 4 but only
-    // two frameDurations.
+    // PMD fixture: "walker" has a Walk clip of 4 frames, 6 ticks each.
     inline std::unique_ptr<AssetDatabase> makePmdAssets() { return makeAssets({"pmd.json"}); }
+
+    // fixtures/broken/ holds content validation rejects (load it with
+    // TestUnvalidatedAssets.h to test the runtime guards): items.json ("zeroStack"
+    // maxStack 0, "negativeStack" maxStack -2, "negativeHeal" healAmount -5),
+    // pmd.json ("shortDurations": Walk with frameCount 4 but two durations;
+    // "badClips"), interactions.json (missing step fields) and
+    // parse_errors.json (entries whose parser throws).
 }

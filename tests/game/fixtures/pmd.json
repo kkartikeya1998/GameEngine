@@ -1,13 +1,13 @@
 {
   "components": {
     "PmdAnimation": {
-      "shortDurations": {
+      "walker": {
         "Walk": {
           "texturePath": "creature-walk.png",
           "frameWidth": 32,
           "frameHeight": 40,
           "frameCount": 4,
-          "frameDurations": [6, 6]
+          "frameDurations": [6, 6, 6, 6]
         }
       }
     }

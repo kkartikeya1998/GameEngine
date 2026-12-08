@@ -423,7 +423,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery` ✔ (S15; `SessionNavigation` in `session/`, D25), `world/Traversal.h` ✔ (S15) | S15 |
 | `MapLoader` parses and spawns | `MapCatalog` + `MapParser` + `MapDescription` + `MapSpawner` ✔ (S16, D26) | S16 |
 | include cycles allowed | `check_layers` ✔ (S17; `assets/` → `content/`, `PokemonGame` in `app/`, header-only factories moved to `.cpp`) | S17 |
-| lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors | S18 |
+| lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors ✔ (S18, D28; runtime guards kept as cheap checks) | S18 |
 | string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase | S19 |
 | hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` | S20 |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` | S21 |

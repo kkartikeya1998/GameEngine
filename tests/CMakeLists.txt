@@ -34,6 +34,7 @@ add_executable(engine_tests
     engine/AnimationAssetMetadataTests.cpp
     engine/RenderSystemTests.cpp
     engine/SystemSchedulerTests.cpp
+    engine/AssetDatabaseTests.cpp
 )
 
 target_link_libraries(engine_tests PRIVATE engine)
@@ -76,6 +77,7 @@ add_executable(game_tests
     game/SessionScheduleTests.cpp
     game/InteractionDirectorTests.cpp
     game/StateStackPresenterTests.cpp
+    game/GameAssetsTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)

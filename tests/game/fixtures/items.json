@@ -11,16 +11,6 @@
         "displayName": "Ball",
         "category": "pokeball",
         "maxStack": 3
-      },
-      "zeroStack": {
-        "displayName": "Broken (maxStack 0)",
-        "category": "misc",
-        "maxStack": 0
-      },
-      "negativeStack": {
-        "displayName": "Broken (maxStack -2)",
-        "category": "misc",
-        "maxStack": -2
       }
     },
     "Interaction": {

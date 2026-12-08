@@ -11,9 +11,11 @@ namespace GameAssets
 {
     void registerSections(AssetDatabase &assets)
     {
-        assets.registerSection<PmdAnimationSetMetadata>("PmdAnimation");
-        assets.registerSection<InteractionAssetMetadata>("Interaction");
-        assets.registerSection<ItemMetadata>("Item");
+        assets.registerSection<PmdAnimationSetMetadata>("PmdAnimation", &PmdAnimationSetMetadata::fromJson,
+                                                        &PmdAnimationSetMetadata::validate);
+        assets.registerSection<InteractionAssetMetadata>("Interaction", &InteractionAssetMetadata::fromJson,
+                                                         &InteractionAssetMetadata::validate);
+        assets.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &ItemMetadata::validate);
     }
 
     void registerAndLoad(AssetDatabase &assets)

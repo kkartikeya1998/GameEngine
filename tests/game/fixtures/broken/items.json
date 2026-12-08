@@ -1,0 +1,21 @@
+{
+  "components": {
+    "Item": {
+      "zeroStack": {
+        "displayName": "Broken (maxStack 0)",
+        "category": "misc",
+        "maxStack": 0
+      },
+      "negativeStack": {
+        "displayName": "Broken (maxStack -2)",
+        "category": "misc",
+        "maxStack": -2
+      },
+      "negativeHeal": {
+        "displayName": "Broken (healAmount -5)",
+        "category": "medicine",
+        "healAmount": -5
+      }
+    }
+  }
+}

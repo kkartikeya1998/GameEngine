@@ -1,6 +1,8 @@
 // Tests for AnimationSystem (engine/ecs/systems/AnimationSystem.h): normal
 // playback and the S03 guard against frame durations <= 0, which used to
-// loop forever inside advance().
+// loop forever inside advance(). The guard is exercised through custom
+// resolvers: a packed strip with frame_duration <= 0 no longer loads
+// (AssetDatabaseTests, S18), and the guard stays for other clip sources (D28).
 #include <doctest/doctest.h>
 
 #include <cmath>
@@ -147,25 +149,5 @@ TEST_SUITE("AnimationSystem")
 
         system.update(registry, 0.25f);
         CHECK(registry.get<AnimationComponent>(e)->currentFrame == 0);
-    }
-
-    TEST_CASE("a packed-strip clip with frame_duration 0 does not hang")
-    {
-        auto assets = makeAssets({{"components",
-                                   {{"Animation",
-                                     {{"hero_walk",
-                                       {{"texture", "hero.png"},
-                                        {"frame_width", 16},
-                                        {"frame_height", 16},
-                                        {"columns", 4},
-                                        {"frame_duration", 0.0},
-                                        {"directions", {{"down", {{"start_index", 0}, {"frame_count", 4}}}}}}}}}}}});
-        AnimationSystem system(*assets);
-        Registry registry;
-        EntityID e = makeAnimated(registry, "hero", "walk");
-
-        system.update(registry, 0.5f);
-        CHECK(registry.get<AnimationComponent>(e)->currentFrame == 1);
-        CHECK(registry.get<SpriteFrameComponent>(e)->textureRect == sf::IntRect{{16, 0}, {16, 16}});
     }
 }

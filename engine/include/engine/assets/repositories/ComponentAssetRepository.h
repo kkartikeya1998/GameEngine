@@ -27,6 +27,12 @@ public:
             metadata_.emplace(it.key(), parse(it.key(), it.value()));
     }
 
+    // Already parsed entries (AssetDatabase::finalize parses and validates first).
+    explicit ComponentAssetRepository(std::unordered_map<std::string, TMetadata> metadata)
+        : metadata_(std::move(metadata))
+    {
+    }
+
     const TMetadata *find(const std::string &id) const
     {
         auto it = metadata_.find(id);

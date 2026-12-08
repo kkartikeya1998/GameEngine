@@ -1,6 +1,9 @@
 #include "engine/assets/metadata/AnimationAssetMetadata.h"
 
 #include <algorithm>
+#include <format>
+#include <string>
+#include <vector>
 
 #include "engine/utility/EngineExceptions.h"
 
@@ -15,8 +18,7 @@ AnimationAssetMetadata AnimationAssetMetadata::fromJson(const std::string &id, c
     meta.frameDuration = entry.value("frame_duration", 0.1f);
     meta.loop = entry.value("loop", true);
 
-    // Required. Missing it is a startup failure (finalize() runs at startup);
-    // S18 moves this into a validator that reports the source file.
+    // Required. finalize() turns the exception into a "<file>:<id>" error.
     auto found = entry.find("directions");
     if (found == entry.end() || !found->is_object())
         throw AssetLoadException("Animation '" + id + "': missing required object 'directions'");
@@ -33,7 +35,8 @@ AnimationAssetMetadata AnimationAssetMetadata::fromJson(const std::string &id, c
 
 sf::IntRect AnimationAssetMetadata::frameRect(const std::string &direction, int frameIndex) const
 {
-    // Content guards (S18 validates these at load time): an unknown direction
+    // Content guards (validate() rejects these at load time; D28 keeps the
+    // guards for metadata built in code): an unknown direction
     // falls back to "down", then to the first strip, then to frame 0; a
     // frame count or column count below 1 is treated as 1.
     AnimationDirectionData dir;
@@ -55,4 +58,30 @@ sf::IntRect AnimationAssetMetadata::frameRect(const std::string &direction, int 
     int col = linearIdx % cols;
 
     return sf::IntRect{{col * frameWidth, row * frameHeight}, {frameWidth, frameHeight}};
+}
+void AnimationAssetMetadata::validate(const AnimationAssetMetadata &meta, ValidationContext &ctx)
+{
+    if (!(meta.frameDuration > 0.f)) // also rejects NaN
+        ctx.error(std::format("frame_duration must be > 0 (got {})", meta.frameDuration));
+    if (meta.frameWidth <= 0 || meta.frameHeight <= 0)
+        ctx.error(std::format("frame_width and frame_height must be > 0 (got {}x{})", meta.frameWidth,
+                              meta.frameHeight));
+    if (meta.columns <= 0)
+        ctx.error(std::format("columns must be > 0 (got {})", meta.columns));
+    if (!meta.directions.contains("down"))
+        ctx.error("directions must include \"down\" (the fallback strip)");
+
+    // Sorted, so the messages come out in a stable order.
+    std::vector<std::string> names;
+    for (const auto &[name, dir] : meta.directions)
+        names.push_back(name);
+    std::sort(names.begin(), names.end());
+    for (const std::string &name : names)
+    {
+        const AnimationDirectionData &dir = meta.directions.at(name);
+        if (dir.frameCount <= 0)
+            ctx.error(std::format("directions.{}.frame_count must be > 0 (got {})", name, dir.frameCount));
+        if (dir.startIndex < 0)
+            ctx.error(std::format("directions.{}.start_index must be >= 0 (got {})", name, dir.startIndex));
+    }
 }
