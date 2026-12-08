@@ -72,3 +72,7 @@ After that the owner decides on the engine gaps below (promote any of them, or l
   `docs/architecture/modules/flappy.md`, `docs/flappy/ENGINE-REUSE.md`, the README index and the overview (build
   table, §2.3). Debug and Release build clean; ctest 418/418 (Debug) and 417/417 (Release). Flappy launch: 5 s,
   font loaded, no tile sheet, 0 ERROR/FATAL. Not checked: the window's contents and gameplay (owner smoke test).
+- 2026-12-08 — Docs pass. `ENGINE-REUSE.md` rewritten (reuse map with call sites, unused engine pieces, game code by
+  layer, RPG vs Flappy seams, engine change, gap table with suggested APIs, recounted sizes). `modules/flappy.md`
+  corrected: the score on screen is not a frame behind (the bus is dispatched before render; the difficulty lags),
+  layer table from the real includes, multiplicities, a one-frame sequence diagram. Docs only; nothing built or run.

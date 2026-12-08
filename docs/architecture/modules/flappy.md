@@ -23,26 +23,18 @@ and no `ui` layer (states draw their own text).
   next to `Flappy.exe`), `check_flappy_layers` (layer check).
 - Dependencies: `engine` (public). SFML comes only through the engine.
 - Layers (checked by `tools/check_layers.cmake -DGAME=flappy`; a layer includes only layers to its left):
-  `core ← events ← content ← ecs ← domain ← session ← state ← app`. In the graph, an arrow points from a layer to a
-  layer built on it; dotted arrows are includes of the engine.
+  `core ← events ← content ← ecs ← domain ← session ← state ← app`. The includes that actually exist:
 
-```mermaid
-flowchart LR
-    core --> events
-    core --> content
-    content --> ecs
-    events --> ecs
-    ecs --> domain
-    domain --> session
-    session --> state
-    state --> app
-    engine[["engine (library)"]]
-    core -.-> engine
-    ecs -.-> engine
-    session -.-> engine
-    state -.-> engine
-    app -.-> engine
-```
+| Layer | Includes Flappy layers | Includes engine folders |
+|---|---|---|
+| `core` | none | none (standard library only) |
+| `events` | none | none |
+| `content` | none | `assets`, `render` (and `external/json.hpp`) |
+| `ecs` | `core`, `events`, `content` | `ecs`, `events`, `math`, `render` |
+| `domain` | `content` | none |
+| `session` | `core`, `events`, `content`, `ecs`, `domain` | `ecs`, `events`, `time` |
+| `state` | `core`, `content`, `domain`, `session` | `state`, `input`, `render`, `resources`, `services`, `logging` |
+| `app` | `core`, `content`, `domain`, `state` | `core`, `assets`, `events`, `logging`, `utility` |
 
 ## 3. Important classes
 
@@ -117,19 +109,21 @@ classDiagram
     PlayState "1" *-- "1" FlappyContext
     ReadyState "0..1" --> "1" PlayState : reference
     GameOverState "0..1" --> "1" PlayState : reference
-    FlappyContext --> ScoreService : reference
-    FlappyContext --> EventBus : reference
+    FlappyContext "1..*" --> "1" ScoreService : reference
+    FlappyContext "1..*" --> "1" EventBus : reference
 
     FlappySession "1" *-- "1" Registry
     FlappySession "1" *-- "1" SystemScheduler~FlappySessionCtx~
     FlappySession "1" *-- "1" FlappySessionCtx
-    FlappySessionCtx --> Registry : reference
-    FlappySession --> ScoreService : reference
-    FlappySession ..> EventBus : subscribes
+    FlappySessionCtx "1" --> "1" Registry : reference
+    FlappySession "1" --> "1" ScoreService : reference
+    FlappySession "1" ..> "1" EventBus : subscribes
 ```
 
-`FlappyContext` also carries `EngineServices`, `FlappyConfig`, `FlappyTuning`, `Random` and the UI `FontHandle`.
-`FlappySessionCtx` also refers to the tuning, the playfield, `Random` and the `EventBus`.
+Every state holds its own copy of `FlappyContext` (by value), so there is one per live state; all copies refer to the
+same services. Ready and Game over exist at most once at a time, above the one `PlayState`. `FlappyContext` also
+carries `EngineServices`, `FlappyConfig`, `FlappyTuning`, `Random` and the UI `FontHandle`. `FlappySessionCtx` also
+refers to the tuning, the playfield, `Random` and the `EventBus`.
 
 ## 5. Ownership model
 
@@ -151,7 +145,7 @@ flowchart TD
     Sess -->|"contains by value"| Reg["Registry"]
     Sess -->|"contains by value"| Sched["SystemScheduler"]
     Sess -->|"contains by value"| Subs["Subscriptions (RAII)"]
-    Subs -.->|"weak_ptr: non-owning"| Bus
+    Subs -.->|"weak_ptr to the bus core: non-owning"| Bus
     Sess -.->|"references: non-owning"| Score
     Sess -.->|"const reference: non-owning"| Tuning["FlappyTuning (in AssetDatabase)"]
     DB -->|"owns"| Tuning
@@ -191,9 +185,57 @@ flowchart TD
     Q --> R["Application: StateMachine::Clear (OnExit top to bottom), destroy states, then FlappyGame"]
 ```
 
-**One frame while playing.** `Application` pumps window events into `InputManager`. `StateMachine::Update` runs
-`PlayState::Update`: it polls the bindings, then `FlappySession::tick` runs the schedule, every system in FixedUpdate
-(120 Hz, as many steps as the frame needs):
+**One frame while playing.** The diagram separates engine calls from Flappy calls. Before it, `Application` pumps
+window events into `InputManager` (not shown). With an overlay on top, `StateMachine::Update` stops at the overlay, so
+`PlayState` and its session are frozen while it still renders.
+
+```mermaid
+sequenceDiagram
+    box engine
+        participant App as "Application::Run"
+        participant SM as "StateMachine"
+        participant Sched as "SystemScheduler"
+        participant VI as "VelocityIntegrationSystem"
+        participant Bus as "EventBus"
+        participant RS as "RenderSystem"
+    end
+    box flappy
+        participant Play as "PlayState"
+        participant Sess as "FlappySession"
+        participant Sys as "Flappy systems"
+        participant Game as "FlappyGame"
+        participant Score as "ScoreService"
+    end
+
+    App->>SM: Update(frameTime)
+    SM->>Play: Update(frameTime)
+    Play->>Play: input_.poll(input) returns FlappyIntent
+    Play->>Sess: tick(frameTime, flap)
+    Sess->>Score: score() for difficultyFor
+    Sess->>Sched: runFrame(ctx_, frameTime)
+    loop fixedSteps times, fixedDt = 1/120 s
+        Sched->>Sys: Flap, Gravity, Scroll, PipeSpawn
+        Sched->>VI: update(registry, fixedDt)
+        Sched->>Sys: Score, Crash, PipeCleanup
+        Sys->>Bus: publish Flapped, PipePassed or BirdCrashed (queued)
+    end
+    Play->>SM: Push(GameOverState) once the bird is dead (queued)
+    SM->>SM: apply queued stack operations
+    App->>Game: OnFrameEnd(frameTime)
+    Game->>Bus: dispatch()
+    Bus->>Sess: PipePassed and BirdCrashed handlers
+    Sess->>Score: addPoint() or finishRun()
+    App->>SM: Render(renderSystem, frameTime)
+    SM->>RS: beginFrame()
+    SM->>Play: Render
+    Play->>RS: SetCameraView(fixed playfield view)
+    Play->>RS: submitRect per Position + Shape entity
+    Play->>RS: submitText(score)
+    SM->>RS: endFrame() sorts and draws
+```
+
+`FlappySession::tick` runs the schedule, every system in FixedUpdate (120 Hz, as many steps as the frame needs, at
+most `maxFixedSteps` = 5):
 
 | # | System | Does |
 |---|---|---|
@@ -209,35 +251,48 @@ flowchart TD
 Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions call `ScoreService::addPoint` /
 `finishRun`. Then `StateMachine::Render`: `PlayState` sets the fixed playfield view and submits every
 `Position + Shape` as a rect, then the score text. Overlays draw their dimming rect and text on top.
+`Application::Run` calls `OnFrameEnd` between `states_.Update` and `states_.Render`
+(`engine/src/core/Application.cpp:82-84`).
 
 ## 7. Other architectural considerations
 
 - **Events and commands.** Systems only publish facts; they never touch the score. The session turns facts into
-  `ScoreService` calls. Because the bus is dispatched at the end of the frame, the score on screen is one frame
-  behind the simulation. The difficulty is read at the start of each `tick`, so it is one frame behind too.
+  `ScoreService` calls; `FlappySession::reset` calls `startRun` directly (a command). The bus is dispatched after the
+  states update and **before** they render, so the score drawn in a frame already includes the pipes passed in that
+  frame. What lags is the difficulty: `tick` reads the score once, before the fixed steps, so a point scored in this
+  frame changes the gap and speed from the next frame on.
+- **`Flapped` has no subscriber.** `FlapSystem` publishes it, but only the tests subscribe, so the bus drops it at
+  dispatch. It is a hook for sound or effects.
 - **Score before Crash.** A pair passed in the step the bird crashes still counts. `ScoreService` ignores points that
   arrive after `finishRun`.
 - **Input.** All states use the engine's `KeyBindings<FlappyIntent>` with press triggers (Space/Up/W = flap,
   Esc = back). A press that pushes an overlay can't reach it the same frame (stack operations are deferred).
   `GameOverState` also ignores input for 0.4 s, so a flap mashed at the crash doesn't restart at once.
 - **No textures.** `EngineConfig::tileSheetPath` is empty, so `RenderSystem` builds no tile atlas (the one engine
-  change Flappy needed). Culling applies only to sprites, so the off-screen pipes cost nothing to tune.
+  change Flappy needed). Culling applies only to sprites, never to rects, so a pipe pair spawned just right of the
+  screen is still submitted and drawn off screen. With at most a few pairs alive, that costs little.
+- **No camera.** The default `CameraView` is all zeros, and the world pass would use a zero-size view, so
+  `PlayState::Render` sets the fixed playfield view every frame.
+- **Fixed-step cap.** Flappy keeps `maxFixedSteps` = 5, which is 41.7 ms of simulation a frame at 120 Hz. Below about
+  24 fps the game slows down rather than skipping ahead.
 - **Positions are centre-bottom**, like `CollisionComponent::resolve`. `ShapeRenderSystem` converts to top-left for
   `submitRect`, so the drawn block and the collision box are the same rectangle.
 - **Text centring is estimated** (character count × 0.6 × size). The engine has no text measuring.
+- **Keyboard only.** The engine's `Key` and `WindowEvent` have no mouse buttons.
 
 ## 8. Source references
 
 | Topic | File |
 |---|---|
 | Bootstrap, config without a tile sheet, bus dispatch | `src/flappy/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 119) |
-| Service ownership order | `include/flappy/app/FlappyGame.h` (lines 41–44) |
+| Service ownership order | `include/flappy/app/FlappyGame.h` (lines 39–44) |
+| `game_` declared first, `OnFrameEnd` before `Render` (engine) | `engine/include/engine/core/Application.h` (line 75), `engine/src/core/Application.cpp` (lines 82–84) |
 | Session members and their order | `include/flappy/session/FlappySession.h` (lines 69–74) |
 | Schedule, subscriptions, reset | `src/flappy/session/FlappySession.cpp` (`buildFlappySchedule` line 19, subscriptions lines 60–61, `reset` line 70) |
 | Systems | `src/flappy/ecs/Systems.cpp` |
 | States and stack operations | `include/flappy/state/FlappyStates.h`, `src/flappy/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
 | Tuning parse and validation | `src/flappy/content/FlappyTuning.cpp`, `flappy_assets/tuning.json` |
-| Optional tile sheet (engine) | `engine/src/render/RenderSystem.cpp` (lines 19, 90) |
+| Optional tile sheet (engine) | `engine/src/render/RenderSystem.cpp` (lines 18–19, 90) |
 | Layer check | `tools/check_layers.cmake` |
 | Entry point | `src/flappy_main.cpp` |
 
@@ -247,3 +302,7 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
   sessions that built it. Only startup was run.
 - `Registry::clear()` logs at INFO on every restart. Fine at that rate, but it is noise.
 - `FlappyContext` is copied into each state. It holds only references and a handle, so the copies can't diverge.
+- That a zero-size world view draws nothing is recorded from a Session 2 run (`docs/flappy/PROGRESS.md`); the code
+  shows the zero-size view, but it was not re-run for these docs.
+- The code comment in `include/flappy/session/FlappySession.h` names a `FlappySchedule.cpp`; the schedule is in
+  `src/flappy/session/FlappySession.cpp` (`buildFlappySchedule`). The comment is stale; the code is not changed here.
