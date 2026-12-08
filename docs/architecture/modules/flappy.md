@@ -1,0 +1,249 @@
+# flappy
+
+Folders: `include/flappy`, `src/flappy`, plus `src/flappy_main.cpp`, `flappy_assets/` and `tests/flappy`. A second
+game on the same `engine` library: a one-button flapper ("Blockwing") drawn only with flat-coloured rects. It depends
+on `engine` alone. It never includes `game/`, and `game/` never includes it. Plan and log: [docs/flappy/](../../flappy/).
+How it reuses the engine: [ENGINE-REUSE.md](../../flappy/ENGINE-REUSE.md).
+
+## 1. Overview
+
+The player flaps a square bird through gaps between pipe pairs that scroll in from the right. Passing a pair scores a
+point. Hitting a pipe, the ground or the ceiling ends the round. Every few points the gap narrows and the scroll speeds
+up. The best score is kept in a file next to the executable.
+
+Flappy has the same shape as the RPG, just smaller: an `IGame` that owns the services, a session that owns the
+`Registry` and a `SystemScheduler`, and states on the engine's `StateMachine`. There is no `world` layer (no tile maps)
+and no `ui` layer (states draw their own text).
+
+## 2. Build structure
+
+- CMake project: the root `PokemonProject` project (not a separate one).
+- Targets: `flappy` (static library, all of `src/flappy`), `Flappy` (executable, `src/flappy_main.cpp`),
+  `flappy_tests` (doctest), `copy_flappy_assets` (copies `flappy_assets/` and the RPG's `assets/fonts/Pixfay.otf`
+  next to `Flappy.exe`), `check_flappy_layers` (layer check).
+- Dependencies: `engine` (public). SFML comes only through the engine.
+- Layers (checked by `tools/check_layers.cmake -DGAME=flappy`; a layer includes only layers to its left):
+  `core ← events ← content ← ecs ← domain ← session ← state ← app`. In the graph, an arrow points from a layer to a
+  layer built on it; dotted arrows are includes of the engine.
+
+```mermaid
+flowchart LR
+    core --> events
+    core --> content
+    content --> ecs
+    events --> ecs
+    ecs --> domain
+    domain --> session
+    session --> state
+    state --> app
+    engine[["engine (library)"]]
+    core -.-> engine
+    ecs -.-> engine
+    session -.-> engine
+    state -.-> engine
+    app -.-> engine
+```
+
+## 3. Important classes
+
+| Layer | Type | Role |
+|---|---|---|
+| core | `FlappyConfig`, `Playfield` | Window title, playfield size (= window), fixed rate (120 Hz), seed, content references. |
+| core | `Random` | Seeded `std::mt19937`. Not copyable. |
+| events | `Flapped`, `PipePassed`, `BirdCrashed` | Facts published by systems. |
+| content | `FlappyTuning` | Every gameplay number and colour. An `AssetDatabase` section with `fromJson` + `validate`. |
+| ecs | `BirdComponent`, `PipeComponent`, `SpawnerComponent`, `ShapeComponent` | Plain structs. Entities also use the engine's `PositionComponent`, `VelocityComponent` and `CollisionComponent`. |
+| ecs | `FlapSystem`, `GravitySystem`, `ScrollSystem`, `PipeSpawnSystem`, `PipeCleanupSystem`, `ScoreSystem`, `CrashSystem`, `ShapeRenderSystem` | Free functions over the `Registry`. Movement is the engine's `VelocityIntegrationSystem`. |
+| domain | `ScoreService` | The only code that changes the score and the best score. |
+| domain | `IBestScoreStore` | Port: load/save the best score. |
+| domain | `difficultyFor` | Pure function: score → gap and scroll speed. |
+| session | `FlappySession` | One round: `Registry`, `SystemScheduler<FlappySessionCtx>`, event subscriptions. |
+| state | `PlayState`, `ReadyState`, `PauseState`, `GameOverState` | The screens. `PlayState` owns the session; the rest are overlays. |
+| app | `FlappyGame` | `IGame`: engine config, asset registration, first state, owns the services. |
+| app | `FileBestScoreStore`, `FlappyLaunch` | The port's file implementation; `--assets` / `--log`. |
+
+## 4. Class relationships
+
+```mermaid
+classDiagram
+    namespace engine {
+        class IGame {
+            <<interface>>
+        }
+        class IGameState {
+            <<interface>>
+        }
+        class Application
+        class Registry
+        class SystemScheduler~FlappySessionCtx~
+        class EventBus
+    }
+    namespace flappy_app {
+        class FlappyGame
+        class FileBestScoreStore
+    }
+    namespace flappy_state {
+        class PlayState
+        class ReadyState
+        class PauseState
+        class GameOverState
+        class FlappyContext
+    }
+    namespace flappy_session {
+        class FlappySession
+        class FlappySessionCtx
+    }
+    namespace flappy_domain {
+        class ScoreService
+        class IBestScoreStore {
+            <<interface>>
+        }
+    }
+
+    IGame <|.. FlappyGame
+    IGameState <|.. PlayState
+    IGameState <|.. ReadyState
+    IGameState <|.. PauseState
+    IGameState <|.. GameOverState
+    IBestScoreStore <|.. FileBestScoreStore
+
+    Application "1" *-- "1" IGame : unique_ptr
+    FlappyGame "1" *-- "1" EventBus
+    FlappyGame "1" *-- "1" FileBestScoreStore
+    FlappyGame "1" *-- "1" ScoreService
+    ScoreService "1" --> "1" IBestScoreStore : reference
+
+    PlayState "1" *-- "1" FlappySession
+    PlayState "1" *-- "1" FlappyContext
+    ReadyState "0..1" --> "1" PlayState : reference
+    GameOverState "0..1" --> "1" PlayState : reference
+    FlappyContext --> ScoreService : reference
+    FlappyContext --> EventBus : reference
+
+    FlappySession "1" *-- "1" Registry
+    FlappySession "1" *-- "1" SystemScheduler~FlappySessionCtx~
+    FlappySession "1" *-- "1" FlappySessionCtx
+    FlappySessionCtx --> Registry : reference
+    FlappySession --> ScoreService : reference
+    FlappySession ..> EventBus : subscribes
+```
+
+`FlappyContext` also carries `EngineServices`, `FlappyConfig`, `FlappyTuning`, `Random` and the UI `FontHandle`.
+`FlappySessionCtx` also refers to the tuning, the playfield, `Random` and the `EventBus`.
+
+## 5. Ownership model
+
+```mermaid
+flowchart TD
+    App["Application"] -->|"unique_ptr: owns (first member, destroyed last)"| Game["FlappyGame"]
+    App -->|"value: owns"| SM["StateMachine"]
+    App -->|"value: owns"| DB["AssetDatabase"]
+    Game -->|"contains by value"| Cfg["FlappyConfig"]
+    Game -->|"contains by value"| Rnd["Random"]
+    Game -->|"contains by value"| Bus["EventBus"]
+    Game -->|"contains by value"| Store["FileBestScoreStore"]
+    Game -->|"contains by value"| Score["ScoreService"]
+    Score -.->|"reference: non-owning"| Store
+    SM -->|"unique_ptr: owns"| Play["PlayState"]
+    SM -->|"unique_ptr: owns"| Overlay["Ready / Pause / GameOver"]
+    Overlay -.->|"reference: non-owning (Ready, GameOver)"| Play
+    Play -->|"contains by value"| Sess["FlappySession"]
+    Sess -->|"contains by value"| Reg["Registry"]
+    Sess -->|"contains by value"| Sched["SystemScheduler"]
+    Sess -->|"contains by value"| Subs["Subscriptions (RAII)"]
+    Subs -.->|"weak_ptr: non-owning"| Bus
+    Sess -.->|"references: non-owning"| Score
+    Sess -.->|"const reference: non-owning"| Tuning["FlappyTuning (in AssetDatabase)"]
+    DB -->|"owns"| Tuning
+```
+
+- **Services outlive states.** `Application` declares `game_` first, so `FlappyGame` and everything it owns is
+  destroyed after the state stack. Every reference a state or session holds into `FlappyGame` is safe for the
+  state's whole life.
+- **Tuning** lives in the `AssetDatabase`, which is immutable after `finalize()`, so `const FlappyTuning &` stays valid.
+- **Overlays refer to `PlayState`.** `ReadyState` and `GameOverState` hold `PlayState &`. They are always above it on
+  the stack, and the stack pops and clears from the top down, so `PlayState` outlives them.
+- **Subscriptions** are the last member of `FlappySession`, so they unsubscribe before the score reference and the
+  registry go. They capture `this` (the session) and hold the bus weakly.
+- **`ScoreService → IBestScoreStore`**: `store_` is declared before `score_` in `FlappyGame`.
+- **Entities** are owned by the session's `Registry`. `reset()` calls `registry.clear()`, which invalidates every
+  `EntityID`. The session sets the bird's id again right after.
+
+## 6. Lifecycle
+
+```mermaid
+flowchart TD
+    A["main: FlappyLaunch::parse, FileSink, seed from random_device"] --> B["Application(FlappyGame)"]
+    B --> C["FlappyGame: ScoreService loads the best (FileBestScoreStore)"]
+    C --> D["Config(): window 480x720, no tile sheet"]
+    D --> E["RegisterAssets: FlappyTuning section + tuning.json, then finalize"]
+    E --> F["CreateInitialState: find tuning, load font, PlayState (session reset)"]
+    F --> G["PlayState::OnEnter pushes ReadyState"]
+    G -->|"Space"| H["Ready pops, PlayState::start: playing"]
+    H -->|"Esc"| P["PauseState pushed (Play frozen)"]
+    P -->|"Esc"| H
+    H -->|"bird crashes"| I["GameOverState pushed, BirdCrashed dispatched: finishRun saves a new best"]
+    I -->|"Space after 0.4 s"| J["PlayState::restart (session reset), Replace GameOver with Ready"]
+    J --> G2["ReadyState"]
+    G2 -->|"Space"| H
+    I -->|"Esc"| Q["InputManager::RequestQuit"]
+    G -->|"Esc"| Q
+    Q --> R["Application: StateMachine::Clear (OnExit top to bottom), destroy states, then FlappyGame"]
+```
+
+**One frame while playing.** `Application` pumps window events into `InputManager`. `StateMachine::Update` runs
+`PlayState::Update`: it polls the bindings, then `FlappySession::tick` runs the schedule, every system in FixedUpdate
+(120 Hz, as many steps as the frame needs):
+
+| # | System | Does |
+|---|---|---|
+| 1 | `Flap` | A pending press sets `vy = -flapSpeed`, publishes `Flapped`. Consumed in the first step. |
+| 2 | `Gravity` | `vy += g·dt`, clamped. Live birds only. |
+| 3 | `Scroll` | Every pipe's `vx = -speed` (0 after a crash). |
+| 4 | `PipeSpawn` | One pair per `pipeSpacing` scrolled; the gap centre from `Random`. |
+| 5 | `VelocityIntegration` | Engine system: moves the bird and the pipes. |
+| 6 | `Score` | Bird centre past a bottom pipe's right edge: `scored`, publishes `PipePassed`. |
+| 7 | `Crash` | Ground, ceiling or pipe overlap: bird dead, publishes `BirdCrashed` once. |
+| 8 | `PipeCleanup` | Destroys pipes fully left of the screen (`collect`, then `destroy`). |
+
+Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions call `ScoreService::addPoint` /
+`finishRun`. Then `StateMachine::Render`: `PlayState` sets the fixed playfield view and submits every
+`Position + Shape` as a rect, then the score text. Overlays draw their dimming rect and text on top.
+
+## 7. Other architectural considerations
+
+- **Events and commands.** Systems only publish facts; they never touch the score. The session turns facts into
+  `ScoreService` calls. Because the bus is dispatched at the end of the frame, the score on screen is one frame
+  behind the simulation. The difficulty is read at the start of each `tick`, so it is one frame behind too.
+- **Score before Crash.** A pair passed in the step the bird crashes still counts. `ScoreService` ignores points that
+  arrive after `finishRun`.
+- **Input.** All states use the engine's `KeyBindings<FlappyIntent>` with press triggers (Space/Up/W = flap,
+  Esc = back). A press that pushes an overlay can't reach it the same frame (stack operations are deferred).
+  `GameOverState` also ignores input for 0.4 s, so a flap mashed at the crash doesn't restart at once.
+- **No textures.** `EngineConfig::tileSheetPath` is empty, so `RenderSystem` builds no tile atlas (the one engine
+  change Flappy needed). Culling applies only to sprites, so the off-screen pipes cost nothing to tune.
+- **Positions are centre-bottom**, like `CollisionComponent::resolve`. `ShapeRenderSystem` converts to top-left for
+  `submitRect`, so the drawn block and the collision box are the same rectangle.
+- **Text centring is estimated** (character count × 0.6 × size). The engine has no text measuring.
+
+## 8. Source references
+
+| Topic | File |
+|---|---|
+| Bootstrap, config without a tile sheet, bus dispatch | `src/flappy/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 119) |
+| Service ownership order | `include/flappy/app/FlappyGame.h` (lines 41–44) |
+| Session members and their order | `include/flappy/session/FlappySession.h` (lines 69–74) |
+| Schedule, subscriptions, reset | `src/flappy/session/FlappySession.cpp` (`buildFlappySchedule` line 19, subscriptions lines 60–61, `reset` line 70) |
+| Systems | `src/flappy/ecs/Systems.cpp` |
+| States and stack operations | `include/flappy/state/FlappyStates.h`, `src/flappy/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
+| Tuning parse and validation | `src/flappy/content/FlappyTuning.cpp`, `flappy_assets/tuning.json` |
+| Optional tile sheet (engine) | `engine/src/render/RenderSystem.cpp` (lines 19, 90) |
+| Layer check | `tools/check_layers.cmake` |
+| Entry point | `src/flappy_main.cpp` |
+
+## 9. Unknowns and limitations
+
+- The window's contents and the feel of the game (jump height, speed, ramp) have not been checked by eye in the
+  sessions that built it. Only startup was run.
+- `Registry::clear()` logs at INFO on every restart. Fine at that rate, but it is noise.
+- `FlappyContext` is copied into each state. It holds only references and a handle, so the copies can't diverge.
