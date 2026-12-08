@@ -105,8 +105,8 @@ Newest first. One entry per session.
 - Verified: both builds no warnings, boundary OK, layers OK, ctest 243/243 in Debug and Release. Game started from
   `build-debug/` (PowerShell) with the shipped content: finalize passed, Enter, F5 ×2 → maps 1 → 2 → 1, exit 0, no
   `[WARN ]`/`[ERROR]`/`[FATAL]`. "Startup with a broken fixture lists every error" is shown by `GameAssetsTests`
-  through the same `finalize()`; the game binary itself was not started on broken content. **Unverified:** the
-  in-game smoke test (needs the owner), as for S16 and S17.
+  through the same `finalize()`; the game binary itself was not started on broken content. Owner verified the
+  smoke test afterwards (2026-12-08): passed.
 - Follow-ups: D28 added, D13 marked decided. ARCHITECTURE §9 row, skill §6 recipe, `engine-assets`/`game-assets`
   notes updated. Unknown archetype fields (`giftInteraction`) left for S19 as planned.
 
@@ -130,8 +130,8 @@ Newest first. One entry per session.
   tests): `GameEvents.h` 13 → 9, `ItemMetadata.h` 16 → 5, `InteractionAssetMetadata.h` 16 → 5,
   `PmdAnimationSetMetadata.h` 13 → 3, `GameSession.h` 4 → 3. Game started from `build-debug/` (PowerShell):
   Enter, F5 ×2 → maps 1 → 2 → 1, exit 0, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`.
-  **Unverified:** the in-game smoke test (walking, collision, E on the creature, inventory use, pause); needs the
-  owner. (S16's banner check is still open too.)
+  Owner verified the smoke test afterwards (2026-12-08): passed. The inventory opening during the scripted run was
+  a manual key press by the owner, not the game.
 - Follow-ups: D27 added. ARCHITECTURE §9 row, skill §3/§4/§6 and `game-assets`/`game-core`/`game-ecs` notes updated.
 
 ### 2026-12-08 — S16 MapParser / MapDescription / MapSpawner — done
@@ -159,7 +159,7 @@ Newest first. One entry per session.
   domain|state|ui|app)` includes under `game/world`: empty. Nothing under `game/ecs`/`game/domain` includes
   `session|state|ui|app`. Game started from `build-debug/` (PowerShell): maps 1 → 2 → 1 with F5, "Map loaded" after
   each load, no `MapSpawner` error (so `route1_wild_gift` resolved), exit 0, no `[WARN ]`/`[ERROR]`/`[FATAL]`.
-  **Unverified:** talking to the blue banner (E) shows the gift script; needs the owner.
+  Owner verified the smoke test afterwards (2026-12-08): talking to the blue banner (E) runs the gift script.
 - Follow-ups: D26 added. Discovered issues: S03 row (log before spawn, partial state) closed; new rows for the
   archetype-level `giftInteraction` and `MapId`.
 
