@@ -20,6 +20,13 @@
 > *Changed in S25:* `IRenderer::pollEvent()` returns `std::optional<WindowEvent>` (engine type, D35; `SFMLRenderer`
 > translates and skips unused SFML events, key repeat off). `RenderSystem::pollEvent` is removed; `Application` pumps
 > the backend directly. No `sf::` is left in public render headers, and the boundary rule has no exception.
+>
+> *Changed in S26:* the queue is POD `DrawCommand{key, index, kind}` sorted by a 64-bit `SortKey`
+> (`pass | layer | z | texture`), with payloads in per-kind vectors; debug rects are pass 1 of the same list (D36).
+> `IRenderer::drawEntity` → `drawSprite(const SpriteDraw&)`; `RenderAnchor` lives in `DrawCommands.h`. `submit` culls
+> world sprites outside the camera view + one tile; `Culling::visibleTiles` gives callers the visible tile range;
+> `lastFrameStats()` counts submitted/culled draws (logged at DEBUG every 5 s in Debug builds). Within one
+> (pass, layer, z), untextured draws come first, then by texture, then submission order.
 
 ## 1. Overview
 

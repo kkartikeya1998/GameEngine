@@ -1,4 +1,6 @@
 #include "engine/render/RenderSystem.h"
+#include "engine/render/Culling.h"
+#include "engine/render/SortKey.h"
 #include "engine/resources/ResourceCache.h"
 #include "engine/utility/Assert.h"
 #include "engine/logging/Logger.h"
@@ -26,8 +28,11 @@ RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer,
 
 void RenderSystem::beginFrame()
 {
-    queue_.clear();
-    debugQueue_.clear();
+    commands_.clear();
+    sprites_.clear();
+    rects_.clear();
+    texts_.clear();
+    stats_ = FrameStats{};
 }
 
 void RenderSystem::SetCameraView(const CameraView &view)
@@ -35,22 +40,47 @@ void RenderSystem::SetCameraView(const CameraView &view)
     currentCamera_ = view;
 }
 
+void RenderSystem::push(std::uint64_t key, DrawKind kind, std::size_t index)
+{
+    commands_.push_back(DrawCommand{key, static_cast<std::uint32_t>(index), kind});
+}
+
 void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor)
 {
+    ++stats_.submitted;
     if (!sprite.texture.valid())
         sprite.texture = resources_.texture(sprite.texturePath);
-    queue_.push_back(Renderable{layer, z, false, SpriteDraw{std::move(sprite), anchor}});
+
+    const SpriteDraw draw{sprite.texture, sprite.textureRect, Vec2f{sprite.x, sprite.y}, sprite.renderScale, anchor};
+    if (Culling::hasView(currentCamera_))
+    {
+        const float margin = static_cast<float>(tileSize_);
+        const FloatRect view = Culling::viewRect(currentCamera_);
+        const FloatRect visible{view.position - Vec2f{margin, margin}, view.size + Vec2f{2.f * margin, 2.f * margin}};
+        if (!visible.intersects(draw.bounds()))
+        {
+            ++stats_.culled;
+            return;
+        }
+    }
+
+    sprites_.push_back(draw);
+    push(SortKey::make(DrawPass::World, layer, z, draw.texture.id), DrawKind::Sprite, sprites_.size() - 1);
 }
 
 void RenderSystem::submitDebugRect(float x, float y, float width, float height)
 {
-    debugQueue_.push_back(DebugRectDraw{x, y, width, height});
+    ++stats_.submitted;
+    rects_.push_back(RectDraw{FloatRect{Vec2f{x, y}, Vec2f{width, height}}, Color::Red});
+    push(SortKey::make(DrawPass::Debug, RenderLayer::Background, 0.f), DrawKind::DebugRect, rects_.size() - 1);
 }
 
 void RenderSystem::submitRect(RenderLayer layer, float z, float x, float y,
                               float width, float height, Color color, bool screenSpace)
 {
-    queue_.push_back(Renderable{layer, z, screenSpace, RectDraw{x, y, width, height, color}});
+    ++stats_.submitted;
+    rects_.push_back(RectDraw{FloatRect{Vec2f{x, y}, Vec2f{width, height}}, color});
+    push(SortKey::make(screenSpace ? DrawPass::Screen : DrawPass::World, layer, z), DrawKind::Rect, rects_.size() - 1);
 }
 
 void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
@@ -83,45 +113,72 @@ void RenderSystem::submitText(RenderLayer layer, float z,
                               Color color, bool screenSpace)
 {
     ENGINE_ASSERT_MSG(font.valid(), "RenderSystem::submitText: invalid font handle");
-    queue_.push_back(Renderable{layer, z, screenSpace,
-                                TextDraw{ResolvedText{font, text, Vec2f{x, y}, characterSize, color}}});
+    ++stats_.submitted;
+    texts_.push_back(ResolvedText{font, text, Vec2f{x, y}, characterSize, color});
+    push(SortKey::make(screenSpace ? DrawPass::Screen : DrawPass::World, layer, z, font.id),
+         DrawKind::Text, texts_.size() - 1);
 }
 
 void RenderSystem::endFrame()
 {
     renderer_->clear();
 
-    std::stable_sort(queue_.begin(), queue_.end(),
-                     [](const Renderable &a, const Renderable &b)
-                     {
-                         return a.layer != b.layer ? a.layer < b.layer : a.z < b.z;
-                     });
-    auto draw = [this](const Renderable &r)
-    {
-        std::visit([this, screenSpace = r.screenSpace](const auto &payload)
-                   {
-            using T = std::decay_t<decltype(payload)>;
-            if constexpr (std::is_same_v<T, SpriteDraw>)
-                renderer_->drawEntity(payload.sprite, payload.anchor);
-            else if constexpr (std::is_same_v<T, RectDraw>)
-                renderer_->drawRect(payload.x, payload.y, payload.width, payload.height, payload.color, screenSpace);
-            else if constexpr (std::is_same_v<T, TextDraw>)
-                renderer_->drawText(payload.text); }, r.payload);
-    };
+    // Equal keys keep submission order (D36).
+    std::stable_sort(commands_.begin(), commands_.end(),
+                     [](const DrawCommand &a, const DrawCommand &b) { return a.key < b.key; });
 
     renderer_->beginWorldView(currentCamera_);
-    for (auto &r : queue_)
-        if (!r.screenSpace)
-            draw(r);
-    for (auto &r : debugQueue_)
-        renderer_->drawDebugRect(r.x, r.y, r.width, r.height);
+    bool screenView = false;
+    for (const DrawCommand &command : commands_)
+    {
+        const bool screen = (command.key >> 62) == static_cast<std::uint64_t>(DrawPass::Screen);
+        if (screen && !screenView)
+        {
+            renderer_->setDefaultView();
+            screenView = true;
+        }
 
-    renderer_->setDefaultView();
-    for (auto &r : queue_)
-        if (r.screenSpace)
-            draw(r);
+        switch (command.kind)
+        {
+        case DrawKind::Sprite:
+            renderer_->drawSprite(sprites_[command.index]);
+            break;
+        case DrawKind::Rect:
+        {
+            const RectDraw &r = rects_[command.index];
+            renderer_->drawRect(r.rect.position.x, r.rect.position.y, r.rect.size.x, r.rect.size.y, r.color, screen);
+            break;
+        }
+        case DrawKind::Text:
+            renderer_->drawText(texts_[command.index]);
+            break;
+        case DrawKind::DebugRect:
+        {
+            const FloatRect &r = rects_[command.index].rect;
+            renderer_->drawDebugRect(r.position.x, r.position.y, r.size.x, r.size.y);
+            break;
+        }
+        }
+    }
+    if (!screenView)
+        renderer_->setDefaultView();
 
     renderer_->present();
+
+    lastStats_ = stats_;
+    logStats();
+}
+
+void RenderSystem::logStats()
+{
+#ifdef ENGINE_DEBUG
+    const auto now = std::chrono::steady_clock::now();
+    if (now - lastStatsLog_ < std::chrono::seconds(5))
+        return;
+    lastStatsLog_ = now;
+    LOG_DEBUG(std::format("RenderSystem: {} draws submitted, {} culled (last frame)",
+                          lastStats_.submitted, lastStats_.culled));
+#endif
 }
 
 Vec2f RenderSystem::viewportSize() const

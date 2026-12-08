@@ -12,7 +12,7 @@ class ResourceCache;
 // ---------------------------------------------------------------------------
 // SFMLRenderer — the SFML backend, and with ResourceCache.cpp the only engine
 // code that makes SFML graphics calls. Engine-private (engine/src): it
-// converts the engine's draw data (ResolvedSprite/ResolvedText, Color, Rect)
+// converts the engine's draw data (SpriteDraw/ResolvedText, Color, Rect)
 // to SFML at draw time (D34).
 // ---------------------------------------------------------------------------
 class SFMLRenderer : public IRenderer
@@ -25,7 +25,7 @@ public:
     void clear() override;
     void beginWorldView(const CameraView &camera) override;
     void setDefaultView() override;
-    void drawEntity(const ResolvedSprite &sprite, RenderAnchor anchor) override;
+    void drawSprite(const SpriteDraw &sprite) override;
     void drawDebugRect(float x, float y, float width, float height) override;
     void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) override;
     void drawText(const ResolvedText &text) override;

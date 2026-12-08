@@ -101,7 +101,7 @@ namespace
         void clear() override { log_.push_back("renderer:clear"); }
         void beginWorldView(const CameraView &) override {}
         void setDefaultView() override {}
-        void drawEntity(const ResolvedSprite &, RenderAnchor) override {}
+        void drawSprite(const SpriteDraw &) override {}
         void drawDebugRect(float, float, float, float) override {}
         void drawRect(float, float, float, float, Color, bool) override {}
         void drawText(const ResolvedText &) override {}

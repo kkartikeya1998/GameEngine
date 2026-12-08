@@ -2,6 +2,7 @@
 
 #include "engine/input/InputManager.h"
 
+#include "engine/render/Culling.h"
 #include "engine/render/RenderSystem.h"
 
 #include "game/state/GameplayState.h"
@@ -110,14 +111,21 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
 
     Registry &registry = session_->world().registry();
 
+    CameraView view; // no camera: every tile is submitted
     if (const auto *cam = registry.get<CameraComponent>(session_->camera()))
-        renderSystem.SetCameraView(CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight});
+    {
+        view = CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
+        renderSystem.SetCameraView(view);
+    }
 
     const Map &map = session_->activeMap();
 
-    for (int y = 0; y < map.getHeight(); ++y)
+    // Only the tiles in the camera view, plus one tile around it (D36).
+    const Culling::TileRange tiles =
+        Culling::visibleTiles(view, ctx_.config.tileSize, map.getWidth(), map.getHeight());
+    for (int y = tiles.y0; y < tiles.y1; ++y)
     {
-        for (int x = 0; x < map.getWidth(); ++x)
+        for (int x = tiles.x0; x < tiles.x1; ++x)
         {
             const auto &tile = map.tile_at(x, y);
             const auto &asset = tile.getSpriteAsset();

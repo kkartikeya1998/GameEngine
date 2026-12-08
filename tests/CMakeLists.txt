@@ -42,6 +42,8 @@ add_executable(engine_tests
     engine/InputManagerTests.cpp
     engine/KeyBindingsTests.cpp
     engine/SfmlInputTests.cpp
+    engine/SortKeyTests.cpp
+    engine/CullingTests.cpp
 )
 
 target_link_libraries(engine_tests PRIVATE engine)

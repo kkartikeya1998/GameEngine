@@ -5,9 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**S26: Render sort keys + culling** `[M]` (see PLAN). POD draw commands with a 64-bit key (pass|layer|z|texture); every
-sprite already has a `TextureHandle` at submit (D34). `steam_caves` isn't in the manifest yet (owner item), so its
-"done when" may need the owner.
+**S27: ECS API cleanup** `[M]` (see PLAN). `each`/`collect`, components lose the `Component` base, and `add<T>` asserts
+`alive(id)` (the `should_fail` test `add on a dead id is rejected` becomes a real check).
 
 ## Status
 
@@ -40,7 +39,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S23 | ResourceCache | done | 7ec7ece | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
 | S24 | Engine render value types ⚑ | done | c495f1c | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
 | S25 | Event-driven input ⚑ | done | 9a12f20 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
-| S26 | Sort keys + culling | todo | | | |
+| S26 | Sort keys + culling | done | | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
 | S27 | ECS API cleanup | todo | | | |
 | S28 | Sparse-set storage | todo | | | L |
 | S29 | Spatial index | todo | | | |
@@ -85,6 +84,30 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-08 — S26 Render sort keys + culling — done
+- Changed: `RenderSystem` queues POD `DrawCommand{key, index, kind}` with payloads in per-kind vectors and sorts by a
+  64-bit `SortKey` (`engine/render/SortKey.h`: pass|layer|z|texture); debug rects are pass 1 of the same list.
+  `IRenderer::drawEntity(ResolvedSprite, RenderAnchor)` → `drawSprite(const SpriteDraw&)` (`DrawCommands.h`, POD,
+  `bounds()`). `submit` culls world sprites outside the camera view + one tile; `Culling::visibleTiles`
+  (`engine/render/Culling.h`) limits `GameplayState::Render`'s tile loop to the view ± 1 tile.
+  `lastFrameStats()` + a DEBUG log line every 5 s in Debug builds. D36.
+- Behaviour change: none on screen intended. Within one (pass, layer, z), untextured draws come first, then by
+  texture, then submission order (no current call site depends on the old order). Off-screen tiles and sprites are
+  no longer submitted or drawn. Debug builds log `RenderSystem: N draws submitted, M culled (last frame)` every 5 s.
+- Tests: 332 ctest cases = 148 engine + 184 game doctest cases (+8). New `SortKeyTests` (3: key order matches the
+  old (layer, z, submission) order for a fixed set, z monotonic, field precedence + saturation), `CullingTests` (3:
+  view rect, a 33x26 map centred view submits 88 of 858 tiles, clamping/no camera); `RenderSystemTests` +2 (calls
+  reach the backend sorted: world, debug, screen; culling with margin, screen space never culled, stats). Fakes use
+  `drawSprite`. Mutation check: unmapped float bits, no margin, no sort and no tile margin each failed exactly their
+  tests. Still 1 `should_fail` (S27). The tile-loop change in `GameplayState` has no unit test (presentation); the
+  smoke log covers it.
+- Verified: both builds no warnings, boundary OK (104 files), layers OK (117 files), ctest 332/332 in Debug and
+  Release. Debug exe with the window in front: Enter, F5 held (map 2), F5 tap (map 1), Escape twice, I twice, exit 0,
+  no `[WARN ]`/`[ERROR]`/`[FATAL]`, 7 `ResourceCache: loaded` lines (one per file), stats lines e.g. `129 draws
+  submitted, 5 culled` on map 1. Not verified: that output is identical on map 1 (PLAN's "done when", needs eyes),
+  and steam_caves in the game (not in the manifest; owner item), so its "done when" is covered by `CullingTests` only.
+- Follow-ups: D36 added. No new discovered issues.
 
 ### 2026-12-08 — S25 Event-driven input and actions — done
 - Changed: owner answered the ⚑ API questions first (D35). Engine: `engine/input/Key.h` (engine `Key` subset),

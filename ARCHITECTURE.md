@@ -257,8 +257,9 @@ db.registerArchetypeField("interaction", link);  // game archetype fields and th
 - **`RenderSystem`** accepts plain-data draw commands that use engine types and handles. Each command carries a 64-bit
   sort key `(pass | layer | z | texture)`, so draws sort without moving strings or `sf::Text`. `SFMLRenderer` is
   the only file that turns them into SFML calls.
-- **Culling.** World-space submissions outside the camera rectangle (plus a margin) are dropped. Tiles are
-  submitted only for the visible tile range.
+- **Culling.** World-space sprites outside the camera rectangle (plus one tile) are dropped. Tiles are
+  submitted only for the visible tile range (`Culling::visibleTiles`, ± 1 tile). Debug builds log the
+  submitted/culled counts every 5 s (D36).
 
 ### 4.7 Input (S25)
 
@@ -436,7 +437,7 @@ JSON access in parsers uses `at()` (required) or `value()` (optional), never `op
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |
 | SFML types in engine render API | engine value types + handles ✔ (S24, D34; `Vec2`/`Rect`/`Color`, text as `ResolvedText`, backend in `engine/src`, boundary rule; `sf::Event` exception removed in S25) | S24 |
 | polled global keyboard, hard-coded Esc/I | event-driven input, all keys bound ✔ (S25, D35; engine `Key`/`WindowEvent`, `GameplayIntent` + `GameplayBindings`, boundary rule covers `input/`) | S25 |
-| `stable_sort` of fat renderables, no culling | sort keys, culling | S26 |
+| `stable_sort` of fat renderables, no culling | sort keys, culling ✔ (S26, D36; POD commands + `SortKey`, `SpriteDraw` backend type, sprite and tile culling, draw stats) | S26 |
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts | S03, S27 |
 | `unordered_map` pools | sparse sets | S28 |
 | O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable | S29 |
