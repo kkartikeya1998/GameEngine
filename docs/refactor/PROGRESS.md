@@ -36,7 +36,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
 | S19 | AssetHandle + link phase | done | a7f1d95 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
 | S20 | Manifest + asset resolver ⚑ | done | 52067c8 | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
-| S21 | Interaction steps as types | done | | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
+| S21 | Interaction steps as types | done | 27bb98b | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
 | S22 | Item effects registry | todo | | | |
 | S23 | ResourceCache | todo | | | |
 | S24 | Engine render value types ⚑ | todo | | | L |
