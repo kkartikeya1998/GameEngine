@@ -100,8 +100,8 @@ Newest first. One entry per session.
 - Verified: both builds no warnings, boundary OK, ctest 223/223 in Debug and Release. Done-when grep: `game/ecs`
   includes under `game/world` are only `MapLoader.cpp` (S16); no `game/session|state|ui|app` includes under
   `game/ecs`, `game/domain` or `game/world`. Game started from `build-debug/` (PowerShell): Enter, D held 2 s, F5 ×2 →
-  maps 1 → 2 → 1, exit, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`. **Unverified:** walking into walls, NPCs and
-  objects (collision) and wandering NPCs, which need the owner's eyes.
+  maps 1 → 2 → 1, exit, `OnExit` ran, no `[WARN ]`/`[ERROR]`/`[FATAL]`. Owner verified the smoke test afterwards
+  (2026-12-08): collision (walls, NPCs, objects) and NPC wandering work.
 - Follow-ups: D25 added. ARCHITECTURE §5.4 row and §9 row updated. No new discovered issues.
 
 ### 2026-12-08 — S14 Interaction port and InteractionDirector — done
