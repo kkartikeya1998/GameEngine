@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <memory>
 
 class AssetDatabase;
@@ -15,10 +16,10 @@ struct ContentManifest;
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {
-    // Registers the RPG sections (PmdAnimation, Interaction, Item), each with
-    // its validator and reference checks, the Tileset files (only loadFolder
-    // reads them), and the RPG archetype fields
-    // (ArchetypeFields.h) with theirs (finalize() reports every error at
+    // Registers the PmdAnimation section, the kinds with one file per asset
+    // (Interaction, Item and Tileset, which loadFolder reads) and the RPG
+    // archetype fields (ArchetypeFields.h), each with its validator and
+    // reference checks (finalize() reports every error at
     // once). Call once, on a freshly constructed AssetDatabase. Tests use it
     // to load fixtures. Interaction steps are parsed and checked through
     // `steps` and item effects through `effects`; null means the built-in
@@ -27,8 +28,10 @@ namespace GameAssets
     void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr,
                           std::shared_ptr<const ItemEffectRegistry> effects = nullptr);
 
-    // registerSections, then loads the manifest's metadata files in order.
+    // registerSections, then loads the manifest's metadata files in order and
+    // every asset file found under assetRoot (D42).
     // Call once, on a freshly constructed AssetDatabase.
     // Throws AssetLoadException if a metadata file can't be loaded.
-    void registerAndLoad(AssetDatabase &assets, const ContentManifest &manifest);
+    void registerAndLoad(AssetDatabase &assets, const ContentManifest &manifest,
+                         const std::filesystem::path &assetRoot);
 }

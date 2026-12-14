@@ -2,14 +2,15 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "engine/assets/JsonReader.h"
 #include "engine/assets/metadata/AssetMetadataName.h"
 #include "engine/assets/ValidationContext.h"
-#include "external/json.hpp"
 #include "game/content/metadata/ItemEffects.h"
 
 enum class ItemCategory { Medicine, PokeBall, KeyItem, TM, Berry, HeldItem, Misc };
 
-// Catalog entry for one item type. Inventories store itemId + quantity only —
+// Catalog entry for one item type (items/<id>.item.json). Inventories store
+// itemId + quantity only —
 // this is display name, description, icon,
 // stacking rules, and what using the item does.
 struct ItemMetadata : public AssetMetadataName {
@@ -22,10 +23,9 @@ struct ItemMetadata : public AssetMetadataName {
     // copied while loading; an effect is immutable.
     std::vector<std::shared_ptr<const ItemEffect>> effects;
 
-    // Parses "effects" (optional) through `effects` (an unknown type throws).
-    // The removed keys "healAmount" and "interactionId" are a parse error.
-    static ItemMetadata fromJson(const std::string& id, const nlohmann::json& entry,
-                                 const ItemEffectRegistry& effects);
+    // Every key is optional; "displayName" defaults to the id. "effects" is read
+    // through `effects`.
+    static ItemMetadata read(JsonReader& in, const std::string& id, const ItemEffectRegistry& effects);
     // maxStack >= 1, then each effect's validator (ItemEffectRegistry), e.g.
     // heal amount >= 1 and an interaction id names an Interaction (link phase).
     static void validate(const ItemMetadata& meta, ValidationContext& ctx, const ItemEffectRegistry& effects);

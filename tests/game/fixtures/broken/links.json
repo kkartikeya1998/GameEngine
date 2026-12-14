@@ -16,23 +16,6 @@
           "frameDurations": [6]
         }
       }
-    },
-    "Item": {
-      "potion": { "displayName": "Potion", "category": "medicine",
-                  "effects": [ { "type": "interaction", "id": "usePotion" } ] },
-      "badUse": { "displayName": "Bad use", "category": "misc",
-                  "effects": [ { "type": "heal", "amount": 5 }, { "type": "interaction", "id": "usePotoin" } ] }
-    },
-    "Interaction": {
-      "usePotion": {
-        "steps": [ { "type": "dialogue", "text": "Used." } ]
-      },
-      "badGift": {
-        "steps": [
-          { "type": "grant_item", "itemId": "potion", "quantity": 1 },
-          { "type": "grant_item", "itemId": "potoin", "quantity": 1 }
-        ]
-      }
     }
   },
   "archetypes": {

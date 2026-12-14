@@ -1,0 +1,9 @@
+{
+  "steps": [
+    { "type": "dialogue", "text": "" },
+    { "type": "animation", "animation": "" },
+    { "type": "battle", "trainer": "" },
+    { "type": "wait", "seconds": 0 },
+    { "type": "grant_item", "item": "nope", "quantity": 0 }
+  ]
+}

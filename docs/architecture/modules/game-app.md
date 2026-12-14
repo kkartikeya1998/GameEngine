@@ -94,7 +94,7 @@ sequenceDiagram
     M->>App: Application(game)
     App->>PG: Config()
     App->>DB: AssetDatabase(config)
-    App->>PG: RegisterAssets(db): GameAssets::registerAndLoad
+    App->>PG: RegisterAssets(db): GameAssets::registerAndLoad (manifest files, then asset files by folder)
     App->>DB: finalize() (parse, validate and link, build repositories)
     App->>App: ResourceCache, RenderSystem (opens the window)
     App->>PG: CreateInitialState(services)

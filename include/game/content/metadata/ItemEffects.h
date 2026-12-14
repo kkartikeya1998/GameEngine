@@ -25,23 +25,21 @@ struct HealEffect : ItemEffect
     int amount = 0;
 };
 
-// "interaction": starts the Interaction `interactionId` (JSON key "id"), with
-// the user as the actor.
+// "interaction": starts the Interaction `interactionId` (JSON key
+// "interaction"), with the user as the actor.
 struct InteractionEffect : ItemEffect
 {
     std::string interactionId;
 };
 
-// An effect validator's TypeCheck: "effect <index> (<type>): <message>",
-// links in field "effects[<index>].<field>".
+// An effect validator's TypeCheck: "effects[<index>].<field>: <message>".
 using EffectCheck = TypeCheck;
 
-// Item effect types by their "type" string. An unknown type reads
-// "ItemMetadata: unknown effect type: <type>".
+// Item effect types by their "type" string.
 class ItemEffectRegistry : public TypeRegistry<ItemEffect>
 {
 public:
-    ItemEffectRegistry() : TypeRegistry({"ItemMetadata", "effect", "effects"}) {}
+    ItemEffectRegistry() : TypeRegistry({"effect", "effects"}) {}
 
     // heal and interaction.
     static ItemEffectRegistry withBuiltinEffects();

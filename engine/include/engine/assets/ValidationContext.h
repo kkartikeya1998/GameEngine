@@ -39,6 +39,8 @@ public:
 // (void(const T&, ValidationContext&)). error() records the problem as
 // "<file>:<id>: <Section>: <message>"; finalize() collects the errors of every
 // entry of every section and throws one AssetLoadException listing them all.
+// For a kind with one file per asset (AssetDatabase::registerFiles) the
+// problems read "<file>: <path>: <message>" instead, as JsonReader's do.
 //
 // Validators check their own entry, and may check references to other
 // sections with require<T>(id, field) (the link phase): an unknown id is
@@ -54,15 +56,35 @@ public:
     {
     }
 
+    // A context for an entry that is a whole file.
+    static ValidationContext forFile(std::string file, std::string section, std::string id,
+                                     const AssetLookup *lookup = nullptr)
+    {
+        ValidationContext ctx(std::move(file), std::move(section), std::move(id), lookup);
+        ctx.wholeFile_ = true;
+        return ctx;
+    }
+
     // Records one problem with the entry. Validators keep going after an
     // error, so one run reports everything wrong with the entry.
-    void error(const std::string &message) { errors_.push_back(format(file_, section_, id_, message)); }
+    void error(const std::string &message)
+    {
+        errors_.push_back(wholeFile_ ? file_ + ": " + message : format(file_, section_, id_, message));
+    }
+
+    // Records a problem with the value at `path` in the entry ("maxStack",
+    // "steps[1].text").
+    void errorAt(std::string_view path, std::string_view message) { error(std::format("{}: {}", path, message)); }
 
     // Records "unknown <type> '<id>' in field '<field>'", the one wording for
-    // a reference that doesn't resolve.
+    // a reference that doesn't resolve ("<field>: unknown <type> '<id>'" for a
+    // whole file).
     void unknownReference(std::string_view type, std::string_view id, std::string_view field)
     {
-        error(std::format("unknown {} '{}' in field '{}'", type, id, field));
+        if (wholeFile_)
+            errorAt(field, std::format("unknown {} '{}'", type, id));
+        else
+            error(std::format("unknown {} '{}' in field '{}'", type, id, field));
     }
 
     // Checks that `id` names an entry of T's section. Returns its handle, or
@@ -113,5 +135,6 @@ private:
     std::string section_;
     std::string id_;
     const AssetLookup *lookup_;
+    bool wholeFile_ = false;
     std::vector<std::string> errors_;
 };

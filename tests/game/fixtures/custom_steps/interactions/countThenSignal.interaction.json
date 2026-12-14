@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "type": "count", "n": 2 },
+    { "type": "signal" },
+    { "type": "count", "n": 3 }
+  ]
+}

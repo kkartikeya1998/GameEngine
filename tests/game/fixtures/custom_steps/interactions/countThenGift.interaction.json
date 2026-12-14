@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "type": "count", "n": 1 },
+    { "type": "grant_item", "item": "potion", "quantity": 1 }
+  ]
+}

@@ -3,7 +3,8 @@
 The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). Decisions: D41 to D47 in
 [DECISIONS.md](../refactor/DECISIONS.md).
 
-**Status: design.** No content uses it yet. Implemented: the strict reader and the
+**Status: partly in use.** Items and interactions use it (A06); the rest of the content
+doesn't yet. Implemented: the strict reader and the
 `ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03), animation sets and
 `animation` (A04), tilesets (A05). The current format is described in
 [game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
@@ -143,7 +144,9 @@ collision today, so the migrated file has no entries.
   copy itself.
 - `scripts/import_pmd_animation.py <folder> -o <file>` writes a set from a PMD sprite folder.
 
-**Item**: as today, one per file.
+**Item**: every key is optional. `displayName` defaults to the id, `maxStack` to 99 and `category` to `misc`. The
+categories are `medicine`, `pokeball`, `key_item`, `tm`, `berry`, `held_item` and `misc`. `icon` is a name that nothing
+draws yet.
 
 ```json
 {
@@ -338,8 +341,7 @@ On one placed entity, only that one has it. This also replaces the prefab's inte
 | `"press"` (default) | The player presses E in reach | works |
 | `"touch"` | The player walks into the box | new, A10 |
 
-An item can start a script too, through its existing effect: `{ "type": "interaction", "interaction": "read_letter" }`
-(today the key is `id`).
+An item can start a script too, through its existing effect: `{ "type": "interaction", "interaction": "read_letter" }`.
 
 ### 8.3 Add an interaction from existing steps
 
@@ -396,17 +398,17 @@ doesn't change.
    ```cpp
    steps.add<TakeItemStep>(
        "take_item",
-       [](const nlohmann::json &j)
+       [](JsonReader &in)
        {
            TakeItemStep s;
-           s.itemId = j.at("item").get<std::string>();
-           s.quantity = j.value("quantity", 1);
+           s.itemId = in.required<std::string>("item");
+           s.quantity = in.optional("quantity", 1);
            return s;
        },
        [](const TakeItemStep &s, StepCheck &check)
        {
            check.require<ItemMetadata>(s.itemId, "item");
-           check.expect(s.quantity >= 1, "quantity must be >= 1");
+           check.expect(s.quantity >= 1, "quantity", "must be >= 1");
        });
    ```
 
@@ -622,6 +624,8 @@ The script `route1/wild_gift` is the one in [§8.1](#81-the-script). The sheet a
 | Map id `1` | Scene id `route_1` |
 | `kFallbackSpawn` (200, 800) | `spawns.default` |
 | `itemId`, `trainerId`, `waitSeconds`, `animationId`, `targetEntity` in steps | `item`, `trainer`, `seconds`, `animation`, `target` |
+| `id` in an `interaction` item effect | `interaction` |
+| Interactions `route1_wild_gift`, `oak_intro` | `route1/wild_gift`, `trainers/oak_intro` |
 
 ### 9.4 What changes in play
 

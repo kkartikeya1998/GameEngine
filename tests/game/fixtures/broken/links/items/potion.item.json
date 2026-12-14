@@ -1,0 +1,7 @@
+{
+  "displayName": "Potion",
+  "category": "medicine",
+  "effects": [
+    { "type": "interaction", "interaction": "usePotion" }
+  ]
+}

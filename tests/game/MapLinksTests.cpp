@@ -1,6 +1,6 @@
 // Tests for MapLinks (game/session/MapLinks.h): the load-time check of map
 // files against the asset database (S30b). Uses session.json ("grass", "wall",
-// archetypes "player" and "sign"), items.json (items "potion" and "ball",
+// archetypes "player" and "sign"), scripts/ (items "potion" and "ball",
 // interaction "giftPotion"), maps/placements.json (species 4, which has no
 // archetype here) and session_maps/ (start.json is map 910, second.json 911).
 #include <doctest/doctest.h>
@@ -16,7 +16,7 @@
 
 namespace
 {
-    std::unique_ptr<AssetDatabase> assets() { return TestAssets::makeAssets({"session.json", "items.json"}); }
+    std::unique_ptr<AssetDatabase> assets() { return TestAssets::makeAssets({"session.json", "scripts"}); }
 
     // A 2x2 map whose references all resolve.
     MapDescription goodMap()

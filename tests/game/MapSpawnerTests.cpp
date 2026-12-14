@@ -1,7 +1,7 @@
 // Tests for MapSpawner (game/session/MapSpawner.h): tiles from a description,
 // and entities with their interactions. Uses session.json ("grass", the solid
 // "wall" tile, archetype "sign" whose interaction is dialogueThenGift) and
-// items.json (interactions giftPotion and dialogueThenGift).
+// scripts/ (interactions giftPotion and dialogueThenGift).
 #include <doctest/doctest.h>
 
 #include <cstdint>
@@ -33,7 +33,7 @@ namespace
     {
         explicit Fixture(std::uint32_t seed = 7) : random(seed) {}
 
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "items.json"});
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "scripts"});
         EntityFactory entities = makeGameEntityFactory(*assets);
         Registry registry;
         Random random;

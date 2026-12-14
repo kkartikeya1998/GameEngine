@@ -1,37 +1,48 @@
-// Tests for ItemMetadata::fromJson (game/content/metadata/ItemMetadata.h):
-// the "effects" list, and the "healAmount" and "interactionId" keys it
-// replaced (removed in S30: a parse error).
+// Tests for ItemMetadata::read (game/content/metadata/ItemMetadata.h): the
+// defaults, the category names and the "effects" list. Unknown keys and
+// categories are covered by GameAssetsTests.
 #include <doctest/doctest.h>
+
+#include <string>
+#include <vector>
 
 #include "game/content/metadata/ItemMetadata.h"
 
 namespace
 {
-    ItemMetadata parse(const nlohmann::json &entry)
+    ItemMetadata read(const nlohmann::json &file)
     {
-        return ItemMetadata::fromJson("item", entry, ItemEffectRegistry::withBuiltinEffects());
+        std::vector<std::string> errors;
+        JsonReader in(file, "", errors);
+        ItemMetadata item = ItemMetadata::read(in, "thing", ItemEffectRegistry::withBuiltinEffects());
+        in.finish();
+        CHECK(errors == std::vector<std::string>{});
+        return item;
     }
 }
 
 TEST_SUITE("ItemMetadata")
 {
-    TEST_CASE("effects are parsed in order, and an item without them has none")
+    TEST_CASE("every key is optional, and the name defaults to the id")
     {
-        const ItemMetadata potion = parse(
-            {{"effects", {{{"type", "heal"}, {"amount", 10}}, {{"type", "interaction"}, {"id", "usePotion"}}}}});
+        const ItemMetadata item = read(nlohmann::json::object());
+        CHECK(item.name == "thing");
+        CHECK(item.description.empty());
+        CHECK(item.category == ItemCategory::Misc);
+        CHECK(item.icon.empty());
+        CHECK(item.maxStack == 99);
+        CHECK(item.effects.empty());
+    }
+
+    TEST_CASE("effects are read in order")
+    {
+        const ItemMetadata potion = read(nlohmann::json::parse(R"({
+            "category": "key_item",
+            "effects": [{"type": "heal", "amount": 10}, {"type": "interaction", "interaction": "usePotion"}]
+        })"));
+        CHECK(potion.category == ItemCategory::KeyItem);
         REQUIRE(potion.effects.size() == 2);
         CHECK(potion.effects[0]->type == "heal");
         CHECK(potion.effects[1]->type == "interaction");
-
-        CHECK(parse({{"displayName", "Ball"}}).effects.empty());
-    }
-
-    TEST_CASE("the removed healAmount and interactionId keys are a parse error")
-    {
-        CHECK_THROWS_WITH(parse({{"healAmount", 10}}),
-                          "ItemMetadata: \"healAmount\" is no longer supported; write \"effects\" instead");
-        CHECK_THROWS_WITH(parse({{"interactionId", "usePotion"}}),
-                          "ItemMetadata: \"interactionId\" is no longer supported; write \"effects\" instead");
-        CHECK_THROWS(parse({{"healAmount", 0}, {"effects", nlohmann::json::array()}}));
     }
 }

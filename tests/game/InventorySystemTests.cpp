@@ -72,7 +72,7 @@ TEST_SUITE("InventorySystem")
     // skips validation (D28), so this loads the broken fixture unvalidated.
     TEST_CASE("addItem treats maxStack 0 as 1 instead of hanging")
     {
-        auto assets = TestAssets::makeUnvalidatedAssets({"broken/items.json"});
+        auto assets = TestAssets::makeUnvalidatedAssets({"broken/values"});
         InventoryComponent inv;
         CHECK(InventorySystem::addItem(inv, *assets, "zeroStack", 3) == 0);
         CHECK(quantities(inv, "zeroStack") == std::vector<int>{1, 1, 1});
@@ -80,7 +80,7 @@ TEST_SUITE("InventorySystem")
 
     TEST_CASE("addItem treats a negative maxStack as 1")
     {
-        auto assets = TestAssets::makeUnvalidatedAssets({"broken/items.json"});
+        auto assets = TestAssets::makeUnvalidatedAssets({"broken/values"});
         InventoryComponent inv;
         InventorySystem::addItem(inv, *assets, "negativeStack", 1);
         InventorySystem::addItem(inv, *assets, "negativeStack", 1);

@@ -248,7 +248,7 @@ TEST_SUITE("InteractionDirector")
     // S21's "done when": the director has no case for "count" or "signal".
     TEST_CASE("step types added by a test run without changes to the director")
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps.json"}, TestSteps::registry());
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps"}, TestSteps::registry());
         Registry registry;
         EventBus events;
         InventoryService inventory{registry, *assets, events, 128.f};
@@ -273,7 +273,7 @@ TEST_SUITE("InteractionDirector")
 
     TEST_CASE("a step type without a handler is skipped and the script goes on")
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps.json"}, TestSteps::registry());
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps"}, TestSteps::registry());
         Registry registry;
         EventBus events;
         InventoryService inventory{registry, *assets, events, 128.f};

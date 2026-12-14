@@ -58,10 +58,10 @@
 // this class.
 //
 // The new format (docs/assets/FORMAT.md) has one file per asset instead:
-// registerFiles<T>(name, folder, suffix, read) registers such a kind and
-// loadFolder(root, source) loads the files of every one, before finalize().
+// registerFiles<T>(name, folder, suffix, read, validate) registers such a kind
+// and loadFolder(root, source) loads the files of every one, before finalize().
 // Their errors are "<file>: <path>: <message>" in the same list. Lookups are
-// the same for both.
+// the same for both, and entries of one may refer to entries of the other.
 // ---------------------------------------------------------------------------
 class AssetDatabase
 {
@@ -117,15 +117,26 @@ public:
     }
 
     // Registers a kind with one file per asset: every "<folder>/<id><suffix>"
-    // under the root given to loadFolder() (see findAssetFiles). read(JsonReader &)
-    // returns a TMetadata and reports problems to the reader; unread keys are
-    // errors.
+    // under the root given to loadFolder() (see findAssetFiles). read(JsonReader &,
+    // const std::string &id) returns a TMetadata and reports problems to the
+    // reader; unread keys are errors.
     template <typename TMetadata, typename Read>
-        requires std::convertible_to<std::invoke_result_t<Read &, JsonReader &>, TMetadata>
     void registerFiles(std::string section, std::string folder, std::string suffix, Read read)
     {
+        registerFiles<TMetadata>(std::move(section), std::move(folder), std::move(suffix), std::move(read),
+                                 [](const TMetadata &, ValidationContext &) {});
+    }
+
+    // As above, with a validator like registerSection's, which may check
+    // references. It runs on the files that were read without a problem.
+    template <typename TMetadata, typename Read, typename Validator>
+        requires std::convertible_to<std::invoke_result_t<Read &, JsonReader &, const std::string &>, TMetadata> &&
+                 std::invocable<Validator &, const TMetadata &, ValidationContext &>
+    void registerFiles(std::string section, std::string folder, std::string suffix, Read read, Validator validate)
+    {
         Section &added = addSection(std::move(section), SectionScope::Files, std::type_index(typeid(TMetadata)),
-                                    FileDefaults::Ignore, makeFileParser<TMetadata>(std::move(read)));
+                                    FileDefaults::Ignore,
+                                    makeFileParser<TMetadata>(std::move(read), std::move(validate)));
         added.folder = std::move(folder);
         added.suffix = std::move(suffix);
     }
@@ -136,7 +147,8 @@ public:
     // collision, animation) nor registered here fails finalize().
     void registerArchetypeField(std::string field, ArchetypeFieldLink link);
 
-    // Throws AssetLoadException if the file can't be loaded.
+    // Throws AssetLoadException if the file can't be loaded. A section of a kind
+    // that has one file per asset is an error, listed by finalize().
     void loadFile(const std::filesystem::path &path, const IMetadataSource &source);
 
     // Loads the files of every kind registered with registerFiles(). A folder
@@ -220,7 +232,11 @@ private:
     public:
         using Validator = std::function<void(const TMetadata &, ValidationContext &)>;
 
-        explicit ParsedSectionOf(Validator validate) : validate_(std::move(validate)) {}
+        // wholeFile: every entry is a file of its own (registerFiles).
+        explicit ParsedSectionOf(Validator validate, bool wholeFile = false)
+            : validate_(std::move(validate)), wholeFile_(wholeFile)
+        {
+        }
 
         void validate(const SectionInput &in, const AssetLookup &lookup,
                       std::vector<std::string> &errors) const override
@@ -230,7 +246,9 @@ private:
                 auto found = entries.find(it.key());
                 if (found == entries.end())
                     continue; // failed to parse; its error is listed already
-                ValidationContext ctx(in.fileOf(it.key()), in.name, it.key(), &lookup);
+                ValidationContext ctx =
+                    wholeFile_ ? ValidationContext::forFile(in.fileOf(it.key()), in.name, it.key(), &lookup)
+                               : ValidationContext(in.fileOf(it.key()), in.name, it.key(), &lookup);
                 validate_(found->second, ctx);
                 errors.insert(errors.end(), ctx.errors().begin(), ctx.errors().end());
             }
@@ -245,6 +263,7 @@ private:
 
     private:
         Validator validate_;
+        bool wholeFile_;
     };
 
     // Parses one section, appending an error per entry whose parser throws.
@@ -288,18 +307,18 @@ private:
     }
 
     // As makeParser, for registerFiles(): every problem of a file is listed.
-    template <typename TMetadata, typename Read>
-    static SectionParser makeFileParser(Read read)
+    template <typename TMetadata, typename Read, typename Validator>
+    static SectionParser makeFileParser(Read read, Validator validate)
     {
-        return [read = std::move(read)](const SectionInput &in,
-                                        std::vector<std::string> &errors) -> std::unique_ptr<ParsedSection>
+        return [read = std::move(read), validate = std::move(validate)](
+                   const SectionInput &in, std::vector<std::string> &errors) -> std::unique_ptr<ParsedSection>
         {
-            auto parsed = std::make_unique<ParsedSectionOf<TMetadata>>([](const TMetadata &, ValidationContext &) {});
+            auto parsed = std::make_unique<ParsedSectionOf<TMetadata>>(validate, true);
             for (auto it = in.entries.begin(); it != in.entries.end(); ++it)
             {
                 std::vector<std::string> problems;
                 JsonReader reader(it.value(), "", problems);
-                TMetadata metadata = read(reader);
+                TMetadata metadata = read(reader, it.key());
                 reader.finish();
                 if (problems.empty())
                     parsed->entries.emplace(it.key(), std::move(metadata));

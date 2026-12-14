@@ -18,11 +18,11 @@ values stay valid for its whole life. Asset references in content (`assets://...
 | `ComponentAssetRepository<T>` | Entries in id order in a vector plus an id → index map; built by `finalize` from parsed entries. |
 | `IAssetRepository` | Empty type-erased base; the database maps `typeid(T)` to a repository and casts back in `repository<T>()`. |
 | `AssetHandle<T>` | A typed index into the repository of `T`; invalid when the id was unknown. |
-| `ValidationContext` | Given to validators: `error`, `require<T>(id, field)` (the link check, returns a handle), `unknownReference`, `anyIdStartsWith<T>`. Messages come out as `file:id: Section: message`. |
+| `ValidationContext` | Given to validators: `error`, `errorAt(path, message)`, `require<T>(id, field)` (the link check, returns a handle), `unknownReference`, `anyIdStartsWith<T>`. Messages come out as `file:id: Section: message`, or `file: path: message` for an entry that is its own file. |
 | `AssetLookup` | What validators see of the other sections during `finalize`: the ids and the index each will get. |
 | `IMetadataSource`, `JsonMetadataSource` | Load a file into JSON as a `Result<json, AssetError>` (never throws). |
 | `IAssetResolver`, `FileSystemAssetResolver` | `resolve(reference)` → path under the root; `check(reference)` rejects a reference that leaves the root or names no file; `resolveChecked` throws that for parsers. |
-| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `child`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `registerFiles` kinds, `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the old sections still parse with `at`/`value`. |
+| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `child`, `forEachObject`, `contains`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `registerFiles` kinds, `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the old sections still parse with `at`/`value`. |
 | `Sheet` | `sheets/<id>.sheet.json`: one image, its pixels per tile and scale, and named frames. |
 | `AnimationSet` | `animations/<id>.anim.json`: named clips with their scale. Both layouts (`rows8`, `strips`) and copies become the same `Clip`: `frameCount`, `duration(frame)`, `frameRect(direction, frame)`. |
 | `Rows8` | The direction order of the `rows8` layout: `rowFor(direction)`, clockwise from down. |
@@ -37,7 +37,7 @@ classDiagram
     class AssetDatabase {
         +registerSection~T~(name, parser, validator, defaults)
         +registerArchetypeField(string, ArchetypeFieldLink)
-        +registerFiles~T~(name, folder, suffix, read)
+        +registerFiles~T~(name, folder, suffix, read, validator)
         +loadFile(path, IMetadataSource)
         +loadFolder(path, IMetadataSource)
         +finalize()
@@ -110,12 +110,12 @@ classDiagram
 ```mermaid
 flowchart TD
     A["AssetDatabase(config): resolver for config.assetRoot, engine sections Render, Collision, Animation, archetypes"] --> B["game: registerSection#lt;T#gt;(name, parser, validator), registerArchetypeField(field, link)"]
-    B --> C["loadFile(path, source) per metadata file: each registered section accumulates its entries (first id wins, duplicates WARN)"]
+    B --> C["loadFolder(root, source): one entry per asset file; loadFile(path, source) per metadata file: each registered section accumulates its entries (first id wins, duplicates WARN)"]
     C --> D["finalize: sections in name order"]
     D --> E["parse every entry (a throwing parser is an error of that entry)"]
     E --> F["validate and link every parsed entry (ValidationContext, AssetLookup)"]
     F --> G{"errors?"}
-    G -- "yes" --> H["throw AssetLoadException: every file:id: Section: message"]
+    G -- "yes" --> H["throw AssetLoadException: every problem, one per line"]
     G -- "no" --> I["build ComponentAssetRepository#lt;T#gt; per section, release the JSON"]
     I --> J["find / handle / get for the rest of the run"]
 ```
@@ -124,8 +124,9 @@ flowchart TD
   A section is either under `components` or at the root (`archetypes`). With `FileDefaults::Apply` the file's
   `defaults` object is merged into each entry first (entry keys win).
 - **One file per asset.** A kind registered with `registerFiles` is loaded by `loadFolder(root, source)`: each
-  `<folder>/<id><suffix>` under the root is one entry, read through a `JsonReader`. Its errors are
-  `<file>: <path>: <message>`, in the same exception as the others. The engine's kinds are `Sheet` and `AnimationSet`. Only tests call `loadFolder` so far.
+  `<folder>/<id><suffix>` under the root is one entry, read through a `JsonReader` and then validated like a section's. Its errors are
+  `<file>: <path>: <message>`, in the same exception as the others. The engine's kinds are `Sheet` and `AnimationSet`;
+  no shipped content uses them yet. Entries of such a kind inside a metadata file are an error.
 - **Parsing.** The `Render` and `Animation` parsers resolve their `texture` through `resolveChecked`, so a texture
   that leaves the asset root or doesn't exist is a content error of that entry.
 - **Linking.** `ValidationContext::require<T>(id, field)` checks that `id` exists in the section of `T` and returns

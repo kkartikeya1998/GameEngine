@@ -723,6 +723,15 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - Files are found by folder and suffix, and names that start with `_` are skipped. This reverses that part of D30.
   Cost: a broken file anywhere in `assets/` stops startup, listed or not.
 - *Alternative:* keep the list. Rejected: adding an asset is then always two edits, and a forgotten line looks like a missing file.
+- *A06:* `registerFiles` takes a validator like `registerSection`, so files and sections can refer to each other. `read`
+  also gets the id, which an interaction needs as its name and an item as its default name.
+- *A06:* errors of these files are `<file>: <path>: <message>` from the validator too (`steps[1].item: unknown Item 'x'`).
+- *A06:* items or interactions left in a metadata file are an error. Skipping them, as for an unregistered section, would
+  lose content without a message.
+- *A06:* `copy_assets` deletes the build's copy of `assets/` before copying. Otherwise a deleted or renamed file would stay
+  there and still be loaded.
+- *A06:* `TypeRegistry` reads and checks whole lists (`parseList`, `validateList`), which the nested step lists of A11
+  (D46) can use. The special message for `healAmount` and `interactionId` (D40) is gone: they are unknown keys now.
 
 ### D43: Units · **Proposed** · A03, A04, A05, A08
 - Entity positions are in tiles. Frames, colliders and sort offsets are in pixels of the source image, scaled by

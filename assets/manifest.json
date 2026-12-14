@@ -2,7 +2,6 @@
   "metadata": [
     "assets://metadata/objects.json",
     "assets://metadata/tileset.json",
-    "assets://metadata/items.json",
     "assets://metadata/characters.json",
     "assets://metadata/species.json"
   ],

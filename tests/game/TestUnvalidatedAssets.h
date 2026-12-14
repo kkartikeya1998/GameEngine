@@ -17,18 +17,19 @@ namespace TestAssets
     // validators, so content that finalize() would reject (fixtures/broken/)
     // still loads. Only for tests of the runtime guards that stay behind
     // validation (D28). Parse errors still throw.
-    inline std::unique_ptr<AssetDatabase> makeUnvalidatedAssets(std::initializer_list<const char *> files)
+    inline std::unique_ptr<AssetDatabase> makeUnvalidatedAssets(std::initializer_list<const char *> names)
     {
         auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
         assets->registerSection<PmdAnimationSetMetadata>("PmdAnimation");
-        assets->registerSection<InteractionAssetMetadata>(
-            "Interaction", [steps = StepRegistry::withBuiltinSteps()](const std::string &id, const nlohmann::json &entry)
-            { return InteractionAssetMetadata::fromJson(id, entry, steps); });
-        assets->registerSection<ItemMetadata>(
-            "Item", [effects = ItemEffectRegistry::withBuiltinEffects()](const std::string &id, const nlohmann::json &entry)
-            { return ItemMetadata::fromJson(id, entry, effects); });
-        for (const char *file : files)
-            assets->loadFile(fixture(file), JsonMetadataSource{});
+        assets->registerFiles<InteractionAssetMetadata>(
+            "Interaction", "interactions", ".interaction.json",
+            [steps = StepRegistry::withBuiltinSteps()](JsonReader &in, const std::string &id)
+            { return InteractionAssetMetadata::read(in, id, steps); });
+        assets->registerFiles<ItemMetadata>(
+            "Item", "items", ".item.json",
+            [effects = ItemEffectRegistry::withBuiltinEffects()](JsonReader &in, const std::string &id)
+            { return ItemMetadata::read(in, id, effects); });
+        load(*assets, names);
         assets->finalize();
         return assets;
     }

@@ -22,7 +22,8 @@ struct DialogueStep : InteractionStep
     std::string text;
 };
 
-// "animation": plays `animationId` on `targetEntity` ("self" or an entity tag).
+// "animation": plays `animationId` (JSON key "animation") on `targetEntity`
+// ("target": "self" or an entity tag).
 // Not implemented yet: the handler logs and moves on.
 struct AnimationStep : InteractionStep
 {
@@ -30,19 +31,20 @@ struct AnimationStep : InteractionStep
     std::string targetEntity;
 };
 
-// "battle": starts a battle against `trainerId` and waits until it ends.
+// "battle": starts a battle against `trainerId` (JSON key "trainer") and waits
+// until it ends.
 struct BattleStep : InteractionStep
 {
     std::string trainerId;
 };
 
-// "wait": waits `seconds` of gameplay time (JSON key "waitSeconds").
+// "wait": waits `seconds` of gameplay time.
 struct WaitStep : InteractionStep
 {
     float seconds = 0.f;
 };
 
-// "grant_item": gives the actor `quantity` of `itemId`.
+// "grant_item": gives the actor `quantity` of `itemId` (JSON key "item").
 struct GrantItemStep : InteractionStep
 {
     std::string itemId;

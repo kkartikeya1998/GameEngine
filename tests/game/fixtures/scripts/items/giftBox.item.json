@@ -1,0 +1,7 @@
+{
+  "displayName": "Gift box",
+  "category": "misc",
+  "effects": [
+    { "type": "interaction", "interaction": "giftPotion" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "type": "dialogue", "text": "Take this." },
+    { "type": "grant_item", "item": "potion", "quantity": 1 },
+    { "type": "dialogue", "text": "Good luck." }
+  ]
+}

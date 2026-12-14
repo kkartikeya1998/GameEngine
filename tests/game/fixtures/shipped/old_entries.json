@@ -1,0 +1,77 @@
+{
+  "components": {
+    "Item": {
+      "potion": {
+        "displayName": "Potion",
+        "description": "A basic medicine. Restores a small amount of HP.",
+        "category": "medicine",
+        "icon": "potion",
+        "maxStack": 99,
+        "effects": [
+          {
+            "type": "heal",
+            "amount": 10
+          }
+        ]
+      },
+      "pokeball": {
+        "displayName": "Pokeball",
+        "description": "A device used to catch Pokemon.",
+        "category": "pokeball",
+        "icon": "pokeball",
+        "maxStack": 99
+      }
+    },
+    "Interaction": {
+      "route1_wild_gift": {
+        "steps": [
+          {
+            "type": "dialogue",
+            "text": "Meow?"
+          },
+          {
+            "type": "grant_item",
+            "itemId": "potion",
+            "quantity": 1
+          },
+          {
+            "type": "dialogue",
+            "text": "The wild Pokemon dropped something!"
+          }
+        ]
+      },
+      "item_pickup": {
+        "steps": [
+          {
+            "type": "grant_item",
+            "itemId": "pokeball"
+          }
+        ]
+      },
+      "oak_intro": {
+        "steps": [
+          {
+            "type": "dialogue",
+            "text": "Hello there! Welcome to the world of Pokemon!"
+          },
+          {
+            "type": "battle",
+            "trainerId": "oak"
+          }
+        ]
+      },
+      "cat_meow": {
+        "steps": [
+          {
+            "type": "dialogue",
+            "text": "Meow!"
+          },
+          {
+            "type": "dialogue",
+            "text": "Hello there! Welcome to the world of Pokemon!"
+          }
+        ]
+      }
+    }
+  }
+}

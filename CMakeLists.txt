@@ -136,9 +136,10 @@ target_link_libraries(PokemonProject PRIVATE game)
 # assets/ is copied next to the exe on every build (about 9 MB; plain
 # copy_directory, since copy_directory_if_different needs CMake 3.26), so
 # content edits need no reconfigure. The exe reads <exe dir>/assets by
-# default (D10). Files deleted from assets/ stay in the copy until the build
-# folder's assets/ is removed; unlisted files are never read.
+# default (D10). The old copy is removed first: files are found by folder
+# (D42), so one that was deleted or renamed in assets/ would still be loaded.
 add_custom_target(copy_assets ALL
+    COMMAND ${CMAKE_COMMAND} -E rm -rf $<TARGET_FILE_DIR:PokemonProject>/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:PokemonProject>/assets
     COMMENT "Copying assets next to PokemonProject"
