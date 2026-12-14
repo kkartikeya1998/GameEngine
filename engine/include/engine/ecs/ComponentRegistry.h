@@ -8,24 +8,34 @@
 #include <typeinfo>
 #include <utility>
 #include <vector>
+#include "engine/assets/AssetDatabase.h"
 #include "engine/assets/JsonReader.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/SpawnContext.h"
 #include "engine/utility/Result.h"
 #include "external/json.hpp"
 
-class AssetDatabase;
-
 // ---------------------------------------------------------------------------
 // ComponentCheck — where a component's check function reports bad values, as
-// "<path of the component>: <message>".
+// "<path of the component>: <message>", and looks up what they refer to.
 // ---------------------------------------------------------------------------
 class ComponentCheck
 {
 public:
-    ComponentCheck(std::string path, std::vector<std::string> &errors) : path_(std::move(path)), errors_(errors) {}
+    // `siblings` is the "components" object the component stands in.
+    ComponentCheck(std::string path, const nlohmann::json &siblings, const AssetDatabase &assets,
+                   JsonReader::MissingKeys missingKeys, std::vector<std::string> &errors)
+        : path_(std::move(path)), siblings_(siblings), assets_(assets), missingKeys_(missingKeys), errors_(errors)
+    {
+    }
 
     void error(std::string_view message) { errors_.push_back(path_ + ": " + std::string(message)); }
+
+    // A problem with one key of the component.
+    void errorAt(std::string_view key, std::string_view message)
+    {
+        errors_.push_back(path_ + "." + std::string(key) + ": " + std::string(message));
+    }
 
     // Reports `message` unless `condition` holds.
     void expect(bool condition, std::string_view message)
@@ -34,9 +44,31 @@ public:
             error(message);
     }
 
+    // The asset that `key` refers to, or null after reporting an unknown id.
+    template <typename TMetadata>
+    const TMetadata *require(std::string_view key, const std::string &id)
+    {
+        const TMetadata *found = assets_.find<TMetadata>(id);
+        if (!found)
+            errorAt(key, "unknown " + assets_.sectionName<TMetadata>() + " '" + id + "'");
+        return found;
+    }
+
+    // Reports `message` unless the entity also has the component `name`. Not
+    // in a template, which may get it from whatever extends it.
+    void requireComponent(std::string_view name, std::string_view message)
+    {
+        if (missingKeys_ == JsonReader::MissingKeys::Report && !siblings_.contains(name))
+            error(message);
+    }
+
 private:
     std::string path_;
-    std::vector<std::string> &errors_; // the caller's list; the check lives for one check call
+    // References: the check lives for one check call inside ComponentRegistry::parse.
+    const nlohmann::json &siblings_;
+    const AssetDatabase &assets_;
+    JsonReader::MissingKeys missingKeys_;
+    std::vector<std::string> &errors_;
 };
 
 // ---------------------------------------------------------------------------
@@ -76,14 +108,16 @@ public:
     // Parses and checks a "components" object ({"<name>": {...}}) that stands at
     // `path` in its file. On failure the error lists every problem of every
     // component as "<path>: <message>", unknown names and keys included. A
-    // component that doesn't parse isn't checked.
-    Result<ComponentDefs, std::vector<std::string>> parse(const nlohmann::json &components,
-                                                          const std::string &path) const;
+    // component that doesn't parse isn't checked. References are checked
+    // against `assets`, which must be finalized.
+    Result<ComponentDefs, std::vector<std::string>> parse(const nlohmann::json &components, const std::string &path,
+                                                          const AssetDatabase &assets) const;
 
     // The errors of an incomplete "components" object (a template prefab): as
     // parse(), except that missing required keys are allowed. A component with
     // a missing key isn't checked.
-    std::vector<std::string> templateErrors(const nlohmann::json &components, const std::string &path) const;
+    std::vector<std::string> templateErrors(const nlohmann::json &components, const std::string &path,
+                                            const AssetDatabase &assets) const;
 
     // Adds the components to `entity`, which must be alive. Reads no JSON.
     // `defs` must come from this registry's parse().
@@ -103,8 +137,8 @@ private:
 
     void addEntry(Entry entry);
     // The components that parse and pass their check; everything else is in `errors`.
-    ComponentDefs read(const nlohmann::json &components, const std::string &path, JsonReader::MissingKeys missingKeys,
-                       std::vector<std::string> &errors) const;
+    ComponentDefs read(const nlohmann::json &components, const std::string &path, const AssetDatabase &assets,
+                       JsonReader::MissingKeys missingKeys, std::vector<std::string> &errors) const;
 
     std::vector<Entry> entries_;
 };

@@ -1,0 +1,145 @@
+// Tests for the engine's prefab components (engine/ecs/EngineComponents.h):
+// "sprite" and "collider", parsed, checked and spawned through a registry.
+#include <doctest/doctest.h>
+
+#include <string>
+#include <vector>
+
+#include "TempFolder.h"
+#include "engine/assets/AssetDatabase.h"
+#include "engine/assets/source/JsonMetadataSource.h"
+#include "engine/core/EngineConfig.h"
+#include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
+
+namespace
+{
+    using Errors = std::vector<std::string>;
+    using nlohmann::json;
+
+    // A world of 128 px tiles and the sheet "props" (256 px per tile, so half
+    // size) with the frame "tree".
+    struct Fixture
+    {
+        explicit Fixture(const std::string &name) : assets(config())
+        {
+            TempFolder root("engine_components_" + name);
+            root.write("sheets/props.sheet.json",
+                       R"({"image": "props.png", "pixelsPerTile": 256, "frames": {"tree": [1, 2, 30, 40]}})");
+            assets.loadFolder(root.path(), JsonMetadataSource{});
+            assets.finalize();
+            registerEngineComponents(components);
+        }
+
+        static EngineConfig config()
+        {
+            EngineConfig config; // no asset root: images aren't checked
+            config.tileSize = 128;
+            return config;
+        }
+
+        EntityID spawn(const char *text)
+        {
+            const auto defs = components.parse(json::parse(text), "components", assets);
+            const std::string first = defs.ok() ? "" : defs.error().front();
+            REQUIRE_MESSAGE(defs.ok(), first);
+            const EntityID entity = registry.create();
+            components.spawn(defs.value(), registry, entity, assets);
+            return entity;
+        }
+
+        Errors errors(const char *text) const
+        {
+            const auto defs = components.parse(json::parse(text), "components", assets);
+            return defs.ok() ? Errors{} : defs.error();
+        }
+
+        AssetDatabase assets;
+        ComponentRegistry components;
+        Registry registry;
+    };
+}
+
+TEST_SUITE("EngineComponents")
+{
+    TEST_CASE("sprite takes its image, rectangle and scale from the sheet")
+    {
+        Fixture f("sprite");
+        const EntityID e = f.spawn(R"({"sprite": {"sheet": "props", "frame": "tree"}})");
+
+        const auto *asset = f.registry.get<SpriteAssetComponent>(e);
+        REQUIRE(asset != nullptr);
+        CHECK(asset->renderScale == 0.5f);
+        CHECK(asset->layer == RenderLayer::Characters);
+        CHECK(asset->sortOffset == 0.f); // set, so the collider isn't used for the depth
+        const auto *frame = f.registry.get<SpriteFrameComponent>(e);
+        REQUIRE(frame != nullptr);
+        CHECK(frame->name == "tree");
+        CHECK(frame->texturePath == "props.png");
+        CHECK(frame->textureRect == IntRect{{1, 2}, {30, 40}});
+        CHECK(frame->sourceTileSize == 256);
+        CHECK_FALSE(f.registry.has<CollisionComponent>(e));
+    }
+
+    TEST_CASE("scale multiplies the sheet's scale, for the sprite, its sort offset and its collider")
+    {
+        Fixture f("scale");
+        const EntityID e = f.spawn(R"({
+            "sprite": {"sheet": "props", "frame": "tree", "scale": 4, "layer": "groundDecoration", "sortOffset": -10},
+            "collider": {"offset": [1, -2], "size": [3, 4], "solid": false}
+        })");
+        const auto *asset = f.registry.get<SpriteAssetComponent>(e);
+        CHECK(asset->renderScale == 2.f);
+        CHECK(asset->layer == RenderLayer::GroundDecoration);
+        CHECK(asset->sortOffset == -20.f);
+        const auto *box = f.registry.get<CollisionComponent>(e);
+        REQUIRE(box != nullptr);
+        CHECK(box->offsetX == 2.f);
+        CHECK(box->offsetY == -4.f);
+        CHECK(box->width == 6.f);
+        CHECK(box->height == 8.f);
+        CHECK_FALSE(box->solid);
+    }
+
+    TEST_CASE("a collider in tiles needs no sprite and is solid by default")
+    {
+        Fixture f("tiles");
+        const EntityID e = f.spawn(R"({"collider": {"size": [1, 0.5], "unit": "tiles"}})");
+        const auto *box = f.registry.get<CollisionComponent>(e);
+        REQUIRE(box != nullptr);
+        CHECK(box->width == 128.f);
+        CHECK(box->height == 64.f);
+        CHECK(box->solid);
+        CHECK_FALSE(f.registry.has<SpriteAssetComponent>(e));
+    }
+
+    TEST_CASE("a sprite's sheet and frame must exist and its values make sense")
+    {
+        Fixture f("sprite_errors");
+        CHECK(f.errors(R"({"sprite": {"sheet": "prop", "frame": "tree", "scale": 0}})") ==
+              Errors{"components.sprite.scale: must be > 0", "components.sprite.sheet: unknown Sheet 'prop'"});
+        CHECK(f.errors(R"({"sprite": {"sheet": "props", "frame": "oak"}})") ==
+              Errors{"components.sprite.frame: sheet 'props' has no frame 'oak'"});
+        CHECK(f.errors(R"({"sprite": {"sheet": "props", "frame": "tree", "layer": "ui"}})").size() == 1);
+    }
+
+    TEST_CASE("a collider needs a size, and a sprite when it is in pixels")
+    {
+        Fixture f("collider_errors");
+        CHECK(f.errors(R"({"collider": {"size": [0, 5]}})") ==
+              Errors{"components.collider.size: width and height must be > 0",
+                     "components.collider: a size in pixels needs a sprite; use \"unit\": \"tiles\" without one"});
+        // A sprite that is there but broken is reported once, not as missing too.
+        CHECK(f.errors(R"({"collider": {"size": [5, 5]}, "sprite": {"sheet": "props"}})") ==
+              Errors{"components.sprite.frame: required key is missing"});
+    }
+
+    TEST_CASE("a template's collider may get its sprite later")
+    {
+        Fixture f("template");
+        CHECK(f.components.templateErrors(json::parse(R"({"collider": {"size": [5, 5]}})"), "components", f.assets)
+                  .empty());
+    }
+}

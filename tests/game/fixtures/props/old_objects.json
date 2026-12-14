@@ -1,0 +1,19 @@
+{
+  "components": {
+    "Render": {
+      "SS_Object_TreeMedium": {"texture": "assets://textures/tiles/SimpleSummer_Objects.png", "tile_size": 256, "x": 725, "y": 1045, "w": 360, "h": 400},
+      "SS_Object_BushesLarge": {"texture": "assets://textures/tiles/SimpleSummer_Objects.png", "tile_size": 256, "x": 525, "y": 1849, "w": 240, "h": 140},
+      "SS_Object_BlueBanner": {"texture": "assets://textures/tiles/SimpleSummer_Objects.png", "tile_size": 256, "x": 1129, "y": 1789, "w": 160, "h": 240}
+    },
+    "Collision": {
+      "SS_Object_TreeMedium": {"offset_x": -10, "offset_y": -40, "width": 80, "height": 50},
+      "SS_Object_BushesLarge": {"offset_x": 0, "offset_y": -25, "width": 0, "height": 0},
+      "SS_Object_BlueBanner": {"offset_x": 0, "offset_y": 0, "width": 45, "height": 25}
+    }
+  },
+  "archetypes": {
+      "SS_Object_TreeMedium": {"render": "SS_Object_TreeMedium", "collision": "SS_Object_TreeMedium"},
+      "SS_Object_BushesLarge": {"render": "SS_Object_BushesLarge", "collision": "SS_Object_BushesLarge"},
+      "SS_Object_BlueBanner": {"render": "SS_Object_BlueBanner", "collision": "SS_Object_BlueBanner"}
+  }
+}

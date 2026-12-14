@@ -21,7 +21,7 @@ the engine `EntityFactory`. The order systems run in is written in one place, th
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
 | lifetime | `LifetimeComponent` (`remainingSeconds`) |
-| animation, graphics | `FloatingTextComponent` (owner, offset, rise speed), `TextRenderComponent` |
+| animation, graphics | `FloatingTextComponent` (owner, offset, rise speed), `TextRenderComponent`, `spriteDepth` (the y a sprite sorts by) |
 
 Engine components (`PositionComponent`, `VelocityComponent`, `CollisionComponent`, sprite and animation components)
 are documented in [engine-ecs](engine-ecs.md).

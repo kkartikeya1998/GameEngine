@@ -17,27 +17,29 @@ bool ComponentRegistry::contains(std::string_view name) const
 }
 
 Result<ComponentDefs, std::vector<std::string>> ComponentRegistry::parse(const nlohmann::json &components,
-                                                                         const std::string &path) const
+                                                                         const std::string &path,
+                                                                         const AssetDatabase &assets) const
 {
     using ParseResult = Result<ComponentDefs, std::vector<std::string>>;
 
     std::vector<std::string> errors;
-    ComponentDefs defs = read(components, path, JsonReader::MissingKeys::Report, errors);
+    ComponentDefs defs = read(components, path, assets, JsonReader::MissingKeys::Report, errors);
     if (!errors.empty())
         return ParseResult::Err(std::move(errors));
     return ParseResult::Ok(std::move(defs));
 }
 
 std::vector<std::string> ComponentRegistry::templateErrors(const nlohmann::json &components,
-                                                           const std::string &path) const
+                                                           const std::string &path, const AssetDatabase &assets) const
 {
     std::vector<std::string> errors;
-    (void)read(components, path, JsonReader::MissingKeys::Allow, errors); // a template has no definitions of its own
+    // A template has no definitions of its own.
+    (void)read(components, path, assets, JsonReader::MissingKeys::Allow, errors);
     return errors;
 }
 
 ComponentDefs ComponentRegistry::read(const nlohmann::json &components, const std::string &path,
-                                      JsonReader::MissingKeys missingKeys, std::vector<std::string> &errors) const
+                                      const AssetDatabase &assets, JsonReader::MissingKeys missingKeys, std::vector<std::string> &errors) const
 {
     ComponentDefs defs;
     JsonReader names(components, path, errors);
@@ -58,7 +60,7 @@ ComponentDefs ComponentRegistry::read(const nlohmann::json &components, const st
         if (!in.ok())
             continue; // the definition holds placeholder values; checking them would report nonsense
 
-        ComponentCheck check(componentPath, errors);
+        ComponentCheck check(componentPath, components, assets, missingKeys, errors);
         entry.check(def, check);
         defs.slots_.push_back({i, std::move(def)});
     }

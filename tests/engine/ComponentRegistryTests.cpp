@@ -96,7 +96,8 @@ namespace
 
     Errors parseErrors(const ComponentRegistry &components, const json &value)
     {
-        const auto defs = components.parse(value, "components");
+        const AssetDatabase assets(EngineConfig{});
+        const auto defs = components.parse(value, "components", assets);
         return defs.ok() ? Errors{} : defs.error();
     }
 
@@ -108,7 +109,7 @@ namespace
 
         EntityID spawn(const ComponentRegistry &components, const json &value)
         {
-            const auto defs = components.parse(value, "components");
+            const auto defs = components.parse(value, "components", assets);
             REQUIRE(defs.ok());
             const EntityID entity = registry.create();
             components.spawn(defs.value(), registry, entity, assets);
@@ -150,11 +151,10 @@ TEST_SUITE("ComponentRegistry")
     {
         ComponentRegistry components;
         addHealth(components);
-        const auto defs = components.parse({{"health", {{"max", 5}}}}, "components");
+        World world;
+        const auto defs = components.parse({{"health", {{"max", 5}}}}, "components", world.assets);
         REQUIRE(defs.ok());
         CHECK(defs.value().size() == 1);
-
-        World world;
         const EntityID first = world.registry.create();
         const EntityID second = world.registry.create();
         components.spawn(defs.value(), world.registry, first, world.assets);

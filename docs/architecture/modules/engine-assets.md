@@ -14,7 +14,7 @@ values stay valid for its whole life. Asset references in content (`assets://...
 
 | Type | Role |
 |---|---|
-| `AssetDatabase` | `registerSection<T>`, `registerArchetypeField`, `loadFile`, `finalize`, then `find<T>`, `handle<T>`, `get<T>`, `repository<T>`, `resolver()`. |
+| `AssetDatabase` | `registerSection<T>`, `registerFiles<T>`, `registerArchetypeField`, `loadFile`, `loadFolder`, `finalize`, then `find<T>`, `handle<T>`, `get<T>`, `repository<T>`, `resolver()`. |
 | `ComponentAssetRepository<T>` | Entries in id order in a vector plus an id → index map; built by `finalize` from parsed entries. |
 | `IAssetRepository` | Empty type-erased base; the database maps `typeid(T)` to a repository and casts back in `repository<T>()`. |
 | `AssetHandle<T>` | A typed index into the repository of `T`; invalid when the id was unknown. |
@@ -22,7 +22,8 @@ values stay valid for its whole life. Asset references in content (`assets://...
 | `AssetLookup` | What validators see of the other sections during `finalize`: the ids and the index each will get. |
 | `IMetadataSource`, `JsonMetadataSource` | Load a file into JSON as a `Result<json, AssetError>` (never throws). |
 | `IAssetResolver`, `FileSystemAssetResolver` | `resolve(reference)` → path under the root; `check(reference)` rejects a reference that leaves the root or names no file; `resolveChecked` throws that for parsers. |
-| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the sections above still parse with `at`/`value`. |
+| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `child`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `registerFiles` kinds, `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the old sections still parse with `at`/`value`. |
+| `Sheet` | `sheets/<id>.sheet.json`: one image, its pixels per tile and scale, and named frames. The first one-file-per-asset kind. |
 | `findAssetFiles(folder, suffix)` | The files of one kind with the id each path gives (`props/tree_medium`), in id order. Skips names starting with `_`. |
 | Engine metadata | `RenderAssetMetadata` (`RenderData`: texture path, rect, scale), `CollisionAssetMetadata` (`CollisionData`), `AnimationAssetMetadata`, `ArchetypeDefinition` (`render`, `collision`, `animation` ids plus every other field as a string). |
 | `AssetError`, `AssetLoadException` | A recoverable lookup failure (`Result`), and the fatal startup failure. |
@@ -34,7 +35,9 @@ classDiagram
     class AssetDatabase {
         +registerSection~T~(name, parser, validator, defaults)
         +registerArchetypeField(string, ArchetypeFieldLink)
+        +registerFiles~T~(name, folder, suffix, read)
         +loadFile(path, IMetadataSource)
+        +loadFolder(path, IMetadataSource)
         +finalize()
         +find~T~(id) T_ptr
         +handle~T~(id) AssetHandle~T~
@@ -118,6 +121,9 @@ flowchart TD
 - **Sections.** A file looks like `{"defaults": {...}, "components": {"<Section>": {"<id>": {...}}}, "archetypes": {...}}`.
   A section is either under `components` or at the root (`archetypes`). With `FileDefaults::Apply` the file's
   `defaults` object is merged into each entry first (entry keys win).
+- **One file per asset.** A kind registered with `registerFiles` is loaded by `loadFolder(root, source)`: each
+  `<folder>/<id><suffix>` under the root is one entry, read through a `JsonReader`. Its errors are
+  `<file>: <path>: <message>`, in the same exception as the others. Only tests call `loadFolder` so far.
 - **Parsing.** The `Render` and `Animation` parsers resolve their `texture` through `resolveChecked`, so a texture
   that leaves the asset root or doesn't exist is a content error of that entry.
 - **Linking.** `ValidationContext::require<T>(id, field)` checks that `id` exists in the section of `T` and returns

@@ -729,6 +729,9 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   `pixelsPerTile`, which belongs to the image and not to each object.
 - *Alternative:* world pixels everywhere. Rejected: every file then depends on `GameConfig::tileSize`, which is how
   `steam_caves.json` ended up on a different grid.
+- *A03:* a `Sheet` stores its scale, from `AssetDatabase::tileSize()`. `sprite.sortOffset` and a `collider` in pixels are
+  also multiplied by `sprite.scale`. `collider.unit` is `pixels` (default) or `tiles`.
+- *A03:* a collider must have a size above 0. A 0×0 one only ever existed to sort by, and blocked at one point.
 
 ### D44: Scene and placement ids · **Proposed** · A08, D23, D26, D31
 - Scene ids are strings from the file path (`route_1`). This replaces the `MapId` type set aside in S30.
@@ -749,6 +752,9 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - *A02:* `PrefabLibrary::load` returns the library or the list of all errors, so a library with a broken prefab never exists
   and A08 can join the lists of every kind. A problem inherited through `extends` is listed for the parent only.
 - *A02:* `template` isn't inherited. A template can't be spawned by id, only extended or compiled with a scene's override.
+- *A03:* resources stay in `AssetDatabase`: `registerFiles<T>` adds a kind with one file per asset beside the old sections,
+  with the same lookups. `ComponentCheck::require<T>` checks a reference, so the database must be finalized before prefabs
+  are loaded.
 - *A02:* the library is given world pixels. The scene loader (A08) converts tiles (D43).
 
 ### D46: Branches are nested step lists · **Proposed** · A11, D31

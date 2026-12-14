@@ -202,6 +202,40 @@ TEST_SUITE("JsonReader")
         CHECK(errors == Errors{"p.speed: expected an integer, got \"fast\""});
     }
 
+    TEST_CASE("a child reader reports with the full path and makes its parent not ok")
+    {
+        const json value = json::parse(R"({"frames": {"b": [1, 2, 3, 4], "a": 5}})");
+        Errors errors;
+        JsonReader in(value, "sheet", errors);
+        {
+            JsonReader frames = in.child("frames");
+            CHECK(frames.keys() == std::vector<std::string>{"a", "b"});
+            for (const std::string &name : frames.keys())
+                frames.rect<int>(name);
+            frames.finish();
+            CHECK_FALSE(frames.ok());
+        }
+        CHECK_FALSE(in.ok());
+        JsonReader missing = in.child("clips");
+        CHECK_FALSE(missing.ok());
+        CHECK(missing.keys().empty());
+        missing.required<int>("x"); // not reported: the object itself is missing
+        in.finish();
+        CHECK(errors == Errors{"sheet.frames.a: expected [x, y, w, h], got 5",
+                               "sheet.clips: required key is missing"});
+    }
+
+    TEST_CASE("an allowed missing key in a child makes its parent not ok")
+    {
+        const json value = {{"inner", json::object()}};
+        Errors errors;
+        JsonReader in(value, "p", errors, JsonReader::MissingKeys::Allow);
+        JsonReader inner = in.child("inner");
+        inner.required<int>("x");
+        CHECK_FALSE(in.ok());
+        CHECK(errors.empty());
+    }
+
     TEST_CASE("ok() ignores errors that were in the list before")
     {
         const json value = json::object();

@@ -11,6 +11,7 @@
 #include "engine/core/EngineConfig.h"
 #include "engine/assets/AssetHandle.h"
 #include "engine/assets/IAssetResolver.h"
+#include "engine/assets/JsonReader.h"
 #include "engine/assets/source/IMetadataSource.h"
 #include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/assets/ValidationContext.h"
@@ -18,6 +19,7 @@
 #include "engine/assets/metadata/CollisionAssetMetadata.h"
 #include "engine/assets/metadata/AnimationAssetMetadata.h"
 #include "engine/assets/metadata/ArchetypeDefinition.h"
+#include "engine/assets/metadata/Sheet.h"
 #include "engine/utility/Assert.h"
 
 // ---------------------------------------------------------------------------
@@ -53,6 +55,12 @@
 //     "archetypes": { "<id>": {...} } }
 // New asset kinds are added by registering a section, without changing
 // this class.
+//
+// The new format (docs/assets/FORMAT.md) has one file per asset instead:
+// registerFiles<T>(name, folder, suffix, read) registers such a kind and
+// loadFolder(root, source) loads the files of every one, before finalize().
+// Their errors are "<file>: <path>: <message>" in the same list. Lookups are
+// the same for both.
 // ---------------------------------------------------------------------------
 class AssetDatabase
 {
@@ -107,6 +115,20 @@ public:
                    makeParser<TMetadata>(std::move(parse), std::move(validate)));
     }
 
+    // Registers a kind with one file per asset: every "<folder>/<id><suffix>"
+    // under the root given to loadFolder() (see findAssetFiles). read(JsonReader &)
+    // returns a TMetadata and reports problems to the reader; unread keys are
+    // errors.
+    template <typename TMetadata, typename Read>
+        requires std::convertible_to<std::invoke_result_t<Read &, JsonReader &>, TMetadata>
+    void registerFiles(std::string section, std::string folder, std::string suffix, Read read)
+    {
+        Section &added = addSection(std::move(section), SectionScope::Files, std::type_index(typeid(TMetadata)),
+                                    FileDefaults::Ignore, makeFileParser<TMetadata>(std::move(read)));
+        added.folder = std::move(folder);
+        added.suffix = std::move(suffix);
+    }
+
     // Declares an archetype field the game understands (e.g. the field an
     // EntityFactory field builder reads) and how its value is checked. An
     // archetype with a string field that is neither an engine field (render,
@@ -116,7 +138,12 @@ public:
     // Throws AssetLoadException if the file can't be loaded.
     void loadFile(const std::filesystem::path &path, const IMetadataSource &source);
 
-    // Call once after all loadFile() calls. Throws AssetLoadException listing
+    // Loads the files of every kind registered with registerFiles(). A folder
+    // that doesn't exist is empty. A file that can't be loaded is listed by
+    // finalize().
+    void loadFolder(const std::filesystem::path &root, const IMetadataSource &source);
+
+    // Call once after all loadFile() and loadFolder() calls. Throws AssetLoadException listing
     // every parse and validation error; the database is unusable then.
     void finalize();
 
@@ -142,6 +169,13 @@ public:
     template <typename TMetadata>
     const TMetadata &get(AssetHandle<TMetadata> handle) const { return repository<TMetadata>().get(handle); }
 
+    // The name TMetadata's section was registered with, for messages.
+    template <typename TMetadata>
+    const std::string &sectionName() const { return sectionNameOf(std::type_index(typeid(TMetadata))); }
+
+    // World pixels per tile (EngineConfig::tileSize), the basis of every scale.
+    int tileSize() const { return tileSize_; }
+
     // Shorthands for the engine's own metadata types.
     const ComponentAssetRepository<RenderAssetMetadata> &renderRepository() const { return repository<RenderAssetMetadata>(); }
     const RenderAssetMetadata *findRender(const std::string &id) const { return find<RenderAssetMetadata>(id); }
@@ -154,7 +188,8 @@ private:
     enum class SectionScope
     {
         Components, // root["components"][name]
-        Root        // root[name] (engine-owned "archetypes")
+        Root,       // root[name] (engine-owned "archetypes")
+        Files       // not in metadata files: one file per entry
     };
 
     // One section's accumulated entries, as finalize() hands them to its builder.
@@ -223,6 +258,8 @@ private:
         SectionParser parse;
         nlohmann::json entries = nlohmann::json::object();  // accumulated until finalize()
         std::unordered_map<std::string, std::string> files; // id -> the file its entry came from
+        std::string folder; // SectionScope::Files only
+        std::string suffix; // SectionScope::Files only
     };
 
     // Parses every entry in id order (a throwing parser becomes an error);
@@ -249,9 +286,33 @@ private:
         };
     }
 
+    // As makeParser, for registerFiles(): every problem of a file is listed.
+    template <typename TMetadata, typename Read>
+    static SectionParser makeFileParser(Read read)
+    {
+        return [read = std::move(read)](const SectionInput &in,
+                                        std::vector<std::string> &errors) -> std::unique_ptr<ParsedSection>
+        {
+            auto parsed = std::make_unique<ParsedSectionOf<TMetadata>>([](const TMetadata &, ValidationContext &) {});
+            for (auto it = in.entries.begin(); it != in.entries.end(); ++it)
+            {
+                std::vector<std::string> problems;
+                JsonReader reader(it.value(), "", problems);
+                TMetadata metadata = read(reader);
+                reader.finish();
+                if (problems.empty())
+                    parsed->entries.emplace(it.key(), std::move(metadata));
+                for (const std::string &problem : problems)
+                    errors.push_back(in.fileOf(it.key()) + ": " + problem);
+            }
+            return parsed;
+        };
+    }
+
     class Lookup;
 
-    void addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
+    const std::string &sectionNameOf(std::type_index type) const;
+    Section &addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
                     SectionParser parse);
     using ArchetypeFieldTable = std::unordered_map<std::string, ArchetypeFieldLink>;
 
@@ -268,5 +329,7 @@ private:
     // database may be moved (Application returns it from a function).
     std::shared_ptr<ArchetypeFieldTable> archetypeFields_ = std::make_shared<ArchetypeFieldTable>();
     std::unordered_map<std::type_index, std::unique_ptr<IAssetRepository>> repositories_;
+    std::vector<std::string> loadErrors_; // from loadFolder(), listed by finalize()
+    int tileSize_;
     bool finalized_ = false;
 };

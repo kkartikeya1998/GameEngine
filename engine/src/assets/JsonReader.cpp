@@ -25,6 +25,28 @@ JsonReader::JsonReader(const nlohmann::json &value, std::string path, std::vecto
         wrongType(value, path_, "an object");
 }
 
+JsonReader::JsonReader(const nlohmann::json *value, std::string path, JsonReader &parent, std::size_t errorsBefore)
+    : object_(value), path_(std::move(path)), errors_(parent.errors_), errorsBefore_(errorsBefore),
+      missingKeys_(parent.missingKeys_), incomplete_(value == nullptr), parent_(&parent)
+{
+}
+
+JsonReader JsonReader::child(std::string_view key)
+{
+    const std::size_t errorsBefore = errors_.size();
+    const nlohmann::json *value = object(key);
+    return JsonReader(value, pathOf(key), *this, errorsBefore);
+}
+
+std::vector<std::string> JsonReader::keys() const
+{
+    std::vector<std::string> names;
+    if (object_)
+        for (auto it = object_->begin(); it != object_->end(); ++it)
+            names.push_back(it.key());
+    return names;
+}
+
 void JsonReader::finish()
 {
     if (!object_)
@@ -50,7 +72,8 @@ const nlohmann::json *JsonReader::findRequired(std::string_view key)
     if (!value && object_)
     {
         if (missingKeys_ == MissingKeys::Allow)
-            incomplete_ = true;
+            for (JsonReader *reader = this; reader; reader = reader->parent_)
+                reader->incomplete_ = true;
         else
             error(key, "required key is missing");
     }

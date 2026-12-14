@@ -15,6 +15,7 @@ add_library(engine STATIC
     src/events/EventBus.cpp
 
     src/ecs/ComponentRegistry.cpp
+    src/ecs/EngineComponents.cpp
     src/ecs/EntityFactory.cpp
     src/ecs/PrefabLibrary.cpp
     src/ecs/systems/AnimationSystem.cpp
@@ -39,6 +40,7 @@ add_library(engine STATIC
     src/assets/metadata/ArchetypeDefinition.cpp
     src/assets/metadata/CollisionAssetMetadata.cpp
     src/assets/metadata/RenderAssetMetadata.cpp
+    src/assets/metadata/Sheet.cpp
     src/assets/source/JsonMetadataSource.cpp
     src/utility/ExecutablePath.cpp
 
