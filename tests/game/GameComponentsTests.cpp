@@ -1,0 +1,244 @@
+// Tests for the game's components (game/ecs/GameComponents.h): what each one
+// adds, its defaults and what its check rejects. Items and interactions come
+// from fixtures/scripts/.
+#include <doctest/doctest.h>
+
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "TestAssets.h"
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "game/core/Random.h"
+#include "game/ecs/GameComponents.h"
+#include "game/ecs/health/HealthComponent.h"
+#include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/WorldItemComponent.h"
+#include "game/ecs/inventory/InventoryComponent.h"
+#include "game/ecs/movement/FreeMovementComponent.h"
+#include "game/ecs/movement/MovementCapabilityComponent.h"
+#include "game/ecs/movement/MovementStateComponent.h"
+#include "game/ecs/npc/TileRestrictionComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
+#include "game/ecs/npc/WildSpawnComponent.h"
+#include "game/ecs/player/PlayerControlComponent.h"
+
+namespace
+{
+    using Errors = std::vector<std::string>;
+    using nlohmann::json;
+
+    struct Fixture
+    {
+        Fixture() : assets(TestAssets::makeItemAssets())
+        {
+            registerEngineComponents(components);
+            registerGameComponents(components, random);
+        }
+
+        ComponentDefs parse(const char *text) const
+        {
+            auto defs = components.parse(json::parse(text), "components", *assets);
+            const std::string first = defs.ok() ? "" : defs.error().front();
+            REQUIRE_MESSAGE(defs.ok(), first);
+            return std::move(defs.value());
+        }
+
+        EntityID spawn(const ComponentDefs &defs)
+        {
+            const EntityID entity = registry.create();
+            components.spawn(defs, registry, entity, *assets);
+            return entity;
+        }
+
+        EntityID spawn(const char *text) { return spawn(parse(text)); }
+
+        Errors errors(const char *text) const
+        {
+            const auto defs = components.parse(json::parse(text), "components", *assets);
+            return defs.ok() ? Errors{} : defs.error();
+        }
+
+        void checkAtRest(EntityID e) const
+        {
+            const auto *velocity = registry.get<VelocityComponent>(e);
+            REQUIRE(velocity != nullptr);
+            CHECK(velocity->vx == 0.f);
+            CHECK(velocity->vy == 0.f);
+            const auto *direction = registry.get<DirectionComponent>(e);
+            REQUIRE(direction != nullptr);
+            CHECK(direction->facing == Direction::DOWN);
+            const auto *state = registry.get<MovementStateComponent>(e);
+            REQUIRE(state != nullptr);
+            CHECK(state->current == MovementState::Idle);
+        }
+
+        std::unique_ptr<AssetDatabase> assets;
+        Random random{7};
+        ComponentRegistry components;
+        Registry registry;
+    };
+}
+
+TEST_SUITE("GameComponents")
+{
+    TEST_CASE("movement adds free movement and what moving needs")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({"movement": {"speed": 90, "sprintMultiplier": 2}})");
+        const auto *movement = f.registry.get<FreeMovementComponent>(e);
+        REQUIRE(movement != nullptr);
+        CHECK(movement->speed == 90.f);
+        CHECK(movement->sprintMultiplier == 2.f);
+        f.checkAtRest(e);
+
+        const EntityID byDefault = f.spawn(R"({"movement": {"speed": 90}})");
+        CHECK(f.registry.get<FreeMovementComponent>(byDefault)->sprintMultiplier == 1.5f);
+    }
+
+    TEST_CASE("traversal combines its modes")
+    {
+        Fixture f;
+        const EntityID swimmer = f.spawn(R"({"traversal": {"modes": ["walking", "surfing"]}})");
+        REQUIRE(f.registry.has<MovementCapabilityComponent>(swimmer));
+        CHECK((f.registry.get<MovementCapabilityComponent>(swimmer)->flags ==
+               (Traversal::Walking | Traversal::Surfing)));
+        const EntityID bird = f.spawn(R"({"traversal": {"modes": ["flying"]}})");
+        CHECK((f.registry.get<MovementCapabilityComponent>(bird)->flags == Traversal::Flying));
+    }
+
+    TEST_CASE("wander adds the AI, and a tile restriction only when tiles are given")
+    {
+        Fixture f;
+        const EntityID anywhere = f.spawn(R"({"wander": {"speed": 60}})");
+        REQUIRE(f.registry.has<WanderAIComponent>(anywhere));
+        CHECK(f.registry.get<WanderAIComponent>(anywhere)->wanderSpeed == 60.f);
+        CHECK_FALSE(f.registry.has<TileRestrictionComponent>(anywhere));
+        f.checkAtRest(anywhere);
+
+        const EntityID fenced = f.spawn(R"({"wander": {"speed": 60, "allowedTiles": [[2, 3], [3, 3]]}})");
+        const auto *restriction = f.registry.get<TileRestrictionComponent>(fenced);
+        REQUIRE(restriction != nullptr);
+        CHECK(restriction->allowedTiles.size() == 2);
+        CHECK(restriction->isAllowed(2, 3));
+        CHECK(restriction->isAllowed(3, 3));
+        CHECK_FALSE(restriction->isAllowed(3, 2));
+    }
+
+    TEST_CASE("creature rolls a level in its range at every spawn")
+    {
+        Fixture f;
+        const ComponentDefs defs = f.parse(R"({"creature": {"species": 4, "level": [3, 5]}})");
+        std::vector<int> seen(6, 0);
+        for (int i = 0; i < 200; ++i)
+        {
+            const WildSpawnComponent wild = *f.registry.get<WildSpawnComponent>(f.spawn(defs));
+            CHECK(wild.speciesId == 4);
+            REQUIRE(wild.level >= 3);
+            REQUIRE(wild.level <= 5);
+            ++seen[static_cast<std::size_t>(wild.level)];
+        }
+        CHECK(seen[3] > 0);
+        CHECK(seen[4] > 0);
+        CHECK(seen[5] > 0);
+
+        const EntityID byDefault = f.spawn(R"({"creature": {"species": 1}})");
+        CHECK(f.registry.get<WildSpawnComponent>(byDefault)->level == 5);
+    }
+
+    TEST_CASE("health starts full, inventory empty, playerControl idle")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({"health": {"max": 35}, "inventory": {}, "playerControl": {}})");
+        const auto *health = f.registry.get<HealthComponent>(e);
+        REQUIRE(health != nullptr);
+        CHECK(health->currentHP == 35);
+        CHECK(health->maxHP == 35);
+        REQUIRE(f.registry.has<InventoryComponent>(e));
+        CHECK(f.registry.get<InventoryComponent>(e)->items.empty());
+        REQUIRE(f.registry.has<PlayerControlComponent>(e));
+        CHECK_FALSE(f.registry.get<PlayerControlComponent>(e)->interactRequested);
+    }
+
+    TEST_CASE("interactable names an interaction and leaves the target key to the placement")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"interaction": "giftPotion", "trigger": "press"}
+        })");
+        const auto *interactable = f.registry.get<InteractableComponent>(e);
+        REQUIRE(interactable != nullptr);
+        CHECK(interactable->interactionId == "giftPotion");
+        CHECK(interactable->targetKey.empty());
+    }
+
+    TEST_CASE("worldItem holds one of its item unless a quantity is given")
+    {
+        Fixture f;
+        const EntityID one = f.spawn(R"({"worldItem": {"item": "potion"}})");
+        const auto *item = f.registry.get<WorldItemComponent>(one);
+        REQUIRE(item != nullptr);
+        CHECK(item->itemId == "potion");
+        CHECK(item->quantity == 1);
+        const EntityID three = f.spawn(R"({"worldItem": {"item": "ball", "quantity": 3}})");
+        CHECK(f.registry.get<WorldItemComponent>(three)->quantity == 3);
+    }
+
+    TEST_CASE("bad values are reported at their key")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"movement": {"speed": 0, "sprintMultiplier": -1}})") ==
+              Errors{"components.movement.speed: must be > 0",
+                     "components.movement.sprintMultiplier: must be > 0"});
+        CHECK(f.errors(R"({"wander": {"speed": -5, "allowedTiles": [[0, 0], [1, -1]]}})") ==
+              Errors{"components.wander.speed: must be > 0",
+                     "components.wander.allowedTiles[1]: a tile can't be negative"});
+        CHECK(f.errors(R"({"creature": {"species": 0, "level": [0, 3]}})") ==
+              Errors{"components.creature.species: must be >= 1",
+                     "components.creature.level: must be >= 1"});
+        CHECK(f.errors(R"({"creature": {"species": 1, "level": [7, 3]}})") ==
+              Errors{"components.creature.level: min is above max"});
+        CHECK(f.errors(R"({"health": {"max": 0}})") == Errors{"components.health.max: must be >= 1"});
+        CHECK(f.errors(R"({"worldItem": {"item": "potion", "quantity": 0}})") ==
+              Errors{"components.worldItem.quantity: must be >= 1"});
+        CHECK(f.errors(R"({"inventory": {"items": []}})") == Errors{"components.inventory.items: unknown key"});
+    }
+
+    TEST_CASE("traversal lists every unknown mode, and needs at least one")
+    {
+        Fixture f;
+        const std::string expected = "expected one of \"walking\", \"surfing\", \"flying\", got ";
+        CHECK(f.errors(R"({"traversal": {"modes": ["swimming", "walking", "digging"]}})") ==
+              Errors{"components.traversal.modes[0]: " + expected + "\"swimming\"",
+                     "components.traversal.modes[2]: " + expected + "\"digging\""});
+        CHECK(f.errors(R"({"traversal": {"modes": []}})") ==
+              Errors{"components.traversal.modes: needs at least one mode"});
+        CHECK(f.errors(R"({"traversal": {"modes": [1]}})") ==
+              Errors{"components.traversal.modes[0]: expected a string, got 1"});
+    }
+
+    TEST_CASE("an interactable needs a known interaction, a known trigger and a collider")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"interactable": {"interaction": "giftPotion"}})") ==
+              Errors{"components.interactable: needs a \"collider\" for the player to reach"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "nope"}})") ==
+              Errors{"components.interactable.interaction: unknown Interaction 'nope'"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "hover"}})") ==
+              Errors{"components.interactable.trigger: expected one of \"press\", got \"hover\""});
+    }
+
+    TEST_CASE("a world item needs a known item")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"worldItem": {"item": "nope"}})") ==
+              Errors{"components.worldItem.item: unknown Item 'nope'"});
+    }
+}

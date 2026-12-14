@@ -9,6 +9,7 @@
 #include <type_traits>
 #include <utility>
 #include <vector>
+#include "engine/math/Range.h"
 #include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
 #include "external/json.hpp"
@@ -27,7 +28,7 @@
 //
 // Types are exact: 1.5 is not an integer and true is not a number, but an
 // integer is accepted where a float is wanted. Supported: bool, integers,
-// floats, std::string and std::vector of these.
+// floats, std::string, Vec2 ([x, y]) and std::vector of these.
 // ---------------------------------------------------------------------------
 class JsonReader
 {
@@ -108,6 +109,24 @@ public:
         return value && readVec2(*value, pathOf(key), out) ? out : defaultValue;
     }
 
+    // [min, max], where min isn't above max.
+    template <typename T>
+    Range<T> range(std::string_view key)
+    {
+        Range<T> out;
+        if (const nlohmann::json *value = findRequired(key))
+            readRange(*value, pathOf(key), out);
+        return out;
+    }
+
+    template <typename T>
+    Range<T> range(std::string_view key, Range<T> defaultValue)
+    {
+        Range<T> out;
+        const nlohmann::json *value = find(key);
+        return value && readRange(*value, pathOf(key), out) ? out : defaultValue;
+    }
+
     // [x, y, w, h]
     template <typename T = float>
     Rect<T> rect(std::string_view key)
@@ -169,6 +188,15 @@ private:
     {
     };
 
+    template <typename T>
+    struct IsVec2 : std::false_type
+    {
+    };
+    template <typename T>
+    struct IsVec2<Vec2<T>> : std::true_type
+    {
+    };
+
     // For child(); `value` is null after a reported (or allowed) problem.
     JsonReader(const nlohmann::json *value, std::string path, JsonReader &parent, std::size_t errorsBefore);
 
@@ -219,6 +247,10 @@ private:
             out = value.get<std::string>();
             return true;
         }
+        else if constexpr (IsVec2<T>::value)
+        {
+            return readVec2(value, path, out);
+        }
         else
         {
             static_assert(IsVector<T>::value, "JsonReader: unsupported type");
@@ -261,6 +293,23 @@ private:
         std::vector<T> parts;
         if (!readArray(value, path, parts))
             return false;
+        out = {parts[0], parts[1]};
+        return true;
+    }
+
+    template <typename T>
+    bool readRange(const nlohmann::json &value, const std::string &path, Range<T> &out)
+    {
+        if (!value.is_array() || value.size() != 2)
+            return wrongType(value, path, "[min, max]");
+        std::vector<T> parts;
+        if (!readArray(value, path, parts))
+            return false;
+        if (parts[0] > parts[1])
+        {
+            report(path, "min is above max");
+            return false;
+        }
         out = {parts[0], parts[1]};
         return true;
     }

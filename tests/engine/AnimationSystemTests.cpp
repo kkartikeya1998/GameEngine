@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "TempFolder.h"
 #include "engine/assets/AssetDatabase.h"
@@ -151,6 +152,31 @@ TEST_SUITE("AnimationSystem")
 
         system.update(registry, 0.25f);
         CHECK(registry.get<AnimationComponent>(e)->currentFrame == 0);
+    }
+
+    TEST_CASE("an entity without a direction plays the clip facing down")
+    {
+        auto assets = makeAssets();
+        std::vector<Direction> asked;
+        AnimationSystem system(*assets, [&asked](const std::string &clipSet, const std::string &animation)
+                               {
+                                   auto clip = fixedClip(2, 0.1f)(clipSet, animation);
+                                   clip->frameRectAt = [&asked](Direction direction, int frame)
+                                   {
+                                       asked.push_back(direction);
+                                       return IntRect{{frame * 16, 0}, {16, 16}};
+                                   };
+                                   return clip;
+                               });
+        Registry registry;
+        const EntityID e = makeAnimated(registry);
+        registry.remove<DirectionComponent>(e);
+
+        system.update(registry, 0.15f);
+        CHECK(registry.get<AnimationComponent>(e)->currentFrame == 1);
+        CHECK(registry.get<SpriteFrameComponent>(e)->textureRect == IntRect{{16, 0}, {16, 16}});
+        CHECK(asked == std::vector<Direction>{Direction::DOWN});
+        CHECK_FALSE(registry.has<DirectionComponent>(e));
     }
 
     TEST_CASE("clips are looked up in the component's clip set, or the sprite's asset id when it is empty")

@@ -5,9 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A07** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A06's tests pass in Debug and
-Release (then set A06 to `done`).
+**A08** ⚑ part (a), the scene loader, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A07's tests pass (then set A07 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -62,8 +61,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | A03 | Sheets, `sprite` and `collider` | done | c6eef92 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
 | A04 | One animation format | done | 80873a0 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
 | A05 | Tilesets and several tile images ⚑ | done | 91dbb55 | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
-| A06 | One file per asset: items and interactions ⚑ | done, tests pending | | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed). The first shipped content in the new format |
-| A07 | The game's components | todo | | | |
+| A06 | One file per asset: items and interactions ⚑ | done | 88cfbd1 | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed), 497 in Release. The first shipped content in the new format |
+| A07 | The game's components | done, tests pending | | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
 | A08 | Scenes: loader (a), content switch (b) ⚑ | todo | | | |
 | A09 | Delete the old path, refresh the docs | todo | | | |
 | A10 | Warps and touch triggers | todo | | | |
@@ -92,7 +91,6 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine. *S30c:* documented in `README.md` | owner |
 | asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another | A08b |
-| A04 | `AnimationSystem` skips an entity without a `DirectionComponent`, so a prefab with an `animation` but no `wander` or `movement` (an animated prop) stays on its first frame, with no message. Either the `animation` component adds a direction or the system treats a missing one as down | A07 |
 | A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
 | A05 | `TileAtlas` and `Atlas` have no users left | A09 (already in its list) |
 
@@ -109,6 +107,20 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A07 The game's components — done, tests pending
+- Changed: `ecs/GameComponents` registers nine components (FORMAT §7, all but `warp`); `PokemonGame` owns the
+  `ComponentRegistry`. `JsonReader` gained `range` (with `Range<T>`) and reads lists of `[x, y]`. D45 has the details.
+- `AnimationSystem` plays an entity without a direction facing down, which resolves the A04 issue about animated props.
+- Prefabs: player, wild base, Bulbasaur, Charmander, fox and pickup, as fixtures in `tests/game/fixtures/creatures/`.
+- Behaviour change: none. Every animated entity in the game has a direction already.
+- Tests: `GameComponentsTests.cpp` (11 cases), `CreaturePrefabTests.cpp` (6, the prefabs against `makePlayer` and
+  `makeWildPokemon`), three in `JsonReaderTests.cpp`, one each in `AnimationSystemTests.cpp` and `PokemonGameTests.cpp`.
+  `AnimationSetMigrationTests.cpp` uses the new prefab ids. Not run.
+- Found: an old entity starts on the clip `walk` and changes to `idle` at its first update; the prefabs start on `idle`.
+- Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
+- A06's tests passed (owner, Debug and Release).
+- Follow-ups for A08b: move the fixture prefabs, sheet and animation sets to `assets/`; remove the speeds from `GameConfig`.
 
 ### 2026-12-15 — A06 One file per asset: items and interactions — done, tests pending
 - Changed: `Item` and `Interaction` are `registerFiles` kinds, loaded by folder in `GameAssets::registerAndLoad`.

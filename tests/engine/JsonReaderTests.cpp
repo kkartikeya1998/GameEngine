@@ -140,6 +140,47 @@ TEST_SUITE("JsonReader")
                                "p.frame: expected [x, y, w, h], got an array of 3"});
     }
 
+    TEST_CASE("a range is [min, max], with both ends included")
+    {
+        const json value = json::parse(R"({"level": [3, 7], "one": [4, 4], "float": [0.5, 2]})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        CHECK(in.range<int>("level") == Range<int>{3, 7});
+        CHECK(in.range<int>("one", {1, 2}) == Range<int>{4, 4});
+        CHECK(in.range<float>("float") == Range<float>{0.5f, 2.f});
+        CHECK(in.range<int>("missing", {5, 5}) == Range<int>{5, 5});
+        in.finish();
+        CHECK(errors.empty());
+    }
+
+    TEST_CASE("a range that isn't two numbers in order is an error")
+    {
+        const json value = json::parse(R"({"number": 5, "long": [1, 2, 3], "type": [1, 2.5], "order": [7, 3]})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        in.range<int>("number");
+        in.range<int>("long");
+        in.range<int>("type");
+        CHECK(in.range<int>("order", {5, 5}) == Range<int>{5, 5});
+        in.range<int>("missing");
+        CHECK(errors == Errors{"p.number: expected [min, max], got 5",
+                               "p.long: expected [min, max], got an array of 3",
+                               "p.type[1]: expected an integer, got 2.5",
+                               "p.order: min is above max",
+                               "p.missing: required key is missing"});
+    }
+
+    TEST_CASE("an array of vectors reports each bad element")
+    {
+        const json value = json::parse(R"({"tiles": [[1, 2], [3, 4]], "bad": [[1, 2], [3], 4]})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        CHECK(in.required<std::vector<Vec2i>>("tiles") == std::vector<Vec2i>{{1, 2}, {3, 4}});
+        in.required<std::vector<Vec2i>>("bad");
+        CHECK(errors == Errors{"p.bad[1]: expected [x, y], got an array of 1",
+                               "p.bad[2]: expected [x, y], got 4"});
+    }
+
     TEST_CASE("an unknown choice lists the valid ones")
     {
         const json value = {{"terrain", "lava"}};

@@ -6,7 +6,7 @@ The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). D
 **Status: partly in use.** Items and interactions use it (A06); the rest of the content
 doesn't yet. Implemented: the strict reader and the
 `ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03), animation sets and
-`animation` (A04), tilesets (A05). The current format is described in
+`animation` (A04), tilesets (A05), the game's components except `warp` (A07). The current format is described in
 [game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
@@ -239,14 +239,23 @@ The registered names, the data an author writes and the ECS components they prod
   `foregroundEffects`.
 - `collider` sizes are art pixels of the prefab's sprite (`"unit": "pixels"`, the default). `"unit": "tiles"` is for
   prefabs without one. Both sizes must be above 0; leave the collider out of things that don't block or trigger.
+- `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
+  defaults to 1.5.
+- `traversal.modes` lists at least one of `walking`, `surfing`, `flying`. Without the component an entity only walks.
+- `wander.allowedTiles` is a list of `[x, y]` cells. Left out or empty, the creature may go anywhere.
+- `creature.level` is `[min, max]`, both included, and defaults to `[5, 5]`. It is rolled again at every spawn.
+- `health` starts full and `inventory` empty.
+- `interactable` needs a `collider`, which is how the player reaches it. `trigger` is described in
+  [§8.2](#82-attach-it-to-an-entity).
+- `worldItem.quantity` defaults to 1. A pickup's collider must say `"solid": false`, or the player can't touch it.
 
 Each name is registered once, with everything the loader needs:
 
 ```cpp
 // ecs/GameComponents.cpp. Def is what the file says; the spawn function makes the ECS component from it.
 components.add<CreatureDef>("creature",
-    [](JsonReader &in) { return CreatureDef{in.required<int>("species"), in.range("level", {5, 5})}; },
-    [](const CreatureDef &d, ComponentCheck &check) { check.expect(d.level.min >= 1, "level must be >= 1"); },
+    [](JsonReader &in) { return CreatureDef{in.required<int>("species"), in.range<int>("level", {5, 5})}; },
+    [](const CreatureDef &d, ComponentCheck &check) { if (d.level.min < 1) check.errorAt("level", "must be >= 1"); },
     [&random](const CreatureDef &d, SpawnContext &ctx)
     { ctx.add<WildSpawnComponent>(d.species, random.range(d.level.min, d.level.max)); });
 ```

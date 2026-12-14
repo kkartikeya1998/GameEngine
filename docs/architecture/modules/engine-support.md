@@ -19,7 +19,7 @@ Infrastructure every other folder uses: a static `Logger` with pluggable sinks, 
 | `ENGINE_ASSERT_DEBUG` | Expensive checks: compiled out when `NDEBUG` is set (Release). |
 | `EngineException`, `AssetLoadException`, `RendererInitException` | Unrecoverable startup failures, caught once in `main`. |
 | `executableDir()` | The running executable's folder (`ExecutablePath.h`), so paths don't depend on the working directory. |
-| `Vec2<T>` (`Vec2f`, `Vec2i`, `Vec2u`), `Rect<T>` (`FloatRect`, `IntRect`), `AABB` | Math value types; `AABB::intersects`. |
+| `Vec2<T>` (`Vec2f`, `Vec2i`, `Vec2u`), `Rect<T>` (`FloatRect`, `IntRect`), `Range<T>`, `AABB` | Math value types; `AABB::intersects`. |
 
 ## 3. Class relationships
 

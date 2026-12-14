@@ -784,6 +784,16 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - *A04:* `AnimationSystem` looks in the `AnimationSet`s first. If the entity's clip set is one, the game's resolver and the
   old packed strips aren't asked, so a missing clip is never filled from the old path.
 - *A02:* the library is given world pixels. The scene loader (A08) converts tiles (D43).
+- *A07:* the prefabs written in A07 (player, wild base, Bulbasaur, Charmander, fox, pickup) are test fixtures in
+  `tests/game/fixtures/creatures/`. The game loads every sheet and animation set it finds under `assets/`, so putting
+  them there would already switch content over. A08b moves them.
+- *A07:* the speeds and the player's health are in those prefabs, but `GameConfig::playerSpeed`,
+  `playerSprintMultiplier`, `wildPokemonSpeed` and `makePlayer`'s `maxHP` stay while the old path reads them. A08b
+  removes them.
+- *A07:* `movement` and `wander` each add velocity, direction and movement state, so a file never names those. An entity
+  with neither has no direction, and `AnimationSystem` treats that as down.
+- *A07:* `interactable` without a `collider` is an error, because `InteractionSystem` finds its target by the collider.
+  `worldItem` without one is allowed: its box is then one tile, as before.
 
 ### D46: Branches are nested step lists · **Proposed** · A11, D31
 - `choice` and `if` contain their step lists. The director runs a stack of lists.

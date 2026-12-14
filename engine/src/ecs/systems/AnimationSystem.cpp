@@ -12,12 +12,14 @@ AnimationSystem::AnimationSystem(const AssetDatabase &assets, ClipResolver custo
 
 void AnimationSystem::update(Registry &registry, float dt)
 {
-    registry.each<AnimationComponent, SpriteFrameComponent, DirectionComponent, SpriteAssetComponent>(
-        [this, dt](EntityID, AnimationComponent &animation, SpriteFrameComponent &frame,
-                   const DirectionComponent &direction, const SpriteAssetComponent &spriteAsset)
+    registry.each<AnimationComponent, SpriteFrameComponent, SpriteAssetComponent>(
+        [this, &registry, dt](EntityID id, AnimationComponent &animation, SpriteFrameComponent &frame,
+                              const SpriteAssetComponent &spriteAsset)
     {
         const auto *asset = &spriteAsset;
-        const Direction facing = direction.facing;
+        // Something that never turns (an animated prop) has no direction.
+        const auto *direction = registry.get<DirectionComponent>(id);
+        const Direction facing = direction ? direction->facing : Direction::DOWN;
         const std::string &clipSet = animation.clipSet.empty() ? asset->assetId : animation.clipSet;
 
         auto clip = resolveClip(clipSet, animation.currentAnimation);

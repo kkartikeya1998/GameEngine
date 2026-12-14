@@ -162,7 +162,9 @@ add_executable(game_tests
     game/ContentManifestLoaderTests.cpp
     game/LaunchOptionsTests.cpp
     game/GameEntityFactoryTests.cpp
+    game/GameComponentsTests.cpp
     game/PropPrefabTests.cpp
+    game/CreaturePrefabTests.cpp
     game/AnimationSetMigrationTests.cpp
     game/GameplayBindingsTests.cpp
 )

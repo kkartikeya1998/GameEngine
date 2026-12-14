@@ -186,7 +186,8 @@ components. `compile` merges a placement's overrides onto the kept JSON and pars
 
 ### 5.3 Animation clips
 
-`AnimationSystem` updates entities with an `AnimationComponent`, both sprite components and a `DirectionComponent`. It looks
+`AnimationSystem` updates entities with an `AnimationComponent` and both sprite components. One without a
+`DirectionComponent` (an animated prop) faces down. The system looks
 `currentAnimation` up in the `AnimationSet` named by `clipSet`. Only when there is no such set (entities made from an
 archetype) does it ask the optional `ClipResolver`, then the packed strips `<clipSet>_<animation>`. A clip that isn't found
 is logged once and leaves the sprite as it is.

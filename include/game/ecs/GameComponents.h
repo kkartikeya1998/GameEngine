@@ -1,0 +1,88 @@
+#pragma once
+#include <string>
+#include <vector>
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/math/Range.h"
+#include "engine/math/Vec2.h"
+#include "game/world/Traversal.h"
+
+class Random;
+
+// What a prefab can say about a game entity (docs/assets/FORMAT.md §7). Each
+// struct is the authored data of one component. The ECS components it adds
+// also hold runtime state, which a file can't set.
+
+// "movement": moves freely, driven by input. Adds FreeMovementComponent and
+// what moving needs: velocity, direction (down) and movement state.
+struct MovementDef
+{
+    float speed = 0.f; // world px/s
+    float sprintMultiplier = 1.5f;
+};
+
+// "traversal": the terrain the entity can cross. Without it, walking only.
+// Adds MovementCapabilityComponent.
+struct TraversalDef
+{
+    Traversal modes = Traversal::None;
+};
+
+// "wander": walks around by itself. Adds WanderAIComponent, what moving needs
+// (see "movement") and, if tiles are given, TileRestrictionComponent.
+struct WanderDef
+{
+    float speed = 0.f;               // world px/s
+    std::vector<Vec2i> allowedTiles; // grid cells; empty = anywhere
+};
+
+// "creature": a wild creature. Adds WildSpawnComponent, with a level rolled in
+// the range at every spawn.
+struct CreatureDef
+{
+    int species = 0;
+    Range<int> level{5, 5};
+};
+
+// "health": starts full. Adds HealthComponent.
+struct HealthDef
+{
+    int max = 0;
+};
+
+// "inventory": starts empty. Adds InventoryComponent.
+struct InventoryDef
+{
+};
+
+// "playerControl": receives the player's input. Adds PlayerControlComponent.
+struct PlayerControlDef
+{
+};
+
+// "interactable": starts an interaction when the player presses the interact
+// key next to the entity's collider. Adds InteractableComponent. Its targetKey
+// belongs to one placement, so it stays empty here.
+struct InteractableDef
+{
+    enum class Trigger
+    {
+        Press
+    };
+
+    std::string interaction;
+    Trigger trigger = Trigger::Press;
+};
+
+// "worldItem": picked up by the player on contact. A collider must not be
+// solid, or there is no contact; without one the box is one tile. Adds
+// WorldItemComponent.
+struct WorldItemDef
+{
+    std::string item;
+    int quantity = 1;
+};
+
+// Registers the components above. `random` rolls levels at spawn and must
+// outlive `components`. Checks look items and interactions up in the asset
+// database, so it needs those sections (GameAssets::registerSections).
+void registerGameComponents(ComponentRegistry &components, Random &random);

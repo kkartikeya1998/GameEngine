@@ -1,7 +1,0 @@
-{
-  "components": {
-    "sprite": { "sortOffset": -20 },
-    "animation": { "set": "bulbasaur", "initial": "idle" },
-    "collider": { "offset": [0, -20], "size": [16, 12] }
-  }
-}

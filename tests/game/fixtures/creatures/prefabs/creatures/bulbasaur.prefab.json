@@ -1,0 +1,9 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -20 },
+    "animation": { "set": "bulbasaur", "initial": "idle" },
+    "collider": { "offset": [0, -20], "size": [16, 12] },
+    "creature": { "species": 1 }
+  }
+}
