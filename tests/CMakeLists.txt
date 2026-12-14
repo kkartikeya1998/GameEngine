@@ -1,9 +1,9 @@
 # ---------------------------------------------------------------------------
 # Tests. doctest is fetched at a pinned tag (DECISIONS.md D3).
 #
-# Adding a test: create tests/<engine|game>/<Unit>Tests.cpp and list it in
-# engine_tests or game_tests below. doctest_discover_tests registers every TEST_CASE with
-# CTest, so no other CMake change is needed.
+# Adding a test: create tests/<engine|game|flappy>/<Unit>Tests.cpp and list it
+# in engine_tests, game_tests or flappy_tests below. doctest_discover_tests
+# registers every TEST_CASE with CTest, so no other CMake change is needed.
 #
 # Tests must not read /assets/ (gitignored). Generate what a test needs at run
 # time (see StateMachineTests.cpp) or use checked-in fixtures under
@@ -71,7 +71,7 @@ configure_test_target(engine_tests)
 # ENGINE_ASSERT has no handler hook, so this is its own executable and ctest
 # entry: it passes only if the assertion message is printed, and fails if the
 # program reports that add returned. Not a doctest case, so ctest's total is
-# engine_tests --count + game_tests --count + 1.
+# engine_tests --count + game_tests --count + flappy_tests --count + 1.
 add_executable(registry_death_test engine/RegistryDeathTest.cpp)
 target_link_libraries(registry_death_test PRIVATE engine)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -89,7 +89,7 @@ set_tests_properties("registry_death_test: add on a dead id asserts" PROPERTIES
 # Death test (D38): add/remove on a pool that Registry::each is iterating
 # asserts through ENGINE_ASSERT_DEBUG, which compiles out under NDEBUG. Built
 # and registered in Debug only, so ctest's total is engine_tests --count +
-# game_tests --count + 2 in Debug and + 1 in Release.
+# game_tests --count + flappy_tests --count + 2 in Debug and + 1 in Release.
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_executable(registry_each_guard_death_test engine/RegistryEachGuardDeathTest.cpp)
     target_link_libraries(registry_each_guard_death_test PRIVATE engine)
@@ -160,3 +160,19 @@ target_compile_definitions(game_tests PRIVATE
     GAME_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/game/fixtures\"
 )
 configure_test_target(game_tests)
+
+# Flappy (docs/flappy/PLAN.md): links only the flappy library (and so the engine).
+add_executable(flappy_tests
+    TestMain.cpp
+
+    flappy/FlappyTuningTests.cpp
+    flappy/SystemsTests.cpp
+    flappy/DifficultyTests.cpp
+    flappy/ScoreServiceTests.cpp
+    flappy/FlappySessionTests.cpp
+    flappy/FlappyStatesTests.cpp
+    flappy/FlappyAppTests.cpp
+)
+
+target_link_libraries(flappy_tests PRIVATE flappy)
+configure_test_target(flappy_tests)

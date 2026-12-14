@@ -13,9 +13,11 @@ RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer,
                            const std::filesystem::path &tileSpritesheetPath,
                            int tileSize)
     : renderer_(std::move(renderer)), resources_(resources),
-      tileAtlas_(resources, tileSpritesheetPath, renderRepository),
       tileSize_(tileSize)
 {
+    if (!tileSpritesheetPath.empty())
+        tileAtlas_.emplace(resources, tileSpritesheetPath, renderRepository);
+
     // A null renderer here means the one call site that constructs
     // RenderSystem (Application) was changed to pass something other than a
     // freshly-made_unique concrete renderer — a wiring/logic bug, not a
@@ -85,8 +87,17 @@ void RenderSystem::submitRect(RenderLayer layer, float z, float x, float y,
 
 void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
 {
-    
-    Result<SpriteRegion, AssetError> result = tileAtlas_.getTileSprite(tile.frameName);
+    if (!tileAtlas_)
+    {
+        if (!warnedNoTileSheet_)
+        {
+            warnedNoTileSheet_ = true;
+            LOG_ERROR("RenderSystem: submitTile called but the game configured no tile sheet - skipping tile draws");
+        }
+        return;
+    }
+
+    Result<SpriteRegion, AssetError> result = tileAtlas_->getTileSprite(tile.frameName);
     if (!result)
     {
         if (warnedMissingTiles_.insert(tile.frameName).second)
@@ -97,7 +108,7 @@ void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
     const SpriteRegion &region = result.value();
 
     ResolvedSprite sprite;
-    sprite.texture = tileAtlas_.texture();
+    sprite.texture = tileAtlas_->texture();
     sprite.textureRect = region.subrect;
     sprite.sourceTileSize = region.sourceTileSize;
     sprite.renderScale = tile.renderScale;
