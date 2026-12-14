@@ -28,7 +28,8 @@ struct AnimationClip
 };
 
 // Resolves (clip set id, animation name) to a clip, or nullopt if this
-// resolver doesn't know it. Lets a game plug in its own sheet formats.
+// resolver doesn't know it. Lets a game plug in its own sheet formats. Only
+// for entities made from archetypes; AnimationSet replaces it (A09).
 using ClipResolver = std::function<std::optional<AnimationClip>(const std::string &clipSet,
                                                                 const std::string &animationName)>;
 
@@ -38,8 +39,9 @@ using ClipResolver = std::function<std::optional<AnimationClip>(const std::strin
 // Animation + SpriteFrame + Direction (+ SpriteAsset).
 //
 // Clips are looked up in the entity's clip set (AnimationComponent::clipSet,
-// or the sprite's asset id when that is empty): by the optional custom
-// resolver first, then from the engine's packed-strip AnimationAssetMetadata
+// or the sprite's asset id when that is empty). If that names an AnimationSet,
+// only its clips count. Otherwise (entities made from archetypes) the optional
+// custom resolver is asked first, then the packed-strip AnimationAssetMetadata
 // ("<clipSet>_<animation>").
 // Which animation should play (AnimationComponent::play) is decided by the
 // game before update() runs.
@@ -53,6 +55,7 @@ public:
 
 private:
     std::optional<AnimationClip> resolveClip(const std::string &clipSet, const std::string &animationName) const;
+    static std::optional<AnimationClip> resolveSetClip(const AnimationSet &set, const std::string &animationName);
     std::optional<AnimationClip> resolvePackedStrip(const std::string &clipSet, const std::string &animationName) const;
 
     // A clip whose duration for the current frame is <= 0 (or not a number)

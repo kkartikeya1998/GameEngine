@@ -1,5 +1,5 @@
 // Tests for the engine's prefab components (engine/ecs/EngineComponents.h):
-// "sprite" and "collider", parsed, checked and spawned through a registry.
+// "sprite", "animation" and "collider", parsed, checked and spawned through a registry.
 #include <doctest/doctest.h>
 
 #include <string>
@@ -10,6 +10,7 @@
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/core/EngineConfig.h"
 #include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/components/AnimationComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
@@ -20,7 +21,8 @@ namespace
     using nlohmann::json;
 
     // A world of 128 px tiles and the sheet "props" (256 px per tile, so half
-    // size) with the frame "tree".
+    // size) with the frame "tree". The animation set "hero" (64 px per tile, so
+    // double size) has the clips "idle" and "run".
     struct Fixture
     {
         explicit Fixture(const std::string &name) : assets(config())
@@ -28,6 +30,9 @@ namespace
             TempFolder root("engine_components_" + name);
             root.write("sheets/props.sheet.json",
                        R"({"image": "props.png", "pixelsPerTile": 256, "frames": {"tree": [1, 2, 30, 40]}})");
+            root.write("animations/hero.anim.json", R"({"pixelsPerTile": 64, "clips": {
+                "idle": {"image": "idle.png", "frame": [8, 9], "layout": "rows8", "durations": [6, 6]},
+                "run": {"copy": "idle", "speed": 2}}})");
             assets.loadFolder(root.path(), JsonMetadataSource{});
             assets.finalize();
             registerEngineComponents(components);
@@ -134,6 +139,71 @@ TEST_SUITE("EngineComponents")
         // A sprite that is there but broken is reported once, not as missing too.
         CHECK(f.errors(R"({"collider": {"size": [5, 5]}, "sprite": {"sheet": "props"}})") ==
               Errors{"components.sprite.frame: required key is missing"});
+    }
+
+    TEST_CASE("an animation supplies the sprite's image, and its scale to the sort offset and the collider")
+    {
+        Fixture f("animation");
+        const EntityID e = f.spawn(R"({
+            "sprite": {"sortOffset": -10, "scale": 0.5},
+            "animation": {"set": "hero", "initial": "run"},
+            "collider": {"offset": [0, -20], "size": [16, 12]}
+        })");
+        const auto *asset = f.registry.get<SpriteAssetComponent>(e);
+        REQUIRE(asset != nullptr);
+        CHECK(asset->renderScale == 1.f); // 128 / 64, halved by the sprite
+        CHECK(asset->sortOffset == -10.f);
+        const auto *frame = f.registry.get<SpriteFrameComponent>(e);
+        REQUIRE(frame != nullptr); // drawn right away, not only after the first update
+        CHECK(frame->texturePath == "idle.png");
+        CHECK(frame->textureRect == IntRect{{0, 0}, {8, 9}});
+        const auto *animation = f.registry.get<AnimationComponent>(e);
+        REQUIRE(animation != nullptr);
+        CHECK(animation->clipSet == "hero");
+        CHECK(animation->currentAnimation == "run");
+        const auto *box = f.registry.get<CollisionComponent>(e);
+        REQUIRE(box != nullptr);
+        CHECK(box->offsetY == -20.f);
+        CHECK(box->width == 16.f);
+    }
+
+    TEST_CASE("an animation wins over a sheet, for the image and every scale")
+    {
+        Fixture f("animation_and_sheet");
+        const EntityID e = f.spawn(R"({
+            "sprite": {"sheet": "props", "frame": "tree", "sortOffset": 1},
+            "animation": {"set": "hero", "initial": "idle"},
+            "collider": {"size": [5, 5]}
+        })");
+        CHECK(f.registry.get<SpriteAssetComponent>(e)->renderScale == 2.f);
+        CHECK(f.registry.get<SpriteAssetComponent>(e)->sortOffset == 2.f);
+        CHECK(f.registry.get<SpriteFrameComponent>(e)->texturePath == "idle.png");
+        CHECK(f.registry.get<CollisionComponent>(e)->width == 10.f);
+    }
+
+    TEST_CASE("a sprite needs a sheet and a frame, or an animation")
+    {
+        Fixture f("sprite_source");
+        CHECK(f.errors(R"({"sprite": {}})") ==
+              Errors{"components.sprite: needs \"sheet\" and \"frame\", or an \"animation\" component"});
+        CHECK(f.errors(R"({"sprite": {"frame": "tree"}, "animation": {"set": "hero", "initial": "idle"}})") ==
+              Errors{"components.sprite.sheet: required key is missing"});
+        CHECK(f.components.templateErrors(json::parse(R"({"sprite": {}})"), "components", f.assets).empty());
+    }
+
+    TEST_CASE("an animation's set and initial clip must exist, and it needs a sprite")
+    {
+        Fixture f("animation_errors");
+        CHECK(f.errors(R"({"sprite": {}, "animation": {"set": "hreo", "initial": "idle"}})") ==
+              Errors{"components.animation.set: unknown AnimationSet 'hreo'"});
+        CHECK(f.errors(R"({"sprite": {}, "animation": {"set": "hero", "initial": "walk"}})") ==
+              Errors{"components.animation.initial: animation set 'hero' has no clip 'walk'"});
+        CHECK(f.errors(R"({"animation": {"set": "hero", "initial": "idle"}})") ==
+              Errors{"components.animation: needs a \"sprite\" to draw with; {} is enough"});
+        CHECK(f.components
+                  .templateErrors(json::parse(R"({"animation": {"set": "hero", "initial": "idle"}})"), "components",
+                                  f.assets)
+                  .empty());
     }
 
     TEST_CASE("a template's collider may get its sprite later")

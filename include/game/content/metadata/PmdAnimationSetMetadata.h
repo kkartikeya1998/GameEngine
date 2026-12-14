@@ -9,7 +9,7 @@
 #include "external/json.hpp"
 
 // One clip (Walk, Attack, Idle...) within a PMD-style sprite set.
-// Row = direction (fixed order, see PmdDirectionOrder.h), column = frame.
+// Row = direction (fixed order, see Rows8.h), column = frame.
 struct PmdClipMetadata
 {
     std::string entity;

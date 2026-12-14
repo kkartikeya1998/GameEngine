@@ -40,12 +40,31 @@ void AnimationSystem::update(Registry &registry, float dt)
 std::optional<AnimationClip> AnimationSystem::resolveClip(const std::string &clipSet,
                                                           const std::string &animationName) const
 {
+    if (const AnimationSet *set = assets_.find<AnimationSet>(clipSet))
+        return resolveSetClip(*set, animationName);
     if (customResolver_)
     {
         if (auto clip = customResolver_(clipSet, animationName))
             return clip;
     }
     return resolvePackedStrip(clipSet, animationName);
+}
+
+std::optional<AnimationClip> AnimationSystem::resolveSetClip(const AnimationSet &set, const std::string &animationName)
+{
+    const auto found = set.clips.find(animationName);
+    if (found == set.clips.end())
+        return std::nullopt;
+
+    const AnimationSet::Clip &source = found->second; // lives as long as the asset database
+    AnimationClip clip;
+    clip.texturePath = source.imagePath;
+    clip.frameWidth = source.frameSize.x;
+    clip.loop = source.loop;
+    clip.frameCountAt = [&source](Direction) { return source.frameCount(); };
+    clip.frameDurationAt = [&source](int frame) { return source.duration(frame); };
+    clip.frameRectAt = [&source](Direction direction, int frame) { return source.frameRect(direction, frame); };
+    return clip;
 }
 
 std::optional<AnimationClip> AnimationSystem::resolvePackedStrip(const std::string &clipSet,

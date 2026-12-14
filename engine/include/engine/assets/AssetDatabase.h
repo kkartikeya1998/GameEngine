@@ -18,6 +18,7 @@
 #include "engine/assets/metadata/RenderAssetMetadata.h"
 #include "engine/assets/metadata/CollisionAssetMetadata.h"
 #include "engine/assets/metadata/AnimationAssetMetadata.h"
+#include "engine/assets/metadata/AnimationSet.h"
 #include "engine/assets/metadata/ArchetypeDefinition.h"
 #include "engine/assets/metadata/Sheet.h"
 #include "engine/utility/Assert.h"
