@@ -1,0 +1,204 @@
+# Asset format progress
+
+Shared state across sessions. **Read this first** in every session, and **update it last**.
+Plan: [PLAN.md](PLAN.md) · Format: [FORMAT.md](FORMAT.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) ·
+Decisions: [DECISIONS.md](../refactor/DECISIONS.md) (D41 onwards), shared with the refactor.
+The architecture refactor (S01–S30) came before this and is finished: [its progress](../refactor/PROGRESS.md).
+
+## Next step
+
+**A10**, warps and touch triggers ([PLAN.md](PLAN.md)). A09's tests passed and the game played as before (owner).
+**The owner runs the tests**: see *How to use this plan* in the plan.
+
+A step that changes behaviour updates the affected `docs/architecture` page itself; there are no "Changed in SNN" notes
+(D40).
+
+## Status
+
+Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → ANNa/ANNb`
+
+| Step | Title | Status | Commit | Date | Notes |
+|---|---|---|---|---|---|
+| A01 | Strict reader and `ComponentRegistry` | done | 5a48871 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
+| A02 | Prefabs: load, extend, merge, spawn | done | 924fb98 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
+| A03 | Sheets, `sprite` and `collider` | done | c6eef92 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
+| A04 | One animation format | done | 80873a0 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
+| A05 | Tilesets and several tile images ⚑ | done | 91dbb55 | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
+| A06 | One file per asset: items and interactions ⚑ | done | 88cfbd1 | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed), 497 in Release. The first shipped content in the new format |
+| A07 | The game's components | done | 2461598 | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
+| A08 | Scenes ⚑ | split → A08a/A08b | | | The plan's split point |
+| A08a | The scene loader | done | 64bc349 | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
+| A08b | The content switch ⚑ | done | 03c106c | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
+| A09 | Delete the old path, refresh the docs | done | 00872cc | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
+| A10 | Warps and touch triggers | todo | | | |
+| A11 | Branching interactions ⚑ | todo | | | |
+| A12 | Tiled importer | todo | | | |
+
+## Discovered issues (not yet assigned to a step)
+
+Add anything you find that is out of scope for the current step. Assign it to a step, or create one, when you plan.
+Issues from the refactor that are still open are in [its progress](../refactor/PROGRESS.md#discovered-issues-not-yet-assigned-to-a-step).
+
+| Found in | Issue | Proposed step |
+|---|---|---|
+| analysis | `steam_caves.json` (map 3) uses tiles and objects that don't exist. *A09:* it is in `archive/assets/`, still in the old map format, next to the metadata that defines them | owner (or A12) |
+| asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another. *A08b:* bushes have no collider | done in A08b |
+| A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
+| A09 | A very small but non-zero frame duration (a `durations` entry or a copy's `speed` far outside any real value) would still keep `AnimationSystem` busy for a very long time, as before. A minimum duration in `AnimationSet::read` would rule it out | when needed |
+| A09 | `scripts/__pycache__/` is tracked by git, and its script is gone | owner |
+
+## Session log
+
+Newest first. One entry per session.
+
+```
+### YYYY-MM-DD — ANN <title> — <done | partial | split>
+- Changed: <files/areas, 1–3 bullets>
+- Behaviour change: <none | describe>
+- Tests: <added/changed>
+- Follow-ups: <items added to "Discovered issues" or next step notes>
+```
+
+<!-- entries go below this line -->
+
+### 2026-12-15 — A09 Delete the old path — done
+- Changed: everything on the plan's A09 list is deleted, and with it what lost its last user: `Atlas`, `ClipResolver`,
+  `CollisionData`, the `defaults` and root sections of `AssetDatabase`, `anyIdStartsWith`, and the three scripts that wrote
+  old formats. `PlayerFactory` is now `ecs/player/PlayerCarryOver`; `RenderData::autoScale` is `imageScale`
+  (`metadata/ImageScale.h`). `assets/_archive/` and `steam_caves.json` are in `archive/assets/`. Details in D41, D43, D45.
+- Behaviour change: none in play. FORMAT §7 was wrong about the draw depth: no prefab ever used the collider for it.
+- Tests: the migration tests and their fixtures are gone. New: `ShippedContentTests.cpp` (8 cases, on `assets/` itself) and
+  `SpriteDepthTests.cpp`. `AssetDatabaseTests.cpp` and `AnimationSystemTests.cpp` cover the same generic behaviour with
+  sections of their own and with animation sets. Not run.
+- Build result: Debug and Release, no warnings, boundary and layer checks pass.
+- A08b's tests passed (owner: 544 in Debug, 543 in Release) and the game ran without errors.
+- Docs: ARCHITECTURE.md, the module pages, FORMAT.md and the `rpg-engine-dev` skill (gitignored, so not in the commit).
+- For A10: add `warp` in `ecs/GameComponents`. `requestMapChange(sceneId, spawn)` already takes what a warp says.
+
+### 2026-12-15 — A08b The content switch — done
+- Changed: `scripts/convert_assets.py` wrote the sheet, the tileset, 33 props and both scenes. The creature files moved to
+  `assets/`, `game.json` replaced `manifest.json`, `steam_caves.json` is a draft. `SessionContent` (new) loads the prefabs
+  and scenes; `GameSession` enters scenes by id and spawn name. `MapCatalog`, `kFallbackSpawn` and the speeds in
+  `GameConfig` are gone. Details in D42, D44, D45.
+- Behaviour change: bushes don't block any more (FORMAT §9.4).
+- Tests: `SceneMigrationTests.cpp` (5 cases: both maps and all 33 props, old against new), `SessionContentTests.cpp` (4),
+  one each in `PokemonGameTests.cpp` and `ContentManifestLoaderTests.cpp`. `GameSessionTests.cpp` runs on
+  `fixtures/session/`. Not run.
+- Build result: Debug and Release, no warnings, boundary and layer checks pass.
+- A08a's tests passed (owner, Debug and Release).
+- For A09: the old path is only used by tests now. `ARCHITECTURE.md` and the `rpg-engine-dev` skill still describe the
+  manifest, archetypes and map files. `takePlayerCarryOver` and `applyPlayerCarryOver` in `PlayerFactory.h` must stay.
+
+### 2026-12-15 — A08a The scene loader — done
+- Changed: `Scene`, `SceneParser`, `SceneLibrary` and `SceneSpawner` in `session/`, beside the old map loader. Every scene
+  is compiled at load, with named spawns and the target key `<scene>/<id>`. D44 has the details.
+- Behaviour change: none. `PokemonGame` doesn't load prefabs or scenes yet.
+- Tests: `SceneParserTests.cpp` (10 cases), `SceneLibraryTests.cpp` (6, spawner included), with `TestScenes.h` and
+  `fixtures/scenes/`.
+- First run (owner): 1 failure. A scene file that isn't an object also got a false "size" error. Fixed, not run again.
+- Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
+- A07's tests passed (owner, 519 of 519; Debug lists 520, Release one fewer).
+- For A08b: load the `PrefabLibrary` and `SceneLibrary` in `PokemonGame::CreateInitialState` (the database is final
+  there), and compare both shipped maps with the old loader.
+
+### 2026-12-15 — A07 The game's components — done, tests pending
+- Changed: `ecs/GameComponents` registers nine components (FORMAT §7, all but `warp`); `PokemonGame` owns the
+  `ComponentRegistry`. `JsonReader` gained `range` (with `Range<T>`) and reads lists of `[x, y]`. D45 has the details.
+- `AnimationSystem` plays an entity without a direction facing down, which resolves the A04 issue about animated props.
+- Prefabs: player, wild base, Bulbasaur, Charmander, fox and pickup, as fixtures in `tests/game/fixtures/creatures/`.
+- Behaviour change: none. Every animated entity in the game has a direction already.
+- Tests: `GameComponentsTests.cpp` (11 cases), `CreaturePrefabTests.cpp` (6, the prefabs against `makePlayer` and
+  `makeWildPokemon`), three in `JsonReaderTests.cpp`, one each in `AnimationSystemTests.cpp` and `PokemonGameTests.cpp`.
+  `AnimationSetMigrationTests.cpp` uses the new prefab ids. Not run.
+- Found: an old entity starts on the clip `walk` and changes to `idle` at its first update; the prefabs start on `idle`.
+- Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
+- A06's tests passed (owner, Debug and Release).
+- Follow-ups for A08b: move the fixture prefabs, sheet and animation sets to `assets/`; remove the speeds from `GameConfig`.
+
+### 2026-12-15 — A06 One file per asset: items and interactions — done, tests pending
+- Changed: `Item` and `Interaction` are `registerFiles` kinds, loaded by folder in `GameAssets::registerAndLoad`.
+  `registerFiles` takes a validator and gives `read` the id; `ValidationContext` reports at a path in the file; `JsonReader`
+  gained `forEachObject` and `contains`; step and effect parsers use `JsonReader`. D42 has the details.
+- Content: both items and all four interactions moved to `assets/items/` and `assets/interactions/`, with the new key names.
+  `items.json` is gone. `route1_wild_gift` is now `route1/wild_gift` (two uses in `simple_summer.json`) and `oak_intro` is
+  `trainers/oak_intro`, as in FORMAT §8.
+- Build: `copy_assets` removes the old copy first.
+- Behaviour change: none in play. Unknown keys and categories in these files now stop the start.
+- Tests: `ItemInteractionMigrationTests.cpp` (2 cases, the shipped files against their old entries), two new in
+  `JsonReaderTests.cpp`, one in `SheetTests.cpp`, one in `GameAssetsTests.cpp`. The registry, item and interaction tests are
+  rewritten for the new reader, with two cases merged into others. Fixtures `items.json` etc. became folders. Not run.
+- Build result: Debug and Release, no warnings, boundary and layer checks pass.
+- A05's tests passed (owner, 494 of 494).
+
+### 2026-12-15 — A05 Tilesets and several tile images — done, tests pending
+- Changed: `Tileset` (`content/`) and `TerrainType` (`core/`); `Map` holds `TileLayer`s and `Tile` only terrain and
+  traversal; `MapRenderer` (`state/`) draws the layers; `submitTile` takes a texture handle and a rectangle, and
+  `RenderSystem` no longer needs the `Render` repository. D43 has the details.
+- Removed: `EngineConfig::tileSheetPath` (public API, Flappy's use too), the manifest's `tileSheet`, `Map::set_tile`.
+- `MapSpawner::buildMap` turns a map's old tile names into one tileset, until A08b.
+- Behaviour change: none intended for the shipped maps. A tile image that can't be decoded no longer stops the start (D43).
+- Tests: `TilesetTests.cpp` (4 cases, one against the 63 old tiles), `MapRendererTests.cpp` (2, one map drawn from two
+  images), two new in `MapTests.cpp`, one in `MapSpawnerTests.cpp`, one in `RenderSystemTests.cpp`, where the three
+  tile sheet cases are gone. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A04's tests passed (owner, 487 of 487).
+
+### 2026-12-15 — A04 One animation format — done, tests pending
+- Changed: `AnimationSet` (with `rows8`, `strips`, `copy`) and `Rows8`, which replaces the game's `PmdDirectionOrder.h`;
+  the `animation` component; `sprite.sheet` and `frame` optional with an `animation`, whose set then gives the scale of the
+  sprite, sort offset and collider (A03's follow-up); `AnimationSystem` looks in the sets first. D43 and D45 have the details.
+- `scripts/import_pmd_animation.py` writes the new format. Its output for Bulbasaur equals FORMAT §9.2.
+- Behaviour change: none. No game loads animation sets yet.
+- Tests: `AnimationSetTests.cpp` (5 cases), `AnimationSetMigrationTests.cpp` (4: the three sets and prefabs against their old
+  entries), four new in `EngineComponentsTests.cpp`, one in `AnimationSystemTests.cpp`. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A03's tests passed (owner, 473 of 473).
+- Follow-ups: two rows in *Discovered issues* (animated props without a direction, the `Sleep` sheets). The `politoed` set
+  needs a `run` clip that the script doesn't write: `"run": {"copy": "walk", "speed": 2}` (A08b; it's in the fixture).
+
+### 2026-12-15 — A03 Sheets, `sprite` and `collider` — done, tests pending
+- Changed: `Sheet`; `AssetDatabase::registerFiles` and `loadFolder` (one file per asset, also for A04 to A06);
+  `engine/ecs/EngineComponents` (`sprite`, `collider`); `ComponentCheck` can look up assets and require another component, so
+  `ComponentRegistry::parse` takes the database; `JsonReader::child` and `keys`. D43 and D45 have the details.
+- `SpriteAssetComponent::sortOffset` is optional and only prefabs set it. The depth rule moved from
+  `GameplayState::Render` to `spriteDepth` (`ecs/graphics/SpriteDepth.h`), unchanged for old entities.
+- Behaviour change: none. No game calls `loadFolder` or loads prefabs yet.
+- Tests: `SheetTests.cpp` (3 cases), `EngineComponentsTests.cpp` (6), `PropPrefabTests.cpp` (5: the tree, banner and bush of
+  FORMAT §9 against their old entries, and `spriteDepth`), two new in `JsonReaderTests.cpp`. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A02's tests passed (owner).
+- Follow-ups: A04 makes `sprite.sheet` and `frame` optional when there is an `animation`, and then `collider` has to take
+  its scale from the animation set.
+
+### 2026-12-15 — A02 Prefabs — done, tests pending
+- Changed: new `engine/ecs/PrefabLibrary` and `engine/assets/AssetFiles` (`findAssetFiles`: folder, suffix and `_` rules of
+  D42, also for A06). `JsonReader` gained `object` and `MissingKeys`, `ComponentRegistry` gained `templateErrors`.
+  D45 has the details decided here.
+- Behaviour change: none. No game loads prefabs yet.
+- Tests: `PrefabLibraryTests.cpp` (14 cases), `AssetFilesTests.cpp` (3), two new cases in `JsonReaderTests.cpp`. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A01's tests passed (owner, 438 of 438).
+- Follow-ups: the library is loaded from a finalized `AssetDatabase`, so a broken section and a broken prefab show up in
+  two separate runs until A08 reports them together. A null for a key inside a component that its parent doesn't have
+  (`"collider": {"siez": null}`) is ignored, as in RFC 7396; only component names are checked.
+
+### 2026-12-15 — A01 Strict reader and `ComponentRegistry` — done, tests pending
+- Changed: new `engine/assets/JsonReader`, `engine/ecs/ComponentRegistry` (with `ComponentCheck`) and
+  `engine/ecs/SpawnContext.h` (with `ComponentDefs`). No existing code changed. D45 has the details decided here.
+- Behaviour change: none. No game uses the new classes yet.
+- Tests: `JsonReaderTests.cpp` (12 cases), `ComponentRegistryTests.cpp` (8). Not run. The asserts on a duplicate name
+  or definition type have no test, because they abort.
+- Build: Debug, no warnings, boundary and layer checks pass. `Flappy.exe` wasn't relinked: the owner had it running.
+- Before this step: the merge of `flappy` changed only docs, and the last ctest run on that code passed 418 of 418.
+- Follow-ups: A02 has to tell a missing required key from other errors, for `template` prefabs (`JsonReader` reports
+  plain strings). A03 is the first step whose checks look up other assets, so it gives `ComponentCheck` a way to do
+  that. A07 adds `JsonReader::range`, which the `creature` example in FORMAT §7 uses.
+
+### 2026-12-15 — Asset format plan — done
+- Changed: `docs/assets/PLAN.md` (A01–A12) and `docs/assets/FORMAT.md` (target format, interactions, migration example);
+  D41–D47; this file's *Next step*, status table and three *Discovered issues* rows. No code or content.
+- Behaviour change: none.
+- Tests: none added. A throwaway script checked the migration example of FORMAT §9 against the current content: 4 entities,
+  77 tiles, 63 tileset rectangles and 6 clips give the same values.
+- Afterwards: the owner accepted D42 and D47. `flappy` merged without conflicts. The merged tree builds in Debug; its tests
+  haven't been run.
