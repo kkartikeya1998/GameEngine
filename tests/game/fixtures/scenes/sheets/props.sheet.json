@@ -1,0 +1,5 @@
+{
+  "image": "assets://props.png",
+  "pixelsPerTile": 256,
+  "frames": { "tree": [0, 0, 100, 200], "sign": [100, 0, 50, 50] }
+}

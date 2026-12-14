@@ -1,0 +1,7 @@
+{
+  "name": "House",
+  "size": [1, 1],
+  "layers": [ { "name": "floor", "tileset": "summer", "tiles": [ [0] ] } ],
+  "spawns": { "default": [0.5, 1] },
+  "entities": []
+}

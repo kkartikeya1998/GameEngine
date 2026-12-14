@@ -1,0 +1,17 @@
+{
+  "name": "Route 1",
+  "size": [3, 2],
+  "layers": [
+    { "name": "ground", "tileset": "summer", "tiles": [ [0, 1, 2], [0, 3, -1] ] },
+    { "name": "above", "tileset": "summer", "tiles": [ [-1, 2, -1], [-1, -1, 0] ] }
+  ],
+  "spawns": { "default": [1.5, 1.5], "north": [0.5, 0] },
+  "entities": [
+    { "prefab": "tree", "at": [0.5078125, 1.75] },
+    { "id": "open_tree", "prefab": "tree", "at": [1, 1], "components": { "collider": null } },
+    { "id": "sign", "prefab": "sign", "at": [2, 1] },
+    { "id": "bulba", "prefab": "creature", "at": [2.5, 1.5],
+      "components": { "creature": { "level": [3, 5] }, "interactable": { "interaction": "gift" } } },
+    { "id": "potion", "prefab": "pickup", "at": [0, 2], "components": { "worldItem": { "item": "potion" } } }
+  ]
+}

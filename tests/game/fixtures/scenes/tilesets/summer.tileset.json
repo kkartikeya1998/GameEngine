@@ -1,0 +1,7 @@
+{
+  "image": "assets://tiles.png",
+  "pixelsPerTile": 256,
+  "columns": 2,
+  "count": 4,
+  "tiles": { "2": { "terrain": "wall" }, "3": { "terrain": "water" } }
+}

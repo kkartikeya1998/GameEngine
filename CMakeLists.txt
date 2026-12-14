@@ -85,6 +85,9 @@ add_library(game STATIC
     src/game/session/GameSession.cpp
     src/game/session/MapLinks.cpp
     src/game/session/MapSpawner.cpp
+    src/game/session/SceneLibrary.cpp
+    src/game/session/SceneParser.cpp
+    src/game/session/SceneSpawner.cpp
     src/game/session/SessionNavigation.cpp
     src/game/session/SessionSpatial.cpp
     src/game/session/SessionSchedule.cpp
