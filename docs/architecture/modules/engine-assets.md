@@ -22,6 +22,7 @@ values stay valid for its whole life. Asset references in content (`assets://...
 | `AssetLookup` | What validators see of the other sections during `finalize`: the ids and the index each will get. |
 | `IMetadataSource`, `JsonMetadataSource` | Load a file into JSON as a `Result<json, AssetError>` (never throws). |
 | `IAssetResolver`, `FileSystemAssetResolver` | `resolve(reference)` → path under the root; `check(reference)` rejects a reference that leaves the root or names no file; `resolveChecked` throws that for parsers. |
+| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `ComponentRegistry` ([engine-ecs](engine-ecs.md)); the sections above still parse with `at`/`value`. |
 | Engine metadata | `RenderAssetMetadata` (`RenderData`: texture path, rect, scale), `CollisionAssetMetadata` (`CollisionData`), `AnimationAssetMetadata`, `ArchetypeDefinition` (`render`, `collision`, `animation` ids plus every other field as a string). |
 | `AssetError`, `AssetLoadException` | A recoverable lookup failure (`Result`), and the fatal startup failure. |
 
@@ -138,5 +139,6 @@ flowchart TD
 | Lifecycle and file format | `engine/include/engine/assets/AssetDatabase.h` |
 | Engine sections, `loadFile`, `finalize` | `engine/src/assets/AssetDatabase.cpp` |
 | Link checks | `engine/include/engine/assets/ValidationContext.h` |
+| Strict reads | `engine/include/engine/assets/JsonReader.h` |
 | Root and existence check | `engine/src/assets/FileSystemAssetResolver.cpp` |
 | Repository layout | `engine/include/engine/assets/repositories/ComponentAssetRepository.h` |

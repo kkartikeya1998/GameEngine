@@ -742,6 +742,10 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - What a file says (`CreatureDef`, with a level range) and the ECS component (`WildSpawnComponent`, with a level) are
   separate types. Runtime state can't be authored.
 - Overrides follow JSON Merge Patch (RFC 7396), which the vendored JSON library implements.
+- *A01:* every component has its own definition type, because `SpawnContext::def<TDef>()` finds a component by it. Reusing
+  one asserts, like a duplicate name. Spawn functions run in registration order, whatever the order in the file.
+- *A01:* `JsonReader` doesn't convert: `1.5` isn't an integer and `true` isn't a number (the JSON library accepts both).
+  An integer is a valid float. A component with a read error isn't checked, so placeholder values cause no extra errors.
 
 ### D46: Branches are nested step lists · **Proposed** · A11, D31
 - `choice` and `if` contain their step lists. The director runs a stack of lists.

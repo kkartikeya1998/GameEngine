@@ -5,9 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A01** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)). Not started. `flappy` is merged (D47) and D42 is accepted, so nothing is
-open. **The owner runs the tests**: see *How to use this plan* there.
+**A02** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A01's tests pass (then set A01 to `done`).
+**The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
 "Changed in SNN" notes (D40).
@@ -56,7 +56,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| A01 | Strict reader and `ComponentRegistry` | todo | | | |
+| A01 | Strict reader and `ComponentRegistry` | done, tests pending | | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
 | A02 | Prefabs: load, extend, merge, spawn | todo | | | |
 | A03 | Sheets, `sprite` and `collider` | todo | | | |
 | A04 | One animation format | todo | | | |
@@ -105,6 +105,18 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A01 Strict reader and `ComponentRegistry` — done, tests pending
+- Changed: new `engine/assets/JsonReader`, `engine/ecs/ComponentRegistry` (with `ComponentCheck`) and
+  `engine/ecs/SpawnContext.h` (with `ComponentDefs`). No existing code changed. D45 has the details decided here.
+- Behaviour change: none. No game uses the new classes yet.
+- Tests: `JsonReaderTests.cpp` (12 cases), `ComponentRegistryTests.cpp` (8). Not run. The asserts on a duplicate name
+  or definition type have no test, because they abort.
+- Build: Debug, no warnings, boundary and layer checks pass. `Flappy.exe` wasn't relinked: the owner had it running.
+- Before this step: the merge of `flappy` changed only docs, and the last ctest run on that code passed 418 of 418.
+- Follow-ups: A02 has to tell a missing required key from other errors, for `template` prefabs (`JsonReader` reports
+  plain strings). A03 is the first step whose checks look up other assets, so it gives `ComponentCheck` a way to do
+  that. A07 adds `JsonReader::range`, which the `creature` example in FORMAT §7 uses.
 
 ### 2026-12-15 — Asset format plan — done
 - Changed: `docs/assets/PLAN.md` (A01–A12) and `docs/assets/FORMAT.md` (target format, interactions, migration example);
