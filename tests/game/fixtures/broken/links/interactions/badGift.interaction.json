@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "type": "grant_item", "item": "potion", "quantity": 1 },
+    { "type": "grant_item", "item": "potoin", "quantity": 1 }
+  ]
+}

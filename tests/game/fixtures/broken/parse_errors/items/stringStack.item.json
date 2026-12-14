@@ -1,0 +1,4 @@
+{
+  "displayName": "Broken (maxStack is a string)",
+  "maxStack": "lots"
+}

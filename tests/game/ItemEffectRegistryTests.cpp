@@ -1,15 +1,25 @@
 // Tests for ItemEffectRegistry (game/content/metadata/ItemEffects.h): the
-// built-in "heal" and "interaction" effects, unknown types, and the
-// "effect <i> (<type>)" wording of their validators.
+// built-in "heal" and "interaction" effects, and the problems reading them
+// reports. Their value and reference checks are covered by GameAssetsTests.
 #include <doctest/doctest.h>
 
 #include <memory>
-#include <stdexcept>
+#include <string>
+#include <vector>
 
 #include "game/content/metadata/ItemEffects.h"
 
 namespace
 {
+    using Errors = std::vector<std::string>;
+
+    ItemEffectRegistry::List parse(const char *file, Errors &errors)
+    {
+        const nlohmann::json json = nlohmann::json::parse(file);
+        JsonReader in(json, "", errors);
+        return ItemEffectRegistry::withBuiltinEffects().parseList(in);
+    }
+
     template <typename T>
     const T &as(const std::shared_ptr<const ItemEffect> &effect)
     {
@@ -23,31 +33,27 @@ TEST_SUITE("ItemEffectRegistry")
 {
     TEST_CASE("heal and interaction parse into their structs and remember their type string")
     {
-        const ItemEffectRegistry effects = ItemEffectRegistry::withBuiltinEffects();
-        const auto heal = effects.parse({{"type", "heal"}, {"amount", 20}});
-        CHECK(heal->type == "heal");
-        CHECK(as<HealEffect>(heal).amount == 20);
-        CHECK(as<InteractionEffect>(effects.parse({{"type", "interaction"}, {"id", "usePotion"}})).interactionId ==
-              "usePotion");
+        Errors errors;
+        const auto effects = parse(R"({"effects": [{"type": "heal", "amount": 20},
+                                                   {"type": "interaction", "interaction": "usePotion"}]})",
+                                   errors);
+        CHECK(errors == Errors{});
+        REQUIRE(effects.size() == 2);
+        CHECK(effects[0]->type == "heal");
+        CHECK(as<HealEffect>(effects[0]).amount == 20);
+        CHECK(as<InteractionEffect>(effects[1]).interactionId == "usePotion");
     }
 
-    TEST_CASE("an unknown type or a missing required key throws")
+    TEST_CASE("an unknown type and a missing, old or unknown key are reported with their path")
     {
-        const ItemEffectRegistry effects = ItemEffectRegistry::withBuiltinEffects();
-        CHECK_THROWS_WITH_AS(effects.parse({{"type", "teleport"}}), "ItemMetadata: unknown effect type: teleport",
-                             std::runtime_error);
-        CHECK_THROWS(effects.parse({{"type", "heal"}}));        // no amount
-        CHECK_THROWS(effects.parse({{"type", "interaction"}})); // no id
-    }
-
-    TEST_CASE("a heal below 1 and an empty interaction id are reported as effect <index> (<type>)")
-    {
-        const ItemEffectRegistry effects = ItemEffectRegistry::withBuiltinEffects();
-        ValidationContext ctx("f.json", "Item", "x");
-        effects.validate(*effects.parse({{"type", "heal"}, {"amount", 0}}), 2, ctx);
-        effects.validate(*effects.parse({{"type", "interaction"}, {"id", ""}}), 3, ctx);
-        REQUIRE(ctx.errors().size() == 2);
-        CHECK(ctx.errors()[0].ends_with("x: Item: effect 2 (heal): amount must be >= 1 (got 0)"));
-        CHECK(ctx.errors()[1].ends_with("x: Item: effect 3 (interaction): id is required"));
+        Errors errors;
+        const auto effects = parse(R"({"effects": [{"type": "teleport", "to": 1}, {"type": "heal"},
+                                                   {"type": "interaction", "id": "usePotion"}, {}, 5]})",
+                                   errors);
+        CHECK(effects.empty());
+        CHECK(errors == Errors{"effects[0].type: unknown effect type 'teleport'",
+                               "effects[1].amount: required key is missing",
+                               "effects[2].interaction: required key is missing", "effects[2].id: unknown key",
+                               "effects[3].type: required key is missing", "effects[4]: expected an object, got 5"});
     }
 }

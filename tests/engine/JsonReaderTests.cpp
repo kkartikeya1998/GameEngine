@@ -236,6 +236,42 @@ TEST_SUITE("JsonReader")
         CHECK(errors.empty());
     }
 
+    TEST_CASE("forEachObject reads each object of an array and reports the rest")
+    {
+        const json value = json::parse(R"({"steps": [{"n": 1}, 5, {"n": "x", "m": 0}], "flat": {}})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        std::vector<int> numbers;
+        in.forEachObject("steps",
+                         [&](JsonReader &step)
+                         {
+                             const int n = step.required<int>("n");
+                             step.finish();
+                             if (step.ok())
+                                 numbers.push_back(n);
+                         });
+        CHECK(numbers == std::vector<int>{1});
+        const auto unused = [](JsonReader &) { FAIL("nothing to read"); };
+        in.forEachObject("flat", unused);
+        in.forEachObject("gone", unused);
+        in.finish();
+        CHECK_FALSE(in.ok());
+        CHECK(errors == Errors{"p.steps[1]: expected an object, got 5", "p.steps[2].n: expected an integer, got \"x\"",
+                               "p.steps[2].m: unknown key", "p.flat: expected an array, got an object",
+                               "p.gone: required key is missing"});
+    }
+
+    TEST_CASE("contains tells whether a key is there, without making it known")
+    {
+        const json value = {{"a", nullptr}};
+        Errors errors;
+        JsonReader in(value, "", errors);
+        CHECK(in.contains("a"));
+        CHECK_FALSE(in.contains("b"));
+        in.finish();
+        CHECK(errors == Errors{"a: unknown key"});
+    }
+
     TEST_CASE("ok() ignores errors that were in the list before")
     {
         const json value = json::object();

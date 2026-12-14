@@ -98,6 +98,34 @@ TEST_SUITE("Sheet")
         CHECK(std::count(error.begin(), error.end(), '\n') == 7); // one line each
     }
 
+    TEST_CASE("a file kind's read gets the id, and its validator checks values and references")
+    {
+        struct Note
+        {
+            std::string id;
+            std::string sheet;
+        };
+        Fixture f("validator");
+        f.assets.registerFiles<Note>(
+            "Note", "notes", ".note.json",
+            [](JsonReader &in, const std::string &id) { return Note{id, in.required<std::string>("sheet")}; },
+            [](const Note &note, ValidationContext &ctx)
+            {
+                (void)ctx.require<Sheet>(note.sheet, "sheet"); // the handle isn't stored
+                if (note.id != "a/good")
+                    ctx.errorAt("sheet", "checked " + note.id);
+            });
+        f.root.write("sheets/props.sheet.json", R"({"image": "assets://textures/props.png", "pixelsPerTile": 1,
+                                                    "frames": {}})");
+        f.root.write("notes/a/good.note.json", R"({"sheet": "props"})");
+        f.root.write("notes/bad.note.json", R"({"sheet": "prosp"})");
+        f.root.write("notes/unread.note.json", R"({})"); // not validated: it didn't parse
+        CHECK(f.finalizeError() == "AssetDatabase: 3 content errors:" +
+                                       f.line("notes/unread.note.json", "sheet: required key is missing") +
+                                       f.line("notes/bad.note.json", "sheet: unknown Sheet 'prosp'") +
+                                       f.line("notes/bad.note.json", "sheet: checked bad"));
+    }
+
     TEST_CASE("a root without a sheets folder has no sheets")
     {
         Fixture f("none");

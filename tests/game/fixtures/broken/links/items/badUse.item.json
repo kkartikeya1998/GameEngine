@@ -1,0 +1,8 @@
+{
+  "displayName": "Bad use",
+  "category": "misc",
+  "effects": [
+    { "type": "heal", "amount": 5 },
+    { "type": "interaction", "interaction": "usePotoin" }
+  ]
+}

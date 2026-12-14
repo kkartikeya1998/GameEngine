@@ -81,10 +81,10 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
                                                                            ValidationContext &ctx)
                                                { validateArchetype(*fields, archetype, ctx); }));
 
-    registerFiles<Sheet>("Sheet", "sheets", ".sheet.json", [tileSize = config.tileSize, resolver](JsonReader &in)
+    registerFiles<Sheet>("Sheet", "sheets", ".sheet.json", [tileSize = config.tileSize, resolver](JsonReader &in, const std::string &)
                          { return Sheet::read(in, *resolver, tileSize); });
     registerFiles<AnimationSet>("AnimationSet", "animations", ".anim.json",
-                                [tileSize = config.tileSize, resolver](JsonReader &in)
+                                [tileSize = config.tileSize, resolver](JsonReader &in, const std::string &)
                                 { return AnimationSet::read(in, *resolver, tileSize); });
 }
 
@@ -241,7 +241,12 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
     for (auto &[name, section] : sections_)
     {
         if (section.scope == SectionScope::Files)
+        {
+            if (components.contains(name))
+                loadErrors_.push_back(std::format("{}: components.{}: has one file per entry: {}/<id>{}", file, name,
+                                                  section.folder, section.suffix));
             continue;
+        }
         const nlohmann::json &container = section.scope == SectionScope::Components ? components : root;
         auto it = container.find(name);
         if (it == container.end())
@@ -262,7 +267,7 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
     for (auto it = components.begin(); it != components.end(); ++it)
     {
         auto section = sections_.find(it.key());
-        if (section == sections_.end() || section->second.scope != SectionScope::Components)
+        if (section == sections_.end() || section->second.scope == SectionScope::Root)
             LOG_DEBUG(std::format("AssetDatabase: skipping unregistered section '{}' in {}", it.key(), path.string()));
     }
 }

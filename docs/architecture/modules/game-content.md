@@ -5,7 +5,7 @@ Folders: `include/game/content` (with `metadata/`), `src/game/content`. Layer `c
 ## 1. Overview
 
 What the game adds to the engine's asset database: its metadata types (interactions, items, PMD sprite sets), their
-parsers and validators, the archetype fields it understands, and the content manifest loader. Interaction steps and
+readers and validators, the archetype fields it understands, and the content manifest loader. Interaction steps and
 item effects are open sets: each type is a C++ struct registered in a `TypeRegistry` with a parser and a validator,
 so a new step or effect doesn't touch a `switch`.
 
@@ -13,16 +13,16 @@ so a new step or effect doesn't touch a `switch`.
 
 | Type | Role |
 |---|---|
-| `GameAssets` | `registerSections(assets, steps, effects)`: the `PmdAnimation`, `Interaction` and `Item` sections, the `Tileset` files and the `interaction`/`pmdAnimation` archetype fields; `registerAndLoad(assets, manifest)`: that plus `loadFile` for each manifest metadata file. |
+| `GameAssets` | `registerSections(assets, steps, effects)`: the `PmdAnimation` section, the `Interaction`, `Item` and `Tileset` files (one per asset) and the `interaction`/`pmdAnimation` archetype fields; `registerAndLoad(assets, manifest, assetRoot)`: that plus `loadFile` for each manifest metadata file and `loadFolder(assetRoot)`. |
 | `ContentManifestLoader` | `load(resolver)`: reads `manifest.json`, resolves and checks every path, and throws one `AssetLoadException` listing every problem. |
 | `ArchetypeFields` | The field names `kInteraction` and `kPmdAnimation` (shared by the link checks and the entity factory). |
-| `InteractionAssetMetadata` | A script: `steps` (shared, immutable `InteractionStep`s) and `repeatable` (default: once per placement). |
+| `InteractionAssetMetadata` | `interactions/<id>.interaction.json`, a script: `steps` (shared, immutable `InteractionStep`s) and `repeatable` (default: once per placement). |
 | `InteractionStep` and subtypes | `DialogueStep` (text), `WaitStep` (seconds), `GrantItemStep` (item id, quantity), `BattleStep` (trainer id), `AnimationStep` (animation id, target). |
 | `StepRegistry` | `TypeRegistry<InteractionStep>` with `withBuiltinSteps()`. |
-| `ItemMetadata` | Display data, `category`, `maxStack`, and `effects` (shared, immutable `ItemEffect`s). |
+| `ItemMetadata` | `items/<id>.item.json`: display data, `category`, `maxStack`, and `effects` (shared, immutable `ItemEffect`s). |
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
-| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parse(json)` by `json["type"]`, `validate(entry, index, ctx)`; `TypeCheck` (`expect`, `error`, `require<T>`) names fields `steps[i].field`. |
+| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. |
 | `Tileset` | `tilesets/<id>.tileset.json`: one image cut into a grid, its scale, and the rectangle and terrain of each tile. Only tests load these files; `MapSpawner` builds a `Tileset` from `Render` entries ([game-session](game-session.md)). |
 | `PmdAnimationSetMetadata`, `PmdClipMetadata` | PMD sprite sheets: one clip per animation name, 8 direction rows (the engine's `Rows8` order), per-frame durations. |
 
@@ -32,8 +32,8 @@ so a new step or effect doesn't touch a `switch`.
 classDiagram
     class TypeRegistry~TBase~ {
         +add~T~(string, Parser, Validator)
-        +parse(json) shared_ptr~TBase~
-        +validate(TBase, size_t, ValidationContext)
+        +parseList(JsonReader) List
+        +validateList(List, ValidationContext)
     }
     class StepRegistry {
         +withBuiltinSteps()$ StepRegistry
@@ -99,24 +99,24 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    A["finalize: Interaction section, entry 'giftPotion'"] --> B["InteractionAssetMetadata::fromJson(id, json, steps)"]
-    B --> C["for each json in 'steps': StepRegistry::parse(json)"]
-    C --> D{"json['type'] registered?"}
-    D -- "no" --> E["throw: 'InteractionAssetMetadata: unknown step type: x' (a parse error of the entry)"]
-    D -- "yes" --> F["that type's parser builds GrantItemStep, type set"]
-    F --> G["validate: InteractionAssetMetadata::validate(meta, ctx, steps)"]
-    G --> H["StepRegistry::validate(step, i, ctx): the type's validator"]
-    H --> I["TypeCheck::require#lt;ItemMetadata#gt;(itemId, 'itemId'): link check"]
-    I --> J["unknown id: file:id: Interaction: unknown Item 'x' in field 'steps[i].itemId'"]
+    A["finalize: interactions/route1/wild_gift.interaction.json"] --> B["InteractionAssetMetadata::read(reader, id, steps)"]
+    B --> C["StepRegistry::parseList: each object of 'steps'"]
+    C --> D{"its 'type' registered?"}
+    D -- "no" --> E["error: file: steps[i].type: unknown step type 'x'"]
+    D -- "yes" --> F["that type's parser builds GrantItemStep, type set; keys it didn't read are errors"]
+    F --> G["if the file had no error: InteractionAssetMetadata::validate(meta, ctx, steps)"]
+    G --> H["StepRegistry::validateList: each type's validator"]
+    H --> I["TypeCheck::require#lt;ItemMetadata#gt;(itemId, 'item'): link check"]
+    I --> J["unknown id: file: steps[i].item: unknown Item 'x'"]
 ```
 
-Items work the same way through `ItemEffectRegistry` (`"effects": [{"type": "heal", "amount": 10}]`). The keys
-`healAmount` and `interactionId` from before effects existed are a parse error. Textures in PMD clips are resolved
+Items work the same way through `ItemEffectRegistry` (`"effects": [{"type": "heal", "amount": 10}]`). Every
+key of an item is optional, but an unknown key or category is an error. Textures in PMD clips are resolved
 with `IAssetResolver::resolveChecked`, so a clip texture outside the root or missing fails the load.
 
 ## 6. Notes and risks
 
-- `AnimationStep` and `BattleStep` ids (`animationId`, `trainerId`) aren't linked: no section holds script
+- `AnimationStep` and `BattleStep` ids (`animationId`, `trainerId`) aren't linked: no asset kind holds script
   animations or trainers yet. Their handlers are stubs ([game-domain](game-domain.md)).
 - Map files are not a database section; they are checked separately at startup by `MapLinks`
   ([game-session](game-session.md)).

@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "type": "battle", "trainer": "rival" },
+    { "type": "grant_item", "item": "potion", "quantity": 1 }
+  ]
+}

@@ -1,5 +1,7 @@
 #include "game/content/metadata/StepRegistry.h"
 
+#include <format>
+
 #include "game/content/metadata/ItemMetadata.h"
 
 StepRegistry StepRegistry::withBuiltinSteps()
@@ -7,60 +9,58 @@ StepRegistry StepRegistry::withBuiltinSteps()
     StepRegistry steps;
     steps.add<DialogueStep>(
         "dialogue",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             DialogueStep s;
-            s.text = j.value("text", "");
+            s.text = in.required<std::string>("text");
             return s;
         },
-        [](const DialogueStep &s, StepCheck &check) { check.expect(!s.text.empty(), "text is required"); });
+        [](const DialogueStep &s, StepCheck &check) { check.expect(!s.text.empty(), "text", "must not be empty"); });
     steps.add<AnimationStep>(
         "animation",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             AnimationStep s;
-            s.animationId = j.value("animationId", "");
-            s.targetEntity = j.value("targetEntity", "");
+            s.animationId = in.required<std::string>("animation");
+            s.targetEntity = in.optional("target", std::string());
             return s;
         },
-        // animationId isn't linked: no section holds script animations yet.
+        // Not linked: no asset kind holds script animations yet.
         [](const AnimationStep &s, StepCheck &check)
-        { check.expect(!s.animationId.empty(), "animationId is required"); });
+        { check.expect(!s.animationId.empty(), "animation", "must not be empty"); });
     steps.add<BattleStep>(
         "battle",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             BattleStep s;
-            s.trainerId = j.value("trainerId", "");
+            s.trainerId = in.required<std::string>("trainer");
             return s;
         },
-        // trainerId isn't linked: no section holds trainers yet.
-        [](const BattleStep &s, StepCheck &check) { check.expect(!s.trainerId.empty(), "trainerId is required"); });
+        // Not linked: no asset kind holds trainers yet.
+        [](const BattleStep &s, StepCheck &check)
+        { check.expect(!s.trainerId.empty(), "trainer", "must not be empty"); });
     steps.add<WaitStep>(
         "wait",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             WaitStep s;
-            s.seconds = j.value("waitSeconds", 0.f);
+            s.seconds = in.required<float>("seconds");
             return s;
         },
-        [](const WaitStep &s, StepCheck &check)
-        { check.expect(s.seconds > 0.f, "waitSeconds must be > 0"); }); // also rejects NaN
+        [](const WaitStep &s, StepCheck &check) { check.expect(s.seconds > 0.f, "seconds", "must be > 0"); });
     steps.add<GrantItemStep>(
         "grant_item",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             GrantItemStep s;
-            s.itemId = j.value("itemId", "");
-            s.quantity = j.value("quantity", 1);
+            s.itemId = in.required<std::string>("item");
+            s.quantity = in.optional("quantity", 1);
             return s;
         },
         [](const GrantItemStep &s, StepCheck &check)
         {
-            check.expect(!s.itemId.empty(), "itemId is required");
-            if (!s.itemId.empty())
-                check.require<ItemMetadata>(s.itemId, "itemId");
-            check.expect(s.quantity >= 1, "quantity must be >= 1");
+            check.require<ItemMetadata>(s.itemId, "item");
+            check.expect(s.quantity >= 1, "quantity", std::format("must be >= 1 (got {})", s.quantity));
         });
     return steps;
 }

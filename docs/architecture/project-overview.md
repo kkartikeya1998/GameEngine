@@ -226,8 +226,8 @@ flowchart TD
     B --> C["Application ctor: IGame::Config"]
     C --> D["AssetDatabase ctor: engine sections Render, Collision, Animation, archetypes"]
     D --> E["PokemonGame::RegisterAssets: GameAssets::registerAndLoad"]
-    E --> F["registerSections: PmdAnimation, Interaction, Item + archetype fields"]
-    F --> G["loadFile for each manifest metadata file, in order"]
+    E --> F["registerSections: PmdAnimation, Interaction, Item, Tileset + archetype fields"]
+    F --> G["loadFile for each manifest metadata file, in order, then loadFolder: every item and interaction file"]
     G --> H["finalize: parse every section (textures resolved and checked)"]
     H --> I["finalize: validate and link every entry (file:id errors)"]
     I --> J{"any errors?"}
@@ -240,7 +240,9 @@ flowchart TD
     N --> O["GameplayState::OnEnter: GameSession loads the first map"]
 ```
 
-The manifest lists every content file: metadata files in load order, maps as `{id, path}` and the UI font.
+The manifest lists the metadata files in load order, maps as `{id, path}` and the UI font. Items and interactions have one
+file each (`items/`, `interactions/`) and are found by folder and suffix: the path is the id, and a name that starts with
+`_` is skipped.
 References are `assets://` paths under one asset root; a reference that leaves the root or names a missing
 file fails the load. The database is immutable after `finalize`, which is what makes the `const T*` and
 `AssetHandle<T>` values handed out later safe to keep.

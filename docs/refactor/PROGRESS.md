@@ -5,8 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A06** (⚑) of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A05's tests pass (then set A05 to `done`).
+**A07** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A06's tests pass in Debug and
+Release (then set A06 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -60,8 +61,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | A02 | Prefabs: load, extend, merge, spawn | done | 924fb98 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
 | A03 | Sheets, `sprite` and `collider` | done | c6eef92 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
 | A04 | One animation format | done | 80873a0 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
-| A05 | Tilesets and several tile images ⚑ | done, tests pending | | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
-| A06 | One file per asset: items and interactions ⚑ | todo | | | |
+| A05 | Tilesets and several tile images ⚑ | done | 91dbb55 | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
+| A06 | One file per asset: items and interactions ⚑ | done, tests pending | | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed). The first shipped content in the new format |
 | A07 | The game's components | todo | | | |
 | A08 | Scenes: loader (a), content switch (b) ⚑ | todo | | | |
 | A09 | Delete the old path, refresh the docs | todo | | | |
@@ -82,7 +83,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
 | S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
-| S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build, and files deleted from `assets/` stay in the build copy until its `assets/` folder is removed. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
+| S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build. *A06:* it removes the old copy first, so deleted files don't stay there. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
 | S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | A08 (D44) |
@@ -108,6 +109,21 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A06 One file per asset: items and interactions — done, tests pending
+- Changed: `Item` and `Interaction` are `registerFiles` kinds, loaded by folder in `GameAssets::registerAndLoad`.
+  `registerFiles` takes a validator and gives `read` the id; `ValidationContext` reports at a path in the file; `JsonReader`
+  gained `forEachObject` and `contains`; step and effect parsers use `JsonReader`. D42 has the details.
+- Content: both items and all four interactions moved to `assets/items/` and `assets/interactions/`, with the new key names.
+  `items.json` is gone. `route1_wild_gift` is now `route1/wild_gift` (two uses in `simple_summer.json`) and `oak_intro` is
+  `trainers/oak_intro`, as in FORMAT §8.
+- Build: `copy_assets` removes the old copy first.
+- Behaviour change: none in play. Unknown keys and categories in these files now stop the start.
+- Tests: `ItemInteractionMigrationTests.cpp` (2 cases, the shipped files against their old entries), two new in
+  `JsonReaderTests.cpp`, one in `SheetTests.cpp`, one in `GameAssetsTests.cpp`. The registry, item and interaction tests are
+  rewritten for the new reader, with two cases merged into others. Fixtures `items.json` etc. became folders. Not run.
+- Build result: Debug and Release, no warnings, boundary and layer checks pass.
+- A05's tests passed (owner, 494 of 494).
 
 ### 2026-12-15 — A05 Tilesets and several tile images — done, tests pending
 - Changed: `Tileset` (`content/`) and `TerrainType` (`core/`); `Map` holds `TileLayer`s and `Tile` only terrain and

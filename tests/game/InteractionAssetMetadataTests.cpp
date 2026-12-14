@@ -1,33 +1,52 @@
-// Tests for InteractionAssetMetadata::fromJson
+// Tests for InteractionAssetMetadata::read
 // (game/content/metadata/InteractionAssetMetadata.h): steps in order through a
 // StepRegistry, and the optional "repeatable" flag (D6).
 #include <doctest/doctest.h>
 
+#include <string>
+#include <vector>
+
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/StepRegistry.h"
+
+namespace
+{
+    using Errors = std::vector<std::string>;
+
+    InteractionAssetMetadata read(const char *file, Errors &errors)
+    {
+        const nlohmann::json json = nlohmann::json::parse(file);
+        JsonReader in(json, "", errors);
+        InteractionAssetMetadata meta =
+            InteractionAssetMetadata::read(in, "route1/gift", StepRegistry::withBuiltinSteps());
+        in.finish();
+        return meta;
+    }
+}
 
 TEST_SUITE("InteractionAssetMetadata")
 {
     TEST_CASE("steps are parsed in order and an interaction is not repeatable by default")
     {
-        const nlohmann::json entry = {{"steps",
-                                       {{{"type", "dialogue"}, {"text", "Hi."}},
-                                        {{"type", "grant_item"}, {"itemId", "potion"}}}}};
-        const auto meta = InteractionAssetMetadata::fromJson("gift", entry, StepRegistry::withBuiltinSteps());
-        CHECK(meta.name == "gift");
+        Errors errors;
+        const auto meta = read(R"({"steps": [{"type": "dialogue", "text": "Hi."},
+                                             {"type": "grant_item", "item": "potion"}]})",
+                               errors);
+        CHECK(errors == Errors{});
+        CHECK(meta.name == "route1/gift");
         CHECK_FALSE(meta.repeatable);
         REQUIRE(meta.steps.size() == 2);
         CHECK(meta.steps[0]->type == "dialogue");
         CHECK(meta.steps[1]->type == "grant_item");
     }
 
-    TEST_CASE("\"repeatable\": true opts in, and a non-boolean is a parse error")
+    TEST_CASE("\"repeatable\": true opts in, and a non-boolean is an error")
     {
-        const StepRegistry steps = StepRegistry::withBuiltinSteps();
-        nlohmann::json entry = {{"repeatable", true}, {"steps", {{{"type", "dialogue"}, {"text", "Meow!"}}}}};
-        CHECK(InteractionAssetMetadata::fromJson("talk", entry, steps).repeatable);
+        Errors errors;
+        CHECK(read(R"({"repeatable": true, "steps": []})", errors).repeatable);
+        CHECK(errors == Errors{});
 
-        entry["repeatable"] = "yes";
-        CHECK_THROWS((void)InteractionAssetMetadata::fromJson("talk", entry, steps));
+        (void)read(R"({"repeatable": "yes", "steps": []})", errors); // only the error matters
+        CHECK(errors == Errors{"repeatable: expected true or false, got \"yes\""});
     }
 }

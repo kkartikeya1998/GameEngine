@@ -1,0 +1,8 @@
+{
+  "displayName": "Horn",
+  "category": "misc",
+  "effects": [
+    { "type": "shout", "text": "Hey!" },
+    { "type": "heal", "amount": 2 }
+  ]
+}

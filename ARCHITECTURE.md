@@ -218,7 +218,7 @@ class Subscription { /* RAII: unsubscribes on destruction; move-only */ };
 
 ```mermaid
 flowchart LR
-    M["manifest.json<br/>(files, maps)"] --> L["loadFile × N<br/>(records file per entry)"]
+    M["manifest.json<br/>(files, maps)"] --> L["loadFile × N, loadFolder<br/>(records file per entry)"]
     L --> P["parse: T::fromJson"]
     P --> V["validate: per-type validator<br/>(ranges, sizes)"]
     V --> K["link: string refs → AssetHandle&lt;T&gt;<br/>(cross-section checks)"]
@@ -231,7 +231,8 @@ flowchart LR
 ```cpp
 template <class T> struct AssetHandle { uint32_t index = UINT32_MAX; bool valid() const; };
 
-db.registerSection<ItemMetadata>("Item", &ItemMetadata::fromJson, &ItemMetadata::validate);
+db.registerSection<RenderAssetMetadata>("Render", parse, &RenderAssetMetadata::validate);  // entries in metadata files
+db.registerFiles<ItemMetadata>("Item", "items", ".item.json", read, validate);             // one file per asset (A06)
 db.find<T>(id) -> const T*;   db.handle<T>(id) -> AssetHandle<T>;   db.get<T>(handle) -> const T&;
 
 struct ValidationContext {                     // passed to validators
@@ -247,7 +248,8 @@ db.registerArchetypeField("interaction", link);  // game archetype fields and th
   is parsed, the manifest's files when it is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
   `<exe dir>/game.log` (or `--log`).
 - **Manifest (S20).** `assets/manifest.json` lists the metadata files in load order, maps as `{id, path}` and
-  fonts (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). There is no folder scanning.
+  fonts (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). Kinds with one file per asset aren't
+  listed: they are found by folder and suffix (A06, D42).
   Layout: `metadata/`, `maps/`, `textures/`, `fonts/`, `_archive/` (never listed) (D30).
 
 ### 4.6 Render and resources (S23–S26)
@@ -351,7 +353,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 | Type | Layer | Responsibility |
 |---|---|---|
 | `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int, InventoryError>`, `use(owner, item) → Result<UseOutcome, InventoryError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` |
-| `ItemEffectRegistry` (S22) | content + domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","id":"..."}]` parsed by `ItemEffectRegistry` (content, keyed by `"type"`), applied by `ItemEffectHandlers` (domain, keyed by type) in `InventoryService::use` (D32) |
+| `ItemEffectRegistry` (S22) | content + domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","interaction":"..."}]` parsed by `ItemEffectRegistry` (content, keyed by `"type"`), applied by `ItemEffectHandlers` (domain, keyed by type) in `InventoryService::use` (D32) |
 | `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6) |
 | `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `startBattle(trainer, onDone)`. Implemented by `StateStackPresenter` in `state/` |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement; AI takes it when it first needs the map |

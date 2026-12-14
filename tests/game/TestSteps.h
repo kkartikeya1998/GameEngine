@@ -2,8 +2,8 @@
 // Step types that exist only in tests, added without touching
 // InteractionDirector (S21's "done when"): "count" adds n to a counter and is
 // Done at once; "signal" is Running until the test calls the done() callback
-// it kept. fixtures/custom_steps.json uses them ("countThenSignal",
-// "countThenGift"); fixtures/broken/custom_steps.json has a "count" with n 0.
+// it kept. fixtures/custom_steps/ uses them ("countThenSignal",
+// "countThenGift"); fixtures/broken/custom_steps/ has a "count" with n 0.
 #include <vector>
 
 #include "game/content/metadata/StepRegistry.h"
@@ -26,14 +26,14 @@ namespace TestSteps
         StepRegistry steps = StepRegistry::withBuiltinSteps();
         steps.add<CountStep>(
             "count",
-            [](const nlohmann::json &j)
+            [](JsonReader &in)
             {
                 CountStep s;
-                s.n = j.at("n").get<int>();
+                s.n = in.required<int>("n");
                 return s;
             },
-            [](const CountStep &s, StepCheck &check) { check.expect(s.n >= 1, "n must be >= 1"); });
-        steps.add<SignalStep>("signal", [](const nlohmann::json &) { return SignalStep{}; });
+            [](const CountStep &s, StepCheck &check) { check.expect(s.n >= 1, "n", "must be >= 1"); });
+        steps.add<SignalStep>("signal", [](JsonReader &) { return SignalStep{}; });
         return steps;
     }
 

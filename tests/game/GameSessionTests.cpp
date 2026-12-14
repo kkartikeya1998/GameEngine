@@ -1,6 +1,6 @@
 // Tests for GameSession (game/session/GameSession.h), built from fixtures:
 // session.json (a "grass" tile, a "player" archetype with a collision box)
-// plus items.json, and the maps under fixtures/session_maps/ (910: 20x12,
+// plus scripts/, and the maps under fixtures/session_maps/ (910: 20x12,
 // 911: 10x8 with "spawn" {96, 160}, all grass).
 #include <doctest/doctest.h>
 
@@ -54,7 +54,7 @@ namespace
 
     struct Fixture
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "items.json"});
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "scripts"});
         EventBus events;
         GameConfig config = testConfig();
         Random random{1};

@@ -33,7 +33,7 @@ EngineConfig PokemonGame::Config() const
 
 void PokemonGame::RegisterAssets(AssetDatabase &assets)
 {
-    GameAssets::registerAndLoad(assets, content_);
+    GameAssets::registerAndLoad(assets, content_, assetRoot_);
 }
 
 void PokemonGame::OnFrameEnd(const FrameTime &)

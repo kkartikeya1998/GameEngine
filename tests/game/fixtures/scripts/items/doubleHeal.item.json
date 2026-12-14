@@ -1,0 +1,8 @@
+{
+  "displayName": "Double heal",
+  "category": "medicine",
+  "effects": [
+    { "type": "heal", "amount": 3 },
+    { "type": "heal", "amount": 4 }
+  ]
+}

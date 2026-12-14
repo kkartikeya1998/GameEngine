@@ -38,6 +38,36 @@ JsonReader JsonReader::child(std::string_view key)
     return JsonReader(value, pathOf(key), *this, errorsBefore);
 }
 
+void JsonReader::forEachObject(std::string_view key, const std::function<void(JsonReader &)> &read)
+{
+    const nlohmann::json *value = findRequired(key);
+    if (!value)
+        return;
+    const std::string path = pathOf(key);
+    if (!value->is_array())
+    {
+        wrongType(*value, path, "an array");
+        return;
+    }
+    for (std::size_t i = 0; i < value->size(); ++i)
+    {
+        const nlohmann::json &element = value->at(i);
+        std::string elementPath = std::format("{}[{}]", path, i);
+        if (!element.is_object())
+        {
+            wrongType(element, elementPath, "an object");
+            continue;
+        }
+        JsonReader reader(&element, std::move(elementPath), *this, errors_.size());
+        read(reader);
+    }
+}
+
+bool JsonReader::contains(std::string_view key) const
+{
+    return object_ && object_->find(std::string(key)) != object_->end();
+}
+
 std::vector<std::string> JsonReader::keys() const
 {
     std::vector<std::string> names;

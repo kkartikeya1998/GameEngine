@@ -228,13 +228,13 @@ TEST_SUITE("InventoryService")
         };
         ItemEffectRegistry types = ItemEffectRegistry::withBuiltinEffects();
         types.add<ShoutEffect>("shout",
-                               [](const nlohmann::json &j)
+                               [](JsonReader &in)
                                {
                                    ShoutEffect e;
-                                   e.text = j.at("text").get<std::string>();
+                                   e.text = in.required<std::string>("text");
                                    return e;
                                });
-        auto assets = TestAssets::makeAssets({"custom_effects.json"}, StepRegistry::withBuiltinSteps(), types);
+        auto assets = TestAssets::makeAssets({"custom_effects"}, StepRegistry::withBuiltinSteps(), types);
 
         std::vector<std::string> shouts;
         ItemEffectHandlers handlers = ItemEffectHandlers::withBuiltinEffects();

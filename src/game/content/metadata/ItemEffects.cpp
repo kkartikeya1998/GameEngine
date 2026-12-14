@@ -1,5 +1,7 @@
 #include "game/content/metadata/ItemEffects.h"
 
+#include <format>
+
 #include "game/content/metadata/InteractionAssetMetadata.h"
 
 ItemEffectRegistry ItemEffectRegistry::withBuiltinEffects()
@@ -7,28 +9,23 @@ ItemEffectRegistry ItemEffectRegistry::withBuiltinEffects()
     ItemEffectRegistry effects;
     effects.add<HealEffect>(
         "heal",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             HealEffect e;
-            e.amount = j.at("amount").get<int>();
+            e.amount = in.required<int>("amount");
             return e;
         },
         [](const HealEffect &e, EffectCheck &check)
-        { check.expect(e.amount >= 1, std::format("amount must be >= 1 (got {})", e.amount)); });
+        { check.expect(e.amount >= 1, "amount", std::format("must be >= 1 (got {})", e.amount)); });
     effects.add<InteractionEffect>(
         "interaction",
-        [](const nlohmann::json &j)
+        [](JsonReader &in)
         {
             InteractionEffect e;
-            e.interactionId = j.at("id").get<std::string>();
+            e.interactionId = in.required<std::string>("interaction");
             return e;
         },
         [](const InteractionEffect &e, EffectCheck &check)
-        {
-            if (e.interactionId.empty())
-                check.error("id is required");
-            else
-                check.require<InteractionAssetMetadata>(e.interactionId, "id");
-        });
+        { check.require<InteractionAssetMetadata>(e.interactionId, "interaction"); });
     return effects;
 }

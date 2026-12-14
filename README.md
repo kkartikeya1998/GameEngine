@@ -46,7 +46,7 @@ pause.
 | `engine/` | The engine (static library `engine`): application loop, ECS, rendering, assets, events, input |
 | `include/game`, `src/game` | The game (static library `game`), one folder per layer |
 | `src/main.cpp` | The executable's entry point |
-| `assets/` | Content: `manifest.json` lists every metadata file, map and font that is loaded |
+| `assets/` | Content: `manifest.json` lists the metadata files, maps and font; every file in `items/` and `interactions/` is loaded |
 | `tests/` | doctest suites `engine_tests` and `game_tests`, with fixtures |
 | `tools/` | Build-time architecture checks |
 | `scripts/` | Offline Python content tools (not part of the build) |

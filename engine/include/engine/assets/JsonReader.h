@@ -1,6 +1,7 @@
 #pragma once
 #include <concepts>
 #include <cstdint>
+#include <functional>
 #include <initializer_list>
 #include <limits>
 #include <string>
@@ -75,6 +76,15 @@ public:
     // error in it makes this reader not ok() too. Call its finish() as well; it
     // must not outlive this reader.
     JsonReader child(std::string_view key);
+
+    // Calls read with a reader for each object of a required array, at the path
+    // "<key>[<index>]" and reporting to the same list. An element that isn't an
+    // object is reported and skipped. read calls the element's finish().
+    void forEachObject(std::string_view key, const std::function<void(JsonReader &)> &read);
+
+    // Whether the key is there, for a nested value that is optional as a whole.
+    // Asking doesn't mark it as known.
+    bool contains(std::string_view key) const;
 
     // Every key of the object, in name order, for objects whose keys are names
     // the author chose. Asking for them doesn't mark them as known.

@@ -1,0 +1,10 @@
+{
+  "displayName": "Potion",
+  "description": "A basic medicine. Restores a small amount of HP.",
+  "category": "medicine",
+  "icon": "potion",
+  "maxStack": 99,
+  "effects": [
+    { "type": "heal", "amount": 10 }
+  ]
+}

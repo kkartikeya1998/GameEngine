@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "grant_item", "item": "potion", "quantity": 1 }
+  ]
+}

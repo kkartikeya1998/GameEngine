@@ -1,0 +1,7 @@
+{
+  "displayName": "Broken (heal amount -5)",
+  "category": "medicine",
+  "effects": [
+    { "type": "heal", "amount": -5 }
+  ]
+}
