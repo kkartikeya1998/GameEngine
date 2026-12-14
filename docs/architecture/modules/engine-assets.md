@@ -22,7 +22,7 @@ values stay valid for its whole life. Asset references in content (`assets://...
 | `AssetLookup` | What validators see of the other sections during `finalize`: the ids and the index each will get. |
 | `IMetadataSource`, `JsonMetadataSource` | Load a file into JSON as a `Result<json, AssetError>` (never throws). |
 | `IAssetResolver`, `FileSystemAssetResolver` | `resolve(reference)` → path under the root; `check(reference)` rejects a reference that leaves the root or names no file; `resolveChecked` throws that for parsers. |
-| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `child`, `forEachObject`, `contains`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `registerFiles` kinds, `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the old sections still parse with `at`/`value`. |
+| `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `child`, `forEachObject`, `contains`, `vec2`, `range`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `registerFiles` kinds, `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the old sections still parse with `at`/`value`. |
 | `Sheet` | `sheets/<id>.sheet.json`: one image, its pixels per tile and scale, and named frames. |
 | `AnimationSet` | `animations/<id>.anim.json`: named clips with their scale. Both layouts (`rows8`, `strips`) and copies become the same `Clip`: `frameCount`, `duration(frame)`, `frameRect(direction, frame)`. |
 | `Rows8` | The direction order of the `rows8` layout: `rowFor(direction)`, clockwise from down. |

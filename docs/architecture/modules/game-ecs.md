@@ -7,7 +7,9 @@ Folders: `include/game/ecs/{animation,collision,factories,graphics,health,intera
 
 The game's components (plain structs, no base class) and systems (free functions taking `Registry&` and their inputs
 explicitly: no file access, no static state, no `std::rand`). Factories build the player and wild creatures on top of
-the engine `EntityFactory`. The order systems run in is written in one place, the session schedule
+the engine `EntityFactory`. `registerGameComponents` lets prefabs name the same components in content (asset format
+[FORMAT §7](../../assets/FORMAT.md#7-components)); `PokemonGame` fills a registry with it, and no shipped content uses
+it yet. The order systems run in is written in one place, the session schedule
 ([game-session](game-session.md)).
 
 ## 2. Components
@@ -39,6 +41,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | `MovementAnimationSystem::update` | Picks the clip name from the movement state. |
 | `FloatingTextSystem::update`, `LifetimeSystem::update` | Popups follow their owner and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
 | `makeGameEntityFactory(assets)` | Engine `EntityFactory` + builders for the `interaction` and `pmdAnimation` archetype fields. |
+| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `health`, `inventory`, `playerControl`, `interactable` and `worldItem` to a `ComponentRegistry`. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn. |
 | `makePlayer`, `takePlayerCarryOver` | The player from the `player` archetype plus movement, control, inventory and health; inventory and health carry over a map change. |
 | `makeWildPokemon`, `speciesArchetype` | A creature from the `species<id>` archetype plus movement, wander AI and its species/level. |
 | `PmdClipResolver::make(assets)` | The `ClipResolver` that lets the engine `AnimationSystem` play PMD sprite sheets. |
@@ -123,6 +126,7 @@ at most one interaction. What happens next is in [game-domain](game-domain.md).
 - `MovementSystem` treats "input pointer non-null" as "is the player"; blocked AI keeps its velocity.
 - `MovementCapabilityComponent` and `WildSpawnComponent` exist ahead of the features that would use them (surfing,
   battles).
+- `registerGameComponents` keeps a reference to its `Random`, which must outlive the registry (`PokemonGame` owns both).
 - Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them.
 
 ## 7. Source references
@@ -132,4 +136,5 @@ at most one interaction. What happens next is in [game-domain](game-domain.md).
 | Nearest interactable | `include/game/ecs/interaction/InteractionSystem.h` |
 | Movement and navigation | `include/game/ecs/movement/MovementSystem.h`, `src/game/ecs/movement/MovementSystem.cpp` |
 | Wander AI | `include/game/ecs/npc/CreatureAISystem.h` |
+| Components in content | `include/game/ecs/GameComponents.h`, `src/game/ecs/GameComponents.cpp` |
 | Factories | `src/game/ecs/factories/GameEntityFactory.cpp`, `src/game/ecs/factories/PlayerFactory.cpp`, `src/game/ecs/factories/WildPokemonFactory.cpp` |

@@ -157,7 +157,8 @@ the game stays playable after every step. A06 is the exception: it moves items a
 - `ecs/GameComponents`: `registerGameComponents(ComponentRegistry&, Random&)` with the game rows of FORMAT §7, except
   `warp`. `PokemonGame` owns both the `Random` and the registry, which is why the reference is safe.
 - Prefabs for the player, wild base, Bulbasaur, Charmander (`species4`), the fox and the pickup. Player speed, sprint and health, and the wild speed, move from
-  `GameConfig` and `makePlayer` into prefabs.
+  `GameConfig` and `makePlayer` into prefabs. (The prefabs are test
+  fixtures until A08b, and the old values stay until then: D45.)
 - Tests: the player and Bulbasaur prefabs give the same component set and values as `makePlayer` and `makeWildPokemon`.
 **Done when:** Those comparisons pass. The game doesn't use the prefabs yet.
 
@@ -174,6 +175,8 @@ the game stays playable after every step. A06 is the exception: it moves items a
   once, check the result, commit it. It writes exact positions, not rounded ones.
 - Scene ids are strings in `GameSession`, `MapLoaded`, `MapCatalog` and the F5 debug key. `game.json` replaces
   `manifest.json`.
+- Move the prefabs, sheet and animation sets of `tests/game/fixtures/creatures/` to `assets/`, and remove the speeds from
+  `GameConfig` (D45).
 - The player is spawned from its prefab. A map change still carries inventory and health over.
 - `steam_caves.json` moves to a `_drafts` folder: 68 of its tile names and its 25 objects don't exist.
 - Tests: for both maps, the old and new loaders give the same entities, components and tiles, except for the bushes' colliders.

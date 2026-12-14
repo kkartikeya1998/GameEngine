@@ -68,6 +68,17 @@ TEST_SUITE("PokemonGame")
         CHECK(game.content().maps[0].id == 910);
     }
 
+    TEST_CASE("a prefab may use the engine's and the game's components")
+    {
+        PokemonGame game(TestAssets::fixture("content"));
+        for (const char *name : {"sprite", "animation", "collider", "movement", "traversal", "wander", "creature",
+                                 "health", "inventory", "playerControl", "interactable", "worldItem"})
+        {
+            CAPTURE(name);
+            CHECK(game.components().contains(name));
+        }
+    }
+
     TEST_CASE("an event published under a blocking overlay is delivered in the same frame's OnFrameEnd")
     {
         PokemonGame game(TestAssets::fixture("content"));

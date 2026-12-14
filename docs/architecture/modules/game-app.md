@@ -14,7 +14,7 @@ state. It also owns the game-wide services that every state reaches through `Gam
 | Type | Role |
 |---|---|
 | `LaunchOptions` | `parse(args, envAssets, exeDir)` → `Result<LaunchOptions, std::string>`. Asset root: `--assets <dir>`, else `POKEMON_ASSETS`, else `<exe dir>/assets`. Log: `--log <path>`, else `<exe dir>/game.log`. Both made absolute. |
-| `PokemonGame` | `IGame`. Owns `GameConfig`, the asset root, the `ContentManifest`, `Random` (seeded from `GameConfig::seed`) and the `EventBus`. |
+| `PokemonGame` | `IGame`. Owns `GameConfig`, the asset root, the `ContentManifest`, `Random` (seeded from `GameConfig::seed`), the `ComponentRegistry` with the engine's and the game's components, and the `EventBus`. |
 | `IGame` (engine) | `Config`, `RegisterAssets`, `CreateInitialState`, `OnFrameEnd`, `OnShutdown`. |
 | `GameConfig` (core) | Window title and size, frame-rate limit, tile size, speeds, seed. |
 
@@ -35,6 +35,7 @@ classDiagram
         -assetRoot_ path
         -content_ ContentManifest
         -random_ Random
+        -components_ ComponentRegistry
         -events_ EventBus
     }
     class Application {
@@ -69,7 +70,7 @@ classDiagram
 - `Application::game_` is its first member, so `PokemonGame` is destroyed last, after the states (cleared in
   `Shutdown`) and every engine subsystem. That is what makes the references in `GameContext` safe.
 - Inside `PokemonGame`, `content_` is declared after `assetRoot_` (loaded from it) and `random_` after `config_`
-  (seeded from it).
+  (seeded from it). `components_` comes after `random_`, which its spawn functions refer to.
 
 ## 5. Runtime flow: startup and asset load
 

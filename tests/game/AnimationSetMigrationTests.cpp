@@ -23,6 +23,8 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
+#include "game/core/Random.h"
+#include "game/ecs/GameComponents.h"
 #include "game/ecs/animation/PmdClipResolver.h"
 #include "game/ecs/factories/GameEntityFactory.h"
 #include "game/ecs/graphics/SpriteDepth.h"
@@ -41,9 +43,11 @@ namespace
             GameAssets::registerSections(oldAssets);
             oldAssets.loadFile(TestAssets::fixture("creatures/old_creatures.json"), JsonMetadataSource{});
             oldAssets.finalize();
+            GameAssets::registerSections(newAssets); // the items and interactions a prefab may name
             newAssets.loadFolder(TestAssets::fixture("creatures"), JsonMetadataSource{});
             newAssets.finalize();
             registerEngineComponents(components);
+            registerGameComponents(components, random);
         }
 
         static EngineConfig config()
@@ -78,7 +82,9 @@ namespace
             REQUIRE_MESSAGE(library.ok(), first);
             const auto entity = library.value().spawn(registry, prefab, kPosition);
             REQUIRE(entity.ok());
-            registry.add<DirectionComponent>(entity.value(), Direction::DOWN); // from `wander` or `movement` (A07)
+            // The fox never turns, so its prefab gives it no direction. These tests turn it.
+            if (!registry.has<DirectionComponent>(entity.value()))
+                registry.add<DirectionComponent>(entity.value(), Direction::DOWN);
             return entity.value();
         }
 
@@ -193,6 +199,7 @@ namespace
 
         AssetDatabase oldAssets;
         AssetDatabase newAssets;
+        Random random{1};
         ComponentRegistry components;
         Registry registry;
     };
@@ -242,17 +249,17 @@ TEST_SUITE("AnimationSetMigration")
         const std::vector<Direction> all(std::begin(kDirections), std::end(kDirections));
         SUBCASE("Bulbasaur")
         {
-            f.checkSameInTheWorld("species1", "bulbasaur", {"idle", "walk", "attack", "sleep", "hurt", "faint"}, all);
+            f.checkSameInTheWorld("species1", "creatures/bulbasaur", {"idle", "walk", "attack", "sleep", "hurt", "faint"}, all);
         }
         SUBCASE("Politoed")
         {
-            f.checkSameInTheWorld("player", "politoed", {"idle", "walk", "run", "attack", "sleep", "hurt"}, all);
+            f.checkSameInTheWorld("player", "characters/player", {"idle", "walk", "run", "attack", "sleep", "hurt"}, all);
         }
         SUBCASE("fox")
         {
             // Not the diagonals: the old fox froze on the first frame of "down"
             // there, the new one plays "down".
-            f.checkSameInTheWorld("fox", "fox", {"idle", "walk"},
+            f.checkSameInTheWorld("fox", "characters/fox", {"idle", "walk"},
                                   {Direction::DOWN, Direction::RIGHT, Direction::UP, Direction::LEFT});
         }
     }

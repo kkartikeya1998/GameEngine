@@ -3,11 +3,13 @@
 #include <format>
 
 #include "engine/assets/FileSystemAssetResolver.h"
+#include "engine/ecs/EngineComponents.h"
 #include "engine/logging/Logger.h"
 #include "engine/state/IGameState.h"
 #include "game/content/ContentManifestLoader.h"
 #include "game/content/GameAssets.h"
 #include "game/core/GameContext.h"
+#include "game/ecs/GameComponents.h"
 #include "game/session/MapLinks.h"
 #include "game/state/StateFactory.h"
 
@@ -16,6 +18,8 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
       content_(ContentManifestLoader::load(FileSystemAssetResolver(assetRoot_))),
       random_(config_.seed)
 {
+    registerEngineComponents(components_);
+    registerGameComponents(components_, random_);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));
 }
 

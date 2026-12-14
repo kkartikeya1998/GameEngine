@@ -80,6 +80,7 @@ add_library(game STATIC
     src/game/world/Map.cpp
     src/game/world/SpatialIndex.cpp
 
+    src/game/ecs/GameComponents.cpp
     src/game/ecs/movement/MovementSystem.cpp
     src/game/session/GameSession.cpp
     src/game/session/MapLinks.cpp
