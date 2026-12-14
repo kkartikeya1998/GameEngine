@@ -763,6 +763,13 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - Scene ids are strings from the file path (`route_1`). This replaces the `MapId` type set aside in S30.
 - A placed entity may have an `id`, and must have one when it is interactable. One-shot completion is keyed
   `<scene>/<id>`, which replaces `<map>/<list>/<index>` from D31 and can be saved.
+- *A08a:* an entity's `id` can't contain `/`. Scene ids can, so `town` + `house/door` and `town/house` + `door` would
+  otherwise share a key.
+- *A08a:* the scene loader is in `session/`, not in `world/` like `MapParser`: it needs the game's component definitions
+  to know which entities are interactable.
+- *A08a:* a `Scene` is compiled once, with its `Map` built and its overrides merged, and is played on a copy of the map.
+  Entering a scene parses nothing and can't fail, so `SceneSpawner` has no "log and skip" guards like `MapSpawner`.
+- *A08a:* a spawn outside the scene is an error. An entity outside it is allowed, e.g. a tree that hangs over the edge.
 
 ### D45: `ComponentRegistry` · **Proposed** · A01, A02, A07, D29
 - The engine owns `ComponentRegistry` and `PrefabLibrary` and registers its own components. The game registers its own in

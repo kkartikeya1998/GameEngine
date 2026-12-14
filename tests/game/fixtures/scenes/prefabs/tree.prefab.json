@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "props", "frame": "tree" },
+    "collider": { "size": [80, 50] }
+  }
+}

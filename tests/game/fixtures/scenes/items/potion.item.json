@@ -1,0 +1,8 @@
+{
+  "displayName": "Potion",
+  "category": "medicine",
+  "maxStack": 99,
+  "effects": [
+    { "type": "heal", "amount": 10 }
+  ]
+}

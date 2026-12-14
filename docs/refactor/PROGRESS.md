@@ -5,8 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A08** ⚑ part (a), the scene loader, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A07's tests pass (then set A07 to `done`).
+**A08b** ⚑, the content switch, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A08a's tests pass (then set A08a to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -62,8 +62,10 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | A04 | One animation format | done | 80873a0 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
 | A05 | Tilesets and several tile images ⚑ | done | 91dbb55 | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
 | A06 | One file per asset: items and interactions ⚑ | done | 88cfbd1 | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed), 497 in Release. The first shipped content in the new format |
-| A07 | The game's components | done, tests pending | | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
-| A08 | Scenes: loader (a), content switch (b) ⚑ | todo | | | |
+| A07 | The game's components | done | 2461598 | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
+| A08 | Scenes ⚑ | split → A08a/A08b | | | The plan's split point |
+| A08a | The scene loader | done, tests pending | | 2026-12-15 | D44. 536 ctest cases in Debug (16 new). Only tests load scenes |
+| A08b | The content switch ⚑ | todo | | | |
 | A09 | Delete the old path, refresh the docs | todo | | | |
 | A10 | Warps and touch triggers | todo | | | |
 | A11 | Branching interactions ⚑ | todo | | | |
@@ -107,6 +109,17 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A08a The scene loader — done, tests pending
+- Changed: `Scene`, `SceneParser`, `SceneLibrary` and `SceneSpawner` in `session/`, beside the old map loader. Every scene
+  is compiled at load, with named spawns and the target key `<scene>/<id>`. D44 has the details.
+- Behaviour change: none. `PokemonGame` doesn't load prefabs or scenes yet.
+- Tests: `SceneParserTests.cpp` (10 cases), `SceneLibraryTests.cpp` (6, spawner included), with `TestScenes.h` and
+  `fixtures/scenes/`. Not run.
+- Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
+- A07's tests passed (owner, 519 of 519; Debug lists 520, Release one fewer).
+- For A08b: load the `PrefabLibrary` and `SceneLibrary` in `PokemonGame::CreateInitialState` (the database is final
+  there), and compare both shipped maps with the old loader.
 
 ### 2026-12-15 — A07 The game's components — done, tests pending
 - Changed: `ecs/GameComponents` registers nine components (FORMAT §7, all but `warp`); `PokemonGame` owns the

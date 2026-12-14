@@ -1,0 +1,7 @@
+{
+  "components": {
+    "sprite": { "sheet": "props", "frame": "sign" },
+    "collider": { "size": [50, 20] },
+    "interactable": { "interaction": "welcome" }
+  }
+}

@@ -145,6 +145,8 @@ add_executable(game_tests
     game/MapCatalogTests.cpp
     game/MapLinksTests.cpp
     game/MapSpawnerTests.cpp
+    game/SceneParserTests.cpp
+    game/SceneLibraryTests.cpp
     game/RandomTests.cpp
     game/GameConfigTests.cpp
     game/PokemonGameTests.cpp

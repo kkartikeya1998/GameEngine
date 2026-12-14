@@ -9,6 +9,9 @@ spawns their entities, and runs one `tick` per frame. `GameplayState` owns it an
 the code that joins layers that may not see each other: navigation for `MovementSystem` (`SessionNavigation`), the
 spatial index refresh (`SessionSpatial`), map spawning (`MapSpawner`) and the startup map check (`MapLinks`).
 
+The loader of the new scene format ([FORMAT §6](../../assets/FORMAT.md#6-scenes)) is here too: `SceneLibrary`,
+`SceneParser` and `SceneSpawner`. `GameSession` doesn't use it yet.
+
 ## 2. Important types
 
 | Type | Role |
@@ -21,6 +24,10 @@ spatial index refresh (`SessionSpatial`), map spawning (`MapSpawner`) and the st
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `MapSpawner` | `buildMap(desc, assets, tileSize)` → `Map` with one layer, whose tileset is made of the `Render` entries the map file names (a tile with another image or scale than the first stays blank, with an ERROR); `spawnEntities(desc, registry, ...)`. Unknown ids are logged (ERROR) and skipped. |
 | `MapLinks` | `check(desc, assets)` → messages; `checkAll(maps, assets)` parses every listed map and throws one `AssetLoadException`. |
+| `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
+| `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. |
+| `SceneLibrary` | `load(folder, source, prefabs, assets)` compiles every `*.scene.json`, or returns every problem of every file. `find(id)`. Immutable. |
+| `SceneSpawner` | `spawnEntities(scene, registry, prefabs)`, in file order. Gives an interactable the target key `<scene>/<entity id>`. |
 
 ## 3. Class relationships
 
@@ -150,6 +157,20 @@ The first map is loaded the same way from the constructor, without carry-over or
 parses the file, compares the file's `id` with the listed id, and reports every tile render id, archetype,
 `species<id>` archetype, item id and `interaction` override that `MapSpawner` would otherwise log and skip.
 
+### 5.4 Scenes
+
+```mermaid
+flowchart LR
+    A["*.scene.json"] --> B["SceneParser::parse"]
+    P["PrefabLibrary::compile (prefab + overrides)"] --> B
+    T["Tileset per layer"] --> B
+    B --> C["Scene in SceneLibrary"]
+    C --> D["SceneSpawner::spawnEntities"]
+```
+
+Everything that can be wrong is found while parsing, so entering a scene can't fail. A `Scene` holds definitions that
+only the `PrefabLibrary` it was parsed with can spawn.
+
 ## 6. Source references
 
 | Topic | File |
@@ -159,3 +180,4 @@ parses the file, compares the file's `id` with the listed id, and reports every 
 | The schedule table | `src/game/session/SessionSchedule.cpp` |
 | Index refresh | `src/game/session/SessionSpatial.cpp` |
 | Spawning, map check | `src/game/session/MapSpawner.cpp`, `src/game/session/MapLinks.cpp` |
+| Scenes | `src/game/session/SceneParser.cpp`, `src/game/session/SceneLibrary.cpp`, `src/game/session/SceneSpawner.cpp` |
