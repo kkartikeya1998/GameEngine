@@ -1,7 +1,0 @@
-{
-  "steps": [
-    { "type": "dialogue", "text": "Meow?" },
-    { "type": "grant_item", "item": "potion", "quantity": 1 },
-    { "type": "dialogue", "text": "The wild Pokemon dropped something!" }
-  ]
-}

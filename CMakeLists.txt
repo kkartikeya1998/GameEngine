@@ -71,19 +71,16 @@ add_custom_target(check_flappy_layers ALL
 
 # ---------------------------------------------------------------------------
 # game — the RPG built on the engine (static library), so tests can link it.
-# Content paths come from assets/manifest.json under the asset root
-# (LaunchOptions, D10); nothing at runtime depends on the source tree.
+# Content comes from the asset root (LaunchOptions, D10): game.json and
+# the files found by folder (D42); nothing at runtime depends on the source tree.
 # ---------------------------------------------------------------------------
 add_library(game STATIC
-    src/game/world/MapParser.cpp
     src/game/world/Map.cpp
     src/game/world/SpatialIndex.cpp
 
     src/game/ecs/GameComponents.cpp
     src/game/ecs/movement/MovementSystem.cpp
     src/game/session/GameSession.cpp
-    src/game/session/MapLinks.cpp
-    src/game/session/MapSpawner.cpp
     src/game/session/SceneLibrary.cpp
     src/game/session/SceneParser.cpp
     src/game/session/SceneSpawner.cpp
@@ -91,9 +88,7 @@ add_library(game STATIC
     src/game/session/SessionNavigation.cpp
     src/game/session/SessionSpatial.cpp
     src/game/session/SessionSchedule.cpp
-    src/game/ecs/factories/GameEntityFactory.cpp
-    src/game/ecs/factories/PlayerFactory.cpp
-    src/game/ecs/factories/WildPokemonFactory.cpp
+    src/game/ecs/player/PlayerCarryOver.cpp
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
@@ -116,7 +111,6 @@ add_library(game STATIC
     src/game/content/metadata/Tileset.cpp
     src/game/content/metadata/ItemEffects.cpp
     src/game/content/metadata/ItemMetadata.cpp
-    src/game/content/metadata/PmdAnimationSetMetadata.cpp
     src/game/content/GameAssets.cpp
     src/game/content/ContentManifestLoader.cpp
 

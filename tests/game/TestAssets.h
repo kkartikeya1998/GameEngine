@@ -24,17 +24,11 @@ namespace TestAssets
     inline void load(AssetDatabase &assets, std::initializer_list<const char *> names)
     {
         for (const char *name : names)
-        {
-            const std::filesystem::path path = fixture(name);
-            if (std::filesystem::is_directory(path))
-                assets.loadFolder(path, JsonMetadataSource{});
-            else
-                assets.loadFile(path, JsonMetadataSource{});
-        }
+            assets.loadFolder(fixture(name), JsonMetadataSource{});
     }
 
-    // Loads the named fixtures, in order, into a finalized database: a file as
-    // a metadata file, a folder as an asset root with one file per asset.
+    // Loads the named fixture folders, in order, into a finalized database. Each
+    // is laid out like assets/.
     // Interaction steps are parsed through `steps` (the built-in ones if not given).
     // Item effects are parsed through `effects` (the built-in ones if not given).
     inline std::unique_ptr<AssetDatabase> makeAssets(std::initializer_list<const char *> names,
@@ -57,14 +51,9 @@ namespace TestAssets
     // "repeatableGift" (like giftPotion, with "repeatable": true).
     inline std::unique_ptr<AssetDatabase> makeItemAssets() { return makeAssets({"scripts"}); }
 
-    // PMD fixture: "walker" has a Walk clip of 4 frames, 6 ticks each.
-    inline std::unique_ptr<AssetDatabase> makePmdAssets() { return makeAssets({"pmd.json"}); }
-
     // fixtures/broken/ holds content validation rejects (load it with
     // TestUnvalidatedAssets.h to test the runtime guards): values/ (items
     // "zeroStack" maxStack 0, "negativeStack" maxStack -2, "negativeHeal" heal
-    // amount -5; interaction "badValues"), pmd.json ("shortDurations": Walk with
-    // frameCount 4 but two durations; "badClips"), links.json and links/
-    // (references to nothing), parse_errors.json (an entry whose parser throws)
-    // and parse_errors/ (missing, unknown and mistyped keys).
+    // amount -5; interaction "badValues"), links/ (references to nothing) and
+    // parse_errors/ (missing, unknown and mistyped keys).
 }

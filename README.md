@@ -47,6 +47,7 @@ pause.
 | `include/game`, `src/game` | The game (static library `game`), one folder per layer |
 | `src/main.cpp` | The executable's entry point |
 | `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
+| `archive/` | Old content and metadata that the game doesn't read or ship |
 | `tests/` | doctest suites `engine_tests` and `game_tests`, with fixtures |
 | `tools/` | Build-time architecture checks |
 | `scripts/` | Offline Python content tools (not part of the build) |

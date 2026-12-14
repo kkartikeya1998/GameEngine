@@ -10,8 +10,6 @@ the code that joins layers that may not see each other: navigation for `Movement
 spatial index refresh (`SessionSpatial`), and scenes ([FORMAT §6](../../assets/FORMAT.md#6-scenes)), which are tiles and
 entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the prefabs, `SessionContent`.
 
-`MapSpawner` and `MapLinks` spawn and check the older map format ([game-world](game-world.md)). Only tests use them.
-
 ## 2. Important types
 
 | Type | Role |
@@ -23,8 +21,6 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
-| `MapSpawner` | `buildMap(desc, assets, tileSize)` → `Map` with one layer, whose tileset is made of the `Render` entries the map file names (a tile with another image or scale than the first stays blank, with an ERROR); `spawnEntities(desc, registry, ...)`. Unknown ids are logged (ERROR) and skipped. |
-| `MapLinks` | `check(desc, assets)` → messages; `checkAll(maps, assets)` parses every listed map and throws one `AssetLoadException`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
 | `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. |
 | `SceneLibrary` | `load(folder, source, prefabs, assets)` compiles every `*.scene.json`, or returns every problem of every file. `find(id)`. Immutable. |
@@ -189,5 +185,4 @@ scene can't be checked against a broken prefab. After it, entering a scene reads
 | Tick, scene change | `src/game/session/GameSession.cpp` |
 | The schedule table | `src/game/session/SessionSchedule.cpp` |
 | Index refresh | `src/game/session/SessionSpatial.cpp` |
-| The older map format | `src/game/session/MapSpawner.cpp`, `src/game/session/MapLinks.cpp` |
 | Scenes | `src/game/session/SessionContent.cpp`, `src/game/session/SceneParser.cpp`, `src/game/session/SceneLibrary.cpp`, `src/game/session/SceneSpawner.cpp` |

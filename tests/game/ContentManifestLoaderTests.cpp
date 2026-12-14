@@ -65,7 +65,7 @@ TEST_SUITE("ContentManifestLoader")
 
     TEST_CASE("a missing manifest fails the load")
     {
-        const std::string error = loadError(TestAssets::fixture("maps")); // a folder without game.json
+        const std::string error = loadError(TestAssets::fixture("scripts")); // a folder without game.json
         CHECK(error.starts_with("ContentManifest: "));
     }
 }

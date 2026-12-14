@@ -6,7 +6,7 @@
 #include <map>
 #include <optional>
 
-#include "engine/assets/metadata/RenderAssetMetadata.h"
+#include "engine/assets/metadata/ImageScale.h"
 
 namespace
 {
@@ -55,7 +55,7 @@ Tileset Tileset::read(JsonReader &in, const IAssetResolver &resolver, int tileSi
     if (!in.ok())
         return tileset;
 
-    tileset.scale = RenderData::autoScale(pixelsPerTile, tileSize);
+    tileset.scale = imageScale(pixelsPerTile, tileSize);
     for (int i = 0; i < count; ++i)
         tileset.tiles.push_back(Tile{IntRect{{i % columns * pixelsPerTile, i / columns * pixelsPerTile},
                                              {pixelsPerTile, pixelsPerTile}}});

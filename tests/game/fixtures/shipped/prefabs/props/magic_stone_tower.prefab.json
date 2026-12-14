@@ -1,6 +1,0 @@
-{
-  "components": {
-    "sprite": { "sheet": "summer_objects", "frame": "magic_stone_tower", "sortOffset": -20 },
-    "collider": { "offset": [0, -20], "size": [170, 120] }
-  }
-}

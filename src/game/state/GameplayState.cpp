@@ -126,22 +126,21 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
     MapRenderer::submitTiles(renderSystem, ctx_.engine.resources, map, tiles);
 
     registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
-        [&](EntityID id, const SpriteAssetComponent &assetRef, const SpriteFrameComponent &frameRef,
+        [&]([[maybe_unused]] EntityID id, const SpriteAssetComponent &assetRef, const SpriteFrameComponent &frameRef,
             const PositionComponent &posRef)
     {
         const auto *asset = &assetRef;
         const auto *frame = &frameRef;
         const auto *pos = &posRef;
-        const auto *collision = registry.get<CollisionComponent>(id);
 
 #ifdef ENGINE_DEBUG
-        if (collision)
+        if (const auto *collision = registry.get<CollisionComponent>(id))
         {
             const AABB box = collision->resolve(pos->x, pos->y);
             renderSystem.submitDebugRect(box.x, box.y, box.width, box.height);
         }
 #endif
-        const float z = spriteDepth(*asset, *pos, collision);
+        const float z = spriteDepth(*asset, *pos);
         ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
     });

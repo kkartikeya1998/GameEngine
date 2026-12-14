@@ -1,6 +1,0 @@
-{
-  "steps": [
-    { "type": "dialogue", "text": "Hello there! Welcome to the world of Pokemon!" },
-    { "type": "battle", "trainer": "oak" }
-  ]
-}

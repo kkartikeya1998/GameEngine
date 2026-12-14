@@ -16,7 +16,6 @@ add_library(engine STATIC
 
     src/ecs/ComponentRegistry.cpp
     src/ecs/EngineComponents.cpp
-    src/ecs/EntityFactory.cpp
     src/ecs/PrefabLibrary.cpp
     src/ecs/systems/AnimationSystem.cpp
     src/ecs/systems/CameraSystem.cpp
@@ -27,8 +26,6 @@ add_library(engine STATIC
     src/render/RenderSystem.cpp
     src/render/Culling.cpp
     src/render/SFMLRenderer.cpp
-    src/render/atlases/Atlas.cpp
-    src/render/atlases/TileAtlas.cpp
 
     src/resources/ResourceCache.cpp
 
@@ -36,11 +33,7 @@ add_library(engine STATIC
     src/assets/AssetFiles.cpp
     src/assets/FileSystemAssetResolver.cpp
     src/assets/JsonReader.cpp
-    src/assets/metadata/AnimationAssetMetadata.cpp
     src/assets/metadata/AnimationSet.cpp
-    src/assets/metadata/ArchetypeDefinition.cpp
-    src/assets/metadata/CollisionAssetMetadata.cpp
-    src/assets/metadata/RenderAssetMetadata.cpp
     src/assets/metadata/Sheet.cpp
     src/assets/source/JsonMetadataSource.cpp
     src/utility/ExecutablePath.cpp

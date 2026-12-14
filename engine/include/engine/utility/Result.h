@@ -61,7 +61,7 @@ private:
 };
 
 // Specialization for T = void — operations that either succeed or fail with
-// no payload on success (e.g. EntityFactory::populate).
+// no payload on success.
 template <typename E>
 class [[nodiscard]] Result<void, E>
 {

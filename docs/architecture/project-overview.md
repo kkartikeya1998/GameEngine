@@ -226,15 +226,15 @@ hold references to them.
 flowchart TD
     A["main: LaunchOptions::parse (--assets, POKEMON_ASSETS, exe dir)"] --> B["PokemonGame ctor: ContentManifestLoader::load(game.json)"]
     B --> C["Application ctor: IGame::Config"]
-    C --> D["AssetDatabase ctor: engine sections Render, Collision, Animation, archetypes"]
+    C --> D["AssetDatabase ctor: engine kinds Sheet, AnimationSet"]
     D --> E["PokemonGame::RegisterAssets: GameAssets::registerAndLoad"]
-    E --> F["registerSections: PmdAnimation, Interaction, Item, Tileset + archetype fields"]
+    E --> F["registerSections: Interaction, Item, Tileset"]
     F --> G["loadFolder: every sheet, tileset, animation set, item and interaction file"]
     G --> H["finalize: parse every entry (images resolved and checked)"]
-    H --> I["finalize: validate and link every entry (file:id errors)"]
+    H --> I["finalize: validate and link every entry (file: path: message)"]
     I --> J{"any errors?"}
     J -- "yes" --> X["AssetLoadException: main logs FATAL, exit 1"]
-    J -- "no" --> K["build one ComponentAssetRepository per section"]
+    J -- "no" --> K["build one ComponentAssetRepository per kind"]
     K --> L["ResourceCache, RenderSystem (opens the window)"]
     L --> M["CreateInitialState: SessionContent::load: every prefab, then every scene"]
     M -- "bad prefab or scene" --> X

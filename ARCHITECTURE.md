@@ -68,10 +68,10 @@ flowchart TB
     subgraph GAME["game (static lib)"]
         APP["app/ — PokemonGame (IGame), bootstrap"]
         PRES["state/ + ui/ — screens, menus, adapters (StateStackPresenter)"]
-        SESS["session/ — GameSession, schedule, MapSpawner"]
+        SESS["session/ — GameSession, schedule, scenes"]
         DOM["domain/ — InventoryService, InteractionDirector + steps, ItemEffects, ports"]
         ECS["ecs/ — RPG components + pure systems"]
-        WORLD["world/ — World, Map, Tile, Traversal, MapDescription, MapParser, navigation"]
+        WORLD["world/ — World, Map, Tile, Traversal, SpatialIndex, navigation"]
         CONTENT["content/ — metadata types, parsers, validators, registration"]
         EVENTS["events/ — fact structs"]
         CORE["core/ — GameConfig, Random, GameContext"]
@@ -110,7 +110,7 @@ Rules of thumb:
 - **`ecs` systems are pure.** They take `Registry&` plus explicit inputs, and they don't push states or open files.
 - **`domain` talks to the outside through ports**, which are interfaces declared in `domain` (`IInteractionPresenter`). The
   `state` layer implements them (adapters).
-- **`world` knows nothing about entities.** Spawning is done by `session/MapSpawner`.
+- **`world` knows nothing about entities.** Spawning is done by `session/SceneSpawner`.
 
 ### 3.3 Engine module rules
 
@@ -212,18 +212,20 @@ class Subscription { /* RAII: unsubscribes on destruction; move-only */ };
 | Queries (S27) | `registry.each<A, B>([](EntityID, A&, B&) {...})` and `view<A,B>()` returning a lightweight range. The snapshot `std::vector<EntityID>` stays available as `registry.collect<A,B>()` for loops that destroy entities. *S27:* `each` + `collect` (+ const overloads) done; `view` deleted, the range comes with S28's dense pools (D37). *S28:* `each` walks the driver pool's dense id array; no `view` range was added (not needed by any caller, D38) |
 | Components (S27) | Plain aggregates. No `Component` base class, no vtable |
 | Handles (S03, S27) | `EntityID{}` == `NullEntity`. `add<T>` asserts `alive(id)` |
-| Factory | `EntityFactory` + game `FieldBuilder`s (unchanged). Field references are validated at asset link time (S19) |
+| Entity definitions | Prefabs (D41): `PrefabLibrary` (files, `extends`, overrides) over a `ComponentRegistry`, where a component's name, parser, check and spawn function are registered together (D45). The engine registers `sprite`, `animation` and `collider`, the game its own in `ecs/GameComponents`. There is no other way to define an entity in content |
 
-### 4.5 Assets and content (S18–S20)
+### 4.5 Assets and content (S18–S20, asset plan)
 
 ```mermaid
 flowchart LR
-    M["manifest.json<br/>(files, maps)"] --> L["loadFile × N, loadFolder<br/>(records file per entry)"]
-    L --> P["parse: T::fromJson"]
+    M["asset files, found by<br/>folder and suffix"] --> L["loadFolder<br/>(one entry per file)"]
+    L --> P["parse: T::read (JsonReader)"]
     P --> V["validate: per-type validator<br/>(ranges, sizes)"]
     V --> K["link: string refs → AssetHandle&lt;T&gt;<br/>(cross-section checks)"]
     K --> R["read-only repositories"]
-    P -. errors .-> E["AssetLoadException with<br/>every 'file:id: message'"]
+    R --> F["PrefabLibrary: every prefab"]
+    F --> S["SceneLibrary: every scene"]
+    P -. errors .-> E["AssetLoadException with<br/>every 'file: path: message'"]
     V -. errors .-> E
     K -. errors .-> E
 ```
@@ -231,26 +233,27 @@ flowchart LR
 ```cpp
 template <class T> struct AssetHandle { uint32_t index = UINT32_MAX; bool valid() const; };
 
-db.registerSection<RenderAssetMetadata>("Render", parse, &RenderAssetMetadata::validate);  // entries in metadata files
-db.registerFiles<ItemMetadata>("Item", "items", ".item.json", read, validate);             // one file per asset (A06)
+db.registerFiles<ItemMetadata>("Item", "items", ".item.json", read, validate);  // one file per asset (A06)
+db.registerSection<FlappyTuning>("FlappyTuning", parse, validate);               // entries of a file given to loadFile
 db.find<T>(id) -> const T*;   db.handle<T>(id) -> AssetHandle<T>;   db.get<T>(handle) -> const T&;
 
 struct ValidationContext {                     // passed to validators
-    void error(std::string message);           // prefixed with file:id automatically
+    void error(std::string message);           // prefixed with the file automatically
     template <class T> AssetHandle<T> require(const std::string &id, std::string_view field);
 };
-db.registerArchetypeField("interaction", link);  // game archetype fields and their checks (S19)
 ```
 
 - **Asset resolver (S20).** `IAssetResolver::resolve("assets://textures/x.png")` maps to an absolute path under
   a single root (`<exe dir>/assets`, else `--assets <dir>` or `POKEMON_ASSETS`, D10). Separators are normalized.
-  `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)`; texture paths are resolved when metadata
-  is parsed, the manifest's files when it is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
+  `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)`; image paths are resolved when a file
+  is parsed, the font when `game.json` is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
   `<exe dir>/game.log` (or `--log`).
-- **Manifest (S20).** `assets/manifest.json` lists the metadata files in load order, maps as `{id, path}` and
-  fonts (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). Kinds with one file per asset aren't
-  listed: they are found by folder and suffix (A06, D42).
-  Layout: `metadata/`, `maps/`, `textures/`, `fonts/`, `_archive/` (never listed) (D30).
+- **Files (D42).** The format is [docs/assets/FORMAT.md](docs/assets/FORMAT.md). `assets/game.json` names the start
+  scene, the player's prefab and the font (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). Every
+  other file is found by folder and suffix, its path is its id, and names starting with `_` are skipped.
+- **Stages.** `AssetDatabase` loads the resources (sheets, tilesets, animation sets, items, interactions). Prefabs and
+  scenes need the finalized database, so `SessionContent::load` loads them after it: prefabs, then scenes. Each stage
+  throws one exception with all of its errors.
 
 ### 4.6 Render and resources (S23–S26)
 
@@ -291,11 +294,12 @@ struct GameContext {
     EventBus&          events;     // owned by PokemonGame (S12)
     const GameConfig&  config;     // tile size, resolution, tuning (S05)
     Random&            random;     // seeded (S05)
-    const ContentManifest& content; // maps, UI font (S20)
+    const ContentManifest& content; // start scene, UI font (S20)
+    const SessionContent& sessionContent; // prefabs, scenes, player (A08b)
 };
 ```
 
-`PokemonGame` (`game/app/`) owns `GameConfig`, `Random`, `EventBus` and the `ContentManifest`. `Application` owns `PokemonGame`. The
+`PokemonGame` (`game/app/`) owns `GameConfig`, `Random`, `EventBus`, the `ContentManifest` and the `SessionContent`. `Application` owns `PokemonGame`. The
 game dispatches its bus in `OnFrameEnd`, so events are delivered **every frame, even while an overlay is open**.
 
 ### 5.2 Gameplay session
@@ -304,7 +308,7 @@ game dispatches its bus in `OnFrameEnd`, so events are delivered **every frame, 
 flowchart TD
     GPS["GameplayState (presentation)<br/>bindings, overlays, rendering,<br/>implements IInteractionPresenter"]
     GS["GameSession (session/)<br/>constructed ⇒ playable"]
-    EF[EntityFactory]
+    SC["SessionContent (owned by PokemonGame)<br/>prefabs, scenes, player"]
     W["World: Registry, Map<br/>(S29: SpatialIndex is a GameSession member, D39)"]
     SCH["SystemScheduler&lt;SessionContext&gt;"]
     INV["InventoryService (domain)"]
@@ -313,7 +317,7 @@ flowchart TD
     IDS["player_, camera_ (EntityID)"]
 
     GPS -->|"unique_ptr: owns"| GS
-    GS -->|value| EF
+    GS -.->|"const&"| SC
     GS -->|value| W
     GS -->|value| SCH
     GS -->|value| INV
@@ -323,13 +327,12 @@ flowchart TD
     DIR -.->|"IInteractionPresenter& (port)"| GPS
 ```
 
-- `GameSession(const SessionDeps&, int mapId, std::optional<SpawnPoint>)` loads the map, spawns the player and
-  camera, and builds the schedule. If construction throws, nothing is half-built. *Not implemented:* a `MapId`
-  type; map ids are plain `int`s.
+- `GameSession(const SessionDeps&, sceneId, spawn = "default")` enters the scene at one of its named spawns, spawns the
+  player and camera, and builds the schedule. If construction throws, nothing is half-built. Scene ids are strings (D44).
 - `GameSession::tick(const FrameTime&, const PlayerControlComponent&)` runs the scheduler (the control part of
   `GameplayIntent`).
-- `requestMapChange(int mapId, std::optional<SpawnPoint>)` is deferred to the end of the tick. It reloads, respawns, then publishes
-  `MapLoaded{mapId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
+- `requestMapChange(sceneId, spawn = "default")` is deferred to the end of the tick. It reloads, respawns, then publishes
+  `MapLoaded{sceneId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
 - `GameplayState` owns `unique_ptr<GameSession>`, creates it in `OnEnter` and destroys it in `OnExit`. Overlays get
   **services** (`InventoryService&`), never `Registry&`.
 
@@ -360,12 +363,11 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 ### 5.5 World
 
-- `MapCatalog` (S16, S20): map id → file, from the manifest's `maps` list (`SessionDeps::maps`); nothing is scanned.
-- `MapParser` (S16): `parseFile(path)` → `Result<MapDescription, AssetError>` (plain data: size, tiles, objects,
-  creatures, items, spawn; warps when they exist). No `Registry`. Unit-tested with fixtures.
-- `MapSpawner` (`session/`, S16): `buildMap(MapDescription, assets, tileSize)` → `Map`, and
-  `spawnEntities(...)` → entities via `EntityFactory`. Every placed entity kind handles `interaction` (or the older
-  `giftInteraction`) the same way. `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
+- `Scene` (`session/`, A08a): one scene file, compiled: the `Map`, named spawns, and one list of entities, each a prefab
+  with its overrides merged. `SceneParser` builds it, and `SceneLibrary` compiles every scene at startup, so entering one
+  parses nothing and can't fail (D44).
+- `SceneSpawner` (`session/`): creates a scene's entities in file order. An interactable gets the target key
+  `<scene>/<entity id>`. `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
 - `Map` keeps tiles as values (not entities): `Tile` is terrain and traversal, and the art is in layers of tile numbers,
   each with its own `Tileset` (A05, D43). `Traversal` (formerly `MovementMode`) lives in
   `world/Traversal.h`.
@@ -413,13 +415,14 @@ Each event alternative must have at least one producer when it is added (no spec
 | `EngineException` | Cannot start: missing files, invalid content (collected list), window failure |
 | Log once + placeholder | Missing texture/tile at runtime (should be impossible after S18–S19) |
 
-JSON access in parsers uses `at()` (required) or `value()` (optional), never `operator[]` on a `const json`.
+Content files are read through `JsonReader`, which reports unknown keys. Other JSON access uses `at()` (required) or
+`value()` (optional), never `operator[]` on a `const json`.
 
 ---
 
 ## 9. Old code → current design
 
-Every row is done. The *Not implemented* items elsewhere in this file are: a `MapId` type (§5.2), interpolation with
+Every row is done. The *Not implemented* items elsewhere in this file are: interpolation with
 `FrameTime::alpha` (§4.1), and battle and script-animation behaviour (`BattleStep`, `AnimationStep` are stubs, §10).
 
 | Old code | Now | Step |
@@ -437,11 +440,12 @@ Every row is done. The *Not implemented* items elsewhere in this file are: a `Ma
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
 | `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery` ✔ (S15; `SessionNavigation` in `session/`, D25), `world/Traversal.h` ✔ (S15) | S15 |
-| `MapLoader` parses and spawns | `MapCatalog` + `MapParser` + `MapDescription` + `MapSpawner` ✔ (S16, D26); listed maps linked at startup ✔ (S30b, D40, `MapLinks`) | S16, S30b |
+| `MapLoader` parses and spawns | parsing and spawning split ✔ (S16, D26), links checked at startup ✔ (S30b, D40); now `SceneParser`, `SceneLibrary` and `SceneSpawner` ✔ (A08, D44) | S16, S30b, A08 |
 | include cycles allowed | `check_layers` ✔ (S17; `assets/` → `content/`, `PokemonGame` in `app/`, header-only factories moved to `.cpp`) | S17 |
 | lenient parsers, runtime hangs on bad data | validate phase, `file:id` errors ✔ (S18, D28; runtime guards kept as cheap checks) | S18 |
-| string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle, archetype fields registered with `registerArchetypeField`) | S19 |
-| hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `manifest.json`, `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked and restructured); references must stay in the root and name a file ✔ (S30b, D40) | S20, S30b |
+| string ids + raw `const T*` held across frames | `AssetHandle<T>`, link phase ✔ (S19, D29; `InteractionDirector` holds a handle) | S19 |
+| hard-coded file list, map folder scan, `PROJECT_ROOT` + cwd paths | `IAssetResolver` ✔ (S20, D10, D30; `LaunchOptions`, build-time `copy_assets`, `/assets/` tracked); references must stay in the root and name a file ✔ (S30b, D40); `game.json` and files found by folder ✔ (A06, A08b, D42) | S20, S30b, A08 |
+| archetypes + `Render`/`Collision`/`Animation`/`PmdAnimation` sections + factories in C++ | prefabs and scenes ✔ (D41, D45; the old path was deleted in A09) | A01–A09 |
 | `InteractionStepData` union + `switch` | step types + `StepRegistry`, once-by-default / `repeatable` ✔ (S21, D31; `StepHandlers` in domain run them, completion keyed by map placement in `InteractionFlags`) | S21 |
 | `healAmount` branch, unused `interactionId` | `ItemEffectRegistry` ✔ (S22, D32; `ItemEffectHandlers` apply them, legacy fields removed in S30 (a parse error, D40), shared `TypeRegistry` with steps) | S22 |
 | `UIFont` static cache, `GameplayState::font_`, atlas double load | engine `ResourceCache` ✔ (S23, D33; index handles, one INFO line per file read, placeholder + one ERROR on failure) | S23 |

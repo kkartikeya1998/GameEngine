@@ -6,8 +6,7 @@ The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). D
 **Status: in use.** All content the game loads has this format (A08b). Not implemented yet: the `warp` component and
 the `touch` trigger (A10), and branches (A11). How it is loaded:
 [game-session](../architecture/modules/game-session.md#53-loading-the-content) and
-[engine-assets](../architecture/modules/engine-assets.md). The old files in `assets/metadata/` and `assets/maps/` are no
-longer read and go away in A09.
+[engine-assets](../architecture/modules/engine-assets.md). The format it replaced is gone (A09).
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
 [4. Resources](#4-resources) · [5. Prefabs](#5-prefabs) · [6. Scenes](#6-scenes) · [7. Components](#7-components) ·
@@ -236,8 +235,8 @@ The registered names, the data an author writes and the ECS components they prod
 - `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image. If both are
   there, the animation wins: its set gives the image and the scale of the sprite, `sortOffset` and the collider.
 - `animation.set` and `initial` (the first clip) are required, and so is a `sprite` (`{}` is enough).
-- `sprite.sortOffset` moves the depth-sorting line. Without it that line is the collider's
-  bottom edge, or the position if there is no collider.
+- `sprite.sortOffset` moves the depth-sorting line down from the entity's position, or up if negative. It defaults to 0.
+  The collider plays no part: a prop whose collider has an `offset` usually wants the same value here.
 - `sprite.layer` is `background`, `terrain`, `groundDecoration`, `characters` (default), `projectiles` or
   `foregroundEffects`.
 - `collider` sizes are art pixels of the prefab's sprite (`"unit": "pixels"`, the default). `"unit": "tiles"` is for
@@ -486,13 +485,15 @@ one index. After it, step types stay pluggable as before.
 
 ## 9. Migration example
 
+A record of the conversion in A08. The old files and classes named here no longer exist.
+
 Four entities of `simple_summer.json`: a tree, a bush, the gift banner and the wild Bulbasaur. The values below were
 checked by a script that applies the rules above to these blocks and compares the resulting world-space sprite,
-collider, depth, position, tile and animation values with those the current loader gives.
+collider, depth, position, tile and animation values with those the old loader gave.
 
 ### 9.1 Before: one entity, three files
 
-The wild Bulbasaur today:
+The wild Bulbasaur was:
 
 | Where | What |
 |---|---|
@@ -641,5 +642,5 @@ The script `route1/wild_gift` is the one in [§8.1](#81-the-script). The sheet a
 
 ### 9.4 What changes in play
 
-One thing, on purpose: **bushes stop blocking**. Their 0×0 collider defaults to `solid: true`, and the overlap test
-counts a zero-size box that lies inside the player's box. Each bush is an invisible one-point obstacle today.
+One thing, on purpose: **bushes stop blocking**. Their 0×0 collider defaulted to `solid: true`, and the overlap test
+counts a zero-size box that lies inside the player's box. Each bush was an invisible one-point obstacle.

@@ -3,13 +3,6 @@
 #include "engine/assets/metadata/DirectionNaming.h"
 #include "engine/logging/Logger.h"
 
-#include <algorithm>
-
-AnimationSystem::AnimationSystem(const AssetDatabase &assets, ClipResolver customResolver)
-    : assets_(assets), customResolver_(std::move(customResolver))
-{
-}
-
 void AnimationSystem::update(Registry &registry, float dt)
 {
     registry.each<AnimationComponent, SpriteFrameComponent, SpriteAssetComponent>(
@@ -22,7 +15,7 @@ void AnimationSystem::update(Registry &registry, float dt)
         const Direction facing = direction ? direction->facing : Direction::DOWN;
         const std::string &clipSet = animation.clipSet.empty() ? asset->assetId : animation.clipSet;
 
-        auto clip = resolveClip(clipSet, animation.currentAnimation);
+        const AnimationSet::Clip *clip = findClip(clipSet, animation.currentAnimation);
         if (!clip)
         {
             std::string warnKey = clipSet + "_" + animation.currentAnimation;
@@ -34,123 +27,50 @@ void AnimationSystem::update(Registry &registry, float dt)
             return;
         }
 
-        advance(animation, dt, *clip, facing, clipSet);
+        advance(animation, dt, *clip);
         writeSpriteFrame(frame, animation, *clip, facing);
     });
 }
 
-std::optional<AnimationClip> AnimationSystem::resolveClip(const std::string &clipSet,
-                                                          const std::string &animationName) const
+const AnimationSet::Clip *AnimationSystem::findClip(const std::string &clipSet, const std::string &animationName) const
 {
-    if (const AnimationSet *set = assets_.find<AnimationSet>(clipSet))
-        return resolveSetClip(*set, animationName);
-    if (customResolver_)
-    {
-        if (auto clip = customResolver_(clipSet, animationName))
-            return clip;
-    }
-    return resolvePackedStrip(clipSet, animationName);
+    const AnimationSet *set = assets_.find<AnimationSet>(clipSet);
+    if (!set)
+        return nullptr;
+    const auto found = set->clips.find(animationName);
+    return found == set->clips.end() ? nullptr : &found->second;
 }
 
-std::optional<AnimationClip> AnimationSystem::resolveSetClip(const AnimationSet &set, const std::string &animationName)
-{
-    const auto found = set.clips.find(animationName);
-    if (found == set.clips.end())
-        return std::nullopt;
-
-    const AnimationSet::Clip &source = found->second; // lives as long as the asset database
-    AnimationClip clip;
-    clip.texturePath = source.imagePath;
-    clip.frameWidth = source.frameSize.x;
-    clip.loop = source.loop;
-    clip.frameCountAt = [&source](Direction) { return source.frameCount(); };
-    clip.frameDurationAt = [&source](int frame) { return source.duration(frame); };
-    clip.frameRectAt = [&source](Direction direction, int frame) { return source.frameRect(direction, frame); };
-    return clip;
-}
-
-std::optional<AnimationClip> AnimationSystem::resolvePackedStrip(const std::string &clipSet,
-                                                                 const std::string &animationName) const
-{
-    const AnimationAssetMetadata *anim = assets_.findAnimation(clipSet + "_" + animationName);
-    if (!anim)
-        return std::nullopt;
-
-    AnimationClip clip;
-    clip.texturePath = anim->texturePath;
-    clip.frameWidth = anim->frameWidth;
-    clip.loop = anim->loop;
-    clip.frameCountAt = [anim](Direction dir)
-    {
-        auto it = anim->directions.find(toString(dir));
-        return it != anim->directions.end() ? it->second.frameCount : 1;
-    };
-    clip.frameDurationAt = [anim](int)
-    { return anim->frameDuration; };
-    clip.frameRectAt = [anim](Direction dir, int frame)
-    { return anim->frameRect(toString(dir), frame); };
-    return clip;
-}
-
-void AnimationSystem::advance(AnimationComponent &animation, float dt, const AnimationClip &clip, Direction facing,
-                             const std::string &clipSet)
+void AnimationSystem::advance(AnimationComponent &animation, float dt, const AnimationSet::Clip &clip)
 {
     if (!animation.playing || animation.finished)
         return;
 
-    // Content guard: a clip with no frames still has one to show.
-    const int frameCount = std::max(1, clip.frameCountAt(facing));
-
-    // Moves to the next frame. Returns false once a non-looping clip finishes.
-    auto stepFrame = [&]() -> bool
-    {
-        animation.currentFrame++;
-        if (animation.currentFrame < frameCount)
-            return true;
-        if (clip.loop)
-        {
-            animation.currentFrame = 0;
-            return true;
-        }
-        animation.currentFrame = frameCount - 1;
-        animation.finished = true;
-        animation.playing = false;
-        return false;
-    };
-
     animation.elapsed += dt;
 
-    while (true)
+    // Ends: AnimationSet::read only accepts clips with frames that last longer than 0.
+    while (animation.elapsed >= clip.duration(animation.currentFrame))
     {
-        const float duration = clip.frameDurationAt(animation.currentFrame);
-        if (!(duration > 0.f))
+        animation.elapsed -= clip.duration(animation.currentFrame);
+        if (++animation.currentFrame < clip.frameCount())
+            continue;
+        if (!clip.loop)
         {
-            // Bad content (zero, negative, NaN or missing duration) would
-            // never drain `elapsed`. Treat it as one frame per update.
-            const std::string clipKey = clipSet + "_" + animation.currentAnimation;
-            if (warnedBadDurations_.insert(clipKey).second)
-                LOG_WARNING("AnimationSystem: clip '" + clipKey + "' has a frame duration <= 0 (frame " +
-                            std::to_string(animation.currentFrame) + ") — advancing one frame per update");
-            animation.elapsed = 0.f;
-            stepFrame();
+            animation.currentFrame = clip.frameCount() - 1;
+            animation.finished = true;
+            animation.playing = false;
             return;
         }
-
-        if (animation.elapsed < duration)
-            return;
-
-        animation.elapsed -= duration;
-        if (!stepFrame())
-            return;
+        animation.currentFrame = 0;
     }
 }
 
 void AnimationSystem::writeSpriteFrame(SpriteFrameComponent &frame, const AnimationComponent &animation,
-                                       const AnimationClip &clip, Direction facing)
+                                       const AnimationSet::Clip &clip, Direction facing)
 {
     // Debug/lookup name only; the asset id lives on SpriteAssetComponent.
     frame.name = "_" + animation.currentAnimation + "_" + toString(facing) + "_" + std::to_string(animation.currentFrame);
-    frame.texturePath = clip.texturePath;
-    frame.textureRect = clip.frameRectAt(facing, animation.currentFrame);
-    frame.sourceTileSize = clip.frameWidth;
+    frame.texturePath = clip.imagePath;
+    frame.textureRect = clip.frameRect(facing, animation.currentFrame);
+    frame.sourceTileSize = clip.frameSize.x;
 }

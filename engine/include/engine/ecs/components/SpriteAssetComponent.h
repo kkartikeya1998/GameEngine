@@ -1,5 +1,4 @@
 #pragma once
-#include <optional>
 #include <string>
 #include "engine/render/RenderLayer.h"
 
@@ -10,9 +9,7 @@ struct SpriteAssetComponent {
     float renderScale = 1.f;
     RenderLayer layer = RenderLayer::Terrain;
     float z = 0.f;                // static z — used as-is by tiles; entities override at submit time with position-derived depth
-    // Set for entities made from a prefab: world pixels added to the entity's
-    // y to get its draw depth. Unset: the depth comes from the collider.
-    std::optional<float> sortOffset;
+    float sortOffset = 0.f;       // world pixels added to the entity's y to get its draw depth
 
     SpriteAssetComponent() = default;
     SpriteAssetComponent(std::string assetId, RenderLayer layer, float renderScale = 1.f, float z = 0.f)

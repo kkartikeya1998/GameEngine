@@ -5,7 +5,7 @@
 // The part of a sprite's presentation that changes over time. Written
 // every frame by AnimationSystem for animated entities; written once
 // at creation for static entities. Creators always set sourceTileSize
-// (from RenderData or the animation clip); 0 means "not set".
+// (from the sheet or the animation clip); 0 means "not set".
 struct SpriteFrameComponent {
     std::string name;         // current runtime frame name (debug/lookup)
     std::string texturePath;

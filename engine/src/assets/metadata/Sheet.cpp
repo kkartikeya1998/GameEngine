@@ -1,6 +1,6 @@
 #include "engine/assets/metadata/Sheet.h"
 #include <optional>
-#include "engine/assets/metadata/RenderAssetMetadata.h"
+#include "engine/assets/metadata/ImageScale.h"
 
 Sheet Sheet::read(JsonReader &in, const IAssetResolver &resolver, int tileSize)
 {
@@ -19,7 +19,7 @@ Sheet Sheet::read(JsonReader &in, const IAssetResolver &resolver, int tileSize)
 
     if (sheet.pixelsPerTile <= 0)
         in.error("pixelsPerTile", "must be > 0");
-    sheet.scale = RenderData::autoScale(sheet.pixelsPerTile, tileSize);
+    sheet.scale = imageScale(sheet.pixelsPerTile, tileSize);
 
     for (const auto &[name, frame] : sheet.frames)
         if (frame.position.x < 0 || frame.position.y < 0 || frame.size.x <= 0 || frame.size.y <= 0)

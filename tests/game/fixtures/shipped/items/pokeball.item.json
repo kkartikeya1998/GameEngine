@@ -1,7 +1,0 @@
-{
-  "displayName": "Pokeball",
-  "description": "A device used to catch Pokemon.",
-  "category": "pokeball",
-  "icon": "pokeball",
-  "maxStack": 99
-}

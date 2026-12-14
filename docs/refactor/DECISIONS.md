@@ -716,6 +716,13 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   Format: [docs/assets/FORMAT.md](../assets/FORMAT.md).
 - It replaces archetypes, the `Render`/`Collision`/`Animation`/`PmdAnimation` sections and the three map lists.
 - The engine isn't restarted: only the content model and its loaders are replaced, beside the old path until A09.
+- *A09:* the old path is deleted. `AssetDatabase` keeps `registerSection` and `loadFile` for Flappy's tuning file. File-level
+  `defaults` and sections at the root of a file are gone with their last users.
+- *A09:* the tests that compared old with new are deleted with the old loaders, and so are the fixture copies of the
+  shipped content (owner, 2026-12-15). `ShippedContentTests` loads `assets/` itself and checks a few values. No other test
+  reads `assets/`. *Alternative:* keep the copies with constants. Rejected: nothing would notice when they stop matching.
+- *A09:* old content moved to `archive/assets/` (owner, 2026-12-15), with `steam_caves.json`, which is still in the old map
+  format. Its tiles and objects are defined in the archived metadata, and its images are in `assets/textures/tiles/`.
 
 ### D42: Asset files are found by folder · **Accepted** (owner, 2026-12-15) · A06, D30
 - D30 (accepted) says the manifest lists every file and an unlisted file is never read. With one file per asset, that
@@ -753,6 +760,8 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   lookup. All directions of a clip have the same number of frames. A direction without a strip plays `down`; the old fox
   froze on the first frame of `down` there.
 - *A04:* a `copy` can't name another copy, which also rules out cycles.
+- *A09:* the draw depth is the position plus `sortOffset`; the collider rule is gone (owner, 2026-12-15). No prefab ever
+  used it, because `sortOffset` defaults to 0 and was always set.
 - *A05:* `Tileset` and `TerrainType` are the game's, because ARCHITECTURE rules out a tilemap module in the engine. The
   engine only draws a rectangle of a texture at a grid cell.
 - *A05:* a cell gets the strongest terrain of its layers: wall, then water, then ground. So a bridge over water isn't
@@ -803,6 +812,9 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   are loaded.
 - *A04:* `AnimationSystem` looks in the `AnimationSet`s first. If the entity's clip set is one, the game's resolver and the
   old packed strips aren't asked, so a missing clip is never filled from the old path.
+- *A09:* `AnimationSystem` has no `ClipResolver`: clips come only from `AnimationSet`s. Its guards against durations of 0
+  and clips without frames (S03, kept by D28 for other clip sources) are gone too (owner, 2026-12-15), because the set's
+  reader rejects both. The reader now also rejects a copy whose `speed` is so high that its frames would last 0 s.
 - *A02:* the library is given world pixels. The scene loader (A08) converts tiles (D43).
 - *A07:* the prefabs written in A07 (player, wild base, Bulbasaur, Charmander, fox, pickup) are test fixtures in
   `tests/game/fixtures/creatures/`. The game loads every sheet and animation set it finds under `assets/`, so putting
