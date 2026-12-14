@@ -717,12 +717,12 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - It replaces archetypes, the `Render`/`Collision`/`Animation`/`PmdAnimation` sections and the three map lists.
 - The engine isn't restarted: only the content model and its loaders are replaced, beside the old path until A09.
 
-### D42: How asset files are found · **Open** · A06, D30
+### D42: Asset files are found by folder · **Accepted** (owner, 2026-12-15) · A06, D30
 - D30 (accepted) says the manifest lists every file and an unlisted file is never read. With one file per asset, that
   list would have to change with every new prop.
-- *Recommended:* find files by folder and suffix, and skip names that start with `_`. This reverses that part of D30.
+- Files are found by folder and suffix, and names that start with `_` are skipped. This reverses that part of D30.
   Cost: a broken file anywhere in `assets/` stops startup, listed or not.
-- *Alternative:* keep the list. Adding an asset is then always two edits, and a forgotten line looks like a missing file.
+- *Alternative:* keep the list. Rejected: adding an asset is then always two edits, and a forgotten line looks like a missing file.
 
 ### D43: Units · **Proposed** · A03, A04, A05, A08
 - Entity positions are in tiles. Frames, colliders and sort offsets are in pixels of the source image, scaled by
@@ -748,8 +748,7 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - *Alternatives:* labels and jumps, or a separate interaction file per branch. Rejected: both scatter one
   conversation, and completion (D6) would have to be tracked across files.
 
-### D47: When the `flappy` branch is merged · **Open** · A01, A05
-- `flappy` is five commits ahead of `refactor/target-architecture`, which has none of its own besides this plan. Flappy
-  uses `AssetDatabase` sections and clears `EngineConfig::tileSheetPath`, which A05 removes.
-- *Recommended:* merge it before A01. Every step then builds and tests a second game on the engine.
-- *Alternative:* merge after A09. A05 and A06 then conflict with Flappy's engine change and have to be adapted later.
+### D47: `flappy` is merged before A01 · **Accepted** (owner, 2026-12-15) · A01, A05
+- Merged into `refactor/target-architecture` after the plan commit (8a49eb9), so every step builds a second game on the
+  engine. Flappy uses `AssetDatabase` sections and clears `EngineConfig::tileSheetPath`, which A05 removes.
+- *Alternative:* merge after A09. Rejected: A05 and A06 would conflict with Flappy's engine change and have to be adapted later.
