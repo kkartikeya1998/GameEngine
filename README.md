@@ -57,4 +57,5 @@ pause.
   Start with the [project overview](docs/architecture/project-overview.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md): the target design and the rules behind it.
 - [docs/refactor/](docs/refactor/): the architecture refactor's plan, progress log and decisions.
+- [docs/assets/](docs/assets/PLAN.md): the plan for the new asset format, and the [format](docs/assets/FORMAT.md) itself.
 - [pokemon_docs/](pokemon_docs/): early design notes.

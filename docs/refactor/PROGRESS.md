@@ -5,9 +5,12 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**None planned.** S01–S30 are done. Next, the owner plans follow-up steps from *Discovered issues*; the `MapId` type
-(S16 row) is already set aside as a new step. From now on a step that changes behaviour updates the affected
-`docs/architecture` page itself; there are no "Changed in SNN" notes (D40).
+**A01** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)). Not started: the owner asked for the plan only. Ask about D47 (merging `flappy`) before
+A01 and about D42 (finding asset files) before A06.
+
+S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
+"Changed in SNN" notes (D40).
 
 ## Status
 
@@ -49,6 +52,23 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | S30b | Content validation | done | 231b51d | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
 | S30c | Docs | done | 3370eed | 2026-12-08 | D40. Docs review in the session log. 382 ctest cases in Debug, 381 in Release (unchanged) |
 
+### Asset format
+
+| Step | Title | Status | Commit | Date | Notes |
+|---|---|---|---|---|---|
+| A01 | Strict reader and `ComponentRegistry` | todo | | | |
+| A02 | Prefabs: load, extend, merge, spawn | todo | | | |
+| A03 | Sheets, `sprite` and `collider` | todo | | | |
+| A04 | One animation format | todo | | | |
+| A05 | Tilesets and several tile images ⚑ | todo | | | |
+| A06 | One file per asset: items and interactions ⚑ | todo | | | |
+| A07 | The game's components | todo | | | |
+| A08 | Scenes: loader (a), content switch (b) ⚑ | todo | | | |
+| A09 | Delete the old path, refresh the docs | todo | | | |
+| A10 | Warps and touch triggers | todo | | | |
+| A11 | Branching interactions ⚑ | todo | | | |
+| A12 | Tiled importer | todo | | | |
+
 ## Discovered issues (not yet assigned to a step)
 
 Add anything you find that is out of scope for the current step. Assign it to a step, or create one, when you plan.
@@ -65,11 +85,12 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build, and files deleted from `assets/` stay in the build copy until its `assets/` folder is removed. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
-| S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | save step (new) |
+| S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | A08 (D44) |
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
-| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | new step (owner, S30) |
+| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | A08 (D44) |
 | S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine. *S30c:* documented in `README.md` | owner |
+| asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another | A08b |
 
 ## Session log
 
@@ -84,6 +105,14 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — Asset format plan — done
+- Changed: `docs/assets/PLAN.md` (A01–A12) and `docs/assets/FORMAT.md` (target format, interactions, migration example);
+  D41–D47; this file's *Next step*, status table and three *Discovered issues* rows. No code or content.
+- Behaviour change: none.
+- Tests: none added. A throwaway script checked the migration example of FORMAT §9 against the current content: 4 entities,
+  77 tiles, 63 tileset rectangles and 6 clips give the same values.
+- Follow-ups: D42 and D47 are open and need the owner.
 
 ### 2026-12-08 — S30c Docs — done
 - Changed: `docs/architecture/**` rewritten from the code, one page per current module: engine core, ecs, render,
