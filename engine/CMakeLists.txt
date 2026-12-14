@@ -16,6 +16,7 @@ add_library(engine STATIC
 
     src/ecs/ComponentRegistry.cpp
     src/ecs/EntityFactory.cpp
+    src/ecs/PrefabLibrary.cpp
     src/ecs/systems/AnimationSystem.cpp
     src/ecs/systems/CameraSystem.cpp
 
@@ -31,6 +32,7 @@ add_library(engine STATIC
     src/resources/ResourceCache.cpp
 
     src/assets/AssetDatabase.cpp
+    src/assets/AssetFiles.cpp
     src/assets/FileSystemAssetResolver.cpp
     src/assets/JsonReader.cpp
     src/assets/metadata/AnimationAssetMetadata.cpp

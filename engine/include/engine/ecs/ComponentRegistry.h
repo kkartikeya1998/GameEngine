@@ -80,6 +80,11 @@ public:
     Result<ComponentDefs, std::vector<std::string>> parse(const nlohmann::json &components,
                                                           const std::string &path) const;
 
+    // The errors of an incomplete "components" object (a template prefab): as
+    // parse(), except that missing required keys are allowed. A component with
+    // a missing key isn't checked.
+    std::vector<std::string> templateErrors(const nlohmann::json &components, const std::string &path) const;
+
     // Adds the components to `entity`, which must be alive. Reads no JSON.
     // `defs` must come from this registry's parse().
     void spawn(const ComponentDefs &defs, Registry &registry, EntityID entity, const AssetDatabase &assets) const;
@@ -97,6 +102,9 @@ private:
     };
 
     void addEntry(Entry entry);
+    // The components that parse and pass their check; everything else is in `errors`.
+    ComponentDefs read(const nlohmann::json &components, const std::string &path, JsonReader::MissingKeys missingKeys,
+                       std::vector<std::string> &errors) const;
 
     std::vector<Entry> entries_;
 };

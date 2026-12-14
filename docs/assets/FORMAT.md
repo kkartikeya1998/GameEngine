@@ -3,7 +3,8 @@
 The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). Decisions: D41 to D47 in
 [DECISIONS.md](../refactor/DECISIONS.md).
 
-**Status: design.** No content uses it yet. Implemented: the strict reader and the `ComponentRegistry` (A01). The current format is described in
+**Status: design.** No content uses it yet. Implemented: the strict reader and the
+`ComponentRegistry` (A01), prefabs (A02). The current format is described in
 [game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
@@ -162,7 +163,7 @@ collision today, so the migrated file has no entries.
   defaults.
 - `extends` names one parent. Chains are allowed, cycles are errors.
 - `"template": true` marks a prefab that isn't complete alone, such as a base or a warp without a destination. Its
-  missing required keys are reported where it is used, not in its own file.
+  missing required keys are reported where it is used, not in its own file. The mark isn't inherited.
 
 **Merge order**: parent, then prefab, then the scene's override. The rules are those of JSON Merge Patch
 ([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)):
