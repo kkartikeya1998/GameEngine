@@ -4,13 +4,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <optional>
+#include <string>
 #include <vector>
-#include <unordered_set>
 
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderLayer.h"
-#include "engine/render/atlases/TileAtlas.h"
 #include "engine/render/ResolvedSprite.h"
 #include "engine/render/TileDrawInfo.h"
 #include "engine/render/CameraView.h"
@@ -19,12 +17,12 @@
 #include "engine/render/ResolvedText.h"
 #include "engine/resources/ResourceHandles.h"
 
+class ResourceCache;
+
 // ---------------------------------------------------------------------------
 // RenderSystem.h — owns the frame's draw commands and their sort.
 // Does NOT know about the world, the gameplay session or states; callers (GameplayState,
 // PauseState, ...) submit fully-formed draw requests during their Render().
-// Still owns the tile-atlas lookup, since that's a repository-facing
-// resolution step, not a per-state concern.
 //
 // Each submission becomes a small POD command {sort key, kind, payload index}
 // (D36). endFrame sorts the commands by (SortKey, submission order) and draws
@@ -36,14 +34,8 @@ class RenderSystem
 {
 public:
     // resources must outlive the RenderSystem (Application declares it first).
-    // An empty tileSpritesheetPath means the game draws no grid tiles: no
-    // atlas is built and submitTile skips (logged once). A path that is set
-    // but doesn't load throws AssetLoadException (see Atlas).
-    RenderSystem(std::unique_ptr<IRenderer> renderer,
-                 ResourceCache &resources,
-                 const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
-                 const std::filesystem::path &tileSpritesheetPath,
-                 int tileSize);
+    // tileSize: world pixels per grid cell, for submitTile and the cull margin.
+    RenderSystem(std::unique_ptr<IRenderer> renderer, ResourceCache &resources, int tileSize);
 
     // Call once per real frame, before any state's Render() runs.
     void beginFrame();
@@ -62,10 +54,8 @@ public:
     // screenSpace=true skips the camera view transform (fullscreen overlays).
     void submitRect(RenderLayer layer, float z, float x, float y, float width, float height, Color color, bool screenSpace = false);
 
-    // Resolves a tile's texture rect via the atlas and submits it.
-    // Kept here (not GameplayState) since it needs tileAtlas_.
-    // If the tile's name doesn't resolve in the atlas, or there is no tile
-    // sheet, the tile is skipped (not drawn) and logged once — see RenderSystem.cpp.
+    // Queue a sprite whose top left corner is the grid cell's. Asserts on an
+    // invalid texture handle.
     void submitTile(int gridX, int gridY, const TileDrawInfo &tile);
 
     // Stores the text as data; the font is drawn from the cache at endFrame.
@@ -117,10 +107,7 @@ private:
 
     std::unique_ptr<IRenderer> renderer_;
     ResourceCache &resources_; // owned by Application, declared before the RenderSystem
-    // Holds the tile sheet's handle; the cache owns the texture. Empty when the
-    // game has no tile sheet.
-    std::optional<TileAtlas> tileAtlas_;
-    int tileSize_; // world pixels per grid cell, for submitTile
+    int tileSize_; // world pixels per grid cell
     CameraView currentCamera_;
 
     std::vector<DrawCommand> commands_;
@@ -131,7 +118,4 @@ private:
     FrameStats stats_;
     FrameStats lastStats_;
     std::chrono::steady_clock::time_point lastStatsLog_{};
-
-    std::unordered_set<std::string> warnedMissingTiles_;
-    bool warnedNoTileSheet_ = false;
 };

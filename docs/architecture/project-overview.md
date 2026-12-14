@@ -149,9 +149,9 @@ flowchart LR
 Both executables follow the same pattern: `main` parses launch options, adds a file log sink and runs
 `Application(std::make_unique<XGame>(...))`. Both games then plug into the same seams: an `IGame` that owns the game's
 services and dispatches its `EventBus` in `OnFrameEnd`, a session that owns a `Registry` and a `SystemScheduler`, states
-on the engine's `StateMachine`, and their own asset sections. Flappy needed one engine change (the tile sheet became
-optional, `EngineConfig::tileSheetPath` empty = no atlas) and works around a few gaps (no engine random source, launch
-options, coloured shapes, text measuring or mouse buttons). See [modules/flappy.md](modules/flappy.md) and
+on the engine's `StateMachine`, and their own asset sections. Flappy works around a few gaps
+(no engine random source, launch options, coloured shapes, text measuring or mouse buttons). See
+[modules/flappy.md](modules/flappy.md) and
 [ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md).
 
 ## 3. Main runtime objects
@@ -240,8 +240,8 @@ flowchart TD
     N --> O["GameplayState::OnEnter: GameSession loads the first map"]
 ```
 
-The manifest lists every content file: metadata files in load order, maps as `{id, path}`, the tile sheet and the UI
-font. References are `assets://` paths under one asset root; a reference that leaves the root or names a missing
+The manifest lists every content file: metadata files in load order, maps as `{id, path}` and the UI font.
+References are `assets://` paths under one asset root; a reference that leaves the root or names a missing
 file fails the load. The database is immutable after `finalize`, which is what makes the `const T*` and
 `AssetHandle<T>` values handed out later safe to keep.
 

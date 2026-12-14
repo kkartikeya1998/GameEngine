@@ -1,7 +1,7 @@
 # game-world
 
-Folders: `include/game/world`, `src/game/world`. Layer `world`: may include `core` and `content`; today it
-includes only `core` (and engine headers).
+Folders: `include/game/world`, `src/game/world`. Layer `world`: may include `core` and `content` (of which it
+uses `Tileset`).
 
 ## 1. Overview
 
@@ -15,8 +15,9 @@ and spawning entities happen one layer up, in [game-session](game-session.md).
 | Type | Role |
 |---|---|
 | `World` | Owns the `Registry` and the active `Map`. `replaceMap(Map)` clears the registry and assigns the map in place. |
-| `Map` | `width × height` tiles of `tileSize` world pixels; `tile_at`, `set_tile`, `inBounds`, `isWalkable`, `isPassable(box, Traversal)`. |
-| `Tile`, `TerrainType` | A tile's sprite components, terrain (`Wall` blocks walking) and movement flags. |
+| `Map` | `width × height` tiles of `tileSize` world pixels; `tile_at`, `addLayer`, `layers`, `tileOf`, `inBounds`, `isWalkable`, `isPassable(box, Traversal)`. |
+| `TileLayer` | One layer of art: a name, its `Tileset` and one tile number per cell, row by row (`kEmpty` = -1 shows nothing). |
+| `Tile` | What movement needs to know about a cell: its terrain and movement flags. |
 | `Traversal` | Bit flags `Walking`, `Surfing`, `Flying`. |
 | `INavigationQuery` | `inBounds(box)`, `isPassable(box, traversal)`, `isBlocked(box, self)`: what `MovementSystem` asks. Implemented by `SessionNavigation`. |
 | `SpatialIndex` | Uniform grid of `(EntityID, AABB)` entries: `reset`, `clear`, `insert`, `remove`, `query(box, fn)`. |
@@ -38,17 +39,23 @@ classDiagram
     }
     class Map {
         +tile_at(int, int) Tile
-        +set_tile(int, int, Tile)
+        +addLayer(TileLayer) Result
+        +layers() vector~TileLayer~
+        +tileOf(TileLayer, int, int) TilesetTile_ptr
         +inBounds(AABB) bool
         +isPassable(AABB, Traversal) bool
         -tiles vector~Tile~
+        -layers_ vector~TileLayer~
         -tileSize float
     }
     class Tile {
-        -spriteAsset_ SpriteAssetComponent
-        -spriteFrame_ SpriteFrameComponent
         -terrain_ TerrainType
         -movementFlags_ Traversal
+    }
+    class TileLayer {
+        +name string
+        +tileset Tileset
+        +cells vector~int~
     }
     class INavigationQuery {
         <<interface>>
@@ -86,6 +93,7 @@ classDiagram
     World "1" *-- "1" Registry
     World "1" *-- "1" Map
     Map "1" *-- "1..*" Tile
+    Map "1" *-- "0..*" TileLayer
     INavigationQuery <|.. SessionNavigation : session layer
     MapParser ..> MapDescription : builds
 ```
@@ -120,6 +128,10 @@ querying from inside `fn` asserts, so callers gather hits first and act after th
 
 ## 6. Notes and risks
 
+- `Map::addLayer` rejects a layer with the wrong number of cells or a tile number its tileset doesn't have. It lists
+  every bad cell and leaves the map unchanged. Layers draw in the order they were added.
+- A cell gets the strongest terrain of all its layers: wall, then water, then ground. Order doesn't matter, so ground
+  drawn over water doesn't make it walkable.
 - `Map::tile_at` asserts on out-of-range coordinates; `isPassable` relies on `inBounds` being checked first.
 - `MapParser` reads `interaction` and the older `giftInteraction` key for placements (both in one entry is an error).
 - Map ids are plain `int`s.

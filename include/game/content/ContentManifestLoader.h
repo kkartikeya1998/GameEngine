@@ -9,7 +9,6 @@ class IAssetResolver;
 // Reads assets/manifest.json:
 //   { "metadata": ["assets://metadata/x.json", ...],         (load order)
 //     "maps": [{"id": 1, "path": "assets://maps/a.json"}, ...],
-//     "tileSheet": "assets://textures/tiles/x.png",
 //     "fonts": {"ui": "assets://fonts/x.otf"} }
 // Every path is resolved with `resolver`. The manifest is the only list of
 // content files: nothing is found by scanning folders.

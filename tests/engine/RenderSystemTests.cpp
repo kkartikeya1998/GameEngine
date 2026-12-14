@@ -1,8 +1,8 @@
 // Tests for RenderSystem (engine/render/RenderSystem.h): viewportSize (S05:
-// UI lays out against it instead of compile-time constants), the tile sheet
-// going through the ResourceCache (S23), and draw data reaching the backend
-// as engine types with resolved handles (S24).
-// Uses a fake IRenderer and a 1x1 tile sheet written to the temp directory.
+// UI lays out against it instead of compile-time constants), tiles given as a
+// texture and a rectangle (A05), and draw data reaching the backend as engine
+// types with resolved handles (S24).
+// Uses a fake IRenderer and a 1x1 image written to the temp directory.
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -14,12 +14,9 @@
 #include <SFML/Graphics/Image.hpp>
 
 #include "engine/assets/FileSystemAssetResolver.h"
-#include "engine/assets/metadata/RenderAssetMetadata.h"
-#include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderSystem.h"
 #include "engine/resources/ResourceCache.h"
-#include "engine/utility/EngineExceptions.h"
 
 namespace
 {
@@ -83,17 +80,12 @@ namespace
         Drawn *drawn_; // the test's record outlives the RenderSystem that owns this
     };
 
-    std::filesystem::path writeTileSheet()
+    std::filesystem::path writeImage()
     {
-        auto path = std::filesystem::temp_directory_path() / "engine_tests_render_tilesheet.png";
+        auto path = std::filesystem::temp_directory_path() / "engine_tests_render_image.png";
         sf::Image image(sf::Vector2u{1, 1}, sf::Color::White);
         REQUIRE(image.saveToFile(path));
         return path;
-    }
-
-    ComponentAssetRepository<RenderAssetMetadata> emptyRepository()
-    {
-        return ComponentAssetRepository<RenderAssetMetadata>(std::unordered_map<std::string, RenderAssetMetadata>{});
     }
 }
 
@@ -101,94 +93,60 @@ TEST_SUITE("RenderSystem")
 {
     TEST_CASE("viewportSize reports the renderer's screen-space size")
     {
-        const auto repository = emptyRepository();
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{1024.f, 576.f}), resources,
-                                  repository, writeTileSheet(), 16);
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{1024.f, 576.f}), resources, 16);
 
         CHECK(renderSystem.viewportSize() == Vec2f{1024.f, 576.f});
     }
 
-    TEST_CASE("the tile sheet is loaded once, through the ResourceCache")
+    TEST_CASE("submitTile draws the given rectangle of the given texture at its grid cell")
     {
-        const auto repository = emptyRepository();
-        FileSystemAssetResolver resolver("");
-        ResourceCache resources(resolver);
-        const auto sheet = writeTileSheet();
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}), resources,
-                                  repository, sheet, 16);
-        CHECK(resources.fileLoads() == 1);
-
-        // The renderer's later lookup by path finds the atlas's texture.
-        const TextureHandle handle = resources.texture(sheet.generic_string());
-        CHECK_FALSE(resources.isPlaceholder(handle));
-        CHECK(resources.fileLoads() == 1);
-    }
-
-    TEST_CASE("a tile sheet that doesn't load is a startup failure")
-    {
-        const auto repository = emptyRepository();
-        FileSystemAssetResolver resolver("");
-        ResourceCache resources(resolver);
-        const auto missing = std::filesystem::temp_directory_path() / "engine_tests_no_such_tilesheet.png";
-        std::filesystem::remove(missing);
-
-        CHECK_THROWS_AS(RenderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}), resources,
-                                     repository, missing, 16),
-                        AssetLoadException);
-    }
-
-    TEST_CASE("no tile sheet: nothing is loaded, tiles are skipped, other draws still work")
-    {
-        const auto repository = emptyRepository();
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
         Drawn drawn;
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources,
-                                  repository, std::filesystem::path{}, 16);
-        CHECK(resources.fileLoads() == 0);
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+        const TextureHandle texture = resources.texture(writeImage().generic_string());
 
         renderSystem.beginFrame();
-        renderSystem.submitTile(0, 0, TileDrawInfo{});
-        renderSystem.submitTile(1, 0, TileDrawInfo{});
-        renderSystem.submitRect(RenderLayer::Background, 0.f, 3.f, 0.f, 1.f, 1.f, Color::Red);
+        renderSystem.submitTile(3, 2, TileDrawInfo{texture, IntRect{{8, 4}, {32, 32}}, 0.5f, RenderLayer::Terrain, 1.f});
+        renderSystem.submitTile(0, 0, TileDrawInfo{texture, IntRect{{0, 0}, {32, 32}}, 0.5f}); // z 0: drawn first
         renderSystem.endFrame();
 
-        CHECK(drawn.sprites.empty());
-        REQUIRE(drawn.rectColors.size() == 1);
-        CHECK(drawn.rectColors[0] == Color::Red);
+        REQUIRE(drawn.sprites.size() == 2);
+        CHECK(drawn.sprites[0].position == Vec2f{0.f, 0.f});
+        CHECK(drawn.sprites[1].position == Vec2f{48.f, 32.f});
+        CHECK(drawn.sprites[1].texture == texture);
+        CHECK(drawn.sprites[1].textureRect == IntRect{{8, 4}, {32, 32}});
+        CHECK(drawn.sprites[1].scale == 0.5f);
+        CHECK(drawn.sprites[1].anchor == RenderAnchor::TopLeft);
     }
 
     TEST_CASE("a sprite submitted with a texture path reaches the backend with the cache's handle")
     {
-        const auto repository = emptyRepository();
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
         Drawn drawn;
-        const auto sheet = writeTileSheet();
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources,
-                                  repository, sheet, 16);
+        const auto image = writeImage();
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
 
-        ResolvedSprite sprite{sheet.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, 3.f, 4.f};
+        ResolvedSprite sprite{image.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, 3.f, 4.f};
         renderSystem.beginFrame();
         renderSystem.submit(RenderLayer::Characters, 0.f, sprite, RenderAnchor::TopLeft);
         renderSystem.endFrame();
 
         REQUIRE(drawn.sprites.size() == 1);
-        CHECK(drawn.sprites[0].texture == resources.texture(sheet.generic_string()));
+        CHECK(drawn.sprites[0].texture == resources.texture(image.generic_string()));
         CHECK(drawn.sprites[0].textureRect == IntRect{{0, 0}, {1, 1}});
-        CHECK(resources.fileLoads() == 1); // the atlas's load, shared
+        CHECK(resources.fileLoads() == 1); // looked up twice, read once
     }
 
     TEST_CASE("text and rects are stored as data and drawn with their font handle and colour")
     {
-        const auto repository = emptyRepository();
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
         Drawn drawn;
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources,
-                                  repository, writeTileSheet(), 16);
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
         const FontHandle font = resources.font("no_such_font.ttf"); // the placeholder is a valid handle
 
         renderSystem.beginFrame();
@@ -207,15 +165,13 @@ TEST_SUITE("RenderSystem")
     }
     TEST_CASE("draws reach the backend sorted: world by layer and z, then debug, then screen")
     {
-        const auto repository = emptyRepository();
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
         Drawn drawn;
-        const auto sheet = writeTileSheet();
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources,
-                                  repository, sheet, 16);
+        const auto image = writeImage();
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
         const FontHandle font = resources.font("no_such_font.ttf");
-        auto sprite = [&](float x) { return ResolvedSprite{sheet.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, x, 0.f}; };
+        auto sprite = [&](float x) { return ResolvedSprite{image.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, x, 0.f}; };
 
         renderSystem.beginFrame();
         renderSystem.submitText(RenderLayer::UI, 0.f, font, "ui", 0.f, 0.f, 10u, Color::White, true);
@@ -234,15 +190,13 @@ TEST_SUITE("RenderSystem")
 
     TEST_CASE("world sprites outside the camera view plus one tile are culled and counted")
     {
-        const auto repository = emptyRepository();
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
         Drawn drawn;
-        const auto sheet = writeTileSheet();
+        const auto image = writeImage();
         // Tile size 16: the margin is 16 world pixels.
-        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources,
-                                  repository, sheet, 16);
-        auto sprite = [&](float x, float y) { return ResolvedSprite{sheet.generic_string(), IntRect{{0, 0}, {8, 8}}, 16, 1.f, x, y}; };
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+        auto sprite = [&](float x, float y) { return ResolvedSprite{image.generic_string(), IntRect{{0, 0}, {8, 8}}, 16, 1.f, x, y}; };
 
         // No camera yet: nothing is culled.
         renderSystem.beginFrame();

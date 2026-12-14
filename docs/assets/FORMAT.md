@@ -5,7 +5,7 @@ The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). D
 
 **Status: design.** No content uses it yet. Implemented: the strict reader and the
 `ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03), animation sets and
-`animation` (A04). The current format is described in
+`animation` (A04), tilesets (A05). The current format is described in
 [game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
@@ -110,8 +110,8 @@ assets/
 }
 ```
 
-**Tileset**: a uniform grid. `tiles` lists only the tiles that aren't plain walkable ground. `terrain` is `ground`
-(default), `wall` or `water`.
+**Tileset**: a uniform grid, numbered from 0, row by row. `tiles` lists only the tiles that aren't plain walkable ground;
+it is required, but may be empty. Each entry has a `terrain`: `ground`, `wall` or `water`.
 
 ```json
 {
@@ -201,7 +201,7 @@ collision today, so the migrated file has no entries.
 
 - `tiles` has one array per row. A value is an index into the tileset, counted from 0. `-1` is empty.
 - Each layer has its own tileset. Layers draw in order, below all entities. A cell is a wall if any layer has a wall
-  there.
+  there, else water if any layer has water.
 - `spawns` are named positions. `default` is required.
 - `id` is optional, unique in the scene, and stable. It is **required** when the merged entity has an `interactable`
   component, because completion is stored as `<scene>/<id>` (today: the list index, which changes when the list does).

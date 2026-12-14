@@ -5,6 +5,8 @@
 #include "engine/assets/metadata/RenderAssetMetadata.h"
 #include <string>
 
+// Unused since RenderSystem::submitTile takes a texture and a rectangle (A05).
+// Deleted with the Render section (A09).
 class TileAtlas : public Atlas {
 public:
     TileAtlas(ResourceCache& resources,
@@ -13,8 +15,7 @@ public:
 
     // Recoverable: an unresolvable typeName is content data (a bad map
     // tile id), not an engine invariant, and this is called once per
-    // visible tile every frame — see RenderSystem::submitTile for how a
-    // miss is handled (skip drawing that tile, log once).
+    // visible tile every frame.
     Result<SpriteRegion, AssetError> getTileSprite(const std::string& typeName) const;
 
 private:

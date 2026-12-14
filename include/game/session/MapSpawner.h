@@ -10,15 +10,16 @@ class Random;
 
 // ---------------------------------------------------------------------------
 // MapSpawner — turns a MapDescription into a Map and entities. Bad content is
-// logged (ERROR) and skipped, never fatal: an unknown tile render id leaves a
-// blank tile, an unknown archetype skips that entity (an unknown creature
+// logged (ERROR) and skipped, never fatal: an unknown tile render id, or one
+// with another image than the map's first tile, leaves a blank tile, an unknown archetype skips that entity (an unknown creature
 // species still spawns, without visuals), and an unknown interaction id
 // leaves the entity without the override.
 // ---------------------------------------------------------------------------
 namespace MapSpawner
 {
-    // The map's tiles: sprites from the tile's render metadata, a Wall when its
-    // collision metadata is solid.
+    // A map with one layer, whose tileset is made of the render metadata that
+    // the map's tile names refer to. A tile is a Wall when its collision
+    // metadata is solid.
     Map buildMap(const MapDescription &map, const AssetDatabase &assets, float tileSize);
 
     // Spawns objects, wild creatures (levels rolled with `random`, in file

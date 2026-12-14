@@ -10,6 +10,7 @@
 #include "game/core/ContentManifest.h"
 #include "game/session/GameSession.h"
 #include "game/state/GameplayBindings.h"
+#include "game/state/MapRenderer.h"
 #include "game/state/StateFactory.h"
 
 #include "engine/ecs/components/PositionComponent.h"
@@ -125,16 +126,7 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
     // Only the tiles in the camera view, plus one tile around it (D36).
     const Culling::TileRange tiles =
         Culling::visibleTiles(view, ctx_.config.tileSize, map.getWidth(), map.getHeight());
-    for (int y = tiles.y0; y < tiles.y1; ++y)
-    {
-        for (int x = tiles.x0; x < tiles.x1; ++x)
-        {
-            const auto &tile = map.tile_at(x, y);
-            const auto &asset = tile.getSpriteAsset();
-            const auto &frame = tile.getSpriteFrame();
-            renderSystem.submitTile(x, y, TileDrawInfo{frame.name, asset.renderScale, asset.layer, asset.z});
-        }
-    }
+    MapRenderer::submitTiles(renderSystem, ctx_.engine.resources, map, tiles);
 
     registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
         [&](EntityID id, const SpriteAssetComponent &assetRef, const SpriteFrameComponent &frameRef,

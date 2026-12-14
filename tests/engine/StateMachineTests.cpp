@@ -1,20 +1,14 @@
 // Characterization tests for StateMachine (engine/state/StateMachine.h).
 //
 // Render() needs a real RenderSystem. It is built over a recording fake
-// IRenderer and a 1x1 tile sheet written to the temp directory, so these
-// tests don't touch /assets/.
+// IRenderer, so these tests open no window.
 #include <doctest/doctest.h>
 
-#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
-#include <SFML/Graphics/Image.hpp>
-
-#include "engine/assets/metadata/RenderAssetMetadata.h"
-#include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/render/IRenderer.h"
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/render/RenderSystem.h"
@@ -114,25 +108,15 @@ namespace
         Log &log_; // the test's log outlives the RenderSystem that owns this
     };
 
-    // A RenderSystem over RecordingRenderer, with a generated 1x1 tile sheet.
+    // A RenderSystem over RecordingRenderer.
     struct RenderFixture
     {
         explicit RenderFixture(Log &log)
-            : repository(std::unordered_map<std::string, RenderAssetMetadata>{}),
-              renderSystem(std::make_unique<RecordingRenderer>(log), resources, repository, writeTileSheet(), 16)
+            : renderSystem(std::make_unique<RecordingRenderer>(log), resources, 16)
         {
         }
 
-        static std::filesystem::path writeTileSheet()
-        {
-            auto path = std::filesystem::temp_directory_path() / "engine_tests_tilesheet.png";
-            sf::Image image(sf::Vector2u{1, 1}, sf::Color::White);
-            REQUIRE(image.saveToFile(path));
-            return path;
-        }
-
-        ComponentAssetRepository<RenderAssetMetadata> repository;
-        FileSystemAssetResolver resolver{""}; // the tile sheet path is absolute
+        FileSystemAssetResolver resolver{""};
         ResourceCache resources{resolver};
         RenderSystem renderSystem;
     };

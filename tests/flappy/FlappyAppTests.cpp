@@ -61,7 +61,7 @@ TEST_SUITE("Flappy app")
         CHECK(store.load() == 0);
     }
 
-    TEST_CASE("FlappyGame: the window is the playfield and there is no tile sheet")
+    TEST_CASE("FlappyGame: the window is the playfield")
     {
         const auto dir = tempDir("flappy_tests_game");
         FlappyConfig config;
@@ -69,7 +69,6 @@ TEST_SUITE("Flappy app")
         const EngineConfig engine = game.Config();
         CHECK(engine.windowWidth == static_cast<unsigned int>(config.playfield.width));
         CHECK(engine.windowHeight == static_cast<unsigned int>(config.playfield.height));
-        CHECK(engine.tileSheetPath.empty());
         CHECK(engine.assetRoot == dir);
         CHECK(engine.windowTitle == "Blockwing");
     }

@@ -19,7 +19,7 @@ spatial index refresh (`SessionSpatial`), map spawning (`MapSpawner`) and the st
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
-| `MapSpawner` | `buildMap(desc, assets, tileSize)` → `Map`; `spawnEntities(desc, registry, ...)`. Unknown ids are logged (ERROR) and skipped. |
+| `MapSpawner` | `buildMap(desc, assets, tileSize)` → `Map` with one layer, whose tileset is made of the `Render` entries the map file names (a tile with another image or scale than the first stays blank, with an ERROR); `spawnEntities(desc, registry, ...)`. Unknown ids are logged (ERROR) and skipped. |
 | `MapLinks` | `check(desc, assets)` → messages; `checkAll(maps, assets)` parses every listed map and throws one `AssetLoadException`. |
 
 ## 3. Class relationships

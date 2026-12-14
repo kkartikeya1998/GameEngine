@@ -14,7 +14,7 @@ with a fixed-step count. `EngineServices` is the bundle of references a state ge
 |---|---|
 | `Application` | Owns the game, config, asset database, resource cache, input, state stack, renderer and clock. `Run()` is the main loop. |
 | `IGame` | What a game supplies: `Config`, `RegisterAssets`, `CreateInitialState`, `OnFrameEnd`, `OnShutdown`. |
-| `EngineConfig` | Window size and title, frame cap, `fixedHz`, `maxFixedSteps`, tile size, tile sheet path (optional: empty = no grid tiles), asset root. |
+| `EngineConfig` | Window size and title, frame cap, `fixedHz`, `maxFixedSteps`, tile size, asset root. |
 | `EngineServices` | Non-owning references: `InputManager`, `const AssetDatabase`, `StateMachine<IGameState>`, `GameClock`, `ResourceCache`. Cheap to copy. |
 | `StateMachine<State>` | A stack of `unique_ptr<State>`. Push/Pop/Replace are queued and applied at the end of `Update`. |
 | `IGameState` | `OnEnter`, `OnExit`, `Update(const FrameTime&)`, `Render(RenderSystem&, const FrameTime&)`, `BlocksUpdateBelow` (default true), `BlocksRenderBelow` (default false). |

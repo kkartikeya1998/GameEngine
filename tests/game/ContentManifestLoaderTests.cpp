@@ -41,7 +41,6 @@ TEST_SUITE("ContentManifestLoader")
         REQUIRE(manifest.maps.size() == 1);
         CHECK(manifest.maps[0].id == 910);
         CHECK(manifest.maps[0].path == root / "maps" / "start.json");
-        CHECK(manifest.tileSheet == root / "textures" / "tiles.png");
         CHECK(manifest.uiFont == root / "fonts" / "ui.otf");
     }
 
@@ -52,7 +51,7 @@ TEST_SUITE("ContentManifestLoader")
         const std::string dir = root.generic_string();
 
         CHECK(loadError(root) ==
-              "ContentManifest: 9 errors:"
+              "ContentManifest: 8 errors:"
               "\n  " + at + "metadata[0] names a missing file: " + dir + "/metadata/missing.json" +
               "\n  " + at + "metadata[1] must be a string" +
               "\n  " + at + "metadata[2] 'assets://../../content/manifest.json' leaves the asset root" +
@@ -60,7 +59,6 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "maps[1]: map id 1 is listed twice" +
               "\n  " + at + "maps[1].path names a missing file: " + dir + "/maps/also_missing.json" +
               "\n  " + at + "maps[2].id must be an integer" +
-              "\n  " + at + "tileSheet must be a string" +
               "\n  " + at + "fonts.ui must be a string");
     }
 

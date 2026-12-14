@@ -23,9 +23,10 @@ render API has no SFML types.
 | `ResourceStorage` | Engine-private SFML storage behind the cache (`engine/src/resources`). |
 | `SortKey` | `make(pass, layer, z, texture)`: bits 63–62 pass, 61–56 layer, 55–24 ordered z, 23–0 texture id. |
 | `DrawPass`, `RenderLayer` | Pass `World`, `Debug`, `Screen`; layers `Background` … `UI`. |
-| `SpriteDraw`, `ResolvedSprite`, `ResolvedText`, `TileDrawInfo` | Plain draw data. A `ResolvedSprite` may carry a handle or only a texture path. |
+| `SpriteDraw`, `ResolvedSprite`, `ResolvedText` | Plain draw data. A `ResolvedSprite` may carry a handle or only a texture path. |
+| `TileDrawInfo` | What `submitTile` draws at a grid cell: a `TextureHandle`, the rectangle in it, scale, layer and z. |
 | `Culling` | `hasView`, `viewRect`, `visibleTiles` (the tile range a camera sees, plus a margin). |
-| `TileAtlas` (`Atlas`) | Looks tile sprites up in the `Render` repository and holds the tile sheet's handle. Optional: built only when the game sets a tile sheet. |
+| `TileAtlas` (`Atlas`) | Finds tile rectangles by `Render` id in one image. Nothing uses it. |
 | `CameraView` | Centre and size of the world view. A non-positive size means "no camera": nothing is culled. |
 
 ## 3. Class relationships
@@ -76,7 +77,6 @@ classDiagram
     IRenderer <|.. SFMLRenderer
     Atlas <|-- TileAtlas
     RenderSystem "1" *-- "1" IRenderer : unique_ptr
-    RenderSystem "1" *-- "0..1" TileAtlas
     RenderSystem --> ResourceCache : reference
     TileAtlas --> ComponentAssetRepository~RenderAssetMetadata~ : const reference
     Atlas ..> TextureHandle : holds
@@ -88,8 +88,7 @@ classDiagram
 ## 4. Ownership and lifetime
 
 - `Application` owns the `ResourceCache` (declared after the asset database, whose resolver it uses, and before the
-  renderer) and the `RenderSystem` (by `unique_ptr`). The `RenderSystem` owns the backend and the tile atlas
-  (`std::optional<TileAtlas>`, empty when there is no tile sheet).
+  renderer) and the `RenderSystem` (by `unique_ptr`). The `RenderSystem` owns the backend.
 - The cache owns every texture and font for its whole life; it never unloads. Handles are plain values: components,
   draw commands and states hold handles or reference strings, never textures.
 - Draw payloads (`sprites_`, `rects_`, `texts_`) live only for one frame: `beginFrame` clears them.
@@ -127,9 +126,8 @@ flowchart TD
 
 - `SFMLRenderer::drawRect` ignores its `screenSpace` argument; `RenderSystem` switches views between passes instead.
 - Rendering runs on the main thread, the one that created the window.
-- The tile sheet path comes from `EngineConfig::tileSheetPath` (the RPG sets it from its manifest). It is optional: an
-  empty path builds no atlas, and `submitTile` then draws nothing and logs one ERROR. A game with no grid tiles (Flappy)
-  leaves it empty. A path that is set but doesn't load still throws `AssetLoadException` at startup (`Atlas`).
+- The engine has no tileset or map: the game looks each tile image up in the `ResourceCache` and passes the handle.
+  `submitTile` asserts that the handle is valid (a placeholder is).
 
 ## 7. Source references
 

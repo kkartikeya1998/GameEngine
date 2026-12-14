@@ -93,7 +93,6 @@ EngineConfig FlappyGame::Config() const
     config.windowHeight = static_cast<unsigned int>(config_.playfield.height);
     config.frameRateLimit = config_.frameRateLimit;
     config.fixedHz = config_.fixedHz;
-    config.tileSheetPath.clear(); // no grid tiles: everything is a rect
     config.assetRoot = assetRoot_;
     return config;
 }

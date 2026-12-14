@@ -246,8 +246,8 @@ db.registerArchetypeField("interaction", link);  // game archetype fields and th
   `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)`; texture paths are resolved when metadata
   is parsed, the manifest's files when it is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
   `<exe dir>/game.log` (or `--log`).
-- **Manifest (S20).** `assets/manifest.json` lists the metadata files in load order, maps as `{id, path}`, the tile
-  sheet and fonts (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). There is no folder scanning.
+- **Manifest (S20).** `assets/manifest.json` lists the metadata files in load order, maps as `{id, path}` and
+  fonts (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). There is no folder scanning.
   Layout: `metadata/`, `maps/`, `textures/`, `fonts/`, `_archive/` (never listed) (D30).
 
 ### 4.6 Render and resources (S23–S26)
@@ -289,7 +289,7 @@ struct GameContext {
     EventBus&          events;     // owned by PokemonGame (S12)
     const GameConfig&  config;     // tile size, resolution, tuning (S05)
     Random&            random;     // seeded (S05)
-    const ContentManifest& content; // maps, tile sheet, UI font (S20)
+    const ContentManifest& content; // maps, UI font (S20)
 };
 ```
 
@@ -364,7 +364,8 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 - `MapSpawner` (`session/`, S16): `buildMap(MapDescription, assets, tileSize)` → `Map`, and
   `spawnEntities(...)` → entities via `EntityFactory`. Every placed entity kind handles `interaction` (or the older
   `giftInteraction`) the same way. `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
-- `Map`/`Tile` keep tiles as values (not entities). `Traversal` (formerly `MovementMode`) lives in
+- `Map` keeps tiles as values (not entities): `Tile` is terrain and traversal, and the art is in layers of tile numbers,
+  each with its own `Tileset` (A05, D43). `Traversal` (formerly `MovementMode`) lives in
   `world/Traversal.h`.
 
 ### 5.6 Presentation

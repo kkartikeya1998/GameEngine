@@ -169,7 +169,7 @@ flowchart TD
 flowchart TD
     A["main: FlappyLaunch::parse, FileSink, seed from random_device"] --> B["Application(FlappyGame)"]
     B --> C["FlappyGame: ScoreService loads the best (FileBestScoreStore)"]
-    C --> D["Config(): window 480x720, no tile sheet"]
+    C --> D["Config(): window 480x720"]
     D --> E["RegisterAssets: FlappyTuning section + tuning.json, then finalize"]
     E --> F["CreateInitialState: find tuning, load font, PlayState (session reset)"]
     F --> G["PlayState::OnEnter pushes ReadyState"]
@@ -268,8 +268,7 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 - **Input.** All states use the engine's `KeyBindings<FlappyIntent>` with press triggers (Space/Up/W = flap,
   Esc = back). A press that pushes an overlay can't reach it the same frame (stack operations are deferred).
   `GameOverState` also ignores input for 0.4 s, so a flap mashed at the crash doesn't restart at once.
-- **No textures.** `EngineConfig::tileSheetPath` is empty, so `RenderSystem` builds no tile atlas (the one engine
-  change Flappy needed). Culling applies only to sprites, never to rects, so a pipe pair spawned just right of the
+- **No textures.** Everything is drawn with `submitRect`. Culling applies only to sprites, never to rects, so a pipe pair spawned just right of the
   screen is still submitted and drawn off screen. With at most a few pairs alive, that costs little.
 - **No camera.** The default `CameraView` is all zeros, and the world pass would use a zero-size view, so
   `PlayState::Render` sets the fixed playfield view every frame.
@@ -284,7 +283,7 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 
 | Topic | File |
 |---|---|
-| Bootstrap, config without a tile sheet, bus dispatch | `src/flappy/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 119) |
+| Bootstrap, config, bus dispatch | `src/flappy/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 118) |
 | Service ownership order | `include/flappy/app/FlappyGame.h` (lines 39–44) |
 | `game_` declared first, `OnFrameEnd` before `Render` (engine) | `engine/include/engine/core/Application.h` (line 75), `engine/src/core/Application.cpp` (lines 82–84) |
 | Session members and their order | `include/flappy/session/FlappySession.h` (lines 69–74) |
@@ -292,7 +291,6 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 | Systems | `src/flappy/ecs/Systems.cpp` |
 | States and stack operations | `include/flappy/state/FlappyStates.h`, `src/flappy/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
 | Tuning parse and validation | `src/flappy/content/FlappyTuning.cpp`, `flappy_assets/tuning.json` |
-| Optional tile sheet (engine) | `engine/src/render/RenderSystem.cpp` (lines 18–19, 90) |
 | Layer check | `tools/check_layers.cmake` |
 | Entry point | `src/flappy_main.cpp` |
 

@@ -57,14 +57,13 @@ TEST_SUITE("PokemonGame")
         CHECK(engine.windowHeight == 576u);
     }
 
-    TEST_CASE("Config takes the asset root and the manifest's tile sheet")
+    TEST_CASE("Config takes the asset root, and the manifest lists the maps")
     {
         const std::filesystem::path root = TestAssets::fixture("content");
         PokemonGame game(root);
         const EngineConfig engine = game.Config();
 
         CHECK(engine.assetRoot == root);
-        CHECK(engine.tileSheetPath == root.lexically_normal() / "textures" / "tiles.png");
         REQUIRE(game.content().maps.size() == 1);
         CHECK(game.content().maps[0].id == 910);
     }

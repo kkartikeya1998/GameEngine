@@ -1,9 +1,12 @@
 // Characterization tests for Map (game/world/Map.h). Out-of-bounds boxes
 // assert in tile_at, so callers guard isPassable with inBounds
-// (SessionNavigation::isPassable does).
+// (SessionNavigation::isPassable does). Also its layers (A05).
 #include <doctest/doctest.h>
 
 #include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "game/world/Map.h"
 
@@ -22,6 +25,17 @@ namespace
         map.tile_at(2, 0).setTerrain(TerrainType::Water);
         map.tile_at(3, 0).setMovementFlags(Traversal::Surfing);
         return map;
+    }
+
+    // A layer whose tileset has three tiles: 0 ground, 1 wall, 2 water.
+    TileLayer layerOf(std::vector<int> cells)
+    {
+        TileLayer layer;
+        layer.tileset.tiles = {{IntRect{{0, 0}, {16, 16}}, TerrainType::Ground},
+                               {IntRect{{16, 0}, {16, 16}}, TerrainType::Wall},
+                               {IntRect{{32, 0}, {16, 16}}, TerrainType::Water}};
+        layer.cells = std::move(cells);
+        return layer;
     }
 }
 
@@ -104,6 +118,38 @@ TEST_SUITE("Map")
 
         AABB intoWall{0.f, 0.f, T + 1.f, T};
         CHECK_FALSE(map.isWalkable(intoWall));
+    }
+
+    TEST_CASE("a cell gets the strongest terrain of all its layers, whichever is on top")
+    {
+        Map map(5, 1, T);
+        REQUIRE(map.addLayer(layerOf({1, 2, 2, 0, -1})).ok());
+        REQUIRE(map.addLayer(layerOf({0, 1, 0, -1, -1})).ok());
+        CHECK(map.tile_at(0, 0).getTerrain() == TerrainType::Wall); // below ground
+        CHECK(map.tile_at(1, 0).getTerrain() == TerrainType::Wall); // above water
+        CHECK(map.tile_at(2, 0).getTerrain() == TerrainType::Water);
+        CHECK(map.tile_at(3, 0).getTerrain() == TerrainType::Ground);
+        CHECK(map.tile_at(4, 0).getTerrain() == TerrainType::Ground); // empty everywhere
+        CHECK_FALSE(map.isWalkable(tileBox(0, 0)));
+
+        REQUIRE(map.layers().size() == 2);
+        CHECK(map.tileOf(map.layers()[0], 1, 0)->rect == IntRect{{32, 0}, {16, 16}});
+        CHECK(map.tileOf(map.layers()[1], 1, 0)->rect == IntRect{{16, 0}, {16, 16}});
+        CHECK(map.tileOf(map.layers()[1], 3, 0) == nullptr);
+    }
+
+    TEST_CASE("a layer with indexes out of range or the wrong size is an error and changes nothing")
+    {
+        Map map(2, 2, T);
+        const auto range = map.addLayer(layerOf({1, 3, -2, 0}));
+        REQUIRE_FALSE(range.ok());
+        CHECK(range.error() == std::vector<std::string>{"tile (1, 0): 3 is out of range, the tileset has 3 tiles",
+                                                        "tile (0, 1): -2 is out of range, the tileset has 3 tiles"});
+        const auto size = map.addLayer(layerOf({0, 0, 0}));
+        REQUIRE_FALSE(size.ok());
+        CHECK(size.error() == std::vector<std::string>{"has 3 tiles, a 2x2 map needs 4"});
+        CHECK(map.layers().empty());
+        CHECK(map.tile_at(0, 0).getTerrain() == TerrainType::Ground);
     }
 
     // Moved from MovementSystemTests in S15 (was MovementSystem::mapBoundsCheck).

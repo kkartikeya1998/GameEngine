@@ -131,6 +131,8 @@ add_executable(game_tests
     game/InventoryServiceTests.cpp
     game/ItemPickupSystemTests.cpp
     game/MapTests.cpp
+    game/TilesetTests.cpp
+    game/MapRendererTests.cpp
     game/MovementSystemTests.cpp
     game/SessionNavigationTests.cpp
     game/SpatialIndexTests.cpp
