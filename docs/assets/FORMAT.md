@@ -1,0 +1,616 @@
+# Asset format
+
+The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). Decisions: D41 to D47 in
+[DECISIONS.md](../refactor/DECISIONS.md).
+
+**Status: design.** None of this is implemented yet. The current format is described in
+[game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
+
+Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
+[4. Resources](#4-resources) · [5. Prefabs](#5-prefabs) · [6. Scenes](#6-scenes) · [7. Components](#7-components) ·
+[8. Interactions](#8-interactions) · [9. Migration example](#9-migration-example)
+
+## 1. Model
+
+There are three categories of file.
+
+| Category | What it holds | Rule |
+|---|---|---|
+| **Resource** | Shared read-only data: sheets, tilesets, animation sets, items, interactions | Never an entity. Other files refer to it by id |
+| **Prefab** | A set of components | Every key under `components` is one component registered in code |
+| **Scene** | Tile layers and a list of prefab instances | One `entities` list. No list per entity kind |
+
+```mermaid
+flowchart LR
+    subgraph files["Files"]
+        Sheet["sheet, tileset, animation"]
+        Data["item, interaction"]
+        Prefab["prefab"]
+        Scene["scene"]
+    end
+    Prefab -->|"refers to"| Sheet
+    Prefab -->|"refers to"| Data
+    Scene -->|"places, overrides"| Prefab
+    Scene -->|"tile layers"| Sheet
+    Scene --> Merge["extends + prefab + override"]
+    Prefab --> Merge
+    Merge --> Reg["ComponentRegistry: parse, check"]
+    Reg --> Spawn["spawn: registry.add"]
+```
+
+Adding content then costs:
+
+| To add | You write |
+|---|---|
+| A prop, creature, pickup or NPC | One prefab file |
+| An instance of it in a map | One line in the scene |
+| A conversation, gift or trade | One interaction file |
+| A new kind of interaction step | One struct, one parser and one handler ([§8.4](#84-add-a-new-step-type-in-c)) |
+| A new behaviour | One component, one registration and one system |
+
+## 2. Files and ids
+
+```
+assets/
+  game.json
+  fonts/        textures/                       raw files
+  sheets/       summer_objects.sheet.json
+  tilesets/     summer.tileset.json
+  animations/   bulbasaur.anim.json
+  items/        potion.item.json
+  interactions/ route1/wild_gift.interaction.json
+  prefabs/      props/tree_medium.prefab.json
+  scenes/       route_1.scene.json
+```
+
+- **One asset per file.**
+- **The id is the path** under the kind's folder, without the suffix: `prefabs/props/tree_medium.prefab.json` is the
+  prefab `props/tree_medium`. A file never states its own id, so the two can't disagree and duplicates can't exist.
+- **Files are found by folder and suffix** (D42). A file or folder whose name starts with `_` is skipped, for drafts.
+- **References name the kind by their key**: `"item": "potion"`, `"interaction": "route1/wild_gift"`. Raw files keep
+  the `assets://` form.
+
+`game.json` replaces `manifest.json`:
+
+```json
+{
+  "startScene": "route_1",
+  "player": "characters/player",
+  "fonts": { "ui": "assets://fonts/Pixfay.otf" }
+}
+```
+
+## 3. Common rules
+
+- Keys are `camelCase`. One concept has one name: an image is always `image`, never `texture` or `texturePath`.
+- Vectors are arrays: `[x, y]`. Rectangles are `[x, y, w, h]`.
+- **Positions** (`at`, `spawns`) are in **tiles**, so they don't depend on `GameConfig::tileSize`. An entity's position
+  is its bottom centre, as today.
+- **Art sizes** (frames, collider offsets and sizes, `sortOffset`) are in **pixels of the source image**.
+  `pixelsPerTile` on the sheet, tileset or animation set says how many of them make one tile, and gives the scale:
+  `tileSize / pixelsPerTile`. `sprite.scale` multiplies it (default 1).
+- **Unknown keys are errors.** So are unknown enum values, broken references and missing required keys. All of them
+  are listed together at startup as `<file>: <path>: <message>`.
+
+## 4. Resources
+
+**Sheet**: one image with named frames. The path and resolution are written once, not per object.
+
+```json
+{
+  "image": "assets://textures/tiles/SimpleSummer_Objects.png",
+  "pixelsPerTile": 256,
+  "frames": {
+    "blue_banner":   [1129, 1789, 160, 240],
+    "bushes_large":  [525, 1849, 240, 140],
+    "tree_medium":   [725, 1045, 360, 400]
+  }
+}
+```
+
+**Tileset**: a uniform grid. `tiles` lists only the tiles that aren't plain walkable ground. `terrain` is `ground`
+(default), `wall` or `water`.
+
+```json
+{
+  "image": "assets://textures/tiles/SimpleSummer_Tiles.png",
+  "pixelsPerTile": 256,
+  "columns": 9,
+  "count": 63,
+  "tiles": {}
+}
+```
+
+For example, `"tiles": { "12": { "terrain": "wall" } }` makes tile 12 solid in every scene. No shipped tile has
+collision today, so the migrated file has no entries.
+
+**Animation set**: named clips, in one format for both kinds of sheet used today.
+
+| Key | Meaning |
+|---|---|
+| `image`, `frame` | The image and the size of one frame |
+| `durations` | One entry per frame, in 1/60 s. The frame count is its length |
+| `layout: "rows8"` | One row per direction, clockwise from down (the PMD sheets) |
+| `strips` + `columns` | Or: the first frame index per direction in a packed grid (the fox) |
+| `loop` | Default `true` |
+| `copy` + `speed` | Or: another clip of this set, played `speed` times as fast |
+
+**Item**: as today, one per file.
+
+```json
+{
+  "displayName": "Potion",
+  "description": "A basic medicine. Restores a small amount of HP.",
+  "category": "medicine",
+  "maxStack": 99,
+  "effects": [ { "type": "heal", "amount": 10 } ]
+}
+```
+
+## 5. Prefabs
+
+```json
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "creature": { "species": 1 }
+  }
+}
+```
+
+- `components` maps component names to their values ([§7](#7-components)). `{}` is valid for a component with only
+  defaults.
+- `extends` names one parent. Chains are allowed, cycles are errors.
+- `"template": true` marks a prefab that isn't complete alone, such as a base or a warp without a destination. Its
+  missing required keys are reported where it is used, not in its own file.
+
+**Merge order**: parent, then prefab, then the scene's override. The rules are those of JSON Merge Patch
+([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)):
+
+| Value | Result |
+|---|---|
+| Object | Merged key by key |
+| Array, string, number, boolean | Replaced |
+| `null` | The component or key is removed |
+
+`"collider": null` in a scene therefore places a walk-through copy.
+
+## 6. Scenes
+
+```json
+{
+  "name": "Example",
+  "size": [3, 2],
+  "layers": [
+    { "name": "ground", "tileset": "summer", "tiles": [ [57, 57, 27], [57, 57, -1] ] }
+  ],
+  "spawns": { "default": [1.5, 1.5] },
+  "entities": [
+    { "id": "oak_tree", "prefab": "props/tree_medium", "at": [0.5, 1.75] }
+  ]
+}
+```
+
+- `tiles` has one array per row. A value is an index into the tileset, counted from 0. `-1` is empty.
+- Each layer has its own tileset. Layers draw in order, below all entities. A cell is a wall if any layer has a wall
+  there.
+- `spawns` are named positions. `default` is required.
+- `id` is optional, unique in the scene, and stable. It is **required** when the merged entity has an `interactable`
+  component, because completion is stored as `<scene>/<id>` (today: the list index, which changes when the list does).
+
+## 7. Components
+
+The registered names, the data an author writes and the ECS components they produce. Runtime state (`currentFrame`,
+`stateTimer`, velocity) is never in a file.
+
+| Name | Keys | Adds | Registered by |
+|---|---|---|---|
+| `sprite` | `sheet`, `frame`, `scale`, `layer`, `sortOffset` | `SpriteAssetComponent`, `SpriteFrameComponent` | engine |
+| `animation` | `set`, `initial` | `AnimationComponent` | engine |
+| `collider` | `offset`, `size`, `solid`, `unit` | `CollisionComponent` | engine |
+| `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state | game |
+| `traversal` | `modes` | `MovementCapabilityComponent` | game |
+| `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `TileRestrictionComponent`, velocity, direction, movement state | game |
+| `creature` | `species`, `level` | `WildSpawnComponent`, with a level rolled in the range | game |
+| `health` | `max` | `HealthComponent` | game |
+| `inventory` | none | `InventoryComponent` | game |
+| `playerControl` | none | `PlayerControlComponent` | game |
+| `interactable` | `interaction`, `trigger` | `InteractableComponent` | game |
+| `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
+| `warp` | `scene`, `spawn` | `WarpComponent` (new, A10) | game |
+
+- `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image.
+- `sprite.sortOffset` moves the depth-sorting line. Today that line is the collider's bottom edge, so objects without
+  collision carry a 0×0 collider only to sort correctly.
+- `collider` sizes are art pixels when the prefab has a sprite. `"unit": "tiles"` is for prefabs without one.
+
+Each name is registered once, with everything the loader needs:
+
+```cpp
+// ecs/GameComponents.cpp. Def is what the file says; the spawn function makes the ECS component from it.
+components.add<CreatureDef>("creature",
+    [](JsonReader &in) { return CreatureDef{in.required<int>("species"), in.range("level", {5, 5})}; },
+    [](const CreatureDef &d, ComponentCheck &check) { check.expect(d.level.min >= 1, "level must be >= 1"); },
+    [&random](const CreatureDef &d, SpawnContext &ctx)
+    { ctx.add<WildSpawnComponent>(d.species, random.range(d.level.min, d.level.max)); });
+```
+
+`species` stays a number until species data exists (it only reaches `WildSpawnComponent` today). It then becomes a
+reference to a `species` resource.
+
+## 8. Interactions
+
+An interaction has three separate parts. Keeping them apart is what makes one script usable in many places.
+
+| Part | Where | Answers |
+|---|---|---|
+| **Script** | `interactions/*.interaction.json` | What happens |
+| **`interactable` component** | Prefab or scene override | Who has it, and what triggers it |
+| **Step type** | C++: `StepRegistry` and `StepHandlers` | What one step can do |
+
+The runtime behind it exists and stays: `InteractionDirector`, `StepRegistry`, `StepHandlers` and `InteractionFlags`.
+Only the files around it change.
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant IS as InteractionSystem
+    participant Bus as EventBus
+    participant D as InteractionDirector
+    participant H as StepHandlers
+    P->>IS: presses E next to the entity
+    IS->>Bus: InteractionRequested(interaction, scene/id)
+    Bus->>D: handleRequested
+    D->>D: already completed for this target? then stop
+    loop each step
+        D->>H: handler for the step's C++ type
+        H-->>D: Done, or Running until done()
+    end
+    D->>D: mark completed unless repeatable
+```
+
+### 8.1 The script
+
+`interactions/route1/wild_gift.interaction.json`:
+
+```json
+{
+  "repeatable": false,
+  "steps": [
+    { "type": "dialogue", "text": "Meow?" },
+    { "type": "grant_item", "item": "potion", "quantity": 1 },
+    { "type": "dialogue", "text": "The wild Pokemon dropped something!" }
+  ]
+}
+```
+
+Steps run in order. `repeatable` defaults to `false`: the script runs once per target (D6).
+
+Step types:
+
+| Type | Keys | State |
+|---|---|---|
+| `dialogue` | `text` | works |
+| `grant_item` | `item`, `quantity` | works |
+| `wait` | `seconds` | works |
+| `battle` | `trainer` | stub: logs and continues |
+| `animation` | `animation`, `target` | stub: logs and continues |
+| `choice`, `if` | [§8.5](#85-branches) | new, A11 |
+
+### 8.2 Attach it to an entity
+
+On a prefab, every instance has it:
+
+```json
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "blue_banner" },
+    "collider": { "size": [45, 25] },
+    "interactable": { "interaction": "signs/welcome" }
+  }
+}
+```
+
+On one placed entity, only that one has it. This also replaces the prefab's interaction:
+
+```json
+{ "id": "gift_banner", "prefab": "props/blue_banner", "at": [4.9609375, 6.796875],
+  "components": { "interactable": { "interaction": "route1/wild_gift" } } }
+```
+
+`trigger` says what starts it:
+
+| `trigger` | Starts when | State |
+|---|---|---|
+| `"press"` (default) | The player presses E in reach | works |
+| `"touch"` | The player walks into the box | new, A10 |
+
+An item can start a script too, through its existing effect: `{ "type": "interaction", "interaction": "read_letter" }`
+(today the key is `id`).
+
+### 8.3 Add an interaction from existing steps
+
+No C++. One file, plus one reference to it.
+
+A sign, readable every time (`signs/welcome`):
+
+```json
+{ "repeatable": true, "steps": [ { "type": "dialogue", "text": "Route 1. Beware of wild Pokemon!" } ] }
+```
+
+A one-time gift with a pause (`route1/campfire_cache`):
+
+```json
+{
+  "steps": [
+    { "type": "dialogue", "text": "Something is hidden in the ashes..." },
+    { "type": "wait", "seconds": 0.5 },
+    { "type": "grant_item", "item": "pokeball", "quantity": 3 },
+    { "type": "dialogue", "text": "You found 3 Pokeballs!" }
+  ]
+}
+```
+
+A trainer (`trainers/oak_intro`). It loads today, but `battle` does nothing until a battle state exists:
+
+```json
+{
+  "steps": [
+    { "type": "dialogue", "text": "Hello there! Welcome to the world of Pokemon!" },
+    { "type": "battle", "trainer": "oak" }
+  ]
+}
+```
+
+### 8.4 Add a new step type in C++
+
+Needed only when no existing step can do it. Example: `take_item`, for trades and deliveries. `InteractionDirector`
+doesn't change.
+
+1. The data, in `content/metadata/InteractionSteps.h`:
+
+   ```cpp
+   // "take_item": removes `quantity` of `itemId` from the actor.
+   struct TakeItemStep : InteractionStep
+   {
+       std::string itemId;
+       int quantity = 1;
+   };
+   ```
+
+2. Its parser and checks, in `StepRegistry::withBuiltinSteps`. A wrong item id then fails at startup, not in play:
+
+   ```cpp
+   steps.add<TakeItemStep>(
+       "take_item",
+       [](const nlohmann::json &j)
+       {
+           TakeItemStep s;
+           s.itemId = j.at("item").get<std::string>();
+           s.quantity = j.value("quantity", 1);
+           return s;
+       },
+       [](const TakeItemStep &s, StepCheck &check)
+       {
+           check.require<ItemMetadata>(s.itemId, "item");
+           check.expect(s.quantity >= 1, "quantity must be >= 1");
+       });
+   ```
+
+3. Its behaviour, in `StepHandlers::withBuiltinSteps`:
+
+   ```cpp
+   handlers.add<TakeItemStep>(
+       [](const TakeItemStep &step, StepContext &ctx)
+       {
+           auto taken = ctx.inventory().take(ctx.actor(), step.itemId, step.quantity);
+           if (!taken)
+               LOG_WARNING("take_item refused: " + taken.error().toString());
+           return StepStatus::Done;
+       });
+   ```
+
+`InventoryService::take` doesn't exist yet. It is a small method over `InventorySystem::removeItem`, and it belongs in
+the service because only the service may change an inventory. This is the usual real cost of a step: the registration is
+fixed, but the service it calls may need a new method. A step that needs a service `StepContext` doesn't offer adds an
+accessor there. A step that shows UI adds a method to `IInteractionPresenter`.
+
+The step is then available to every script:
+
+```json
+{
+  "steps": [
+    { "type": "dialogue", "text": "A potion! Trade it for a Pokeball?" },
+    { "type": "take_item", "item": "potion" },
+    { "type": "grant_item", "item": "pokeball" }
+  ]
+}
+```
+
+This trade has a gap: a player without a potion still gets the Pokeball. Linear scripts can't express that, which is
+why branches are in the plan.
+
+### 8.5 Branches
+
+`choice` and `if` hold step lists, so scripts can decide (A11, D46). The same trade, correct:
+
+```json
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "choice", "text": "Trade a Potion for a Pokeball?", "options": [
+      { "label": "Yes", "steps": [
+        { "type": "if", "hasItem": { "item": "potion", "quantity": 1 },
+          "then": [
+            { "type": "take_item", "item": "potion" },
+            { "type": "grant_item", "item": "pokeball" },
+            { "type": "dialogue", "text": "Pleasure doing business!" }
+          ],
+          "else": [ { "type": "dialogue", "text": "You don't have a Potion." } ] }
+      ] },
+      { "label": "No", "steps": [ { "type": "dialogue", "text": "Come back any time." } ] }
+    ] }
+  ]
+}
+```
+
+This is the one interaction feature that does change `InteractionDirector`: it runs a stack of step lists instead of
+one index. After it, step types stay pluggable as before.
+
+## 9. Migration example
+
+Four entities of `simple_summer.json`: a tree, a bush, the gift banner and the wild Bulbasaur. The values below were
+checked by a script that applies the rules above to these blocks and compares the resulting world-space sprite,
+collider, depth, position, tile and animation values with those the current loader gives.
+
+### 9.1 Before: one entity, three files
+
+The wild Bulbasaur today:
+
+| Where | What |
+|---|---|
+| `metadata/species.json` `Render.species1` | A 0×0 rectangle on `pokemon.jpeg`, only there for `tile_size: 64` (the scale) |
+| `metadata/species.json` `Collision.species1` | The collider |
+| `metadata/species.json` `PmdAnimation.species1` | The clips |
+| `metadata/species.json` `archetypes.species1` | The three names again |
+| `maps/simple_summer.json` `wild_pokemon[0]` | Species, level range, pixel position, interaction |
+| `WildPokemonFactory.cpp` | Velocity, direction, movement state, wander AI, the name `"species" + id` |
+| `GameConfig::wildPokemonSpeed` | Its speed |
+
+### 9.2 After
+
+`animations/bulbasaur.anim.json`:
+
+```json
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle":   { "image": "assets://textures/creatures/bulbasaur/Idle-Anim.png",   "frame": [32, 40], "layout": "rows8", "durations": [40, 6, 6] },
+    "walk":   { "image": "assets://textures/creatures/bulbasaur/Walk-Anim.png",   "frame": [40, 40], "layout": "rows8", "durations": [4, 4, 4, 4, 4, 4] },
+    "attack": { "image": "assets://textures/creatures/bulbasaur/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4], "loop": false },
+    "sleep":  { "image": "assets://textures/creatures/bulbasaur/Sleep-Anim.png",  "frame": [24, 24], "layout": "rows8", "durations": [30, 35] },
+    "hurt":   { "image": "assets://textures/creatures/bulbasaur/Hurt-Anim.png",   "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false },
+    "faint":  { "image": "assets://textures/creatures/bulbasaur/Faint-Anim.png",  "frame": [32, 24], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false }
+  }
+}
+```
+
+`prefabs/creatures/wild_base.prefab.json`, shared by every wild creature:
+
+```json
+{
+  "template": true,
+  "components": {
+    "wander": { "speed": 60 }
+  }
+}
+```
+
+`prefabs/creatures/bulbasaur.prefab.json`:
+
+```json
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -20 },
+    "animation": { "set": "bulbasaur", "initial": "idle" },
+    "collider": { "offset": [0, -20], "size": [16, 12] },
+    "creature": { "species": 1 }
+  }
+}
+```
+
+`prefabs/props/tree_medium.prefab.json`:
+
+```json
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "tree_medium", "sortOffset": -40 },
+    "collider": { "offset": [-10, -40], "size": [80, 50] }
+  }
+}
+```
+
+`prefabs/props/bushes_large.prefab.json`:
+
+```json
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "bushes_large", "sortOffset": -25 }
+  }
+}
+```
+
+`prefabs/props/blue_banner.prefab.json`:
+
+```json
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "blue_banner" },
+    "collider": { "size": [45, 25] }
+  }
+}
+```
+
+`scenes/route_1.scene.json`, with 4 of its 37 entities:
+
+```json
+{
+  "name": "Route 1 (Small Demo)",
+  "size": [11, 7],
+  "layers": [
+    { "name": "ground", "tileset": "summer", "tiles": [
+      [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57],
+      [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57],
+      [57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57],
+      [57, 57, 27, 55, 55, 28, 34, 52, 34, 35, 57],
+      [57, 57, 39, 57, 57, 44, 57, 57, 57, 51, 57],
+      [55, 55, 47, 57, 57, 42, 57, 57, 57, 57, 57],
+      [57, 57, 57, 57, 57, 44, 57, 57, 57, 57, 57]
+    ] }
+  ],
+  "spawns": { "default": [1.5625, 6.25] },
+  "entities": [
+    { "id": "tree_medium_1", "prefab": "props/tree_medium", "at": [0.5078125, 1.875] },
+    { "id": "bushes_large_1", "prefab": "props/bushes_large", "at": [1.953125, 2.1875] },
+    { "id": "blue_banner_1", "prefab": "props/blue_banner", "at": [4.9609375, 6.796875],
+      "components": { "interactable": { "interaction": "route1/wild_gift" } } },
+    { "id": "bulbasaur_1", "prefab": "creatures/bulbasaur", "at": [2.5, 3.75],
+      "components": {
+        "creature": { "level": [3, 5] },
+        "interactable": { "interaction": "route1/wild_gift" } } }
+  ]
+}
+```
+
+The script `route1/wild_gift` is the one in [§8.1](#81-the-script). The sheet and tileset are in
+[§4](#4-resources).
+
+### 9.3 Field mapping
+
+| Old | New |
+|---|---|
+| `Render.<id>.texture` | `sheets/*.sheet.json` `image`, once per image |
+| `Render.<id>.x/y/w/h` | `frames.<name>` |
+| `Render.<id>.tile_size` | `pixelsPerTile` on the sheet, tileset or animation set |
+| `Collision.<id>` `offset_x/offset_y`, `width/height` | `collider.offset`, `collider.size` |
+| Collider bottom edge (`offset_y`), implicitly | `sprite.sortOffset`, with the same value |
+| 0×0 collider | No collider |
+| Animated entity's dummy Render entry | Gone. `pixelsPerTile` on the animation set |
+| `Animation`, `PmdAnimation` | `animations/*.anim.json` |
+| `archetypes.<id>` | Gone. The prefab is the definition |
+| `map_objects`, `wild_pokemon`, `item_pickups` | `entities` |
+| `type`, `archetype`, `"species" + speciesId` | `prefab` |
+| `origin` in pixels | `at` in tiles: value / 128 |
+| `giftInteraction`, `interaction` | `components.interactable.interaction` |
+| `level_min`, `level_max` | `creature.level: [min, max]` |
+| `itemId`, `quantity` on a pickup | `components.worldItem` |
+| `SS_Grass01` to `SS_Grass63` | Tile index: the number minus 1 |
+| Map id `1` | Scene id `route_1` |
+| `kFallbackSpawn` (200, 800) | `spawns.default` |
+| `itemId`, `trainerId`, `waitSeconds`, `animationId`, `targetEntity` in steps | `item`, `trainer`, `seconds`, `animation`, `target` |
+
+### 9.4 What changes in play
+
+One thing, on purpose: **bushes stop blocking**. Their 0×0 collider defaults to `solid: true`, and the overlap test
+counts a zero-size box that lies inside the player's box. Each bush is an invisible one-point obstacle today.

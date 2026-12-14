@@ -707,3 +707,49 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   that makes a page wrong rewrites that part of the page instead of adding a "Changed in SNN" note. ARCHITECTURE.md
   stays the design document and marks what isn't implemented. `ECS_ARCHITECTURE.md` and `RESOURCE_MANAGEMENT.md` are
   folded into `docs/architecture` and deleted; `README.md` is the entry point (owner).
+
+## Asset format (plan: docs/assets/PLAN.md)
+
+### D41: Entities are prefabs, maps are scenes · **Accepted** (owner, 2026-12-15) · A02, A08
+- A prefab is a set of registered components. A scene is tile layers and one list of prefab instances with component
+  overrides. Everything shared (sheets, tilesets, animation sets, items, interactions) is a resource referred to by id.
+  Format: [docs/assets/FORMAT.md](../assets/FORMAT.md).
+- It replaces archetypes, the `Render`/`Collision`/`Animation`/`PmdAnimation` sections and the three map lists.
+- The engine isn't restarted: only the content model and its loaders are replaced, beside the old path until A09.
+
+### D42: How asset files are found · **Open** · A06, D30
+- D30 (accepted) says the manifest lists every file and an unlisted file is never read. With one file per asset, that
+  list would have to change with every new prop.
+- *Recommended:* find files by folder and suffix, and skip names that start with `_`. This reverses that part of D30.
+  Cost: a broken file anywhere in `assets/` stops startup, listed or not.
+- *Alternative:* keep the list. Adding an asset is then always two edits, and a forgotten line looks like a missing file.
+
+### D43: Units · **Proposed** · A03, A04, A05, A08
+- Entity positions are in tiles. Frames, colliders and sort offsets are in pixels of the source image, scaled by
+  `pixelsPerTile`, which belongs to the image and not to each object.
+- *Alternative:* world pixels everywhere. Rejected: every file then depends on `GameConfig::tileSize`, which is how
+  `steam_caves.json` ended up on a different grid.
+
+### D44: Scene and placement ids · **Proposed** · A08, D23, D26, D31
+- Scene ids are strings from the file path (`route_1`). This replaces the `MapId` type set aside in S30.
+- A placed entity may have an `id`, and must have one when it is interactable. One-shot completion is keyed
+  `<scene>/<id>`, which replaces `<map>/<list>/<index>` from D31 and can be saved.
+
+### D45: `ComponentRegistry` · **Proposed** · A01, A02, A07, D29
+- The engine owns `ComponentRegistry` and `PrefabLibrary` and registers its own components. The game registers its own in
+  `ecs/`, and `app/` connects them. A component's check and its spawn function are registered together, so
+  `ArchetypeFields.h`, which exists only to keep the two apart (D29), goes away.
+- What a file says (`CreatureDef`, with a level range) and the ECS component (`WildSpawnComponent`, with a level) are
+  separate types. Runtime state can't be authored.
+- Overrides follow JSON Merge Patch (RFC 7396), which the vendored JSON library implements.
+
+### D46: Branches are nested step lists · **Proposed** · A11, D31
+- `choice` and `if` contain their step lists. The director runs a stack of lists.
+- *Alternatives:* labels and jumps, or a separate interaction file per branch. Rejected: both scatter one
+  conversation, and completion (D6) would have to be tracked across files.
+
+### D47: When the `flappy` branch is merged · **Open** · A01, A05
+- `flappy` is five commits ahead of `refactor/target-architecture`, which has none of its own besides this plan. Flappy
+  uses `AssetDatabase` sections and clears `EngineConfig::tileSheetPath`, which A05 removes.
+- *Recommended:* merge it before A01. Every step then builds and tests a second game on the engine.
+- *Alternative:* merge after A09. A05 and A06 then conflict with Flappy's engine change and have to be adapted later.
