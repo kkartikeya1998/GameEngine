@@ -1,0 +1,7 @@
+{
+  "components": {
+    "sprite": { "sortOffset": -30 },
+    "animation": { "set": "politoed", "initial": "idle" },
+    "collider": { "offset": [0, -30], "size": [10, 8] }
+  }
+}

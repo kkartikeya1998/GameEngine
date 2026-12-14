@@ -5,8 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A04** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A03's tests pass (then set A03 to `done`).
+**A05** (⚑) of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A04's tests pass (then set A04 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -58,8 +58,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 |---|---|---|---|---|---|
 | A01 | Strict reader and `ComponentRegistry` | done | 5a48871 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
 | A02 | Prefabs: load, extend, merge, spawn | done | 924fb98 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
-| A03 | Sheets, `sprite` and `collider` | done, tests pending | | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
-| A04 | One animation format | todo | | | |
+| A03 | Sheets, `sprite` and `collider` | done | c6eef92 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
+| A04 | One animation format | done, tests pending | | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
 | A05 | Tilesets and several tile images ⚑ | todo | | | |
 | A06 | One file per asset: items and interactions ⚑ | todo | | | |
 | A07 | The game's components | todo | | | |
@@ -91,6 +91,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine. *S30c:* documented in `README.md` | owner |
 | asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another | A08b |
+| A04 | `AnimationSystem` skips an entity without a `DirectionComponent`, so a prefab with an `animation` but no `wander` or `movement` (an animated prop) stays on its first frame, with no message. Either the `animation` component adds a direction or the system treats a missing one as down | A07 |
+| A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
 
 ## Session log
 
@@ -105,6 +107,19 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A04 One animation format — done, tests pending
+- Changed: `AnimationSet` (with `rows8`, `strips`, `copy`) and `Rows8`, which replaces the game's `PmdDirectionOrder.h`;
+  the `animation` component; `sprite.sheet` and `frame` optional with an `animation`, whose set then gives the scale of the
+  sprite, sort offset and collider (A03's follow-up); `AnimationSystem` looks in the sets first. D43 and D45 have the details.
+- `scripts/import_pmd_animation.py` writes the new format. Its output for Bulbasaur equals FORMAT §9.2.
+- Behaviour change: none. No game loads animation sets yet.
+- Tests: `AnimationSetTests.cpp` (5 cases), `AnimationSetMigrationTests.cpp` (4: the three sets and prefabs against their old
+  entries), four new in `EngineComponentsTests.cpp`, one in `AnimationSystemTests.cpp`. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A03's tests passed (owner, 473 of 473).
+- Follow-ups: two rows in *Discovered issues* (animated props without a direction, the `Sleep` sheets). The `politoed` set
+  needs a `run` clip that the script doesn't write: `"run": {"copy": "walk", "speed": 2}` (A08b; it's in the fixture).
 
 ### 2026-12-15 — A03 Sheets, `sprite` and `collider` — done, tests pending
 - Changed: `Sheet`; `AssetDatabase::registerFiles` and `loadFolder` (one file per asset, also for A04 to A06);

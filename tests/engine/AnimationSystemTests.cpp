@@ -11,7 +11,9 @@
 #include <optional>
 #include <string>
 
+#include "TempFolder.h"
 #include "engine/assets/AssetDatabase.h"
+#include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/core/EngineConfig.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
@@ -169,5 +171,38 @@ TEST_SUITE("AnimationSystem")
         registry.get<AnimationComponent>(e)->clipSet = "set";
         system.update(registry, 0.f);
         CHECK(asked == "set/walk");
+    }
+
+    TEST_CASE("the clips of an AnimationSet are played without asking the custom resolver")
+    {
+        TempFolder root("animation_system_set");
+        root.write("animations/hero.anim.json", R"({"pixelsPerTile": 16, "clips": {
+            "walk": {"image": "hero.png", "frame": [16, 24], "layout": "rows8", "durations": [6, 12]}}})");
+        AssetDatabase assets(EngineConfig{});
+        assets.loadFolder(root.path(), JsonMetadataSource{});
+        assets.finalize();
+        int asked = 0;
+        AnimationSystem system(assets, [&asked](const std::string &clipSet, const std::string &animation)
+                               {
+                                   ++asked;
+                                   return fixedClip(2, 0.1f)(clipSet, animation);
+                               });
+        Registry registry;
+        const EntityID e = makeAnimated(registry, "hero", "walk");
+        registry.get<DirectionComponent>(e)->facing = Direction::RIGHT;
+
+        system.update(registry, 0.15f); // frame 0 lasts 0.1 s, frame 1 lasts 0.2 s
+        CHECK(registry.get<SpriteFrameComponent>(e)->texturePath == "hero.png");
+        CHECK(registry.get<SpriteFrameComponent>(e)->textureRect == IntRect{{16, 48}, {16, 24}});
+        system.update(registry, 0.1f);
+        CHECK(registry.get<AnimationComponent>(e)->currentFrame == 1);
+        system.update(registry, 0.1f);
+        CHECK(registry.get<AnimationComponent>(e)->currentFrame == 0);
+
+        // A clip the set doesn't have keeps the frame; the old sources aren't tried.
+        registry.get<AnimationComponent>(e)->play("run");
+        system.update(registry, 0.1f);
+        CHECK(registry.get<SpriteFrameComponent>(e)->texturePath == "hero.png");
+        CHECK(asked == 0);
     }
 }

@@ -25,7 +25,7 @@ plan, D41, D45); no game uses them yet.
 | `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
 | `SpawnContext` | Given to spawn functions: the entity, its registry, the asset database, `add<T>`, `ensure<T>` (adds only if absent), `def<TDef>` (another component's definition). |
 | `ComponentCheck` | Given to check functions: `error`, `errorAt(key, message)`, `expect(condition, message)`, `require<T>(key, id)` (a reference to an asset), `requireComponent(name, message)`. |
-| `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`) and `collider`. |
+| `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`, or what the animation plays), `animation` (clips of an `AnimationSet`) and `collider`. |
 | `SystemScheduler<Ctx>` | Named systems per `Stage`: `Input`, `FixedUpdate`, `Update`, `PostUpdate`, `Presentation`. |
 | Engine components | `PositionComponent`, `VelocityComponent`, `DirectionComponent`, `CollisionComponent`, `SpriteAssetComponent`, `SpriteFrameComponent`, `AnimationComponent`, `CameraComponent`. |
 | Engine systems | `VelocityIntegrationSystem`, `DirectionSystem`, `CameraSystem`, `AnimationSystem` (with an optional `ClipResolver`). |
@@ -184,7 +184,14 @@ with `templateErrors`, which allows missing required keys, and gets no definitio
 error of every file as `<file>: <path>: <message>`. `spawn` creates the entity, adds its `PositionComponent` and then the
 components. `compile` merges a placement's overrides onto the kept JSON and parses again, so it belongs in loading code.
 
-### 5.3 Scheduler
+### 5.3 Animation clips
+
+`AnimationSystem` updates entities with an `AnimationComponent`, both sprite components and a `DirectionComponent`. It looks
+`currentAnimation` up in the `AnimationSet` named by `clipSet`. Only when there is no such set (entities made from an
+archetype) does it ask the optional `ClipResolver`, then the packed strips `<clipSet>_<animation>`. A clip that isn't found
+is logged once and leaves the sprite as it is.
+
+### 5.4 Scheduler
 
 `runFrame(ctx, frameTime)` runs `Input` once with `dt`, `FixedUpdate` `frameTime.fixedSteps` times with `fixedDt`,
 then `Update`, `PostUpdate` and `Presentation` once with `dt`. Within a stage, systems run in the order they were
@@ -205,7 +212,7 @@ table is in [game-session](game-session.md).
 | Sparse set, pages, iteration guard | `engine/include/engine/ecs/ComponentPool.h` |
 | Archetype population | `engine/src/ecs/EntityFactory.cpp` |
 | Component registration, parse, spawn | `engine/include/engine/ecs/ComponentRegistry.h`, `engine/include/engine/ecs/SpawnContext.h` |
-| `sprite`, `collider` | `engine/src/ecs/EngineComponents.cpp` |
+| `sprite`, `animation`, `collider` | `engine/src/ecs/EngineComponents.cpp` |
 | Prefab loading, merging, overrides | `engine/src/ecs/PrefabLibrary.cpp` |
 | Stages | `engine/include/engine/ecs/SystemScheduler.h` |
 | Death tests for the asserts | `tests/engine/RegistryDeathTest.cpp`, `tests/engine/RegistryEachGuardDeathTest.cpp` |

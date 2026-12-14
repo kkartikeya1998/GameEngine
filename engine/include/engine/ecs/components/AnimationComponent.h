@@ -2,17 +2,13 @@
 #include <string>
 
 // ---------------------------------------------------------------------------
-// AnimationComponent — explicit animation state for entities driven
-// directly by AnimationAssetMetadata (walk/idle/sprint/etc.)
-//
-// When present on an entity, AnimationSystem uses this instead of
-// WalkCycleTimer. currentAnimation is the id suffix appended to the
-// character name the same way WalkCycleTimer's state string is today
-// (e.g. characterName + "_" + "attack").
+// AnimationComponent — which clip an entity plays and how far it is.
+// AnimationSystem advances it and writes the frame into SpriteFrameComponent.
 // ---------------------------------------------------------------------------
 struct AnimationComponent {
-    // The clip set clips are looked up in (the archetype's animation field,
-    // or a game field such as a PMD set id). Empty: the sprite's asset id.
+    // The AnimationSet that currentAnimation names a clip of. For entities
+    // made from an archetype: its animation field, or a game field such as a
+    // PMD set id. Empty: the sprite's asset id.
     std::string clipSet;
     std::string currentAnimation = "walk";
     int currentFrame = 0;

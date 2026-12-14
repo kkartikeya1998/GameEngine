@@ -83,6 +83,9 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
 
     registerFiles<Sheet>("Sheet", "sheets", ".sheet.json", [tileSize = config.tileSize, resolver](JsonReader &in)
                          { return Sheet::read(in, *resolver, tileSize); });
+    registerFiles<AnimationSet>("AnimationSet", "animations", ".anim.json",
+                                [tileSize = config.tileSize, resolver](JsonReader &in)
+                                { return AnimationSet::read(in, *resolver, tileSize); });
 }
 
 // What validators see of the other sections during finalize(): the ids

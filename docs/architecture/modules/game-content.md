@@ -23,7 +23,7 @@ so a new step or effect doesn't touch a `switch`.
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
 | `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parse(json)` by `json["type"]`, `validate(entry, index, ctx)`; `TypeCheck` (`expect`, `error`, `require<T>`) names fields `steps[i].field`. |
-| `PmdAnimationSetMetadata`, `PmdClipMetadata`, `PmdDirectionOrder` | PMD sprite sheets: one clip per animation name, 8 direction rows, per-frame durations. |
+| `PmdAnimationSetMetadata`, `PmdClipMetadata` | PMD sprite sheets: one clip per animation name, 8 direction rows (the engine's `Rows8` order), per-frame durations. |
 
 ## 3. Class relationships
 

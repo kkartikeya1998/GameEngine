@@ -37,6 +37,7 @@ add_library(engine STATIC
     src/assets/FileSystemAssetResolver.cpp
     src/assets/JsonReader.cpp
     src/assets/metadata/AnimationAssetMetadata.cpp
+    src/assets/metadata/AnimationSet.cpp
     src/assets/metadata/ArchetypeDefinition.cpp
     src/assets/metadata/CollisionAssetMetadata.cpp
     src/assets/metadata/RenderAssetMetadata.cpp

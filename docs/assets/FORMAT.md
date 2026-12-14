@@ -4,7 +4,8 @@ The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). D
 [DECISIONS.md](../refactor/DECISIONS.md).
 
 **Status: design.** No content uses it yet. Implemented: the strict reader and the
-`ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03). The current format is described in
+`ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03), animation sets and
+`animation` (A04). The current format is described in
 [game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
@@ -134,7 +135,13 @@ collision today, so the migrated file has no entries.
 | `layout: "rows8"` | One row per direction, clockwise from down (the PMD sheets) |
 | `strips` + `columns` | Or: the first frame index per direction in a packed grid (the fox) |
 | `loop` | Default `true` |
-| `copy` + `speed` | Or: another clip of this set, played `speed` times as fast |
+| `copy` + `speed` | Or: another clip of this set, played `speed` times as fast (default 1) |
+
+- `strips` takes `down` (required), `downRight`, `right`, `upRight`, `up`, `upLeft`, `left` and `downLeft`. A direction
+  without a strip plays `down`.
+- A `copy` has no other keys: it takes everything else, `loop` included, from the clip it names. That clip can't be a
+  copy itself.
+- `scripts/import_pmd_animation.py <folder> -o <file>` writes a set from a PMD sprite folder.
 
 **Item**: as today, one per file.
 
@@ -220,7 +227,9 @@ The registered names, the data an author writes and the ECS components they prod
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` (new, A10) | game |
 
-- `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image.
+- `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image. If both are
+  there, the animation wins: its set gives the image and the scale of the sprite, `sortOffset` and the collider.
+- `animation.set` and `initial` (the first clip) are required, and so is a `sprite` (`{}` is enough).
 - `sprite.sortOffset` moves the depth-sorting line. Today that line is the collider's bottom edge, so objects without
   collision carry a 0×0 collider only to sort correctly.
 - `sprite.layer` is `background`, `terrain`, `groundDecoration`, `characters` (default), `projectiles` or

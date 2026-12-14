@@ -23,7 +23,9 @@ values stay valid for its whole life. Asset references in content (`assets://...
 | `IMetadataSource`, `JsonMetadataSource` | Load a file into JSON as a `Result<json, AssetError>` (never throws). |
 | `IAssetResolver`, `FileSystemAssetResolver` | `resolve(reference)` → path under the root; `check(reference)` rejects a reference that leaves the root or names no file; `resolveChecked` throws that for parsers. |
 | `JsonReader` | Strict access to one JSON object: `required<T>`, `optional`, `object`, `child`, `vec2`, `rect`, `oneOf`, then `finish()`, which reports keys nobody read. Collects every problem as `<path>: <message>`. Used by `registerFiles` kinds, `ComponentRegistry` and `PrefabLibrary` ([engine-ecs](engine-ecs.md)); the old sections still parse with `at`/`value`. |
-| `Sheet` | `sheets/<id>.sheet.json`: one image, its pixels per tile and scale, and named frames. The first one-file-per-asset kind. |
+| `Sheet` | `sheets/<id>.sheet.json`: one image, its pixels per tile and scale, and named frames. |
+| `AnimationSet` | `animations/<id>.anim.json`: named clips with their scale. Both layouts (`rows8`, `strips`) and copies become the same `Clip`: `frameCount`, `duration(frame)`, `frameRect(direction, frame)`. |
+| `Rows8` | The direction order of the `rows8` layout: `rowFor(direction)`, clockwise from down. |
 | `findAssetFiles(folder, suffix)` | The files of one kind with the id each path gives (`props/tree_medium`), in id order. Skips names starting with `_`. |
 | Engine metadata | `RenderAssetMetadata` (`RenderData`: texture path, rect, scale), `CollisionAssetMetadata` (`CollisionData`), `AnimationAssetMetadata`, `ArchetypeDefinition` (`render`, `collision`, `animation` ids plus every other field as a string). |
 | `AssetError`, `AssetLoadException` | A recoverable lookup failure (`Result`), and the fatal startup failure. |
@@ -123,7 +125,7 @@ flowchart TD
   `defaults` object is merged into each entry first (entry keys win).
 - **One file per asset.** A kind registered with `registerFiles` is loaded by `loadFolder(root, source)`: each
   `<folder>/<id><suffix>` under the root is one entry, read through a `JsonReader`. Its errors are
-  `<file>: <path>: <message>`, in the same exception as the others. Only tests call `loadFolder` so far.
+  `<file>: <path>: <message>`, in the same exception as the others. The kinds are `Sheet` and `AnimationSet`. Only tests call `loadFolder` so far.
 - **Parsing.** The `Render` and `Animation` parsers resolve their `texture` through `resolveChecked`, so a texture
   that leaves the asset root or doesn't exist is a content error of that entry.
 - **Linking.** `ValidationContext::require<T>(id, field)` checks that `id` exists in the section of `T` and returns

@@ -3,7 +3,7 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
-#include "game/content/metadata/PmdDirectionOrder.h"
+#include "engine/assets/metadata/Rows8.h"
 
 // Plugs PMD-style sprite sheets (one row per direction, per-frame durations)
 // into the engine's AnimationSystem. The clip set id is a PmdAnimation id
@@ -41,7 +41,7 @@ namespace PmdClipResolver
                            : 0.f;
             };
             clip.frameRectAt = [&pmd](Direction dir, int frame)
-            { return pmd.frameRect(PmdDirectionOrder::rowFor(dir), frame); };
+            { return pmd.frameRect(Rows8::rowFor(dir), frame); };
             return clip;
         };
     }

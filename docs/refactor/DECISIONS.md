@@ -732,6 +732,13 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - *A03:* a `Sheet` stores its scale, from `AssetDatabase::tileSize()`. `sprite.sortOffset` and a `collider` in pixels are
   also multiplied by `sprite.scale`. `collider.unit` is `pixels` (default) or `tiles`.
 - *A03:* a collider must have a size above 0. A 0×0 one only ever existed to sort by, and blocked at one point.
+- *A04:* an `AnimationSet` stores its scale like a `Sheet`. When an entity has an `animation`, the scale of its sprite,
+  sort offset and collider is the set's, even if the sprite also names a sheet. A prop can then be extended into an
+  animated one without removing its sheet.
+- *A04:* both layouts are stored the same way (a grid with the first frame of each direction), so there is one frame
+  lookup. All directions of a clip have the same number of frames. A direction without a strip plays `down`; the old fox
+  froze on the first frame of `down` there.
+- *A04:* a `copy` can't name another copy, which also rules out cycles.
 
 ### D44: Scene and placement ids · **Proposed** · A08, D23, D26, D31
 - Scene ids are strings from the file path (`route_1`). This replaces the `MapId` type set aside in S30.
@@ -755,6 +762,8 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - *A03:* resources stay in `AssetDatabase`: `registerFiles<T>` adds a kind with one file per asset beside the old sections,
   with the same lookups. `ComponentCheck::require<T>` checks a reference, so the database must be finalized before prefabs
   are loaded.
+- *A04:* `AnimationSystem` looks in the `AnimationSet`s first. If the entity's clip set is one, the game's resolver and the
+  old packed strips aren't asked, so a missing clip is never filled from the old path.
 - *A02:* the library is given world pixels. The scene loader (A08) converts tiles (D43).
 
 ### D46: Branches are nested step lists · **Proposed** · A11, D31
