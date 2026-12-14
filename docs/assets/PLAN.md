@@ -1,7 +1,7 @@
 # Asset format plan: archetypes → prefabs and scenes
 
 Target format: [FORMAT.md](FORMAT.md). Decisions: D41 to D47 in [DECISIONS.md](../refactor/DECISIONS.md).
-Status and session log: [PROGRESS.md](../refactor/PROGRESS.md), shared with the architecture refactor.
+Status and session log: [PROGRESS.md](PROGRESS.md).
 Branch: `refactor/target-architecture`.
 
 ## Goal

@@ -11,7 +11,8 @@ ones. For how the code works in detail, see [docs/architecture/](docs/architectu
 |---|---|
 | **This file** | Design, layering rules, ownership rules, old code → current design mapping |
 | [docs/refactor/PLAN.md](docs/refactor/PLAN.md) | The step-by-step migration (one session per step) |
-| [docs/refactor/PROGRESS.md](docs/refactor/PROGRESS.md) | Which steps are done, session log, next step |
+| [docs/refactor/PROGRESS.md](docs/refactor/PROGRESS.md) | The finished refactor: its steps and session log |
+| [docs/assets/PROGRESS.md](docs/assets/PROGRESS.md) | The current work, the asset format plan: steps done, session log, next step |
 | [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions, open questions for the owner |
 | [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams (rewritten in S30) |
 
