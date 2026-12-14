@@ -1,23 +1,20 @@
-// Tests for GameSession (game/session/GameSession.h), built from fixtures:
-// session.json (a "grass" tile, a "player" archetype with a collision box)
-// plus scripts/, and the maps under fixtures/session_maps/ (910: 20x12,
-// 911: 10x8 with "spawn" {96, 160}, all grass).
+// Tests for GameSession (game/session/GameSession.h), on the scenes "start"
+// and "second" of fixtures/session/ (see TestSession.h).
 #include <doctest/doctest.h>
 
 #include <memory>
 #include <string>
 #include <vector>
 
-#include "TestAssets.h"
 #include "TestEvents.h"
 #include "TestPresenter.h"
+#include "TestSession.h"
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/EngineExceptions.h"
 #include "game/core/GameConfig.h"
-#include "game/core/Random.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
@@ -26,14 +23,14 @@
 
 namespace
 {
-    constexpr int kStartMap = 910;
-    constexpr int kSecondMap = 911;
-    constexpr SpawnPoint kSpawn{640.f, 384.f}; // map 910's centre at tile size 64
+    constexpr const char *kStart = "start";
+    constexpr const char *kSecond = "second";
+    constexpr SpawnPoint kSpawn{640.f, 384.f}; // the default spawn of "start", its centre
 
     GameConfig testConfig()
     {
         GameConfig config;
-        config.tileSize = 64.f; // map 910 is 1280x768, larger than the 1024x576 camera view
+        config.tileSize = TestSession::kTileSize; // "start" is 1280x768, larger than the 1024x576 camera view
         return config;
     }
 
@@ -54,22 +51,19 @@ namespace
 
     struct Fixture
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"session.json", "scripts"});
+        TestSession loaded;
         EventBus events;
         GameConfig config = testConfig();
-        Random random{1};
         TestPresenter presenter; // outlives the session, as GameplayState's does
 
         SessionDeps deps()
         {
-            return SessionDeps{*assets, events, config, random, presenter,
-                               {MapRef{910, TestAssets::fixture("session_maps/start.json")},
-                                MapRef{911, TestAssets::fixture("session_maps/second.json")}}};
+            return SessionDeps{loaded.assets, events, config, loaded.random, presenter, loaded.content};
         }
 
-        std::unique_ptr<GameSession> makeSession(SpawnPoint spawn = kSpawn)
+        std::unique_ptr<GameSession> makeSession()
         {
-            return std::make_unique<GameSession>(deps(), kStartMap, spawn);
+            return std::make_unique<GameSession>(deps(), kStart);
         }
 
         template <typename E>
@@ -90,12 +84,13 @@ namespace
 
 TEST_SUITE("GameSession")
 {
-    TEST_CASE("construction loads the map and spawns the player, and the camera centred on it")
+    TEST_CASE("construction enters the scene and spawns the player, and the camera centred on it")
     {
         Fixture f;
         auto session = f.makeSession();
         Registry &registry = session->world().registry();
 
+        CHECK(session->sceneId() == kStart);
         CHECK(session->activeMap().getWidth() == 20);
         CHECK(session->activeMap().getHeight() == 12);
         CHECK(session->activeMap().getTileSize() == f.config.tileSize);
@@ -117,10 +112,11 @@ TEST_SUITE("GameSession")
         CHECK(cam->centerY == kSpawn.y);
     }
 
-    TEST_CASE("an unknown start map throws EngineException from the constructor")
+    TEST_CASE("an unknown start scene or spawn throws EngineException from the constructor")
     {
         Fixture f;
-        CHECK_THROWS_AS(GameSession(f.deps(), 12345, kSpawn), EngineException);
+        CHECK_THROWS_AS(GameSession(f.deps(), "nowhere"), EngineException);
+        CHECK_THROWS_AS(GameSession(f.deps(), kStart, "nowhere"), EngineException);
     }
 
     TEST_CASE("tick moves the player, and the camera follows in the same tick")
@@ -168,7 +164,7 @@ TEST_SUITE("GameSession")
         auto session = f.makeSession();
         Registry &registry = session->world().registry();
         EntityID sign = spawnAtPlayer(*session);
-        registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "910/map_objects/0";
+        registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "start/sign";
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
         PlayerControlComponent input;
@@ -180,7 +176,7 @@ TEST_SUITE("GameSession")
         CHECK(requests[0].actor == session->player());
         CHECK(requests[0].target == sign);
         CHECK(requests[0].interactionId == "giftPotion");
-        CHECK(requests[0].targetKey == "910/map_objects/0");
+        CHECK(requests[0].targetKey == "start/sign");
     }
 
     TEST_CASE("itemGrant grants into the session's inventory")
@@ -206,9 +202,9 @@ TEST_SUITE("GameSession")
         registry.add<CollisionComponent>(item, -8.f, -16.f, 16.f, 16.f, false);
         const EntityID oldPlayer = session->player();
 
-        session->requestMapChange(kSecondMap, SpawnPoint{100.f, 100.f});
+        session->requestMapChange(kSecond, "corner");
         CHECK(session->mapChangePending());
-        CHECK(session->mapId() == kStartMap); // nothing changes until tick
+        CHECK(session->sceneId() == kStart); // nothing changes until tick
         CHECK(registry.alive(stray));
 
         std::vector<ItemGranted> granted;
@@ -225,7 +221,7 @@ TEST_SUITE("GameSession")
         CHECK(granted[0].owner == oldPlayer);
         // ...then the map was replaced.
         CHECK_FALSE(session->mapChangePending());
-        CHECK(session->mapId() == kSecondMap);
+        CHECK(session->sceneId() == kSecond);
         CHECK(session->activeMap().getWidth() == 10);
         CHECK(session->activeMap().getHeight() == 8);
         CHECK_FALSE(registry.alive(stray)); // registry.clear() ran
@@ -238,19 +234,19 @@ TEST_SUITE("GameSession")
         REQUIRE(loaded.size() == 1);
     }
 
-    TEST_CASE("MapLoaded carries the new map id, player and camera, and the camera follows the new player")
+    TEST_CASE("MapLoaded carries the new scene id, player and camera, and the camera follows the new player")
     {
         Fixture f;
         auto session = f.makeSession();
         const EntityID oldPlayer = session->player();
         const EntityID oldCamera = session->camera();
 
-        session->requestMapChange(kSecondMap, SpawnPoint{100.f, 100.f});
+        session->requestMapChange(kSecond, "corner");
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
         const auto loaded = f.drain<MapLoaded>();
 
         REQUIRE(loaded.size() == 1);
-        CHECK(loaded[0].mapId == kSecondMap);
+        CHECK(loaded[0].sceneId == kSecond);
         CHECK(loaded[0].player == session->player());
         CHECK(loaded[0].camera == session->camera());
         CHECK(loaded[0].player != oldPlayer);
@@ -267,34 +263,31 @@ TEST_SUITE("GameSession")
         input.move = {1.f, 0.f};
         session->tick(frame(1.0 / 60.0), input);
         CHECK(playerX(*session) > 100.f);
-        CHECK(cam->centerX == 320.f); // map 911 (640x512) is smaller than the view: centred on the world
+        CHECK(cam->centerX == 320.f); // "second" (640x512) is smaller than the view: centred on the world
         CHECK(cam->centerY == 256.f);
         CHECK(f.drain<MapLoaded>().empty()); // one change, one event
     }
 
-    TEST_CASE("the spawn is the requested one, else the map's spawn, else the fallback")
+    TEST_CASE("the player appears at the named spawn, or at the scene's default")
     {
         Fixture f;
-        auto session = std::make_unique<GameSession>(f.deps(), kStartMap); // map 910 has no "spawn"
-        Registry &registry = session->world().registry();
-        const auto *pos = registry.get<PositionComponent>(session->player());
-        REQUIRE(pos != nullptr);
-        CHECK(pos->x == kFallbackSpawn.x);
-        CHECK(pos->y == kFallbackSpawn.y);
+        GameSession session(f.deps(), kStart, "sign"); // [2, 3] in tiles
+        const auto checkAt = [&](float x, float y)
+        {
+            const auto *pos = session.world().registry().get<PositionComponent>(session.player());
+            REQUIRE(pos != nullptr);
+            CHECK(pos->x == x);
+            CHECK(pos->y == y);
+        };
+        checkAt(128.f, 192.f);
 
-        session->requestMapChange(kSecondMap); // map 911 has "spawn": {"x": 96, "y": 160}
-        session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
-        pos = registry.get<PositionComponent>(session->player());
-        REQUIRE(pos != nullptr);
-        CHECK(pos->x == 96.f);
-        CHECK(pos->y == 160.f);
+        session.requestMapChange(kSecond);
+        session.tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        checkAt(96.f, 160.f);
 
-        session->requestMapChange(kSecondMap, SpawnPoint{300.f, 200.f}); // a requested spawn wins
-        session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
-        pos = registry.get<PositionComponent>(session->player());
-        REQUIRE(pos != nullptr);
-        CHECK(pos->x == 300.f);
-        CHECK(pos->y == 200.f);
+        session.requestMapChange(kSecond, "corner");
+        session.tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        checkAt(100.f, 100.f);
     }
 
     TEST_CASE("a map change keeps the player's inventory and health")
@@ -309,7 +302,7 @@ TEST_SUITE("GameSession")
         health->currentHP = 40;
         const int maxHP = health->maxHP;
 
-        session->requestMapChange(kSecondMap);
+        session->requestMapChange(kSecond);
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
 
         CHECK(session->inventory().count(session->player(), "potion") == 3);
@@ -330,7 +323,7 @@ TEST_SUITE("GameSession")
 
         PlayerControlComponent press;
         press.interactRequested = true;
-        session->requestMapChange(kSecondMap);
+        session->requestMapChange(kSecond);
         session->tick(frame(1.0 / 120.0, 0), press); // no fixed step: the press is still pending
 
         Registry &registry = session->world().registry();
@@ -346,36 +339,30 @@ TEST_SUITE("GameSession")
     {
         Fixture f;
         auto session = f.makeSession();
-        session->requestMapChange(kSecondMap);
-        session->requestMapChange(kStartMap, kSpawn);
+        session->requestMapChange(kSecond);
+        session->requestMapChange(kStart);
         session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
 
         const auto loaded = f.drain<MapLoaded>();
         REQUIRE(loaded.size() == 1);
-        CHECK(loaded[0].mapId == kStartMap);
+        CHECK(loaded[0].sceneId == kStart);
         CHECK(session->activeMap().getWidth() == 20);
     }
 
-    TEST_CASE("an unknown map id throws from the tick that applies it, and is not retried")
-    {
-        Fixture f;
-        auto session = f.makeSession();
-        session->requestMapChange(12345);
-        CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
-        CHECK_FALSE(session->mapChangePending());
-    }
-
-    TEST_CASE("an unknown map id throws before the current map and entities are touched")
+    TEST_CASE("an unknown scene or spawn throws from the tick that applies it, before anything changes, and is not retried")
     {
         Fixture f;
         auto session = f.makeSession();
         const EntityID player = session->player();
-        session->requestMapChange(12345);
+        SUBCASE("scene") { session->requestMapChange("nowhere"); }
+        SUBCASE("spawn") { session->requestMapChange(kSecond, "nowhere"); }
         CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
+
+        CHECK_FALSE(session->mapChangePending());
         const GameSession &readOnly = *session; // the const world() renderers use
         CHECK(readOnly.world().registry().alive(player));
         CHECK(session->activeMap().getWidth() == 20);
-        CHECK(session->mapId() == kStartMap);
+        CHECK(session->sceneId() == kStart);
     }
 
     TEST_CASE("the session's director runs a requested script, and its Wait steps advance with tick")
@@ -434,7 +421,7 @@ TEST_SUITE("GameSession")
         f.events.dispatch();
         REQUIRE(session->interactions().isRunning());
 
-        session->requestMapChange(kSecondMap);
+        session->requestMapChange(kSecond);
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
         f.events.dispatch(); // MapLoaded
         CHECK_FALSE(session->interactions().isRunning());
@@ -444,45 +431,36 @@ TEST_SUITE("GameSession")
         CHECK(session->inventory().count(session->player(), "potion") == 0);
     }
 
-    // D6: the gift works once per target, also after leaving the map and
+    // D6: the gift works once per target, also after leaving the scene and
     // coming back (the target is respawned with a new EntityID).
     TEST_CASE("a completed one-shot stays completed after a map change and back")
     {
         Fixture f;
-        auto session = f.makeSession();
-        auto placeSign = [&]
-        {
-            Registry &registry = session->world().registry();
-            EntityID sign = spawnAtPlayer(*session);
-            registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "910/map_objects/0";
-            registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
-        };
+        GameSession session(f.deps(), kStart, "sign"); // on "gift_sign", which starts giftPotion
         auto interact = [&]
         {
             PlayerControlComponent press;
             press.interactRequested = true;
-            session->tick(frame(1.0 / 60.0), press);
+            session.tick(frame(1.0 / 60.0), press);
             f.events.dispatch();
         };
-        auto changeMap = [&](int mapId)
+        auto changeMap = [&](const char *sceneId, const char *spawn)
         {
-            session->requestMapChange(mapId, kSpawn);
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session.requestMapChange(sceneId, spawn);
+            session.tick(frame(1.0 / 60.0), PlayerControlComponent{});
             f.events.dispatch();
         };
 
-        placeSign();
         interact();
-        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK(session.inventory().count(session.player(), "potion") == 1);
         interact(); // E again on the same target: nothing
-        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK(session.inventory().count(session.player(), "potion") == 1);
 
-        changeMap(kSecondMap);
-        changeMap(kStartMap);
-        placeSign(); // as MapSpawner would: a new entity with the same key
+        changeMap(kSecond, "default");
+        changeMap(kStart, "sign");
         interact();
-        CHECK(session->inventory().count(session->player(), "potion") == 1); // carried over, not granted again
-        CHECK(session->interactionFlags().completed("910/map_objects/0", "giftPotion"));
+        CHECK(session.inventory().count(session.player(), "potion") == 1); // carried over, not granted again
+        CHECK(session.interactionFlags().completed("start/gift_sign", "giftPotion"));
     }
 
     // S22 "done when": an item with an interaction effect starts its script.
@@ -515,7 +493,7 @@ TEST_SUITE("GameSession")
 
         PlayerControlComponent press;
         press.interactRequested = true;
-        session->requestMapChange(kSecondMap); // F5 and E in one frame
+        session->requestMapChange(kSecond); // F5 and E in one frame
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch();
 
@@ -539,7 +517,7 @@ TEST_SUITE("GameSession")
 
         CHECK(playerX(*at60) > kSpawn.x);
         CHECK(playerX(*at30) == playerX(*at60));
-        CHECK(playerX(*at60) == doctest::Approx(kSpawn.x + f60.config.playerSpeed).epsilon(0.001)); // 1 s of walking
+        CHECK(playerX(*at60) == doctest::Approx(kSpawn.x + 128.f).epsilon(0.001)); // 1 s of walking
     }
 
     TEST_CASE("a frame without a fixed step moves nothing, and still updates the camera")

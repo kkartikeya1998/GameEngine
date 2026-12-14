@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "wooden_bridge_horizontal" }
+  }
+}

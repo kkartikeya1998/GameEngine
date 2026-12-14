@@ -5,7 +5,8 @@
 
 // ---------------------------------------------------------------------------
 // World — the session's entities and its active map. Knows nothing about map
-// files or spawning: GameSession parses (MapParser) and spawns (MapSpawner).
+// files or spawning: GameSession copies the map of a Scene and spawns its
+// entities (SceneSpawner).
 // ---------------------------------------------------------------------------
 class World
 {

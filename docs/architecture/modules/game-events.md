@@ -14,10 +14,10 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `InteractionRequested` | `actor`, `target`, `interactionId`, `targetKey` | `InteractionSystem::Update` (player pressed interact near an interactable); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script) |
 | `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
-| `MapLoaded` | `mapId`, `player`, `camera` | `GameSession` after a requested map change | `InteractionDirector` (aborts a running script) |
+| `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script) |
 
-`targetKey` names the placement (`"<map id>/<list>/<index>"`) so a one-shot interaction stays completed when the map
-is loaded again; it is empty for item-started interactions.
+`targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene
+is entered again; it is empty for item-started interactions.
 
 ## 3. Class relationships
 
@@ -39,7 +39,7 @@ classDiagram
         +itemId string
     }
     class MapLoaded {
-        +mapId int
+        +sceneId string
         +player EntityID
         +camera EntityID
     }

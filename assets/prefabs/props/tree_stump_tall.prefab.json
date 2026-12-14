@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "tree_stump_tall", "sortOffset": -10 },
+    "collider": { "offset": [0, -10], "size": [70, 35] }
+  }
+}

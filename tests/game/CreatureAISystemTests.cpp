@@ -22,7 +22,7 @@ namespace
         registry.add<VelocityComponent>(id, 5.f, 5.f);
         registry.add<DirectionComponent>(id);
         registry.add<MovementStateComponent>(id);
-        registry.add<WanderAIComponent>(id).wanderSpeed = kConfig.wildPokemonSpeed;
+        registry.add<WanderAIComponent>(id).wanderSpeed = 60.f;
         return id;
     }
 

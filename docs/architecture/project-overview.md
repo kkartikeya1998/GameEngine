@@ -182,6 +182,7 @@ classDiagram
     class InteractionDirector
     class SessionScheduler
     class StateStackPresenter
+    class SessionContent
 
     IGame <|.. PokemonGame
     Application "1" *-- "1" IGame : unique_ptr
@@ -192,6 +193,7 @@ classDiagram
     Application "1" *-- "1" RenderSystem : unique_ptr
     Application "1" *-- "1" GameClock
     PokemonGame "1" *-- "1" EventBus
+    PokemonGame "1" *-- "0..1" SessionContent : prefabs, scenes, player
     StateMachine~IGameState~ "1" *-- "0..*" IGameState : unique_ptr stack
     IGameState <|-- GameplayState
     IInteractionPresenter <|.. StateStackPresenter
@@ -203,7 +205,7 @@ classDiagram
     GameSession "1" *-- "1" InteractionDirector
     GameSession "1" *-- "1" SessionScheduler
     World "1" *-- "1" Registry
-    GameSession --> AssetDatabase : const reference
+    GameSession --> SessionContent : const reference
     GameSession --> EventBus : reference
     InteractionDirector --> IInteractionPresenter : reference
     RenderSystem --> ResourceCache : reference
@@ -211,38 +213,38 @@ classDiagram
 
 `SessionScheduler` is `SystemScheduler<SessionContext>`. States reach the engine through `EngineServices`
 (references to input, assets, the state stack, the clock and the resource cache) inside `GameContext`, which adds
-the game's `EventBus`, `GameConfig`, `Random` and `ContentManifest`.
+the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`.
 
 Declaration order is the ownership argument. `Application` declares `game_` first, then `config_`, `assets_`,
-`resources_`, ..., so the game outlives every subsystem and the asset database outlives everything holding its
-pointers. `GameSession` declares `world_` and `spatial_` before `navigation_`, `inventory_` and `interactions_`, which
+`resources_`, ..., so the game outlives every subsystem and the asset database outlives every state and session.
+`PokemonGame`'s prefabs also refer to the database, but nothing uses them once the states are cleared. `GameSession` declares `world_` and `spatial_` before `navigation_`, `inventory_` and `interactions_`, which
 hold references to them.
 
 ## 4. Startup and asset load
 
 ```mermaid
 flowchart TD
-    A["main: LaunchOptions::parse (--assets, POKEMON_ASSETS, exe dir)"] --> B["PokemonGame ctor: ContentManifestLoader::load(manifest.json)"]
+    A["main: LaunchOptions::parse (--assets, POKEMON_ASSETS, exe dir)"] --> B["PokemonGame ctor: ContentManifestLoader::load(game.json)"]
     B --> C["Application ctor: IGame::Config"]
     C --> D["AssetDatabase ctor: engine sections Render, Collision, Animation, archetypes"]
     D --> E["PokemonGame::RegisterAssets: GameAssets::registerAndLoad"]
     E --> F["registerSections: PmdAnimation, Interaction, Item, Tileset + archetype fields"]
-    F --> G["loadFile for each manifest metadata file, in order, then loadFolder: every item and interaction file"]
-    G --> H["finalize: parse every section (textures resolved and checked)"]
+    F --> G["loadFolder: every sheet, tileset, animation set, item and interaction file"]
+    G --> H["finalize: parse every entry (images resolved and checked)"]
     H --> I["finalize: validate and link every entry (file:id errors)"]
     I --> J{"any errors?"}
     J -- "yes" --> X["AssetLoadException: main logs FATAL, exit 1"]
     J -- "no" --> K["build one ComponentAssetRepository per section"]
     K --> L["ResourceCache, RenderSystem (opens the window)"]
-    L --> M["CreateInitialState: MapLinks::checkAll on the manifest maps"]
-    M -- "bad map" --> X
+    L --> M["CreateInitialState: SessionContent::load: every prefab, then every scene"]
+    M -- "bad prefab or scene" --> X
     M --> N["Push GameplayState (applied at the end of the first StateMachine::Update)"]
-    N --> O["GameplayState::OnEnter: GameSession loads the first map"]
+    N --> O["GameplayState::OnEnter: GameSession enters the start scene"]
 ```
 
-The manifest lists the metadata files in load order, maps as `{id, path}` and the UI font. Items and interactions have one
-file each (`items/`, `interactions/`) and are found by folder and suffix: the path is the id, and a name that starts with
-`_` is skipped.
+`game.json` names the start scene, the player prefab and the UI font. Every other asset has one file and is found by
+folder and suffix: the path is the id, and a name that starts with `_` is skipped. Errors come in three stages, each with
+its full list: resources (`finalize`), prefabs, then scenes.
 References are `assets://` paths under one asset root; a reference that leaves the root or names a missing
 file fails the load. The database is immutable after `finalize`, which is what makes the `const T*` and
 `AssetHandle<T>` values handed out later safe to keep.

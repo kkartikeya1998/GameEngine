@@ -189,7 +189,8 @@ the game stays playable after every step. A06 is the exception: it moves items a
 **Do:**
 - Delete `EntityFactory`, `ArchetypeDefinition`, `ArchetypeFields.h`, `GameEntityFactory`, `PlayerFactory` (keep the
   carry-over), `WildPokemonFactory`, `MapParser`, `MapSpawner`, `MapLinks`, `PmdAnimationSetMetadata`, `PmdClipResolver`,
-  `TileAtlas`, the `Render`, `Collision` and `Animation` sections, and `assets/metadata/`.
+  `TileAtlas`, the `Render`, `Collision` and `Animation` sections, `assets/metadata/`, `assets/maps/` and
+  `scripts/convert_assets.py`, which reads them.
 - Move `assets/_archive/` out of `assets/`, so the build stops copying it (owner).
 - Update ARCHITECTURE.md, the module pages and the recipes in the `rpg-engine-dev` skill.
 **Done when:** A search for `archetype` in `engine/`, `include/` and `src/` finds nothing.

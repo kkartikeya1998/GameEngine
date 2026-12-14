@@ -21,9 +21,11 @@ struct Scene
         Vec2f position; // bottom centre
     };
 
+    static constexpr const char *kDefaultSpawn = "default"; // every scene has it
+
     std::string id; // its file's path under scenes/, e.g. "route_1"
     std::string name; // for people
     Map map; // as authored; a session plays on a copy
-    std::map<std::string, SpawnPoint> spawns; // always has "default"
+    std::map<std::string, SpawnPoint> spawns; // always has kDefaultSpawn
     std::vector<Entity> entities; // in file order
 };

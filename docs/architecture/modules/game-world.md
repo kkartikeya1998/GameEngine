@@ -5,10 +5,11 @@ uses `Tileset`).
 
 ## 1. Overview
 
-The map and what lives on it, without gameplay rules: the `World` (registry + active `Map`), the tile grid, map
-files as plain data (`MapParser` → `MapDescription`), the id → file list (`MapCatalog`), the navigation interface
-movement uses (`INavigationQuery`), and the `SpatialIndex` broad phase. Resolving ids against the asset database
-and spawning entities happen one layer up, in [game-session](game-session.md).
+The map and what lives on it, without gameplay rules: the `World` (registry + active `Map`), the tile grid, the
+navigation interface movement uses (`INavigationQuery`), and the `SpatialIndex` broad phase. Scenes, which fill both,
+are one layer up, in [game-session](game-session.md).
+
+`MapParser` and `MapDescription` read the older map files (`assets/maps/`). Only tests use them.
 
 ## 2. Important types
 
@@ -23,7 +24,6 @@ and spawning entities happen one layer up, in [game-session](game-session.md).
 | `SpatialIndex` | Uniform grid of `(EntityID, AABB)` entries: `reset`, `clear`, `insert`, `remove`, `query(box, fn)`. |
 | `MapDescription` | One map file: size, tile render ids, optional spawn, `objects`, `creatures`, `items` (placements). |
 | `MapParser` | `parseFile(path)` → `Result<MapDescription, AssetError>`. Pure: checks shape, not ids. |
-| `MapCatalog` | Map id → file, from the manifest's `maps`. |
 | `SpawnPoint` | Player spawn in world pixels. |
 
 ## 3. Class relationships
@@ -71,10 +71,6 @@ classDiagram
         -cells_ vector~vector~EntityID~~
         -entries_ unordered_map~EntityID, CellRange~
     }
-    class MapCatalog {
-        +find(int) path_ptr
-        -maps_ vector~MapRef~
-    }
     class MapParser {
         <<namespace>>
         +parseFile(path) Result~MapDescription, AssetError~
@@ -100,7 +96,7 @@ classDiagram
 
 ## 4. Ownership and lifetime
 
-- `GameSession` owns the `World`, the `SpatialIndex` and the `MapCatalog` by value.
+- `GameSession` owns the `World` and the `SpatialIndex` by value. The `Map` in it is a copy of the scene's.
 - `World::replaceMap` assigns the new `Map` into the existing member, so `const Map&` references held by
   `SessionContext` and `SessionNavigation` stay valid across map changes. It clears the registry first: every
   `EntityID` from the old map becomes invalid.
@@ -134,7 +130,6 @@ querying from inside `fn` asserts, so callers gather hits first and act after th
   drawn over water doesn't make it walkable.
 - `Map::tile_at` asserts on out-of-range coordinates; `isPassable` relies on `inBounds` being checked first.
 - `MapParser` reads `interaction` and the older `giftInteraction` key for placements (both in one entry is an error).
-- Map ids are plain `int`s.
 
 ## 7. Source references
 
@@ -143,4 +138,4 @@ querying from inside `fn` asserts, so callers gather hits first and act after th
 | Registry + map | `include/game/world/World.h` |
 | Grid and passability | `include/game/world/Map.h`, `src/game/world/Map.cpp` |
 | Broad phase | `include/game/world/SpatialIndex.h`, `src/game/world/SpatialIndex.cpp` |
-| Map file format | `include/game/world/MapDescription.h`, `src/game/world/MapParser.cpp` |
+| Older map files | `include/game/world/MapDescription.h`, `src/game/world/MapParser.cpp` |

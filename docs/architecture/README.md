@@ -29,11 +29,11 @@ Listed in layer order: each may include only the layers above it in this table (
 |---|---|---|
 | [game-core](modules/game-core.md) | `core` | `GameConfig`, `GameContext`, `ContentManifest`, `Random` |
 | [game-events](modules/game-events.md) | `events` | The game's event structs |
-| [game-content](modules/game-content.md) | `content` | Game asset sections, interaction steps, item effects, the manifest loader |
-| [game-world](modules/game-world.md) | `world` | `World`, `Map`, map files, `SpatialIndex` |
+| [game-content](modules/game-content.md) | `content` | Game asset sections, interaction steps, item effects, the `game.json` loader |
+| [game-world](modules/game-world.md) | `world` | `World`, `Map`, `SpatialIndex` |
 | [game-ecs](modules/game-ecs.md) | `ecs` | Game components, systems and factories |
 | [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `InventoryService`, item effect handlers |
-| [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, map loading and change, `MapLinks` |
+| [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, loading and changing scenes |
 | [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `StateFactory`, `StateStackPresenter`, menus |
 | [game-app](modules/game-app.md) | `app` | `main`, `LaunchOptions`, `PokemonGame` |
 

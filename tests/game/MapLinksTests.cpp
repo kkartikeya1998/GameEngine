@@ -95,7 +95,7 @@ TEST_SUITE("MapLinks")
                                                  MapRef{2, dir / "missing.json"},
                                                  MapRef{912, TestAssets::fixture("maps") / "placements.json"}});
         CHECK(error.starts_with("MapLinks: 3 content errors:\n  "));
-        CHECK(error.find("start.json: id 910, but the manifest lists the file as map 1") != std::string::npos);
+        CHECK(error.find("start.json: id 910, but the file is listed as map 1") != std::string::npos);
         CHECK(error.find("\n  map 2: engine/assetError[FileNotFound]") != std::string::npos);
         CHECK(error.find("placements.json: wild_pokemon[0]: unknown species 4") != std::string::npos);
     }

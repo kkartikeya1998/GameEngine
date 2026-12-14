@@ -142,11 +142,12 @@ add_executable(game_tests
     game/CreatureAISystemTests.cpp
     game/PmdClipResolverTests.cpp
     game/MapParserTests.cpp
-    game/MapCatalogTests.cpp
     game/MapLinksTests.cpp
     game/MapSpawnerTests.cpp
     game/SceneParserTests.cpp
     game/SceneLibraryTests.cpp
+    game/SessionContentTests.cpp
+    game/SceneMigrationTests.cpp
     game/RandomTests.cpp
     game/GameConfigTests.cpp
     game/PokemonGameTests.cpp

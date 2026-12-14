@@ -16,7 +16,7 @@ struct WanderAIComponent {
     float targetX = 0.f;
     float targetY = 0.f;
     float movingElapsed = 0.f;
-    float wanderSpeed = 0.f; // px/s, per entity. makeWildPokemon sets it from GameConfig::wildPokemonSpeed
+    float wanderSpeed = 0.f; // px/s, per entity, from its prefab
 
     WanderAIComponent() = default;
 };

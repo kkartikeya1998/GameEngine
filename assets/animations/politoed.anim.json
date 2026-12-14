@@ -1,0 +1,11 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/characters/politoed/Idle-Anim.png", "frame": [32, 64], "layout": "rows8", "durations": [40, 3, 5, 3, 6]},
+    "walk": {"image": "assets://textures/characters/politoed/Walk-Anim.png", "frame": [40, 72], "layout": "rows8", "durations": [4, 4, 4, 4, 4, 4, 10]},
+    "attack": {"image": "assets://textures/characters/politoed/Attack-Anim.png", "frame": [72, 104], "layout": "rows8", "durations": [4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false},
+    "sleep": {"image": "assets://textures/characters/politoed/Sleep-Anim.png", "frame": [24, 32], "layout": "rows8", "durations": [30, 35]},
+    "hurt": {"image": "assets://textures/characters/politoed/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

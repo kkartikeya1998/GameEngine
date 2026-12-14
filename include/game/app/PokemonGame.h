@@ -2,34 +2,36 @@
 
 #include "engine/core/IGame.h"
 #include <filesystem>
+#include <optional>
 
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/events/EventBus.h"
 #include "game/core/ContentManifest.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
+#include "game/session/SessionContent.h"
 
 // ---------------------------------------------------------------------------
 // PokemonGame — the RPG's bootstrap for engine::Application.
 //
-// Reads the content manifest under the asset root, supplies the engine config
-// (derived from GameConfig and the manifest), registers the game's asset
-// sections and the manifest's metadata files, and creates the first state.
+// Reads game.json under the asset root, supplies the engine config (derived
+// from GameConfig), registers the game's asset sections and loads the asset
+// files, then the prefabs and scenes, and creates the first state.
 // Owns the game-side services that states reference through GameContext
-// (config, random, event bus, manifest), and the registry of the components a
-// prefab may use. Application owns it and destroys it last, after every state.
+// (config, random, event bus, manifest, prefabs and scenes), and the registry
+// of the components a prefab may use. Application owns it and destroys it last, after every state.
 // The bus is dispatched in OnFrameEnd, after every state has updated, so
 // events are delivered each frame whichever state is on top (D5).
 // ---------------------------------------------------------------------------
 class PokemonGame final : public IGame
 {
 public:
-    // Throws AssetLoadException if assetRoot has no valid manifest.json.
+    // Throws AssetLoadException if assetRoot has no valid game.json.
     explicit PokemonGame(std::filesystem::path assetRoot);
 
     EngineConfig Config() const override;
     void RegisterAssets(AssetDatabase &assets) override;
-    // Throws AssetLoadException if a listed map fails MapLinks::checkAll.
+    // Loads the prefabs and scenes. Throws AssetLoadException if any is broken.
     std::unique_ptr<IGameState> CreateInitialState(EngineServices engine) override;
     void OnFrameEnd(const FrameTime &frameTime) override;
 
@@ -45,5 +47,8 @@ private:
     ContentManifest content_; // after assetRoot_: loaded from it
     Random random_;           // after config_: seeded from it
     ComponentRegistry components_; // after random_: its spawn functions refer to it
+    // After components_, which it refers to. Empty until CreateInitialState, the
+    // first hook with a finalized AssetDatabase.
+    std::optional<SessionContent> sessionContent_;
     EventBus events_;
 };

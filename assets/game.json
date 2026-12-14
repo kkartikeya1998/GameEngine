@@ -1,0 +1,5 @@
+{
+  "startScene": "route_1",
+  "player": "characters/player",
+  "fonts": { "ui": "assets://fonts/Pixfay.otf" }
+}

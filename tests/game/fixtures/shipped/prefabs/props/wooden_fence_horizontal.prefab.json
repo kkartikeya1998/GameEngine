@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "wooden_fence_horizontal" },
+    "collider": { "size": [180, 25] }
+  }
+}

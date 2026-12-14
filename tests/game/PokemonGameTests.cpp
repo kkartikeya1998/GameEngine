@@ -1,17 +1,22 @@
 // Tests for PokemonGame (game/app/PokemonGame.h): the engine config is
-// derived from GameConfig (S05) and the content manifest (S20), and OnFrameEnd
-// dispatches the game's EventBus (S12, D5). Neither opens a window. The game
-// reads its manifest from fixtures/content/.
+// derived from GameConfig (S05), the first state needs the prefabs and scenes,
+// and OnFrameEnd dispatches the game's EventBus (S12, D5). None opens a window.
+// The game runs on the asset root fixtures/content/.
 #include <doctest/doctest.h>
 
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "engine/assets/AssetDatabase.h"
 #include "engine/events/EventBus.h"
+#include "engine/input/InputManager.h"
+#include "engine/resources/ResourceCache.h"
+#include "engine/services/EngineServices.h"
 #include "engine/state/IGameState.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/FrameTime.h"
+#include "engine/time/GameClock.h"
 #include "TestAssets.h"
 #include "game/app/PokemonGame.h"
 #include "game/events/GameEvents.h"
@@ -57,15 +62,15 @@ TEST_SUITE("PokemonGame")
         CHECK(engine.windowHeight == 576u);
     }
 
-    TEST_CASE("Config takes the asset root, and the manifest lists the maps")
+    TEST_CASE("Config takes the asset root, and game.json names the start scene and the player")
     {
         const std::filesystem::path root = TestAssets::fixture("content");
         PokemonGame game(root);
         const EngineConfig engine = game.Config();
 
         CHECK(engine.assetRoot == root);
-        REQUIRE(game.content().maps.size() == 1);
-        CHECK(game.content().maps[0].id == 910);
+        CHECK(game.content().startScene == "start");
+        CHECK(game.content().player == "player");
     }
 
     TEST_CASE("a prefab may use the engine's and the game's components")
@@ -77,6 +82,24 @@ TEST_SUITE("PokemonGame")
             CAPTURE(name);
             CHECK(game.components().contains(name));
         }
+    }
+
+    // The start as Application does it, without a window.
+    TEST_CASE("the first state starts a session in the start scene")
+    {
+        PokemonGame game(TestAssets::fixture("content"));
+        AssetDatabase assets(game.Config());
+        game.RegisterAssets(assets);
+        assets.finalize();
+        InputManager input;
+        GameClock clock;
+        ResourceCache resources{assets.resolver()};
+        StateMachine<IGameState> states;
+
+        states.Push(game.CreateInitialState(EngineServices{input, assets, states, clock, resources}));
+        CHECK_NOTHROW(states.Update(FrameTime{})); // OnEnter: throws if the scene can't be entered
+        CHECK_FALSE(states.Empty());
+        states.Clear();
     }
 
     TEST_CASE("an event published under a blocking overlay is delivered in the same frame's OnFrameEnd")
