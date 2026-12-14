@@ -240,6 +240,9 @@ session ← state ← app`, checked by `tools/check_layers.cmake -DGAME=flappy`)
 
 **Observed.** One change, commit 22354d5. It was the only blocker under decision F2 (fix blockers only).
 
+**Since then (A05 of the [asset plan](../assets/PLAN.md)):** the engine has no tile sheet at all. `tileSheetPath` and the
+optional atlas described here and in §1 to §6 are gone, and Flappy no longer clears the path.
+
 - **Why it blocked.** `RenderSystem` held a `TileAtlas` by value, and its constructor always built it from
   `EngineConfig::tileSheetPath`. `Atlas` throws when the sheet doesn't load, so a game with no tile sheet could not
   start.

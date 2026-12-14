@@ -14,7 +14,8 @@ objects live in `PokemonGame` ([game-app](game-app.md)).
 |---|---|
 | `GameConfig` | Window title and resolution (1024×576), frame cap, `tileSize` (128 world px), player and creature speeds, sprint multiplier, RNG `seed`; derives the camera view (`cameraViewWidth/Height`). |
 | `Random` | `std::mt19937` with its own uniform draw (`range(lo, hi)`, `chance(in)`), so the same seed gives the same results on every compiler. |
-| `ContentManifest`, `MapRef` | Resolved file paths from `assets/manifest.json`: metadata files in load order, `maps` (`{id, path}`), tile sheet, UI font. |
+| `ContentManifest`, `MapRef` | Resolved file paths from `assets/manifest.json`: metadata files in load order, `maps` (`{id, path}`), UI font. |
+| `TerrainType` | `Ground`, `Wall` or `Water`: used by tilesets (`content`) and map tiles (`world`). |
 | `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random` and `const ContentManifest`. Passed by value to every state. |
 
 ## 3. Class relationships
@@ -45,7 +46,6 @@ classDiagram
     class ContentManifest {
         +metadata vector~path~
         +maps vector~MapRef~
-        +tileSheet path
         +uiFont path
     }
     class MapRef {

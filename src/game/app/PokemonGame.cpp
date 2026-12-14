@@ -27,7 +27,6 @@ EngineConfig PokemonGame::Config() const
     config.windowHeight = config_.resolutionHeight;
     config.frameRateLimit = config_.frameRateLimit;
     config.tileSize = static_cast<int>(config_.tileSize);
-    config.tileSheetPath = content_.tileSheet;
     config.assetRoot = assetRoot_;
     return config;
 }

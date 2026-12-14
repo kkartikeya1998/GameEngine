@@ -1,14 +1,33 @@
 #pragma once
 
+#include <cstddef>
+#include <string>
 #include <vector>
 
 #include "game/world/Tile.h"
 #include "engine/math/AABB.h"
+#include "engine/utility/Result.h"
+#include "game/content/metadata/Tileset.h"
 
+// One picture layer of a map.
+struct TileLayer
+{
+    static constexpr int kEmpty = -1;
+
+    std::string name;
+    Tileset tileset;        // a copy, so the map doesn't depend on where it came from
+    std::vector<int> cells; // row by row: an index into tileset.tiles, or kEmpty
+};
+
+// ---------------------------------------------------------------------------
+// Map — the grid: one Tile (terrain, traversal) per cell, and the layers that
+// are drawn there, bottom first.
+// ---------------------------------------------------------------------------
 class Map
 {
 private:
     std::vector<Tile> tiles;
+    std::vector<TileLayer> layers_;
 
     int width{0};
     int height{0};
@@ -27,7 +46,14 @@ public:
 
     Tile &tile_at(int x, int y);
     const Tile &tile_at(int x, int y) const;
-    void set_tile(int x, int y, Tile tile);
+
+    // Puts `layer` on top. A cell gets the strongest terrain of all its layers:
+    // wall, then water, then ground. On failure the map is unchanged and the
+    // error lists every bad cell.
+    Result<void, std::vector<std::string>> addLayer(TileLayer layer);
+    const std::vector<TileLayer> &layers() const { return layers_; }
+    // What `layer`, one of layers(), shows at (x, y). Null where it is empty.
+    const Tileset::Tile *tileOf(const TileLayer &layer, int x, int y) const;
 
     // The box lies wholly inside the map, in world pixels (touching the far
     // edges counts). isPassable asserts (via tile_at) on boxes that fail this.

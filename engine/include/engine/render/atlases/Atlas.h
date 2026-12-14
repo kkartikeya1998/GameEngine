@@ -39,8 +39,8 @@ protected:
     // Metadata must expose: RenderData.textureRect (IntRect), RenderData.sourceTileSize
     //
     // Returns Result rather than throwing: this is reachable from
-    // TileAtlas::getTileSprite, which RenderSystem::submitTile calls once
-    // per visible tile, every frame. A single unresolvable name here is
+    // TileAtlas::getTileSprite, meant to be called once per visible tile,
+    // every frame. A single unresolvable name here is
     // recoverable content data, not grounds to take the whole frame down.
     template <typename Repository, typename KeyT>
     Result<SpriteRegion, AssetError> regionFromRepository(const Repository& repo,

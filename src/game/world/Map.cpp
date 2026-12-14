@@ -1,8 +1,19 @@
 #include "game/world/Map.h"
 #include "engine/utility/Assert.h"
 
+#include <format>
 #include <stdexcept>
 #include <utility>
+
+namespace {
+    TerrainType stronger(TerrainType a, TerrainType b) {
+        for (const TerrainType terrain : {TerrainType::Wall, TerrainType::Water}) {
+            if (a == terrain || b == terrain)
+                return terrain;
+        }
+        return TerrainType::Ground;
+    }
+}
 
 Map::Map(int width, int height, float tileSize)
     : width(width)
@@ -31,8 +42,39 @@ const Tile& Map::tile_at(int x, int y) const {
     return tiles[index(x, y)];
 }
 
-void Map::set_tile(int x, int y, Tile tile) {
-    tiles[index(x, y)] = Tile(std::move(tile));
+Result<void, std::vector<std::string>> Map::addLayer(TileLayer layer) {
+    using AddResult = Result<void, std::vector<std::string>>;
+
+    if (layer.cells.size() != tiles.size())
+        return AddResult::Err({std::format("has {} tiles, a {}x{} map needs {}", layer.cells.size(), width, height,
+                                           tiles.size())});
+
+    std::vector<std::string> errors;
+    const int count = static_cast<int>(layer.tileset.tiles.size());
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const int cell = layer.cells[index(x, y)];
+            if (cell != TileLayer::kEmpty && (cell < 0 || cell >= count))
+                errors.push_back(std::format("tile ({}, {}): {} is out of range, the tileset has {} tiles", x, y, cell,
+                                             count));
+        }
+    }
+    if (!errors.empty())
+        return AddResult::Err(std::move(errors));
+
+    layers_.push_back(std::move(layer));
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            if (const Tileset::Tile *shown = tileOf(layers_.back(), x, y))
+                tile_at(x, y).setTerrain(stronger(tile_at(x, y).getTerrain(), shown->terrain));
+        }
+    }
+    return AddResult::Ok();
+}
+
+const Tileset::Tile *Map::tileOf(const TileLayer &layer, int x, int y) const {
+    const int cell = layer.cells[index(x, y)];
+    return cell == TileLayer::kEmpty ? nullptr : &layer.tileset.tiles[static_cast<std::size_t>(cell)];
 }
 
 bool Map::inBounds(const AABB& box) const {

@@ -3,14 +3,14 @@
 #include <cstddef>
 #include <format>
 #include <string_view>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/metadata/CollisionAssetMetadata.h"
 #include "engine/ecs/EntityFactory.h"
-#include "engine/ecs/components/SpriteAssetComponent.h"
-#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/logging/Logger.h"
+#include "engine/utility/Assert.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/core/Random.h"
 #include "game/ecs/factories/WildPokemonFactory.h"
@@ -59,43 +59,63 @@ namespace
         }
         return id;
     }
+
+    // Adds the Render entry `typeName` to `tileset` and returns its number, or
+    // logs and returns kEmpty.
+    int addTile(Tileset &tileset, const std::string &typeName, const AssetDatabase &assets, const std::string &source)
+    {
+        // A visibly blank tile is easier to find and fix in content than a failed load.
+        const RenderAssetMetadata *meta = assets.findRender(typeName);
+        if (!meta)
+        {
+            LOG_ERROR(std::format("MapSpawner: unknown tile render id '{}' in {} — leaving its tiles blank", typeName,
+                                  source));
+            return TileLayer::kEmpty;
+        }
+
+        const auto &render = meta->RenderData; // the member hides the type name here
+        if (tileset.tiles.empty())
+        {
+            tileset.imagePath = render.texturePath;
+            tileset.scale = render.renderScale;
+        }
+        else if (tileset.imagePath != render.texturePath || tileset.scale != render.renderScale)
+        {
+            LOG_ERROR(std::format("MapSpawner: tile '{}' in {} has another texture or scale than the map's first tile — "
+                                  "leaving its tiles blank",
+                                  typeName, source));
+            return TileLayer::kEmpty;
+        }
+
+        const CollisionAssetMetadata *collision = assets.findCollision(typeName);
+        const bool solid = collision && collision->data.solid;
+        tileset.tiles.push_back(Tileset::Tile{render.textureRect, solid ? TerrainType::Wall : TerrainType::Ground});
+        return static_cast<int>(tileset.tiles.size()) - 1;
+    }
 }
 
 namespace MapSpawner
 {
     Map buildMap(const MapDescription &desc, const AssetDatabase &assets, float tileSize)
     {
-        Map map(desc.width, desc.height, tileSize);
+        // Old maps name a Render entry per tile. The names this map uses become
+        // one tileset, numbered as they first appear.
+        TileLayer layer;
+        layer.name = "ground";
+        std::unordered_map<std::string_view, int> numbers;
 
-        for (int y = 0; y < desc.height; y++)
+        for (std::size_t i = 0; i < desc.tiles.size(); ++i)
         {
-            for (int x = 0; x < desc.width; x++)
-            {
-                const std::string &typeName = desc.tiles[static_cast<std::size_t>(y * desc.width + x)];
-
-                const RenderAssetMetadata *tileMeta = assets.findRender(typeName);
-                if (!tileMeta)
-                {
-                    // A visibly blank tile is easier to find and fix in content than a failed load.
-                    LOG_ERROR(std::format("MapSpawner: unknown tile render id '{}' at ({},{}) in {} — leaving tile blank",
-                                          typeName, x, y, desc.source));
-                    continue;
-                }
-
-                Tile tile;
-                // Traversal modes (Water/Surfing) are game rules, not engine collision data. Tiles keep
-                // Tile's default (Walking) until the game registers its own tile-traversal metadata.
-                const CollisionAssetMetadata *tileCollision = assets.findCollision(typeName);
-                if (tileCollision && tileCollision->data.solid)
-                    tile.setTerrain(TerrainType::Wall);
-
-                tile.setSpriteAsset(SpriteAssetComponent(typeName, RenderLayer::Terrain, tileMeta->RenderData.renderScale));
-                tile.setSpriteFrame(SpriteFrameComponent(typeName, tileMeta->RenderData.texturePath,
-                                                         tileMeta->RenderData.textureRect,
-                                                         tileMeta->RenderData.sourceTileSize));
-                map.set_tile(x, y, tile);
-            }
+            const std::string &typeName = desc.tiles[i];
+            const auto [entry, isNew] = numbers.try_emplace(typeName, TileLayer::kEmpty);
+            if (isNew)
+                entry->second = addTile(layer.tileset, typeName, assets, desc.source);
+            layer.cells.push_back(entry->second);
         }
+
+        Map map(desc.width, desc.height, tileSize);
+        const auto added = map.addLayer(std::move(layer));
+        ENGINE_ASSERT_MSG(added.ok(), "MapSpawner: the parser checked the tile count and the numbers are its own");
         return map;
     }
 

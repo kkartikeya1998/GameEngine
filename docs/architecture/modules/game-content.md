@@ -13,7 +13,7 @@ so a new step or effect doesn't touch a `switch`.
 
 | Type | Role |
 |---|---|
-| `GameAssets` | `registerSections(assets, steps, effects)`: the `PmdAnimation`, `Interaction` and `Item` sections and the `interaction`/`pmdAnimation` archetype fields; `registerAndLoad(assets, manifest)`: that plus `loadFile` for each manifest metadata file. |
+| `GameAssets` | `registerSections(assets, steps, effects)`: the `PmdAnimation`, `Interaction` and `Item` sections, the `Tileset` files and the `interaction`/`pmdAnimation` archetype fields; `registerAndLoad(assets, manifest)`: that plus `loadFile` for each manifest metadata file. |
 | `ContentManifestLoader` | `load(resolver)`: reads `manifest.json`, resolves and checks every path, and throws one `AssetLoadException` listing every problem. |
 | `ArchetypeFields` | The field names `kInteraction` and `kPmdAnimation` (shared by the link checks and the entity factory). |
 | `InteractionAssetMetadata` | A script: `steps` (shared, immutable `InteractionStep`s) and `repeatable` (default: once per placement). |
@@ -23,6 +23,7 @@ so a new step or effect doesn't touch a `switch`.
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
 | `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parse(json)` by `json["type"]`, `validate(entry, index, ctx)`; `TypeCheck` (`expect`, `error`, `require<T>`) names fields `steps[i].field`. |
+| `Tileset` | `tilesets/<id>.tileset.json`: one image cut into a grid, its scale, and the rectangle and terrain of each tile. Only tests load these files; `MapSpawner` builds a `Tileset` from `Render` entries ([game-session](game-session.md)). |
 | `PmdAnimationSetMetadata`, `PmdClipMetadata` | PMD sprite sheets: one clip per animation name, 8 direction rows (the engine's `Rows8` order), per-frame durations. |
 
 ## 3. Class relationships
@@ -128,4 +129,5 @@ with `IAssetResolver::resolveChecked`, so a clip texture outside the root or mis
 | Manifest | `src/game/content/ContentManifestLoader.cpp` |
 | Registry template | `include/game/content/metadata/TypeRegistry.h` |
 | Built-in steps and effects | `src/game/content/metadata/StepRegistry.cpp`, `src/game/content/metadata/ItemEffects.cpp` |
+| Tilesets | `src/game/content/metadata/Tileset.cpp` |
 | Item parsing | `src/game/content/metadata/ItemMetadata.cpp` |

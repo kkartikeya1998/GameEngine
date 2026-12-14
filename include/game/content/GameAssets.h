@@ -16,7 +16,8 @@ struct ContentManifest;
 namespace GameAssets
 {
     // Registers the RPG sections (PmdAnimation, Interaction, Item), each with
-    // its validator and reference checks, and the RPG archetype fields
+    // its validator and reference checks, the Tileset files (only loadFolder
+    // reads them), and the RPG archetype fields
     // (ArchetypeFields.h) with theirs (finalize() reports every error at
     // once). Call once, on a freshly constructed AssetDatabase. Tests use it
     // to load fixtures. Interaction steps are parsed and checked through

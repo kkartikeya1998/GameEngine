@@ -1,12 +1,13 @@
 #pragma once
+#include "engine/math/Rect.h"
 #include "engine/render/RenderLayer.h"
-#include <string>
+#include "engine/resources/ResourceHandles.h"
 
-// Engine-facing view of "what to draw at this tile", populated by the
-// game layer from its own SpriteAssetComponent/SpriteFrameComponent.
-// RenderSystem needs nothing else about a tile's gameplay representation.
+// What to draw in one grid cell: a rectangle of a texture. The game decides
+// which tile that is; the engine has no notion of a tileset.
 struct TileDrawInfo {
-    std::string frameName;
+    TextureHandle texture; // must be valid
+    IntRect textureRect;
     float renderScale = 1.f;
     RenderLayer layer = RenderLayer::Terrain;
     float z = 0.f;

@@ -7,17 +7,9 @@
 #include <algorithm>
 #include <format>
 
-RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer,
-                           ResourceCache &resources,
-                           const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
-                           const std::filesystem::path &tileSpritesheetPath,
-                           int tileSize)
-    : renderer_(std::move(renderer)), resources_(resources),
-      tileSize_(tileSize)
+RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer, ResourceCache &resources, int tileSize)
+    : renderer_(std::move(renderer)), resources_(resources), tileSize_(tileSize)
 {
-    if (!tileSpritesheetPath.empty())
-        tileAtlas_.emplace(resources, tileSpritesheetPath, renderRepository);
-
     // A null renderer here means the one call site that constructs
     // RenderSystem (Application) was changed to pass something other than a
     // freshly-made_unique concrete renderer — a wiring/logic bug, not a
@@ -87,30 +79,12 @@ void RenderSystem::submitRect(RenderLayer layer, float z, float x, float y,
 
 void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
 {
-    if (!tileAtlas_)
-    {
-        if (!warnedNoTileSheet_)
-        {
-            warnedNoTileSheet_ = true;
-            LOG_ERROR("RenderSystem: submitTile called but the game configured no tile sheet - skipping tile draws");
-        }
-        return;
-    }
-
-    Result<SpriteRegion, AssetError> result = tileAtlas_->getTileSprite(tile.frameName);
-    if (!result)
-    {
-        if (warnedMissingTiles_.insert(tile.frameName).second)
-            LOG_ERROR(std::format("RenderSystem: {} — skipping tile draw", result.error().toString()));
-        return;
-    }
-
-    const SpriteRegion &region = result.value();
+    ENGINE_ASSERT_MSG(tile.texture.valid(), "RenderSystem::submitTile: invalid texture handle");
 
     ResolvedSprite sprite;
-    sprite.texture = tileAtlas_->texture();
-    sprite.textureRect = region.subrect;
-    sprite.sourceTileSize = region.sourceTileSize;
+    sprite.texture = tile.texture;
+    sprite.textureRect = tile.textureRect;
+    sprite.sourceTileSize = tile.textureRect.size.x;
     sprite.renderScale = tile.renderScale;
     sprite.x = static_cast<float>(gridX * tileSize_);
     sprite.y = static_cast<float>(gridY * tileSize_);

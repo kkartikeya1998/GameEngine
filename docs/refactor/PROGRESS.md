@@ -5,8 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A05** (⚑) of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A04's tests pass (then set A04 to `done`).
+**A06** (⚑) of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A05's tests pass (then set A05 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -59,8 +59,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | A01 | Strict reader and `ComponentRegistry` | done | 5a48871 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
 | A02 | Prefabs: load, extend, merge, spawn | done | 924fb98 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
 | A03 | Sheets, `sprite` and `collider` | done | c6eef92 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
-| A04 | One animation format | done, tests pending | | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
-| A05 | Tilesets and several tile images ⚑ | todo | | | |
+| A04 | One animation format | done | 80873a0 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
+| A05 | Tilesets and several tile images ⚑ | done, tests pending | | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
 | A06 | One file per asset: items and interactions ⚑ | todo | | | |
 | A07 | The game's components | todo | | | |
 | A08 | Scenes: loader (a), content switch (b) ⚑ | todo | | | |
@@ -93,6 +93,7 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another | A08b |
 | A04 | `AnimationSystem` skips an entity without a `DirectionComponent`, so a prefab with an `animation` but no `wander` or `movement` (an animated prop) stays on its first frame, with no message. Either the `animation` component adds a direction or the system treats a missing one as down | A07 |
 | A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
+| A05 | `TileAtlas` and `Atlas` have no users left | A09 (already in its list) |
 
 ## Session log
 
@@ -107,6 +108,19 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A05 Tilesets and several tile images — done, tests pending
+- Changed: `Tileset` (`content/`) and `TerrainType` (`core/`); `Map` holds `TileLayer`s and `Tile` only terrain and
+  traversal; `MapRenderer` (`state/`) draws the layers; `submitTile` takes a texture handle and a rectangle, and
+  `RenderSystem` no longer needs the `Render` repository. D43 has the details.
+- Removed: `EngineConfig::tileSheetPath` (public API, Flappy's use too), the manifest's `tileSheet`, `Map::set_tile`.
+- `MapSpawner::buildMap` turns a map's old tile names into one tileset, until A08b.
+- Behaviour change: none intended for the shipped maps. A tile image that can't be decoded no longer stops the start (D43).
+- Tests: `TilesetTests.cpp` (4 cases, one against the 63 old tiles), `MapRendererTests.cpp` (2, one map drawn from two
+  images), two new in `MapTests.cpp`, one in `MapSpawnerTests.cpp`, one in `RenderSystemTests.cpp`, where the three
+  tile sheet cases are gone. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A04's tests passed (owner, 487 of 487).
 
 ### 2026-12-15 — A04 One animation format — done, tests pending
 - Changed: `AnimationSet` (with `rows8`, `strips`, `copy`) and `Rows8`, which replaces the game's `PmdDirectionOrder.h`;

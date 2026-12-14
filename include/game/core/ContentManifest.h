@@ -18,6 +18,5 @@ struct ContentManifest
 {
     std::vector<std::filesystem::path> metadata; // in load order
     std::vector<MapRef> maps;                    // ids are unique
-    std::filesystem::path tileSheet;             // grid tiles (EngineConfig::tileSheetPath)
     std::filesystem::path uiFont;                // "fonts": {"ui": ...}
 };

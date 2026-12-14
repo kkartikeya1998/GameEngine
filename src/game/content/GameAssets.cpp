@@ -8,6 +8,7 @@
 #include "game/content/metadata/ItemMetadata.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
 #include "game/content/metadata/StepRegistry.h"
+#include "game/content/metadata/Tileset.h"
 
 namespace GameAssets
 {
@@ -46,6 +47,10 @@ namespace GameAssets
             [effects](const std::string &id, const nlohmann::json &entry)
             { return ItemMetadata::fromJson(id, entry, *effects); },
             [effects](const ItemMetadata &meta, ValidationContext &ctx) { ItemMetadata::validate(meta, ctx, *effects); });
+
+        assets.registerFiles<Tileset>("Tileset", "tilesets", ".tileset.json",
+                                      [&resolver, tileSize = assets.tileSize()](JsonReader &in)
+                                      { return Tileset::read(in, resolver, tileSize); });
 
         // Archetype fields read by makeGameEntityFactory's field builders.
         assets.registerArchetypeField(std::string(ArchetypeFields::kInteraction),

@@ -100,6 +100,7 @@ add_library(game STATIC
 
     src/game/state/GameplayState.cpp
     src/game/state/GameplayBindings.cpp
+    src/game/state/MapRenderer.cpp
     src/game/state/PauseState.cpp
     src/game/state/InventoryState.cpp
     src/game/state/DialogueState.cpp
@@ -108,6 +109,7 @@ add_library(game STATIC
 
     src/game/content/metadata/InteractionAssetMetadata.cpp
     src/game/content/metadata/StepRegistry.cpp
+    src/game/content/metadata/Tileset.cpp
     src/game/content/metadata/ItemEffects.cpp
     src/game/content/metadata/ItemMetadata.cpp
     src/game/content/metadata/PmdAnimationSetMetadata.cpp

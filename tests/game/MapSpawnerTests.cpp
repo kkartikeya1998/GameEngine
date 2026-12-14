@@ -13,6 +13,7 @@
 #include "engine/ecs/EntityFactory.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "game/content/metadata/Tileset.h"
 #include "game/core/Random.h"
 #include "game/ecs/factories/GameEntityFactory.h"
 #include "game/ecs/interaction/InteractableComponent.h"
@@ -101,10 +102,40 @@ TEST_SUITE("MapSpawner")
         CHECK(map.getWidth() == 3);
         CHECK(map.getHeight() == 1);
         CHECK(map.getTileSize() == kTileSize);
-        CHECK(map.tile_at(0, 0).getSpriteAsset().assetId == "grass");
+        REQUIRE(map.layers().size() == 1);
+        const TileLayer &ground = map.layers()[0];
+        REQUIRE(map.tileOf(ground, 0, 0) != nullptr);
+        CHECK(map.tileOf(ground, 0, 0)->rect == IntRect{{0, 0}, {64, 64}});
         CHECK(map.tile_at(0, 0).getTerrain() == TerrainType::Ground);
         CHECK(map.tile_at(1, 0).getTerrain() == TerrainType::Wall);
-        CHECK(map.tile_at(2, 0).getSpriteAsset().assetId.empty());
+        CHECK(map.tileOf(ground, 2, 0) == nullptr);
+    }
+
+    TEST_CASE("the old tile names of a map become one tileset, like the grid file that replaces them")
+    {
+        EngineConfig config;
+        config.tileSize = 128;
+        AssetDatabase assets(config);
+        GameAssets::registerSections(assets);
+        assets.loadFile(TestAssets::fixture("tiles/old_tileset.json"), JsonMetadataSource{});
+        assets.loadFile(TestAssets::fixture("tiles/old_other_image.json"), JsonMetadataSource{});
+        assets.loadFolder(TestAssets::fixture("tiles"), JsonMetadataSource{});
+        assets.finalize();
+
+        MapDescription desc = oneTileMap();
+        desc.width = 4;
+        desc.tiles = {"SS_Grass58", "Cave01", "SS_Grass28", "SS_Grass58"};
+        const Map map = MapSpawner::buildMap(desc, assets, 128.f);
+        REQUIRE(map.layers().size() == 1);
+        const TileLayer &ground = map.layers()[0];
+        CHECK(ground.cells == std::vector<int>{0, TileLayer::kEmpty, 1, 0}); // Cave01 has another image: blank
+
+        const Tileset *summer = assets.find<Tileset>("summer");
+        REQUIRE(summer != nullptr);
+        CHECK(ground.tileset.imagePath == summer->imagePath);
+        CHECK(ground.tileset.scale == summer->scale);
+        CHECK(map.tileOf(ground, 0, 0)->rect == summer->tiles.at(57).rect);
+        CHECK(map.tileOf(ground, 2, 0)->rect == summer->tiles.at(27).rect);
     }
 
     TEST_CASE("a placed object's interaction replaces its archetype's, and without one the archetype's stays")

@@ -125,7 +125,7 @@ flowchart TD
   `defaults` object is merged into each entry first (entry keys win).
 - **One file per asset.** A kind registered with `registerFiles` is loaded by `loadFolder(root, source)`: each
   `<folder>/<id><suffix>` under the root is one entry, read through a `JsonReader`. Its errors are
-  `<file>: <path>: <message>`, in the same exception as the others. The kinds are `Sheet` and `AnimationSet`. Only tests call `loadFolder` so far.
+  `<file>: <path>: <message>`, in the same exception as the others. The engine's kinds are `Sheet` and `AnimationSet`. Only tests call `loadFolder` so far.
 - **Parsing.** The `Render` and `Animation` parsers resolve their `texture` through `resolveChecked`, so a texture
   that leaves the asset root or doesn't exist is a content error of that entry.
 - **Linking.** `ValidationContext::require<T>(id, field)` checks that `id` exists in the section of `T` and returns

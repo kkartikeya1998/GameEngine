@@ -115,8 +115,6 @@ namespace ContentManifestLoader
             }
         }
 
-        manifest.tileSheet = reader.file(member(root, "tileSheet"), "tileSheet");
-
         const json *fonts = member(root, "fonts");
         manifest.uiFont = reader.file(fonts && fonts->is_object() ? member(*fonts, "ui") : nullptr, "fonts.ui");
 

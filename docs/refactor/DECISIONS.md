@@ -739,6 +739,16 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   lookup. All directions of a clip have the same number of frames. A direction without a strip plays `down`; the old fox
   froze on the first frame of `down` there.
 - *A04:* a `copy` can't name another copy, which also rules out cycles.
+- *A05:* `Tileset` and `TerrainType` are the game's, because ARCHITECTURE rules out a tilemap module in the engine. The
+  engine only draws a rectangle of a texture at a grid cell.
+- *A05:* a cell gets the strongest terrain of its layers: wall, then water, then ground. So a bridge over water isn't
+  walkable yet; that needs a way to say that one layer overrides another.
+- *A05:* `Map::addLayer` returns every bad cell and changes nothing on an error, so the scene loader (A08) can list them.
+- *A05:* until A08b a map's old tile names become one tileset, with the image and scale of its first tile. A tile with
+  another image or scale is an ERROR and stays blank. Before, it was drawn from the wrong image.
+- *A05:* the manifest's `tileSheet` is gone with `EngineConfig::tileSheetPath`, its only reader. The image comes from the
+  tiles' `Render` entries. One that exists but can't be decoded is now a placeholder and an ERROR when the map is first
+  drawn, like every other texture, instead of a startup failure. A missing one still fails the load.
 
 ### D44: Scene and placement ids · **Proposed** · A08, D23, D26, D31
 - Scene ids are strings from the file path (`route_1`). This replaces the `MapId` type set aside in S30.

@@ -19,8 +19,7 @@
 //
 // Construction: config from the game, AssetDatabase (engine sections, then
 // game sections/files, then finalize), ResourceCache (on the database's
-// resolver), RenderSystem (opens the window, loads the tile sheet through the
-// cache), then the game's initial state.
+// resolver), RenderSystem (opens the window), then the game's initial state.
 //
 // Run() returns the process exit code. On exit it drains the state stack
 // (OnExit top to bottom), then calls IGame::OnShutdown. Members are destroyed

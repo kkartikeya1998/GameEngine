@@ -27,9 +27,6 @@ struct EngineConfig
     // default source tile size / auto render scale for render metadata.
     int tileSize = 32;
 
-    // Spritesheet that grid tiles (RenderSystem::submitTile) are cut from.
-    // Empty: the game draws no grid tiles (no atlas is built).
-    std::filesystem::path tileSheetPath;
     // Folder that asset references ("assets://x") resolve under. Empty: they
     // stay relative (tests). See FileSystemAssetResolver.
     std::filesystem::path assetRoot;

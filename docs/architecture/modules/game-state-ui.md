@@ -16,6 +16,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 | Type | Role |
 |---|---|
 | `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites and popup text. |
+| `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap` (Debug only). |
 | `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles maps 1 and 2 (Debug). |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand` | `ICommand<GameplayIntent>`: each sets one field. |
@@ -149,7 +150,7 @@ flowchart TD
     A["StateMachine::Render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::Render"]
     B --> C["CameraComponent of session.camera(): SetCameraView(view)"]
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
-    D --> E["submitTile for each visible tile"]
+    D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
     E --> F["each Sprite + Frame + Position: z = spriteDepth (the prefab sort offset, else the bottom of the collision box, else y), submit(layer, z, sprite, CenterBottom)"]
     F --> G["Debug: submitDebugRect for each collision box"]
     G --> H["each TextRenderComponent + Position: submitText (world space)"]
@@ -177,6 +178,7 @@ so `InventoryState` rebuilds its options in the same frame.
 | Topic | File |
 |---|---|
 | Gameplay update and render | `src/game/state/GameplayState.cpp` |
+| Tile layers | `src/game/state/MapRenderer.cpp` |
 | Key map | `src/game/state/GameplayBindings.cpp` |
 | Overlays | `src/game/state/PauseState.cpp`, `src/game/state/InventoryState.cpp`, `src/game/state/DialogueState.cpp` |
 | Presenter | `src/game/state/StateStackPresenter.cpp` |
