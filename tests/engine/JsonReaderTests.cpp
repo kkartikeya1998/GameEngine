@@ -176,6 +176,32 @@ TEST_SUITE("JsonReader")
         CHECK(errors == Errors{"components.collider: expected an object, got 5"});
     }
 
+    TEST_CASE("object gives the nested object, or reports why it can't")
+    {
+        const json value = json::parse(R"({"components": {"a": 1}, "frames": 3})");
+        Errors errors;
+        JsonReader in(value, "", errors);
+        const json *components = in.object("components");
+        REQUIRE(components != nullptr);
+        CHECK(components->size() == 1);
+        CHECK(in.object("frames") == nullptr);
+        CHECK(in.object("tiles") == nullptr);
+        in.finish();
+        CHECK(errors == Errors{"frames: expected an object, got 3", "tiles: required key is missing"});
+    }
+
+    TEST_CASE("missing keys can be allowed, which still isn't ok()")
+    {
+        const json value = {{"speed", "fast"}};
+        Errors errors;
+        JsonReader in(value, "p", errors, JsonReader::MissingKeys::Allow);
+        in.required<int>("health");
+        CHECK(errors.empty());
+        CHECK_FALSE(in.ok());
+        in.required<int>("speed");
+        CHECK(errors == Errors{"p.speed: expected an integer, got \"fast\""});
+    }
+
     TEST_CASE("ok() ignores errors that were in the list before")
     {
         const json value = json::object();

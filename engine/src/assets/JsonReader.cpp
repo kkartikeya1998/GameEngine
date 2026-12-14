@@ -16,9 +16,10 @@ namespace
     }
 }
 
-JsonReader::JsonReader(const nlohmann::json &value, std::string path, std::vector<std::string> &errors)
+JsonReader::JsonReader(const nlohmann::json &value, std::string path, std::vector<std::string> &errors,
+                       MissingKeys missingKeys)
     : object_(value.is_object() ? &value : nullptr), path_(std::move(path)), errors_(errors),
-      errorsBefore_(errors.size())
+      errorsBefore_(errors.size()), missingKeys_(missingKeys)
 {
     if (!object_)
         wrongType(value, path_, "an object");
@@ -47,7 +48,23 @@ const nlohmann::json *JsonReader::findRequired(std::string_view key)
     const nlohmann::json *value = find(key);
     // Not when the object itself is missing: the constructor reported that.
     if (!value && object_)
-        error(key, "required key is missing");
+    {
+        if (missingKeys_ == MissingKeys::Allow)
+            incomplete_ = true;
+        else
+            error(key, "required key is missing");
+    }
+    return value;
+}
+
+const nlohmann::json *JsonReader::object(std::string_view key)
+{
+    const nlohmann::json *value = findRequired(key);
+    if (value && !value->is_object())
+    {
+        wrongType(*value, pathOf(key), "an object");
+        return nullptr;
+    }
     return value;
 }
 

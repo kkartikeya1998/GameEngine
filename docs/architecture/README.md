@@ -14,9 +14,9 @@ startup.
 | Page | Scope |
 |---|---|
 | [engine-core](modules/engine-core.md) | `Application`, `IGame`, `EngineConfig`, `EngineServices`, `StateMachine` / `IGameState`, `GameClock`, `FrameTime` |
-| [engine-ecs](modules/engine-ecs.md) | `EntityID`, `Registry`, `ComponentPool`, `EntityFactory`, `ComponentRegistry`, `SystemScheduler`, engine components and systems |
+| [engine-ecs](modules/engine-ecs.md) | `EntityID`, `Registry`, `ComponentPool`, `EntityFactory`, `ComponentRegistry`, `PrefabLibrary`, `SystemScheduler`, engine components and systems |
 | [engine-render](modules/engine-render.md) | `RenderSystem`, sort keys, culling, `IRenderer` / `SFMLRenderer`, `ResourceCache`, atlases |
-| [engine-assets](modules/engine-assets.md) | `AssetDatabase`, sections, validation and linking, repositories, `IAssetResolver`, `JsonReader` |
+| [engine-assets](modules/engine-assets.md) | `AssetDatabase`, sections, validation and linking, repositories, `IAssetResolver`, `JsonReader`, `findAssetFiles` |
 | [engine-events](modules/engine-events.md) | `EventBus`, `Subscription` |
 | [engine-input](modules/engine-input.md) | `InputManager`, `KeyBindings`, `ICommand` |
 | [engine-support](modules/engine-support.md) | Logging, `Result`, asserts, exceptions, math |

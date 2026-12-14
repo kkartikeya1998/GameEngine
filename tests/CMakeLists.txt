@@ -41,6 +41,8 @@ add_executable(engine_tests
     engine/AssetDatabaseTests.cpp
     engine/JsonReaderTests.cpp
     engine/ComponentRegistryTests.cpp
+    engine/AssetFilesTests.cpp
+    engine/PrefabLibraryTests.cpp
     engine/FileSystemAssetResolverTests.cpp
     engine/InputManagerTests.cpp
     engine/KeyBindingsTests.cpp

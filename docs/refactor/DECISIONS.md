@@ -746,6 +746,10 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   one asserts, like a duplicate name. Spawn functions run in registration order, whatever the order in the file.
 - *A01:* `JsonReader` doesn't convert: `1.5` isn't an integer and `true` isn't a number (the JSON library accepts both).
   An integer is a valid float. A component with a read error isn't checked, so placeholder values cause no extra errors.
+- *A02:* `PrefabLibrary::load` returns the library or the list of all errors, so a library with a broken prefab never exists
+  and A08 can join the lists of every kind. A problem inherited through `extends` is listed for the parent only.
+- *A02:* `template` isn't inherited. A template can't be spawned by id, only extended or compiled with a scene's override.
+- *A02:* the library is given world pixels. The scene loader (A08) converts tiles (D43).
 
 ### D46: Branches are nested step lists · **Proposed** · A11, D31
 - `choice` and `if` contain their step lists. The director runs a stack of lists.

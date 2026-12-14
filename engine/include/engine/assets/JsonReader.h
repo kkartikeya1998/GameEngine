@@ -31,11 +31,21 @@
 class JsonReader
 {
 public:
+    // What a missing required key means. Allow is for a template, which is
+    // completed elsewhere: nothing is reported, but ok() is false, because the
+    // values read so far don't make a whole object.
+    enum class MissingKeys
+    {
+        Report,
+        Allow
+    };
+
     // `value` is the object to read and `path` its place in the file ("" for
     // the file's root). Both `value` and `errors` must outlive the reader,
     // which is meant to live for one parse call. A value that isn't an object
     // is reported once, here; the reads then return their defaults.
-    JsonReader(const nlohmann::json &value, std::string path, std::vector<std::string> &errors);
+    JsonReader(const nlohmann::json &value, std::string path, std::vector<std::string> &errors,
+               MissingKeys missingKeys = MissingKeys::Report);
 
     JsonReader(const JsonReader &) = delete;
     JsonReader &operator=(const JsonReader &) = delete;
@@ -56,6 +66,10 @@ public:
         const nlohmann::json *value = find(key);
         return value && read(*value, pathOf(key), out) ? out : defaultValue;
     }
+
+    // A required nested object, as raw JSON for code that reads it itself.
+    // Null after reporting that it's missing or isn't an object.
+    const nlohmann::json *object(std::string_view key);
 
     // [x, y]
     template <typename T = float>
@@ -121,8 +135,8 @@ public:
     // Reports every key that was never asked for.
     void finish();
 
-    // Whether this reader has reported nothing so far.
-    bool ok() const { return errors_.size() == errorsBefore_; }
+    // Whether everything read so far was there and valid.
+    bool ok() const { return !incomplete_ && errors_.size() == errorsBefore_; }
 
     const std::string &path() const { return path_; }
 
@@ -261,5 +275,7 @@ private:
     std::string path_;
     std::vector<std::string> &errors_; // the caller's list; the reader lives for one parse call
     std::size_t errorsBefore_;
+    MissingKeys missingKeys_;
+    bool incomplete_ = false; // a required key was missing and that is allowed
     std::vector<std::string> known_; // every key asked for, present or not
 };

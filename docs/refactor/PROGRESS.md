@@ -5,8 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A02** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A01's tests pass (then set A01 to `done`).
+**A03** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A02's tests pass (then set A02 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -56,8 +56,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| A01 | Strict reader and `ComponentRegistry` | done, tests pending | | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
-| A02 | Prefabs: load, extend, merge, spawn | todo | | | |
+| A01 | Strict reader and `ComponentRegistry` | done | 5a48871 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
+| A02 | Prefabs: load, extend, merge, spawn | done, tests pending | | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
 | A03 | Sheets, `sprite` and `collider` | todo | | | |
 | A04 | One animation format | todo | | | |
 | A05 | Tilesets and several tile images ⚑ | todo | | | |
@@ -105,6 +105,18 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A02 Prefabs — done, tests pending
+- Changed: new `engine/ecs/PrefabLibrary` and `engine/assets/AssetFiles` (`findAssetFiles`: folder, suffix and `_` rules of
+  D42, also for A06). `JsonReader` gained `object` and `MissingKeys`, `ComponentRegistry` gained `templateErrors`.
+  D45 has the details decided here.
+- Behaviour change: none. No game loads prefabs yet.
+- Tests: `PrefabLibraryTests.cpp` (14 cases), `AssetFilesTests.cpp` (3), two new cases in `JsonReaderTests.cpp`. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A01's tests passed (owner, 438 of 438).
+- Follow-ups: the library is loaded from a finalized `AssetDatabase`, so a broken section and a broken prefab show up in
+  two separate runs until A08 reports them together. A null for a key inside a component that its parent doesn't have
+  (`"collider": {"siez": null}`) is ignored, as in RFC 7396; only component names are checked.
 
 ### 2026-12-15 — A01 Strict reader and `ComponentRegistry` — done, tests pending
 - Changed: new `engine/assets/JsonReader`, `engine/ecs/ComponentRegistry` (with `ComponentCheck`) and
