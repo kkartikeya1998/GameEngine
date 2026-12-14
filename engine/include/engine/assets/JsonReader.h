@@ -71,6 +71,15 @@ public:
     // Null after reporting that it's missing or isn't an object.
     const nlohmann::json *object(std::string_view key);
 
+    // A reader for a required nested object, reporting to the same list. An
+    // error in it makes this reader not ok() too. Call its finish() as well; it
+    // must not outlive this reader.
+    JsonReader child(std::string_view key);
+
+    // Every key of the object, in name order, for objects whose keys are names
+    // the author chose. Asking for them doesn't mark them as known.
+    std::vector<std::string> keys() const;
+
     // [x, y]
     template <typename T = float>
     Vec2<T> vec2(std::string_view key)
@@ -149,6 +158,9 @@ private:
     struct IsVector<std::vector<T>> : std::true_type
     {
     };
+
+    // For child(); `value` is null after a reported (or allowed) problem.
+    JsonReader(const nlohmann::json *value, std::string path, JsonReader &parent, std::size_t errorsBefore);
 
     // Both mark the key as known. Null when the key is absent, which
     // findRequired reports.
@@ -276,6 +288,7 @@ private:
     std::vector<std::string> &errors_; // the caller's list; the reader lives for one parse call
     std::size_t errorsBefore_;
     MissingKeys missingKeys_;
-    bool incomplete_ = false; // a required key was missing and that is allowed
+    bool incomplete_ = false;      // a required key was missing and that is allowed
+    JsonReader *parent_ = nullptr; // set by child(); outlives this reader
     std::vector<std::string> known_; // every key asked for, present or not
 };

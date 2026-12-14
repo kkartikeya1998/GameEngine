@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <format>
 
+#include "engine/assets/AssetFiles.h"
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
@@ -43,7 +44,7 @@ namespace
 }
 
 AssetDatabase::AssetDatabase(const EngineConfig &config)
-    : resolver_(std::make_unique<FileSystemAssetResolver>(config.assetRoot))
+    : resolver_(std::make_unique<FileSystemAssetResolver>(config.assetRoot)), tileSize_(config.tileSize)
 {
     LOG_INFO(std::format("Initializing Asset Database (asset root '{}')...", config.assetRoot.generic_string()));
 
@@ -79,6 +80,9 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
                                                [fields = archetypeFields_](const ArchetypeDefinition &archetype,
                                                                            ValidationContext &ctx)
                                                { validateArchetype(*fields, archetype, ctx); }));
+
+    registerFiles<Sheet>("Sheet", "sheets", ".sheet.json", [tileSize = config.tileSize, resolver](JsonReader &in)
+                         { return Sheet::read(in, *resolver, tileSize); });
 }
 
 // What validators see of the other sections during finalize(): the ids
@@ -167,7 +171,7 @@ void AssetDatabase::validateArchetype(const ArchetypeFieldTable &table, const Ar
     }
 }
 
-void AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
+AssetDatabase::Section &AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
                                SectionParser parse)
 {
     ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: section '" + name + "' registered after finalize()");
@@ -176,7 +180,39 @@ void AssetDatabase::addSection(std::string name, SectionScope scope, std::type_i
         ENGINE_ASSERT_MSG(other.type != type, "AssetDatabase: section '" + name + "' reuses the metadata type of '" +
                                                   otherName + "'");
 
-    sections_.emplace(std::move(name), Section{scope, type, defaults, std::move(parse)});
+    return sections_.emplace(std::move(name), Section{scope, type, defaults, std::move(parse), {}, {}, {}, {}})
+        .first->second;
+}
+
+const std::string &AssetDatabase::sectionNameOf(std::type_index type) const
+{
+    const auto it = std::ranges::find_if(sections_, [type](const auto &entry) { return entry.second.type == type; });
+    ENGINE_ASSERT_MSG(it != sections_.end(), std::string("AssetDatabase: no section registered for ") + type.name());
+    return it->first;
+}
+
+void AssetDatabase::loadFolder(const std::filesystem::path &root, const IMetadataSource &source)
+{
+    ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: loadFolder(" + root.string() + ") after finalize()");
+    for (auto &[name, section] : sections_)
+    {
+        if (section.scope != SectionScope::Files)
+            continue;
+        for (const AssetFile &file : findAssetFiles(root / section.folder, section.suffix))
+        {
+            const std::string path = file.path.generic_string();
+            Result<nlohmann::json, AssetError> loaded = source.load(file.path);
+            if (!loaded)
+            {
+                loadErrors_.push_back(path + ": " + loaded.error().context);
+                continue;
+            }
+            ENGINE_ASSERT_MSG(!section.entries.contains(file.id), "AssetDatabase: loadFolder() found '" + path + "' twice");
+            section.entries[file.id] = std::move(loaded).value();
+            section.files.emplace(file.id, path);
+        }
+    }
+    std::sort(loadErrors_.begin(), loadErrors_.end()); // sections_ has no order
 }
 
 void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataSource &source)
@@ -201,6 +237,8 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
 
     for (auto &[name, section] : sections_)
     {
+        if (section.scope == SectionScope::Files)
+            continue;
         const nlohmann::json &container = section.scope == SectionScope::Components ? components : root;
         auto it = container.find(name);
         if (it == container.end())
@@ -239,7 +277,7 @@ void AssetDatabase::finalize()
 
     // Parse every section, then validate and link every section, before
     // giving up, so one run lists every content error.
-    std::vector<std::string> errors;
+    std::vector<std::string> errors = std::move(loadErrors_);
     std::vector<std::unique_ptr<ParsedSection>> parsed;
     for (const std::string &name : names)
     {

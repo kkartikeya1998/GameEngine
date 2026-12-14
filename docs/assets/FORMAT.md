@@ -4,7 +4,7 @@ The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). D
 [DECISIONS.md](../refactor/DECISIONS.md).
 
 **Status: design.** No content uses it yet. Implemented: the strict reader and the
-`ComponentRegistry` (A01), prefabs (A02). The current format is described in
+`ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03). The current format is described in
 [game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
@@ -223,7 +223,10 @@ The registered names, the data an author writes and the ECS components they prod
 - `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image.
 - `sprite.sortOffset` moves the depth-sorting line. Today that line is the collider's bottom edge, so objects without
   collision carry a 0×0 collider only to sort correctly.
-- `collider` sizes are art pixels when the prefab has a sprite. `"unit": "tiles"` is for prefabs without one.
+- `sprite.layer` is `background`, `terrain`, `groundDecoration`, `characters` (default), `projectiles` or
+  `foregroundEffects`.
+- `collider` sizes are art pixels of the prefab's sprite (`"unit": "pixels"`, the default). `"unit": "tiles"` is for
+  prefabs without one. Both sizes must be above 0; leave the collider out of things that don't block or trigger.
 
 Each name is registered once, with everything the loader needs:
 

@@ -1,0 +1,9 @@
+{
+  "image": "assets://textures/tiles/SimpleSummer_Objects.png",
+  "pixelsPerTile": 256,
+  "frames": {
+    "blue_banner":   [1129, 1789, 160, 240],
+    "bushes_large":  [525, 1849, 240, 140],
+    "tree_medium":   [725, 1045, 360, 400]
+  }
+}

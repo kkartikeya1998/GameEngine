@@ -5,8 +5,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A03** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A02's tests pass (then set A02 to `done`).
+**A04** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A03's tests pass (then set A03 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -57,8 +57,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | A01 | Strict reader and `ComponentRegistry` | done | 5a48871 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
-| A02 | Prefabs: load, extend, merge, spawn | done, tests pending | | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
-| A03 | Sheets, `sprite` and `collider` | todo | | | |
+| A02 | Prefabs: load, extend, merge, spawn | done | 924fb98 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
+| A03 | Sheets, `sprite` and `collider` | done, tests pending | | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
 | A04 | One animation format | todo | | | |
 | A05 | Tilesets and several tile images ⚑ | todo | | | |
 | A06 | One file per asset: items and interactions ⚑ | todo | | | |
@@ -105,6 +105,20 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A03 Sheets, `sprite` and `collider` — done, tests pending
+- Changed: `Sheet`; `AssetDatabase::registerFiles` and `loadFolder` (one file per asset, also for A04 to A06);
+  `engine/ecs/EngineComponents` (`sprite`, `collider`); `ComponentCheck` can look up assets and require another component, so
+  `ComponentRegistry::parse` takes the database; `JsonReader::child` and `keys`. D43 and D45 have the details.
+- `SpriteAssetComponent::sortOffset` is optional and only prefabs set it. The depth rule moved from
+  `GameplayState::Render` to `spriteDepth` (`ecs/graphics/SpriteDepth.h`), unchanged for old entities.
+- Behaviour change: none. No game calls `loadFolder` or loads prefabs yet.
+- Tests: `SheetTests.cpp` (3 cases), `EngineComponentsTests.cpp` (6), `PropPrefabTests.cpp` (5: the tree, banner and bush of
+  FORMAT §9 against their old entries, and `spriteDepth`), two new in `JsonReaderTests.cpp`. Not run.
+- Build: Debug, no warnings, boundary and layer checks pass.
+- A02's tests passed (owner).
+- Follow-ups: A04 makes `sprite.sheet` and `frame` optional when there is an `animation`, and then `collider` has to take
+  its scale from the animation set.
 
 ### 2026-12-15 — A02 Prefabs — done, tests pending
 - Changed: new `engine/ecs/PrefabLibrary` and `engine/assets/AssetFiles` (`findAssetFiles`: folder, suffix and `_` rules of

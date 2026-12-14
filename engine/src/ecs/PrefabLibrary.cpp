@@ -135,10 +135,12 @@ private:
         Prefab prefab{file.isTemplate, file.components, {}};
         if (file.isTemplate)
         {
-            const std::vector<std::string> errors = library_.components_.templateErrors(file.components, kComponents);
+            const std::vector<std::string> errors = 
+                library_.components_.templateErrors(file.components, kComponents, library_.assets_);
             file.errors.insert(file.errors.end(), errors.begin(), errors.end());
         }
-        else if (auto defs = library_.components_.parse(file.components, kComponents); defs.ok())
+        else if (auto defs = library_.components_.parse(file.components, kComponents, library_.assets_);
+                 defs.ok())
             prefab.defs = std::move(defs).value();
         else
             file.errors.insert(file.errors.end(), defs.error().begin(), defs.error().end());
@@ -216,7 +218,7 @@ Result<ComponentDefs, std::vector<std::string>> PrefabLibrary::compile(std::stri
 
     nlohmann::json merged = found->second.components;
     mergeComponents(merged, overrides, components_, componentsPath, errors);
-    auto defs = components_.parse(merged, componentsPath);
+    auto defs = components_.parse(merged, componentsPath, assets_);
     if (!defs.ok())
         errors.insert(errors.end(), defs.error().begin(), defs.error().end());
     if (!errors.empty())

@@ -43,6 +43,8 @@ add_executable(engine_tests
     engine/ComponentRegistryTests.cpp
     engine/AssetFilesTests.cpp
     engine/PrefabLibraryTests.cpp
+    engine/SheetTests.cpp
+    engine/EngineComponentsTests.cpp
     engine/FileSystemAssetResolverTests.cpp
     engine/InputManagerTests.cpp
     engine/KeyBindingsTests.cpp
@@ -156,6 +158,7 @@ add_executable(game_tests
     game/ContentManifestLoaderTests.cpp
     game/LaunchOptionsTests.cpp
     game/GameEntityFactoryTests.cpp
+    game/PropPrefabTests.cpp
     game/GameplayBindingsTests.cpp
 )
 

@@ -15,6 +15,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
+#include "game/ecs/graphics/SpriteDepth.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/CameraComponent.h"
@@ -144,16 +145,14 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         const auto *pos = &posRef;
         const auto *collision = registry.get<CollisionComponent>(id);
 
-        float z = static_cast<float>(pos->y);
+#ifdef ENGINE_DEBUG
         if (collision)
         {
-            AABB box = collision->resolve(pos->x, pos->y);
-            z = box.y + box.height;
-
-#ifdef ENGINE_DEBUG
+            const AABB box = collision->resolve(pos->x, pos->y);
             renderSystem.submitDebugRect(box.x, box.y, box.width, box.height);
-#endif
         }
+#endif
+        const float z = spriteDepth(*asset, *pos, collision);
         ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
     });

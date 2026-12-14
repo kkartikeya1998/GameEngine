@@ -20,11 +20,12 @@ plan, D41, D45); no game uses them yet.
 | `ComponentPool<T>` | Sparse set: dense `data_` + dense `ids_`, plus a paged sparse index (4096 indices a page). Rejects polymorphic `T` at compile time. |
 | `IComponentPoolBase` | Type-erased base with a virtual `remove(EntityID)`, so `destroy` can clear every pool. |
 | `EntityFactory` | `populate(registry, id, archetypeId, x, y, layer)`: engine fields first, then the game's registered field builders. |
-| `ComponentRegistry` | `add<TDef>(name, parse, check, spawn)` per component; `parse(json, path)` gives `ComponentDefs` or every error; `spawn(defs, registry, id, assets)` adds the components. |
+| `ComponentRegistry` | `add<TDef>(name, parse, check, spawn)` per component; `parse(json, path, assets)` gives `ComponentDefs` or every error; `spawn(defs, registry, id, assets)` adds the components. |
 | `PrefabLibrary` | Every prefab file, loaded once: `load(folder, ...)`, `spawn(registry, id, position)`, `compile(id, overrides, path)` for one placement. |
 | `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
 | `SpawnContext` | Given to spawn functions: the entity, its registry, the asset database, `add<T>`, `ensure<T>` (adds only if absent), `def<TDef>` (another component's definition). |
-| `ComponentCheck` | Given to check functions: `error`, `expect(condition, message)`. |
+| `ComponentCheck` | Given to check functions: `error`, `errorAt(key, message)`, `expect(condition, message)`, `require<T>(key, id)` (a reference to an asset), `requireComponent(name, message)`. |
+| `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`) and `collider`. |
 | `SystemScheduler<Ctx>` | Named systems per `Stage`: `Input`, `FixedUpdate`, `Update`, `PostUpdate`, `Presentation`. |
 | Engine components | `PositionComponent`, `VelocityComponent`, `DirectionComponent`, `CollisionComponent`, `SpriteAssetComponent`, `SpriteFrameComponent`, `AnimationComponent`, `CameraComponent`. |
 | Engine systems | `VelocityIntegrationSystem`, `DirectionSystem`, `CameraSystem`, `AnimationSystem` (with an optional `ClipResolver`). |
@@ -74,7 +75,7 @@ classDiagram
     }
     class ComponentRegistry {
         +add~TDef~(string, parse, check, spawn)
-        +parse(json, string) Result~ComponentDefs, errors~
+        +parse(json, string, AssetDatabase) Result~ComponentDefs, errors~
         +spawn(ComponentDefs, Registry, EntityID, AssetDatabase)
         -entries_ vector~Entry~
     }
@@ -204,6 +205,7 @@ table is in [game-session](game-session.md).
 | Sparse set, pages, iteration guard | `engine/include/engine/ecs/ComponentPool.h` |
 | Archetype population | `engine/src/ecs/EntityFactory.cpp` |
 | Component registration, parse, spawn | `engine/include/engine/ecs/ComponentRegistry.h`, `engine/include/engine/ecs/SpawnContext.h` |
+| `sprite`, `collider` | `engine/src/ecs/EngineComponents.cpp` |
 | Prefab loading, merging, overrides | `engine/src/ecs/PrefabLibrary.cpp` |
 | Stages | `engine/include/engine/ecs/SystemScheduler.h` |
 | Death tests for the asserts | `tests/engine/RegistryDeathTest.cpp`, `tests/engine/RegistryEachGuardDeathTest.cpp` |
