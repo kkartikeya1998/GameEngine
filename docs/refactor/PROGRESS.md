@@ -6,8 +6,8 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 ## Next step
 
 **A01** of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)). Not started: the owner asked for the plan only. Ask about D47 (merging `flappy`) before
-A01 and about D42 (finding asset files) before A06.
+[FORMAT.md](../assets/FORMAT.md)). Not started. `flappy` is merged (D47) and D42 is accepted, so nothing is
+open. **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
 "Changed in SNN" notes (D40).
@@ -112,7 +112,8 @@ Newest first. One entry per session.
 - Behaviour change: none.
 - Tests: none added. A throwaway script checked the migration example of FORMAT §9 against the current content: 4 entities,
   77 tiles, 63 tileset rectangles and 6 clips give the same values.
-- Follow-ups: D42 and D47 are open and need the owner.
+- Afterwards: the owner accepted D42 and D47. `flappy` merged without conflicts. The merged tree builds in Debug; its tests
+  haven't been run.
 
 ### 2026-12-08 — S30c Docs — done
 - Changed: `docs/architecture/**` rewritten from the code, one page per current module: engine core, ecs, render,

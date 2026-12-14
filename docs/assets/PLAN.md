@@ -32,8 +32,33 @@ effect and step registries, and the parse → validate → link approach that re
 
 ## How to use this plan
 
-The rules of the [refactor plan](../refactor/PLAN.md#how-to-use-this-plan) apply: one step per session, in order, the same
-Definition of done and smoke test. Commit message: `[Assets ANN] <summary>`. ⚑ marks a public API change.
+The rules of the [refactor plan](../refactor/PLAN.md#how-to-use-this-plan) apply: one step per session, in order.
+Commit message: `[Assets ANN] <summary>`. ⚑ marks a public API change.
+
+**The owner runs the tests** (owner, 2026-12-15). This replaces points 1, 2 and 4 of the refactor plan's Definition of done:
+
+- The session writes the step's tests and builds Debug once the code is finished (`cmake --build build-debug`; it also
+  compiles the tests and runs the boundary and layer checks). It doesn't run `ctest`, the test executables or the game.
+- It then commits, marks the step `done, tests pending` in PROGRESS.md, and ends with the test command, the new test
+  names and what to look at in the game.
+- When the owner reports a pass, the next session changes the status to `done`. A failure is fixed before the next step
+  starts.
+
+### Running the tests
+
+From the repository root, in PowerShell:
+
+```powershell
+cmake --build build-debug
+ctest --test-dir build-debug --output-on-failure                       # everything
+ctest --test-dir build-debug --output-on-failure -R "^game_tests"      # one suite: engine_tests, game_tests, flappy_tests
+ctest --test-dir build-debug --rerun-failed --output-on-failure        # only the last failures
+```
+
+Before A06, A08b and A09 are called `done`, also run it for Release: the same commands with `build-release`.
+
+The games: `build-debug\PokemonProject.exe` (log `build-debug\game.log`) and `build-debug\Flappy.exe`
+(log `build-debug\flappy.log`). The steps of the [smoke test](../refactor/PLAN.md#smoke-test) apply.
 
 **The old path keeps working until A08b.** Steps A01 to A07 add the new path beside it and test it with fixtures, so
 the game stays playable after every step. A06 is the exception: it moves items and interactions over completely.
@@ -57,7 +82,7 @@ the game stays playable after every step. A06 is the exception: it moves items a
 
 ### A01: Strict reader and `ComponentRegistry` `[M]`
 **Goal:** One registration says how a component is parsed, checked and added to an entity.
-**Depends on:** none. **Decisions:** D45, D47 (ask first).
+**Depends on:** none. **Decisions:** D45.
 **Do:**
 - `engine/assets/JsonReader`: `required<T>(key)`, `optional(key, default)`, `vec2`, `rect`, `oneOf`. It records the keys
   read and reports any left over, with the path (`components.collider.size`). It collects errors instead of stopping at
@@ -110,13 +135,13 @@ the game stays playable after every step. A06 is the exception: it moves items a
 - `Tileset` resource. `submitTile` takes a texture handle and a rectangle, so it no longer looks tiles up by name per frame.
 - `Map` holds layers of tile indices. `Tile` keeps terrain and traversal only.
 - The old tile names are read as one tileset until A08b.
-- `EngineConfig::tileSheetPath` is removed. It is a public API, and Flappy clears it (D47).
+- `EngineConfig::tileSheetPath` is removed. It is a public API, so Flappy's use of it (`FlappyApp.cpp`) is removed too.
 - Tests: two tilesets in one map, terrain from any layer, an index out of range is an error.
 **Done when:** The game looks identical, and a fixture map draws from two images.
 
 ### A06: One file per asset: items and interactions ⚑ `[M]`
 **Goal:** The new file layout, with the simplest real content moved to it.
-**Depends on:** A01. **Decisions:** D42 (ask first).
+**Depends on:** A01. **Decisions:** D42.
 **Do:**
 - Asset discovery: kind from folder and suffix, id from path, `_` skipped. `AssetDatabase` takes one file per entry beside its
   sections (Flappy keeps using sections).
@@ -202,6 +227,7 @@ the game stays playable after every step. A06 is the exception: it moves items a
 
 | Risk | Handling |
 |---|---|
+| A failure is noticed late, because the owner runs the tests | No step starts while the previous one's tests fail or are unreported |
 | The conversion changes a value nobody notices | A03, A04, A07 and A08 compare old and new results in tests before anything is deleted |
 | Two paths exist for several steps | Only A09 removes code. Steps A01 to A08a don't change what the game loads, except A06 |
 | A folder scan loads unfinished files | `_` prefix for drafts. Anything else that is broken stops startup with a message |
