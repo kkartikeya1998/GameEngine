@@ -3,11 +3,11 @@
 The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). Decisions: D41 to D47 in
 [DECISIONS.md](../refactor/DECISIONS.md).
 
-**Status: partly in use.** Items and interactions use it (A06); the rest of the content
-doesn't yet. Implemented: the strict reader and the
-`ComponentRegistry` (A01), prefabs (A02), sheets, `sprite` and `collider` (A03), animation sets and
-`animation` (A04), tilesets (A05), the game's components except `warp` (A07), the scene loader (A08a). The current format is described in
-[game-content](../architecture/modules/game-content.md) and [engine-assets](../architecture/modules/engine-assets.md).
+**Status: in use.** All content the game loads has this format (A08b). Not implemented yet: the `warp` component and
+the `touch` trigger (A10), and branches (A11). How it is loaded:
+[game-session](../architecture/modules/game-session.md#53-loading-the-content) and
+[engine-assets](../architecture/modules/engine-assets.md). The old files in `assets/metadata/` and `assets/maps/` are no
+longer read and go away in A09.
 
 Contents: [1. Model](#1-model) · [2. Files and ids](#2-files-and-ids) · [3. Common rules](#3-common-rules) ·
 [4. Resources](#4-resources) · [5. Prefabs](#5-prefabs) · [6. Scenes](#6-scenes) · [7. Components](#7-components) ·
@@ -73,7 +73,7 @@ assets/
 - **References name the kind by their key**: `"item": "potion"`, `"interaction": "route1/wild_gift"`. Raw files keep
   the `assets://` form.
 
-`game.json` replaces `manifest.json`:
+`game.json` names the scene the game starts in, the player's prefab and the fonts. Every key is required:
 
 ```json
 {
@@ -92,8 +92,9 @@ assets/
 - **Art sizes** (frames, collider offsets and sizes, `sortOffset`) are in **pixels of the source image**.
   `pixelsPerTile` on the sheet, tileset or animation set says how many of them make one tile, and gives the scale:
   `tileSize / pixelsPerTile`. `sprite.scale` multiplies it (default 1).
-- **Unknown keys are errors.** So are unknown enum values, broken references and missing required keys. All of them
-  are listed together at startup as `<file>: <path>: <message>`.
+- **Unknown keys are errors.** So are unknown enum values, broken references and missing required keys. They stop
+  the start, listed as `<file>: <path>: <message>`. The list has every problem of one stage: first the resources, then the
+  prefabs, then the scenes and `game.json`'s ids. A later stage can't be checked while an earlier one is broken.
 
 ## 4. Resources
 
@@ -209,7 +210,7 @@ draws yet.
 - `spawns` are named positions inside the scene. `default` is required.
 - `components` overrides the prefab for this entity ([§5](#5-prefabs)).
 - `id` is optional, unique in the scene, without a `/`, and stable. It is **required** when the merged entity has an `interactable`
-  component, because completion is stored as `<scene>/<id>` (today: the list index, which changes when the list does).
+  component, because completion is stored as `<scene>/<id>`.
 
 ## 7. Components
 
@@ -235,8 +236,8 @@ The registered names, the data an author writes and the ECS components they prod
 - `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image. If both are
   there, the animation wins: its set gives the image and the scale of the sprite, `sortOffset` and the collider.
 - `animation.set` and `initial` (the first clip) are required, and so is a `sprite` (`{}` is enough).
-- `sprite.sortOffset` moves the depth-sorting line. Today that line is the collider's bottom edge, so objects without
-  collision carry a 0×0 collider only to sort correctly.
+- `sprite.sortOffset` moves the depth-sorting line. Without it that line is the collider's
+  bottom edge, or the position if there is no collider.
 - `sprite.layer` is `background`, `terrain`, `groundDecoration`, `characters` (default), `projectiles` or
   `foregroundEffects`.
 - `collider` sizes are art pixels of the prefab's sprite (`"unit": "pixels"`, the default). `"unit": "tiles"` is for
@@ -632,7 +633,7 @@ The script `route1/wild_gift` is the one in [§8.1](#81-the-script). The sheet a
 | `level_min`, `level_max` | `creature.level: [min, max]` |
 | `itemId`, `quantity` on a pickup | `components.worldItem` |
 | `SS_Grass01` to `SS_Grass63` | Tile index: the number minus 1 |
-| Map id `1` | Scene id `route_1` |
+| Map ids `1` and `2` | Scene ids `route_1` and `viridian_forest` |
 | `kFallbackSpawn` (200, 800) | `spawns.default` |
 | `itemId`, `trainerId`, `waitSeconds`, `animationId`, `targetEntity` in steps | `item`, `trainer`, `seconds`, `animation`, `target` |
 | `id` in an `interaction` item effect | `interaction` |

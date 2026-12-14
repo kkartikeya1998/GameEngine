@@ -19,6 +19,12 @@ PlayerCarryOver takePlayerCarryOver(Registry &registry, EntityID player)
     return carry;
 }
 
+void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarryOver &carried)
+{
+    registry.add<InventoryComponent>(player, carried.inventory);
+    registry.add<HealthComponent>(player, carried.health);
+}
+
 EntityID makePlayer(
     Registry &registry,
     const EntityFactory &entities,
@@ -46,10 +52,7 @@ EntityID makePlayer(
     registry.add<MovementStateComponent>(id);
     registry.add<PlayerControlComponent>(id);
     if (carried)
-    {
-        registry.add<InventoryComponent>(id, carried->inventory);
-        registry.add<HealthComponent>(id, carried->health);
-    }
+        applyPlayerCarryOver(registry, id, *carried);
     else
     {
         registry.add<InventoryComponent>(id);

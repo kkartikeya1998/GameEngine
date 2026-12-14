@@ -1,0 +1,5 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" }
+}

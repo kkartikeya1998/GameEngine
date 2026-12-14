@@ -75,7 +75,6 @@ add_custom_target(check_flappy_layers ALL
 # (LaunchOptions, D10); nothing at runtime depends on the source tree.
 # ---------------------------------------------------------------------------
 add_library(game STATIC
-    src/game/world/MapCatalog.cpp
     src/game/world/MapParser.cpp
     src/game/world/Map.cpp
     src/game/world/SpatialIndex.cpp
@@ -88,6 +87,7 @@ add_library(game STATIC
     src/game/session/SceneLibrary.cpp
     src/game/session/SceneParser.cpp
     src/game/session/SceneSpawner.cpp
+    src/game/session/SessionContent.cpp
     src/game/session/SessionNavigation.cpp
     src/game/session/SessionSpatial.cpp
     src/game/session/SessionSchedule.cpp

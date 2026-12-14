@@ -5,7 +5,7 @@
 
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
-// resolution, speeds and the random seed. Built once by PokemonGame, which
+// resolution and the random seed. Speeds and health are in the prefabs. Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -21,11 +21,6 @@ struct GameConfig
     unsigned int frameRateLimit = 60;    // 0 = uncapped
 
     float tileSize = 128.f; // world pixels per tile
-
-    // Speeds in world pixels per second.
-    float playerSpeed = 128.f; // one tile per second
-    float playerSprintMultiplier = 1.5f;
-    float wildPokemonSpeed = 60.f;
 
     // Seeds the game's Random. Fixed by default, so every run makes the same
     // random choices (as the unseeded C rand() did before S05). See D15.

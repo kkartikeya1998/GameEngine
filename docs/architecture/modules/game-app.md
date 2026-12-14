@@ -5,8 +5,8 @@ Folders: `include/game/app`, `src/game/app`, plus `src/main.cpp`. Layer `app`: m
 ## 1. Overview
 
 The top of the game: `main` works out where assets and the log live, adds the file log sink, and runs an engine
-`Application` with a `PokemonGame`. `PokemonGame` implements the engine's `IGame` hooks: it loads the content manifest,
-supplies the `EngineConfig`, registers and loads the game's asset sections, checks the maps and creates the first
+`Application` with a `PokemonGame`. `PokemonGame` implements the engine's `IGame` hooks: it reads `game.json`,
+supplies the `EngineConfig`, registers and loads the game's assets, then the prefabs and scenes, and creates the first
 state. It also owns the game-wide services that every state reaches through `GameContext`.
 
 ## 2. Important types
@@ -14,9 +14,9 @@ state. It also owns the game-wide services that every state reaches through `Gam
 | Type | Role |
 |---|---|
 | `LaunchOptions` | `parse(args, envAssets, exeDir)` → `Result<LaunchOptions, std::string>`. Asset root: `--assets <dir>`, else `POKEMON_ASSETS`, else `<exe dir>/assets`. Log: `--log <path>`, else `<exe dir>/game.log`. Both made absolute. |
-| `PokemonGame` | `IGame`. Owns `GameConfig`, the asset root, the `ContentManifest`, `Random` (seeded from `GameConfig::seed`), the `ComponentRegistry` with the engine's and the game's components, and the `EventBus`. |
+| `PokemonGame` | `IGame`. Owns `GameConfig`, the asset root, the `ContentManifest`, `Random` (seeded from `GameConfig::seed`), the `ComponentRegistry` with the engine's and the game's components, the `SessionContent` (prefabs, scenes, player) and the `EventBus`. |
 | `IGame` (engine) | `Config`, `RegisterAssets`, `CreateInitialState`, `OnFrameEnd`, `OnShutdown`. |
-| `GameConfig` (core) | Window title and size, frame-rate limit, tile size, speeds, seed. |
+| `GameConfig` (core) | Window title and size, frame-rate limit, tile size, seed. |
 
 ## 3. Class relationships
 
@@ -36,6 +36,7 @@ classDiagram
         -content_ ContentManifest
         -random_ Random
         -components_ ComponentRegistry
+        -sessionContent_ optional~SessionContent~
         -events_ EventBus
     }
     class Application {
@@ -55,6 +56,7 @@ classDiagram
         +config GameConfig
         +random Random
         +content ContentManifest
+        +sessionContent SessionContent
     }
     class GameplayState
 
@@ -70,7 +72,9 @@ classDiagram
 - `Application::game_` is its first member, so `PokemonGame` is destroyed last, after the states (cleared in
   `Shutdown`) and every engine subsystem. That is what makes the references in `GameContext` safe.
 - Inside `PokemonGame`, `content_` is declared after `assetRoot_` (loaded from it) and `random_` after `config_`
-  (seeded from it). `components_` comes after `random_`, which its spawn functions refer to.
+  (seeded from it). `components_` comes after `random_`, which its spawn functions refer to, and
+  `sessionContent_` after `components_`, which its prefabs refer to. The prefabs also refer to the `AssetDatabase`, which
+  is destroyed before the game, but nothing uses them after `Shutdown` has cleared the states.
 
 ## 5. Runtime flow: startup and asset load
 
@@ -82,7 +86,7 @@ sequenceDiagram
     participant CML as "ContentManifestLoader"
     participant App as "Application"
     participant DB as "AssetDatabase"
-    participant ML as "MapLinks"
+    participant SC as "SessionContent"
     participant SM as "StateMachine"
 
     M->>LO: parse(args, POKEMON_ASSETS, exe dir)
@@ -91,15 +95,15 @@ sequenceDiagram
     end
     M->>M: Logger::AddSink(FileSink(logFile))
     M->>PG: PokemonGame(assetRoot)
-    PG->>CML: load(FileSystemAssetResolver(root)) (throws on any manifest problem)
+    PG->>CML: load(FileSystemAssetResolver(root)) (game.json; throws on any problem)
     M->>App: Application(game)
     App->>PG: Config()
     App->>DB: AssetDatabase(config)
-    App->>PG: RegisterAssets(db): GameAssets::registerAndLoad (manifest files, then asset files by folder)
+    App->>PG: RegisterAssets(db): GameAssets::registerAndLoad (asset files by folder)
     App->>DB: finalize() (parse, validate and link, build repositories)
     App->>App: ResourceCache, RenderSystem (opens the window)
     App->>PG: CreateInitialState(services)
-    PG->>ML: checkAll(manifest.maps, db)
+    PG->>SC: load(assetRoot, manifest, components, db) (prefabs, then scenes)
     PG-->>App: StateFactory::MakeGameplay(GameContext)
     App->>SM: Push(gameplay)
     M->>App: Run()

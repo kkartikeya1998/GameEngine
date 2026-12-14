@@ -1,5 +1,0 @@
-{
-  "metadata": ["assets://metadata/things.json"],
-  "maps": [{ "id": 910, "path": "assets://maps/start.json" }],
-  "fonts": { "ui": "assets://fonts/ui.otf" }
-}

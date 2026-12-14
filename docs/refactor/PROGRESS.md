@@ -5,8 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A08b** ⚑, the content switch, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A08a's tests pass (then set A08a to `done`).
+**A09**, delete the old path, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A08b's tests pass in Debug and Release and the game plays
+as before (then set A08b to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -64,8 +65,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | A06 | One file per asset: items and interactions ⚑ | done | 88cfbd1 | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed), 497 in Release. The first shipped content in the new format |
 | A07 | The game's components | done | 2461598 | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
 | A08 | Scenes ⚑ | split → A08a/A08b | | | The plan's split point |
-| A08a | The scene loader | done, tests pending | | 2026-12-15 | D44. 536 ctest cases in Debug (16 new). Only tests load scenes |
-| A08b | The content switch ⚑ | todo | | | |
+| A08a | The scene loader | done | 64bc349 | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
+| A08b | The content switch ⚑ | done, tests pending | | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
 | A09 | Delete the old path, refresh the docs | todo | | | |
 | A10 | Warps and touch triggers | todo | | | |
 | A11 | Branching interactions ⚑ | todo | | | |
@@ -77,22 +78,24 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| analysis | `steam_caves.json` (map 3) references archetypes/tiles not in loaded metadata. Not listed in the manifest (owner, S20); list it once its content exists | owner |
+| analysis | `steam_caves.json` (map 3) uses tiles and objects that don't exist. *A08b:* it is in `assets/scenes/_drafts/`, still in the old map format | owner |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | UI step |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
+| A08b | `scripts/random_map_object.py`, `objects_spritesheet_metadata_gen.py` and `assets_migration.py` write the old formats | A09 |
+| A08b | Nothing checks that the copies in `tests/game/fixtures/shipped/` still match `assets/`. They only prove the conversion; A09 removes the old side and can drop them | A09 |
 | S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
 | S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build. *A06:* it removes the old copy first, so deleted files don't stay there. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
 | S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
-| S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner) | A08 (D44) |
+| S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner). *A08b:* solved, the keys are `<scene>/<id>` | done in A08b |
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
-| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up | A08 (D44) |
+| S16 | Map ids are plain `int` (D23, D26). A `MapId` type would make map ids and other ints impossible to mix up. *A08b:* scene ids are strings | done in A08b |
 | S27 | `each` has no early exit. *S29:* both "first match" loops now query the `SpatialIndex`, whose `query` can stop early (D39), so no caller needs it today. Add it (or a `view` range, D38) when one does | when needed |
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine. *S30c:* documented in `README.md` | owner |
-| asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another | A08b |
+| asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another. *A08b:* bushes have no collider | done in A08b |
 | A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
 | A05 | `TileAtlas` and `Atlas` have no users left | A09 (already in its list) |
 
@@ -110,7 +113,21 @@ Newest first. One entry per session.
 
 <!-- entries go below this line -->
 
-### 2026-12-15 — A08a The scene loader — done, tests pending
+### 2026-12-15 — A08b The content switch — done, tests pending
+- Changed: `scripts/convert_assets.py` wrote the sheet, the tileset, 33 props and both scenes. The creature files moved to
+  `assets/`, `game.json` replaced `manifest.json`, `steam_caves.json` is a draft. `SessionContent` (new) loads the prefabs
+  and scenes; `GameSession` enters scenes by id and spawn name. `MapCatalog`, `kFallbackSpawn` and the speeds in
+  `GameConfig` are gone. Details in D42, D44, D45.
+- Behaviour change: bushes don't block any more (FORMAT §9.4).
+- Tests: `SceneMigrationTests.cpp` (5 cases: both maps and all 33 props, old against new), `SessionContentTests.cpp` (4),
+  one each in `PokemonGameTests.cpp` and `ContentManifestLoaderTests.cpp`. `GameSessionTests.cpp` runs on
+  `fixtures/session/`. Not run.
+- Build result: Debug and Release, no warnings, boundary and layer checks pass.
+- A08a's tests passed (owner, Debug and Release).
+- For A09: the old path is only used by tests now. `ARCHITECTURE.md` and the `rpg-engine-dev` skill still describe the
+  manifest, archetypes and map files. `takePlayerCarryOver` and `applyPlayerCarryOver` in `PlayerFactory.h` must stay.
+
+### 2026-12-15 — A08a The scene loader — done
 - Changed: `Scene`, `SceneParser`, `SceneLibrary` and `SceneSpawner` in `session/`, beside the old map loader. Every scene
   is compiled at load, with named spawns and the target key `<scene>/<id>`. D44 has the details.
 - Behaviour change: none. `PokemonGame` doesn't load prefabs or scenes yet.

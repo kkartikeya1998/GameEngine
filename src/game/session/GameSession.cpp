@@ -1,6 +1,7 @@
 #include "game/session/GameSession.h"
 
 #include <format>
+#include <utility>
 
 #include "engine/math/Rect.h"
 
@@ -10,14 +11,11 @@
 #include "engine/logging/Logger.h"
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
-#include "game/core/Random.h"
-#include "game/ecs/animation/PmdClipResolver.h"
-#include "game/ecs/factories/GameEntityFactory.h"
 #include "game/ecs/factories/PlayerFactory.h"
 #include "game/events/GameEvents.h"
-#include "game/session/MapSpawner.h"
+#include "game/session/SceneSpawner.h"
+#include "game/session/SessionContent.h"
 #include "game/session/SessionSpatial.h"
-#include "game/world/MapParser.h"
 #include "engine/utility/EngineExceptions.h"
 
 namespace
@@ -31,56 +29,43 @@ namespace
     }
 }
 
-GameSession::GameSession(const SessionDeps &deps, int mapId, std::optional<SpawnPoint> spawn)
-    : assets_(deps.assets), config_(deps.config), random_(deps.random), events_(deps.events),
-      entityFactory_(makeGameEntityFactory(deps.assets)),
-      catalog_(deps.maps),
+GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, const std::string &spawn)
+    : content_(deps.content), config_(deps.config), events_(deps.events),
       world_(deps.config.tileSize),
       navigation_(world_.getActiveMap(), world_.registry(), spatial_),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, deps.presenter, interactionFlags_),
-      animation_(deps.assets, PmdClipResolver::make(deps.assets)),
+      animation_(deps.assets),
       grantItem_(itemGrant()),
       ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
            deps.random, animation_, grantItem_, interactions_}
 {
     buildSessionSchedule(scheduler_);
     logSessionSchedule(scheduler_);
-    loadMapAndSpawn(mapId, spawn, nullptr);
+    enterScene(sceneId, spawn, nullptr);
 }
 
-MapDescription GameSession::describeMap(int mapId) const
+void GameSession::enterScene(const std::string &sceneId, const std::string &spawn, const PlayerCarryOver *carried)
 {
-    LOG_INFO(std::format("Loading map ID: {}", mapId));
-    const std::filesystem::path *path = catalog_.find(mapId);
-    if (!path)
-    {
-        // Map ids come from code and content, not player input: an unknown one is a
-        // broken game state, fatal rather than a guessed fallback map.
-        LOG_ERROR(std::format("Map ID {} not found in the map catalog", mapId));
-        throw EngineException(std::format("GameSession: map id {} not found", mapId));
-    }
-
-    Result<MapDescription, AssetError> parsed = MapParser::parseFile(*path);
-    if (!parsed)
-        throw EngineException(std::format("GameSession: cannot load map {} — {}", mapId, parsed.error().toString()));
-    return std::move(parsed).value();
-}
-
-void GameSession::loadMapAndSpawn(int mapId, std::optional<SpawnPoint> requested, const PlayerCarryOver *carried)
-{
-    // Parse first: a bad map throws before the registry or map change.
-    const MapDescription map = describeMap(mapId);
-    world_.replaceMap(MapSpawner::buildMap(map, assets_, config_.tileSize));
-    MapSpawner::spawnEntities(map, world_.registry(), assets_, entityFactory_, config_.wildPokemonSpeed, random_);
-    LOG_INFO(std::format("Map loaded: {} ({}x{})", map.source, map.width, map.height));
-
-    mapId_ = mapId;
-    const SpawnPoint spawn = requested.value_or(map.spawn.value_or(kFallbackSpawn));
+    // Ids come from code and checked content, not player input: an unknown one
+    // is a broken game state, fatal rather than a guessed fallback.
+    const Scene *scene = content_.scenes.find(sceneId);
+    if (!scene)
+        throw EngineException(std::format("GameSession: unknown scene '{}'", sceneId));
+    const auto at = scene->spawns.find(spawn);
+    if (at == scene->spawns.end())
+        throw EngineException(std::format("GameSession: scene '{}' has no spawn '{}'", sceneId, spawn));
 
     Registry &registry = world_.registry();
-    player_ = makePlayer(registry, entityFactory_, spawn.x, spawn.y, config_.playerSpeed,
-                         config_.playerSprintMultiplier, carried);
+    world_.replaceMap(scene->map);
+    SceneSpawner::spawnEntities(*scene, registry, content_.prefabs);
+    sceneId_ = scene->id;
+    LOG_INFO(std::format("Scene loaded: {} ({}x{}, {} entities)", scene->id, scene->map.getWidth(),
+                         scene->map.getHeight(), scene->entities.size()));
+
+    player_ = content_.prefabs.spawn(registry, content_.player, Vec2f{at->second.x, at->second.y});
+    if (carried)
+        applyPlayerCarryOver(registry, player_, *carried);
 
     camera_ = registry.create();
     auto &cam = registry.add<CameraComponent>(camera_);
@@ -127,21 +112,21 @@ ItemGrantFn GameSession::itemGrant()
     };
 }
 
-void GameSession::requestMapChange(int mapId, std::optional<SpawnPoint> spawn)
+void GameSession::requestMapChange(std::string sceneId, std::string spawn)
 {
-    pendingMapChange_ = MapChange{mapId, spawn};
+    pendingMapChange_ = MapChange{std::move(sceneId), std::move(spawn)};
 }
 
 void GameSession::applyMapChange(const MapChange &change)
 {
     const PlayerCarryOver carried = takePlayerCarryOver(world_.registry(), player_);
-    loadMapAndSpawn(change.mapId, change.spawn, &carried);
+    enterScene(change.sceneId, change.spawn, &carried);
 
     // A press that wasn't consumed yet belonged to the old map.
     intent_.interactRequested = false;
     intent_.jumpRequested = false;
 
-    events_.publish(MapLoaded{change.mapId, player_, camera_});
-    LOG_DEBUG(std::format("GameSession: map {} loaded, player {} camera {}", change.mapId, player_.index,
+    events_.publish(MapLoaded{change.sceneId, player_, camera_});
+    LOG_DEBUG(std::format("GameSession: scene {} loaded, player {} camera {}", change.sceneId, player_.index,
                           camera_.index));
 }

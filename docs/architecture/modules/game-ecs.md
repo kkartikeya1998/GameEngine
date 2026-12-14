@@ -6,10 +6,10 @@ Folders: `include/game/ecs/{animation,collision,factories,graphics,health,intera
 ## 1. Overview
 
 The game's components (plain structs, no base class) and systems (free functions taking `Registry&` and their inputs
-explicitly: no file access, no static state, no `std::rand`). Factories build the player and wild creatures on top of
-the engine `EntityFactory`. `registerGameComponents` lets prefabs name the same components in content (asset format
-[FORMAT §7](../../assets/FORMAT.md#7-components)); `PokemonGame` fills a registry with it, and no shipped content uses
-it yet. The order systems run in is written in one place, the session schedule
+explicitly: no file access, no static state, no `std::rand`). `registerGameComponents` lets
+prefabs name the components in content (asset format [FORMAT §7](../../assets/FORMAT.md#7-components)), which is how every
+entity of a scene and the player are built. The factories build the same from archetypes; only tests use them, except
+for the player's carry-over. The order systems run in is written in one place, the session schedule
 ([game-session](game-session.md)).
 
 ## 2. Components
@@ -42,9 +42,10 @@ are documented in [engine-ecs](engine-ecs.md).
 | `FloatingTextSystem::update`, `LifetimeSystem::update` | Popups follow their owner and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
 | `makeGameEntityFactory(assets)` | Engine `EntityFactory` + builders for the `interaction` and `pmdAnimation` archetype fields. |
 | `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `health`, `inventory`, `playerControl`, `interactable` and `worldItem` to a `ComponentRegistry`. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn. |
-| `makePlayer`, `takePlayerCarryOver` | The player from the `player` archetype plus movement, control, inventory and health; inventory and health carry over a map change. |
+| `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and give them to the new player after a scene change. |
+| `makePlayer` | The player from the `player` archetype plus movement, control, inventory and health. |
 | `makeWildPokemon`, `speciesArchetype` | A creature from the `species<id>` archetype plus movement, wander AI and its species/level. |
-| `PmdClipResolver::make(assets)` | The `ClipResolver` that lets the engine `AnimationSystem` play PMD sprite sheets. |
+| `PmdClipResolver::make(assets)` | The `ClipResolver` that lets the engine `AnimationSystem` play `PmdAnimation` entries. The game doesn't pass one: its clips are in `AnimationSet`s. |
 
 ## 4. Class relationships
 

@@ -2,8 +2,7 @@
 // validators registered by GameAssets::registerSections (Item, Interaction,
 // PmdAnimation) report every problem of a broken fixture set in one
 // AssetLoadException (S18); references are linked (S19); registerAndLoad
-// loads the manifest's files with texture paths resolved (S20), and the item
-// and interaction files by folder (A06).
+// loads the asset files by folder (A06), with image paths resolved (S20).
 // Fixtures: tests/game/fixtures/broken/, tests/game/fixtures/content/.
 #include <doctest/doctest.h>
 
@@ -11,12 +10,11 @@
 
 #include "../engine/TempFolder.h"
 #include "TestAssets.h"
-#include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/utility/EngineExceptions.h"
-#include "game/content/ContentManifestLoader.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
+#include "game/content/metadata/Tileset.h"
 
 namespace
 {
@@ -122,18 +120,21 @@ TEST_SUITE("GameAssets")
               std::string::npos);
     }
 
-    // S20: the manifest's files are loaded, and texture references resolve
-    // under the asset root (backslashes included).
-    TEST_CASE("registerAndLoad loads the manifest's metadata and the unlisted asset files, with texture paths resolved")
+    // S20: image references resolve under the asset root (backslashes
+    // included), in a metadata file too.
+    TEST_CASE("registerAndLoad loads the asset files of every folder, with image paths resolved")
     {
         const std::filesystem::path root = TestAssets::fixture("content").lexically_normal();
         EngineConfig config;
         config.assetRoot = root;
         AssetDatabase assets(config);
-        GameAssets::registerAndLoad(assets, ContentManifestLoader::load(FileSystemAssetResolver(root)), root);
+        GameAssets::registerAndLoad(assets, root);
+        assets.loadFile(root / "metadata" / "things.json", JsonMetadataSource{});
         assets.finalize();
 
         const std::string tiles = (root / "textures" / "tiles.png").generic_string();
+        REQUIRE(assets.find<Tileset>("grass") != nullptr);
+        CHECK(assets.find<Tileset>("grass")->imagePath == tiles);
         REQUIRE(assets.findRender("rock") != nullptr);
         CHECK(assets.findRender("rock")->RenderData.texturePath == tiles);
         const auto *walker = assets.find<PmdAnimationSetMetadata>("walker");

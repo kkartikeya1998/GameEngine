@@ -136,7 +136,7 @@ TEST_SUITE("InteractionDirector")
         f.registry.clear();
         const EntityID newPlayer = f.registry.create();
         f.registry.add<InventoryComponent>(newPlayer);
-        f.events.publish(MapLoaded{2, newPlayer, f.registry.create()});
+        f.events.publish(MapLoaded{"second", newPlayer, f.registry.create()});
         f.events.dispatch();
         CHECK_FALSE(f.director->isRunning());
 
@@ -229,7 +229,7 @@ TEST_SUITE("InteractionDirector")
         Fixture f;
         f.request("giftPotion"); // completed before the map change
         f.request("dialogueThenGift");
-        f.events.publish(MapLoaded{2, f.player, f.registry.create()});
+        f.events.publish(MapLoaded{"second", f.player, f.registry.create()});
         f.events.dispatch();
         REQUIRE_FALSE(f.director->isRunning());
 

@@ -6,12 +6,11 @@
 class AssetDatabase;
 class ItemEffectRegistry;
 class StepRegistry;
-struct ContentManifest;
 
 // ---------------------------------------------------------------------------
 // GameAssets — the game's side of asset loading. The engine's AssetDatabase
 // knows only engine metadata (Render, Collision, Animation, archetypes);
-// this registers the RPG sections and loads the game's metadata files.
+// this registers the RPG sections and loads the game's asset files.
 // The caller (Application, via PokemonGame::RegisterAssets) finalizes.
 // ---------------------------------------------------------------------------
 namespace GameAssets
@@ -28,10 +27,8 @@ namespace GameAssets
     void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr,
                           std::shared_ptr<const ItemEffectRegistry> effects = nullptr);
 
-    // registerSections, then loads the manifest's metadata files in order and
-    // every asset file found under assetRoot (D42).
-    // Call once, on a freshly constructed AssetDatabase.
-    // Throws AssetLoadException if a metadata file can't be loaded.
-    void registerAndLoad(AssetDatabase &assets, const ContentManifest &manifest,
-                         const std::filesystem::path &assetRoot);
+    // registerSections, then loads every asset file found under assetRoot (D42).
+    // Call once, on a freshly constructed AssetDatabase. Prefabs and scenes
+    // need the finalized database: see SessionContent.
+    void registerAndLoad(AssetDatabase &assets, const std::filesystem::path &assetRoot);
 }

@@ -1,0 +1,52 @@
+#pragma once
+// The content of fixtures/session/ for tests that need a GameSession or a
+// GameContext, with the items and interactions of fixtures/scripts/. A world of
+// 64 px tiles, all grass. Scenes: "start" (20x12; spawns "default" at its
+// centre and "sign", on the interactable "gift_sign" that starts giftPotion)
+// and "second" (10x8; spawns "default" and "corner"). The player is "player".
+#include <filesystem>
+
+#include "TestAssets.h"
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/ecs/EngineComponents.h"
+#include "game/core/ContentManifest.h"
+#include "game/core/Random.h"
+#include "game/ecs/GameComponents.h"
+#include "game/session/SessionContent.h"
+
+struct TestSession
+{
+    static constexpr int kTileSize = 64;
+
+    TestSession() : assets(config()), content(load()) {}
+
+    // The prefabs and scenes under `root`, checked against this fixture's assets.
+    SessionContent loadFrom(const std::filesystem::path &root, const ContentManifest &manifest) const
+    {
+        return SessionContent::load(root, manifest, JsonMetadataSource{}, components, assets);
+    }
+
+    ContentManifest manifest{"start", "player", {}};
+    AssetDatabase assets;
+    Random random{1};
+    ComponentRegistry components;
+    SessionContent content; // after the members load() fills and it refers to
+
+private:
+    static EngineConfig config()
+    {
+        EngineConfig config; // no asset root: the image doesn't exist
+        config.tileSize = kTileSize;
+        return config;
+    }
+
+    SessionContent load()
+    {
+        GameAssets::registerSections(assets);
+        TestAssets::load(assets, {"scripts", "session"});
+        assets.finalize();
+        registerEngineComponents(components);
+        registerGameComponents(components, random);
+        return loadFrom(TestAssets::fixture("session"), manifest);
+    }
+};

@@ -1,0 +1,5 @@
+{
+  "startScene": 1,
+  "maps": [],
+  "fonts": { "ui": "assets://../../content/fonts/ui.otf", "title": "x" }
+}

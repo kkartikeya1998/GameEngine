@@ -12,8 +12,6 @@
 
 namespace
 {
-    constexpr const char *kDefaultSpawn = "default";
-
     struct Parser
     {
         const PrefabLibrary &prefabs;
@@ -101,9 +99,9 @@ namespace
                     reader.error(name, "is outside the scene");
                 spawns[name] = SpawnPoint{at.x * tileSize(), at.y * tileSize()};
             };
-            read(kDefaultSpawn); // first, so a missing one is reported
+            read(Scene::kDefaultSpawn); // first, so a missing one is reported
             for (const std::string &name : reader.keys())
-                if (name != kDefaultSpawn)
+                if (name != Scene::kDefaultSpawn)
                     read(name);
             return spawns;
         }

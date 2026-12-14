@@ -6,9 +6,9 @@ Folders: `engine/include/engine/ecs` (with `components/`, `systems/`), `engine/s
 
 A small custom ECS. An entity is an `EntityID` (index + generation). Components are plain structs stored in one
 sparse-set `ComponentPool<T>` per type, owned by a `Registry`. Systems are free functions (or small classes such as
-`AnimationSystem`) that take the registry and their inputs explicitly. `EntityFactory` builds entities from content
-archetypes. `ComponentRegistry` and `PrefabLibrary` are its planned replacement (asset format
-plan, D41, D45); no game uses them yet.
+`AnimationSystem`) that take the registry and their inputs explicitly. `PrefabLibrary` builds entities
+from prefab files, whose components a `ComponentRegistry` knows by name. `EntityFactory` builds them from archetypes, the
+older format; only tests use it.
 `SystemScheduler<Ctx>` runs registered systems in fixed stages.
 
 ## 2. Important types
@@ -135,10 +135,9 @@ classDiagram
 - A stale id never reaches a new occupant: each pool checks the generation stored in its dense `ids_`.
 - `T*`/`T&` from `add`/`get` stay valid until the next `add` or `remove` **in the same pool** (vector growth,
   swap-and-pop), `destroy` of an entity that has a `T`, or `clear()`. Other pools don't affect them.
-- `EntityFactory` keeps a `const AssetDatabase&`; the database must outlive it (it does: the game's session holds
-  the factory and the application owns the database).
-- `PrefabLibrary` keeps a `const ComponentRegistry&` and a `const AssetDatabase&`, which must outlive it. It never
-  changes after `load`.
+- `EntityFactory` keeps a `const AssetDatabase&`; the database must outlive it.
+- `PrefabLibrary` keeps a `const ComponentRegistry&` and a `const AssetDatabase&`, which must be alive while it
+  spawns or compiles. It never changes after `load`.
 
 ## 5. Runtime flow
 

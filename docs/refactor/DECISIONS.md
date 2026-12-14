@@ -732,6 +732,11 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   there and still be loaded.
 - *A06:* `TypeRegistry` reads and checks whole lists (`parseList`, `validateList`), which the nested step lists of A11
   (D46) can use. The special message for `healAmount` and `interactionId` (D40) is gone: they are unknown keys now.
+- *A08b:* `game.json` replaces `manifest.json`. It has only `startScene`, `player` and `fonts`, and its struct is still
+  called `ContentManifest`. No metadata file is loaded any more.
+- *A08b:* content errors come in three stages (owner, 2026-12-15): resources, prefabs, then scenes and the ids in
+  `game.json`. Each stage lists all of its errors. *Alternative:* one list. Rejected: a broken prefab would cause false
+  errors in every scene that places it.
 
 ### D43: Units · **Proposed** · A03, A04, A05, A08
 - Entity positions are in tiles. Frames, colliders and sort offsets are in pixels of the source image, scaled by
@@ -769,6 +774,14 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   to know which entities are interactable.
 - *A08a:* a `Scene` is compiled once, with its `Map` built and its overrides merged, and is played on a copy of the map.
   Entering a scene parses nothing and can't fail, so `SceneSpawner` has no "log and skip" guards like `MapSpawner`.
+- *A08b:* map 1 is `route_1` and map 2 is `viridian_forest` (owner, 2026-12-15).
+- *A08b:* the session and `requestMapChange` take a scene id and a spawn's name, `default` if left out (owner,
+  2026-12-15), instead of a position in pixels. That is what a warp says (A10). An unknown one throws, as an unknown map
+  id did (D23). `kFallbackSpawn` is gone: every scene has a `default` spawn.
+- *A08b:* `SceneLibrary` replaces `MapCatalog`. `SessionContent` keeps it together with the `PrefabLibrary` it was parsed
+  with and the player's compiled prefab, so the two can't be mixed up. `PokemonGame` owns it.
+- *A08b:* a converted entity's `id` is its prefab's name and a number (`tree_medium_2`). Every one has an id, not only the
+  interactable ones.
 - *A08a:* a spawn outside the scene is an error. An entity outside it is allowed, e.g. a tree that hangs over the edge.
 
 ### D45: `ComponentRegistry` · **Proposed** · A01, A02, A07, D29
@@ -801,6 +814,8 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   with neither has no direction, and `AnimationSystem` treats that as down.
 - *A07:* `interactable` without a `collider` is an error, because `InteractionSystem` finds its target by the collider.
   `worldItem` without one is allowed: its box is then one tile, as before.
+- *A08b:* the speeds are gone from `GameConfig`. `makePlayer` and `makeWildPokemon` still take them, and `maxHP`, as
+  arguments: only the tests that compare old and new call them, until A09.
 
 ### D46: Branches are nested step lists · **Proposed** · A11, D31
 - `choice` and `if` contain their step lists. The director runs a stack of lists.

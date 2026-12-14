@@ -34,12 +34,8 @@ TEST_SUITE("GameConfig")
         CHECK(config.cameraViewHeight() == doctest::Approx(576.f));
     }
 
-    TEST_CASE("speeds keep their pre-S05 values")
+    TEST_CASE("the frame rate is capped at 60")
     {
-        const GameConfig config;
-        CHECK(config.playerSpeed == config.tileSize); // one tile per second
-        CHECK(config.playerSprintMultiplier == 1.5f);
-        CHECK(config.wildPokemonSpeed == 60.f);
-        CHECK(config.frameRateLimit == 60u);
+        CHECK(GameConfig{}.frameRateLimit == 60u);
     }
 }

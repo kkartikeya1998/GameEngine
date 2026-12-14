@@ -18,5 +18,5 @@ std::string speciesArchetype(int speciesId);
 EntityID makeWildPokemon(
     Registry &registry, int speciesId, int level, float x, float y,
     const EntityFactory &entities,
-    float wanderSpeed, // GameConfig::wildPokemonSpeed
+    float wanderSpeed, // px/s
     std::unordered_set<TileCoord, TileCoordHash> allowedTiles = {});

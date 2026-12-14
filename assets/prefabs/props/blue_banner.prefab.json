@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "summer_objects", "frame": "blue_banner" },
+    "collider": { "size": [45, 25] }
+  }
+}

@@ -7,7 +7,7 @@
 
 #include <memory>
 
-#include "TestAssets.h"
+#include "TestSession.h"
 #include "engine/events/EventBus.h"
 #include "engine/input/InputManager.h"
 #include "engine/state/StateMachine.h"
@@ -24,16 +24,16 @@ namespace
 {
     struct Fixture
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
+        TestSession session;
         InputManager input;
         StateMachine<IGameState> states;
         GameClock clock;
-        ResourceCache resources{assets->resolver()};
+        ResourceCache resources{session.assets.resolver()};
         EventBus events;
         GameConfig config;
-        Random random{1};
-        ContentManifest content; // no files: the overlays are never rendered here
-        GameContext ctx{EngineServices{input, *assets, states, clock, resources}, events, config, random, content};
+        ContentManifest content; // no font: the overlays are never rendered here
+        GameContext ctx{EngineServices{input, session.assets, states, clock, resources}, events, config, session.random, content,
+                        session.content};
         StateStackPresenter presenter{ctx};
 
         DialogueState *topDialogue() const { return dynamic_cast<DialogueState *>(states.Top()); }

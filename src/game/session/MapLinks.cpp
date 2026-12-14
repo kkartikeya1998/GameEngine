@@ -111,7 +111,7 @@ namespace MapLinks
             }
             const MapDescription &map = parsed.value();
             if (map.id != ref.id)
-                errors.push_back(std::format("{}: id {}, but the manifest lists the file as map {}", map.source,
+                errors.push_back(std::format("{}: id {}, but the file is listed as map {}", map.source,
                                              map.id, ref.id));
             std::vector<std::string> found = check(map, assets);
             errors.insert(errors.end(), found.begin(), found.end());

@@ -46,7 +46,7 @@ pause.
 | `engine/` | The engine (static library `engine`): application loop, ECS, rendering, assets, events, input |
 | `include/game`, `src/game` | The game (static library `game`), one folder per layer |
 | `src/main.cpp` | The executable's entry point |
-| `assets/` | Content: `manifest.json` lists the metadata files, maps and font; every file in `items/` and `interactions/` is loaded |
+| `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
 | `tests/` | doctest suites `engine_tests` and `game_tests`, with fixtures |
 | `tools/` | Build-time architecture checks |
 | `scripts/` | Offline Python content tools (not part of the build) |
@@ -57,5 +57,5 @@ pause.
   Start with the [project overview](docs/architecture/project-overview.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md): the target design and the rules behind it.
 - [docs/refactor/](docs/refactor/): the architecture refactor's plan, progress log and decisions.
-- [docs/assets/](docs/assets/PLAN.md): the plan for the new asset format, and the [format](docs/assets/FORMAT.md) itself.
+- [docs/assets/](docs/assets/PLAN.md): the plan for the asset format, and the [format](docs/assets/FORMAT.md) itself.
 - [pokemon_docs/](pokemon_docs/): early design notes.

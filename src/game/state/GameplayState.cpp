@@ -1,4 +1,5 @@
 #include <iterator>
+#include <string>
 #include <utility>
 
 #include "engine/input/InputManager.h"
@@ -25,21 +26,17 @@
 
 namespace
 {
-    // The session's start map. The spawn is the map's "spawn" or kFallbackSpawn (D23).
-    constexpr int kStartMapId = 1;
-
 #ifdef ENGINE_DEBUG
-    // The F5 binding cycles these maps to exercise GameSession::requestMapChange. Map 3
-    // (steam_caves) is left out: it references content that isn't loaded.
-    constexpr int kDebugMapCycle[] = {1, 2};
+    // The F5 binding cycles these scenes to exercise GameSession::requestMapChange.
+    constexpr const char *kDebugSceneCycle[] = {"route_1", "viridian_forest"};
 
-    int nextDebugMap(int current)
+    std::string nextDebugScene(const std::string &current)
     {
-        const std::size_t count = std::size(kDebugMapCycle);
+        const std::size_t count = std::size(kDebugSceneCycle);
         for (std::size_t i = 0; i < count; ++i)
-            if (kDebugMapCycle[i] == current)
-                return kDebugMapCycle[(i + 1) % count];
-        return kDebugMapCycle[0];
+            if (kDebugSceneCycle[i] == current)
+                return kDebugSceneCycle[(i + 1) % count];
+        return kDebugSceneCycle[0];
     }
 #endif
 }
@@ -64,11 +61,11 @@ GameplayState::GameplayState(GameContext ctx,
 void GameplayState::OnEnter()
 {
     LOG_INFO("Entering State");
-    // Map/player load happens on entering gameplay, not at app boot. The
-    // session's constructor loads the map and spawns the player and camera.
+    // The session starts on entering gameplay, not at app boot. Its constructor
+    // enters the scene and spawns the player and camera.
     session_ = std::make_unique<GameSession>(
-        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.content.maps},
-        kStartMapId);
+        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.sessionContent},
+        ctx_.content.startScene);
 
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
@@ -101,7 +98,7 @@ void GameplayState::Update(const FrameTime &frameTime)
 
 #ifdef ENGINE_DEBUG
     if (intent.cycleDebugMap)
-        session_->requestMapChange(nextDebugMap(session_->mapId())); // applied at the end of this tick
+        session_->requestMapChange(nextDebugScene(session_->sceneId())); // applied at the end of this tick
 #endif
 
     session_->tick(frameTime, intent.control);

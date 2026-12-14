@@ -4,20 +4,21 @@ Folders: `include/game/session`, `src/game/session`. Layer `session`: may includ
 
 ## 1. Overview
 
-`GameSession` is one play session: it owns the world, the gameplay services and the system schedule, loads maps and
+`GameSession` is one play session: it owns the world, the gameplay services and the system schedule, enters scenes and
 spawns their entities, and runs one `tick` per frame. `GameplayState` owns it and drives it. The session also hosts
 the code that joins layers that may not see each other: navigation for `MovementSystem` (`SessionNavigation`), the
-spatial index refresh (`SessionSpatial`), map spawning (`MapSpawner`) and the startup map check (`MapLinks`).
+spatial index refresh (`SessionSpatial`), and scenes ([FORMAT §6](../../assets/FORMAT.md#6-scenes)), which are tiles and
+entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the prefabs, `SessionContent`.
 
-The loader of the new scene format ([FORMAT §6](../../assets/FORMAT.md#6-scenes)) is here too: `SceneLibrary`,
-`SceneParser` and `SceneSpawner`. `GameSession` doesn't use it yet.
+`MapSpawner` and `MapLinks` spawn and check the older map format ([game-world](game-world.md)). Only tests use them.
 
 ## 2. Important types
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `EntityFactory`, `MapCatalog`, `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `mapId`). |
-| `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, plus the map list (copied). |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`). |
+| `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `const SessionContent&`. |
+| `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary` and the player's `ComponentDefs`. `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, interactions. |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
@@ -35,16 +36,25 @@ The loader of the new scene format ([FORMAT §6](../../assets/FORMAT.md#6-scenes
 classDiagram
     class GameSession {
         +tick(FrameTime, PlayerControlComponent)
-        +requestMapChange(int, optional~SpawnPoint~)
+        +requestMapChange(sceneId, spawn)
         +world() World
         +inventory() InventoryService
-        -loadMapAndSpawn(int, optional~SpawnPoint~, PlayerCarryOver_ptr)
+        -enterScene(sceneId, spawn, PlayerCarryOver_ptr)
         -applyMapChange(MapChange)
     }
     class SessionDeps
     class SessionContext
-    class EntityFactory
-    class MapCatalog
+    class SessionContent {
+        +prefabs PrefabLibrary
+        +scenes SceneLibrary
+        +player ComponentDefs
+        +load(assetRoot, manifest, ...)$ SessionContent
+    }
+    class PrefabLibrary
+    class SceneLibrary {
+        +find(id) Scene_ptr
+    }
+    class Scene
     class World
     class SpatialIndex
     class SessionNavigation
@@ -62,8 +72,6 @@ classDiagram
         <<interface>>
     }
 
-    GameSession "1" *-- "1" EntityFactory
-    GameSession "1" *-- "1" MapCatalog
     GameSession "1" *-- "1" World
     GameSession "1" *-- "1" SpatialIndex
     GameSession "1" *-- "1" SessionNavigation
@@ -73,7 +81,11 @@ classDiagram
     GameSession "1" *-- "1" AnimationSystem
     GameSession "1" *-- "1" SystemScheduler~SessionContext~
     GameSession "1" *-- "1" SessionContext : last member
-    GameSession --> AssetDatabase : const reference
+    GameSession --> SessionContent : const reference
+    SessionContent "1" *-- "1" PrefabLibrary
+    SessionContent "1" *-- "1" SceneLibrary
+    SceneLibrary "1" *-- "1..*" Scene
+    InventoryService --> AssetDatabase : const reference
     GameSession --> EventBus : reference
     GameSession ..> SessionDeps : constructor argument
     INavigationQuery <|.. SessionNavigation
@@ -89,9 +101,9 @@ classDiagram
 - Members are declared in dependency order: `world_` and `spatial_` before `navigation_`; `world_` before
   `inventory_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
   them. Destruction runs the other way.
-- Everything in `SessionDeps` must outlive the session: the database and the bus belong to `Application` and
+- Everything in `SessionDeps` must outlive the session: the database belongs to `Application`, the bus and the content to
   `PokemonGame`, the presenter to the `GameplayState` that owns the session (declared before it).
-- `player_` and `camera_` are `EntityID`s, re-created on every map load. `SessionContext` holds `const EntityID&` to
+- `player_` and `camera_` are `EntityID`s, re-created on every scene change. `SessionContext` holds `const EntityID&` to
   the members, so systems always see the current ones.
 
 ## 5. Runtime flow
@@ -123,61 +135,59 @@ flowchart TD
 re-indexed right after it moves for the next mover to collide with its new box. Anything that moves an entity with a
 box during the fixed step has to re-index it.
 
-### 5.2 Map change
+### 5.2 Scene change
 
 ```mermaid
 sequenceDiagram
     participant GS as "GameplayState (F5, Debug)"
     participant S as "GameSession"
-    participant Cat as "MapCatalog"
-    participant MP as "MapParser"
+    participant Lib as "SceneLibrary"
     participant W as "World"
-    participant Sp as "MapSpawner"
+    participant Sp as "SceneSpawner"
+    participant P as "PrefabLibrary"
     participant Bus as "EventBus"
 
-    GS->>S: requestMapChange(id)
+    GS->>S: requestMapChange(sceneId, spawn = "default")
     GS->>S: tick(...)
-    S->>S: runFrame (systems see the old map)
+    S->>S: runFrame (systems see the old scene)
     S->>S: takePlayerCarryOver(registry, player)
-    S->>Cat: find(id) (unknown: throw EngineException, nothing changed)
-    S->>MP: parseFile(path) (bad file: throw, nothing changed)
-    S->>W: replaceMap(MapSpawner::buildMap(desc)) (clears the registry)
-    S->>Sp: spawnEntities(desc, registry, ...)
-    S->>S: makePlayer(carried), camera, rebuild the spatial index
+    S->>Lib: find(sceneId) (unknown scene or spawn: throw EngineException, nothing changed)
+    S->>W: replaceMap(copy of scene.map) (clears the registry)
+    S->>Sp: spawnEntities(scene, registry, prefabs)
+    S->>P: spawn(registry, player definitions, spawn position)
+    S->>S: applyPlayerCarryOver, camera, rebuild the spatial index
     S->>S: clear pending presses
-    S->>Bus: publish(MapLoaded{id, player, camera})
+    S->>Bus: publish(MapLoaded{sceneId, player, camera})
 ```
 
 Everything that can fail runs before `replaceMap`. The director aborts a running script when `MapLoaded` arrives.
-The first map is loaded the same way from the constructor, without carry-over or `MapLoaded`.
+The constructor enters the first scene the same way, without carry-over or `MapLoaded`. The carry-over replaces the
+fresh inventory and full health that the player prefab gives.
 
-### 5.3 Startup map check
-
-`PokemonGame::CreateInitialState` calls `MapLinks::checkAll(manifest.maps, assets)` once. For each listed map it
-parses the file, compares the file's `id` with the listed id, and reports every tile render id, archetype,
-`species<id>` archetype, item id and `interaction` override that `MapSpawner` would otherwise log and skip.
-
-### 5.4 Scenes
+### 5.3 Loading the content
 
 ```mermaid
-flowchart LR
-    A["*.scene.json"] --> B["SceneParser::parse"]
-    P["PrefabLibrary::compile (prefab + overrides)"] --> B
-    T["Tileset per layer"] --> B
-    B --> C["Scene in SceneLibrary"]
-    C --> D["SceneSpawner::spawnEntities"]
+flowchart TD
+    M["SessionContent::load(assetRoot, manifest, ...)"] --> P["PrefabLibrary::load(prefabs/)"]
+    P -- "errors" --> X["AssetLoadException: Prefabs: every problem"]
+    P --> S["SceneLibrary::load(scenes/): SceneParser::parse per file"]
+    S --> C["SceneParser: PrefabLibrary::compile per entity (prefab + overrides), a Tileset per layer"]
+    C --> G["game.json: the start scene exists, the player prefab compiles"]
+    G -- "errors" --> Y["AssetLoadException: Scenes: every problem"]
+    G --> R["SessionContent"]
 ```
 
-Everything that can be wrong is found while parsing, so entering a scene can't fail. A `Scene` holds definitions that
-only the `PrefabLibrary` it was parsed with can spawn.
+`PokemonGame::CreateInitialState` calls this once, with the finalized asset database. The stages are separate because a
+scene can't be checked against a broken prefab. After it, entering a scene reads no file and can't find bad content. A
+`Scene` holds definitions that only the `PrefabLibrary` it was parsed with can spawn, so `SessionContent` keeps both.
 
 ## 6. Source references
 
 | Topic | File |
 |---|---|
 | Members and their order | `include/game/session/GameSession.h` |
-| Tick, map load and change | `src/game/session/GameSession.cpp` |
+| Tick, scene change | `src/game/session/GameSession.cpp` |
 | The schedule table | `src/game/session/SessionSchedule.cpp` |
 | Index refresh | `src/game/session/SessionSpatial.cpp` |
-| Spawning, map check | `src/game/session/MapSpawner.cpp`, `src/game/session/MapLinks.cpp` |
-| Scenes | `src/game/session/SceneParser.cpp`, `src/game/session/SceneLibrary.cpp`, `src/game/session/SceneSpawner.cpp` |
+| The older map format | `src/game/session/MapSpawner.cpp`, `src/game/session/MapLinks.cpp` |
+| Scenes | `src/game/session/SessionContent.cpp`, `src/game/session/SceneParser.cpp`, `src/game/session/SceneLibrary.cpp`, `src/game/session/SceneSpawner.cpp` |

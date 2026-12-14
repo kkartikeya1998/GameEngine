@@ -5,48 +5,25 @@
 #include <doctest/doctest.h>
 
 #include <string>
-#include <typeinfo>
 #include <utility>
 
+#include "EntityCompare.h"
 #include "TestAssets.h"
 #include "engine/ecs/EngineComponents.h"
 #include "engine/ecs/EntityFactory.h"
 #include "engine/ecs/PrefabLibrary.h"
-#include "engine/ecs/components/AnimationComponent.h"
-#include "engine/ecs/components/CameraComponent.h"
-#include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/DirectionComponent.h"
-#include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/SpriteAssetComponent.h"
-#include "engine/ecs/components/SpriteFrameComponent.h"
-#include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
-#include "game/core/GameConfig.h"
 #include "game/core/Random.h"
 #include "game/ecs/GameComponents.h"
-#include "game/ecs/animation/FloatingTextComponent.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/factories/GameEntityFactory.h"
 #include "game/ecs/factories/PlayerFactory.h"
 #include "game/ecs/factories/WildPokemonFactory.h"
-#include "game/ecs/graphics/SpriteDepth.h"
-#include "game/ecs/graphics/TextRenderComponent.h"
-#include "game/ecs/health/HealthComponent.h"
-#include "game/ecs/interaction/InteractableComponent.h"
-#include "game/ecs/interaction/WorldItemComponent.h"
-#include "game/ecs/inventory/InventoryComponent.h"
-#include "game/ecs/lifetime/LifetimeComponent.h"
-#include "game/ecs/movement/FreeMovementComponent.h"
-#include "game/ecs/movement/MovementCapabilityComponent.h"
-#include "game/ecs/movement/MovementStateComponent.h"
-#include "game/ecs/npc/TileRestrictionComponent.h"
-#include "game/ecs/npc/WanderAIComponent.h"
-#include "game/ecs/npc/WildSpawnComponent.h"
-#include "game/ecs/player/PlayerControlComponent.h"
 
 namespace
 {
     constexpr Vec2f kPosition{250.f, 280.f};
+    constexpr float kWildSpeed = 60.f; // the old world's wander speed
 
     struct Fixture
     {
@@ -86,60 +63,12 @@ namespace
             return entity.value();
         }
 
-        template <typename... Ts>
-        void checkSamePresence(EntityID expected, EntityID actual) const
+        // The same components with the same values.
+        void checkSame(EntityID expected, EntityID actual) const
         {
-            const auto check = [](const char *component, bool inExpected, bool inActual)
-            {
-                CAPTURE(component);
-                CHECK(inActual == inExpected);
-            };
-            (check(typeid(Ts).name(), registry.has<Ts>(expected), registry.has<Ts>(actual)), ...);
-        }
-
-        // Over every component of the engine and the game.
-        void checkSameComponents(EntityID expected, EntityID actual) const
-        {
-            checkSamePresence<PositionComponent, VelocityComponent, DirectionComponent, CollisionComponent,
-                              SpriteAssetComponent, SpriteFrameComponent, AnimationComponent, CameraComponent,
-                              FreeMovementComponent, MovementCapabilityComponent, MovementStateComponent,
-                              WanderAIComponent, TileRestrictionComponent, WildSpawnComponent,
-                              InteractableComponent, WorldItemComponent, InventoryComponent, HealthComponent,
-                              PlayerControlComponent, FloatingTextComponent, TextRenderComponent,
-                              LifetimeComponent>(expected, actual);
-        }
-
-        // Position, box, sprite and the state of something that stands still.
-        void checkSameBody(EntityID expected, EntityID actual) const
-        {
-            const auto &oldPosition = *registry.get<PositionComponent>(expected);
-            const auto &newPosition = *registry.get<PositionComponent>(actual);
-            CHECK(newPosition.x == oldPosition.x);
-            CHECK(newPosition.y == oldPosition.y);
-
-            const auto &oldBox = *registry.get<CollisionComponent>(expected);
-            const auto &newBox = *registry.get<CollisionComponent>(actual);
-            CHECK(newBox.offsetX == oldBox.offsetX);
-            CHECK(newBox.offsetY == oldBox.offsetY);
-            CHECK(newBox.width == oldBox.width);
-            CHECK(newBox.height == oldBox.height);
-            CHECK(newBox.solid == oldBox.solid);
-
-            const auto &oldSprite = *registry.get<SpriteAssetComponent>(expected);
-            const auto &newSprite = *registry.get<SpriteAssetComponent>(actual);
-            CHECK(newSprite.renderScale == oldSprite.renderScale);
-            CHECK(newSprite.layer == oldSprite.layer);
-            CHECK(spriteDepth(newSprite, newPosition, &newBox) ==
-                  doctest::Approx(spriteDepth(oldSprite, oldPosition, &oldBox)));
-
-            const auto &oldVelocity = *registry.get<VelocityComponent>(expected);
-            const auto &newVelocity = *registry.get<VelocityComponent>(actual);
-            CHECK(newVelocity.vx == oldVelocity.vx);
-            CHECK(newVelocity.vy == oldVelocity.vy);
-            CHECK(registry.get<DirectionComponent>(actual)->facing ==
-                  registry.get<DirectionComponent>(expected)->facing);
-            CHECK(registry.get<MovementStateComponent>(actual)->current ==
-                  registry.get<MovementStateComponent>(expected)->current);
+            const EntityCompare::Pair pair{registry, expected, registry, actual};
+            EntityCompare::checkSameComponents(pair);
+            EntityCompare::checkSameValues(pair);
         }
 
         // The old entities start on "walk", AnimationComponent's default, until
@@ -151,22 +80,6 @@ namespace
             CHECK(registry.get<AnimationComponent>(expected)->currentAnimation == "idle");
         }
 
-        void checkSameCreature(EntityID expected, EntityID actual) const
-        {
-            checkSameComponents(expected, actual);
-            checkSameBody(expected, actual);
-            const auto &oldAI = *registry.get<WanderAIComponent>(expected);
-            const auto &newAI = *registry.get<WanderAIComponent>(actual);
-            CHECK(newAI.wanderSpeed == oldAI.wanderSpeed);
-            CHECK(newAI.state == oldAI.state);
-            CHECK(newAI.stateTimer == oldAI.stateTimer);
-            const auto &oldWild = *registry.get<WildSpawnComponent>(expected);
-            const auto &newWild = *registry.get<WildSpawnComponent>(actual);
-            CHECK(newWild.speciesId == oldWild.speciesId);
-            CHECK(newWild.level == oldWild.level);
-        }
-
-        GameConfig gameConfig;
         AssetDatabase oldAssets;
         AssetDatabase newAssets;
         Random random{1};
@@ -182,19 +95,9 @@ TEST_SUITE("CreaturePrefabs")
     {
         Fixture f;
         const EntityID expected = makePlayer(f.registry, makeGameEntityFactory(f.oldAssets), kPosition.x, kPosition.y,
-                                             f.gameConfig.playerSpeed, f.gameConfig.playerSprintMultiplier);
+                                             128.f, 1.5f);
         const EntityID actual = f.spawn("characters/player");
-        f.checkSameComponents(expected, actual);
-        f.checkSameBody(expected, actual);
-
-        const auto &oldMovement = *f.registry.get<FreeMovementComponent>(expected);
-        const auto &newMovement = *f.registry.get<FreeMovementComponent>(actual);
-        CHECK(newMovement.speed == oldMovement.speed);
-        CHECK(newMovement.sprintMultiplier == oldMovement.sprintMultiplier);
-        const auto &oldHealth = *f.registry.get<HealthComponent>(expected);
-        const auto &newHealth = *f.registry.get<HealthComponent>(actual);
-        CHECK(newHealth.currentHP == oldHealth.currentHP);
-        CHECK(newHealth.maxHP == oldHealth.maxHP);
+        f.checkSame(expected, actual);
         CHECK(f.registry.get<InventoryComponent>(actual)->items.empty());
         f.checkSameClip(expected, actual);
     }
@@ -203,9 +106,9 @@ TEST_SUITE("CreaturePrefabs")
     {
         Fixture f;
         const EntityID expected = makeWildPokemon(f.registry, 1, 5, kPosition.x, kPosition.y,
-                                                  makeGameEntityFactory(f.oldAssets), f.gameConfig.wildPokemonSpeed);
+                                                  makeGameEntityFactory(f.oldAssets), kWildSpeed);
         const EntityID actual = f.spawn("creatures/bulbasaur");
-        f.checkSameCreature(expected, actual);
+        f.checkSame(expected, actual);
         f.checkSameClip(expected, actual);
     }
 
@@ -213,14 +116,10 @@ TEST_SUITE("CreaturePrefabs")
     {
         Fixture f;
         const EntityID expected = makeWildPokemon(f.registry, 4, 5, kPosition.x, kPosition.y,
-                                                  makeGameEntityFactory(f.oldAssets), f.gameConfig.wildPokemonSpeed);
+                                                  makeGameEntityFactory(f.oldAssets), kWildSpeed);
         const EntityID actual = f.spawn("creatures/charmander");
-        f.checkSameCreature(expected, actual);
-        const auto &oldFrame = *f.registry.get<SpriteFrameComponent>(expected);
-        const auto &newFrame = *f.registry.get<SpriteFrameComponent>(actual);
-        CHECK(newFrame.texturePath == oldFrame.texturePath);
-        CHECK(newFrame.textureRect == oldFrame.textureRect);
-        CHECK(newFrame.sourceTileSize == oldFrame.sourceTileSize);
+        f.checkSame(expected, actual);
+        EntityCompare::checkSamePicture({f.registry, expected, f.registry, actual});
     }
 
     TEST_CASE("a placement can set a creature's level and tiles, like the arguments of makeWildPokemon")
@@ -228,16 +127,13 @@ TEST_SUITE("CreaturePrefabs")
         Fixture f;
         const EntityID expected =
             makeWildPokemon(f.registry, 1, 8, kPosition.x, kPosition.y, makeGameEntityFactory(f.oldAssets),
-                            f.gameConfig.wildPokemonSpeed, {TileCoord{1, 2}, TileCoord{2, 2}});
+                            kWildSpeed, {TileCoord{1, 2}, TileCoord{2, 2}});
         const auto overrides = nlohmann::json::parse(
             R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
         const auto defs = f.prefabs.compile("creatures/bulbasaur", overrides, "entities[0]");
         REQUIRE(defs.ok());
         const EntityID actual = f.prefabs.spawn(f.registry, defs.value(), kPosition);
-        f.checkSameCreature(expected, actual);
-        const bool sameTiles = f.registry.get<TileRestrictionComponent>(actual)->allowedTiles ==
-                               f.registry.get<TileRestrictionComponent>(expected)->allowedTiles;
-        CHECK(sameTiles);
+        f.checkSame(expected, actual);
     }
 
     TEST_CASE("the fox stands still and is animated without a direction")

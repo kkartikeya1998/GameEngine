@@ -3,6 +3,7 @@
 #include <format>
 
 #include "engine/assets/FileSystemAssetResolver.h"
+#include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/ecs/EngineComponents.h"
 #include "engine/logging/Logger.h"
 #include "engine/state/IGameState.h"
@@ -10,7 +11,6 @@
 #include "game/content/GameAssets.h"
 #include "game/core/GameContext.h"
 #include "game/ecs/GameComponents.h"
-#include "game/session/MapLinks.h"
 #include "game/state/StateFactory.h"
 
 PokemonGame::PokemonGame(std::filesystem::path assetRoot)
@@ -37,7 +37,7 @@ EngineConfig PokemonGame::Config() const
 
 void PokemonGame::RegisterAssets(AssetDatabase &assets)
 {
-    GameAssets::registerAndLoad(assets, content_, assetRoot_);
+    GameAssets::registerAndLoad(assets, assetRoot_);
 }
 
 void PokemonGame::OnFrameEnd(const FrameTime &)
@@ -47,8 +47,8 @@ void PokemonGame::OnFrameEnd(const FrameTime &)
 
 std::unique_ptr<IGameState> PokemonGame::CreateInitialState(EngineServices engine)
 {
-    // The first hook with a finalized database: link the listed maps against
-    // it, so a bad map reference fails startup like any content error.
-    MapLinks::checkAll(content_.maps, engine.assets);
-    return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_, content_});
+    // Every scene now, not when it is entered: a bad one must fail the start.
+    sessionContent_.emplace(
+        SessionContent::load(assetRoot_, content_, JsonMetadataSource{}, components_, engine.assets));
+    return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_, content_, *sessionContent_});
 }

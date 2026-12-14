@@ -4,19 +4,19 @@ Folder: `include/game/core` (header-only). Layer `core`: may include no other ga
 
 ## 1. Overview
 
-The game's shared vocabulary: tuning values (`GameConfig`), the seeded random source (`Random`), the list of content
-files (`ContentManifest`), and the bundle every state receives (`GameContext`). Nothing here owns a subsystem; the
+The game's shared vocabulary: tuning values (`GameConfig`), the seeded random source (`Random`), what `game.json` says
+(`ContentManifest`), and the bundle every state receives (`GameContext`). Nothing here owns a subsystem; the
 objects live in `PokemonGame` ([game-app](game-app.md)).
 
 ## 2. Important types
 
 | Type | Role |
 |---|---|
-| `GameConfig` | Window title and resolution (1024×576), frame cap, `tileSize` (128 world px), player and creature speeds, sprint multiplier, RNG `seed`; derives the camera view (`cameraViewWidth/Height`). |
+| `GameConfig` | Window title and resolution (1024×576), frame cap, `tileSize` (128 world px), RNG `seed`; derives the camera view (`cameraViewWidth/Height`). Speeds and health are in the prefabs. |
 | `Random` | `std::mt19937` with its own uniform draw (`range(lo, hi)`, `chance(in)`), so the same seed gives the same results on every compiler. |
-| `ContentManifest`, `MapRef` | Resolved file paths from `assets/manifest.json`: metadata files in load order, `maps` (`{id, path}`), UI font. |
+| `ContentManifest` | `assets/game.json`: the start scene's id, the player prefab's id and the resolved path of the UI font. |
 | `TerrainType` | `Ground`, `Wall` or `Water`: used by tilesets (`content`) and map tiles (`world`). |
-| `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random` and `const ContentManifest`. Passed by value to every state. |
+| `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random`, `const ContentManifest` and `const SessionContent` (declared here, defined in [game-session](game-session.md)). Passed by value to every state. |
 
 ## 3. Class relationships
 
@@ -28,13 +28,12 @@ classDiagram
         +config GameConfig
         +random Random
         +content ContentManifest
+        +sessionContent SessionContent
     }
     class EngineServices
     class EventBus
     class GameConfig {
         +tileSize float
-        +playerSpeed float
-        +wildPokemonSpeed float
         +seed uint32_t
         +cameraViewWidth() float
     }
@@ -44,14 +43,11 @@ classDiagram
         -engine_ mt19937
     }
     class ContentManifest {
-        +metadata vector~path~
-        +maps vector~MapRef~
+        +startScene string
+        +player string
         +uiFont path
     }
-    class MapRef {
-        +id int
-        +path path
-    }
+    class SessionContent
     class PokemonGame
 
     GameContext "1" *-- "1" EngineServices : by value
@@ -59,7 +55,8 @@ classDiagram
     GameContext --> GameConfig : const reference
     GameContext --> Random : reference
     GameContext --> ContentManifest : const reference
-    ContentManifest "1" *-- "1..*" MapRef
+    GameContext --> SessionContent : const reference
+    PokemonGame "1" *-- "0..1" SessionContent
     PokemonGame "1" *-- "1" GameConfig
     PokemonGame "1" *-- "1" Random
     PokemonGame "1" *-- "1" ContentManifest
@@ -77,11 +74,12 @@ held by value (it is only references), so a context built from a temporary `Engi
 ```mermaid
 flowchart LR
     A["PokemonGame ctor: config_, ContentManifestLoader::load, random_(config_.seed)"] --> B["CreateInitialState(EngineServices)"]
-    B --> C["GameContext{engine, events_, config_, random_, content_}"]
+    B --> S["SessionContent::load (prefabs, scenes)"]
+    S --> C["GameContext{engine, events_, config_, random_, content_, sessionContent_}"]
     C --> D["StateFactory::MakeGameplay(ctx)"]
     D --> E["GameplayState copies ctx"]
     E --> F["StateFactory::MakePause / MakeInventory / MakeDialogue(ctx, ...)"]
-    E --> G["SessionDeps{assets, events, config, random, presenter, content.maps}"]
+    E --> G["SessionDeps{assets, events, config, random, presenter, sessionContent}"]
 ```
 
 Every random choice in gameplay (creature levels, wander targets, idle times) comes from the one `Random`, seeded
@@ -93,5 +91,5 @@ from `GameConfig::seed`; there is no `std::rand`.
 |---|---|
 | Tuning values | `include/game/core/GameConfig.h` |
 | Deterministic draws | `include/game/core/Random.h` |
-| Manifest paths | `include/game/core/ContentManifest.h` |
+| game.json | `include/game/core/ContentManifest.h` |
 | State bundle | `include/game/core/GameContext.h` |

@@ -3,7 +3,6 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "game/content/ArchetypeFields.h"
-#include "game/core/ContentManifest.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
 #include "game/content/metadata/PmdAnimationSetMetadata.h"
@@ -59,15 +58,10 @@ namespace GameAssets
                                       { (void)ctx.require<PmdAnimationSetMetadata>(value, ArchetypeFields::kPmdAnimation); });
     }
 
-    void registerAndLoad(AssetDatabase &assets, const ContentManifest &manifest,
-                         const std::filesystem::path &assetRoot)
+    void registerAndLoad(AssetDatabase &assets, const std::filesystem::path &assetRoot)
     {
         registerSections(assets);
-
-        JsonMetadataSource jsonSource;
-        for (const std::filesystem::path &file : manifest.metadata)
-            assets.loadFile(file, jsonSource);
-        assets.loadFolder(assetRoot, jsonSource);
+        assets.loadFolder(assetRoot, JsonMetadataSource{});
         // Application calls assets.finalize() after this returns.
     }
 }

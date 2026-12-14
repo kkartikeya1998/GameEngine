@@ -18,7 +18,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 | `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites and popup text. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap` (Debug only). |
-| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles maps 1 and 2 (Debug). |
+| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` (Debug). |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand` | `ICommand<GameplayIntent>`: each sets one field. |
 | `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::RequestQuit`. |
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
@@ -101,7 +101,7 @@ classDiagram
 ```
 
 `GameContext` holds `EngineServices` (references to the engine's services) and references to `PokemonGame`'s
-event bus, config, random and content manifest. Every state keeps a copy.
+event bus, config, random, content manifest and session content. Every state keeps a copy.
 
 ## 4. Ownership and lifetime
 
