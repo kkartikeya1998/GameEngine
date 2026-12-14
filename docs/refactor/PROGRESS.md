@@ -115,7 +115,8 @@ Newest first. One entry per session.
   is compiled at load, with named spawns and the target key `<scene>/<id>`. D44 has the details.
 - Behaviour change: none. `PokemonGame` doesn't load prefabs or scenes yet.
 - Tests: `SceneParserTests.cpp` (10 cases), `SceneLibraryTests.cpp` (6, spawner included), with `TestScenes.h` and
-  `fixtures/scenes/`. Not run.
+  `fixtures/scenes/`.
+- First run (owner): 1 failure. A scene file that isn't an object also got a false "size" error. Fixed, not run again.
 - Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
 - A07's tests passed (owner, 519 of 519; Debug lists 520, Release one fewer).
 - For A08b: load the `PrefabLibrary` and `SceneLibrary` in `PokemonGame::CreateInitialState` (the database is final

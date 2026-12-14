@@ -159,6 +159,8 @@ Result<Scene, std::vector<std::string>> SceneParser::parse(const nlohmann::json 
     std::vector<std::string> errors;
     Parser parser{prefabs, assets, errors};
     JsonReader in(document, "", errors);
+    if (!in.ok())
+        return ParseResult::Err(std::move(errors)); // not an object: there is nothing to read
     const auto name = in.required<std::string>("name");
     parser.readSize(in);
 
