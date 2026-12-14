@@ -242,6 +242,8 @@ session ← state ← app`, checked by `tools/check_layers.cmake -DGAME=flappy`)
 
 **Since then (A05 of the [asset plan](../assets/PLAN.md)):** the engine has no tile sheet at all. `tileSheetPath` and the
 optional atlas described here and in §1 to §6 are gone, and Flappy no longer clears the path.
+A09 also deleted `TileAtlas`, `EntityFactory`, the archetypes and the engine's `Render`, `Collision` and `Animation`
+sections, which §4 lists as unused. The RPG has no file list any more: it finds its files by folder.
 
 - **Why it blocked.** `RenderSystem` held a `TileAtlas` by value, and its constructor always built it from
   `EngineConfig::tileSheetPath`. `Atlas` throws when the sheet doesn't load, so a game with no tile sheet could not

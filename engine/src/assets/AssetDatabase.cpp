@@ -10,19 +10,6 @@
 
 namespace
 {
-    // File-level "defaults" (e.g. shared texture path) get merged into
-    // every entry in a section before that entry is handed to fromJson,
-    // so per-entry overrides still win.
-    void applyDefaults(nlohmann::json &section, const nlohmann::json &defaults)
-    {
-        for (auto &[id, entry] : section.items())
-        {
-            nlohmann::json merged = defaults;
-            merged.merge_patch(entry);
-            entry = merged;
-        }
-    }
-
     // Startup-only: every id here comes from mandatory content, so
     // duplicates shouldn't be propagated into our system. Keep only the first one.
     // Records the source file of each kept entry.
@@ -48,39 +35,10 @@ AssetDatabase::AssetDatabase(const EngineConfig &config)
 {
     LOG_INFO(std::format("Initializing Asset Database (asset root '{}')...", config.assetRoot.generic_string()));
 
-    // Engine-owned sections. Texture references become file paths here, so
-    // the renderer gets paths it can open; a reference that leaves the root
-    // or names a missing file is a content error of its entry.
+    // The engine's own kinds. Parsers turn image references into file paths, so
+    // the renderer gets paths it can open; a reference that leaves the root or
+    // names a missing file is a content error.
     const IAssetResolver *resolver = resolver_.get();
-    registerSection<RenderAssetMetadata>(
-        "Render",
-        [tileSize = config.tileSize, resolver](const std::string &id, const nlohmann::json &entry)
-        {
-            RenderAssetMetadata meta = RenderAssetMetadata::fromJson(id, entry, tileSize);
-            if (!meta.RenderData.texturePath.empty())
-                meta.RenderData.texturePath =
-                    resolver->resolveChecked(meta.RenderData.texturePath, "texture").generic_string();
-            return meta;
-        },
-        &RenderAssetMetadata::validate, FileDefaults::Apply);
-    registerSection<CollisionAssetMetadata>("Collision", &CollisionAssetMetadata::fromJson,
-                                            &CollisionAssetMetadata::validate);
-    registerSection<AnimationAssetMetadata>(
-        "Animation",
-        [resolver](const std::string &id, const nlohmann::json &entry)
-        {
-            AnimationAssetMetadata meta = AnimationAssetMetadata::fromJson(id, entry);
-            if (!meta.texturePath.empty())
-                meta.texturePath = resolver->resolveChecked(meta.texturePath, "texture").generic_string();
-            return meta;
-        },
-        &AnimationAssetMetadata::validate, FileDefaults::Apply);
-    addSection("archetypes", SectionScope::Root, std::type_index(typeid(ArchetypeDefinition)), FileDefaults::Ignore,
-               makeParser<ArchetypeDefinition>(&ArchetypeDefinition::fromJson,
-                                               [fields = archetypeFields_](const ArchetypeDefinition &archetype,
-                                                                           ValidationContext &ctx)
-                                               { validateArchetype(*fields, archetype, ctx); }));
-
     registerFiles<Sheet>("Sheet", "sheets", ".sheet.json", [tileSize = config.tileSize, resolver](JsonReader &in, const std::string &)
                          { return Sheet::read(in, *resolver, tileSize); });
     registerFiles<AnimationSet>("AnimationSet", "animations", ".anim.json",
@@ -121,15 +79,6 @@ public:
         return found == it->second.index.end() ? std::nullopt : std::optional<std::uint32_t>(found->second);
     }
 
-    bool anyIdStartsWith(std::type_index type, std::string_view prefix) const override
-    {
-        auto it = byType_.find(type);
-        if (it == byType_.end())
-            return false;
-        return std::ranges::any_of(it->second.index, [prefix](const auto &entry)
-                                   { return entry.first.starts_with(prefix); });
-    }
-
 private:
     struct Ids
     {
@@ -139,43 +88,8 @@ private:
     std::unordered_map<std::type_index, Ids> byType_;
 };
 
-void AssetDatabase::registerArchetypeField(std::string field, ArchetypeFieldLink link)
-{
-    ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: archetype field '" + field + "' registered after finalize()");
-    ENGINE_ASSERT_MSG(field != "render" && field != "collision" && field != "animation",
-                      "AssetDatabase: archetype field '" + field + "' is an engine field");
-    ENGINE_ASSERT_MSG(static_cast<bool>(link), "AssetDatabase: archetype field '" + field + "' has no link check");
-    const bool added = archetypeFields_->emplace(field, std::move(link)).second;
-    ENGINE_ASSERT_MSG(added, "AssetDatabase: archetype field '" + field + "' registered twice");
-}
-
-void AssetDatabase::validateArchetype(const ArchetypeFieldTable &table, const ArchetypeDefinition &archetype,
-                                      ValidationContext &ctx)
-{
-    if (archetype.renderId)
-        (void)ctx.require<RenderAssetMetadata>(*archetype.renderId, "render");
-    if (archetype.collisionId)
-        (void)ctx.require<CollisionAssetMetadata>(*archetype.collisionId, "collision");
-    // "animation" names a clip set: packed strips "<set>_<clip>" (AnimationSystem).
-    if (archetype.animationId && !ctx.anyIdStartsWith<AnimationAssetMetadata>(*archetype.animationId + "_"))
-        ctx.unknownReference("Animation set", *archetype.animationId, "animation");
-
-    std::vector<std::string> fields;
-    for (const auto &[field, value] : archetype.fields)
-        fields.push_back(field);
-    std::sort(fields.begin(), fields.end());
-    for (const std::string &field : fields)
-    {
-        auto link = table.find(field);
-        if (link == table.end())
-            ctx.error("unknown field '" + field + "'");
-        else
-            link->second(archetype.fields.at(field), ctx);
-    }
-}
-
-AssetDatabase::Section &AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
-                               SectionParser parse)
+AssetDatabase::Section &AssetDatabase::addSection(std::string name, SectionScope scope, std::type_index type,
+                                                  SectionParser parse)
 {
     ENGINE_ASSERT_MSG(!finalized_, "AssetDatabase: section '" + name + "' registered after finalize()");
     ENGINE_ASSERT_MSG(!sections_.contains(name), "AssetDatabase: section '" + name + "' registered twice");
@@ -183,7 +97,7 @@ AssetDatabase::Section &AssetDatabase::addSection(std::string name, SectionScope
         ENGINE_ASSERT_MSG(other.type != type, "AssetDatabase: section '" + name + "' reuses the metadata type of '" +
                                                   otherName + "'");
 
-    return sections_.emplace(std::move(name), Section{scope, type, defaults, std::move(parse), {}, {}, {}, {}})
+    return sections_.emplace(std::move(name), Section{scope, type, std::move(parse), {}, {}, {}, {}})
         .first->second;
 }
 
@@ -235,7 +149,6 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
 
     const nlohmann::json root = std::move(loaded.value());
     const std::string file = path.generic_string();
-    const nlohmann::json defaults = root.value("defaults", nlohmann::json::object());
     const nlohmann::json components = root.value("components", nlohmann::json::object());
 
     for (auto &[name, section] : sections_)
@@ -247,27 +160,13 @@ void AssetDatabase::loadFile(const std::filesystem::path &path, const IMetadataS
                                                   section.folder, section.suffix));
             continue;
         }
-        const nlohmann::json &container = section.scope == SectionScope::Components ? components : root;
-        auto it = container.find(name);
-        if (it == container.end())
-            continue;
-
-        if (section.defaults == FileDefaults::Apply)
-        {
-            nlohmann::json entries = *it;
-            applyDefaults(entries, defaults);
-            accumulate(section.entries, section.files, entries, file);
-        }
-        else
-        {
+        if (auto it = components.find(name); it != components.end())
             accumulate(section.entries, section.files, *it, file);
-        }
     }
 
     for (auto it = components.begin(); it != components.end(); ++it)
     {
-        auto section = sections_.find(it.key());
-        if (section == sections_.end() || section->second.scope == SectionScope::Root)
+        if (!sections_.contains(it.key()))
             LOG_DEBUG(std::format("AssetDatabase: skipping unregistered section '{}' in {}", it.key(), path.string()));
     }
 }

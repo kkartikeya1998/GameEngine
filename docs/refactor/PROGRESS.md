@@ -5,9 +5,9 @@ Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](../../ARCHITECTURE.md) · 
 
 ## Next step
 
-**A09**, delete the old path, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
-[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A08b's tests pass in Debug and Release and the game plays
-as before (then set A08b to `done`).
+**A10**, warps and touch triggers, of the asset format plan ([docs/assets/PLAN.md](../assets/PLAN.md), format in
+[FORMAT.md](../assets/FORMAT.md)), once the owner reports that A09's tests pass in Debug and Release and the game plays
+as before (then set A09 to `done`).
 **The owner runs the tests**: see *How to use this plan* there.
 
 S01–S30 are done. A step that changes behaviour updates the affected `docs/architecture` page itself; there are no
@@ -66,8 +66,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 | A07 | The game's components | done | 2461598 | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
 | A08 | Scenes ⚑ | split → A08a/A08b | | | The plan's split point |
 | A08a | The scene loader | done | 64bc349 | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
-| A08b | The content switch ⚑ | done, tests pending | | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
-| A09 | Delete the old path, refresh the docs | todo | | | |
+| A08b | The content switch ⚑ | done | 03c106c | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
+| A09 | Delete the old path, refresh the docs | done, tests pending | | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
 | A10 | Warps and touch triggers | todo | | | |
 | A11 | Branching interactions ⚑ | todo | | | |
 | A12 | Tiled importer | todo | | | |
@@ -78,17 +78,13 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| analysis | `steam_caves.json` (map 3) uses tiles and objects that don't exist. *A08b:* it is in `assets/scenes/_drafts/`, still in the old map format | owner |
+| analysis | `steam_caves.json` (map 3) uses tiles and objects that don't exist. *A09:* it is in `archive/assets/`, still in the old map format, next to the metadata that defines them | owner (or A12) |
 | analysis | Existing skills are named `SKILLS.md` and are not loaded by Claude Code (must be `SKILL.md`) | owner |
 | setup | `.claude/` is gitignored, so the `rpg-engine-dev` skill exists only on this machine | owner |
 | S04 | `UseOutcome`/use feedback is only logged (INFO); the inventory menu shows no message when a use fails. Unreachable today because emptied stacks disappear on refresh | UI step |
 | S05 | UI pixel sizes (panel 600×120 / 400×300 / 600×150, font sizes, paddings) are fixed pixels, not viewport-relative; fine at 1024×576 but won't scale if the resolution changes. S24 changed only the types, not the sizes | UI step |
 | S11 | No render interpolation: positions change only in fixed steps (60 Hz) and frames that run 0 or 2 steps may look uneven at a 60 fps cap. `FrameTime::alpha` is unused. Only matters if the owner sees jitter | S26 (or a new step) |
-| A08b | `scripts/random_map_object.py`, `objects_spritesheet_metadata_gen.py` and `assets_migration.py` write the old formats | A09 |
-| A08b | Nothing checks that the copies in `tests/game/fixtures/shipped/` still match `assets/`. They only prove the conversion; A09 removes the old side and can drop them | A09 |
-| S19 | `_archive/object_metadatav3.json` archetypes (`obj_001`…) use `"giftInteraction"`. The file isn't listed; if the manifest ever lists it, finalize fails with `unknown field 'giftInteraction'` (D29) until the content says `"interaction"` | owner |
 | S20 | `copy_assets` copies all of `assets/` (about 9 MB) on every build. *A06:* it removes the old copy first, so deleted files don't stay there. `copy_directory_if_different` needs CMake 3.26 (project minimum is 3.20) | owner (raise the minimum) |
-| S20 | Unlisted content still ships in the build copy (`_archive/`, map 3) | owner |
 | S19 | Interaction step `animationId` and `trainerId` aren't linked: no section holds script animations or trainers (the `Animation` step is a no-op TODO). S21 kept both as they were (D31) | battle / animation step (new) |
 | S21 | One-shot target keys are `<map id>/<list>/<index>` (D31): reordering or inserting entries in a map file's lists changes later keys. Harmless while flags are session-scoped; a save system will want a placement `"id"` in map files (content change, owner). *A08b:* solved, the keys are `<scene>/<id>` | done in A08b |
 | S22 | Using an item whose `interaction` effect arrives while a script runs spends the item and starts nothing (the director ignores the request). Only reachable while a Wait step runs | UI / item step |
@@ -97,7 +93,8 @@ Add anything you find that is out of scope for the current step. Assign it to a 
 | S01 | In Git Bash, `PATH` finds Git for Windows' `libstdc++-6.dll` before ucrt64's, so `PokemonProject.exe` started from Git Bash fails with `0xc0000139`. Tests avoid it (D11). PowerShell is fine. *S30c:* documented in `README.md` | owner |
 | asset plan | Bushes block at one point: their 0×0 colliders default to `solid: true`, and `AABB::intersects` is true for a zero-size box inside another. *A08b:* bushes have no collider | done in A08b |
 | A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
-| A05 | `TileAtlas` and `Atlas` have no users left | A09 (already in its list) |
+| A09 | A very small but non-zero frame duration (a `durations` entry or a copy's `speed` far outside any real value) would still keep `AnimationSystem` busy for a very long time, as before. A minimum duration in `AnimationSet::read` would rule it out | when needed |
+| A09 | `scripts/__pycache__/` is tracked by git, and its script is gone | owner |
 
 ## Session log
 
@@ -113,7 +110,21 @@ Newest first. One entry per session.
 
 <!-- entries go below this line -->
 
-### 2026-12-15 — A08b The content switch — done, tests pending
+### 2026-12-15 — A09 Delete the old path — done, tests pending
+- Changed: everything on the plan's A09 list is deleted, and with it what lost its last user: `Atlas`, `ClipResolver`,
+  `CollisionData`, the `defaults` and root sections of `AssetDatabase`, `anyIdStartsWith`, and the three scripts that wrote
+  old formats. `PlayerFactory` is now `ecs/player/PlayerCarryOver`; `RenderData::autoScale` is `imageScale`
+  (`metadata/ImageScale.h`). `assets/_archive/` and `steam_caves.json` are in `archive/assets/`. Details in D41, D43, D45.
+- Behaviour change: none in play. FORMAT §7 was wrong about the draw depth: no prefab ever used the collider for it.
+- Tests: the migration tests and their fixtures are gone. New: `ShippedContentTests.cpp` (8 cases, on `assets/` itself) and
+  `SpriteDepthTests.cpp`. `AssetDatabaseTests.cpp` and `AnimationSystemTests.cpp` cover the same generic behaviour with
+  sections of their own and with animation sets. Not run.
+- Build result: Debug and Release, no warnings, boundary and layer checks pass.
+- A08b's tests passed (owner: 544 in Debug, 543 in Release) and the game ran without errors.
+- Docs: ARCHITECTURE.md, the module pages, FORMAT.md and the `rpg-engine-dev` skill (gitignored, so not in the commit).
+- For A10: add `warp` in `ecs/GameComponents`. `requestMapChange(sceneId, spawn)` already takes what a warp says.
+
+### 2026-12-15 — A08b The content switch — done
 - Changed: `scripts/convert_assets.py` wrote the sheet, the tileset, 33 props and both scenes. The creature files moved to
   `assets/`, `game.json` replaced `manifest.json`, `steam_caves.json` is a draft. `SessionContent` (new) loads the prefabs
   and scenes; `GameSession` enters scenes by id and spawn name. `MapCatalog`, `kFallbackSpawn` and the speeds in

@@ -78,7 +78,7 @@ TEST_SUITE("EngineComponents")
         REQUIRE(asset != nullptr);
         CHECK(asset->renderScale == 0.5f);
         CHECK(asset->layer == RenderLayer::Characters);
-        CHECK(asset->sortOffset == 0.f); // set, so the collider isn't used for the depth
+        CHECK(asset->sortOffset == 0.f);
         const auto *frame = f.registry.get<SpriteFrameComponent>(e);
         REQUIRE(frame != nullptr);
         CHECK(frame->name == "tree");

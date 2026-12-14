@@ -27,8 +27,6 @@ public:
     // has that id. Entries that failed to parse still count as present
     // (their own error is reported already).
     virtual std::optional<std::uint32_t> indexOf(std::type_index type, const std::string &id) const = 0;
-    // Whether any entry's id starts with `prefix`.
-    virtual bool anyIdStartsWith(std::type_index type, std::string_view prefix) const = 0;
 };
 
 // ---------------------------------------------------------------------------
@@ -98,14 +96,6 @@ public:
             return AssetHandle<T>{*index};
         unknownReference(section, id, field);
         return {};
-    }
-
-    // Whether any entry of T's section has an id starting with `prefix`.
-    template <typename T>
-    bool anyIdStartsWith(std::string_view prefix) const
-    {
-        (void)sectionOf<T>(); // asserts the section exists
-        return lookup_->anyIdStartsWith(std::type_index(typeid(T)), prefix);
     }
 
     const std::string &file() const { return file_; }

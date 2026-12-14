@@ -14,7 +14,7 @@ The game shares only the genre mechanic with the well-known original: no names, 
 | # | Decision |
 |---|---|
 | F1 | Lives on the git branch `flappy`, in this repo: `include/flappy`, `src/flappy`, `tests/flappy`, `flappy_assets/`, a `Flappy` executable next to `PokemonProject`. Both games keep building. |
-| F2 | Engine changes fix **blockers only**. The one blocker known so far: the tile sheet is mandatory (`Atlas` throws, [Atlas.cpp:8-14](../../engine/src/render/atlases/Atlas.cpp#L8-L14)). Every game mechanic stays in `flappy/`. Any other engine gap is documented, not fixed. |
+| F2 | Engine changes fix **blockers only**. The one blocker known so far: the tile sheet is mandatory (`Atlas` throws, `Atlas.cpp`, deleted since). Every game mechanic stays in `flappy/`. Any other engine gap is documented, not fixed. |
 | F3 | Score text uses the RPG's UI font (`assets/fonts/Pixfay.otf`, a demo font licensed for personal use only). The build copies it into Flappy's assets, so the repo holds no second copy. |
 | F4 | Features: core loop (ready → flap → crash → game over → restart, with live score) + JSON tuning section + pause overlay + best score saved to a file + difficulty ramp. |
 

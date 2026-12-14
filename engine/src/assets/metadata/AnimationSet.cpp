@@ -3,7 +3,7 @@
 #include <format>
 #include <optional>
 #include <utility>
-#include "engine/assets/metadata/RenderAssetMetadata.h"
+#include "engine/assets/metadata/ImageScale.h"
 
 namespace
 {
@@ -116,7 +116,7 @@ AnimationSet AnimationSet::read(JsonReader &in, const IAssetResolver &resolver, 
     set.pixelsPerTile = in.required<int>("pixelsPerTile");
     if (in.ok() && set.pixelsPerTile <= 0)
         in.error("pixelsPerTile", "must be > 0");
-    set.scale = RenderData::autoScale(set.pixelsPerTile, tileSize);
+    set.scale = imageScale(set.pixelsPerTile, tileSize);
 
     std::map<std::string, Copy> copies;
     JsonReader clips = in.child("clips");
@@ -149,6 +149,9 @@ AnimationSet AnimationSet::read(JsonReader &in, const IAssetResolver &resolver, 
             Clip &clip = copied.emplace(name, source->second).first->second;
             for (float &duration : clip.durations)
                 duration /= copy.speed;
+            // AnimationSystem relies on durations above 0: it would never get past such a frame.
+            if (std::ranges::any_of(clip.durations, [](float seconds) { return !(seconds > 0.f); }))
+                clips.error(name + ".speed", "is too high");
         }
     }
     set.clips.merge(copied);

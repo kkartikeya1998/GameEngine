@@ -1,6 +1,6 @@
 # game-ecs
 
-Folders: `include/game/ecs/{animation,collision,factories,graphics,health,interaction,inventory,lifetime,movement,npc,player}`,
+Folders: `include/game/ecs/{animation,collision,graphics,health,interaction,inventory,lifetime,movement,npc,player}`,
 `src/game/ecs/...`. Layer `ecs`: may include `core`, `content`, `world`, `events`.
 
 ## 1. Overview
@@ -8,8 +8,7 @@ Folders: `include/game/ecs/{animation,collision,factories,graphics,health,intera
 The game's components (plain structs, no base class) and systems (free functions taking `Registry&` and their inputs
 explicitly: no file access, no static state, no `std::rand`). `registerGameComponents` lets
 prefabs name the components in content (asset format [FORMAT §7](../../assets/FORMAT.md#7-components)), which is how every
-entity of a scene and the player are built. The factories build the same from archetypes; only tests use them, except
-for the player's carry-over. The order systems run in is written in one place, the session schedule
+entity of a scene and the player are built. The order systems run in is written in one place, the session schedule
 ([game-session](game-session.md)).
 
 ## 2. Components
@@ -23,12 +22,12 @@ for the player's carry-over. The order systems run in is written in one place, t
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
 | lifetime | `LifetimeComponent` (`remainingSeconds`) |
-| animation, graphics | `FloatingTextComponent` (owner, offset, rise speed), `TextRenderComponent`, `spriteDepth` (the y a sprite sorts by) |
+| animation, graphics | `FloatingTextComponent` (owner, offset, rise speed), `TextRenderComponent`, `spriteDepth` (the y a sprite sorts by: its position plus its sort offset) |
 
 Engine components (`PositionComponent`, `VelocityComponent`, `CollisionComponent`, sprite and animation components)
 are documented in [engine-ecs](engine-ecs.md).
 
-## 3. Systems and factories
+## 3. Systems and functions
 
 | Function | Does |
 |---|---|
@@ -40,22 +39,13 @@ are documented in [engine-ecs](engine-ecs.md).
 | `InventorySystem` | Stacking rules on one `InventoryComponent` (`addItem`, `removeItem`, `countItem`). Only `InventoryService` calls the mutating ones. |
 | `MovementAnimationSystem::update` | Picks the clip name from the movement state. |
 | `FloatingTextSystem::update`, `LifetimeSystem::update` | Popups follow their owner and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
-| `makeGameEntityFactory(assets)` | Engine `EntityFactory` + builders for the `interaction` and `pmdAnimation` archetype fields. |
 | `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `health`, `inventory`, `playerControl`, `interactable` and `worldItem` to a `ComponentRegistry`. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn. |
 | `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and give them to the new player after a scene change. |
-| `makePlayer` | The player from the `player` archetype plus movement, control, inventory and health. |
-| `makeWildPokemon`, `speciesArchetype` | A creature from the `species<id>` archetype plus movement, wander AI and its species/level. |
-| `PmdClipResolver::make(assets)` | The `ClipResolver` that lets the engine `AnimationSystem` play `PmdAnimation` entries. The game doesn't pass one: its clips are in `AnimationSet`s. |
 
 ## 4. Class relationships
 
 ```mermaid
 classDiagram
-    class EntityFactory
-    class GameEntityFactory {
-        <<function>>
-        +makeGameEntityFactory(AssetDatabase) EntityFactory
-    }
     class PlayerCarryOver {
         +inventory InventoryComponent
         +health HealthComponent
@@ -86,8 +76,6 @@ classDiagram
     }
     class InteractionRequested
 
-    GameEntityFactory ..> EntityFactory : builds, adds field builders
-    GameEntityFactory ..> InteractableComponent : interaction field
     PlayerCarryOver "1" *-- "1" InventoryComponent
     PlayerCarryOver "1" *-- "1" HealthComponent
     InventoryComponent "1" *-- "0..*" ItemStack
@@ -138,4 +126,4 @@ at most one interaction. What happens next is in [game-domain](game-domain.md).
 | Movement and navigation | `include/game/ecs/movement/MovementSystem.h`, `src/game/ecs/movement/MovementSystem.cpp` |
 | Wander AI | `include/game/ecs/npc/CreatureAISystem.h` |
 | Components in content | `include/game/ecs/GameComponents.h`, `src/game/ecs/GameComponents.cpp` |
-| Factories | `src/game/ecs/factories/GameEntityFactory.cpp`, `src/game/ecs/factories/PlayerFactory.cpp`, `src/game/ecs/factories/WildPokemonFactory.cpp` |
+| What the player keeps on a scene change | `include/game/ecs/player/PlayerCarryOver.h`, `src/game/ecs/player/PlayerCarryOver.cpp` |

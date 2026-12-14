@@ -15,11 +15,7 @@
 #include "engine/assets/source/IMetadataSource.h"
 #include "engine/assets/repositories/ComponentAssetRepository.h"
 #include "engine/assets/ValidationContext.h"
-#include "engine/assets/metadata/RenderAssetMetadata.h"
-#include "engine/assets/metadata/CollisionAssetMetadata.h"
-#include "engine/assets/metadata/AnimationAssetMetadata.h"
 #include "engine/assets/metadata/AnimationSet.h"
-#include "engine/assets/metadata/ArchetypeDefinition.h"
 #include "engine/assets/metadata/Sheet.h"
 #include "engine/utility/Assert.h"
 
@@ -27,92 +23,70 @@
 // AssetDatabase — owns every metadata repository, keyed by metadata type.
 //
 // Lifecycle (startup only; read-only afterwards):
-//   1. registerSection<T>(name)   — the engine registers its own sections in
-//                                   the ctor; the game registers the rest.
-//   2. loadFile(path, source)     — any number of times. Entries of each
-//                                   registered section are accumulated, each
-//                                   remembering the file it came from.
-//   3. finalize()                 — parses every entry of every section,
-//                                   then runs each section's validator on
-//                                   every parsed entry. Validators may check
-//                                   references to other sections
-//                                   (ValidationContext::require, the link
-//                                   phase); archetypes check their engine
-//                                   fields and every registered archetype
-//                                   field, and reject unregistered ones.
-//                                   Any parse, validation or link error → one
-//                                   AssetLoadException listing every
-//                                   "<file>:<id>: <Section>: <message>".
-//                                   Otherwise builds one
-//                                   ComponentAssetRepository<T> per section and
-//                                   releases the raw JSON.
+//   1. Register the asset kinds. The engine registers its own (Sheet,
+//      AnimationSet) in the ctor; the game registers the rest.
+//        registerFiles<T>    one file per asset, found by folder and suffix
+//                            (docs/assets/FORMAT.md)
+//        registerSection<T>  many entries in one file, see below
+//   2. loadFolder(root, source) loads the files of every registerFiles() kind.
+//      loadFile(path, source) loads one file with sections.
+//   3. finalize()               — parses every entry, then runs each kind's
+//                                 validator on every parsed entry. Validators
+//                                 may check references to other kinds
+//                                 (ValidationContext::require, the link phase).
+//                                 Any parse, validation or link error → one
+//                                 AssetLoadException listing every error.
+//                                 Otherwise builds one
+//                                 ComponentAssetRepository<T> per kind and
+//                                 releases the raw JSON.
 //   4. find<T>(id) / handle<T>(id) + get<T>(handle) / repository<T>()
 //
 // Read-only after finalize(): pointers from find() and handles stay valid
 // for the database's lifetime.
 //
-// A metadata file looks like:
-//   { "defaults": {...}, "components": { "<Section>": { "<id>": {...} } },
-//     "archetypes": { "<id>": {...} } }
-// New asset kinds are added by registering a section, without changing
-// this class.
+// A file with sections, e.g. a game's tuning values, looks like:
+//   { "components": { "<Section>": { "<id>": {...} } } }
 //
-// The new format (docs/assets/FORMAT.md) has one file per asset instead:
-// registerFiles<T>(name, folder, suffix, read, validate) registers such a kind
-// and loadFolder(root, source) loads the files of every one, before finalize().
-// Their errors are "<file>: <path>: <message>" in the same list. Lookups are
-// the same for both, and entries of one may refer to entries of the other.
+// Errors read "<file>: <path>: <message>" for a kind with one file per asset
+// and "<file>:<id>: <Section>: <message>" for a section. Lookups are the same
+// for both, and entries of one may refer to entries of the other.
 // ---------------------------------------------------------------------------
 class AssetDatabase
 {
 public:
-    // Whether a file's top-level "defaults" object is merged into each
-    // entry of the section (per-entry values win).
-    enum class FileDefaults
-    {
-        Ignore,
-        Apply
-    };
-
-    // Checks one value of a game-defined archetype field at finalize(),
-    // reporting problems through ctx (usually ctx.require<T>(value, field)).
-    using ArchetypeFieldLink = std::function<void(const std::string &value, ValidationContext &ctx)>;
-
     // Resolves asset references under config.assetRoot
-    // (FileSystemAssetResolver). Texture paths in Render and Animation
-    // metadata are resolved when parsed.
+    // (FileSystemAssetResolver). Image references are resolved when parsed.
     explicit AssetDatabase(const EngineConfig &config);
 
     // Turns asset references in content into file paths. Game parsers use it
-    // for their own texture paths; lives as long as the database.
+    // for their own image paths; lives as long as the database.
     const IAssetResolver &resolver() const { return *resolver_; }
 
     // Registers a "components.<section>" section parsed by TMetadata::fromJson(id, entry),
     // without a validator.
     template <typename TMetadata>
-    void registerSection(std::string section, FileDefaults defaults = FileDefaults::Ignore)
+    void registerSection(std::string section)
     {
         registerSection<TMetadata>(std::move(section), [](const std::string &id, const nlohmann::json &entry)
-                                   { return TMetadata::fromJson(id, entry); }, defaults);
+                                   { return TMetadata::fromJson(id, entry); });
     }
 
     // As above, with a custom parser: parse(id, entry) must return a TMetadata.
     // A parser reports bad content by throwing; finalize() lists the message.
     template <typename TMetadata, typename Parser>
-    void registerSection(std::string section, Parser parse, FileDefaults defaults = FileDefaults::Ignore)
+    void registerSection(std::string section, Parser parse)
     {
         registerSection<TMetadata>(std::move(section), std::move(parse),
-                                   [](const TMetadata &, ValidationContext &) {}, defaults);
+                                   [](const TMetadata &, ValidationContext &) {});
     }
 
     // As above, with a validator: validate(meta, ctx) reports each problem of
     // one parsed entry through ctx.error() (see ValidationContext).
     template <typename TMetadata, typename Parser, typename Validator>
         requires std::invocable<Validator &, const TMetadata &, ValidationContext &>
-    void registerSection(std::string section, Parser parse, Validator validate,
-                         FileDefaults defaults = FileDefaults::Ignore)
+    void registerSection(std::string section, Parser parse, Validator validate)
     {
-        addSection(std::move(section), SectionScope::Components, std::type_index(typeid(TMetadata)), defaults,
+        addSection(std::move(section), SectionScope::Components, std::type_index(typeid(TMetadata)),
                    makeParser<TMetadata>(std::move(parse), std::move(validate)));
     }
 
@@ -135,17 +109,10 @@ public:
     void registerFiles(std::string section, std::string folder, std::string suffix, Read read, Validator validate)
     {
         Section &added = addSection(std::move(section), SectionScope::Files, std::type_index(typeid(TMetadata)),
-                                    FileDefaults::Ignore,
                                     makeFileParser<TMetadata>(std::move(read), std::move(validate)));
         added.folder = std::move(folder);
         added.suffix = std::move(suffix);
     }
-
-    // Declares an archetype field the game understands (e.g. the field an
-    // EntityFactory field builder reads) and how its value is checked. An
-    // archetype with a string field that is neither an engine field (render,
-    // collision, animation) nor registered here fails finalize().
-    void registerArchetypeField(std::string field, ArchetypeFieldLink link);
 
     // Throws AssetLoadException if the file can't be loaded. A section of a kind
     // that has one file per asset is an error, listed by finalize().
@@ -189,20 +156,12 @@ public:
     // World pixels per tile (EngineConfig::tileSize), the basis of every scale.
     int tileSize() const { return tileSize_; }
 
-    // Shorthands for the engine's own metadata types.
-    const ComponentAssetRepository<RenderAssetMetadata> &renderRepository() const { return repository<RenderAssetMetadata>(); }
-    const RenderAssetMetadata *findRender(const std::string &id) const { return find<RenderAssetMetadata>(id); }
-    const CollisionAssetMetadata *findCollision(const std::string &id) const { return find<CollisionAssetMetadata>(id); }
-    const AnimationAssetMetadata *findAnimation(const std::string &id) const { return find<AnimationAssetMetadata>(id); }
-    const ArchetypeDefinition *findArchetype(const std::string &id) const { return find<ArchetypeDefinition>(id); }
-
 private:
-    // Where a section lives in a metadata file.
+    // Where the entries of a section are.
     enum class SectionScope
     {
         Components, // root["components"][name]
-        Root,       // root[name] (engine-owned "archetypes")
-        Files       // not in metadata files: one file per entry
+        Files       // one file per entry, found by folder and suffix
     };
 
     // One section's accumulated entries, as finalize() hands them to its builder.
@@ -274,7 +233,6 @@ private:
     {
         SectionScope scope;
         std::type_index type;
-        FileDefaults defaults;
         SectionParser parse;
         nlohmann::json entries = nlohmann::json::object();  // accumulated until finalize()
         std::unordered_map<std::string, std::string> files; // id -> the file its entry came from
@@ -332,22 +290,12 @@ private:
     class Lookup;
 
     const std::string &sectionNameOf(std::type_index type) const;
-    Section &addSection(std::string name, SectionScope scope, std::type_index type, FileDefaults defaults,
-                    SectionParser parse);
-    using ArchetypeFieldTable = std::unordered_map<std::string, ArchetypeFieldLink>;
-
-    // Engine fields, then each field in name order: fields in `fields` are
-    // linked, others are errors.
-    static void validateArchetype(const ArchetypeFieldTable &fields, const ArchetypeDefinition &archetype,
-                                  ValidationContext &ctx);
+    Section &addSection(std::string name, SectionScope scope, std::type_index type, SectionParser parse);
     const IAssetRepository *findRepository(std::type_index type) const;
 
     // On the heap: parsers capture it, and the database may be moved.
     std::unique_ptr<IAssetResolver> resolver_;
     std::unordered_map<std::string, Section> sections_;
-    // On the heap: the archetype section's validator holds it, and the
-    // database may be moved (Application returns it from a function).
-    std::shared_ptr<ArchetypeFieldTable> archetypeFields_ = std::make_shared<ArchetypeFieldTable>();
     std::unordered_map<std::type_index, std::unique_ptr<IAssetRepository>> repositories_;
     std::vector<std::string> loadErrors_; // from loadFolder(), listed by finalize()
     int tileSize_;

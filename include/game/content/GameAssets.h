@@ -9,17 +9,15 @@ class StepRegistry;
 
 // ---------------------------------------------------------------------------
 // GameAssets — the game's side of asset loading. The engine's AssetDatabase
-// knows only engine metadata (Render, Collision, Animation, archetypes);
-// this registers the RPG sections and loads the game's asset files.
+// knows only the engine's kinds (Sheet, AnimationSet); this registers the RPG's
+// and loads the game's asset files.
 // The caller (Application, via PokemonGame::RegisterAssets) finalizes.
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {
-    // Registers the PmdAnimation section, the kinds with one file per asset
-    // (Interaction, Item and Tileset, which loadFolder reads) and the RPG
-    // archetype fields (ArchetypeFields.h), each with its validator and
-    // reference checks (finalize() reports every error at
-    // once). Call once, on a freshly constructed AssetDatabase. Tests use it
+    // Registers the game's kinds (Interaction, Item and Tileset, which
+    // loadFolder reads), each with its validator and reference checks
+    // (finalize() reports every error at once). Call once, on a freshly constructed AssetDatabase. Tests use it
     // to load fixtures. Interaction steps are parsed and checked through
     // `steps` and item effects through `effects`; null means the built-in
     // ones (withBuiltinSteps, withBuiltinEffects). Tests pass their own to add

@@ -1,7 +1,6 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
-#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -54,16 +53,6 @@ public:
     }
 
     std::size_t size() const { return entries_.size(); }
-
-    std::string debugString() const
-    {
-        std::ostringstream oss;
-        for (const auto &[id, index] : index_)
-        {
-            oss << id << " => " << entries_[index] << '\n';
-        }
-        return oss.str();
-    }
 
 private:
     void add(const std::string &id, TMetadata meta)

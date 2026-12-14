@@ -1,7 +1,0 @@
-{
-  "id": 907,
-  "width": 2,
-  "height": 1,
-  "spawn": { "x": 48, "y": 24.5 },
-  "tiles": ["grass", "grass"]
-}

@@ -26,7 +26,6 @@ render API has no SFML types.
 | `SpriteDraw`, `ResolvedSprite`, `ResolvedText` | Plain draw data. A `ResolvedSprite` may carry a handle or only a texture path. |
 | `TileDrawInfo` | What `submitTile` draws at a grid cell: a `TextureHandle`, the rectangle in it, scale, layer and z. |
 | `Culling` | `hasView`, `viewRect`, `visibleTiles` (the tile range a camera sees, plus a margin). |
-| `TileAtlas` (`Atlas`) | Finds tile rectangles by `Render` id in one image. Nothing uses it. |
 | `CameraView` | Centre and size of the world view. A non-positive size means "no camera": nothing is culled. |
 
 ## 3. Class relationships
@@ -64,22 +63,15 @@ classDiagram
         -storage_ unique_ptr~ResourceStorage~
     }
     class ResourceStorage
-    class TileAtlas
-    class Atlas {
-        +texture() TextureHandle
-    }
-    class ComponentAssetRepository~RenderAssetMetadata~
     class IAssetResolver
     class TextureHandle {
         +uint32_t id
     }
 
     IRenderer <|.. SFMLRenderer
-    Atlas <|-- TileAtlas
     RenderSystem "1" *-- "1" IRenderer : unique_ptr
     RenderSystem --> ResourceCache : reference
-    TileAtlas --> ComponentAssetRepository~RenderAssetMetadata~ : const reference
-    Atlas ..> TextureHandle : holds
+    ResourceCache ..> TextureHandle : hands out
     SFMLRenderer --> ResourceCache : reference, reads storage
     ResourceCache "1" *-- "1" ResourceStorage : unique_ptr
     ResourceCache --> IAssetResolver : const reference
@@ -112,8 +104,8 @@ flowchart TD
 ```
 
 - **Order.** Commands sort by (pass, layer, z, texture) and keep submission order on equal keys (`stable_sort`).
-  Within one pass, layer and z, untextured draws come first, then draws grouped by texture. Gameplay uses the bottom
-  of an entity's collision box (or its y) as z, so lower entities draw over higher ones.
+  Within one pass, layer and z, untextured draws come first, then draws grouped by texture. Gameplay uses an
+  entity's y plus its sprite's sort offset as z, so lower entities draw over higher ones.
 - **Culling.** `RenderSystem::submit` drops world sprites whose bounds miss the camera view grown by one tile.
   `GameplayState` additionally submits only the tiles `Culling::visibleTiles` returns. Text and rects are not culled.
 - **Stats.** Each frame counts submitted and culled draws; the stats are logged at DEBUG at most every 5 s

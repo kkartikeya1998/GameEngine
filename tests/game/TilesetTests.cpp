@@ -1,5 +1,5 @@
-// Tests for Tileset (game/content/metadata/Tileset.h). fixtures/tiles/ has a
-// copy of the old tileset.json and the grid file that replaces it.
+// Tests for Tileset (game/content/metadata/Tileset.h). Every
+// test writes its tileset file to a temp folder.
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -107,31 +107,6 @@ TEST_SUITE("Tileset")
             CHECK(error.find(f.line("colums: unknown key")) != std::string::npos);
             CHECK(error.find(f.line("tiles.1.terrain: expected one of")) != std::string::npos);
             CHECK(error.find(f.line("tiles.2.solid: unknown key")) != std::string::npos);
-        }
-    }
-
-    TEST_CASE("the summer tileset has the same image, scale and rectangles as the 63 old tiles")
-    {
-        EngineConfig config; // no asset root: the image isn't in the fixtures
-        config.tileSize = 128;
-        AssetDatabase assets(config);
-        GameAssets::registerSections(assets);
-        assets.loadFile(TestAssets::fixture("tiles/old_tileset.json"), JsonMetadataSource{});
-        assets.loadFolder(TestAssets::fixture("tiles"), JsonMetadataSource{});
-        assets.finalize();
-
-        const Tileset *summer = assets.find<Tileset>("summer");
-        REQUIRE(summer != nullptr);
-        REQUIRE(summer->tiles.size() == assets.renderRepository().size());
-        for (std::size_t i = 0; i < summer->tiles.size(); ++i)
-        {
-            const std::string oldName = std::format("SS_Grass{:02}", i + 1);
-            CAPTURE(oldName);
-            const RenderAssetMetadata *old = assets.findRender(oldName);
-            REQUIRE(old != nullptr);
-            CHECK(summer->tiles[i].rect == old->RenderData.textureRect);
-            CHECK(summer->imagePath == old->RenderData.texturePath);
-            CHECK(summer->scale == old->RenderData.renderScale);
         }
     }
 }

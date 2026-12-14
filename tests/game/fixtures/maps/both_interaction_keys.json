@@ -1,9 +1,0 @@
-{
-  "id": 913,
-  "width": 1,
-  "height": 1,
-  "tiles": ["grass"],
-  "map_objects": [
-    { "type": "sign", "origin": { "x": 0, "y": 0 }, "interaction": "giftPotion", "giftInteraction": "giftPotion" }
-  ]
-}

@@ -1,11 +1,8 @@
 #pragma once
 
 // Marks an overworld entity as a wild Pokemon encounter. Deliberately
-// just id+level — never a Pokemon/WildPokemon instance. The real
-// domain object is built via WildPokemonFactory::create() only when a
-// battle actually starts; this component and that object never
-// coexist, so there's exactly one place species/level data lives
-// (PokemonSpeciesRepository) rather than two.
+// just id+level: whatever a battle needs is built from them when one
+// starts, so species and level live in exactly one place.
 struct WildSpawnComponent {
     int speciesId = 0;
     int level = 1;

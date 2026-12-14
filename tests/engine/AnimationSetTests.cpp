@@ -122,14 +122,17 @@ TEST_SUITE("AnimationSet")
         const std::string error = f.load(R"({
             "walk": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8", "durations": [12]},
             "gone": {"copy": "wlak"}, "self": {"copy": "self"}, "run": {"copy": "walk"}, "dash": {"copy": "run"},
-            "still": {"copy": "walk", "speed": 0}, "extra": {"copy": "walk", "loop": false}
+            "still": {"copy": "walk", "speed": 0}, "extra": {"copy": "walk", "loop": false},
+            "blink": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8", "durations": [1e-7]},
+            "flash": {"copy": "blink", "speed": 3e38}
         })");
         CHECK(error.find(f.line("clips.gone.copy: unknown clip 'wlak'")) != std::string::npos);
         CHECK(error.find(f.line("clips.self.copy: a clip can't copy itself")) != std::string::npos);
         CHECK(error.find(f.line("clips.dash.copy: 'run' is a copy too; name the clip it copies")) != std::string::npos);
         CHECK(error.find(f.line("clips.still.speed: must be > 0")) != std::string::npos);
         CHECK(error.find(f.line("clips.extra.loop: unknown key")) != std::string::npos);
-        CHECK(errorCount(error) == 5);
+        CHECK(error.find(f.line("clips.flash.speed: is too high")) != std::string::npos); // its frame would last 0 s
+        CHECK(errorCount(error) == 6);
     }
 
     TEST_CASE("every bad value of every clip is listed with its path")

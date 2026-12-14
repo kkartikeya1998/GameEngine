@@ -11,7 +11,7 @@
 #include "engine/logging/Logger.h"
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
-#include "game/ecs/factories/PlayerFactory.h"
+#include "game/ecs/player/PlayerCarryOver.h"
 #include "game/events/GameEvents.h"
 #include "game/session/SceneSpawner.h"
 #include "game/session/SessionContent.h"

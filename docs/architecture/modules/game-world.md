@@ -9,8 +9,6 @@ The map and what lives on it, without gameplay rules: the `World` (registry + ac
 navigation interface movement uses (`INavigationQuery`), and the `SpatialIndex` broad phase. Scenes, which fill both,
 are one layer up, in [game-session](game-session.md).
 
-`MapParser` and `MapDescription` read the older map files (`assets/maps/`). Only tests use them.
-
 ## 2. Important types
 
 | Type | Role |
@@ -22,8 +20,6 @@ are one layer up, in [game-session](game-session.md).
 | `Traversal` | Bit flags `Walking`, `Surfing`, `Flying`. |
 | `INavigationQuery` | `inBounds(box)`, `isPassable(box, traversal)`, `isBlocked(box, self)`: what `MovementSystem` asks. Implemented by `SessionNavigation`. |
 | `SpatialIndex` | Uniform grid of `(EntityID, AABB)` entries: `reset`, `clear`, `insert`, `remove`, `query(box, fn)`. |
-| `MapDescription` | One map file: size, tile render ids, optional spawn, `objects`, `creatures`, `items` (placements). |
-| `MapParser` | `parseFile(path)` → `Result<MapDescription, AssetError>`. Pure: checks shape, not ids. |
 | `SpawnPoint` | Player spawn in world pixels. |
 
 ## 3. Class relationships
@@ -71,18 +67,6 @@ classDiagram
         -cells_ vector~vector~EntityID~~
         -entries_ unordered_map~EntityID, CellRange~
     }
-    class MapParser {
-        <<namespace>>
-        +parseFile(path) Result~MapDescription, AssetError~
-    }
-    class MapDescription {
-        +id int
-        +tiles vector~string~
-        +spawn optional~SpawnPoint~
-        +objects vector~PlacedObject~
-        +creatures vector~PlacedCreature~
-        +items vector~PlacedItem~
-    }
     class Registry
     class SessionNavigation
 
@@ -91,7 +75,6 @@ classDiagram
     Map "1" *-- "1..*" Tile
     Map "1" *-- "0..*" TileLayer
     INavigationQuery <|.. SessionNavigation : session layer
-    MapParser ..> MapDescription : builds
 ```
 
 ## 4. Ownership and lifetime
@@ -129,7 +112,6 @@ querying from inside `fn` asserts, so callers gather hits first and act after th
 - A cell gets the strongest terrain of all its layers: wall, then water, then ground. Order doesn't matter, so ground
   drawn over water doesn't make it walkable.
 - `Map::tile_at` asserts on out-of-range coordinates; `isPassable` relies on `inBounds` being checked first.
-- `MapParser` reads `interaction` and the older `giftInteraction` key for placements (both in one entry is an error).
 
 ## 7. Source references
 
@@ -138,4 +120,3 @@ querying from inside `fn` asserts, so callers gather hits first and act after th
 | Registry + map | `include/game/world/World.h` |
 | Grid and passability | `include/game/world/Map.h`, `src/game/world/Map.cpp` |
 | Broad phase | `include/game/world/SpatialIndex.h`, `src/game/world/SpatialIndex.cpp` |
-| Older map files | `include/game/world/MapDescription.h`, `src/game/world/MapParser.cpp` |

@@ -6,9 +6,8 @@
 // AnimationSystem advances it and writes the frame into SpriteFrameComponent.
 // ---------------------------------------------------------------------------
 struct AnimationComponent {
-    // The AnimationSet that currentAnimation names a clip of. For entities
-    // made from an archetype: its animation field, or a game field such as a
-    // PMD set id. Empty: the sprite's asset id.
+    // The AnimationSet that currentAnimation names a clip of. Empty: the
+    // sprite's asset id.
     std::string clipSet;
     std::string currentAnimation = "walk";
     int currentFrame = 0;

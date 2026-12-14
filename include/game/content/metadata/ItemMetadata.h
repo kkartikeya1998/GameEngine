@@ -16,7 +16,7 @@ enum class ItemCategory { Medicine, PokeBall, KeyItem, TM, Berry, HeldItem, Misc
 struct ItemMetadata : public AssetMetadataName {
     std::string description;
     ItemCategory category = ItemCategory::Misc;
-    std::string icon;            // key into render/atlas lookup, same convention as RenderAssetMetadata's sprite key
+    std::string icon;            // not used yet
     int maxStack = 99;
     // What using the item does, in order (InventoryService::use). Empty = only
     // removes it (e.g. poke balls, key items). Shared because entries are

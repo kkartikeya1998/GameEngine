@@ -1,7 +1,0 @@
-{
-  "image": "assets://textures/characters/pokemon.jpeg",
-  "pixelsPerTile": 64,
-  "frames": {
-    "charmander": [32, 0, 32, 32]
-  }
-}

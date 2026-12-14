@@ -1,0 +1,258 @@
+// The content the game ships, assets/ itself: all of it must load, as it does
+// when the game starts, and a few facts about it must hold. A change to the
+// content that breaks one of these on purpose updates the test.
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "engine/assets/AssetDatabase.h"
+#include "engine/assets/FileSystemAssetResolver.h"
+#include "engine/assets/source/JsonMetadataSource.h"
+#include "engine/core/EngineConfig.h"
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "engine/ecs/systems/AnimationSystem.h"
+#include "game/content/ContentManifestLoader.h"
+#include "game/content/GameAssets.h"
+#include "game/core/ContentManifest.h"
+#include "game/core/GameConfig.h"
+#include "game/core/Random.h"
+#include "game/ecs/GameComponents.h"
+#include "game/ecs/graphics/SpriteDepth.h"
+#include "game/ecs/health/HealthComponent.h"
+#include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/WorldItemComponent.h"
+#include "game/ecs/inventory/InventoryComponent.h"
+#include "game/ecs/movement/FreeMovementComponent.h"
+#include "game/ecs/npc/TileRestrictionComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
+#include "game/ecs/npc/WildSpawnComponent.h"
+#include "game/ecs/player/PlayerControlComponent.h"
+#include "game/session/SceneSpawner.h"
+#include "game/session/SessionContent.h"
+
+namespace
+{
+    constexpr Vec2f kPosition{250.f, 280.f};
+
+    // Loads assets/ like PokemonGame does. Throws AssetLoadException, which
+    // lists every problem, if any file is broken.
+    struct Fixture
+    {
+        Fixture()
+            : manifest(ContentManifestLoader::load(FileSystemAssetResolver(GAME_ASSETS_DIR))), assets(config()),
+              content(load())
+        {
+        }
+
+        static EngineConfig config()
+        {
+            EngineConfig config;
+            config.tileSize = static_cast<int>(GameConfig{}.tileSize);
+            config.assetRoot = GAME_ASSETS_DIR;
+            return config;
+        }
+
+        SessionContent load()
+        {
+            GameAssets::registerAndLoad(assets, GAME_ASSETS_DIR);
+            assets.finalize();
+            registerEngineComponents(components);
+            registerGameComponents(components, random);
+            return SessionContent::load(GAME_ASSETS_DIR, manifest, JsonMetadataSource{}, components, assets);
+        }
+
+        const Scene &scene(const std::string &id) const
+        {
+            const Scene *scene = content.scenes.find(id);
+            REQUIRE(scene != nullptr);
+            return *scene;
+        }
+
+        EntityID spawn(const std::string &prefab)
+        {
+            const auto entity = content.prefabs.spawn(registry, prefab, kPosition);
+            REQUIRE(entity.ok());
+            return entity.value();
+        }
+
+        // Like a scene's entity with these "components".
+        EntityID place(const std::string &prefab, const char *overrides)
+        {
+            const auto defs = content.prefabs.compile(prefab, nlohmann::json::parse(overrides), "entities[0]");
+            const std::string first = defs.ok() ? "" : defs.error().front();
+            REQUIRE_MESSAGE(defs.ok(), first);
+            return content.prefabs.spawn(registry, defs.value(), kPosition);
+        }
+
+        void checkCollider(EntityID entity, const CollisionComponent &expected)
+        {
+            const auto *box = registry.get<CollisionComponent>(entity);
+            REQUIRE(box != nullptr);
+            CHECK(box->offsetX == expected.offsetX);
+            CHECK(box->offsetY == expected.offsetY);
+            CHECK(box->width == expected.width);
+            CHECK(box->height == expected.height);
+            CHECK(box->solid == expected.solid);
+        }
+
+        float depth(EntityID entity)
+        {
+            return spriteDepth(*registry.get<SpriteAssetComponent>(entity), *registry.get<PositionComponent>(entity));
+        }
+
+        ContentManifest manifest;
+        AssetDatabase assets;
+        Random random{1};
+        ComponentRegistry components;
+        SessionContent content; // after the members load() fills and it refers to
+        Registry registry;
+    };
+}
+
+TEST_SUITE("ShippedContent")
+{
+    TEST_CASE("everything in assets/ loads, and both scenes spawn all their entities")
+    {
+        const Fixture f;
+        CHECK(f.manifest.startScene == "route_1");
+        CHECK(f.content.scenes.size() == 2);
+
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 37}, {"viridian_forest", 4}};
+        for (const auto &[id, count] : entityCounts)
+        {
+            CAPTURE(id);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            CHECK(world.collect<PositionComponent>().size() == count);
+            const SpawnPoint spawn = f.scene(id).spawns.at(Scene::kDefaultSpawn);
+            CHECK(spawn.x == 200.f);
+            CHECK(spawn.y == 800.f);
+        }
+    }
+
+    TEST_CASE("the banner and the Bulbasaur of route_1 have keys of their own for the gift")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("route_1"), world, f.content.prefabs);
+        std::vector<std::string> keys;
+        world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+        {
+            CHECK(interactable.interactionId == "route1/wild_gift");
+            keys.push_back(interactable.targetKey);
+        });
+        std::ranges::sort(keys);
+        CHECK(keys == std::vector<std::string>{"route_1/blue_banner_1", "route_1/bulbasaur_1"});
+    }
+
+    TEST_CASE("the player can move, carry items and be hurt")
+    {
+        Fixture f;
+        const EntityID player = f.spawn(f.manifest.player);
+        CHECK(f.registry.has<PlayerControlComponent>(player));
+        const auto *movement = f.registry.get<FreeMovementComponent>(player);
+        REQUIRE(movement != nullptr);
+        CHECK(movement->speed == 128.f);
+        CHECK(movement->sprintMultiplier == 1.5f);
+        const auto *health = f.registry.get<HealthComponent>(player);
+        REQUIRE(health != nullptr);
+        CHECK(health->currentHP == 100);
+        CHECK(health->maxHP == 100);
+        REQUIRE(f.registry.has<InventoryComponent>(player));
+        CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
+        f.checkCollider(player, {0.f, -60.f, 20.f, 16.f});
+        CHECK(f.depth(player) == 220.f);
+    }
+
+    TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")
+    {
+        Fixture f;
+        const EntityID wild = f.spawn("creatures/bulbasaur");
+        REQUIRE(f.registry.has<WanderAIComponent>(wild));
+        CHECK(f.registry.get<WanderAIComponent>(wild)->wanderSpeed == 60.f);
+        REQUIRE(f.registry.has<WildSpawnComponent>(wild));
+        CHECK(f.registry.get<WildSpawnComponent>(wild)->speciesId == 1);
+        CHECK(f.registry.get<WildSpawnComponent>(wild)->level == 5);
+        f.checkCollider(wild, {0.f, -40.f, 32.f, 24.f});
+        CHECK(f.depth(wild) == 240.f);
+
+        const EntityID placed = f.place(
+            "creatures/bulbasaur", R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
+        CHECK(f.registry.get<WildSpawnComponent>(placed)->speciesId == 1);
+        CHECK(f.registry.get<WildSpawnComponent>(placed)->level == 8);
+        const auto *tiles = f.registry.get<TileRestrictionComponent>(placed);
+        REQUIRE(tiles != nullptr);
+        CHECK(tiles->allowedTiles.size() == 2);
+        CHECK(tiles->isAllowed(1, 2));
+        CHECK_FALSE(tiles->isAllowed(3, 3));
+    }
+
+    // MovementAnimationSystem plays these by name; without one the picture freezes.
+    TEST_CASE("the sets of things that move have the clips movement plays")
+    {
+        const Fixture f;
+        for (const char *id : {"politoed", "bulbasaur"})
+        {
+            CAPTURE(id);
+            const AnimationSet *set = f.assets.find<AnimationSet>(id);
+            REQUIRE(set != nullptr);
+            CHECK(set->clips.contains("idle"));
+            CHECK(set->clips.contains("walk"));
+        }
+        CHECK(f.assets.find<AnimationSet>("politoed")->clips.contains("run")); // only the player runs
+    }
+
+    TEST_CASE("the fox stands still and is animated without a direction")
+    {
+        Fixture f;
+        const EntityID fox = f.spawn("characters/fox");
+        CHECK_FALSE(f.registry.has<DirectionComponent>(fox));
+        CHECK_FALSE(f.registry.has<VelocityComponent>(fox));
+        AnimationSystem system(f.assets);
+        system.update(f.registry, 0.15f); // a frame lasts 0.1 s
+        CHECK(f.registry.get<AnimationComponent>(fox)->currentFrame == 1);
+    }
+
+    TEST_CASE("a tree blocks at its trunk, and a bush doesn't block")
+    {
+        Fixture f;
+        const EntityID tree = f.spawn("props/tree_medium");
+        f.checkCollider(tree, {-5.f, -20.f, 40.f, 25.f});
+        CHECK(f.depth(tree) == 260.f); // 40 image pixels above its position, at half size
+
+        const EntityID bush = f.spawn("props/bushes_large");
+        CHECK_FALSE(f.registry.has<CollisionComponent>(bush));
+        CHECK(f.depth(bush) == 267.5f);
+    }
+
+    TEST_CASE("the pickup is a template that needs an item and doesn't block")
+    {
+        Fixture f;
+        CHECK_FALSE(f.content.prefabs.spawn(f.registry, "items/pickup", kPosition).ok());
+
+        const EntityID pickup =
+            f.place("items/pickup",
+                    R"({"sprite": {"sheet": "pokemon", "frame": "charmander"}, "worldItem": {"item": "potion"}})");
+        const auto &item = *f.registry.get<WorldItemComponent>(pickup);
+        CHECK(item.itemId == "potion");
+        CHECK(item.quantity == 1);
+        f.checkCollider(pickup, {0.f, 0.f, 64.f, 64.f, false}); // solid, the player could never touch it
+
+        const auto missing = f.content.prefabs.compile("items/pickup", nlohmann::json::object(), "entities[0]");
+        REQUIRE_FALSE(missing.ok());
+        REQUIRE(missing.error().size() == 1);
+        CHECK(missing.error().front() == "entities[0].components.worldItem.item: required key is missing");
+    }
+}

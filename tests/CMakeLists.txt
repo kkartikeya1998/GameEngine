@@ -5,9 +5,10 @@
 # in engine_tests, game_tests or flappy_tests below. doctest_discover_tests
 # registers every TEST_CASE with CTest, so no other CMake change is needed.
 #
-# Tests must not read /assets/ (gitignored). Generate what a test needs at run
-# time (see StateMachineTests.cpp) or use checked-in fixtures under
-# tests/game/fixtures/ (GAME_TEST_FIXTURES_DIR).
+# Generate what a test needs at run time (see TempFolder.h) or use checked-in
+# fixtures under tests/game/fixtures/ (GAME_TEST_FIXTURES_DIR). Only
+# ShippedContentTests.cpp reads assets/ (GAME_ASSETS_DIR), so a content change
+# can't break any other test.
 # ---------------------------------------------------------------------------
 include(FetchContent)
 
@@ -32,7 +33,6 @@ add_executable(engine_tests
     engine/GameClockTests.cpp
     engine/ResultTests.cpp
     engine/AnimationSystemTests.cpp
-    engine/AnimationAssetMetadataTests.cpp
     engine/RenderSystemTests.cpp
     engine/ResourceCacheTests.cpp
     engine/Vec2Tests.cpp
@@ -140,14 +140,10 @@ add_executable(game_tests
     game/CollisionSystemTests.cpp
     game/InteractionSystemTests.cpp
     game/CreatureAISystemTests.cpp
-    game/PmdClipResolverTests.cpp
-    game/MapParserTests.cpp
-    game/MapLinksTests.cpp
-    game/MapSpawnerTests.cpp
     game/SceneParserTests.cpp
     game/SceneLibraryTests.cpp
     game/SessionContentTests.cpp
-    game/SceneMigrationTests.cpp
+    game/ShippedContentTests.cpp
     game/RandomTests.cpp
     game/GameConfigTests.cpp
     game/PokemonGameTests.cpp
@@ -159,22 +155,19 @@ add_executable(game_tests
     game/StepRegistryTests.cpp
     game/ItemEffectRegistryTests.cpp
     game/ItemMetadataTests.cpp
-    game/ItemInteractionMigrationTests.cpp
     game/StateStackPresenterTests.cpp
     game/GameAssetsTests.cpp
     game/ContentManifestLoaderTests.cpp
     game/LaunchOptionsTests.cpp
-    game/GameEntityFactoryTests.cpp
     game/GameComponentsTests.cpp
-    game/PropPrefabTests.cpp
-    game/CreaturePrefabTests.cpp
-    game/AnimationSetMigrationTests.cpp
+    game/SpriteDepthTests.cpp
     game/GameplayBindingsTests.cpp
 )
 
 target_link_libraries(game_tests PRIVATE game)
 target_compile_definitions(game_tests PRIVATE
     GAME_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/game/fixtures\"
+    GAME_ASSETS_DIR=\"${PROJECT_SOURCE_DIR}/assets\"
 )
 configure_test_target(game_tests)
 

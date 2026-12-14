@@ -7,8 +7,7 @@ Folders: `engine/include/engine/ecs` (with `components/`, `systems/`), `engine/s
 A small custom ECS. An entity is an `EntityID` (index + generation). Components are plain structs stored in one
 sparse-set `ComponentPool<T>` per type, owned by a `Registry`. Systems are free functions (or small classes such as
 `AnimationSystem`) that take the registry and their inputs explicitly. `PrefabLibrary` builds entities
-from prefab files, whose components a `ComponentRegistry` knows by name. `EntityFactory` builds them from archetypes, the
-older format; only tests use it.
+from prefab files, whose components a `ComponentRegistry` knows by name.
 `SystemScheduler<Ctx>` runs registered systems in fixed stages.
 
 ## 2. Important types
@@ -19,7 +18,6 @@ older format; only tests use it.
 | `Registry` | Creates and destroys ids (free list + generations), owns the pools, answers `add/get/has/remove`, `each<Ts...>`, `collect<Ts...>`, `clear`. |
 | `ComponentPool<T>` | Sparse set: dense `data_` + dense `ids_`, plus a paged sparse index (4096 indices a page). Rejects polymorphic `T` at compile time. |
 | `IComponentPoolBase` | Type-erased base with a virtual `remove(EntityID)`, so `destroy` can clear every pool. |
-| `EntityFactory` | `populate(registry, id, archetypeId, x, y, layer)`: engine fields first, then the game's registered field builders. |
 | `ComponentRegistry` | `add<TDef>(name, parse, check, spawn)` per component; `parse(json, path, assets)` gives `ComponentDefs` or every error; `spawn(defs, registry, id, assets)` adds the components. |
 | `PrefabLibrary` | Every prefab file, loaded once: `load(folder, ...)`, `spawn(registry, id, position)`, `compile(id, overrides, path)` for one placement. |
 | `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
@@ -28,7 +26,7 @@ older format; only tests use it.
 | `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`, or what the animation plays), `animation` (clips of an `AnimationSet`) and `collider`. |
 | `SystemScheduler<Ctx>` | Named systems per `Stage`: `Input`, `FixedUpdate`, `Update`, `PostUpdate`, `Presentation`. |
 | Engine components | `PositionComponent`, `VelocityComponent`, `DirectionComponent`, `CollisionComponent`, `SpriteAssetComponent`, `SpriteFrameComponent`, `AnimationComponent`, `CameraComponent`. |
-| Engine systems | `VelocityIntegrationSystem`, `DirectionSystem`, `CameraSystem`, `AnimationSystem` (with an optional `ClipResolver`). |
+| Engine systems | `VelocityIntegrationSystem`, `DirectionSystem`, `CameraSystem`, `AnimationSystem`. |
 
 ## 3. Class relationships
 
@@ -67,12 +65,6 @@ classDiagram
         +has(EntityID) bool
         +forEachId(fn)
     }
-    class EntityFactory {
-        +addFieldBuilder(string, FieldBuilder)
-        +populate(Registry, EntityID, string, float, float, RenderLayer) Result
-        -db_ AssetDatabase
-        -fieldBuilders_ vector~FieldEntry~
-    }
     class ComponentRegistry {
         +add~TDef~(string, parse, check, spawn)
         +parse(json, string, AssetDatabase) Result~ComponentDefs, errors~
@@ -104,15 +96,12 @@ classDiagram
     class AnimationSystem {
         +update(Registry, float)
         -assets_ AssetDatabase
-        -customResolver_ ClipResolver
     }
     class AssetDatabase
 
     IComponentPoolBase <|-- ComponentPool~T~
     Registry "1" *-- "0..*" IComponentPoolBase : unique_ptr per component type
     ComponentPool~T~ ..> EntityID : keyed by
-    EntityFactory --> AssetDatabase : const reference
-    EntityFactory ..> Registry : populate(registry, ...)
     PrefabLibrary --> ComponentRegistry : const reference
     PrefabLibrary --> AssetDatabase : const reference
     PrefabLibrary "1" *-- "0..*" ComponentDefs : one per prefab
@@ -135,7 +124,6 @@ classDiagram
 - A stale id never reaches a new occupant: each pool checks the generation stored in its dense `ids_`.
 - `T*`/`T&` from `add`/`get` stay valid until the next `add` or `remove` **in the same pool** (vector growth,
   swap-and-pop), `destroy` of an entity that has a `T`, or `clear()`. Other pools don't affect them.
-- `EntityFactory` keeps a `const AssetDatabase&`; the database must outlive it.
 - `PrefabLibrary` keeps a `const ComponentRegistry&` and a `const AssetDatabase&`, which must be alive while it
   spawns or compiles. It never changes after `load`.
 
@@ -164,13 +152,7 @@ returns a snapshot vector of ids first.
 
 ### 5.2 Entity creation
 
-`EntityFactory::populate` looks the archetype up first and returns `Err` (adding nothing) if it is unknown; the
-caller still owns the id and destroys it. Otherwise it adds, in order: `PositionComponent`; `SpriteAssetComponent` +
-`SpriteFrameComponent` for `render`; `CollisionComponent` for `collision`; `AnimationComponent` for `animation`; then
-each field builder whose field the archetype has, in registration order. An id that doesn't resolve logs a warning
-and skips that one component.
-
-`ComponentRegistry` splits this in two. `parse` reads each registered component the JSON names with a `JsonReader`,
+`ComponentRegistry` creates components in two steps. `parse` reads each registered component the JSON names with a `JsonReader`,
 then runs its check if it parsed; unknown component names are errors. All problems come back in one list, and only an
 error-free parse gives `ComponentDefs`. `spawn` then calls the spawn functions in registration order, without JSON.
 Every definition exists before the first spawn function runs, so `def<TDef>()` doesn't depend on that order. `add`
@@ -187,9 +169,9 @@ components. `compile` merges a placement's overrides onto the kept JSON and pars
 
 `AnimationSystem` updates entities with an `AnimationComponent` and both sprite components. One without a
 `DirectionComponent` (an animated prop) faces down. The system looks
-`currentAnimation` up in the `AnimationSet` named by `clipSet`. Only when there is no such set (entities made from an
-archetype) does it ask the optional `ClipResolver`, then the packed strips `<clipSet>_<animation>`. A clip that isn't found
-is logged once and leaves the sprite as it is.
+`currentAnimation` up in the `AnimationSet` named by `clipSet` (the sprite's asset id if that is empty). A clip that isn't
+found is logged once and leaves the sprite as it is. Playback has no guard against clips without frames or with
+durations of 0, because `AnimationSet::read` rejects them.
 
 ### 5.4 Scheduler
 
@@ -210,7 +192,7 @@ table is in [game-session](game-session.md).
 |---|---|
 | Ids, free list, `each` walk, `collect` | `engine/include/engine/ecs/Registry.h` |
 | Sparse set, pages, iteration guard | `engine/include/engine/ecs/ComponentPool.h` |
-| Archetype population | `engine/src/ecs/EntityFactory.cpp` |
+| Clip playback | `engine/src/ecs/systems/AnimationSystem.cpp` |
 | Component registration, parse, spawn | `engine/include/engine/ecs/ComponentRegistry.h`, `engine/include/engine/ecs/SpawnContext.h` |
 | `sprite`, `animation`, `collider` | `engine/src/ecs/EngineComponents.cpp` |
 | Prefab loading, merging, overrides | `engine/src/ecs/PrefabLibrary.cpp` |

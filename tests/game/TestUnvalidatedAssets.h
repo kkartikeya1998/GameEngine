@@ -8,7 +8,6 @@
 #include "TestAssets.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
-#include "game/content/metadata/PmdAnimationSetMetadata.h"
 #include "game/content/metadata/StepRegistry.h"
 
 namespace TestAssets
@@ -20,7 +19,6 @@ namespace TestAssets
     inline std::unique_ptr<AssetDatabase> makeUnvalidatedAssets(std::initializer_list<const char *> names)
     {
         auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
-        assets->registerSection<PmdAnimationSetMetadata>("PmdAnimation");
         assets->registerFiles<InteractionAssetMetadata>(
             "Interaction", "interactions", ".interaction.json",
             [steps = StepRegistry::withBuiltinSteps()](JsonReader &in, const std::string &id)
