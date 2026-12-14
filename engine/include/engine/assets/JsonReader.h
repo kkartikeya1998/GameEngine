@@ -1,0 +1,265 @@
+#pragma once
+#include <concepts>
+#include <cstdint>
+#include <initializer_list>
+#include <limits>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#include "engine/math/Rect.h"
+#include "engine/math/Vec2.h"
+#include "external/json.hpp"
+
+// ---------------------------------------------------------------------------
+// JsonReader — strict access to one JSON object of a content file.
+//
+// Every problem is appended to the caller's list as "<path>: <message>"
+// (e.g. "components.collider.size: required key is missing"), and reading goes
+// on, so one pass reports everything wrong with the object. After an error a
+// read returns the default (optional) or an empty value (required): don't use
+// the result unless ok().
+//
+// Call finish() after the last read. It reports every key nobody asked for, so
+// a misspelt key is an error and not a silent default.
+//
+// Types are exact: 1.5 is not an integer and true is not a number, but an
+// integer is accepted where a float is wanted. Supported: bool, integers,
+// floats, std::string and std::vector of these.
+// ---------------------------------------------------------------------------
+class JsonReader
+{
+public:
+    // `value` is the object to read and `path` its place in the file ("" for
+    // the file's root). Both `value` and `errors` must outlive the reader,
+    // which is meant to live for one parse call. A value that isn't an object
+    // is reported once, here; the reads then return their defaults.
+    JsonReader(const nlohmann::json &value, std::string path, std::vector<std::string> &errors);
+
+    JsonReader(const JsonReader &) = delete;
+    JsonReader &operator=(const JsonReader &) = delete;
+
+    template <typename T>
+    T required(std::string_view key)
+    {
+        T out{};
+        if (const nlohmann::json *value = findRequired(key))
+            read(*value, pathOf(key), out);
+        return out;
+    }
+
+    template <typename T>
+    T optional(std::string_view key, T defaultValue)
+    {
+        T out{};
+        const nlohmann::json *value = find(key);
+        return value && read(*value, pathOf(key), out) ? out : defaultValue;
+    }
+
+    // [x, y]
+    template <typename T = float>
+    Vec2<T> vec2(std::string_view key)
+    {
+        Vec2<T> out;
+        if (const nlohmann::json *value = findRequired(key))
+            readVec2(*value, pathOf(key), out);
+        return out;
+    }
+
+    template <typename T = float>
+    Vec2<T> vec2(std::string_view key, Vec2<T> defaultValue)
+    {
+        Vec2<T> out;
+        const nlohmann::json *value = find(key);
+        return value && readVec2(*value, pathOf(key), out) ? out : defaultValue;
+    }
+
+    // [x, y, w, h]
+    template <typename T = float>
+    Rect<T> rect(std::string_view key)
+    {
+        Rect<T> out;
+        if (const nlohmann::json *value = findRequired(key))
+            readRect(*value, pathOf(key), out);
+        return out;
+    }
+
+    template <typename T = float>
+    Rect<T> rect(std::string_view key, Rect<T> defaultValue)
+    {
+        Rect<T> out;
+        const nlohmann::json *value = find(key);
+        return value && readRect(*value, pathOf(key), out) ? out : defaultValue;
+    }
+
+    // A string that names one of `choices`. Name the enum at the call:
+    //   in.oneOf<Terrain>("terrain", {{"ground", Terrain::Ground}, {"wall", Terrain::Wall}})
+    template <typename E>
+    using Choices = std::initializer_list<std::pair<std::string_view, E>>;
+
+    template <typename E>
+    E oneOf(std::string_view key, Choices<E> choices)
+    {
+        E out{};
+        if (const nlohmann::json *value = findRequired(key))
+            readChoice(*value, pathOf(key), choices, out);
+        return out;
+    }
+
+    template <typename E>
+    E oneOf(std::string_view key, Choices<E> choices, E defaultValue)
+    {
+        E out{};
+        const nlohmann::json *value = find(key);
+        return value && readChoice(*value, pathOf(key), choices, out) ? out : defaultValue;
+    }
+
+    // Reports a problem this class can't see, at one key of the object.
+    void error(std::string_view key, std::string_view message) { report(pathOf(key), message); }
+
+    // Reports every key that was never asked for.
+    void finish();
+
+    // Whether this reader has reported nothing so far.
+    bool ok() const { return errors_.size() == errorsBefore_; }
+
+    const std::string &path() const { return path_; }
+
+private:
+    template <typename T>
+    struct IsVector : std::false_type
+    {
+    };
+    template <typename T>
+    struct IsVector<std::vector<T>> : std::true_type
+    {
+    };
+
+    // Both mark the key as known. Null when the key is absent, which
+    // findRequired reports.
+    const nlohmann::json *find(std::string_view key);
+    const nlohmann::json *findRequired(std::string_view key);
+
+    std::string pathOf(std::string_view key) const;
+    void report(const std::string &path, std::string_view message);
+    bool wrongType(const nlohmann::json &value, const std::string &path, std::string_view expected);
+    bool wrongChoice(const nlohmann::json &value, const std::string &path, const std::vector<std::string_view> &names);
+
+    // The read functions return false after reporting what is wrong.
+    template <typename T>
+    bool read(const nlohmann::json &value, const std::string &path, T &out)
+    {
+        if constexpr (std::same_as<T, bool>)
+        {
+            if (!value.is_boolean())
+                return wrongType(value, path, "true or false");
+            out = value.get<bool>();
+            return true;
+        }
+        else if constexpr (std::integral<T>)
+        {
+            if (!value.is_number_integer())
+                return wrongType(value, path, "an integer");
+            const bool fits = value.is_number_unsigned() ? store(value.get<std::uint64_t>(), out)
+                                                         : store(value.get<std::int64_t>(), out);
+            return fits || outOfRange(value, path);
+        }
+        else if constexpr (std::floating_point<T>)
+        {
+            if (!value.is_number())
+                return wrongType(value, path, "a number");
+            const double number = value.get<double>();
+            if (number < -static_cast<double>(std::numeric_limits<T>::max()) ||
+                number > static_cast<double>(std::numeric_limits<T>::max()))
+                return outOfRange(value, path);
+            out = static_cast<T>(number);
+            return true;
+        }
+        else if constexpr (std::same_as<T, std::string>)
+        {
+            if (!value.is_string())
+                return wrongType(value, path, "a string");
+            out = value.get<std::string>();
+            return true;
+        }
+        else
+        {
+            static_assert(IsVector<T>::value, "JsonReader: unsupported type");
+            return readArray(value, path, out);
+        }
+    }
+
+    template <typename Wide, typename T>
+    static bool store(Wide number, T &out)
+    {
+        if (!std::in_range<T>(number))
+            return false;
+        out = static_cast<T>(number);
+        return true;
+    }
+
+    bool outOfRange(const nlohmann::json &value, const std::string &path);
+
+    // Reads every element, so each bad one is reported, as "<path>[<index>]".
+    template <typename T>
+    bool readArray(const nlohmann::json &value, const std::string &path, std::vector<T> &out)
+    {
+        if (!value.is_array())
+            return wrongType(value, path, "an array");
+        bool good = true;
+        for (std::size_t i = 0; i < value.size(); ++i)
+        {
+            T element{};
+            good &= read(value.at(i), path + "[" + std::to_string(i) + "]", element);
+            out.push_back(std::move(element));
+        }
+        return good;
+    }
+
+    template <typename T>
+    bool readVec2(const nlohmann::json &value, const std::string &path, Vec2<T> &out)
+    {
+        if (!value.is_array() || value.size() != 2)
+            return wrongType(value, path, "[x, y]");
+        std::vector<T> parts;
+        if (!readArray(value, path, parts))
+            return false;
+        out = {parts[0], parts[1]};
+        return true;
+    }
+
+    template <typename T>
+    bool readRect(const nlohmann::json &value, const std::string &path, Rect<T> &out)
+    {
+        if (!value.is_array() || value.size() != 4)
+            return wrongType(value, path, "[x, y, w, h]");
+        std::vector<T> parts;
+        if (!readArray(value, path, parts))
+            return false;
+        out = {{parts[0], parts[1]}, {parts[2], parts[3]}};
+        return true;
+    }
+
+    template <typename E>
+    bool readChoice(const nlohmann::json &value, const std::string &path, Choices<E> choices, E &out)
+    {
+        std::vector<std::string_view> names;
+        for (const auto &[name, choice] : choices)
+        {
+            if (value.is_string() && value.get_ref<const std::string &>() == name)
+            {
+                out = choice;
+                return true;
+            }
+            names.push_back(name);
+        }
+        return wrongChoice(value, path, names);
+    }
+
+    const nlohmann::json *object_; // null when the value isn't an object
+    std::string path_;
+    std::vector<std::string> &errors_; // the caller's list; the reader lives for one parse call
+    std::size_t errorsBefore_;
+    std::vector<std::string> known_; // every key asked for, present or not
+};

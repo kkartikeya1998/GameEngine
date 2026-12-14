@@ -1,0 +1,187 @@
+// Tests for JsonReader (engine/assets/JsonReader.h): strict reads that report
+// every problem of an object as "<path>: <message>" in one pass.
+#include <doctest/doctest.h>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "engine/assets/JsonReader.h"
+
+namespace
+{
+    using Errors = std::vector<std::string>;
+    using nlohmann::json;
+
+    enum class Terrain
+    {
+        Ground,
+        Wall
+    };
+    constexpr auto readTerrain = [](JsonReader &in)
+    { return in.oneOf<Terrain>("terrain", {{"ground", Terrain::Ground}, {"wall", Terrain::Wall}}, Terrain::Ground); };
+}
+
+TEST_SUITE("JsonReader")
+{
+    TEST_CASE("reads every supported type without errors")
+    {
+        const json value = json::parse(R"({
+            "count": 3, "speed": 2, "name": "fox", "solid": true, "modes": ["walk", "swim"],
+            "size": [1.5, 2], "frame": [10, 20, 30, 40], "terrain": "wall"
+        })");
+        Errors errors;
+        JsonReader in(value, "components.thing", errors);
+
+        CHECK(in.required<int>("count") == 3);
+        CHECK(in.required<float>("speed") == 2.f); // an integer is a valid float
+        CHECK(in.required<std::string>("name") == "fox");
+        CHECK(in.required<bool>("solid"));
+        CHECK(in.required<std::vector<std::string>>("modes") == std::vector<std::string>{"walk", "swim"});
+        CHECK(in.vec2("size") == Vec2f{1.5f, 2.f});
+        CHECK(in.rect<int>("frame") == IntRect{{10, 20}, {30, 40}});
+        CHECK(readTerrain(in) == Terrain::Wall);
+        in.finish();
+
+        CHECK(in.ok());
+        CHECK(errors.empty());
+    }
+
+    TEST_CASE("absent optional keys give their defaults")
+    {
+        const json value = json::object();
+        Errors errors;
+        JsonReader in(value, "p", errors);
+
+        CHECK(in.optional("scale", 1.5f) == 1.5f);
+        CHECK(in.optional<std::string>("name", "none") == "none");
+        CHECK(in.vec2("offset", Vec2f{1.f, 2.f}) == Vec2f{1.f, 2.f});
+        CHECK(in.rect("frame", FloatRect{{1.f, 2.f}, {3.f, 4.f}}) == FloatRect{{1.f, 2.f}, {3.f, 4.f}});
+        CHECK(readTerrain(in) == Terrain::Ground);
+        in.finish();
+        CHECK(errors.empty());
+    }
+
+    TEST_CASE("an unknown key is an error with its path")
+    {
+        const json value = {{"sizee", 1}};
+        Errors errors;
+        JsonReader in(value, "components.collider", errors);
+        in.optional("size", 0);
+        in.finish();
+        CHECK_FALSE(in.ok());
+        CHECK(errors == Errors{"components.collider.sizee: unknown key"});
+    }
+
+    TEST_CASE("a missing required key is an error with its path")
+    {
+        const json value = json::object();
+        Errors errors;
+        JsonReader in(value, "components.collider", errors);
+        in.vec2("size");
+        in.finish();
+        CHECK(errors == Errors{"components.collider.size: required key is missing"});
+    }
+
+    TEST_CASE("the root of a file has no path prefix")
+    {
+        const json value = json::object();
+        Errors errors;
+        JsonReader in(value, "", errors);
+        in.required<int>("size");
+        CHECK(errors == Errors{"size: required key is missing"});
+    }
+
+    TEST_CASE("a wrong type is an error, with no silent conversion")
+    {
+        const json value = json::parse(R"({
+            "int": 1.5, "number": true, "bool": 1, "string": 7, "array": {}, "null": null
+        })");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        in.required<int>("int");
+        in.required<float>("number");
+        in.required<bool>("bool");
+        in.required<std::string>("string");
+        in.required<std::vector<int>>("array");
+        CHECK(in.optional("null", 4) == 4); // an optional key must still have the right type
+        in.finish();
+        CHECK(errors == Errors{"p.int: expected an integer, got 1.5",
+                               "p.number: expected a number, got true",
+                               "p.bool: expected true or false, got 1",
+                               "p.string: expected a string, got 7",
+                               "p.array: expected an array, got an object",
+                               "p.null: expected an integer, got null"});
+    }
+
+    TEST_CASE("a number that doesn't fit its type is an error")
+    {
+        const json value = json::parse(R"({"unsigned": -1, "byte": 256, "float": 1e300})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        in.required<unsigned>("unsigned");
+        in.required<std::uint8_t>("byte");
+        in.required<float>("float");
+        CHECK(errors == Errors{"p.unsigned: -1 is out of range",
+                               "p.byte: 256 is out of range",
+                               "p.float: 1e+300 is out of range"});
+    }
+
+    TEST_CASE("vectors and rectangles need the right length and element type")
+    {
+        const json value = json::parse(R"({"offset": [1], "size": [1, "a"], "frame": [1, 2, 3]})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        in.vec2("offset");
+        in.vec2("size");
+        in.rect("frame");
+        CHECK(errors == Errors{"p.offset: expected [x, y], got an array of 1",
+                               "p.size[1]: expected a number, got \"a\"",
+                               "p.frame: expected [x, y, w, h], got an array of 3"});
+    }
+
+    TEST_CASE("an unknown choice lists the valid ones")
+    {
+        const json value = {{"terrain", "lava"}};
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        readTerrain(in);
+        CHECK(errors == Errors{"p.terrain: expected one of \"ground\", \"wall\", got \"lava\""});
+    }
+
+    TEST_CASE("several errors are reported in one pass")
+    {
+        const json value = json::parse(R"({"speed": "fast", "modes": [1, "walk", 2], "extra": 0})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        in.required<float>("speed");
+        in.required<int>("count");
+        in.required<std::vector<std::string>>("modes");
+        in.finish();
+        CHECK(errors == Errors{"p.speed: expected a number, got \"fast\"",
+                               "p.count: required key is missing",
+                               "p.modes[0]: expected a string, got 1",
+                               "p.modes[2]: expected a string, got 2",
+                               "p.extra: unknown key"});
+    }
+
+    TEST_CASE("a value that isn't an object is one error, not one per key")
+    {
+        const json value = 5;
+        Errors errors;
+        JsonReader in(value, "components.collider", errors);
+        in.required<int>("a");
+        in.vec2("b");
+        in.finish();
+        CHECK(errors == Errors{"components.collider: expected an object, got 5"});
+    }
+
+    TEST_CASE("ok() ignores errors that were in the list before")
+    {
+        const json value = json::object();
+        Errors errors{"earlier"};
+        JsonReader in(value, "p", errors);
+        in.finish();
+        CHECK(in.ok());
+    }
+}

@@ -39,6 +39,8 @@ add_executable(engine_tests
     engine/RectTests.cpp
     engine/SystemSchedulerTests.cpp
     engine/AssetDatabaseTests.cpp
+    engine/JsonReaderTests.cpp
+    engine/ComponentRegistryTests.cpp
     engine/FileSystemAssetResolverTests.cpp
     engine/InputManagerTests.cpp
     engine/KeyBindingsTests.cpp

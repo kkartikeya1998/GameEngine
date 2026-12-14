@@ -7,7 +7,8 @@ Folders: `engine/include/engine/ecs` (with `components/`, `systems/`), `engine/s
 A small custom ECS. An entity is an `EntityID` (index + generation). Components are plain structs stored in one
 sparse-set `ComponentPool<T>` per type, owned by a `Registry`. Systems are free functions (or small classes such as
 `AnimationSystem`) that take the registry and their inputs explicitly. `EntityFactory` builds entities from content
-archetypes. `SystemScheduler<Ctx>` runs registered systems in fixed stages.
+archetypes. `ComponentRegistry` is its planned replacement (asset format plan, D45); no game uses it yet.
+`SystemScheduler<Ctx>` runs registered systems in fixed stages.
 
 ## 2. Important types
 
@@ -18,6 +19,10 @@ archetypes. `SystemScheduler<Ctx>` runs registered systems in fixed stages.
 | `ComponentPool<T>` | Sparse set: dense `data_` + dense `ids_`, plus a paged sparse index (4096 indices a page). Rejects polymorphic `T` at compile time. |
 | `IComponentPoolBase` | Type-erased base with a virtual `remove(EntityID)`, so `destroy` can clear every pool. |
 | `EntityFactory` | `populate(registry, id, archetypeId, x, y, layer)`: engine fields first, then the game's registered field builders. |
+| `ComponentRegistry` | `add<TDef>(name, parse, check, spawn)` per component; `parse(json, path)` gives `ComponentDefs` or every error; `spawn(defs, registry, id, assets)` adds the components. |
+| `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
+| `SpawnContext` | Given to spawn functions: the entity, its registry, the asset database, `add<T>`, `ensure<T>` (adds only if absent), `def<TDef>` (another component's definition). |
+| `ComponentCheck` | Given to check functions: `error`, `expect(condition, message)`. |
 | `SystemScheduler<Ctx>` | Named systems per `Stage`: `Input`, `FixedUpdate`, `Update`, `PostUpdate`, `Presentation`. |
 | Engine components | `PositionComponent`, `VelocityComponent`, `DirectionComponent`, `CollisionComponent`, `SpriteAssetComponent`, `SpriteFrameComponent`, `AnimationComponent`, `CameraComponent`. |
 | Engine systems | `VelocityIntegrationSystem`, `DirectionSystem`, `CameraSystem`, `AnimationSystem` (with an optional `ClipResolver`). |
@@ -65,6 +70,21 @@ classDiagram
         -db_ AssetDatabase
         -fieldBuilders_ vector~FieldEntry~
     }
+    class ComponentRegistry {
+        +add~TDef~(string, parse, check, spawn)
+        +parse(json, string) Result~ComponentDefs, errors~
+        +spawn(ComponentDefs, Registry, EntityID, AssetDatabase)
+        -entries_ vector~Entry~
+    }
+    class ComponentDefs {
+        +find~TDef~() TDef_ptr
+        -slots_ vector~Slot~
+    }
+    class SpawnContext {
+        +add~T~(args) T
+        +ensure~T~() T
+        +def~TDef~() TDef_ptr
+    }
     class SystemScheduler~Ctx~ {
         +add(Stage, string, Fn)
         +runFrame(Ctx, FrameTime)
@@ -83,6 +103,10 @@ classDiagram
     ComponentPool~T~ ..> EntityID : keyed by
     EntityFactory --> AssetDatabase : const reference
     EntityFactory ..> Registry : populate(registry, ...)
+    ComponentRegistry ..> ComponentDefs : parse returns
+    ComponentRegistry ..> SpawnContext : one per spawn call
+    SpawnContext --> ComponentDefs : const reference
+    SpawnContext --> Registry : reference
     AnimationSystem --> AssetDatabase : const reference
 ```
 
@@ -132,6 +156,12 @@ caller still owns the id and destroys it. Otherwise it adds, in order: `Position
 each field builder whose field the archetype has, in registration order. An id that doesn't resolve logs a warning
 and skips that one component.
 
+`ComponentRegistry` splits this in two. `parse` reads each registered component the JSON names with a `JsonReader`,
+then runs its check if it parsed; unknown component names are errors. All problems come back in one list, and only an
+error-free parse gives `ComponentDefs`. `spawn` then calls the spawn functions in registration order, without JSON.
+Every definition exists before the first spawn function runs, so `def<TDef>()` doesn't depend on that order. `add`
+replaces a component the entity already has and `ensure` keeps it.
+
 ### 5.3 Scheduler
 
 `runFrame(ctx, frameTime)` runs `Input` once with `dt`, `FixedUpdate` `frameTime.fixedSteps` times with `fixedDt`,
@@ -152,5 +182,6 @@ table is in [game-session](game-session.md).
 | Ids, free list, `each` walk, `collect` | `engine/include/engine/ecs/Registry.h` |
 | Sparse set, pages, iteration guard | `engine/include/engine/ecs/ComponentPool.h` |
 | Archetype population | `engine/src/ecs/EntityFactory.cpp` |
+| Component registration, parse, spawn | `engine/include/engine/ecs/ComponentRegistry.h`, `engine/include/engine/ecs/SpawnContext.h` |
 | Stages | `engine/include/engine/ecs/SystemScheduler.h` |
 | Death tests for the asserts | `tests/engine/RegistryDeathTest.cpp`, `tests/engine/RegistryEachGuardDeathTest.cpp` |

@@ -1,0 +1,83 @@
+#include "engine/assets/JsonReader.h"
+#include <algorithm>
+#include <format>
+
+namespace
+{
+    // The offending value for a message. Objects and arrays without their
+    // content, which can be long.
+    std::string describe(const nlohmann::json &value)
+    {
+        if (value.is_object())
+            return "an object";
+        if (value.is_array())
+            return std::format("an array of {}", value.size());
+        return value.dump();
+    }
+}
+
+JsonReader::JsonReader(const nlohmann::json &value, std::string path, std::vector<std::string> &errors)
+    : object_(value.is_object() ? &value : nullptr), path_(std::move(path)), errors_(errors),
+      errorsBefore_(errors.size())
+{
+    if (!object_)
+        wrongType(value, path_, "an object");
+}
+
+void JsonReader::finish()
+{
+    if (!object_)
+        return;
+    for (auto it = object_->begin(); it != object_->end(); ++it)
+        if (std::find(known_.begin(), known_.end(), it.key()) == known_.end())
+            error(it.key(), "unknown key");
+}
+
+const nlohmann::json *JsonReader::find(std::string_view key)
+{
+    if (!object_)
+        return nullptr;
+    const std::string &name = known_.emplace_back(key);
+    const auto it = object_->find(name);
+    return it == object_->end() ? nullptr : &*it;
+}
+
+const nlohmann::json *JsonReader::findRequired(std::string_view key)
+{
+    const nlohmann::json *value = find(key);
+    // Not when the object itself is missing: the constructor reported that.
+    if (!value && object_)
+        error(key, "required key is missing");
+    return value;
+}
+
+std::string JsonReader::pathOf(std::string_view key) const
+{
+    return path_.empty() ? std::string(key) : std::format("{}.{}", path_, key);
+}
+
+void JsonReader::report(const std::string &path, std::string_view message)
+{
+    errors_.push_back(path.empty() ? std::string(message) : std::format("{}: {}", path, message));
+}
+
+bool JsonReader::wrongType(const nlohmann::json &value, const std::string &path, std::string_view expected)
+{
+    report(path, std::format("expected {}, got {}", expected, describe(value)));
+    return false;
+}
+
+bool JsonReader::outOfRange(const nlohmann::json &value, const std::string &path)
+{
+    report(path, std::format("{} is out of range", describe(value)));
+    return false;
+}
+
+bool JsonReader::wrongChoice(const nlohmann::json &value, const std::string &path,
+                             const std::vector<std::string_view> &names)
+{
+    std::string expected = "one of";
+    for (std::size_t i = 0; i < names.size(); ++i)
+        expected += std::format("{} \"{}\"", i == 0 ? "" : ",", names[i]);
+    return wrongType(value, path, expected);
+}
