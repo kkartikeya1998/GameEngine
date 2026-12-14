@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 #include <unordered_set>
 
@@ -35,6 +36,9 @@ class RenderSystem
 {
 public:
     // resources must outlive the RenderSystem (Application declares it first).
+    // An empty tileSpritesheetPath means the game draws no grid tiles: no
+    // atlas is built and submitTile skips (logged once). A path that is set
+    // but doesn't load throws AssetLoadException (see Atlas).
     RenderSystem(std::unique_ptr<IRenderer> renderer,
                  ResourceCache &resources,
                  const ComponentAssetRepository<RenderAssetMetadata> &renderRepository,
@@ -60,8 +64,8 @@ public:
 
     // Resolves a tile's texture rect via the atlas and submits it.
     // Kept here (not GameplayState) since it needs tileAtlas_.
-    // If the tile's name doesn't resolve in the atlas, the tile is skipped
-    // (not drawn) and logged once — see RenderSystem.cpp.
+    // If the tile's name doesn't resolve in the atlas, or there is no tile
+    // sheet, the tile is skipped (not drawn) and logged once — see RenderSystem.cpp.
     void submitTile(int gridX, int gridY, const TileDrawInfo &tile);
 
     // Stores the text as data; the font is drawn from the cache at endFrame.
@@ -113,7 +117,9 @@ private:
 
     std::unique_ptr<IRenderer> renderer_;
     ResourceCache &resources_; // owned by Application, declared before the RenderSystem
-    TileAtlas tileAtlas_; // holds the tile sheet's handle; the cache owns the texture
+    // Holds the tile sheet's handle; the cache owns the texture. Empty when the
+    // game has no tile sheet.
+    std::optional<TileAtlas> tileAtlas_;
     int tileSize_; // world pixels per grid cell, for submitTile
     CameraView currentCamera_;
 
@@ -127,4 +133,5 @@ private:
     std::chrono::steady_clock::time_point lastStatsLog_{};
 
     std::unordered_set<std::string> warnedMissingTiles_;
+    bool warnedNoTileSheet_ = false;
 };

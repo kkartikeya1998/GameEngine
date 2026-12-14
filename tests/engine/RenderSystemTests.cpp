@@ -139,6 +139,27 @@ TEST_SUITE("RenderSystem")
                         AssetLoadException);
     }
 
+    TEST_CASE("no tile sheet: nothing is loaded, tiles are skipped, other draws still work")
+    {
+        const auto repository = emptyRepository();
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources,
+                                  repository, std::filesystem::path{}, 16);
+        CHECK(resources.fileLoads() == 0);
+
+        renderSystem.beginFrame();
+        renderSystem.submitTile(0, 0, TileDrawInfo{});
+        renderSystem.submitTile(1, 0, TileDrawInfo{});
+        renderSystem.submitRect(RenderLayer::Background, 0.f, 3.f, 0.f, 1.f, 1.f, Color::Red);
+        renderSystem.endFrame();
+
+        CHECK(drawn.sprites.empty());
+        REQUIRE(drawn.rectColors.size() == 1);
+        CHECK(drawn.rectColors[0] == Color::Red);
+    }
+
     TEST_CASE("a sprite submitted with a texture path reaches the backend with the cache's handle")
     {
         const auto repository = emptyRepository();

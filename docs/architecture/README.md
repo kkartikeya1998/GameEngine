@@ -1,7 +1,8 @@
 # Architecture documentation
 
-How **PokemonProject** works today: a C++20 / SFML 3.1 2D engine (`engine/`) and a creature-collecting RPG built on it
-(`include/game`, `src/game`). These pages describe the current code and were checked against it in refactor step
+How **PokemonProject** works today: a C++20 / SFML 3.1 2D engine (`engine/`), a creature-collecting RPG built on it
+(`include/game`, `src/game`), and on the `flappy` branch a second, unrelated game on the same engine (`include/flappy`,
+`src/flappy`). These pages describe the current code and were checked against it in refactor step
 S30. Where the target design in [ARCHITECTURE.md](../../ARCHITECTURE.md) and these pages differ, these pages describe
 what the code does.
 
@@ -36,6 +37,13 @@ Listed in layer order: each may include only the layers above it in this table (
 | [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `StateFactory`, `StateStackPresenter`, menus |
 | [game-app](modules/game-app.md) | `app` | `main`, `LaunchOptions`, `PokemonGame` |
 
+## Second game (`include/flappy`, `src/flappy`)
+
+| Page | Scope |
+|---|---|
+| [flappy](modules/flappy.md) | A one-button flapper drawn with rects: all its layers on one page, with one frame as a sequence of engine and Flappy calls |
+| [ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md) | Which engine pieces Flappy uses and how (with call sites), which it leaves out, what it implements itself and why, the RPG and Flappy on the same seams, the one engine change and the gaps that are candidates for the engine |
+
 Each module page has: overview, important types, a class diagram, ownership and lifetime, at least one flowchart or
 sequence diagram of its runtime behaviour, notes and risks, and source references.
 
@@ -66,4 +74,5 @@ Source references name files, not lines, unless a line number helps; line number
 - [ARCHITECTURE.md](../../ARCHITECTURE.md): the target design, the rules behind the layers, and the mapping from the
   old code (§9).
 - [docs/refactor/](../refactor/): the refactor plan, its progress log and decisions.
+- [docs/flappy/](../flappy/): Flappy's plan, progress log and engine-reuse write-up.
 - [pokemon_docs/](../../pokemon_docs/): early design notes and sketches (historical).
