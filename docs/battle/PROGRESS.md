@@ -26,7 +26,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
-| B08 | Damage | done, tests pending | | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
+| B08 | Damage | done, tests pending | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | todo | | | D52 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
 | B11 | The opponent fights back | todo | | | D54 |
@@ -53,7 +53,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-15 — B08 Damage — done, tests pending
+### 2026-12-15 — B08 Damage (16cbeea) — done, tests pending
 - Changed: `domain/battle/DamageCalc` (pure: `damage`, `effectiveness`, `stabFor`, `roll`); `ecs/battle/MoveHit.h`;
   `GameSession::hits_` and `SessionContext::hits`; `BattleDirector(registry, assets, events, random, config)` and
   `resolveHits(hits)`, scheduled as `BattleResolve` right after `BattleCommands` (21 entries; `MoveMotion` goes between
