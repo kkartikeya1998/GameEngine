@@ -54,7 +54,7 @@ Adding content then costs:
 ```
 assets/
   game.json
-  fonts/        textures/                       raw files
+  fonts/        textures/                       raw files (textures/pokemon/<id>/: a downloaded sprite folder)
   sheets/       summer_objects.sheet.json
   tilesets/     summer.tileset.json
   animations/   bulbasaur.anim.json
@@ -161,7 +161,8 @@ collision today, so the migrated file has no entries.
   without a strip plays `down`.
 - A `copy` has no other keys: it takes everything else, `loop` included, from the clip it names. That clip can't be a
   copy itself.
-- `scripts/import_pmd_animation.py <folder> -o <file>` writes a set from a PMD sprite folder.
+- `scripts/import_pokemon.py` writes the set of every Pokemon sprite folder ([§5.1](#51-adding-a-pokemon)); don't
+  edit those sets by hand.
 
 **Item**: every key is optional. `displayName` defaults to the id, `maxStack` to 99 and `category` to `misc`. The
 categories are `medicine`, `pokeball`, `key_item`, `tm`, `berry`, `held_item` and `misc`. `icon` is a name that nothing
@@ -243,6 +244,31 @@ level, and it knows these moves unless its `creature` lists its own (§7, `creat
 | `null` | The component or key is removed |
 
 `"collider": null` in a scene therefore places a walk-through copy.
+
+### 5.1 Adding a Pokemon
+
+A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ and no hand-tuned prefab (D63).
+
+1. Download its sprite folder from the PMD sprite collection (AnimData.xml and the `<Name>-Anim.png`,
+   `-Shadow.png` and `-Offsets.png` sheets) into `assets/textures/pokemon/<id>/`, unchanged. The folder name is the id:
+   lower case, `_` for spaces (`mr_mime`).
+2. Run `python scripts/import_pokemon.py`. For every folder it writes:
+   - `animations/<id>.anim.json`: the clips `idle`, `walk`, `attack`, `sleep`, `hurt`, `faint` (those the folder has;
+     `Idle` and `Walk` are required) and `run` (walk at double speed);
+   - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with that set. Its
+     `sortOffset` is the shadow's centre (the white pixel of `Idle-Shadow.png`), its collider the shadow of the
+     folder's `ShadowSize` (the green, red or blue ring), its health bar offset the highest opaque pixel of any `Idle`
+     frame, all from the bottom centre of the first `Idle` frame facing down;
+   - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, every base stat 50, Tackle).
+3. Fill in the species: `name`, `types` (1–2) and `base` stats ([§4](#4-resources)). The script never changes an
+   existing species file.
+4. Place `pokemon/<id>` in a map (`maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
+   (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python scripts/import_tiled.py`.
+
+The animation sets and `prefabs/pokemon/` belong to the script: an edit there is lost at the next run, and
+`import_pokemon.py --check` reports it (with every folder whose files are missing or out of date, and every
+`prefabs/pokemon/` file without a folder). To change one placement, override its components in the map. The player is
+a Pokemon too, but its prefab (`characters/player`) is written by hand; it uses the generated set `politoed`.
 
 ## 6. Scenes
 

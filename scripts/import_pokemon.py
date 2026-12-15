@@ -1,0 +1,260 @@
+"""Turns every Pokemon sprite folder into game content (docs/assets/FORMAT.md, "Adding a Pokemon").
+
+    python scripts/import_pokemon.py           # write what is missing or out of date
+    python scripts/import_pokemon.py --check   # change nothing; exit 1 if anything would change
+
+A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD sprite collection: AnimData.xml and the
+"<Name>-Anim.png", "<Name>-Shadow.png" (and "-Offsets.png") sheets. The folder name is the Pokemon's id. For each one:
+
+- animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
+  faint, when the folder has them) and "run", walk played twice as fast.
+- prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with that set.
+  Where it stands, blocks and shows its health bar is read from the art:
+    - feet: the shadow's centre (the white pixel of Idle-Shadow.png) gives sprite.sortOffset;
+    - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size;
+    - health bar: the highest opaque pixel of any Idle frame gives healthBar.offset.
+  All three are in pixels of the image, from the bottom centre of the first Idle frame facing down.
+- species/<id>.species.json is written only if there is none: a stub (type normal, every base stat 50, Tackle) that
+  you fill in. An existing species file is never changed.
+
+Both generated files belong to this script: an edit to them is lost at the next run (--check reports it). To change
+one placement, override its components in the map (FORMAT §6.1).
+"""
+import argparse
+import json
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+from PIL import Image
+
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+SPRITES = ASSETS / "textures" / "pokemon"
+PIXELS_PER_TILE = 64  # image px per tile, as for every shipped set: the scale the sprites are drawn at
+
+CLIPS = {
+    "Idle": "idle", "Walk": "walk", "Attack": "attack",
+    "Sleep": "sleep", "Hurt": "hurt", "Faint": "faint",
+}  # PMD animations not listed here (Rotate, Charge, ...) aren't played
+NON_LOOPING = {"attack", "hurt", "faint"}
+RUN = {"copy": "walk", "speed": 2}  # MovementAnimationSystem plays "run" while sprinting
+
+WHITE = (255, 255, 255)
+SHADOW_COLOURS = {0: (0, 255, 0), 1: (255, 0, 0), 2: (0, 0, 255)}  # ShadowSize: small, medium, large
+
+
+class Problems:
+    def __init__(self):
+        self.lines = []
+
+    def add(self, where, message):
+        self.lines.append(f"{where}: {message}")
+
+
+def asset_reference(path: Path) -> str:
+    return "assets://" + path.relative_to(ASSETS).as_posix()
+
+
+def clips_of(folder: Path, anims: dict, problems: Problems) -> dict:
+    """The set's clips by name, in CLIPS order, then run."""
+    clips = {}
+    for raw_name, clip_name in CLIPS.items():
+        if raw_name not in anims:
+            continue
+        # A copy must name a clip that isn't a copy itself.
+        source, seen = raw_name, set()
+        while source in anims and source not in seen and anims[source].findtext("CopyOf"):
+            seen.add(source)
+            source = anims[source].findtext("CopyOf")
+        if source != raw_name:
+            if source in CLIPS and source in anims and source not in seen:
+                clips[clip_name] = {"copy": CLIPS[source]}
+            else:
+                problems.add(folder.name, f"{raw_name} copies {source}, which isn't imported: left out")
+            continue
+
+        anim = anims[raw_name]
+        clip = {
+            "image": asset_reference(folder / f"{raw_name}-Anim.png"),
+            "frame": [int(anim.findtext("FrameWidth")), int(anim.findtext("FrameHeight"))],
+            "layout": "rows8",
+            "durations": [int(d.text) for d in anim.findall("Durations/Duration")],
+        }
+        if clip_name in NON_LOOPING:
+            clip["loop"] = False
+        clips[clip_name] = clip
+    if "walk" in clips:
+        clips["run"] = dict(RUN)
+    return clips
+
+
+def pixels(image: Image.Image, box) -> list:
+    """(x, y, rgb) of every opaque pixel of `box` of `image`, x and y in the box."""
+    frame = image.crop(box)
+    width, height = frame.size
+    data = frame.load()
+    out = []
+    for y in range(height):
+        for x in range(width):
+            r, g, b, a = data[x, y]
+            if a > 0:
+                out.append((x, y, (r, g, b)))
+    return out
+
+
+def bounds(points):
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def placement(folder: Path, idle, shadow_size: int, problems: Problems):
+    """sortOffset, collider (offset, size) and healthBar offset from the Idle art, or None."""
+    width, height = int(idle.findtext("FrameWidth")), int(idle.findtext("FrameHeight"))
+    try:
+        shadow_image = Image.open(folder / "Idle-Shadow.png").convert("RGBA")
+        anim_image = Image.open(folder / "Idle-Anim.png").convert("RGBA")
+    except OSError as error:
+        problems.add(folder.name, f"can't read the Idle sheets: {error}")
+        return None
+
+    shadow = pixels(shadow_image, (0, 0, width, height))  # the first frame, facing down
+    centre = [p for p in shadow if p[2] == WHITE]
+    colour = SHADOW_COLOURS.get(shadow_size, SHADOW_COLOURS[1])
+    ring = [p for p in shadow if p[2] == colour]
+    if not centre or not ring:
+        problems.add(folder.name, "Idle-Shadow.png has no shadow centre or no shadow of its ShadowSize")
+        return None
+
+    # The highest opaque pixel of every Idle frame, in every direction: the bar clears the tallest pose.
+    columns, rows = anim_image.width // width, anim_image.height // height
+    top = height
+    for row in range(rows):
+        for column in range(columns):
+            opaque = pixels(anim_image, (column * width, row * height, (column + 1) * width, (row + 1) * height))
+            if opaque:
+                top = min(top, bounds(opaque)[1])
+    if top == height:
+        problems.add(folder.name, "Idle-Anim.png is empty")
+        return None
+
+    cy = centre[0][1]
+    x0, y0, x1, y1 = bounds(ring)
+    size = [x1 - x0 + 1, y1 - y0 + 1]
+    # The position is the frame's bottom centre; resolve puts a box at x - w/2 + offsetX, y - h + offsetY.
+    offset = [x0 + size[0] / 2 - width / 2, y1 + 1 - height]
+    sort_offset = cy + 1 - height
+    return {
+        "sortOffset": number(sort_offset),
+        "collider": {"offset": [number(v) for v in offset], "size": size},
+        "healthBar": height - top,
+    }
+
+
+def number(value):
+    return int(value) if float(value).is_integer() else value
+
+
+def format_set(clips: dict) -> str:
+    lines = ",\n".join(f"    {json.dumps(name)}: {json.dumps(clip)}" for name, clip in clips.items())
+    return f'{{\n  "pixelsPerTile": {PIXELS_PER_TILE},\n  "clips": {{\n{lines}\n  }}\n}}\n'
+
+
+def format_prefab(pokemon_id: str, place: dict) -> str:
+    collider = place["collider"]
+    return (
+        "{\n"
+        '  "extends": "creatures/wild_base",\n'
+        '  "components": {\n'
+        f'    "sprite": {{ "sortOffset": {json.dumps(place["sortOffset"])} }},\n'
+        f'    "animation": {{ "set": {json.dumps(pokemon_id)}, "initial": "idle" }},\n'
+        f'    "collider": {{ "offset": {json.dumps(collider["offset"])}, "size": {json.dumps(collider["size"])} }},\n'
+        f'    "creature": {{ "species": {json.dumps(pokemon_id)} }},\n'
+        f'    "healthBar": {{ "offset": {json.dumps(place["healthBar"])} }}\n'
+        "  }\n"
+        "}\n"
+    )
+
+
+def format_species_stub(pokemon_id: str) -> str:
+    name = pokemon_id.replace("_", " ").title()
+    return (
+        "{\n"
+        f'  "name": {json.dumps(name)},\n'
+        '  "types": ["normal"],\n'
+        '  "base": { "hp": 50, "attack": 50, "defense": 50, "spAttack": 50, "spDefense": 50, "speed": 50 },\n'
+        '  "moves": ["tackle"]\n'
+        "}\n"
+    )
+
+
+def outputs(folder: Path, problems: Problems) -> list:
+    """(path, text, only_if_missing) of every file `folder` makes."""
+    pokemon_id = folder.name
+    try:
+        root = ET.parse(folder / "AnimData.xml").getroot()
+    except (OSError, ET.ParseError) as error:
+        problems.add(pokemon_id, f"can't read AnimData.xml: {error}")
+        return []
+    anims = {anim.findtext("Name"): anim for anim in root.iter("Anim")}
+    for needed in ("Idle", "Walk"):
+        if needed not in anims:
+            problems.add(pokemon_id, f"AnimData.xml has no {needed} animation (movement plays it)")
+            return []
+    try:
+        shadow_size = int(root.findtext("ShadowSize", "1"))
+    except ValueError:
+        shadow_size = 1
+    place = placement(folder, anims["Idle"], shadow_size, problems)
+    if place is None:
+        return []
+    return [
+        (ASSETS / "animations" / f"{pokemon_id}.anim.json", format_set(clips_of(folder, anims, problems)), False),
+        (ASSETS / "prefabs" / "pokemon" / f"{pokemon_id}.prefab.json", format_prefab(pokemon_id, place), False),
+        (ASSETS / "species" / f"{pokemon_id}.species.json", format_species_stub(pokemon_id), True),
+    ]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Turns every Pokemon sprite folder into game content.")
+    parser.add_argument("--check", action="store_true", help="change nothing; exit 1 if anything would change")
+    args = parser.parse_args()
+
+    problems = Problems()
+    folders = sorted(p.parent for p in SPRITES.glob("*/AnimData.xml"))
+    stale = []
+    for folder in folders:
+        for path, text, only_if_missing in outputs(folder, problems):
+            shown = path.relative_to(ASSETS).as_posix()
+            if path.exists():
+                if only_if_missing or path.read_text(encoding="utf-8") == text:
+                    continue
+                stale.append(f"{shown} is out of date")
+            else:
+                stale.append(f"{shown} is missing" + (" (a species stub: fill it in)" if only_if_missing else ""))
+            if not args.check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8", newline="\n")
+                print(f"wrote {shown}" + ("  <- a stub: set its name, types and base stats" if only_if_missing else ""))
+
+    ids = {folder.name for folder in folders}
+    for prefab in sorted((ASSETS / "prefabs" / "pokemon").glob("*.prefab.json")):
+        pokemon_id = prefab.name.removesuffix(".prefab.json")
+        if pokemon_id not in ids:
+            problems.add(pokemon_id, f"prefabs/pokemon/{prefab.name} has no sprite folder textures/pokemon/{pokemon_id}/: "
+                                     f"delete it and animations/{pokemon_id}.anim.json, or restore the folder")
+
+    for line in problems.lines:
+        print(line, file=sys.stderr)
+    if args.check:
+        for line in stale:
+            print(line)
+        print(f"{len(folders)} Pokemon" + (" match their sprite folders" if not stale else f": {len(stale)} file(s) out of date"))
+        return 1 if stale or problems.lines else 0
+    if not stale:
+        print(f"{len(folders)} Pokemon, nothing to change")
+    return 1 if problems.lines else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

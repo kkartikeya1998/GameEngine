@@ -21,6 +21,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "game/content/ContentManifestLoader.h"
@@ -282,7 +283,7 @@ TEST_SUITE("ShippedContent")
         CHECK(bar.margin == 2.f);
         CHECK(bar.high == Color{64, 200, 72, 255});
 
-        const std::vector<std::pair<std::string, float>> anchors{{f.manifest.player, 60.f}, {"creatures/bulbasaur", 36.f}};
+        const std::vector<std::pair<std::string, float>> anchors{{f.manifest.player, 60.f}, {"pokemon/bulbasaur", 38.f}};
         for (const auto &[prefab, offset] : anchors)
         {
             CAPTURE(prefab);
@@ -335,7 +336,7 @@ TEST_SUITE("ShippedContent")
     TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")
     {
         Fixture f;
-        const EntityID wild = f.spawn("creatures/bulbasaur");
+        const EntityID wild = f.spawn("pokemon/bulbasaur");
         REQUIRE(f.registry.has<WanderAIComponent>(wild));
         CHECK(f.registry.get<WanderAIComponent>(wild)->wanderSpeed == 60.f);
         CHECK(f.registry.has<WildComponent>(wild));
@@ -348,11 +349,11 @@ TEST_SUITE("ShippedContent")
         REQUIRE(stats != nullptr);
         CHECK(stats->types[0] == f.assets.handle<TypeInfo>("grass"));
         CHECK(stats->types[1] == f.assets.handle<TypeInfo>("poison"));
-        f.checkCollider(wild, {0.f, -40.f, 32.f, 24.f});
-        CHECK(f.depth(wild) == 240.f);
+        f.checkCollider(wild, {0.f, -26.f, 28.f, 12.f}); // its shadow, from scripts/import_pokemon.py
+        CHECK(f.depth(wild) == 250.f);                    // the shadow's centre: 15 image px above the frame's bottom
 
         const EntityID placed = f.place(
-            "creatures/bulbasaur", R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
+            "pokemon/bulbasaur", R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
         CHECK(f.registry.get<CreatureComponent>(placed)->species == f.assets.handle<Species>("bulbasaur"));
         CHECK(f.registry.get<CreatureComponent>(placed)->level == 8);
         CHECK(f.registry.get<HealthComponent>(placed)->maxHP == 25); // base 45 at level 8
@@ -361,6 +362,46 @@ TEST_SUITE("ShippedContent")
         CHECK(tiles->allowedTiles.size() == 2);
         CHECK(tiles->isAllowed(1, 2));
         CHECK_FALSE(tiles->isAllowed(3, 3));
+    }
+
+    // scripts/import_pokemon.py makes them: a folder without them means the script wasn't run.
+    TEST_CASE("every Pokemon sprite folder has its animation set, a wild prefab pokemon/<id> and a species")
+    {
+        Fixture f;
+        std::vector<std::string> ids;
+        for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(GAME_ASSETS_DIR) / "textures" / "pokemon"))
+            if (entry.is_directory() && std::filesystem::exists(entry.path() / "AnimData.xml"))
+                ids.push_back(entry.path().filename().string());
+        std::ranges::sort(ids);
+        CHECK(ids.size() >= 2); // bulbasaur, politoed
+
+        for (const std::string &id : ids)
+        {
+            CAPTURE(id);
+            const AnimationSet *set = f.assets.find<AnimationSet>(id);
+            REQUIRE(set != nullptr);
+            CHECK(set->clips.contains("idle"));
+            CHECK(set->clips.contains("walk"));
+            CHECK(set->clips.contains("run"));
+            REQUIRE(f.assets.find<Species>(id) != nullptr);
+
+            const EntityID wild = f.spawn("pokemon/" + id);
+            const auto *creature = f.registry.get<CreatureComponent>(wild);
+            REQUIRE(creature != nullptr);
+            CHECK(creature->species == f.assets.handle<Species>(id));
+            CHECK(f.registry.has<WildComponent>(wild));
+            CHECK(f.registry.has<WanderAIComponent>(wild));
+            CHECK(f.registry.has<HealthBarAnchorComponent>(wild));
+            const auto *animation = f.registry.get<AnimationComponent>(wild);
+            REQUIRE(animation != nullptr);
+            const auto *sprite = f.registry.get<SpriteAssetComponent>(wild);
+            const std::string setId = !animation->clipSet.empty() ? animation->clipSet : (sprite ? sprite->assetId : "");
+            CHECK(setId == id);
+            const auto *box = f.registry.get<CollisionComponent>(wild);
+            REQUIRE(box != nullptr);
+            CHECK(box->width > 0.f);
+            CHECK(box->height > 0.f);
+        }
     }
 
     // MovementAnimationSystem plays these by name; without one the picture freezes.
@@ -375,7 +416,7 @@ TEST_SUITE("ShippedContent")
             CHECK(set->clips.contains("idle"));
             CHECK(set->clips.contains("walk"));
         }
-        CHECK(f.assets.find<AnimationSet>("politoed")->clips.contains("run")); // only the player runs
+        CHECK(f.assets.find<AnimationSet>("politoed")->clips.contains("run")); // the player runs while sprinting
     }
 
     TEST_CASE("the fox stands still and is animated without a direction")

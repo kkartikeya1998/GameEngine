@@ -1,10 +1,10 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -20 },
+    "sprite": { "sortOffset": -15 },
     "animation": { "set": "bulbasaur", "initial": "idle" },
-    "collider": { "offset": [0, -20], "size": [16, 12] },
+    "collider": { "offset": [0, -13], "size": [14, 6] },
     "creature": { "species": "bulbasaur" },
-    "healthBar": { "offset": 36 }
+    "healthBar": { "offset": 38 }
   }
 }
