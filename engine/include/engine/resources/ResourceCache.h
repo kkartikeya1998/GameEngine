@@ -52,6 +52,11 @@ public:
     // placeholder). Asserts on an invalid handle.
     Vec2u textureSize(TextureHandle handle) const;
 
+    // How far one line of `text` in `font` at `characterSize` advances, in
+    // pixels: the farthest glyph advance. 0 for an invalid
+    // handle or the placeholder font (which draws nothing).
+    float textWidth(FontHandle font, std::string_view text, unsigned int characterSize) const;
+
     // For the render backend only (ResourceStorage is incomplete elsewhere).
     const ResourceStorage &storage() const { return *storage_; }
 

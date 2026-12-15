@@ -35,7 +35,8 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 | `MenuInput` | `BindDefaults` (Up/Down/Enter/Escape) and `BindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
 | `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
-| `UISystem` | `HandleNavigation` (wrapping cursor, run the selected command on confirm), `HandleDefaultBack` (cancel pops), `Render` for a `Panel` and for a `DialogueBoxData`. |
+| `UISystem` | `HandleNavigation` (wrapping cursor, run the selected command on confirm), `HandleDefaultBack` (cancel pops), `Render` for a `Panel` and for a `DialogueBoxData` (its text wrapped by words to the box's width, `TextWrap::lines` measured with `RenderSystem::textWidth`). |
+| `TextWrap::lines(text, maxWidth, measure)` | Pure, greedy word wrap: as many words per line as fit, `\n` starts a line, a word wider than the line gets its own. |
 | `UILayout`, `UILayoutResolver` | Anchor + size (fixed pixels or a fraction of the viewport) + offset, resolved against `RenderSystem::viewportSize()`. |
 | `DialogueBoxData` | Speaker (unused today), text and layout. |
 | `UIType` | Classifies a panel (`NonDiegetic`, ...); stored, not read. |

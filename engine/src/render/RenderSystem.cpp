@@ -172,6 +172,11 @@ Vec2f RenderSystem::viewportSize() const
     return renderer_->viewportSize();
 }
 
+float RenderSystem::textWidth(FontHandle font, const std::string &text, unsigned int characterSize) const
+{
+    return resources_.textWidth(font, text, characterSize);
+}
+
 bool RenderSystem::isOpen() const
 {
     return renderer_->isOpen();

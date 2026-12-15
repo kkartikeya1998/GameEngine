@@ -67,6 +67,10 @@ public:
     // out against this, not against compile-time constants.
     Vec2f viewportSize() const;
 
+    // ResourceCache::textWidth: how wide one line of text is drawn, for UI
+    // that wraps or aligns text.
+    float textWidth(FontHandle font, const std::string &text, unsigned int characterSize) const;
+
     // Sorts the queue, draws everything, presents. beginFrame clears the queue.
     void endFrame();
 

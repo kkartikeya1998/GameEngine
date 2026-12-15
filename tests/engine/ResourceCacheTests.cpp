@@ -112,4 +112,14 @@ TEST_SUITE("ResourceCache")
         CHECK_FALSE(FontHandle{}.valid());
         CHECK_FALSE(cache.isPlaceholder(TextureHandle{}));
     }
+
+    TEST_CASE("textWidth is 0 for an invalid handle, the placeholder font and empty text")
+    {
+        FileSystemAssetResolver resolver(makeRoot());
+        ResourceCache cache(resolver);
+        const FontHandle missing = cache.font("assets://fonts/missing.ttf");
+        CHECK(cache.textWidth(FontHandle{}, "Hello", 24) == 0.f);
+        CHECK(cache.textWidth(missing, "Hello", 24) == 0.f);
+        CHECK(cache.textWidth(missing, "", 24) == 0.f);
+    }
 }

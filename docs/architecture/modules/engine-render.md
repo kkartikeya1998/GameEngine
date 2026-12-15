@@ -18,7 +18,7 @@ render API has no SFML types.
 | `RenderSystem` | `beginFrame`, `SetCameraView`, `submit` (sprite), `submitTile`, `submitRect`, `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`. |
 | `IRenderer` | Backend interface: `clear`, `beginWorldView`, `setDefaultView`, `drawSprite`, `drawRect`, `drawDebugRect`, `drawText`, `present`, `isOpen`, `viewportSize`, `pollEvent`. |
 | `SFMLRenderer` | The SFML backend. Opens the window, translates SFML events to `WindowEvent`, draws with textures and fonts from the cache's storage. Builds a flash fragment shader from a string after the window opens (D67): a sprite with `flash > 0` is drawn with it (texel rgb mixed towards white, alpha kept). Without shader support, or if it doesn't compile, one WARN and flashed sprites are drawn plain. |
-| `ResourceCache` | `texture(reference)` / `font(reference)` → handle. Loads each file once (keyed by reference and by resolved path); a failed load is a placeholder + one ERROR. |
+| `ResourceCache` | `texture(reference)` / `font(reference)` → handle. Loads each file once (keyed by reference and by resolved path); a failed load is a placeholder + one ERROR. `textWidth(font, text, size)`: how wide one line is drawn (the farthest glyph advance; 0 for an invalid handle or the placeholder font), also through `RenderSystem::textWidth`, for UI that wraps text. |
 | `TextureHandle`, `FontHandle` | `{uint32_t id}`; id 0 is invalid. Index + 1 into the cache's slots. |
 | `ResourceStorage` | Engine-private SFML storage behind the cache (`engine/src/resources`). |
 | `SortKey` | `make(pass, layer, z, texture)`: bits 63–62 pass, 61–56 layer, 55–24 ordered z, 23–0 texture id. |

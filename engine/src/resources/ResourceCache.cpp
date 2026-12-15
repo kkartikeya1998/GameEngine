@@ -1,8 +1,10 @@
 #include "engine/resources/ResourceCache.h"
 
+#include <algorithm>
 #include <format>
 
 #include <SFML/Graphics/Image.hpp>
+#include <SFML/Graphics/Text.hpp>
 
 #include "engine/assets/IAssetResolver.h"
 #include "engine/logging/Logger.h"
@@ -15,6 +17,18 @@ ResourceCache::ResourceCache(const IAssetResolver &resolver)
 }
 
 ResourceCache::~ResourceCache() = default;
+
+float ResourceCache::textWidth(FontHandle font, std::string_view text, unsigned int characterSize) const
+{
+    if (!font.valid() || isPlaceholder(font) || text.empty())
+        return 0.f;
+    // Built the same way SFMLRenderer::drawText builds what it draws.
+    const sf::Text measured(storage_->font(font), std::string(text), characterSize);
+    float width = 0.f;
+    for (const sf::Text::ShapedGlyph &shaped : measured.getShapedGlyphs())
+        width = std::max(width, shaped.position.x + shaped.glyph.advance);
+    return width;
+}
 
 TextureHandle ResourceCache::texture(std::string_view reference)
 {
