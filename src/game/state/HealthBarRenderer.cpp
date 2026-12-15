@@ -25,9 +25,13 @@ Color HealthBarRenderer::fillColor(float shown, const HealthBarConfig &config)
 HealthBarRenderer::BarRects HealthBarRenderer::barRects(Vec2f position, float spriteHeight, float shown,
                                                         const HealthBarConfig &config)
 {
-    const Vec2f topLeft{position.x - config.width / 2.f, position.y - spriteHeight - config.margin - config.height};
+    const Vec2f topLeft{position.x - config.width / 2.f,
+                        position.y - spriteHeight - config.margin - config.border - config.height};
     const float fillWidth = std::clamp(shown, 0.f, 1.f) * config.width;
-    return BarRects{FloatRect{topLeft, {config.width, config.height}}, FloatRect{topLeft, {fillWidth, config.height}}};
+    const FloatRect border{{topLeft.x - config.border, topLeft.y - config.border},
+                           {config.width + 2.f * config.border, config.height + 2.f * config.border}};
+    return BarRects{border, FloatRect{topLeft, {config.width, config.height}},
+                    FloatRect{topLeft, {fillWidth, config.height}}};
 }
 
 void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &registry, const HealthBarConfig &config)
@@ -44,6 +48,11 @@ void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &regis
 
         const BarRects rects = barRects({pos.x, pos.y}, spriteHeight, bar.shown, config);
         // z = the entity's y, as for sprites: a lower combatant's bar draws over a higher one's.
+        // Same z for the three rects: they draw in submission order, outline first.
+        if (config.border > 0.f)
+            renderSystem.submitRect(RenderLayer::ForegroundEffects, pos.y, rects.border.position.x,
+                                    rects.border.position.y, rects.border.size.x, rects.border.size.y,
+                                    config.borderColor);
         renderSystem.submitRect(RenderLayer::ForegroundEffects, pos.y, rects.background.position.x,
                                 rects.background.position.y, rects.background.size.x, rects.background.size.y,
                                 config.background);

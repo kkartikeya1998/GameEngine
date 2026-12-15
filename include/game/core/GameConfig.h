@@ -6,12 +6,15 @@
 #include "engine/render/Color.h"
 
 // The health bar above a combatant (B07, HealthBarRenderer). Sizes are world
-// pixels; the bar is centred `margin` above the top of the sprite.
+// pixels. The bar is a box `width` x `height` (a full bar: max HP) inside a
+// `border` px outline, centred with its outline's bottom `margin` above the
+// top of the sprite's frame.
 struct HealthBarConfig
 {
     float width = 64.f;
-    float height = 8.f;
-    float margin = 6.f;
+    float height = 4.f;
+    float border = 1.f;
+    float margin = 2.f;
     // How fast the fill moves towards the real HP: bar fractions per second
     // (1 = a full bar drains in a second).
     float easeRate = 1.f;
@@ -19,7 +22,8 @@ struct HealthBarConfig
     // below it (fractions of a full bar).
     float highAbove = 0.5f;
     float midAbove = 0.2f;
-    Color background{32, 32, 32, 200};
+    Color borderColor{16, 16, 16};
+    Color background{64, 64, 64, 220};
     Color high{64, 200, 72};
     Color mid{232, 200, 48};
     Color low{216, 56, 48};

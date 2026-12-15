@@ -130,18 +130,21 @@ TEST_SUITE("HealthBar")
     {
         HealthBarConfig config;
         config.width = 64.f;
-        config.height = 8.f;
-        config.margin = 6.f;
-        // Bottom centre (100, 200), a sprite 32 px tall at scale 2: its top is at y = 136.
+        config.height = 4.f;
+        config.border = 1.f;
+        config.margin = 2.f;
+        // Bottom centre (100, 200), a sprite 32 px tall at scale 2: its top is at y = 136, the
+        // outline's bottom at 134, the box's at 133.
         const HealthBarRenderer::BarRects rects = HealthBarRenderer::barRects({100.f, 200.f}, 64.f, 0.25f, config);
-        CHECK(rects.background == FloatRect{{68.f, 122.f}, {64.f, 8.f}});
-        CHECK(rects.fill == FloatRect{{68.f, 122.f}, {16.f, 8.f}});
+        CHECK(rects.border == FloatRect{{67.f, 128.f}, {66.f, 6.f}});
+        CHECK(rects.background == FloatRect{{68.f, 129.f}, {64.f, 4.f}}); // a full bar: the max HP
+        CHECK(rects.fill == FloatRect{{68.f, 129.f}, {16.f, 4.f}});
 
         CHECK(HealthBarRenderer::barRects({100.f, 200.f}, 64.f, 1.5f, config).fill.size.x == 64.f);
         CHECK(HealthBarRenderer::barRects({100.f, 200.f}, 64.f, -1.f, config).fill.size.x == 0.f);
     }
 
-    TEST_CASE("submit draws a background and a fill for each combatant, and nothing for others")
+    TEST_CASE("submit draws an outline, a background and a fill for each combatant, and nothing for others")
     {
         std::vector<DrawnRect> rects;
         FileSystemAssetResolver resolver("");
@@ -161,14 +164,16 @@ TEST_SUITE("HealthBar")
         renderSystem.endFrame();
 
         const HealthBarRenderer::BarRects expected = HealthBarRenderer::barRects({100.f, 200.f}, 64.f, 1.f, config);
-        REQUIRE(rects.size() == 2);
-        CHECK(rects[0].rect == expected.background);
-        CHECK(rects[0].color == config.background);
-        CHECK(rects[1].rect == expected.fill);
-        CHECK(rects[1].color == config.high);
+        REQUIRE(rects.size() == 3);
+        CHECK(rects[0].rect == expected.border);
+        CHECK(rects[0].color == config.borderColor);
+        CHECK(rects[1].rect == expected.background);
+        CHECK(rects[1].color == config.background);
+        CHECK(rects[2].rect == expected.fill);
+        CHECK(rects[2].color == config.high);
     }
 
-    TEST_CASE("an empty bar draws only its background")
+    TEST_CASE("an empty bar draws only its outline and background, and no border draws no outline")
     {
         std::vector<DrawnRect> rects;
         FileSystemAssetResolver resolver("");
@@ -183,7 +188,17 @@ TEST_SUITE("HealthBar")
         HealthBarRenderer::submit(renderSystem, registry, config);
         renderSystem.endFrame();
 
+        REQUIRE(rects.size() == 2);
+        CHECK(rects[0].color == config.borderColor);
+        CHECK(rects[1].color == config.background);
+
+        HealthBarConfig noBorder;
+        noBorder.border = 0.f;
+        rects.clear();
+        renderSystem.beginFrame();
+        HealthBarRenderer::submit(renderSystem, registry, noBorder);
+        renderSystem.endFrame();
         REQUIRE(rects.size() == 1);
-        CHECK(rects[0].color == config.background);
+        CHECK(rects[0].color == noBorder.background);
     }
 }
