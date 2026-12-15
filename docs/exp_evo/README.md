@@ -35,4 +35,4 @@ flowchart LR
 |---|---|---|
 | E01 | 6d5d725, b4f11e2, 640eea4 | `prefabs/forms/<id>` from `import_pokemon.py`; the nine starters; `types/flying`; the forest Charmander from its PMD sprite |
 | E02 | 00fb3bb | The player is Squirtle, its look from `forms/squirtle` |
-| E03 | (see PROGRESS) | `Species`: `baseExp`, `growth`, `evolution`; `Experience` curves; chain and form checks; `SessionContent::forms` |
+| E03 | 7885ebe | `Species`: `baseExp`, `growth`, `evolution`; `Experience` curves; chain and form checks; `SessionContent::forms` |
