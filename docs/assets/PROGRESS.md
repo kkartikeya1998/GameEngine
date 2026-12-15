@@ -7,8 +7,8 @@ The architecture refactor (S01–S30) came before this and is finished: [its pro
 
 ## Next step
 
-None: A12 is the last step of the plan. Once the owner reports A12's tests and opens both maps in Tiled, the asset
-format plan is finished. A11's tests passed and the trade works in the game (owner).
+None: the asset format plan (A01–A12) is finished. A12's tests passed and the game plays as before (owner). Opening
+both maps in Tiled hasn't been reported yet. Open issues are under *Discovered issues*.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 A step that changes behaviour updates the affected `docs/architecture` page itself; there are no "Changed in SNN" notes
@@ -33,7 +33,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → AN
 | A09 | Delete the old path, refresh the docs | done | 00872cc | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
 | A10 | Warps and touch triggers | done | 31572a3 | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
 | A11 | Branching interactions ⚑ | done | ebb9205 | 2026-12-15 | D46. 525 ctest cases in Debug (15 new). The fox in `viridian_forest` trades a Potion for a Pokeball. Release not built |
-| A12 | Tiled importer | done, tests pending | | 2026-12-15 | D49. 525 ctest cases in Debug (none new). Both scenes are generated from `maps/*.tmj`, with the same data |
+| A12 | Tiled importer | done | 1d12e9a | 2026-12-15 | D49. 525 ctest cases in Debug (none new). Both scenes are generated from `maps/*.tmj`, with the same data |
 
 ## Discovered issues (not yet assigned to a step)
 
