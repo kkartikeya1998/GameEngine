@@ -12,8 +12,8 @@ enum class BattleSide : std::uint8_t
 };
 
 // What a combatant wants to do this fixed step: use the move in `slot`, aimed
-// at `aim` (world px). Set by input (the player) or the AI (B10, B11), read by
-// BattleDirector::update.
+// at `aim` (world px). Set from the player's press by BattleCommands (B10,
+// D59) or by the AI (B11); used once and cleared by BattleDirector::update.
 struct CombatIntent
 {
     bool attack = false;

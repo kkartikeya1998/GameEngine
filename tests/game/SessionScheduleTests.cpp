@@ -24,6 +24,12 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/content/metadata/MoveMetadata.h"
+#include "game/ecs/battle/CombatantComponent.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/DashComponent.h"
+#include "game/ecs/battle/MovesetComponent.h"
+#include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
@@ -40,7 +46,7 @@ namespace
 
     struct Fixture
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"scripts", "creatures"}); // items, moves
         Registry registry;
         GameConfig config;
         Map map{4, 4, config.tileSize};
@@ -67,6 +73,43 @@ namespace
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }
+
+        // A creature with a 16 x 16 box at (x, y), its bottom centre.
+        EntityID creature(float x, float y)
+        {
+            const EntityID id = registry.create();
+            registry.add<PositionComponent>(id, x, y);
+            registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f);
+            registry.add<CreatureComponent>(id);
+            registry.add<HealthComponent>(id, 19, 19);
+            return id;
+        }
+
+        // The player (Tackle in slot 0) and a creature 2 tiles to its right;
+        // with `battle`, the two fight.
+        EntityID readyToFight(bool battle = true)
+        {
+            const float T = config.tileSize;
+            player = creature(T * 0.5f, T * 2.f);
+            MovesetComponent &moves = registry.add<MovesetComponent>(player);
+            moves.slots[0] = assets->handle<MoveMetadata>("tackle");
+            moves.count = 1;
+            const EntityID wild = creature(T * 2.5f, T * 2.f);
+            if (battle)
+                REQUIRE(battles.start({player, wild}, {}).ok());
+            return wild;
+        }
+
+        // Presses the attack key of `slot`, aimed at `aim`.
+        void pressAttack(std::size_t slot, Vec2f aim)
+        {
+            intent.attackRequested = true;
+            intent.attackSlot = slot;
+            intent.aim = aim;
+        }
+
+        bool dashing() const { return registry.has<DashComponent>(player); }
+        float cooldown() const { return registry.get<CombatantComponent>(player)->cooldown; }
     };
 
     FrameTime frame(int fixedSteps)
@@ -108,16 +151,84 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         f.intent.interactRequested = true;
         f.intent.jumpRequested = true;
+        f.intent.attackRequested = true;
         f.intent.move = {0.f, 1.f};
 
         f.scheduler.runFrame(f.ctx, frame(0));
         CHECK(f.intent.interactRequested);
         CHECK(f.intent.jumpRequested);
+        CHECK(f.intent.attackRequested);
 
         f.scheduler.runFrame(f.ctx, frame(2));
         CHECK_FALSE(f.intent.interactRequested);
         CHECK_FALSE(f.intent.jumpRequested);
+        CHECK_FALSE(f.intent.attackRequested);
         CHECK(f.intent.move.y == 1.f); // held input is the caller's to overwrite
+    }
+
+    TEST_CASE("an attack press uses its slot's move in the next fixed step, and only once")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.readyToFight();
+        f.pressAttack(0, {T * 2.5f, T * 2.f - 8.f}); // the other's box centre
+
+        f.scheduler.runFrame(f.ctx, frame(0)); // no fixed step: kept
+        CHECK_FALSE(f.dashing());
+        CHECK(f.intent.attackRequested);
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK(f.dashing());
+        CHECK(f.cooldown() == doctest::Approx(0.8f)); // Tackle's: set in this step
+        CHECK_FALSE(f.intent.attackRequested);
+        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+
+        // The dash returns and the cooldown runs out; with no new press, no new dash.
+        for (int i = 0; i < 120 && (f.dashing() || f.cooldown() > 0.f); ++i)
+            f.scheduler.runFrame(f.ctx, frame(1));
+        REQUIRE_FALSE(f.dashing());
+        REQUIRE(f.cooldown() == 0.f);
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK_FALSE(f.dashing());
+    }
+
+    TEST_CASE("an attack press with no battle, or on an empty slot, does nothing and is dropped")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID wild = f.readyToFight(false);
+        f.pressAttack(0, {T * 2.5f, T * 2.f});
+        CHECK_NOTHROW(f.scheduler.runFrame(f.ctx, frame(1)));
+        CHECK_FALSE(f.dashing());
+        CHECK_FALSE(f.intent.attackRequested);
+        CHECK_FALSE(f.registry.has<CombatantComponent>(f.player));
+
+        REQUIRE(f.battles.start({f.player, wild}, {}).ok());
+        for (std::size_t slot : {std::size_t{1}, std::size_t{3}})
+        {
+            f.pressAttack(slot, {T * 2.5f, T * 2.f});
+            f.scheduler.runFrame(f.ctx, frame(1));
+            CHECK_FALSE(f.dashing());
+            CHECK(f.cooldown() == 0.f);
+            CHECK_FALSE(f.intent.attackRequested);
+            CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+        }
+    }
+
+    TEST_CASE("an attack press refused on cooldown is dropped, not used when the cooldown runs out")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.readyToFight();
+        f.registry.get<CombatantComponent>(f.player)->cooldown = 1.5f / 60.f; // half a step after this one
+        f.pressAttack(0, {T * 2.5f, T * 2.f});
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK_FALSE(f.dashing());
+        CHECK(f.cooldown() > 0.f);
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK(f.cooldown() == 0.f);
+        CHECK_FALSE(f.dashing());
     }
 
     TEST_CASE("after a fixed step the index holds the moved player at its new box")

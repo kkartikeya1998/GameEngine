@@ -15,13 +15,14 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars and popup text. Subscribes to `CombatantDamaged` (from `OnEnter`, released in `OnExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08). |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars, the aim marker and popup text. `Render` keeps its camera view in `lastView_`; `Update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `OnEnter`, released in `OnExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08). |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap`, `debugBattle` (Debug only). |
-| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` (Debug), F6 starts a battle with the nearest creature (Debug, `GameSession::startDebugBattle`; battle B07, removed in B12). |
-| `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugBattleCommand` | `ICommand<GameplayIntent>`: each sets one field. |
+| `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayState` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The look comes from `game.json` through `GameConfig`. |
+| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` (Debug), F6 starts a battle with the nearest creature (Debug, `GameSession::startDebugBattle`; battle B07, removed in B12). |
+| `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `AttackCommand(slot)` (sets `attackRequested` and `attackSlot`), `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugBattleCommand` | `ICommand<GameplayIntent>`: each sets one field. |
 | `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::RequestQuit`. |
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
 | `DialogueState` | One text box at the bottom of the screen. Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. |
@@ -158,7 +159,8 @@ flowchart TD
     E --> F["each Sprite + Frame + Position: z = spriteDepth (y plus the sprite's sort offset), submit(layer, z, sprite, CenterBottom)"]
     F --> G["Debug: submitDebugRect for each collision box"]
     G --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
-    HB --> H["each TextRenderComponent + Position: submitText (world space)"]
+    HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
+    AM --> H["each TextRenderComponent + Position: submitText (world space)"]
     H --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
 ```
 
@@ -185,6 +187,7 @@ so `InventoryState` rebuilds its options in the same frame.
 | Gameplay update and render | `src/game/state/GameplayState.cpp` |
 | Tile layers | `src/game/state/MapRenderer.cpp` |
 | Health bars | `src/game/state/HealthBarRenderer.cpp` |
+| Aim marker | `src/game/state/AimMarkerRenderer.cpp` |
 | Key map | `src/game/state/GameplayBindings.cpp` |
 | Overlays | `src/game/state/PauseState.cpp`, `src/game/state/InventoryState.cpp`, `src/game/state/DialogueState.cpp` |
 | Presenter | `src/game/state/StateStackPresenter.cpp` |

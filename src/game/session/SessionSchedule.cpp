@@ -112,8 +112,15 @@ namespace
                 ctx.spatial.remove(id);
     }
 
+    // The player's attack press becomes its combatant intent (D59), which the
+    // director uses after its cooldowns and end checks, like the opponent's.
+    // Outside a battle the player has no CombatantComponent: the press is
+    // dropped (ConsumeInputPresses clears it at the end of the step).
     void battleCommands(SessionContext &ctx, float dt)
     {
+        if (ctx.intent.attackRequested)
+            if (auto *combatant = ctx.registry.get<CombatantComponent>(ctx.player))
+                combatant->intent = CombatIntent{true, ctx.intent.attackSlot, ctx.intent.aim};
         forgetDestroyedCombatants(ctx, [&] { ctx.battles.update(dt); });
     }
 
@@ -178,6 +185,7 @@ void buildSessionSchedule(SessionScheduler &s)
           {
               ctx.intent.interactRequested = false;
               ctx.intent.jumpRequested = false;
+              ctx.intent.attackRequested = false;
           });
 
     // Update: timed interaction steps, once per frame with the frame dt.

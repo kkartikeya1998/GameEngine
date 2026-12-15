@@ -39,7 +39,7 @@ struct SessionContext
     // after it moves (S29, D39).
     SpatialIndex &spatial;
     // This frame's player intent. Held state (move, sprint) is overwritten each
-    // frame; presses (interact, jump) are kept until a fixed step has run, then
+    // frame; presses (interact, jump, attack) are kept until a fixed step has run, then
     // cleared by ConsumeInputPresses.
     PlayerControlComponent &intent;
     // The session's ids: reassigned when a map load respawns the player and

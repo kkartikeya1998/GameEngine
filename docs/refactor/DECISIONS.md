@@ -1014,3 +1014,21 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
   jump between idle and walk. Without the component the bar keeps the frame's top.
 - *Alternative:* measure the opaque top of each frame at load. Rejected: per-frame image work for a value an author
   sets once, and the bar would still bob with the animation.
+
+### D59: The player's attack goes through `CombatIntent`; the aim marker's look is content · **Proposed** · B10, D55, D58
+- **One path for both sides.** `BattleCommands` copies the player's attack press (`attackRequested`, `attackSlot`,
+  `aim`) into the player's `CombatantComponent::intent`; `BattleDirector::update` then uses every combatant's intent
+  with `useMove`, the opponent's too once B11's AI sets it. Outside a battle the player has no `CombatantComponent`
+  and the press is dropped. *Alternative:* call `useMove(player, slot, aim)` directly in `BattleCommands`. Rejected:
+  B11 would add a second route for the opponent, and the director could not order moves against its own checks.
+- **The order inside `update`:** cooldowns, end checks, then intents. A move is ready in the step its cooldown reaches 0
+  (Tackle's 0.8 s is 48 steps), and no move starts in the step the battle ends.
+- **A press is tried once.** The intent is cleared before `useMove`; a refusal (on cooldown, mid-dash, an empty slot)
+  is `LOG_TRACE`d and dropped, never retried in a later step, so a key pressed early does not fire by itself later.
+- **A press keeps its aim.** `GameSession::tick` copies `aim` and `attackSlot` only with a press, so the aim is where the
+  mouse was when the key went down, even if the press waits for the next fixed step. Two presses before a step: the
+  last wins.
+- **The marker's look is in `game.json`** (`aimMarker`: `size`, `color`, each optional), read like `healthBar` (D58)
+  into `ContentManifest::aimMarker` and copied into `GameConfig::battle.aimMarker`. `AimMarkerRenderer` draws it
+  centred on the mouse, through the frame's own camera view (no lag on screen); `GameplayState::Update` computes the
+  attack's aim with the last frame's view (ARCHITECTURE §9).

@@ -188,6 +188,28 @@ void BattleDirector::update(float dt)
         finish(BattleOutcome::Lost);
     else if (fled())
         finish(BattleOutcome::Fled);
+    if (!running_)
+        return;
+
+    // Last: after the end checks, so no move starts in the step a battle
+    // ends, and after the cooldowns, so a move is ready in the step its
+    // cooldown reaches 0.
+    for (EntityID id : {setup_.player, setup_.opponent})
+        useIntent(id);
+}
+
+void BattleDirector::useIntent(EntityID id)
+{
+    auto *combatant = registry_.get<CombatantComponent>(id);
+    if (!combatant || !combatant->intent.attack)
+        return;
+    const CombatIntent intent = combatant->intent;
+    combatant->intent.attack = false; // before useMove, which may add components
+    // A press on cooldown, mid-dash or on an empty slot does nothing; it can
+    // happen every step, so it is traced, not logged.
+    if (const Result<void, BattleError> used = useMove(id, intent.slot, intent.aim); !used)
+        LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, intent.slot,
+                              describe(used.error())));
 }
 
 void BattleDirector::resolveHits(std::vector<MoveHit> &hits)

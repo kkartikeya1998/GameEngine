@@ -1,0 +1,23 @@
+#pragma once
+#include "engine/ecs/EntityID.h"
+#include "engine/math/Rect.h"
+#include "engine/math/Vec2.h"
+
+class Registry;
+class RenderSystem;
+struct AimMarkerConfig;
+
+// Draws the marker at the player's aim (B10, docs/battle/ARCHITECTURE §9):
+// while `player` has a CombatantComponent, one rect of the configured size and
+// colour centred on the aim point; nothing otherwise. World pass, on
+// RenderLayer::ForegroundEffects, so it draws over every character.
+// The rect is a pure function so it can be tested without a renderer.
+namespace AimMarkerRenderer
+{
+    // The marker's rect: config.width x config.height, centred on `aim`.
+    FloatRect markerRect(Vec2f aim, const AimMarkerConfig &config);
+
+    // Submits the marker at `aim` (world px) if `player` is a combatant.
+    void submit(RenderSystem &renderSystem, const Registry &registry, EntityID player, Vec2f aim,
+                const AimMarkerConfig &config);
+}

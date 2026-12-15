@@ -8,7 +8,8 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B10: The player attacks: keys 1–4, aimed at the mouse** (S). B09's tests passed (owner). Nothing is waiting on the owner.
+**B11: The opponent fights back** (M). B10 is done, tests pending: the owner runs its tests and the hand check in a Debug
+build (F6 next to a creature, point at it, press 1).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -28,7 +29,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
-| B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
+| B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
 | B11 | The opponent fights back | todo | | | D54 |
 | B12 | Content, and the docs refresh | todo | | | |
 
@@ -52,6 +53,32 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse — done, tests pending
+- Changed: `PlayerControlComponent` `attackRequested`/`attackSlot`/`aim`; `AttackCommand(slot)` bound `Num1`–`Num4`
+  (Press); `GameplayState` keeps `lastView_` and fills the aim with `windowToWorld`; `GameSession::tick` takes slot and
+  aim with a press, `applyMapChange` and `ConsumeInputPresses` clear it. `BattleCommands` copies the press into the
+  player's `CombatantComponent::intent`; `BattleDirector::update` uses each side's intent once, after the cooldowns and
+  end checks (D59). `AimMarkerRenderer` + `AimMarkerConfig` (`game.json` `aimMarker`, read like `healthBar`).
+- Behaviour change: in a battle, 1 dashes the player towards the mouse (Tackle); 2–4 do nothing (empty slots). A press
+  outside a battle, on cooldown or mid-dash is dropped, not retried. A white 10×10 marker follows the mouse during a
+  battle. `TestSession` also loads `fixtures/creatures/` (Tackle); the schedule fixture loads it too.
+- Tests: `build-debug\tests\game_tests.exe -ts="SessionSchedule,BattleDirector,GameSession,ContentManifestLoader,AimMarker"`
+  and `build-debug\tests\game_tests.exe -tc="GameplayBindings*"` (those cases have no suite). New:
+  GameplayBindings "keys 1 to 4 request an attack ...", "an attack fires on the press, ...", "a move slot can be bound
+  to another key"; SessionSchedule "an attack press uses its slot's move in the next fixed step, and only once", "an
+  attack press with no battle, or on an empty slot, ...", "an attack press refused on cooldown is dropped, ...";
+  BattleDirector "update uses a combatant's attack intent once, and clears it", "a refused intent is cleared, ...", "no
+  move starts in the step the battle ends"; GameSession "an attack press in a battle dashes the player at its aim ...",
+  "an attack press outside a battle, or on an empty slot, does nothing", "an attack press not yet used when the map
+  changes is dropped" (Debug only); ContentManifestLoader "without an aimMarker section ...", "aimMarker sets the
+  marker's size, ...", "a broken aimMarker lists every problem"; AimMarker "the marker is the configured size, ...",
+  "submit draws the marker ...". Changed: SessionSchedule "presses are cleared after a fixed step ..." (attack too).
+- In the game (Debug): F6 next to a wild creature, point at it, press 1: the player dashes towards the mouse and back,
+  the opponent's bar drops, a damage number pops up. 2–4 do nothing. The marker follows the mouse only in the battle.
+  The log should have no ERROR/FATAL.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B11.
 
 ### 2026-12-15 — B09 Tackle: the dash (dde83ec) — done, tests pending
 - Changed: `ecs/battle/DashComponent.h`, `ecs/battle/MoveMotionSystem` (swept out leg with sub-steps ≤ half the box's

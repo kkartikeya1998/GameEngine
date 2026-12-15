@@ -5,6 +5,7 @@
 // centre and "sign", on the interactable "gift_sign" that starts giftPotion)
 // and "second" (10x8; spawns "default" and "corner", which is on the warp
 // "to_start" back to the default spawn of "start"). The player is "player".
+// The moves, species and types of fixtures/creatures/ are loaded too (Tackle).
 #include <filesystem>
 
 #include "TestAssets.h"
@@ -27,7 +28,7 @@ struct TestSession
         return SessionContent::load(root, manifest, JsonMetadataSource{}, components, assets);
     }
 
-    ContentManifest manifest{"start", "player", {}, {}};
+    ContentManifest manifest{"start", "player", {}, {}, {}};
     AssetDatabase assets;
     Random random{1};
     ComponentRegistry components;
@@ -44,7 +45,7 @@ private:
     SessionContent load()
     {
         GameAssets::registerSections(assets);
-        TestAssets::load(assets, {"scripts", "session"});
+        TestAssets::load(assets, {"scripts", "session", "creatures"});
         assets.finalize();
         registerEngineComponents(components);
         registerGameComponents(components, random);

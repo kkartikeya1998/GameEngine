@@ -241,6 +241,9 @@ owner's last position.
 motion has no handler). The director picks the clip (`attack` if the user's animation set has one, else `walk`) and
 passes it in `MoveStart`, so `MovementAnimationSystem` stays free of assets. The constructor takes an optional
 `MoveRunner` (the built-in one by default), as `InteractionDirector` takes step handlers.
+*B10:* the player's press reaches `useMove` through `CombatantComponent::intent` (D59): `BattleCommands` copies
+`ctx.intent`'s attack press into the player's intent, and `update` uses each side's intent once, after the cooldowns and
+the end checks (so no move starts in the step a battle ends), then clears it. A refused intent is traced and dropped.
 
 - `start` checks both entities (alive, `CreatureComponent`, `HealthComponent` > 0), adds `CombatantComponent`,
   `HealthBarComponent` and, on the opponent, `BattleAIComponent`, stops both (velocity 0), then publishes `BattleStarted`.
@@ -624,6 +627,9 @@ stateDiagram-v2
   above entities. The look (size, border, margin, ease rate, thresholds, colours) is in `game.json` (`healthBar`),
   copied into `GameConfig::battle.healthBar`, not in the renderer (principle 7, D58).
 - **Aim marker.** While the player is a combatant, a small rect at the aim point (world pass), and none otherwise.
+  *B10:* `AimMarkerRenderer` (state/), its size and colour in `game.json` (`aimMarker`) → `GameConfig::battle.aimMarker`,
+  like the health bars (D59). It is drawn through the frame's own view, so it stays under the cursor; the attack's aim
+  lags by that frame.
 - **Damage numbers.** `GameplayState` subscribes to `CombatantDamaged` and spawns a `FloatingText` above the target
   ("-12", "-24 super effective!") through the session's existing popup path, the way the heal effect shows "+N HP".
 - **No battle screen state.** Pause and inventory stay overlays above `GameplayState`; they freeze the battle
