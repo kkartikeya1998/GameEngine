@@ -25,7 +25,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B05 | The `proximity` trigger | done | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | split → B06a/B06b | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
 | B06a | The director, its components and events | done, tests pending | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
-| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done, tests pending | (this commit) | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
+| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done, tests pending | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |
