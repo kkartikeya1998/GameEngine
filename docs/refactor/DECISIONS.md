@@ -890,3 +890,26 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Content** (owner): `prefabs/triggers/warp` is a template, one tile, not solid, no picture. `route_1`'s warp is at
   the end of the path on the left edge, `viridian_forest`'s at the end of the path on the bottom edge. Each scene has an
   arrival spawn beside the warp that leads back (`from_viridian_forest`, `from_route_1`), not on it.
+
+### D49: Scenes are painted in Tiled · **Accepted** (owner, 2026-12-15) · A12, D42, D43, D44
+- `scripts/import_tiled.py` turns `maps/<id>.tmj` into `assets/scenes/<id>.scene.json`. From A12 the Tiled maps are the
+  source of both shipped scenes; the scene files are generated and the README says not to edit them. `--check` fails
+  if a scene differs from its map. It isn't run by ctest, so building and testing still need no Python.
+- **`maps/` is at the root, not in `assets/`** (owner): `assets/` is copied into every build, and the Tiled files don't
+  ship. Tilesets for Tiled are `maps/tilesets/<id>.tsj`, whose file name is the scene tileset's id; the image is the
+  one in `assets/textures/tiles/`.
+- **Both maps moved** (owner), so there is one way to edit a map. The first `.tmj` files were written by a one-off
+  script from the scenes (not kept); the importer gives back the same data (one line is formatted differently).
+- **What a map may hold** (owner): tile layers (one tileset each), point objects in the object layer `spawns`, and point
+  objects in other object layers as entities: class → prefab, name → id, custom properties → overrides. Map tiles are
+  256 px, the images' own size, so positions are pixels / 256 (every shipped position is a multiple of 1/256 tile).
+  The map's only property is `name`. Everything else Tiled can express and the scene can't is an error, all listed
+  together, and nothing is written.
+- **Overrides are dotted property names** (owner): `warp.scene` = `"route_1"`. Numbers and booleans keep their Tiled
+  type. A string starting with `[` or `{`, or exactly `null`, is JSON (`creature.level` = `[3, 5]`); the last two
+  were added to the owner's choice because a scene can add a component with `{}` and remove one with `null`. No
+  override today is free text, so a text value starting with `[` isn't expected. *Alternative:* one `components`
+  property holding JSON. Rejected: worse to edit in Tiled.
+- **Entities are dots in Tiled**, not pictures. Showing the art would need a Tiled tileset per prop image.
+- The importer knows nothing about prefabs or components. The game's loader checks those at start, as for a
+  hand-written scene.

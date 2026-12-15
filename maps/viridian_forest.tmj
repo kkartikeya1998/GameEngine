@@ -1,0 +1,264 @@
+{
+ "type": "map",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "infinite": false,
+ "compressionlevel": -1,
+ "width": 11,
+ "height": 7,
+ "tilewidth": 256,
+ "tileheight": 256,
+ "nextlayerid": 4,
+ "nextobjectid": 9,
+ "properties": [
+  {
+   "name": "name",
+   "type": "string",
+   "value": "Viridian Forest (Demo)"
+  }
+ ],
+ "tilesets": [
+  {
+   "firstgid": 1,
+   "source": "tilesets/summer.tsj"
+  }
+ ],
+ "layers": [
+  {
+   "id": 1,
+   "name": "ground",
+   "type": "tilelayer",
+   "width": 11,
+   "height": 7,
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "data": [
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    28,
+    56,
+    56,
+    29,
+    35,
+    53,
+    35,
+    36,
+    58,
+    58,
+    58,
+    40,
+    58,
+    58,
+    45,
+    58,
+    58,
+    58,
+    52,
+    58,
+    56,
+    56,
+    48,
+    58,
+    58,
+    43,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    58,
+    45,
+    58,
+    58,
+    58,
+    58,
+    58
+   ]
+  },
+  {
+   "id": 2,
+   "name": "spawns",
+   "type": "objectgroup",
+   "draworder": "index",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 1,
+     "name": "default",
+     "type": "",
+     "point": true,
+     "x": 400,
+     "y": 1600,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 2,
+     "name": "from_route_1",
+     "type": "",
+     "point": true,
+     "x": 1408,
+     "y": 1600,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "entities",
+   "type": "objectgroup",
+   "draworder": "index",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 3,
+     "name": "treasure_chest_1",
+     "type": "props/treasure_chest",
+     "point": true,
+     "x": 300,
+     "y": 1200,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 4,
+     "name": "flag_1",
+     "type": "props/flag",
+     "point": true,
+     "x": 1020,
+     "y": 830,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 5,
+     "name": "red_banner_1",
+     "type": "props/red_banner",
+     "point": true,
+     "x": 1930,
+     "y": 850,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 6,
+     "name": "treasure_chest_2",
+     "type": "props/treasure_chest",
+     "point": true,
+     "x": 1400,
+     "y": 620,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 7,
+     "name": "trader_fox",
+     "type": "characters/fox",
+     "point": true,
+     "x": 2176,
+     "y": 1408,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "interactable.interaction",
+       "type": "string",
+       "value": "trades/potion_for_pokeball"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "to_route_1",
+     "type": "triggers/warp",
+     "point": true,
+     "x": 1408,
+     "y": 1792,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "collider.size",
+       "type": "string",
+       "value": "[1, 0.5]"
+      },
+      {
+       "name": "warp.scene",
+       "type": "string",
+       "value": "route_1"
+      },
+      {
+       "name": "warp.spawn",
+       "type": "string",
+       "value": "from_viridian_forest"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

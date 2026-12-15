@@ -210,6 +210,38 @@ draws yet.
 - `id` is optional, unique in the scene, without a `/`, and stable. It is **required** when the merged entity has an `interactable`
   component, because completion is stored as `<scene>/<id>`.
 
+### 6.1 Painting a scene in Tiled
+
+The shipped scenes are generated from [Tiled](https://www.mapeditor.org/) maps (A12, D49): `maps/<id>.tmj` becomes
+`assets/scenes/<id>.scene.json`. **Edit the map, not the scene file**, then run:
+
+```
+python scripts/import_tiled.py            # every map; or name one: maps/route_1.tmj
+python scripts/import_tiled.py --check    # fails if a scene file differs from its map
+```
+
+`maps/` isn't copied into the build; only the generated scenes ship. The importer lists every problem of every map and
+writes nothing if there is one.
+
+| In Tiled | In the scene |
+|---|---|
+| The map's string property `name` (the only map property) | `name` |
+| The map's width and height | `size` |
+| A tile layer | A layer. It may use one tileset, whose file name is the scene tileset's id (`maps/tilesets/summer.tsj` is `summer`). An empty cell is `-1` |
+| A point in the object layer `spawns` | A spawn, named by the point's name. `default` is required |
+| A point in any other object layer | An entity, in layer and object order: class → `prefab`, name → `id` (optional), position → `at` |
+| A custom property of such a point | An override: `warp.scene` = `"route_1"` is `"components": {"warp": {"scene": "route_1"}}` |
+
+- The map's tiles are 256 px, the size of the tile images, so a position in tiles is its pixel position divided by 256.
+- Property values: `int`, `float` and `bool` as they are, and `string` as text, except that a string starting with `[`
+  or `{`, or exactly `null`, is read as JSON: `creature.level` = `[3, 5]`, `inventory` = `{}`, `collider` = `null`.
+- Errors: flipped or rotated tiles, infinite or non-orthogonal maps, image and group layers, offset layers, a layer
+  with two tilesets, a tileset embedded in the map, objects that aren't plain points (rectangles, tile objects, shapes,
+  rotation), an entity without a class, and any other map property.
+- The importer doesn't know prefabs or components: a wrong prefab id or key is reported by the game's loader at start
+  (and by `ShippedContentTests`).
+- Entities are dots in Tiled, not pictures.
+
 ## 7. Components
 
 The registered names, the data an author writes and the ECS components they produce. Runtime state (`currentFrame`,

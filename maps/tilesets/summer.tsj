@@ -1,0 +1,15 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "name": "summer",
+ "tilewidth": 256,
+ "tileheight": 256,
+ "tilecount": 63,
+ "columns": 9,
+ "margin": 0,
+ "spacing": 0,
+ "image": "../../assets/textures/tiles/SimpleSummer_Tiles.png",
+ "imagewidth": 2304,
+ "imageheight": 1792
+}
