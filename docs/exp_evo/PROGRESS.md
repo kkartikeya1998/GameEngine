@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E09: Evolution: the screen**, once the owner reports E08's tests.
+**E09: Evolution: the screen**, with the fix of the stuck evolved collider (owner, 2026-12-16). E08's tests pass and the Pokemon evolves in play (2026-12-16).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
-| E08 | Evolution: the domain ⚑ | done, tests pending | b3213f1, 294c87d | 2026-12-16 | D64, D69. 294c87d: a test bug (the session fixture has 5 prefabs). 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
+| E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
 | E09 | Evolution: the screen | todo | | | |
 | E10 | Content, and the docs refresh | todo | | | |
 
@@ -32,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Found in | Issue | Proposed step |
 |---|---|---|
 | planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon | E10, later content |
-| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | owner to decide: before E09 or in E10 |
+| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | E09 (owner) |
 | planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone | done in E05: `BattleEnded` carries the opponent's species, level and wildness |
 
 ## Session log
