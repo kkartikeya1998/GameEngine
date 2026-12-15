@@ -60,7 +60,8 @@ Newest first. One entry per session.
 - Content: `moves/tackle` (normal, physical, 40, cooldown 0.8, dash range 3 speed 14); every species lists `["tackle"]`.
 - Behaviour change: none in play (nothing reads moves yet). A species without `moves`, or a move that doesn't parse,
   stops the start.
-- Tests: `ctest --test-dir build-debug --output-on-failure -R "Moves|Species|GameComponents|ShippedContent|SceneSpawner|PokemonGame"`.
+- Tests: `build-debug\tests\game_tests.exe -ts="Moves,Species,GameComponents,ShippedContent,SceneSpawner,PokemonGame"`
+  (ctest names have no suite, so a ctest `-R` on suite names matches nothing; `ctest -R "^game_tests:"` runs them all).
   New: `MoveTests.cpp` ("a move loads with its type, category, power, cooldown and motion, ...", "a species lists its
   moves in slot order", "the motion is read alone: ...", "broken moves and species moves stop the load with every
   problem", "a registry the caller passes reads motions the built-in one doesn't know"); GameComponents "creature
