@@ -81,6 +81,10 @@ Newest first. One entry per session.
   but `CollisionComponent::resolve` puts a box at x − w/2 + offsetX, y − h + offsetY, so with offset (−8, −16) the
   centre is (x − 8, y − 24). The code was right; the test (and a schedule test's aim) now use the real box centres.
 - Not verified: ctest and the game were not run (owner); Release not built.
+- Owner's hand check: works, with two changes asked for (D60): the camera no longer follows the player's dash (it
+  stays on `DashComponent::origin`), and Tackle's dash range is 1 tile (`assets/moves/tackle.move.json`; the test
+  fixture's Tackle keeps 3). New test: SessionSchedule "the camera stays on the dash's origin while the player
+  dashes". Changed: ShippedContent's Tackle range.
 - Next: B11.
 
 ### 2026-12-15 — B09 Tackle: the dash (dde83ec) — done, tests pending

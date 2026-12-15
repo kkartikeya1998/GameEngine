@@ -109,7 +109,7 @@ fire, water, grass, poison.
   "category": "physical",
   "power": 40,
   "cooldown": 0.8,
-  "motion": { "type": "dash", "range": 3.0, "speed": 14.0 }
+  "motion": { "type": "dash", "range": 1.0, "speed": 14.0 }
 }
 ```
 

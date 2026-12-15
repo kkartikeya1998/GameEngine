@@ -21,6 +21,7 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/battle/CombatantComponent.h"
+#include "game/ecs/battle/DashComponent.h"
 #include "game/ecs/battle/HealthBarSystem.h"
 #include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/battle/MoveMotionSystem.h"
@@ -130,12 +131,21 @@ namespace
         forgetDestroyedCombatants(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });
     }
 
+    // Follows the player, but not its dash: while it dashes the camera stays
+    // on the dash's origin, where the player comes back to (D60).
     void camera(SessionContext &ctx)
     {
         auto *pos = ctx.registry.get<PositionComponent>(ctx.player);
         auto *cam = ctx.registry.get<CameraComponent>(ctx.camera);
-        if (pos && cam)
-            CameraSystem::update(*pos, mapWorldBounds(ctx.map), *cam);
+        if (!pos || !cam)
+            return;
+        PositionComponent target = *pos;
+        if (const auto *dash = ctx.registry.get<DashComponent>(ctx.player))
+        {
+            target.x = dash->origin.x;
+            target.y = dash->origin.y;
+        }
+        CameraSystem::update(target, mapWorldBounds(ctx.map), *cam);
     }
 }
 

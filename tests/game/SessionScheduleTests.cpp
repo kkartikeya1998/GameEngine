@@ -12,6 +12,7 @@
 #include "TestAssets.h"
 #include "TestPresenter.h"
 #include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -190,6 +191,28 @@ TEST_SUITE("SessionSchedule")
         REQUIRE(f.cooldown() == 0.f);
         f.scheduler.runFrame(f.ctx, frame(1));
         CHECK_FALSE(f.dashing());
+    }
+
+    TEST_CASE("the camera stays on the dash's origin while the player dashes")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.readyToFight();
+        f.camera = f.registry.create();
+        CameraComponent &cam = f.registry.add<CameraComponent>(f.camera);
+        cam.viewWidth = T; // smaller than the 4 x 4 tile map, so it follows on both axes
+        cam.viewHeight = T;
+        f.scheduler.runFrame(f.ctx, frame(1));
+        const float startX = f.registry.get<CameraComponent>(f.camera)->centerX;
+        const float startY = f.registry.get<CameraComponent>(f.camera)->centerY;
+
+        f.pressAttack(0, {T * 2.5f - 8.f, T * 2.f - 24.f});
+        f.scheduler.runFrame(f.ctx, frame(1));
+        f.scheduler.runFrame(f.ctx, frame(1));
+        REQUIRE(f.dashing());
+        REQUIRE(f.registry.get<PositionComponent>(f.player)->x > T * 0.5f); // it moved right
+        CHECK(f.registry.get<CameraComponent>(f.camera)->centerX == startX);
+        CHECK(f.registry.get<CameraComponent>(f.camera)->centerY == startY);
     }
 
     TEST_CASE("an attack press with no battle, or on an empty slot, does nothing and is dropped")
