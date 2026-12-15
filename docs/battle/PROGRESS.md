@@ -25,7 +25,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06 | `BattleDirector` and the real `battle` step ⚑ | done (split → B06a/B06b) | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
 | B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
-| B07 | Health bars | done, tests pending | | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
+| B07 | Health bars | done, tests pending | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
@@ -53,7 +53,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-15 — B07 Health bars — done, tests pending
+### 2026-12-15 — B07 Health bars (99eac72) — done, tests pending
 - Changed: `ecs/battle/HealthBarSystem.h` (pure: `targetOf`, `ease`, `update(registry, rate, dt)`), scheduled in
   PostUpdate between `MovementAnimation` and `FloatingText` (20 entries); `state/HealthBarRenderer` (`fillColor`,
   `barRects`, `submit`), called from `GameplayState::Render` after the sprites, on `ForegroundEffects`;
