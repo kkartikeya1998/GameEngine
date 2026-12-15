@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B05: The `proximity` trigger.** B04 is done; its tests are pending (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B05: The `proximity` trigger** (in progress). B04's tests passed (owner, Debug). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -20,8 +20,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B01 | Window size and window → world | done | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
 | B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
-| B04 | Several interactions in reach: the pick menu ⚑ | done, tests pending | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
-| B05 | The `proximity` trigger | todo | | | D53, D48 |
+| B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
+| B05 | The `proximity` trigger | in progress | | | D53, D48 |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | todo | | | D50, D51, D54, D56 Q1–Q2. Split point in the plan |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
@@ -80,7 +80,8 @@ Newest first. One entry per session.
 - Not verified: ctest and the game were not run (owner); Release not built.
 - *Owner:* two InteractionSystem cases failed: they had two interactables in reach and still required one candidate.
   Fixed (both are candidates now, nearest or lower id first) and renamed "the nearest overlapping interactable comes
-  first, whatever its creation order" and "of equal distances the lower entity id comes first". The rest passed.
+  first, whatever its creation order" and "of equal distances the lower entity id comes first". The rest passed. *Owner:* tests pass after the fix (Debug;
+  build-release was older than B03, so its run says nothing until it is rebuilt).
 - Next: B05.
 
 ### 2026-12-15 — B03 Moves and the motion registry — done, tests pending
