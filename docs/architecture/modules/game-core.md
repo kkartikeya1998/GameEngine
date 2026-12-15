@@ -12,7 +12,7 @@ objects live in `PokemonGame` ([game-app](game-app.md)).
 
 | Type | Role |
 |---|---|
-| `GameConfig` | Window title and resolution (1024×576), frame cap, `tileSize` (128 world px), RNG `seed`, `battle` (`BattleConfig`: `fleeDistance`, 6 tiles); derives the camera view (`cameraViewWidth/Height`). Speeds and health are in the prefabs. |
+| `GameConfig` | Window title and resolution (1024×576), frame cap, `tileSize` (128 world px), RNG `seed`, `battle` (`BattleConfig`: `fleeDistance`, 6 tiles; `healthBar`, a `HealthBarConfig`: bar size 64×8 world px, `margin` above the sprite, `easeRate` in bars per second, the colour thresholds `highAbove` 0.5 and `midAbove` 0.2, and the background, high, mid and low colours); derives the camera view (`cameraViewWidth/Height`). Speeds and health are in the prefabs. |
 | `Random` | `std::mt19937` with its own uniform draw (`range(lo, hi)`, `chance(in)`), so the same seed gives the same results on every compiler. |
 | `ContentManifest` | `assets/game.json`: the start scene's id, the player prefab's id and the resolved path of the UI font. |
 | `TerrainType` | `Ground`, `Wall` or `Water`: used by tilesets (`content`) and map tiles (`world`). |

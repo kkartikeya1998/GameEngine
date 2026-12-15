@@ -3,12 +3,35 @@
 #include <cstdint>
 #include <string>
 
+#include "engine/render/Color.h"
+
+// The health bar above a combatant (B07, HealthBarRenderer). Sizes are world
+// pixels; the bar is centred `margin` above the top of the sprite.
+struct HealthBarConfig
+{
+    float width = 64.f;
+    float height = 8.f;
+    float margin = 6.f;
+    // How fast the fill moves towards the real HP: bar fractions per second
+    // (1 = a full bar drains in a second).
+    float easeRate = 1.f;
+    // The fill is `high` above highAbove, `mid` above midAbove, `low` at or
+    // below it (fractions of a full bar).
+    float highAbove = 0.5f;
+    float midAbove = 0.2f;
+    Color background{32, 32, 32, 200};
+    Color high{64, 200, 72};
+    Color mid{232, 200, 48};
+    Color low{216, 56, 48};
+};
+
 // Battle tuning (D54).
 struct BattleConfig
 {
     // The player flees when farther than this from the opponent (tiles,
     // position to position).
     float fleeDistance = 6.f;
+    HealthBarConfig healthBar;
 };
 
 // ---------------------------------------------------------------------------

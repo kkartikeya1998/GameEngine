@@ -62,6 +62,18 @@ TEST_CASE("GameplayBindings: F5 cycles the debug map only in Debug builds")
 #endif
 }
 
+TEST_CASE("GameplayBindings: F6 starts a debug battle only in Debug builds")
+{
+    const GameplayIntent intent = pollWith({Key::F6});
+#ifdef ENGINE_DEBUG
+    CHECK(intent.debugBattle);
+#else
+    CHECK_FALSE(intent.debugBattle);
+#endif
+    CHECK_FALSE(intent.cycleDebugMap);
+    CHECK_FALSE(pollWith({}).debugBattle);
+}
+
 TEST_CASE("GameplayBindings: pause can be bound to another key")
 {
     KeyBindings<GameplayIntent> bindings = GameplayBindings::makeDefault();

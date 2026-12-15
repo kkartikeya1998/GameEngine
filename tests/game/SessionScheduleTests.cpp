@@ -87,9 +87,9 @@ TEST_SUITE("SessionSchedule")
               Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "AIMovement", "BattleCommands", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
-        CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "FloatingText"});
+        CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "HealthBar", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 19);
+        CHECK(f.scheduler.size() == 20);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")

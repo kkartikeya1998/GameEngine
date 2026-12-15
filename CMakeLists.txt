@@ -102,6 +102,7 @@ add_library(game STATIC
     src/game/state/GameplayState.cpp
     src/game/state/GameplayBindings.cpp
     src/game/state/MapRenderer.cpp
+    src/game/state/HealthBarRenderer.cpp
     src/game/state/PauseState.cpp
     src/game/state/InventoryState.cpp
     src/game/state/ChoiceState.cpp

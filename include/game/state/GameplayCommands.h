@@ -74,3 +74,12 @@ public:
         intent.cycleDebugMap = true;
     }
 };
+
+class DebugBattleCommand : public ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.debugBattle = true;
+    }
+};

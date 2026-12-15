@@ -11,6 +11,8 @@
 #include "engine/logging/Logger.h"
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/player/PlayerCarryOver.h"
 #include "game/events/GameEvents.h"
 #include "game/session/SceneSpawner.h"
@@ -119,6 +121,50 @@ void GameSession::requestMapChange(std::string sceneId, std::string spawn)
 {
     pendingMapChange_ = MapChange{std::move(sceneId), std::move(spawn)};
 }
+
+#ifdef ENGINE_DEBUG
+bool GameSession::startDebugBattle()
+{
+    const Registry &registry = world_.registry();
+    const auto *playerPos = registry.get<PositionComponent>(player_);
+    if (!playerPos)
+        return false;
+    const float px = playerPos->x;
+    const float py = playerPos->y;
+
+    EntityID nearest{};
+    bool found = false;
+    float nearestDistSq = 0.f;
+    registry.each<CreatureComponent, HealthComponent, PositionComponent>(
+        [&](EntityID id, const CreatureComponent &, const HealthComponent &health, const PositionComponent &pos)
+    {
+        if (id == player_ || health.currentHP <= 0)
+            return;
+        const float dx = pos.x - px;
+        const float dy = pos.y - py;
+        const float distSq = dx * dx + dy * dy;
+        if (!found || distSq < nearestDistSq)
+        {
+            nearest = id;
+            nearestDistSq = distSq;
+            found = true;
+        }
+    });
+    if (!found)
+    {
+        LOG_DEBUG("GameSession: debug battle — no creature to fight");
+        return false;
+    }
+
+    Result<void, BattleError> started = battles_.start({player_, nearest}, {});
+    if (!started)
+    {
+        LOG_DEBUG(std::format("GameSession: debug battle refused — {}", describe(started.error())));
+        return false;
+    }
+    return true;
+}
+#endif
 
 void GameSession::applyMapChange(const MapChange &change)
 {
