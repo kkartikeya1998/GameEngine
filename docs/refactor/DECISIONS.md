@@ -1000,3 +1000,17 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
 - The battle runs outside a script, so `InteractionDirector::isRunning()` is false and warps, touch and proximity entries
   are not blocked while it runs (D48). Accepted for a debug binding: a warp ends it as `Aborted` through `MapLoaded`.
 - *Alternative:* a mutable `battles()` for `GameplayState`. Rejected: state/ would then start battles in Release too.
+
+### D58: The health bars' look is content; where a bar sits is per prefab · **Accepted** (owner, 2026-12-15) · B07, D54
+- **The look is in `game.json`** (owner): an optional `healthBar` section (`size`, `border`, `margin`, `easeRate`,
+  `highAbove`, `midAbove`, `colors`), each key optional. `ContentManifestLoader` reads it into
+  `ContentManifest::healthBar` (a `HealthBarConfig`); `PokemonGame` copies it into `GameConfig::battle.healthBar`, so
+  systems and the renderer still read `GameConfig`. The `HealthBarConfig` defaults are the fallback for a key left out,
+  and the shipped `game.json` lists every key. This narrows D54's "battle tuning is in `GameConfig`" for presentation;
+  `fleeDistance` stays in code.
+- **Where a bar sits is per prefab** (owner): the `healthBar` component's `offset`, image px above the position (up
+  positive), adds `HealthBarAnchorComponent`; the renderer scales it by the sprite's render scale. PMD frames have
+  empty space above the creature and differ in height per clip, so the frame's top put the bar too high and made it
+  jump between idle and walk. Without the component the bar keeps the frame's top.
+- *Alternative:* measure the opaque top of each frame at load. Rejected: per-frame image work for a value an author
+  sets once, and the bar would still bob with the animation.

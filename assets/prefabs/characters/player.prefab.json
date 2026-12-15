@@ -6,6 +6,7 @@
     "movement": { "speed": 128, "sprintMultiplier": 1.5 },
     "playerControl": {},
     "inventory": {},
-    "creature": { "species": "politoed", "level": [5, 5] }
+    "creature": { "species": "politoed", "level": [5, 5] },
+    "healthBar": { "offset": 60 }
   }
 }

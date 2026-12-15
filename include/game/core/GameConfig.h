@@ -5,10 +5,12 @@
 
 #include "engine/render/Color.h"
 
-// The health bar above a combatant (B07, HealthBarRenderer). Sizes are world
-// pixels. The bar is a box `width` x `height` (a full bar: max HP) inside a
+// The health bar above a combatant (B07, HealthBarRenderer). game.json's
+// "healthBar" sets these; the values here are what it leaves out. Sizes are
+// world pixels. The bar is a box `width` x `height` (a full bar: max HP) inside a
 // `border` px outline, centred with its outline's bottom `margin` above the
-// top of the sprite's frame.
+// bar's anchor (the "healthBar" prefab offset, else the top of the sprite's
+// frame).
 struct HealthBarConfig
 {
     float width = 64.f;
@@ -41,7 +43,9 @@ struct BattleConfig
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
-// are in the prefabs. Built once by PokemonGame, which
+// are in the prefabs; the health bars' look is in game.json (PokemonGame
+// copies ContentManifest::healthBar into battle.healthBar, D58). Built once by
+// PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.

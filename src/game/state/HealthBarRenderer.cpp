@@ -10,6 +10,7 @@
 #include "engine/render/RenderSystem.h"
 #include "game/core/GameConfig.h"
 #include "game/ecs/battle/CombatantComponent.h"
+#include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 
@@ -22,11 +23,23 @@ Color HealthBarRenderer::fillColor(float shown, const HealthBarConfig &config)
     return config.low;
 }
 
-HealthBarRenderer::BarRects HealthBarRenderer::barRects(Vec2f position, float spriteHeight, float shown,
+float HealthBarRenderer::anchorHeight(const SpriteFrameComponent *frame, const SpriteAssetComponent *asset,
+                                      const HealthBarAnchorComponent *anchor)
+{
+    if (!asset)
+        return 0.f;
+    if (anchor)
+        return anchor->offset * asset->renderScale;
+    if (frame)
+        return static_cast<float>(frame->textureRect.size.y) * asset->renderScale;
+    return 0.f;
+}
+
+HealthBarRenderer::BarRects HealthBarRenderer::barRects(Vec2f position, float anchorHeight, float shown,
                                                         const HealthBarConfig &config)
 {
     const Vec2f topLeft{position.x - config.width / 2.f,
-                        position.y - spriteHeight - config.margin - config.border - config.height};
+                        position.y - anchorHeight - config.margin - config.border - config.height};
     const float fillWidth = std::clamp(shown, 0.f, 1.f) * config.width;
     const FloatRect border{{topLeft.x - config.border, topLeft.y - config.border},
                            {config.width + 2.f * config.border, config.height + 2.f * config.border}};
@@ -40,13 +53,9 @@ void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &regis
         [&](EntityID id, const CombatantComponent &, const HealthComponent &, const HealthBarComponent &bar,
             const PositionComponent &pos)
     {
-        float spriteHeight = 0.f; // drawn bottom-centred at the position, so its top is this far above it
-        const auto *frame = registry.get<SpriteFrameComponent>(id);
-        const auto *asset = registry.get<SpriteAssetComponent>(id);
-        if (frame && asset)
-            spriteHeight = static_cast<float>(frame->textureRect.size.y) * asset->renderScale;
-
-        const BarRects rects = barRects({pos.x, pos.y}, spriteHeight, bar.shown, config);
+        const float above = anchorHeight(registry.get<SpriteFrameComponent>(id), registry.get<SpriteAssetComponent>(id),
+                                         registry.get<HealthBarAnchorComponent>(id));
+        const BarRects rects = barRects({pos.x, pos.y}, above, bar.shown, config);
         // z = the entity's y, as for sprites: a lower combatant's bar draws over a higher one's.
         // Same z for the three rects: they draw in submission order, outline first.
         if (config.border > 0.f)

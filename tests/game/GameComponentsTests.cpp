@@ -19,6 +19,7 @@
 #include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/GameComponents.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
@@ -238,6 +239,23 @@ TEST_SUITE("GameComponents")
         Fixture f;
         CHECK(f.registry.has<WildComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}, "wild": {}})")));
         CHECK(f.errors(R"({"wild": {"tame": false}})") == Errors{"components.wild.tame: unknown key"});
+    }
+
+    TEST_CASE("healthBar anchors the bar its offset in image px above the position, and needs a sprite")
+    {
+        Fixture f;
+        f.assets = TestAssets::makeAssets({"scenes"}); // its "props" sheet
+        const EntityID e = f.spawn(R"({"sprite": {"sheet": "props", "frame": "sign"}, "healthBar": {"offset": 36}})");
+        const auto *anchor = f.registry.get<HealthBarAnchorComponent>(e);
+        REQUIRE(anchor != nullptr);
+        CHECK(anchor->offset == 36.f); // image px: HealthBarRenderer applies the sprite's scale
+
+        CHECK(f.errors(R"({"healthBar": {"offset": 36}})") ==
+              Errors{"components.healthBar: needs a \"sprite\": the offset is in its image pixels"});
+        CHECK(f.errors(R"({"sprite": {"sheet": "props", "frame": "sign"}, "healthBar": {"offset": -1}})") ==
+              Errors{"components.healthBar.offset: must be >= 0"});
+        CHECK(f.errors(R"({"sprite": {"sheet": "props", "frame": "sign"}, "healthBar": {}})") ==
+              Errors{"components.healthBar.offset: required key is missing"});
     }
 
     TEST_CASE("health starts full, inventory empty, playerControl idle")

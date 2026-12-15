@@ -4,6 +4,7 @@
     "sprite": { "sortOffset": -20 },
     "animation": { "set": "bulbasaur", "initial": "idle" },
     "collider": { "offset": [0, -20], "size": [16, 12] },
-    "creature": { "species": "bulbasaur" }
+    "creature": { "species": "bulbasaur" },
+    "healthBar": { "offset": 36 }
   }
 }

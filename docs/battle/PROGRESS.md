@@ -77,6 +77,20 @@ Newest first. One entry per session.
   as a box of the max-HP width: now 64×4 px in a 1 px border (`border`, `borderColor`), margin 2 (was 64×8, margin 6).
   The rect tests changed for the outline ("submit draws an outline, a background and a fill ...", "an empty bar
   draws only its outline and background, and no border draws no outline"). Tests pending again.
+- *Owner:* do both: a per-creature offset now, the look in `game.json` (D58). New prefab component `healthBar`
+  (`offset`, image px above the position; needs a sprite) → `HealthBarAnchorComponent`; `HealthBarRenderer::anchorHeight`
+  prefers it to the frame's top. The player (Politoed) has 60, the Bulbasaur 36 (measured from the PMD frames: the
+  heads reach 47–70 and 31–40 image px; the frames are 64–72 and 40); Charmander's sheet frame has no padding and keeps
+  the frame's top. `game.json` gained an optional `healthBar` section (every key optional), read by
+  `ContentManifestLoader` into `ContentManifest::healthBar` and copied into `GameConfig` by `PokemonGame`.
+  Tests: `build-debug\tests\game_tests.exe -ts="HealthBar,ContentManifestLoader,GameComponents,ShippedContent,SessionContent"`.
+  New: ContentManifestLoader "without a healthBar section the bars keep their built-in look", "healthBar sets the
+  look of the bars, and a key it leaves out keeps its built-in value", "a broken healthBar lists every problem";
+  GameComponents "healthBar anchors the bar its offset in image px above the position, and needs a sprite"; HealthBar
+  "the bar's anchor is the healthBar offset times the sprite's scale, else the frame's top", "a combatant with a
+  healthBar anchor gets its bar above the anchor, not the frame"; ShippedContent "game.json sets the health bars'
+  look, and the player and the Bulbasaur anchor their bars at their heads". Fixtures `health_bar/`,
+  `broken/health_bar/`. `TestSession` and `SessionContentTests` initialise the new manifest field. FORMAT §2, §7.
 - Next: B08.
 
 ### 2026-12-15 — B06 `BattleDirector` and the real `battle` step (B06a + B06b) — done, tests pending

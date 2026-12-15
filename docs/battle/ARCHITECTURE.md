@@ -602,11 +602,13 @@ stateDiagram-v2
   `ICommand<GameplayIntent>` that sets `control.attackRequested = true` and `control.attackSlot = slot`. Which move a
   slot holds is data (`MovesetComponent`, from the species or `creature.moves`); which key fires a slot is a binding
   (D35), so either can be swapped without touching the other. A slot with no move does nothing.
-- **Health bars.** `HealthBarRenderer::submit(renderSystem, registry)` (state/, a free function like `MapRenderer`) draws
-  for every `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`: a dark background rect and
-  a fill rect of width `shown · barWidth`, colour green > 50 %, yellow > 20 %, red below, centred above the sprite's top
-  (sprite frame height × scale + a margin). World pass, layer above entities. Size and colours are in `GameConfig`
-  (`battle.healthBar`), not in the renderer (principle 7).
+- **Health bars.** `HealthBarRenderer::submit(renderSystem, registry, config)` (state/, a free function like `MapRenderer`)
+  draws for every `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`: an outline, a dark
+  box of the full bar's width (max HP) and a fill of width `shown · width`, colour green > 50 %, yellow > 20 %, red
+  below, centred `margin` above the bar's anchor. The anchor is the prefab's `healthBar.offset` (image px above the
+  position, × the sprite's scale; usually the top of the head), else the top of the current frame. World pass, layer
+  above entities. The look (size, border, margin, ease rate, thresholds, colours) is in `game.json` (`healthBar`),
+  copied into `GameConfig::battle.healthBar`, not in the renderer (principle 7, D58).
 - **Aim marker.** While the player is a combatant, a small rect at the aim point (world pass), and none otherwise.
 - **Damage numbers.** `GameplayState` subscribes to `CombatantDamaged` and spawns a `FloatingText` above the target
   ("-12", "-24 super effective!") through the session's existing popup path, the way the heal effect shows "+N HP".

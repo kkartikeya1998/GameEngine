@@ -6,9 +6,15 @@ class IAssetResolver;
 // ---------------------------------------------------------------------------
 // Reads assets/game.json (docs/assets/FORMAT.md §2):
 //   { "startScene": "route_1", "player": "characters/player",
-//     "fonts": { "ui": "assets://fonts/x.otf" } }
-// All of it is required and nothing else is allowed. The font is resolved with
-// `resolver`; the two ids are checked once prefabs and scenes are loaded.
+//     "fonts": { "ui": "assets://fonts/x.otf" },
+//     "healthBar": { "size": [64, 4], "border": 1, "margin": 2, "easeRate": 1,
+//                    "highAbove": 0.5, "midAbove": 0.2,
+//                    "colors": { "border": [r, g, b], "background": [r, g, b, a],
+//                                "high": ..., "mid": ..., "low": ... } } }
+// The first three are required; "healthBar" and each of its keys are optional
+// (HealthBarConfig's values otherwise). Nothing else is allowed. The font is
+// resolved with `resolver`; the two ids are checked once prefabs and scenes
+// are loaded.
 // ---------------------------------------------------------------------------
 namespace ContentManifestLoader
 {

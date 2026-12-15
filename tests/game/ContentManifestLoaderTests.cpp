@@ -1,7 +1,8 @@
 // Tests for ContentManifestLoader (game/content/ContentManifestLoader.h), which
 // reads game.json. Fixtures: fixtures/content/ (a complete asset root),
 // fixtures/broken/manifest/ (wrong type, missing and unknown keys, a path out
-// of the root) and fixtures/broken/missing_font/.
+// of the root), fixtures/broken/missing_font/, and fixtures/health_bar/ and
+// fixtures/broken/health_bar/ (the optional "healthBar" look).
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -53,6 +54,56 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "fonts.ui: 'assets://../../content/fonts/ui.otf' leaves the asset root" +
               "\n  " + at + "fonts.title: unknown key" +
               "\n  " + at + "maps: unknown key");
+    }
+
+    TEST_CASE("without a healthBar section the bars keep their built-in look")
+    {
+        const ContentManifest manifest =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content")));
+        const HealthBarConfig builtIn;
+        CHECK(manifest.healthBar.width == builtIn.width);
+        CHECK(manifest.healthBar.height == builtIn.height);
+        CHECK(manifest.healthBar.border == builtIn.border);
+        CHECK(manifest.healthBar.easeRate == builtIn.easeRate);
+        CHECK(manifest.healthBar.high == builtIn.high);
+    }
+
+    TEST_CASE("healthBar sets the look of the bars, and a key it leaves out keeps its built-in value")
+    {
+        const ContentManifest manifest =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("health_bar")));
+        const HealthBarConfig &bar = manifest.healthBar;
+        const HealthBarConfig builtIn;
+        CHECK(bar.width == 80.f);
+        CHECK(bar.height == 6.f);
+        CHECK(bar.border == 2.f);
+        CHECK(bar.margin == 3.f);
+        CHECK(bar.easeRate == 0.5f);
+        CHECK(bar.highAbove == 0.6f);
+        CHECK(bar.midAbove == 0.25f);
+        CHECK(bar.borderColor == Color{1, 2, 3, 255}); // alpha 255 when left out
+        CHECK(bar.high == Color{10, 20, 30, 40});
+        CHECK(bar.background == builtIn.background);
+        CHECK(bar.mid == builtIn.mid);
+        CHECK(bar.low == builtIn.low);
+    }
+
+    TEST_CASE("a broken healthBar lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/health_bar").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+
+        CHECK(loadError(root) ==
+              "ContentManifest: 9 errors:"
+              "\n  " + at + "healthBar.size: width and height must be > 0" +
+              "\n  " + at + "healthBar.border: must be >= 0" +
+              "\n  " + at + "healthBar.easeRate: must be > 0" +
+              "\n  " + at + "healthBar.midAbove: needs 0 <= midAbove <= highAbove <= 1" +
+              "\n  " + at + "healthBar.colors.border: expected [r, g, b] or [r, g, b, a]" +
+              "\n  " + at + "healthBar.colors.background: each channel must be 0..255" +
+              "\n  " + at + "healthBar.colors.high: expected an array, got \"green\"" +
+              "\n  " + at + "healthBar.colors.shadow: unknown key" +
+              "\n  " + at + "healthBar.width: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")
