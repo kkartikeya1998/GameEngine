@@ -41,7 +41,7 @@ TEST_SUITE("SessionContent")
     TEST_CASE("the prefabs, the scenes and the player are loaded from the asset root")
     {
         const TestSession f;
-        CHECK(f.content.prefabs.size() == 3);
+        CHECK(f.content.prefabs.size() == 5); // player, sign, warp, forms/larva, forms/moth
         CHECK(f.content.scenes.size() == 2);
         CHECK(f.content.scenes.find("start") != nullptr);
         const auto *movement = f.content.player.find<MovementDef>();
