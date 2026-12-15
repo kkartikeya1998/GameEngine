@@ -15,6 +15,7 @@
 #include "TestEvents.h"
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
@@ -28,12 +29,17 @@
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
+#include "game/ecs/battle/DashComponent.h"
 #include "game/ecs/battle/MoveHit.h"
+#include "game/ecs/battle/MoveMotionSystem.h"
+#include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/events/GameEvents.h"
+#include "game/world/INavigationQuery.h"
+#include "game/world/SpatialIndex.h"
 
 namespace
 {
@@ -46,6 +52,14 @@ namespace
         c.tileSize = kTile;
         return c; // battle.fleeDistance: 6 tiles
     }
+
+    // Nothing blocks anywhere.
+    struct OpenNavigation final : INavigationQuery
+    {
+        bool inBounds(const AABB &) const override { return true; }
+        bool isPassable(const AABB &, Traversal) const override { return true; }
+        bool isBlocked(const AABB &, EntityID) const override { return false; }
+    };
 
     struct Fixture
     {
@@ -100,6 +114,38 @@ namespace
         }
 
         int hp(EntityID id) const { return registry.get<HealthComponent>(id)->currentHP; }
+
+        // Both sides armed, with 16 x 16 boxes indexed in `spatial`, and the
+        // player knowing Tackle in slot 0.
+        void readyToFight()
+        {
+            const StatsComponent stats{10, 10, 10, 10, 10, {}};
+            arm(player, "bulbasaur", 5, stats);
+            arm(wild, "charmander", 5, stats);
+            for (EntityID id : {player, wild})
+            {
+                registry.add<CollisionComponent>(id, 0.f, 0.f, 16.f, 16.f);
+                const auto *pos = registry.get<PositionComponent>(id);
+                spatial.insert(id, registry.get<CollisionComponent>(id)->resolve(pos->x, pos->y));
+            }
+            MovesetComponent &moves = registry.add<MovesetComponent>(player);
+            moves.slots[0] = assets->handle<MoveMetadata>("tackle");
+            moves.count = 1;
+        }
+
+        // One fixed step of the battle's part of the schedule; the hits the motion appended.
+        std::size_t step()
+        {
+            director->update(kStep);
+            MoveMotionSystem::update(registry, navigation, spatial, hits, kStep);
+            const std::size_t appended = hits.size();
+            director->resolveHits(hits);
+            return appended;
+        }
+
+        OpenNavigation navigation;
+        SpatialIndex spatial;
+        std::vector<MoveHit> hits;
 
         bool isCombatant(EntityID id) const
         {
@@ -532,5 +578,89 @@ TEST_SUITE("BattleDirector")
         // drain dispatched everything: one fainted, the player
         REQUIRE(fainted.size() == 1);
         CHECK(fainted[0].entity == f.player);
+    }
+
+    // --- useMove (B09) ---
+
+    TEST_CASE("useMove aimed at the target's centre: one MoveHit, damage, and the user ends at its origin")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        // The wild one's box centre: (128, -8); the player's dash is 3 tiles of 64 px, 2 tiles away.
+        REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
+        REQUIRE(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f)); // Tackle's
+
+        std::size_t hits = 0;
+        for (int i = 0; i < 120 && f.registry.has<DashComponent>(f.player); ++i)
+            hits += f.step();
+        CHECK(hits == 1);
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<PositionComponent>(f.player)->x == 0.f);
+        CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
+        CHECK(f.hp(f.wild) < 19);
+        CHECK(TestEvents::drain<CombatantDamaged>(f.events).size() == 1);
+    }
+
+    TEST_CASE("useMove refuses outside a battle, mid-dash, on cooldown and for an empty slot, and changes nothing")
+    {
+        Fixture f;
+        f.readyToFight();
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, 0.f}).error() == BattleError::NotInBattle);
+
+        f.startWild();
+        const EntityID bystander = f.creature(kTile, kTile, 10);
+        CHECK(f.director->useMove(bystander, 0, {0.f, 0.f}).error() == BattleError::NotInBattle);
+        CHECK(f.director->useMove(f.player, 1, {2 * kTile, 0.f}).error() == BattleError::NoSuchMove);
+        CHECK(f.director->useMove(f.player, 7, {2 * kTile, 0.f}).error() == BattleError::NoSuchMove);
+        CHECK(f.director->useMove(f.wild, 0, {0.f, 0.f}).error() == BattleError::NoSuchMove); // it has no moveset here
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+
+        REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).error() == BattleError::Busy);
+        for (int i = 0; i < 120 && f.registry.has<DashComponent>(f.player); ++i)
+            f.step();
+        REQUIRE_FALSE(f.registry.has<DashComponent>(f.player));
+        REQUIRE(f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f); // the dash is shorter than 0.8 s
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).error() == BattleError::OnCooldown);
+
+        while (f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f)
+            f.step();
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
+    }
+
+    TEST_CASE("the dash goes towards the aim from the box's centre, and plays walk without an attack clip")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // straight down from the centre (0, -8)
+        const auto *dash = f.registry.get<DashComponent>(f.player);
+        REQUIRE(dash != nullptr);
+        CHECK(dash->dir.x == doctest::Approx(0.f));
+        CHECK(dash->dir.y == doctest::Approx(1.f));
+        CHECK(dash->maxDistance == doctest::Approx(3 * kTile));
+        CHECK(dash->speed == doctest::Approx(14 * kTile));
+        CHECK(dash->origin == Vec2f{0.f, 0.f});
+        CHECK(dash->clip == "walk"); // no animation set
+    }
+
+    TEST_CASE("a battle that ends mid-dash snaps the dasher back to its origin")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // away from the wild one: no hit
+        f.step();
+        f.step();
+        REQUIRE(f.registry.get<PositionComponent>(f.player)->y > 0.f);
+        f.setHP(f.wild, 0); // B08 would do it with a hit
+        f.step();           // the end: the combatant components go
+        f.step();           // the dash sees it
+        CHECK_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
     }
 }

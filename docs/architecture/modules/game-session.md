@@ -113,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `MovementAnimation` → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` |
@@ -125,7 +125,8 @@ flowchart TD
     C --> D["CreatureAI: wander decisions (combatants skipped)"]
     D --> E["AIMovement: each WanderAI entity: MovementSystem::update, then reindex(it)"]
     E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled); a destroyed opponent leaves the index"]
-    BC --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
+    BC --> MM["MoveMotion: MoveMotionSystem::update: dashes out (sweep, contact → MoveHit, wall, range) and back; re-index"]
+    MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
     BR --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]

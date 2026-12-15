@@ -80,6 +80,7 @@ add_library(game STATIC
 
     src/game/ecs/GameComponents.cpp
     src/game/ecs/movement/MovementSystem.cpp
+    src/game/ecs/battle/MoveMotionSystem.cpp
     src/game/session/GameSession.cpp
     src/game/session/SceneLibrary.cpp
     src/game/session/SceneParser.cpp
@@ -96,6 +97,7 @@ add_library(game STATIC
     src/game/domain/inventory/InventoryService.cpp
     src/game/domain/battle/BattleDirector.cpp
     src/game/domain/battle/DamageCalc.cpp
+    src/game/domain/battle/MoveRunner.cpp
     src/game/domain/interaction/InteractionDirector.cpp
     src/game/domain/interaction/StepHandlers.cpp
     src/game/domain/items/ItemEffectHandlers.cpp

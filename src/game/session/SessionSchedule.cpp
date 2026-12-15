@@ -23,6 +23,7 @@
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/HealthBarSystem.h"
 #include "game/ecs/battle/MoveHit.h"
+#include "game/ecs/battle/MoveMotionSystem.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
@@ -143,8 +144,11 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
     // After every move of the step, so the flee distance is where both end up.
     s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);
-    // Right after the moves of the step (MoveMotion, B09, goes between the
-    // two): HP changes and the battle can end in the step of the hit (D51).
+    // After every ordinary move, so a dash sees where its target ended up,
+    // and before Direction, which then faces the dasher along the dash.
+    s.add(Stage::FixedUpdate, "MoveMotion", [](SessionContext &ctx, float dt)
+          { MoveMotionSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
+    // Right after the motion: HP changes and the battle can end in the step of the hit (D51).
     s.add(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is
     // resolved once per step for everyone, including diagonal wander moves.

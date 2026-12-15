@@ -5,7 +5,10 @@
 #include <utility>
 
 #include "engine/assets/AssetDatabase.h"
+#include "engine/assets/metadata/AnimationSet.h"
 #include "engine/ecs/Registry.h"
+#include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/logging/Logger.h"
@@ -17,8 +20,10 @@
 #include "game/ecs/battle/BattleAIComponent.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/DashComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
 #include "game/ecs/battle/MoveHit.h"
+#include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -63,13 +68,19 @@ std::string_view describe(BattleError error)
     case BattleError::Dead: return "a side is dead or has no HP";
     case BattleError::NotACreature: return "a side is not a creature";
     case BattleError::NoHealth: return "a side has no health";
+    case BattleError::NotInBattle: return "the user is not in a running battle";
+    case BattleError::Busy: return "the user is still in a move";
+    case BattleError::OnCooldown: return "the user's move is on cooldown";
+    case BattleError::NoSuchMove: return "the slot holds no move";
+    case BattleError::NoMotion: return "the move's motion can't start";
     }
     return "?";
 }
 
 BattleDirector::BattleDirector(Registry &registry, const AssetDatabase &assets, EventBus &events, Random &random,
-                               const GameConfig &config)
-    : registry_(registry), assets_(assets), events_(events), random_(random), config_(config)
+                               const GameConfig &config, MoveRunner runner)
+    : registry_(registry), assets_(assets), events_(events), random_(random), config_(config),
+      runner_(std::move(runner))
 {
     subs_.push_back(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
 }
@@ -114,6 +125,45 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
 
     events_.publish(BattleStarted{setup.player, setup.opponent});
     LOG_DEBUG(std::format("BattleDirector: battle started, player {} vs {}", setup.player.index, setup.opponent.index));
+    return R::Ok();
+}
+
+Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slot, Vec2f aim)
+{
+    using R = Result<void, BattleError>;
+    if (!running_ || (user != setup_.player && user != setup_.opponent) || !registry_.alive(user))
+        return R::Err(BattleError::NotInBattle);
+    auto *combatant = registry_.get<CombatantComponent>(user);
+    if (!combatant)
+        return R::Err(BattleError::NotInBattle);
+    if (registry_.has<DashComponent>(user))
+        return R::Err(BattleError::Busy);
+    if (combatant->cooldown > 0.f)
+        return R::Err(BattleError::OnCooldown);
+    const auto *moveset = registry_.get<MovesetComponent>(user);
+    if (!moveset || slot >= moveset->count || !moveset->slots[slot].valid())
+        return R::Err(BattleError::NoSuchMove);
+
+    const AssetHandle<MoveMetadata> handle = moveset->slots[slot];
+    const MoveMetadata &move = assets_.get(handle);
+    const float cooldown = move.cooldown;
+    // The user's clip meanwhile: "attack" if its animation set has one.
+    std::string clip = "walk";
+    if (const auto *animation = registry_.get<AnimationComponent>(user))
+    {
+        std::string set = animation->clipSet;
+        if (set.empty())
+            if (const auto *sprite = registry_.get<SpriteAssetComponent>(user))
+                set = sprite->assetId;
+        if (const AnimationSet *clips = assets_.find<AnimationSet>(set); clips && clips->clips.contains("attack"))
+            clip = "attack";
+    }
+
+    if (!runner_.begin(move, MoveStart{user, handle, aim, config_.tileSize, clip}, registry_))
+        return R::Err(BattleError::NoMotion);
+    // The runner may have added components: look the combatant up again.
+    registry_.get<CombatantComponent>(user)->cooldown = cooldown;
+    LOG_DEBUG(std::format("BattleDirector: {} uses {}", user.index, move.name));
     return R::Ok();
 }
 
