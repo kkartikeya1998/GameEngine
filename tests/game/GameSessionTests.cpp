@@ -722,4 +722,62 @@ TEST_SUITE("GameSession")
         f.events.dispatch();
         CHECK(requests.size() == 1);
     }
+
+    TEST_CASE("coming near a proximity interactable starts its script once per entry, and not while a script runs")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID player = session->player();
+        const EntityID creature = spawnRightOfPlayer(*session, 5.f * TestSession::kTileSize, 32.f);
+        registry.get<CollisionComponent>(creature)->solid = true; // a proximity zone may be around a solid box
+        InteractableComponent &interactable = registry.add<InteractableComponent>(creature);
+        interactable.options.push_back({"repeatableGift", "", InteractableComponent::Trigger::Proximity, {},
+                                        static_cast<float>(TestSession::kTileSize)});
+
+        // Puts the player `gap` px left of the creature's box, feet level with it.
+        const auto placeLeftOf = [&](float gap)
+        {
+            const AABB box = *TriggerContacts::boxOf(registry, creature);
+            const AABB own = *TriggerContacts::boxOf(registry, player);
+            auto *pos = registry.get<PositionComponent>(player);
+            pos->x += box.x - gap - (own.x + own.width);
+            pos->y += box.y + box.height - (own.y + own.height);
+        };
+        const auto step = [&]
+        {
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            f.events.dispatch();
+        };
+        const auto potions = [&] { return session->inventory().count(player, "potion"); };
+
+        step(); // outside: armed
+        placeLeftOf(32.f); // within the one-tile radius
+        step();
+        CHECK(potions() == 1);
+        for (int i = 0; i < 3; ++i) // still inside
+            step();
+        CHECK(potions() == 1);
+
+        // A script runs: an entry now is dropped, and staying inside doesn't start it later.
+        f.events.publish(InteractionRequested::one(player, player, "dialogueThenGift"));
+        f.events.dispatch();
+        REQUIRE(session->interactions().isRunning());
+        placeLeftOf(300.f);
+        step();
+        placeLeftOf(32.f);
+        step();
+        CHECK(potions() == 1);
+        REQUIRE(f.presenter.finishDialogue()); // dialogueThenGift grants one
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK_FALSE(session->interactions().isRunning());
+        step();
+        CHECK(potions() == 2); // only the dialogue's gift: the dropped entry doesn't start later
+
+        placeLeftOf(300.f); // leave and come back: it starts again
+        step();
+        placeLeftOf(32.f);
+        step();
+        CHECK(potions() == 3);
+    }
 }

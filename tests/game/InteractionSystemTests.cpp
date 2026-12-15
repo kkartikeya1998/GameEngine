@@ -2,6 +2,7 @@
 // interactable an interact press reaches. Of several, the nearest wins (S29, D39).
 // And when walking into a touch interactable starts it (A10). Several in
 // reach, and several options of one entity, are all requested (B04, D53).
+// And when coming near a proximity option starts it (B05).
 #include <doctest/doctest.h>
 
 #include <string>
@@ -76,6 +77,21 @@ namespace
             auto *pos = registry.get<PositionComponent>(id);
             pos->x = x;
             pos->y = y;
+        }
+
+        // An interactable whose only option is proximity, with a zone `radius` px around its box.
+        EntityID near(float x, float y, const std::string &interaction, float radius)
+        {
+            return offering(x, y, "", {{interaction, "", InteractableComponent::Trigger::Proximity, {}, radius}});
+        }
+
+        // One step of the proximity path, and what it published.
+        std::vector<InteractionRequested> approach()
+        {
+            requests.clear();
+            InteractionSystem::UpdateProximity(registry, player, events);
+            events.dispatch();
+            return requests;
         }
 
         // One step of the touch path, and what it published.
@@ -282,5 +298,60 @@ TEST_SUITE("InteractionSystem")
         requests = f.touch();
         REQUIRE(requests.size() == 1);
         CHECK(requests[0].candidates[0].interactionId == "alarm");
+    }
+
+    TEST_CASE("coming within the radius of a proximity option requests it once, and again only after leaving")
+    {
+        Fixture f;
+        // Its box: x 496..528 (feet at 8T). With a 32px radius the zone starts at x 464.
+        const EntityID bulbasaur = f.near(8 * T, 5 * T, "ambush", 32.f);
+        CHECK(f.approach().empty()); // the player (box right edge 336) is outside: armed
+
+        f.moveTo(f.player, 440.f, 5 * T); // right edge 456: near, not yet in the zone
+        CHECK(f.approach().empty());
+        f.moveTo(f.player, 460.f, 5 * T); // right edge 476: in the zone, not touching the box
+        auto requests = f.approach();
+        REQUIRE(requests.size() == 1);
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == bulbasaur);
+        CHECK(requests[0].candidates[0].interactionId == "ambush");
+        CHECK(requests[0].actor == f.player);
+        CHECK(f.approach().empty()); // still inside
+
+        f.moveTo(f.player, 5 * T, 5 * T);
+        CHECK(f.approach().empty());
+        f.moveTo(f.player, 460.f, 5 * T);
+        CHECK(f.approach().size() == 1);
+    }
+
+    TEST_CASE("a player who starts inside a proximity zone must leave it first")
+    {
+        Fixture f;
+        f.near(5 * T + 60.f, 5 * T, "ambush", 64.f); // the zone covers the player
+        CHECK(f.approach().empty());
+        CHECK(f.approach().empty());
+        f.moveTo(f.player, 1 * T, 1 * T);
+        CHECK(f.approach().empty());
+        f.moveTo(f.player, 5 * T, 5 * T);
+        CHECK(f.approach().size() == 1);
+    }
+
+    TEST_CASE("a proximity option is started neither by the key nor by touch, and a press option not by coming near")
+    {
+        Fixture f;
+        f.near(5 * T + 20.f, 5 * T, "ambush", 64.f);
+        CHECK(f.press().empty());
+        CHECK(f.touch().empty());
+        f.moveTo(f.player, 1 * T, 1 * T);
+        CHECK(f.touch().empty());
+        f.moveTo(f.player, 5 * T, 5 * T);
+        CHECK(f.touch().empty()); // walked in: only proximity reacts
+        CHECK(f.approach().empty()); // unarmed: approach() never saw the player outside
+
+        Fixture g;
+        g.interactable(8 * T, 8 * T, "pressed");
+        CHECK(g.approach().empty());
+        g.moveTo(g.player, 8 * T, 8 * T);
+        CHECK(g.approach().empty());
     }
 }

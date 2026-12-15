@@ -429,7 +429,7 @@ TEST_SUITE("GameComponents")
               Errors{"components.interactable.interaction: unknown Interaction 'nope'"});
         CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
                            "interactable": {"interaction": "giftPotion", "trigger": "hover"}})") ==
-              Errors{"components.interactable.trigger: expected one of \"press\", \"touch\", got \"hover\""});
+              Errors{"components.interactable.trigger: expected one of \"press\", \"touch\", \"proximity\", got \"hover\""});
     }
 
     TEST_CASE("interactable options: at least one, each with a known interaction, and not mixed with the shorthand")
@@ -455,6 +455,50 @@ TEST_SUITE("GameComponents")
                            "interactable": {"options": [{"interaction": "giftPotion"},
                                                         {"interaction": "giftPotion", "trigger": "touch"}]}})") ==
               Errors{"components.interactable: needs a collider with \"solid\": false, or the player can't walk into it"});
+    }
+
+    TEST_CASE("a proximity option has its radius in tiles, as world px, and may have a solid collider")
+    {
+        Fixture f;
+        const auto *interactable = f.registry.get<InteractableComponent>(f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"name": "Bulbasaur", "options": [
+                {"label": "Battle", "interaction": "battleThenGift"},
+                {"interaction": "battleThenGift", "trigger": "proximity", "radius": 1.5}]}
+        })"));
+        REQUIRE(interactable != nullptr);
+        REQUIRE(interactable->options.size() == 2);
+        CHECK(interactable->options[0].radius == 0.f);
+        CHECK(interactable->options[1].trigger == InteractableComponent::Trigger::Proximity);
+        CHECK(interactable->options[1].radius == 1.5f * static_cast<float>(f.assets->tileSize()));
+        CHECK_FALSE(interactable->options[1].contact.armed);
+
+        const auto *shorthand = f.registry.get<InteractableComponent>(f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"interaction": "giftPotion", "trigger": "proximity", "radius": 2}
+        })"));
+        REQUIRE(shorthand != nullptr);
+        CHECK(shorthand->options[0].radius == 2.f * static_cast<float>(f.assets->tileSize()));
+    }
+
+    TEST_CASE("radius is required and > 0 for proximity, and only for proximity")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "proximity"}})") ==
+              Errors{"components.interactable.radius: required key is missing"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "proximity", "radius": 0}})") ==
+              Errors{"components.interactable.radius: must be > 0 (got 0)"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion"},
+                               {"interaction": "giftPotion", "trigger": "proximity", "radius": -1}]}})") ==
+              Errors{"components.interactable.options[1].radius: must be > 0 (got -1)"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "radius": 2}})") ==
+              Errors{"components.interactable.radius: is only for a \"proximity\" trigger"});
+        CHECK(f.errors(R"({"interactable": {"interaction": "giftPotion", "trigger": "proximity", "radius": 2}})") ==
+              Errors{"components.interactable: needs a \"collider\" for the player to reach"});
     }
 
     TEST_CASE("a world item needs a known item")

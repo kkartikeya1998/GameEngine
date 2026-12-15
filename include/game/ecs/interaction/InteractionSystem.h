@@ -99,13 +99,15 @@ namespace InteractionSystem
     }
 
     // Publishes InteractionRequested with one candidate when the player's box
-    // enters the box of an interactable with a Touch option (the enter rule
-    // of TriggerContact, per option: a player who arrived inside one must
-    // leave it first). Of several entered in one step, the lowest entity id
-    // wins, and of its options the first. A request while a script runs is
-    // dropped by the director, as a press is; the player has to leave and
-    // come back.
-    inline void UpdateTouch(Registry &registry, EntityID player, EventBus &events)
+    // enters the zone of an armed option with `trigger` (the enter rule of
+    // TriggerContact, per option: a player who arrived inside must leave
+    // first): the entity's box, inflated by the option's radius for
+    // Proximity. Of several entered in one step, the lowest entity id wins,
+    // and of its options the first. A request while a script runs is dropped
+    // by the director, as a press is; the player has to leave and come back
+    // (D48).
+    inline void requestEntered(Registry &registry, EntityID player, EventBus &events,
+                               InteractableComponent::Trigger trigger)
     {
         const std::optional<AABB> playerBox = TriggerContacts::boxOf(registry, player);
         if (!playerBox)
@@ -121,13 +123,15 @@ namespace InteractionSystem
             const std::optional<AABB> box = TriggerContacts::boxOf(registry, id);
             if (!box)
                 return; // a trigger without a box never fires
-            const bool overlapping = playerBox->intersects(*box);
             std::optional<std::size_t> entered;
             for (std::size_t i = 0; i < interactable.options.size(); ++i)
             {
                 InteractableComponent::Option &option = interactable.options[i];
-                if (option.trigger == InteractableComponent::Trigger::Touch &&
-                    TriggerContacts::enter(option.contact, overlapping) && !entered)
+                if (option.trigger != trigger)
+                    continue;
+                const float r = trigger == InteractableComponent::Trigger::Proximity ? option.radius : 0.f;
+                const AABB zone{box->x - r, box->y - r, box->width + 2.f * r, box->height + 2.f * r};
+                if (TriggerContacts::enter(option.contact, playerBox->intersects(zone)) && !entered)
                     entered = i;
             }
             if (entered && (hit == NullEntity || id.index < hit.index ||
@@ -141,7 +145,20 @@ namespace InteractionSystem
             return;
         const auto &interactable = *registry.get<InteractableComponent>(hit);
         const InteractableComponent::Option &option = interactable.options[hitOption];
-        LOG_DEBUG("InteractionSystem: touched -> " + option.interactionId);
+        LOG_DEBUG("InteractionSystem: entered -> " + option.interactionId);
         events.publish(InteractionRequested{player, {candidateOf(hit, interactable, option)}});
+    }
+
+    // Touch options: the player walks into the entity's box.
+    inline void UpdateTouch(Registry &registry, EntityID player, EventBus &events)
+    {
+        requestEntered(registry, player, events, InteractableComponent::Trigger::Touch);
+    }
+
+    // Proximity options: the player comes within the option's radius of the
+    // entity's box, which may be solid (B05, D53).
+    inline void UpdateProximity(Registry &registry, EntityID player, EventBus &events)
+    {
+        requestEntered(registry, player, events, InteractableComponent::Trigger::Proximity);
     }
 }

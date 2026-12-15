@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B05: The `proximity` trigger** (in progress). B04's tests passed (owner, Debug). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B06: `BattleDirector` and the real `battle` step ⚑** (L; split point in the plan). B05 is done; its tests are pending (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -21,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
 | B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
-| B05 | The `proximity` trigger | in progress | | | D53, D48 |
+| B05 | The `proximity` trigger | done, tests pending | | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | todo | | | D50, D51, D54, D56 Q1–Q2. Split point in the plan |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
@@ -50,6 +50,27 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B05 The `proximity` trigger — done, tests pending
+- Changed: `InteractableComponent::Trigger::Proximity` and `Option::radius` (world px); `interactable` reads
+  `trigger: "proximity"` with `radius` (tiles, required, > 0; an error on other triggers), converted with the tile
+  size at spawn. Proximity needs a collider, which may be solid. `InteractionSystem::requestEntered` is shared by
+  `UpdateTouch` and the new `UpdateProximity` (zone = box inflated by the radius, TriggerContact per option, lowest id).
+  `ProximityDetect` is scheduled after `TouchDetect`.
+- Content: none (B12).
+- Behaviour change: none in play.
+- Tests: `build-debug\tests\game_tests.exe -ts="InteractionSystem,GameComponents,GameSession,SessionSchedule"`.
+  New: InteractionSystem "coming within the radius of a proximity option requests it once, and again only after
+  leaving", "a player who starts inside a proximity zone must leave it first", "a proximity option is started neither
+  by the key nor by touch, and a press option not by coming near"; GameComponents "a proximity option has its radius
+  in tiles, as world px, and may have a solid collider", "radius is required and > 0 for proximity, and only for
+  proximity"; GameSession "coming near a proximity interactable starts its script once per entry, and not while a
+  script runs". Changed: SessionSchedule "systems are registered in the ARCHITECTURE 5.3 order", GameComponents "an
+  interactable needs a known interaction, a known trigger and a collider" (the trigger list).
+- Docs: FORMAT §7, §8.2; game-ecs, game-session; ARCHITECTURE.md §5.3.
+- In the game: plays as before.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B06.
 
 ### 2026-12-15 — B04 Several interactions in reach: the pick menu — done, tests pending
 - Changed: `InteractableComponent` ⚑ is `name`, `options` (interaction id, label, trigger, its own `TriggerContact`)

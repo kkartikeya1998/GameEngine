@@ -109,7 +109,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate | `MovementAnimation` → `FloatingText` |
 | Presentation | `Animation` → `Camera` |
@@ -123,9 +123,10 @@ flowchart TD
     E --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
-    W --> H["InteractionDetect: nearest press interactable in reach, publish InteractionRequested"]
-    H --> T["TouchDetect: player entered a touch interactable? publish InteractionRequested"]
-    T --> I["Lifetime: destroy expired entities"]
+    W --> H["InteractionDetect: press options in reach, nearest first, publish InteractionRequested"]
+    H --> T["TouchDetect: player entered a touch option's box? publish InteractionRequested"]
+    T --> P["ProximityDetect: player entered a proximity option's zone (box + radius)? publish InteractionRequested"]
+    P --> I["Lifetime: destroy expired entities"]
     I --> J["ConsumeInputPresses: clear interact and jump presses"]
 ```
 
@@ -133,9 +134,9 @@ flowchart TD
 re-indexed right after it moves for the next mover to collide with its new box. Anything that moves an entity with a
 box during the fixed step has to re-index it.
 
-`Warp` and `TouchDetect` don't use the index: they visit every trigger, because a trigger is armed in the step that
-sees the player outside it (`TriggerContact`). A trigger is created unarmed, so a player who enters a scene on a warp
-or touch box has to step off it first.
+`Warp`, `TouchDetect` and `ProximityDetect` don't use the index: they visit every trigger, because a trigger is armed
+in the step that sees the player outside it (`TriggerContact`). A trigger is created unarmed, so a player who enters a
+scene on a warp, touch box or proximity zone has to step off it first.
 
 ### 5.2 Scene change
 

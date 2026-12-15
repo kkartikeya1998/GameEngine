@@ -12,7 +12,8 @@ struct InteractableComponent {
     enum class Trigger
     {
         Press, // the interact key, in reach (InteractionSystem::Update)
-        Touch  // the player walks into the box (InteractionSystem::UpdateTouch)
+        Touch,    // the player walks into the box (InteractionSystem::UpdateTouch)
+        Proximity // the player comes within `radius` of the box (InteractionSystem::UpdateProximity)
     };
 
     struct Option
@@ -20,7 +21,8 @@ struct InteractableComponent {
         std::string interactionId;
         std::string label; // the menu text after the name; empty = the interaction id
         Trigger trigger = Trigger::Press;
-        TriggerContact contact; // runtime: the enter rule of a Touch trigger
+        TriggerContact contact; // runtime: the enter rule of a Touch or Proximity trigger
+        float radius = 0.f;     // world px around the box, for Proximity
     };
 
     std::string name; // the menu text before each label; empty = none
