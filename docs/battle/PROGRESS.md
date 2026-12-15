@@ -8,8 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B02 is `done, tests pending`**: the owner runs the tests and the game (session log). Then **B03: Moves and the
-motion registry**. D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B03: Moves and the motion registry.** B02's tests passed (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -19,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | B01 | Window size and window → world | done | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
-| B02 | Types and species; `creature` names a species ⚑ | done, tests pending | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
+| B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
 | B03 | Moves and the motion registry | todo | | | D52 |
 | B04 | Several interactions in reach: the pick menu ⚑ | todo | | | D53, D56 Q4 |
 | B05 | The `proximity` trigger | todo | | | D53, D48 |
@@ -67,7 +66,7 @@ Newest first. One entry per session.
   rolls a level ..." and "bad values ...", ShippedContent player and Bulbasaur cases, SceneSpawner "entities spawn in
   file order ...". Fixtures `creatures/` and `broken/creatures/`.
 - In the game: it should play as before; the log should have no ERROR/FATAL (a broken species would stop the start).
-- Not verified: ctest and the game were not run (owner); Release not built.
+- Not verified: ctest and the game were not run (owner); Release not built. *Owner:* tests pass.
 - Next: B03.
 
 ### 2026-12-15 — B01 Window size and window → world — done, tests pending
