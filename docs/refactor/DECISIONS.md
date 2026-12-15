@@ -1100,3 +1100,45 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
   never changes one; types and stats are filled in by hand. Generated wild prefabs live in `prefabs/pokemon/`, apart
   from the hand-written `prefabs/creatures/` (`wild_base`, the sheet-frame Charmander), so the script can't overwrite
   hand work. The player's prefab stays hand-written.
+
+### D64: A form is the art part of a Pokemon, generated as `prefabs/forms/<id>` · **Proposed** · E01, E02, E08, D63
+`import_pokemon.py` writes, for every sprite folder, a prefab with only the components that come from the art
+(`sprite`, `animation`, `collider`, `healthBar`). Evolution spawns the new form's defs onto the existing entity
+(`SpawnContext::add` replaces), and the player's prefab extends its starter's form, so no look is hand-tuned.
+`pokemon/<id>` keeps extending `creatures/wild_base` and repeats the four components (both generated together).
+*Alternatives:* reading the look out of `pokemon/<id>` at runtime (rejected: its defs can't be split from `wander` and
+`wild`); appearance fields in the species file (rejected: species are hand data, the look is generated).
+
+### D65: Experience follows the classic formulas · **Proposed** · E03, E05
+Total exp per level from four growth curves (fast, medium fast, medium slow, slow); a win gives
+`baseExp · level / 7` of the opponent, times `GameConfig::experience.scale`. Only wins against wild Pokemon count.
+The opponent is recorded at `BattleStarted`, because `BattleDirector::finish` destroys a defeated wild opponent before
+it publishes `BattleEnded`; the director doesn't change.
+
+### D66: `HealthService` is the one writer of HP · **Proposed** · E04
+Progression is the third writer of `HealthComponent` (after item heals and battle damage), the threshold the battle
+plan set for a service. Spawn and carry-over still create it.
+
+### D67: The white flash is a generic engine sprite property drawn with a shader · **Proposed** · E07, E09
+`SpriteDraw::flash` (0–1) mixes the texel colour towards white, alpha kept, in one fragment shader built into
+`SFMLRenderer`. Without shader support the sprite is drawn plain (one WARN).
+*Alternatives:* a CPU-made white silhouette texture per texture drawn over the sprite with alpha (rejected: a second
+texture per sheet for one effect; kept as the fallback if a target machine has no shaders).
+
+### D68: `game.json` `experience.scale` tunes the pace · **Proposed** · E05, E10
+Default 1. It exists so the pace can be changed without editing every species.
+
+### D69: One evolution per pending mark, shown after the battle's script · **Proposed** · E08
+After a grant, the player's Pokemon is marked if its level is at or past its species' evolution level. The evolution
+starts in the stage `EvolutionCheck` when no battle and no interaction script runs, so the `won` line shows first. A
+Pokemon past two stages' levels evolves again after its next win, as in the games (evolution is checked after a battle).
+
+### D70: Open questions for the experience and evolution plan · **Open** · E01, E02, E03, E09
+- **Q1 (E02) Which starter is the player?** *Recommended:* Squirtle (Water like Politoed, so the type matchups against
+  the shipped wild Bulbasaur and Charmander stay as they are). Politoed stays as content nobody places.
+- **Q2 (E03) Evolution levels.** The real ones (16, then 32 for Ivysaur and 36 for the others) need about 70 wins
+  against the shipped level 3–5 Pokemon to reach the first evolution. *Recommended:* levels 7 and 10 for now (about 3
+  and 9 more wins), a data change once there are more wild Pokemon; F7 (Debug) for testing either way.
+- **Q3 (E09) Can the player cancel an evolution?** *Recommended:* no, for now (ARCHITECTURE §11 shows how it would plug in).
+- **Q4 (E01) The stray `assets/textures/pokemon/AnimData.xml`** matches none of the sprite folders and nothing reads
+  it. *Recommended:* delete it.
