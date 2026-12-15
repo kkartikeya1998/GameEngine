@@ -16,7 +16,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| E01 | The starters' art: forms from the importer ⚑ | done, tests pending | (this commit) | 2026-12-16 | D64, D70 Q4. Debug built; 1 new game test, 2 changed. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
+| E01 | The starters' art: forms from the importer ⚑ | done, tests pending | 6d5d725 | 2026-12-16 | D64, D70 Q4. Debug built; 1 new game test, 2 changed. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
 | E02 | The player is a starter | todo | | | |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | todo | | | |
 | E04 | `HealthService`: one writer of HP | todo | | | |
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E01 The starters' art: forms from the importer — done, tests pending
+### 2026-12-16 — E01 The starters' art: forms from the importer (6d5d725) — done, tests pending
 - Changed: `import_pokemon.py` writes `prefabs/forms/<id>` (and reports orphaned forms); the seven new sprite folders,
   their sets, forms, Pokemon prefabs and filled species; `types/flying`, `grass` weak against `flying`;
   `maps/viridian_forest.tmj` places `pokemon/charmander`. Removed: the stray `textures/pokemon/AnimData.xml`,
