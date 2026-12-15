@@ -21,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
 | E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
-| E06 | The player HUD | done, tests pending | | 2026-12-16 | 6 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
+| E06 | The player HUD | done, tests pending | 9c9b436 | 2026-12-16 | 6 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | todo | | | |
 | E08 | Evolution: the domain ⚑ | todo | | | |
 | E09 | Evolution: the screen | todo | | | |
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E06 The player HUD — done, tests pending
+### 2026-12-16 — E06 The player HUD (9c9b436) — done, tests pending
 - Changed: `state/PlayerHudRenderer` (`expFraction`, `label`, `layout` pure; `submit` called at the end of
   `GameplayState::Render`): screen space, bottom left, on `ScreenOverlay`: "<species name>  Lv. N" and an exp bar (the
   way from `Experience::at(level)` to `at(level + 1)`, full at 100). `PlayerHudConfig` in `GameConfig.h`;
