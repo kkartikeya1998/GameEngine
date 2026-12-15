@@ -8,8 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B07: Health bars** (S), once the owner has run B06's tests (B06a and B06b are *done, tests pending*: the command
-is in the B06 session log). Nothing else is waiting on the owner.
+**B07: Health bars** (S). B06's tests passed (owner). Nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -23,9 +22,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
 | B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
 | B05 | The `proximity` trigger | done | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
-| B06 | `BattleDirector` and the real `battle` step ⚑ | split → B06a/B06b | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
-| B06a | The director, its components and events | done, tests pending | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
-| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done, tests pending | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
+| B06 | `BattleDirector` and the real `battle` step ⚑ | done (split → B06a/B06b) | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
+| B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
+| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |
@@ -99,7 +98,8 @@ Newest first. One entry per session.
 - Not verified: ctest and the game were not run (owner); Release not built.
 - *Owner:* InteractionDirector "it subscribes on construction and unsubscribes when destroyed" failed: the fixture
   now holds a BattleDirector, which also subscribes to `MapLoaded` (2, then 1 after the reset, not 1 then 0). A test
-  I didn't read when adding the battle director to that fixture. Fixed; the rest (136 cases) passed.
+  I didn't read when adding the battle director to that fixture. Fixed (3e03fbb); the rest (136 cases) passed.
+  *Owner:* tests pass after the fix (Debug).
 - Next: B07.
 
 ### 2026-12-15 — B05 The `proximity` trigger — done, tests pending
