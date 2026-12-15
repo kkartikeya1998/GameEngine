@@ -71,7 +71,8 @@ void GameplayState::OnEnter()
     // The session starts on entering gameplay, not at app boot. Its constructor
     // enters the scene and spawns the player and camera.
     session_ = std::make_unique<GameSession>(
-        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.sessionContent},
+        SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, presenter_,
+                    ctx_.sessionContent},
         ctx_.content.startScene);
 
     // Damage numbers: a fact from the session's battle, shown by presentation.

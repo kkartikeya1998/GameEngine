@@ -1,7 +1,9 @@
 // Tests for ProgressionService (game/domain/progression/ProgressionService.h,
 // E05): exp from won wild battles, level ups with stats and max HP.
-// Fixtures: tests/game/fixtures/creatures/ (bulbasaur and charmander, both
-// mediumFast with baseExp 50).
+// E08: the pending evolution mark and its check. Fixtures:
+// tests/game/fixtures/creatures/ (bulbasaur and charmander, both mediumFast
+// with baseExp 50) and fixtures/evolution/ (seed -> sprout at 7 -> bloom at 10,
+// mediumSlow).
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -9,6 +11,7 @@
 
 #include "TestAssets.h"
 #include "TestEvents.h"
+#include "TestPresenter.h"
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -16,6 +19,7 @@
 #include "game/content/metadata/Species.h"
 #include "game/core/GameConfig.h"
 #include "game/domain/health/HealthService.h"
+#include "game/domain/progression/EvolutionService.h"
 #include "game/domain/progression/ProgressionService.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/CreatureStats.h"
@@ -30,11 +34,13 @@ namespace
     struct Fixture
     {
         GameConfig config;
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures"});
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures", "evolution"});
         Registry registry;
         EventBus events;
         HealthService health{registry};
-        ProgressionService progression{registry, health, *assets, events, config};
+        TestPresenter presenter;
+        EvolutionService evolution{registry, health, *assets, events, [](EntityID, const std::string &) {}};
+        ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
         EntityID player = creature("bulbasaur", 5);
 
         // A creature as the "creature" component makes it: at the start of its level.
@@ -176,5 +182,79 @@ TEST_SUITE("ProgressionService")
         CHECK(f.progression.grant(plain, 10) == 0);
         CHECK(f.progression.toNextLevel(plain) == 0);
         CHECK(TestEvents::drain<ExperienceGained>(f.events).empty());
+    }
+
+    TEST_CASE("a grant that reaches the evolution level marks the creature, and update shows it once")
+    {
+        Fixture f;
+        const EntityID seed = f.creature("seed", 6); // evolves into sprout at 7 (mediumSlow)
+        CHECK_FALSE(f.progression.isPending(seed));
+        (void)f.progression.grant(seed, f.progression.toNextLevel(seed));
+        REQUIRE(f.registry.get<CreatureComponent>(seed)->level == 7);
+        CHECK(f.progression.isPending(seed));
+
+        f.progression.update(false);
+        REQUIRE(f.presenter.evolutions.size() == 1);
+        CHECK(f.presenter.evolutions[0].entity == seed);
+        CHECK(f.presenter.evolutions[0].from == f.assets->handle<Species>("seed"));
+        CHECK(f.presenter.evolutions[0].into == f.assets->handle<Species>("sprout"));
+        CHECK_FALSE(f.progression.isPending(seed));
+        CHECK(f.progression.isEvolving());
+
+        f.progression.update(false); // one evolution per mark
+        CHECK(f.presenter.evolutions.size() == 1);
+        REQUIRE(f.presenter.finishEvolution());
+        CHECK_FALSE(f.progression.isEvolving());
+        CHECK(f.registry.get<CreatureComponent>(seed)->species == f.assets->handle<Species>("sprout"));
+        f.progression.update(false);
+        CHECK(f.presenter.evolutions.size() == 1);
+    }
+
+    TEST_CASE("a pending evolution waits while the game is busy (a battle or a script)")
+    {
+        Fixture f;
+        const EntityID seed = f.creature("seed", 6);
+        (void)f.progression.grant(seed, f.progression.toNextLevel(seed));
+        f.progression.update(true);
+        f.progression.update(true);
+        CHECK(f.presenter.evolutions.empty());
+        CHECK(f.progression.isPending(seed));
+        f.progression.update(false);
+        CHECK(f.presenter.evolutions.size() == 1);
+    }
+
+    TEST_CASE("nothing is marked below the evolution level or without an evolution")
+    {
+        Fixture f;
+        const EntityID seed = f.creature("seed", 5);
+        (void)f.progression.grant(seed, f.progression.toNextLevel(seed)); // level 6, below 7
+        CHECK_FALSE(f.progression.isPending(seed));
+        const EntityID bloom = f.creature("bloom", 20); // the end of its chain
+        (void)f.progression.grant(bloom, f.progression.toNextLevel(bloom));
+        CHECK_FALSE(f.progression.isPending(bloom));
+        CHECK_FALSE(f.progression.isPending(f.player)); // bulbasaur here has no evolution
+        (void)f.progression.grant(f.player, f.progression.toNextLevel(f.player));
+        CHECK_FALSE(f.progression.isPending(f.player));
+        f.progression.update(false);
+        CHECK(f.presenter.evolutions.empty());
+    }
+
+    TEST_CASE("a cancelled evolution comes back after the next grant, and a destroyed creature's mark is dropped")
+    {
+        Fixture f;
+        const EntityID seed = f.creature("seed", 6);
+        (void)f.progression.grant(seed, f.progression.toNextLevel(seed));
+        f.progression.update(false);
+        REQUIRE(f.presenter.finishEvolution(false)); // cancelled
+        CHECK(f.registry.get<CreatureComponent>(seed)->species == f.assets->handle<Species>("seed"));
+        f.progression.update(false);
+        CHECK(f.presenter.evolutions.size() == 1); // no mark until the next grant
+
+        (void)f.progression.grant(seed, 1);
+        CHECK(f.progression.isPending(seed));
+        f.registry.destroy(seed);
+        f.progression.update(false);
+        CHECK(f.presenter.evolutions.size() == 1);
+        CHECK_FALSE(f.progression.isPending(seed));
     }
 }

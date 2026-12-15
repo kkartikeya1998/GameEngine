@@ -14,7 +14,7 @@ values stay valid for its whole life. Asset references in content (`assets://...
 
 | Type | Role |
 |---|---|
-| `AssetDatabase` | `registerSection<T>`, `registerFiles<T>`, `loadFolder`, `loadFile`, `finalize`, then `find<T>`, `handle<T>`, `get<T>`, `repository<T>`, `resolver()`. |
+| `AssetDatabase` | `registerSection<T>`, `registerFiles<T>`, `loadFolder`, `loadFile`, `finalize`, then `find<T>`, `handle<T>`, `get<T>`, `idOf<T>(handle)` (the id back from a handle), `repository<T>`, `resolver()`. |
 | `ComponentAssetRepository<T>` | Entries in id order in a vector plus an id → index map; built by `finalize` from parsed entries. |
 | `IAssetRepository` | Empty type-erased base; the database maps `typeid(T)` to a repository and casts back in `repository<T>()`. |
 | `AssetHandle<T>` | A typed index into the repository of `T`; invalid when the id was unknown. |

@@ -117,3 +117,12 @@ struct LeveledUp
     int level = 0;
     Vec2f position{0.f, 0.f};
 };
+
+// EvolutionService::commit: `entity` evolved from `from` into `into`; its
+// species, stats, max HP and form are already the new ones.
+struct Evolved
+{
+    EntityID entity;
+    AssetHandle<Species> from;
+    AssetHandle<Species> into;
+};

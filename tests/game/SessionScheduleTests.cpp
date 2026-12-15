@@ -26,6 +26,12 @@
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/domain/progression/EvolutionService.h"
+#include "game/domain/progression/ProgressionService.h"
+#include "game/content/metadata/Species.h"
+#include "game/ecs/battle/Experience.h"
+#include "game/events/GameEvents.h"
+#include "game/ecs/battle/ExperienceComponent.h"
 #include "game/content/metadata/MoveMetadata.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
@@ -48,7 +54,7 @@ namespace
 
     struct Fixture
     {
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"scripts", "creatures"}); // items, moves
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"scripts", "creatures", "evolution"}); // items, moves, seed -> sprout
         Registry registry;
         GameConfig config;
         Map map{4, 4, config.tileSize};
@@ -68,11 +74,14 @@ namespace
         InteractionFlags flags;
         BattleDirector battles{registry, health, *assets, events, random, config};
         InteractionDirector interactions{registry, *assets, events, inventory, battles, presenter, flags};
+        EvolutionService evolution{registry, health, *assets, events, [](EntityID, const std::string &) {}};
+        ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
         std::vector<MoveHit> hits;
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};
         SessionContext ctx{registry, map,    navigation, spatial,   intent,    player, camera,      events,
-                           config,   random, animation,  grant,     changeMap, hits,        battles, interactions};
+                           config,   random, animation,  grant,     changeMap, hits,        battles, interactions,
+                           progression};
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }
@@ -135,9 +144,10 @@ TEST_SUITE("SessionSchedule")
               Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "BattleAI", "AIMovement", "BattleCommands", "MoveMotion", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
-        CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "HealthBar", "FloatingText"});
+        CHECK(f.scheduler.order(Stage::PostUpdate) ==
+              Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 23);
+        CHECK(f.scheduler.size() == 24);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")
@@ -303,5 +313,29 @@ TEST_SUITE("SessionSchedule")
         { return f.spatial.query(box, [&](EntityID id) { return id == creature; }); };
         CHECK_FALSE(findsCreature(AABB{1.f, 1.f, T - 2.f, T - 2.f}));
         CHECK(findsCreature(AABB{pos->x - 1.f, pos->y - 1.f, 2.f, 2.f}));
+    }
+
+    TEST_CASE("EvolutionCheck waits for a running battle, then shows the pending evolution")
+    {
+        Fixture f;
+        const EntityID wild = f.readyToFight(); // the player fights
+        Registry &registry = f.registry;
+        const AssetHandle<Species> seed = f.assets->handle<Species>("seed"); // evolves at 7 (mediumSlow)
+        registry.get<CreatureComponent>(f.player)->species = seed;
+        registry.get<CreatureComponent>(f.player)->level = 6;
+        registry.add<ExperienceComponent>(f.player, Experience::at(Growth::MediumSlow, 6));
+        (void)f.progression.grant(f.player, f.progression.toNextLevel(f.player));
+        REQUIRE(f.progression.isPending(f.player));
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK(f.presenter.evolutions.empty()); // the battle runs
+
+        f.events.publish(MapLoaded{"start", f.player, f.camera}); // ends the battle without an outcome
+        f.events.dispatch();
+        REQUIRE_FALSE(f.battles.isRunning());
+        f.scheduler.runFrame(f.ctx, frame(1));
+        REQUIRE(f.presenter.evolutions.size() == 1);
+        CHECK(f.presenter.evolutions[0].entity == f.player);
+        (void)wild;
     }
 }

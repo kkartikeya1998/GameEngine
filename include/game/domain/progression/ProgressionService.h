@@ -1,10 +1,13 @@
 #pragma once
+#include <memory>
 #include <vector>
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
 
 class AssetDatabase;
+class EvolutionService;
 class HealthService;
+class IEvolutionPresenter;
 class Registry;
 struct GameConfig;
 
@@ -21,16 +24,25 @@ struct GameConfig;
 // grant() adds exp and, while it reaches the next level (up to 100), raises the
 // level: StatsComponent is recomputed from the species at the new level and
 // the max HP set through HealthService (the damage taken is kept). It
-// publishes ExperienceGained, then one LeveledUp per level.
+// publishes ExperienceGained, then one LeveledUp per level. Then, if the
+// creature can evolve (EvolutionService::prepare), it marks it pending.
 //
-// Owned by GameSession, after health_. Registry is the session's World's and
-// HealthService the session's, both declared before it; the AssetDatabase,
-// EventBus and GameConfig are PokemonGame's and outlive every session.
+// update() (stage EvolutionCheck) shows one pending evolution through
+// IEvolutionPresenter when nothing else holds the game: no battle, no
+// interaction script and no evolution playing (D69). The mark is cleared when
+// it is shown, so a cancelled evolution comes back only after the next grant.
+//
+// Owned by GameSession, after health_ and evolution_. Registry is the
+// session's World's and HealthService and EvolutionService the session's,
+// all declared before it; the presenter is GameplayState's, which destroys
+// the session first; the AssetDatabase, EventBus and GameConfig are
+// PokemonGame's and outlive every session.
 // ---------------------------------------------------------------------------
 class ProgressionService
 {
 public:
-    ProgressionService(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events,
+    ProgressionService(Registry &registry, HealthService &health, EvolutionService &evolution,
+                       IEvolutionPresenter &presenter, const AssetDatabase &assets, EventBus &events,
                        const GameConfig &config);
 
     // The subscription captures `this`.
@@ -46,11 +58,29 @@ public:
     // without a CreatureComponent and an ExperienceComponent). Debug F7 grants it.
     int toNextLevel(EntityID entity) const;
 
+    // Shows the oldest pending evolution unless `busy` (a battle or an
+    // interaction script runs) or one is already playing. A mark on an entity
+    // that can't evolve any more (gone, or changed) is dropped.
+    void update(bool busy);
+
+    // Whether `entity` waits to evolve.
+    bool isPending(EntityID entity) const;
+    // Whether an evolution is playing (shown, its onDone not called yet).
+    bool isEvolving() const { return evolving_; }
+
 private:
+    // Marks `entity` pending if it can evolve now.
+    void markIfReady(EntityID entity);
+
     Registry &registry_;
     HealthService &health_;
+    EvolutionService &evolution_;
+    IEvolutionPresenter &presenter_;
     const AssetDatabase &assets_;
     EventBus &events_;
     const GameConfig &config_;
+    std::vector<EntityID> pending_; // oldest first, each once
+    bool evolving_ = false;
+    std::shared_ptr<int> alive_ = std::make_shared<int>(0); // onDone holds a weak_ptr to it
     std::vector<Subscription> subs_; // last: released first, before the members they reach
 };

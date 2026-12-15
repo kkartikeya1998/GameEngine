@@ -6,6 +6,10 @@
 // and "second" (10x8; spawns "default" and "corner", which is on the warp
 // "to_start" back to the default spawn of "start"). The player is "player".
 // The moves, species and types of fixtures/creatures/ are loaded too (Tackle).
+// With kEvolutions, so are the species of fixtures/evolving/: "larva"
+// (mediumFast, normal) evolves into "moth" (grass and fire) at level 7. Their
+// forms are fixtures/session/prefabs/forms/larva and moth: a collider of a
+// quarter tile and of half a tile.
 #include <filesystem>
 
 #include "TestAssets.h"
@@ -20,7 +24,9 @@ struct TestSession
 {
     static constexpr int kTileSize = 64;
 
-    TestSession() : assets(config()), content(load()) {}
+    static constexpr bool kEvolutions = true;
+
+    explicit TestSession(bool evolutions = false) : evolutions_(evolutions), assets(config()), content(load()) {}
 
     // The prefabs and scenes under `root`, checked against this fixture's assets.
     SessionContent loadFrom(const std::filesystem::path &root, const ContentManifest &manifest) const
@@ -28,7 +34,11 @@ struct TestSession
         return SessionContent::load(root, manifest, JsonMetadataSource{}, components, assets);
     }
 
-    ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}};
+private:
+    bool evolutions_; // first: load() reads it
+
+public:
+    ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}};
     AssetDatabase assets;
     Random random{1};
     ComponentRegistry components;
@@ -46,6 +56,8 @@ private:
     {
         GameAssets::registerSections(assets);
         TestAssets::load(assets, {"scripts", "session", "creatures"});
+        if (evolutions_)
+            TestAssets::load(assets, {"evolving"});
         assets.finalize();
         registerEngineComponents(components);
         registerGameComponents(components, random);

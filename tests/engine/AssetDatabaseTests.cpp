@@ -187,6 +187,16 @@ TEST_SUITE("AssetDatabase")
         CHECK(seen == std::vector<std::pair<std::string, int>>{{"a", 1}, {"b", 2}, {"c", 3}});
     }
 
+    TEST_CASE("idOf gives back the id a handle was made from")
+    {
+        AssetDatabase assets(EngineConfig{});
+        assets.registerSection<Widget>("Widget");
+        nlohmann::json doc = components("Widget", {{"b", {{"size", 2}}}, {"a", {{"size", 1}}}});
+        REQUIRE(finalizeError(assets, {{"a.json", doc}}) == "");
+        CHECK(assets.idOf(assets.handle<Widget>("a")) == "a");
+        CHECK(assets.idOf(assets.handle<Widget>("b")) == "b");
+    }
+
     TEST_CASE("require reports an unknown id as unknown <Section> in field, and accepts a known one")
     {
         AssetDatabase assets(EngineConfig{});

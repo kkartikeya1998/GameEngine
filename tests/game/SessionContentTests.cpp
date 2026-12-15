@@ -54,7 +54,7 @@ TEST_SUITE("SessionContent")
         TempFolder root("session_content_prefab");
         root.write("prefabs/player.prefab.json", R"({"components": {"health": {"max": 0}}})");
         root.write("scenes/start.scene.json", "{}");
-        CHECK(loadError(root, {"start", "player", {}, {}, {}, {}, {}}) ==
+        CHECK(loadError(root, {"start", "player", {}, {}, {}, {}, {}, {}}) ==
               "Prefabs: 1 content error:\n  " + (root.path() / "prefabs/player.prefab.json").generic_string() +
                   ": components.health.max: must be >= 1");
     }
@@ -64,7 +64,7 @@ TEST_SUITE("SessionContent")
         TempFolder root("session_content_scene");
         root.write("prefabs/tree.prefab.json", R"({"components": {}})");
         root.write("scenes/start.scene.json", "[]");
-        CHECK(loadError(root, {"start", "player", {}, {}, {}, {}, {}}) ==
+        CHECK(loadError(root, {"start", "player", {}, {}, {}, {}, {}, {}}) ==
               "Scenes: 2 content errors:\n  " + (root.path() / "scenes/start.scene.json").generic_string() +
                   ": expected an object, got an array of 0" +
                   "\n  game.json: player.prefab: unknown prefab 'player'");
@@ -75,7 +75,7 @@ TEST_SUITE("SessionContent")
         TempFolder root("session_content_manifest");
         root.write("prefabs/base.prefab.json", R"({"template": true, "components": {"movement": {}}})");
         root.write("scenes/start.scene.json", kScene);
-        CHECK(loadError(root, {"strat", "base", {}, {}, {}, {}, {}}) ==
+        CHECK(loadError(root, {"strat", "base", {}, {}, {}, {}, {}, {}}) ==
               "Scenes: 2 content errors:"
               "\n  game.json: startScene: unknown scene 'strat'"
               "\n  game.json: player.components.movement.speed: required key is missing");
@@ -95,7 +95,7 @@ TEST_SUITE("SessionContent")
                 {"prefab": "warp", "at": [0, 0], "components": {"warp": {"scene": "start"}}}
             ]})");
         const std::string file = (root.path() / "scenes/start.scene.json").generic_string();
-        CHECK(loadError(root, {"start", "player", {}, {}, {}, {}, {}}) ==
+        CHECK(loadError(root, {"start", "player", {}, {}, {}, {}, {}, {}}) ==
               "Scenes: 2 content errors:\n  " + file + ": entities[0].components.warp.scene: unknown scene 'nowhere'" +
                   "\n  " + file + ": entities[1].components.warp.spawn: scene 'start' has no spawn 'nowhere'");
     }
@@ -107,7 +107,7 @@ TEST_SUITE("SessionContent")
         root.write("prefabs/forms/bulbasaur.prefab.json", R"({"components": {"movement": {"speed": 32}}})");
         root.write("scenes/start.scene.json", kScene);
         const TestSession f;
-        const SessionContent content = f.loadFrom(root.path(), {"start", "player", {}, {}, {}, {}, {}});
+        const SessionContent content = f.loadFrom(root.path(), {"start", "player", {}, {}, {}, {}, {}, {}});
         REQUIRE(content.forms.size() == 1);
         const auto bulbasaur = content.forms.find("bulbasaur");
         REQUIRE(bulbasaur != content.forms.end());

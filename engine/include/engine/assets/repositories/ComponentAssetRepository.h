@@ -52,6 +52,13 @@ public:
         return entries_[handle.index];
     }
 
+    // The id `handle` was made from; `handle` must be valid and come from this repository.
+    const std::string &idOf(AssetHandle<TMetadata> handle) const
+    {
+        ENGINE_ASSERT_MSG(handle.index < ids_.size(), "ComponentAssetRepository: invalid asset handle");
+        return ids_[handle.index];
+    }
+
     std::size_t size() const { return entries_.size(); }
 
     // Calls fn(id, metadata) for every entry, in id order. For checks that

@@ -20,6 +20,14 @@
   "experience": {
     "scale": 1
   },
+  "evolution": {
+    "fadeIn": 0.6,
+    "swaps": 5,
+    "firstInterval": 0.45,
+    "speedUp": 0.8,
+    "hold": 0.5,
+    "fadeOut": 0.6
+  },
   "aimMarker": {
     "size": [10, 10],
     "color": [255, 255, 255, 200]

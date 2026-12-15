@@ -88,6 +88,29 @@ namespace
         marker.color = readColor(in, "color", marker.color, errors);
     }
 
+    void readEvolution(JsonReader &in, EvolutionConfig &evolution)
+    {
+        // A duration that may be 0, or one that must be > 0.
+        auto seconds = [&in](std::string_view key, float &value, bool positive)
+        {
+            const float read = in.optional(key, value);
+            if (positive ? read > 0.f : read >= 0.f)
+                value = read;
+            else
+                in.error(key, positive ? "must be > 0" : "must be >= 0");
+        };
+        seconds("fadeIn", evolution.fadeIn, false);
+        const int swaps = in.optional("swaps", evolution.swaps);
+        if (swaps >= 1)
+            evolution.swaps = swaps;
+        else
+            in.error("swaps", "must be >= 1");
+        seconds("firstInterval", evolution.firstInterval, true);
+        seconds("speedUp", evolution.speedUp, true);
+        seconds("hold", evolution.hold, false);
+        seconds("fadeOut", evolution.fadeOut, false);
+    }
+
     void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
     {
         const Vec2f margin = in.vec2("margin", Vec2f{hud.marginX, hud.marginY});
@@ -188,6 +211,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (marker.ok())
                 readAimMarker(marker, manifest.aimMarker, errors);
             marker.finish();
+        }
+        if (in.contains("evolution"))
+        {
+            JsonReader evolution = in.child("evolution");
+            if (evolution.ok())
+                readEvolution(evolution, manifest.evolution);
+            evolution.finish();
         }
         if (in.contains("playerHud"))
         {

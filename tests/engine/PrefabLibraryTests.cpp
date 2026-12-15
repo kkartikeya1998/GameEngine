@@ -126,6 +126,26 @@ TEST_SUITE("PrefabLibrary")
         CHECK(f.registry.get<Label>(entity.value())->text == "hi");
     }
 
+    TEST_CASE("apply replaces the components it defines on an existing entity and keeps the others")
+    {
+        Fixture f("apply");
+        f.prefab("looks/big", R"({"components": {"stats": {"health": 9}}})");
+        f.prefab("props/sign", R"({"components": {"stats": {"health": 5}, "label": {"text": "hi"}}})");
+        const PrefabLibrary library = f.library();
+        const auto entity = library.spawn(f.registry, "props/sign", {12.f, 34.f});
+        REQUIRE(entity.ok());
+
+        const auto look = library.compile("looks/big", json::object(), "look");
+        REQUIRE(look.ok());
+        library.apply(f.registry, entity.value(), look.value());
+
+        REQUIRE(f.registry.has<Stats>(entity.value()));
+        CHECK(f.registry.get<Stats>(entity.value())->values.health == 9);
+        REQUIRE(f.registry.has<Label>(entity.value()));
+        CHECK(f.registry.get<Label>(entity.value())->text == "hi");
+        CHECK(f.registry.get<PositionComponent>(entity.value())->x == 12.f);
+    }
+
     TEST_CASE("extends merges over two levels")
     {
         Fixture f("two_levels");

@@ -60,6 +60,22 @@ struct ExperienceConfig
     float scale = 1.f;
 };
 
+// The evolution animation (docs/exp_evo ARCHITECTURE §5.4, EvolutionTimeline):
+// the sprite fades to white over `fadeIn` s, then the form alternates for
+// `swaps` intervals, the first `firstInterval` s long and each next one
+// `speedUp` times the one before, the last on the new form; it holds white
+// for `hold` s and fades back over `fadeOut` s. game.json's "evolution" sets
+// these; the values here are what it leaves out.
+struct EvolutionConfig
+{
+    float fadeIn = 0.6f;
+    int swaps = 5;
+    float firstInterval = 0.45f;
+    float speedUp = 0.8f;
+    float hold = 0.5f;
+    float fadeOut = 0.6f;
+};
+
 // The player HUD (E06, PlayerHudRenderer): screen space, bottom left, the
 // player's Pokemon's name and level on one line ("Squirtle  Lv. 5") with a
 // thin exp bar under it. game.json's "playerHud" sets these; the values here
@@ -86,7 +102,7 @@ struct PlayerHudConfig
 // resolution, the random seed and the battle's tuning. Speeds and health
 // are in the prefabs; the look of the health bars and the aim marker is in
 // game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
-// into battle, D58, D59), and so is the player HUD's (::playerHud). Built once by PokemonGame, which
+// into battle, D58, D59), and so are the player HUD's (::playerHud) and the evolution animation's (::evolution). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -110,6 +126,7 @@ struct GameConfig
     BattleConfig battle;
     ExperienceConfig experience;
     PlayerHudConfig playerHud;
+    EvolutionConfig evolution;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }

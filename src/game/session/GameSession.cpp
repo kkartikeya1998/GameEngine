@@ -11,6 +11,7 @@
 #include "engine/logging/Logger.h"
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
+#include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/player/PlayerCarryOver.h"
 #include "game/events/GameEvents.h"
@@ -37,14 +38,17 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       health_(world_.registry()),
       inventory_(world_.registry(), health_, deps.assets, deps.events, deps.config.tileSize),
       battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config),
-      progression_(world_.registry(), health_, deps.assets, deps.events, deps.config),
+      evolution_(world_.registry(), health_, deps.assets, deps.events,
+                 [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
+      progression_(world_.registry(), health_, evolution_, deps.evolutionPresenter, deps.assets, deps.events,
+                   deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, battles_, deps.presenter,
                     interactionFlags_),
       animation_(deps.assets),
       grantItem_(itemGrant()),
       changeMap_([this](const std::string &sceneId, const std::string &spawn) { requestMapChange(sceneId, spawn); }),
       ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
-           deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_}
+           deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_}
 {
     buildSessionSchedule(scheduler_);
     logSessionSchedule(scheduler_);
@@ -71,7 +75,14 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
 
     player_ = content_.prefabs.spawn(registry, content_.player, Vec2f{at->second.x, at->second.y});
     if (carried)
+    {
+        const auto *spawned = registry.get<CreatureComponent>(player_);
+        const AssetHandle<Species> prefabSpecies = spawned ? spawned->species : AssetHandle<Species>{};
         applyPlayerCarryOver(registry, player_, *carried);
+        // An evolved player respawns as its evolved self (docs/exp_evo §4).
+        if (carried->creature && carried->creature->species.valid() && carried->creature->species != prefabSpecies)
+            evolution_.showForm(player_, false);
+    }
 
     camera_ = registry.create();
     auto &cam = registry.add<CameraComponent>(camera_);
@@ -135,6 +146,18 @@ void GameSession::popUp(EntityID owner, Vec2f ownerPosition, std::string text, C
 {
     FloatingTextSystem::spawn(world_.registry(), owner, ownerPosition, {0.f, -config_.tileSize * 0.5f},
                               std::move(text), color);
+}
+
+void GameSession::applyForm(EntityID entity, const std::string &speciesId)
+{
+    const auto form = content_.forms.find(speciesId);
+    if (form == content_.forms.end())
+    {
+        // SessionContent::checkEvolutions requires a form for every species in a chain.
+        LOG_WARNING(std::format("GameSession: species '{}' has no form; the look stays", speciesId));
+        return;
+    }
+    content_.prefabs.apply(world_.registry(), entity, form->second);
 }
 
 void GameSession::applyMapChange(const MapChange &change)
