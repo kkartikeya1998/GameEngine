@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 #include "engine/ecs/EntityID.h"
 #include "game/core/GameContext.h"
 #include "engine/state/IGameState.h"
@@ -20,4 +22,6 @@ namespace StateFactory
     std::unique_ptr<IGameState> MakePause(GameContext ctx);
     std::unique_ptr<IGameState> MakeInventory(GameContext ctx, InventoryService &inventory, EntityID player);
     std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone = {});
+    std::unique_ptr<IGameState> MakeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
+                                           std::function<void(std::size_t)> onChosen);
 }

@@ -17,7 +17,8 @@ enum class InventoryErrorCode
 {
     NoInventory,     // the owner has no InventoryComponent
     NotInInventory,  // use(): the owner holds none of the item
-    InvalidQuantity, // grant(): quantity <= 0
+    InvalidQuantity, // grant(), take(): quantity <= 0
+    NotEnough,       // take(): the owner holds fewer than asked for
 };
 
 struct InventoryError
@@ -69,6 +70,12 @@ public:
     // interaction requests its script), and publishes ItemUsed. An unknown
     // item id has no effects.
     [[nodiscard]] Result<UseOutcome, InventoryError> use(EntityID owner, const std::string &itemId);
+
+    // Removes `quantity` of itemId from owner's inventory, all or nothing.
+    // Ok(quantity removed). Fails without side effects if the owner has no
+    // inventory, quantity <= 0, or the owner holds fewer. Publishes nothing:
+    // no one needs the fact yet.
+    [[nodiscard]] Result<int, InventoryError> take(EntityID owner, const std::string &itemId, int quantity);
 
     // Read-only view for menus: a copy of the owner's stacks (empty if none).
     std::vector<ItemStack> stacks(EntityID owner) const;

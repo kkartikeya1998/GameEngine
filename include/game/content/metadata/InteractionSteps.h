@@ -1,6 +1,8 @@
 #pragma once
 
+#include <memory>
 #include <string>
+#include <vector>
 
 // ---------------------------------------------------------------------------
 // Interaction steps — the parsed data of one step of an interaction script.
@@ -15,6 +17,11 @@ struct InteractionStep
     virtual ~InteractionStep() = default;
     std::string type; // the "type" string it was parsed from (set by StepRegistry)
 };
+
+// A list of steps, run in order: a script's "steps", or a branch of "choice"
+// and "if" (D46). Shared because entries are copied while loading; a step is
+// immutable.
+using StepList = std::vector<std::shared_ptr<const InteractionStep>>;
 
 // "dialogue": shows `text` and waits until the player closes it.
 struct DialogueStep : InteractionStep
@@ -49,4 +56,45 @@ struct GrantItemStep : InteractionStep
 {
     std::string itemId;
     int quantity = 1;
+};
+
+// "take_item": removes `quantity` of `itemId` (JSON key "item") from the actor,
+// all or nothing. If the actor has too few, nothing is taken and the script
+// goes on: an "if" with "hasItem" guards a trade.
+struct TakeItemStep : InteractionStep
+{
+    std::string itemId;
+    int quantity = 1;
+};
+
+// "choice": shows `text` with `options` (2 to 4) and runs the steps of the one
+// the player picks; cancelling picks the last. Then the script goes on after
+// the choice.
+struct ChoiceStep : InteractionStep
+{
+    struct Option
+    {
+        std::string label;
+        StepList steps; // may be empty
+    };
+
+    std::string text;
+    std::vector<Option> options;
+};
+
+// The condition of an "if": the actor holds at least `quantity` of `itemId`.
+struct HasItemCondition
+{
+    std::string itemId;
+    int quantity = 1;
+};
+
+// "if": runs `thenSteps` (JSON key "then", at least one step) when the
+// condition holds, else `elseSteps` ("else", optional). Then the script goes
+// on after the "if". "hasItem" is the only condition.
+struct IfStep : InteractionStep
+{
+    HasItemCondition hasItem;
+    StepList thenSteps;
+    StepList elseSteps;
 };

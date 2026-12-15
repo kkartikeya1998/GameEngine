@@ -23,6 +23,12 @@
     { "id": "red_banner_1", "prefab": "props/red_banner", "at": [7.5390625, 3.3203125] },
     { "id": "treasure_chest_2", "prefab": "props/treasure_chest", "at": [5.46875, 2.421875] },
     {
+      "id": "trader_fox",
+      "prefab": "characters/fox",
+      "at": [8.5, 5.5],
+      "components": { "interactable": { "interaction": "trades/potion_for_pokeball" } }
+    },
+    {
       "id": "to_route_1",
       "prefab": "triggers/warp",
       "at": [5.5, 7.0],

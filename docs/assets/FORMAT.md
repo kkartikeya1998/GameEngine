@@ -3,7 +3,7 @@
 The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). Decisions: D41 to D47 in
 [DECISIONS.md](../refactor/DECISIONS.md).
 
-**Status: in use.** All content the game loads has this format (A08b). Not implemented yet: branches (A11). How it is loaded:
+**Status: in use.** All content the game loads has this format (A08b). How it is loaded:
 [game-session](../architecture/modules/game-session.md#53-loading-the-content) and
 [engine-assets](../architecture/modules/engine-assets.md). The format it replaced is gone (A09).
 
@@ -334,10 +334,11 @@ Step types:
 |---|---|---|
 | `dialogue` | `text` | works |
 | `grant_item` | `item`, `quantity` | works |
+| `take_item` | `item`, `quantity` | works ([§8.4](#84-add-a-new-step-type-in-c)) |
 | `wait` | `seconds` | works |
 | `battle` | `trainer` | stub: logs and continues |
 | `animation` | `animation`, `target` | stub: logs and continues |
-| `choice`, `if` | [§8.5](#85-branches) | new, A11 |
+| `choice`, `if` | [§8.5](#85-branches) | works |
 
 ### 8.2 Attach it to an entity
 
@@ -457,8 +458,9 @@ doesn't change.
        });
    ```
 
-`InventoryService::take` doesn't exist yet. It is a small method over `InventorySystem::removeItem`, and it belongs in
-the service because only the service may change an inventory. This is the usual real cost of a step: the registration is
+`InventoryService::take` is a small method over `InventorySystem::removeItem` (A11), and it belongs in the service
+because only the service may change an inventory. It is all or nothing: a player with too few loses nothing, and the
+script goes on. This is the usual real cost of a step: the registration is
 fixed, but the service it calls may need a new method. A step that needs a service `StepContext` doesn't offer adds an
 accessor there. A step that shows UI adds a method to `IInteractionPresenter`.
 
@@ -501,8 +503,23 @@ why branches are in the plan.
 }
 ```
 
+- `choice`: `text` and `options`, 2 to 4 of them (the box shows four), each with a `label` and its `steps` (which may be
+  empty). The player moves with Up and Down, picks with E or Enter, and Escape picks the **last** option: put the
+  answer that does nothing last.
+- `if`: one condition, `then` (at least one step) and an optional `else`. The only condition is
+  `"hasItem": { "item", "quantity" }` (quantity defaults to 1): the player holds at least that many.
+- After a branch, the script goes on with the step after the `choice` or `if`. Branches nest, and an error inside one
+  names its place: `steps[0].options[1].steps[0].item`.
+- A script that isn't `repeatable` counts as done whichever branch it took. A one-shot offer answered "No" is gone, so
+  an offer the player may decline should be `"repeatable": true`, as the trade is.
+- A map change during a branch ends the whole script, as it does elsewhere.
+
 This is the one interaction feature that does change `InteractionDirector`: it runs a stack of step lists instead of
-one index. After it, step types stay pluggable as before.
+one index (D46). After it, step types stay pluggable as before. A step type that holds steps registers with
+`StepRegistry::addNested`, whose parser and validator get the registry to read and check them.
+
+The game has this trade: the fox in `viridian_forest` (`trades/potion_for_pokeball`). The potion comes from the gift on
+`route_1`.
 
 ## 9. Migration example
 

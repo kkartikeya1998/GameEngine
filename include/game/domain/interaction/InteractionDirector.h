@@ -26,15 +26,18 @@ struct InteractionRequested;
 // and steps through it. Each step is begun by its handler (StepHandlers, D31)
 // and is then Done (the next step begins at once) or Running until its done()
 // callback runs (Dialogue and Battle, through IInteractionPresenter) or its
-// finishAfter() time has passed (Wait). Timers count the frame time passed to
+// finishAfter() time has passed (Wait). A branch (If, Choice) enters a step
+// list: the director runs a stack of lists, and when a list ends the one below
+// it goes on after the step that entered it (D46). Timers count the frame time passed to
 // update(), which the session runs in its Update stage, so waits don't advance
 // while gameplay is frozen under an overlay. The director knows no step type.
 //
 // A script that is not "repeatable" runs once per target (D6): when it
 // finishes, (targetKey, interactionId) goes into InteractionFlags, and a later
 // request for that pair does nothing. A request without a targetKey (an
-// interactable not placed by a map) is not tracked. MapLoaded aborts the
-// running script (not completed, so it can run again), and a request whose
+// interactable not placed by a map) is not tracked. A script is finished when
+// its last list ends, whichever branches it took. MapLoaded aborts the
+// running script, branches included (not completed, so it can run again), and a request whose
 // actor is no longer alive (published before a map load) is ignored.
 //
 // Owned by GameSession. Registry, InventoryService and InteractionFlags are
@@ -70,11 +73,22 @@ private:
 
     void handleRequested(const InteractionRequested &e);
     void abort();
-    // Starts steps from stepIndex_ until one waits or the script ends.
+    // One list being run, and the step of it to begin next.
+    struct Frame
+    {
+        const StepList *steps; // the script's, or a branch inside its steps (asset data)
+        std::size_t next;
+    };
+
+    // Starts steps until one waits or the script ends, then finishes it.
     void runSteps();
     void startStep(const InteractionStep &step);
-    // The done() callback of the step started in `run` at `step`.
-    void stepDone(unsigned run, std::size_t step);
+    // The current step is over: the next one is the step after it, or the
+    // first of the list it entered.
+    void completeStep();
+    // The done() or enterOnDone() callback of the step that had `serial`.
+    // `entered` is the list to enter, or null.
+    void stepDone(unsigned serial, const StepList *entered);
 
     // StepContext, for the handler of the step being begun.
     EntityID actor() const override { return actor_; }
@@ -82,6 +96,8 @@ private:
     IInteractionPresenter &presenter() override { return presenter_; }
     IInteractionPresenter::DoneFn done() override;
     void finishAfter(float seconds) override;
+    void enter(const StepList &steps) override;
+    EnterFn enterOnDone() override;
 
     // The running script; active_ must be valid.
     const InteractionAssetMetadata &activeScript() const;
@@ -97,10 +113,11 @@ private:
     AssetHandle<InteractionAssetMetadata> active_; // invalid when no script runs
     EntityID actor_{};
     std::string targetKey_; // the running script's target; empty = not tracked
-    std::size_t stepIndex_ = 0;
+    std::vector<Frame> frames_; // the top one holds the current step; empty when no script runs
+    const StepList *entered_ = nullptr; // the list the current step entered, run once it ends
     Waiting waiting_ = Waiting::None;
     float waitLeft_ = 0.f;
-    unsigned run_ = 0;     // incremented per started or aborted script; stale callbacks compare it
+    unsigned serial_ = 0; // incremented per begun step and per abort; stale callbacks compare it
     bool inRunSteps_ = false;
 
     std::shared_ptr<int> alive_ = std::make_shared<int>(0); // callbacks hold a weak_ptr to it

@@ -25,6 +25,7 @@
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "game/content/ContentManifestLoader.h"
 #include "game/content/GameAssets.h"
+#include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/core/ContentManifest.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
@@ -131,7 +132,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 38}, {"viridian_forest", 5}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 38}, {"viridian_forest", 6}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -310,5 +311,26 @@ TEST_SUITE("ShippedContent")
         const EntityID warp = f.place("triggers/warp", R"({"warp": {"scene": "route_1"}})");
         CHECK(f.registry.get<WarpComponent>(warp)->spawn == "default");
         f.checkCollider(warp, {0.f, 0.f, 128.f, 128.f, false});
+    }
+
+    TEST_CASE("the fox in viridian_forest trades, as often as the player likes")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
+        std::vector<std::string> traders;
+        world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+        {
+            CHECK(interactable.interactionId == "trades/potion_for_pokeball");
+            CHECK(interactable.trigger == InteractableComponent::Trigger::Press);
+            traders.push_back(interactable.targetKey);
+        });
+        CHECK(traders == std::vector<std::string>{"viridian_forest/trader_fox"});
+
+        const auto *trade = f.assets.find<InteractionAssetMetadata>("trades/potion_for_pokeball");
+        REQUIRE(trade != nullptr);
+        CHECK(trade->repeatable);
+        REQUIRE(trade->steps.size() == 1);
+        CHECK(trade->steps[0]->type == "choice");
     }
 }

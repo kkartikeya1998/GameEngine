@@ -90,4 +90,98 @@ TEST_SUITE("StepRegistry")
         CHECK(error.ends_with("badCount.interaction.json: steps[1].n: must be >= 1"));
         CHECK_THROWS_AS((void)TestAssets::makeAssets({"custom_steps"}), AssetLoadException); // built-ins only
     }
+
+    TEST_CASE("take_item, choice and if parse, with their branches as step lists")
+    {
+        Errors errors;
+        const auto steps = parse(R"({"steps": [
+            {"type": "take_item", "item": "potion", "quantity": 2},
+            {"type": "choice", "text": "Trade?", "options": [
+                {"label": "Yes", "steps": [{"type": "dialogue", "text": "Deal."}]},
+                {"label": "No", "steps": []}
+            ]},
+            {"type": "if", "hasItem": {"item": "potion"},
+             "then": [{"type": "grant_item", "item": "ball"}, {"type": "wait", "seconds": 1}]}
+        ]})",
+                                 errors);
+        CHECK(errors == Errors{});
+        REQUIRE(steps.size() == 3);
+        CHECK(as<TakeItemStep>(steps[0]).itemId == "potion");
+        CHECK(as<TakeItemStep>(steps[0]).quantity == 2);
+
+        const auto &choice = as<ChoiceStep>(steps[1]);
+        CHECK(choice.text == "Trade?");
+        REQUIRE(choice.options.size() == 2);
+        CHECK(choice.options[0].label == "Yes");
+        REQUIRE(choice.options[0].steps.size() == 1);
+        CHECK(as<DialogueStep>(choice.options[0].steps[0]).text == "Deal.");
+        CHECK(choice.options[1].label == "No");
+        CHECK(choice.options[1].steps.empty());
+
+        const auto &branch = as<IfStep>(steps[2]);
+        CHECK(branch.hasItem.itemId == "potion");
+        CHECK(branch.hasItem.quantity == 1); // the default
+        REQUIRE(branch.thenSteps.size() == 2);
+        CHECK(branch.thenSteps[1]->type == "wait");
+        CHECK(branch.elseSteps.empty()); // "else" is optional
+    }
+
+    TEST_CASE("a problem inside a branch is reported at its nested path")
+    {
+        Errors errors;
+        const auto steps = parse(R"({"steps": [
+            {"type": "choice", "text": "Q", "options": [
+                {"label": "A", "steps": [{"type": "dance"}]},
+                {"label": "B", "steps": [{"type": "wait"}]}
+            ]},
+            {"type": "if", "hasItem": {"item": "potion", "qty": 1}, "then": [{"type": "dialogue"}]},
+            {"type": "if", "then": [], "hasMoney": 3}
+        ]})",
+                                 errors);
+        CHECK(steps.empty());
+        CHECK(errors == Errors{"steps[0].options[0].steps[0].type: unknown step type 'dance'",
+                               "steps[0].options[1].steps[0].seconds: required key is missing",
+                               "steps[1].hasItem.qty: unknown key",
+                               "steps[1].then[0].text: required key is missing",
+                               "steps[2].hasItem: required key is missing",
+                               "steps[2].hasMoney: unknown key"});
+    }
+
+    TEST_CASE("branches are checked when the database loads, at their nested paths")
+    {
+        std::string error;
+        try
+        {
+            (void)TestAssets::makeAssets({"scripts", "broken/branches"});
+        }
+        catch (const AssetLoadException &e)
+        {
+            error = e.what();
+        }
+        const std::string file = "badBranches.interaction.json: ";
+        for (const char *expected : {"steps[0].text: must not be empty",
+                                     "steps[0].options: needs 2 to 4 options (got 1)",
+                                     "steps[0].options[0].label: must not be empty",
+                                     "steps[0].options[0].steps[0].item: unknown Item 'nope'",
+                                     "steps[1].hasItem.item: unknown Item 'nope'",
+                                     "steps[1].hasItem.quantity: must be >= 1 (got 0)",
+                                     "steps[1].then: needs at least one step",
+                                     "steps[1].else[0].options[0].steps[0].quantity: must be >= 1 (got 0)"})
+        {
+            CAPTURE(expected);
+            CHECK(error.find(file + expected) != std::string::npos);
+        }
+    }
+
+    TEST_CASE("a test's step type is read inside a branch too")
+    {
+        Errors errors;
+        const nlohmann::json json = nlohmann::json::parse(
+            R"({"steps": [{"type": "if", "hasItem": {"item": "potion"}, "then": [{"type": "count", "n": 2}]}]})");
+        JsonReader in(json, "", errors);
+        const auto steps = TestSteps::registry().parseList(in);
+        CHECK(errors == Errors{});
+        REQUIRE(steps.size() == 1);
+        CHECK(as<TestSteps::CountStep>(as<IfStep>(steps[0]).thenSteps[0]).n == 2);
+    }
 }

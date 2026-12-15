@@ -1,0 +1,21 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "before" },
+    { "type": "choice", "text": "Pick", "options": [
+      { "label": "A", "steps": [
+        { "type": "if", "hasItem": { "item": "potion" },
+          "then": [
+            { "type": "if", "hasItem": { "item": "potion", "quantity": 2 },
+              "then": [ { "type": "dialogue", "text": "two potions" } ],
+              "else": [ { "type": "dialogue", "text": "one potion" } ] },
+            { "type": "dialogue", "text": "end of then" }
+          ],
+          "else": [ { "type": "dialogue", "text": "no potion" } ] },
+        { "type": "dialogue", "text": "end of A" }
+      ] },
+      { "label": "B", "steps": [] }
+    ] },
+    { "type": "dialogue", "text": "after" }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "steps": [
+    { "type": "choice", "text": "Want a Potion?", "options": [
+      { "label": "Yes", "steps": [ { "type": "grant_item", "item": "potion" } ] },
+      { "label": "No", "steps": [] }
+    ] }
+  ]
+}

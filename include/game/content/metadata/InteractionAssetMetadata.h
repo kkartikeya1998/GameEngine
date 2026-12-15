@@ -14,8 +14,7 @@ class StepRegistry;
 struct InteractionAssetMetadata : public AssetMetadataName {
     // false (the default): runs once per target, then does nothing (D6).
     bool repeatable = false;
-    // Shared because entries are copied while loading; a step is immutable.
-    std::vector<std::shared_ptr<const InteractionStep>> steps;
+    StepList steps;
 
     // Reads "steps" (required) through `steps` and the optional "repeatable".
     static InteractionAssetMetadata read(JsonReader& in, const std::string& id, const StepRegistry& steps);

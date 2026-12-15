@@ -79,6 +79,46 @@ TEST_SUITE("InventoryService")
         CHECK(f.drain<ItemGranted>().empty());
     }
 
+    TEST_CASE("take removes the quantity, from every stack it needs, and publishes nothing")
+    {
+        Fixture f;
+        f.give("potion", 3);
+        f.give("ball", 1);
+        auto taken = f.inventory.take(f.owner, "potion", 2);
+        REQUIRE(taken.ok());
+        CHECK(taken.value() == 2);
+        CHECK(f.inventory.count(f.owner, "potion") == 1);
+        CHECK(f.inventory.count(f.owner, "ball") == 1);
+        CHECK(f.drain<ItemGranted>().empty());
+        CHECK(f.drain<ItemUsed>().empty());
+
+        REQUIRE(f.inventory.take(f.owner, "potion", 1).ok()); // the last one
+        CHECK(f.inventory.count(f.owner, "potion") == 0);
+    }
+
+    TEST_CASE("take is all or nothing: too few, a quantity below 1 or no inventory change nothing")
+    {
+        Fixture f;
+        f.give("potion", 1);
+        auto tooMany = f.inventory.take(f.owner, "potion", 2);
+        REQUIRE_FALSE(tooMany.ok());
+        CHECK(tooMany.error().code == InventoryErrorCode::NotEnough);
+        CHECK(f.inventory.count(f.owner, "potion") == 1);
+
+        auto none = f.inventory.take(f.owner, "ball", 1);
+        REQUIRE_FALSE(none.ok());
+        CHECK(none.error().code == InventoryErrorCode::NotEnough);
+
+        auto zero = f.inventory.take(f.owner, "potion", 0);
+        REQUIRE_FALSE(zero.ok());
+        CHECK(zero.error().code == InventoryErrorCode::InvalidQuantity);
+
+        auto noInventory = f.inventory.take(f.registry.create(), "potion", 1);
+        REQUIRE_FALSE(noInventory.ok());
+        CHECK(noInventory.error().code == InventoryErrorCode::NoInventory);
+        CHECK(f.inventory.count(f.owner, "potion") == 1);
+    }
+
     TEST_CASE("use removes one, heals up to max HP, spawns a timed popup and publishes ItemUsed")
     {
         Fixture f;

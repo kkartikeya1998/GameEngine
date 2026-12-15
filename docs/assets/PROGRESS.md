@@ -7,8 +7,8 @@ The architecture refactor (S01–S30) came before this and is finished: [its pro
 
 ## Next step
 
-**A11**, branching interactions ([PLAN.md](PLAN.md)), once the owner reports A10's tests and the walk between the maps.
-A09's tests passed and the game played as before (owner).
+**A12**, the Tiled importer ([PLAN.md](PLAN.md)), once the owner reports A11's tests and the trade in the game.
+A10's tests passed and the player walks between the maps (owner).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 A step that changes behaviour updates the affected `docs/architecture` page itself; there are no "Changed in SNN" notes
@@ -31,8 +31,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → AN
 | A08a | The scene loader | done | 64bc349 | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
 | A08b | The content switch ⚑ | done | 03c106c | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
 | A09 | Delete the old path, refresh the docs | done | 00872cc | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
-| A10 | Warps and touch triggers | done, tests pending | | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
-| A11 | Branching interactions ⚑ | todo | | | |
+| A10 | Warps and touch triggers | done | 31572a3 | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
+| A11 | Branching interactions ⚑ | done, tests pending | | 2026-12-15 | D46. 525 ctest cases in Debug (15 new). The fox in `viridian_forest` trades a Potion for a Pokeball. Release not built |
 | A12 | Tiled importer | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -63,6 +63,22 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A11 Branching interactions — done, tests pending
+- Changed: steps `choice`, `if` (condition `hasItem`) and `take_item`; `InventoryService::take` (all or nothing, error
+  `NotEnough`). `InteractionDirector` runs a stack of step lists; `StepContext` gained `enter` and `enterOnDone`.
+  `TypeRegistry::addNested` reads and checks nested lists, with nested error paths. `IInteractionPresenter::showChoice`,
+  `ChoiceState` and `StateFactory::MakeChoice`. D46 has the details.
+- Public API (⚑): `IInteractionPresenter` and `StepContext` have new pure virtual functions; a presenter or step context
+  outside the repo would have to add them. `InteractionAssetMetadata::steps` is a `StepList` (the same vector type).
+- Content: `interactions/trades/potion_for_pokeball` (FORMAT §8.5) on the fox `trader_fox` in `viridian_forest`.
+- Behaviour change: none for the existing scripts. The forest has a trader.
+- Tests: 4 in `StepRegistryTests.cpp`, 5 in `InteractionDirectorTests.cpp`, 2 in `InventoryServiceTests.cpp`, 3 in
+  `StateStackPresenterTests.cpp`, 1 in `ShippedContentTests.cpp` (and the forest's entity count). Fixtures:
+  `scripts/interactions/` `trade`, `nestedBranches`, `declinableGift`; `broken/branches/`. `TestPresenter` records
+  choices. Not run.
+- Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
+- A10's tests passed and the player walks between the maps (owner). A10's commit is 31572a3.
 
 ### 2026-12-15 — A10 Warps and touch triggers — done, tests pending
 - Changed: component `warp` (`WarpComponent`) and `WarpSystem`; `interactable.trigger: "touch"`, started by
