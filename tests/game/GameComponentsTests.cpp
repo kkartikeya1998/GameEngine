@@ -1,6 +1,6 @@
 // Tests for the game's components (game/ecs/GameComponents.h): what each one
 // adds, its defaults and what its check rejects. Items and interactions come
-// from fixtures/scripts/.
+// from fixtures/scripts/, types and species from fixtures/creatures/.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -14,7 +14,12 @@
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "game/core/Random.h"
+#include "game/content/metadata/Species.h"
+#include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/GameComponents.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/StatsComponent.h"
+#include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WarpComponent.h"
@@ -25,7 +30,6 @@
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
-#include "game/ecs/npc/WildSpawnComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 
 namespace
@@ -35,7 +39,7 @@ namespace
 
     struct Fixture
     {
-        Fixture() : assets(TestAssets::makeItemAssets())
+        Fixture() : assets(TestAssets::makeAssets({"scripts", "creatures"}))
         {
             registerEngineComponents(components);
             registerGameComponents(components, random);
@@ -133,22 +137,63 @@ TEST_SUITE("GameComponents")
     TEST_CASE("creature rolls a level in its range at every spawn")
     {
         Fixture f;
-        const ComponentDefs defs = f.parse(R"({"creature": {"species": 4, "level": [3, 5]}})");
+        const ComponentDefs defs = f.parse(R"({"creature": {"species": "charmander", "level": [3, 5]}})");
+        const AssetHandle<Species> charmander = f.assets->handle<Species>("charmander");
         std::vector<int> seen(6, 0);
         for (int i = 0; i < 200; ++i)
         {
-            const WildSpawnComponent wild = *f.registry.get<WildSpawnComponent>(f.spawn(defs));
-            CHECK(wild.speciesId == 4);
-            REQUIRE(wild.level >= 3);
-            REQUIRE(wild.level <= 5);
-            ++seen[static_cast<std::size_t>(wild.level)];
+            const CreatureComponent creature = *f.registry.get<CreatureComponent>(f.spawn(defs));
+            CHECK(creature.species == charmander);
+            REQUIRE(creature.level >= 3);
+            REQUIRE(creature.level <= 5);
+            ++seen[static_cast<std::size_t>(creature.level)];
         }
         CHECK(seen[3] > 0);
         CHECK(seen[4] > 0);
         CHECK(seen[5] > 0);
 
-        const EntityID byDefault = f.spawn(R"({"creature": {"species": 1}})");
-        CHECK(f.registry.get<WildSpawnComponent>(byDefault)->level == 5);
+        const EntityID byDefault = f.spawn(R"({"creature": {"species": "bulbasaur"}})");
+        CHECK(f.registry.get<CreatureComponent>(byDefault)->level == 5);
+    }
+
+    TEST_CASE("creature adds its stats at the level, and full health with the max HP of those stats")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({"creature": {"species": "bulbasaur", "level": [10, 10]}})");
+        const auto *stats = f.registry.get<StatsComponent>(e);
+        REQUIRE(stats != nullptr);
+        CHECK(stats->attack == 14); // base 49 at level 10: 2*49*10/100 + 5
+        CHECK(stats->defense == 14);
+        CHECK(stats->spAttack == 18);
+        CHECK(stats->spDefense == 18);
+        CHECK(stats->speed == 14);
+        CHECK(stats->types[0] == f.assets->handle<TypeInfo>("grass"));
+        CHECK_FALSE(stats->types[1].valid());
+        const auto *health = f.registry.get<HealthComponent>(e);
+        REQUIRE(health != nullptr);
+        CHECK(health->maxHP == 29); // base 45 at level 10: 2*45*10/100 + 10 + 10
+        CHECK(health->currentHP == 29);
+        CHECK_FALSE(f.registry.has<WildComponent>(e));
+
+        const EntityID twoTypes = f.spawn(R"({"creature": {"species": "charmander"}})");
+        CHECK(f.registry.get<StatsComponent>(twoTypes)->types[1] == f.assets->handle<TypeInfo>("normal"));
+    }
+
+    TEST_CASE("health on a creature replaces the max HP of its stats, in any order")
+    {
+        Fixture f;
+        const EntityID after = f.spawn(R"({"creature": {"species": "bulbasaur"}, "health": {"max": 100}})");
+        CHECK(f.registry.get<HealthComponent>(after)->maxHP == 100);
+        CHECK(f.registry.get<HealthComponent>(after)->currentHP == 100);
+        const EntityID before = f.spawn(R"({"health": {"max": 7}, "creature": {"species": "bulbasaur"}})");
+        CHECK(f.registry.get<HealthComponent>(before)->maxHP == 7);
+    }
+
+    TEST_CASE("wild marks a wild creature")
+    {
+        Fixture f;
+        CHECK(f.registry.has<WildComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}, "wild": {}})")));
+        CHECK(f.errors(R"({"wild": {"tame": false}})") == Errors{"components.wild.tame: unknown key"});
     }
 
     TEST_CASE("health starts full, inventory empty, playerControl idle")
@@ -260,10 +305,12 @@ TEST_SUITE("GameComponents")
         CHECK(f.errors(R"({"wander": {"speed": -5, "allowedTiles": [[0, 0], [1, -1]]}})") ==
               Errors{"components.wander.speed: must be > 0",
                      "components.wander.allowedTiles[1]: a tile can't be negative"});
-        CHECK(f.errors(R"({"creature": {"species": 0, "level": [0, 3]}})") ==
-              Errors{"components.creature.species: must be >= 1",
+        CHECK(f.errors(R"({"creature": {"species": "missingno", "level": [0, 3]}})") ==
+              Errors{"components.creature.species: unknown Species 'missingno'",
                      "components.creature.level: must be >= 1"});
-        CHECK(f.errors(R"({"creature": {"species": 1, "level": [7, 3]}})") ==
+        CHECK(f.errors(R"({"creature": {"species": 1}})") ==
+              Errors{"components.creature.species: expected a string, got 1"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "level": [7, 3]}})") ==
               Errors{"components.creature.level: min is above max"});
         CHECK(f.errors(R"({"health": {"max": 0}})") == Errors{"components.health.max: must be >= 1"});
         CHECK(f.errors(R"({"worldItem": {"item": "potion", "quantity": 0}})") ==

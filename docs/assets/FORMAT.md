@@ -59,6 +59,8 @@ assets/
   tilesets/     summer.tileset.json
   animations/   bulbasaur.anim.json
   items/        potion.item.json
+  types/        grass.type.json
+  species/      bulbasaur.species.json
   interactions/ route1/wild_gift.interaction.json
   prefabs/      props/tree_medium.prefab.json
   scenes/       route_1.scene.json
@@ -157,13 +159,32 @@ draws yet.
 }
 ```
 
+**Type**: one creature type, and how its moves do against the others. Every key is optional: `name` defaults to the
+id, the lists to empty. A move of this type does ×2 against the types in `strong`, ×0.5 against `weak`, ×0 against
+`immune` and ×1 against any other. Each entry names a type, and a type may appear only once across the three lists.
+
+```json
+{ "name": "Fire", "strong": ["grass"], "weak": ["fire", "water"] }
+```
+
+**Species**: one kind of creature. `name` defaults to the id; `types` (1 or 2, different) and all six `base` stats
+(each 1–255) are required. A creature's stats come from these and its level (§7, `creature`).
+
+```json
+{
+  "name": "Bulbasaur",
+  "types": ["grass", "poison"],
+  "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 }
+}
+```
+
 ## 5. Prefabs
 
 ```json
 {
   "extends": "creatures/wild_base",
   "components": {
-    "creature": { "species": 1 }
+    "creature": { "species": "bulbasaur" }
   }
 }
 ```
@@ -255,7 +276,8 @@ The registered names, the data an author writes and the ECS components they prod
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state | game |
 | `traversal` | `modes` | `MovementCapabilityComponent` | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `TileRestrictionComponent`, velocity, direction, movement state | game |
-| `creature` | `species`, `level` | `WildSpawnComponent`, with a level rolled in the range | game |
+| `creature` | `species`, `level` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, and `HealthComponent` unless the entity has `health` | game |
+| `wild` | none | `WildComponent` | game |
 | `health` | `max` | `HealthComponent` | game |
 | `inventory` | none | `InventoryComponent` | game |
 | `playerControl` | none | `PlayerControlComponent` | game |
@@ -276,8 +298,11 @@ The registered names, the data an author writes and the ECS components they prod
   defaults to 1.5.
 - `traversal.modes` lists at least one of `walking`, `surfing`, `flying`. Without the component an entity only walks.
 - `wander.allowedTiles` is a list of `[x, y]` cells. Left out or empty, the creature may go anywhere.
-- `creature.level` is `[min, max]`, both included, and defaults to `[5, 5]`. It is rolled again at every spawn.
-- `health` starts full and `inventory` empty.
+- `creature.species` names a species (required). `creature.level` is `[min, max]`, both included, and defaults to
+  `[5, 5]`. It is rolled again at every spawn. The stats at that level are `2·base·level/100 + 5` (integer maths), and
+  the max HP is `2·base·level/100 + level + 10`; a creature starts with full HP.
+- `wild` marks a wild creature. `creatures/wild_base` has it. The player is a creature too, but not wild.
+- `health` starts full and `inventory` empty. On a creature, `health.max` replaces the max HP of its stats.
 - `interactable` needs a `collider`, which is how the player reaches it. `trigger` is described in
   [§8.2](#82-attach-it-to-an-entity).
 - `worldItem.quantity` defaults to 1. A pickup's collider must say `"solid": false`, or the player can't touch it.
@@ -302,15 +327,14 @@ Each name is registered once, with everything the loader needs:
 
 ```cpp
 // ecs/GameComponents.cpp. Def is what the file says; the spawn function makes the ECS component from it.
-components.add<CreatureDef>("creature",
-    [](JsonReader &in) { return CreatureDef{in.required<int>("species"), in.range<int>("level", {5, 5})}; },
-    [](const CreatureDef &d, ComponentCheck &check) { if (d.level.min < 1) check.errorAt("level", "must be >= 1"); },
-    [&random](const CreatureDef &d, SpawnContext &ctx)
-    { ctx.add<WildSpawnComponent>(d.species, random.range(d.level.min, d.level.max)); });
+components.add<HealthDef>("health",
+    [](JsonReader &in) { return HealthDef{in.required<int>("max")}; },
+    [](const HealthDef &d, ComponentCheck &check) { if (d.max < 1) check.errorAt("max", "must be >= 1"); },
+    [](const HealthDef &d, SpawnContext &ctx) { ctx.add<HealthComponent>(d.max, d.max); });
 ```
 
-`species` stays a number until species data exists (it only reaches `WildSpawnComponent` today). It then becomes a
-reference to a `species` resource.
+A check may look up assets (`check.require<Species>("species", id)`) and another component of the same entity
+(`check.def<ColliderDef>()`); a spawn function may too (`ctx.def<HealthDef>()`: `creature` adds health only without it).
 
 ## 8. Interactions
 
@@ -613,7 +637,7 @@ The wild Bulbasaur was:
     "sprite": { "sortOffset": -20 },
     "animation": { "set": "bulbasaur", "initial": "idle" },
     "collider": { "offset": [0, -20], "size": [16, 12] },
-    "creature": { "species": 1 }
+    "creature": { "species": "bulbasaur" }
   }
 }
 ```

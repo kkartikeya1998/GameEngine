@@ -40,7 +40,11 @@
 #include "game/ecs/movement/FreeMovementComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
-#include "game/ecs/npc/WildSpawnComponent.h"
+#include "game/content/metadata/Species.h"
+#include "game/content/metadata/TypeInfo.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/StatsComponent.h"
+#include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/SceneSpawner.h"
 #include "game/session/SessionContent.h"
@@ -160,7 +164,7 @@ TEST_SUITE("ShippedContent")
         CHECK(keys == std::vector<std::string>{"route_1/blue_banner_1", "route_1/bulbasaur_1"});
     }
 
-    TEST_CASE("the player can move, carry items and be hurt")
+    TEST_CASE("the player is a level 5 Politoed, with its HP from the species")
     {
         Fixture f;
         const EntityID player = f.spawn(f.manifest.player);
@@ -169,10 +173,19 @@ TEST_SUITE("ShippedContent")
         REQUIRE(movement != nullptr);
         CHECK(movement->speed == 128.f);
         CHECK(movement->sprintMultiplier == 1.5f);
+        const auto *creature = f.registry.get<CreatureComponent>(player);
+        REQUIRE(creature != nullptr);
+        CHECK(f.assets.get(creature->species).name == "Politoed");
+        CHECK(creature->level == 5);
+        CHECK_FALSE(f.registry.has<WildComponent>(player));
         const auto *health = f.registry.get<HealthComponent>(player);
         REQUIRE(health != nullptr);
-        CHECK(health->currentHP == 100);
-        CHECK(health->maxHP == 100);
+        CHECK(health->currentHP == 24); // base 90 at level 5: 2*90*5/100 + 5 + 10
+        CHECK(health->maxHP == 24);
+        const auto *stats = f.registry.get<StatsComponent>(player);
+        REQUIRE(stats != nullptr);
+        CHECK(stats->types[0] == f.assets.handle<TypeInfo>("water"));
+        CHECK_FALSE(stats->types[1].valid());
         REQUIRE(f.registry.has<InventoryComponent>(player));
         CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
         f.checkCollider(player, {0.f, -60.f, 20.f, 16.f});
@@ -185,16 +198,24 @@ TEST_SUITE("ShippedContent")
         const EntityID wild = f.spawn("creatures/bulbasaur");
         REQUIRE(f.registry.has<WanderAIComponent>(wild));
         CHECK(f.registry.get<WanderAIComponent>(wild)->wanderSpeed == 60.f);
-        REQUIRE(f.registry.has<WildSpawnComponent>(wild));
-        CHECK(f.registry.get<WildSpawnComponent>(wild)->speciesId == 1);
-        CHECK(f.registry.get<WildSpawnComponent>(wild)->level == 5);
+        CHECK(f.registry.has<WildComponent>(wild));
+        const auto *creature = f.registry.get<CreatureComponent>(wild);
+        REQUIRE(creature != nullptr);
+        CHECK(creature->species == f.assets.handle<Species>("bulbasaur"));
+        CHECK(creature->level == 5);
+        CHECK(f.registry.get<HealthComponent>(wild)->maxHP == 19); // base 45 at level 5
+        const auto *stats = f.registry.get<StatsComponent>(wild);
+        REQUIRE(stats != nullptr);
+        CHECK(stats->types[0] == f.assets.handle<TypeInfo>("grass"));
+        CHECK(stats->types[1] == f.assets.handle<TypeInfo>("poison"));
         f.checkCollider(wild, {0.f, -40.f, 32.f, 24.f});
         CHECK(f.depth(wild) == 240.f);
 
         const EntityID placed = f.place(
             "creatures/bulbasaur", R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
-        CHECK(f.registry.get<WildSpawnComponent>(placed)->speciesId == 1);
-        CHECK(f.registry.get<WildSpawnComponent>(placed)->level == 8);
+        CHECK(f.registry.get<CreatureComponent>(placed)->species == f.assets.handle<Species>("bulbasaur"));
+        CHECK(f.registry.get<CreatureComponent>(placed)->level == 8);
+        CHECK(f.registry.get<HealthComponent>(placed)->maxHP == 25); // base 45 at level 8
         const auto *tiles = f.registry.get<TileRestrictionComponent>(placed);
         REQUIRE(tiles != nullptr);
         CHECK(tiles->allowedTiles.size() == 2);

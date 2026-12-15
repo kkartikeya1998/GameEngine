@@ -78,20 +78,22 @@ validate phase, references linked to `AssetHandle<T>` (S19).
 ### 3.1 Types (`types/<id>.type.json`, B02)
 
 ```json
-{ "name": "Fire", "strong": ["types/grass", "types/ice", "types/bug"], "weak": ["types/water", "types/fire", "types/rock"], "immune": [] }
+{ "name": "Fire", "strong": ["grass", "ice", "bug"], "weak": ["water", "fire", "rock"], "immune": [] }
 ```
 
-`strong`: ×2 against these, `weak`: ×0.5, `immune`: ×0. Anything else ×1. The chart is the union of all type files;
-a type listed twice in one file, or an unknown type, is a load error.
+`strong`: ×2 against these, `weak`: ×0.5, `immune`: ×0. Anything else ×1 (`TypeInfo::multiplierAgainst`). The chart is
+the union of all type files; a type listed twice (in one list or across them), or an unknown type, is a load error.
+References are ids, as everywhere (D42): `"grass"` is `types/grass.type.json`. *B02:* done, with five types: normal,
+fire, water, grass, poison.
 
 ### 3.2 Species (`species/<id>.species.json`, B02)
 
 ```json
 {
   "name": "Bulbasaur",
-  "types": ["types/grass", "types/poison"],
+  "types": ["grass", "poison"],
   "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 },
-  "moves": ["moves/tackle"]
+  "moves": ["tackle"]
 }
 ```
 
@@ -103,7 +105,7 @@ a type listed twice in one file, or an unknown type, is a load error.
 ```json
 {
   "name": "Tackle",
-  "type": "types/normal",
+  "type": "normal",
   "category": "physical",
   "power": 40,
   "cooldown": 0.8,
@@ -139,7 +141,7 @@ Example: a Bulbasaur that ambushes the player when they come within 2 tiles, and
 }
 ```
 
-The player becomes a creature too (`creature: {"species": "species/politoed", "level": 5}`), so both sides of a battle
+The player becomes a creature too (`creature: {"species": "politoed", "level": [5, 5]}`), so both sides of a battle
 use the same components and the same damage code (D55).
 
 ### 3.5 The `battle` step ⚑ (B06)
@@ -250,7 +252,7 @@ move), then sets the cooldown.
 ```cpp
 struct DamageInput { int level; int power; int attack; int defense; float stab; float effectiveness; float roll; };
 int  DamageCalc::damage(const DamageInput &);                         // ≥ 1 unless effectiveness == 0
-float DamageCalc::effectiveness(const TypeChart &, AssetHandle<TypeInfo> moveType, std::span<const AssetHandle<TypeInfo>> targetTypes);
+float DamageCalc::effectiveness(const TypeInfo &moveType, std::span<const std::string> targetTypes); // product of TypeInfo::multiplierAgainst
 // CreatureStats::at(base, level): HP = (2·base·L)/100 + L + 10; other = (2·base·L)/100 + 5
 ```
 
@@ -625,7 +627,7 @@ stateDiagram-v2
 | Future feature | How it plugs in |
 |---|---|
 | **Special attacks** (Ember, Water Gun, Vine Whip) | A `projectile` motion: `{"type": "projectile", "prefab": "prefabs/fx/ember", "speed", "range"}`. `MoveRunner` spawns the prefab with a `ProjectileComponent{owner, move, dir}`; `ProjectileSystem` (ecs) moves it, appends a `MoveHit` on the first opposing combatant and destroys it on hit/wall/range (`LifetimeComponent` as the range). Damage already uses `category: special` → Sp. Attack/Sp. Defense, and the move's type → effectiveness and STAB. The director doesn't change |
-| Type-based move sets | Species files list their moves; a Fire species lists `moves/ember`. A `slot` key per binding (1–4) or a move wheel selects among them; `CombatIntent::slot` exists from B06 |
+| Type-based move sets | Species files list their moves; a Fire species lists `ember`. A `slot` key per binding (1–4) or a move wheel selects among them; `CombatIntent::slot` exists from B06 |
 | Status moves, effects (burn, paralysis) | `category: "status"` + `effects` list read by a registry (as item effects, D32), a `StatusComponent`, applied by the director |
 | Several opponents, trainer battles | `BattleSetup` holds lists per side; the `battle` step gains `opponents` (placed ids) or `trainer` (a trainer asset with a party). Bars, damage and AI already work per combatant |
 | Experience, levels, catching | Subscribers to `BattleEnded`/`CombatantFainted`; catching is an item effect that calls a director command |

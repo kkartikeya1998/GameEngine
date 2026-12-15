@@ -6,7 +6,13 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
+#include "game/content/metadata/Species.h"
+#include "game/content/metadata/TypeInfo.h"
 #include "game/core/Random.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/CreatureStats.h"
+#include "game/ecs/battle/StatsComponent.h"
+#include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WarpComponent.h"
@@ -17,7 +23,6 @@
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
-#include "game/ecs/npc/WildSpawnComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 
 namespace
@@ -123,17 +128,33 @@ namespace
     CreatureDef parseCreature(JsonReader &in)
     {
         CreatureDef def;
-        def.species = in.required<int>("species");
+        def.species = in.required<std::string>("species");
         def.level = in.range("level", def.level);
         return def;
     }
 
     void checkCreature(const CreatureDef &def, ComponentCheck &check)
     {
-        if (def.species < 1)
-            check.errorAt("species", "must be >= 1");
+        (void)check.require<Species>("species", def.species); // reported there if unknown
         if (def.level.min < 1)
             check.errorAt("level", "must be >= 1");
+    }
+
+    void spawnCreature(const CreatureDef &def, SpawnContext &ctx, Random &random)
+    {
+        // The check found the species, and the database is immutable since.
+        const AssetHandle<Species> handle = ctx.assets().handle<Species>(def.species);
+        const Species &species = ctx.assets().get(handle);
+        const int level = random.range(def.level.min, def.level.max);
+        const CreatureStatValues stats = CreatureStats::at(species.base, level);
+
+        ctx.add<CreatureComponent>(handle, level);
+        StatsComponent &battleStats =
+            ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);
+        for (std::size_t i = 0; i < species.types.size() && i < battleStats.types.size(); ++i)
+            battleStats.types[i] = ctx.assets().handle<TypeInfo>(species.types[i]);
+        if (!ctx.def<HealthDef>()) // else "health" sets the max
+            ctx.add<HealthComponent>(stats.maxHP, stats.maxHP);
     }
 
     HealthDef parseHealth(JsonReader &in)
@@ -226,11 +247,10 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
     components.add<TraversalDef>("traversal", parseTraversal, checkTraversal, spawnTraversal);
     components.add<WanderDef>("wander", parseWander, checkWander, spawnWander);
     components.add<CreatureDef>("creature", parseCreature, checkCreature,
-                                [&random](const CreatureDef &def, SpawnContext &ctx)
-                                {
-                                    ctx.add<WildSpawnComponent>(def.species,
-                                                                random.range(def.level.min, def.level.max));
-                                });
+                                [&random](const CreatureDef &def, SpawnContext &ctx) { spawnCreature(def, ctx, random); });
+    components.add<WildDef>(
+        "wild", [](JsonReader &) { return WildDef{}; }, [](const WildDef &, ComponentCheck &) {},
+        [](const WildDef &, SpawnContext &ctx) { ctx.add<WildComponent>(); });
     components.add<HealthDef>("health", parseHealth, checkHealth, spawnHealth);
     components.add<InventoryDef>(
         "inventory", [](JsonReader &) { return InventoryDef{}; }, [](const InventoryDef &, ComponentCheck &) {},

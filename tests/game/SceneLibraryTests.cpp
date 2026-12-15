@@ -15,7 +15,8 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
-#include "game/ecs/npc/WildSpawnComponent.h"
+#include "game/content/metadata/Species.h"
+#include "game/ecs/battle/CreatureComponent.h"
 #include "game/session/SceneLibrary.h"
 #include "game/session/SceneSpawner.h"
 
@@ -122,9 +123,9 @@ TEST_SUITE("SceneSpawner")
         CHECK(registry.has<CollisionComponent>(ids[0]));
         CHECK_FALSE(registry.has<CollisionComponent>(ids[1])); // "collider": null
 
-        const auto *wild = registry.get<WildSpawnComponent>(ids[3]);
+        const auto *wild = registry.get<CreatureComponent>(ids[3]);
         REQUIRE(wild != nullptr);
-        CHECK(wild->speciesId == 1);
+        CHECK(wild->species == f.assets.handle<Species>("bulbasaur"));
         CHECK(wild->level >= 3);
         CHECK(wild->level <= 5);
 

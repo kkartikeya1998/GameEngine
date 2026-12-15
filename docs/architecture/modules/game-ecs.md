@@ -17,7 +17,8 @@ entity of a scene and the player are built. The order systems run in is written 
 |---|---|
 | player | `PlayerControlComponent` (move, sprint, interact/jump presses) |
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
-| npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles), `WildSpawnComponent` (species, level) |
+| npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
+| battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `WildComponent` (marker); `CreatureStats::at` (stats from base stats and level) |
 | interaction | `InteractableComponent` (interaction id, `targetKey`, trigger `Press` or `Touch`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
@@ -116,8 +117,8 @@ at most one interaction. What happens next is in [game-domain](game-domain.md).
 ## 6. Notes and risks
 
 - `MovementSystem` treats "input pointer non-null" as "is the player"; blocked AI keeps its velocity.
-- `MovementCapabilityComponent` and `WildSpawnComponent` exist ahead of the features that would use them (surfing,
-  battles).
+- `MovementCapabilityComponent`, `CreatureComponent`, `StatsComponent` and `WildComponent` exist ahead of the
+  features that use them (surfing; battles from B06).
 - `registerGameComponents` keeps a reference to its `Random`, which must outlive the registry (`PokemonGame` owns both).
 - Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them. For warps
   and touch interactables a solid collider is a load error.

@@ -36,15 +36,23 @@ struct WanderDef
     std::vector<Vec2i> allowedTiles; // grid cells; empty = anywhere
 };
 
-// "creature": a wild creature. Adds WildSpawnComponent, with a level rolled in
-// the range at every spawn.
+// "creature": a creature of a species (a species id) at a level rolled in the
+// range at every spawn. Adds CreatureComponent and StatsComponent (from the
+// species' base stats at that level, CreatureStats::at) and, unless the entity
+// also has "health", a full HealthComponent with the max HP of those stats.
 struct CreatureDef
 {
-    int species = 0;
+    std::string species;
     Range<int> level{5, 5};
 };
 
-// "health": starts full. Adds HealthComponent.
+// "wild": marks a wild creature. Adds WildComponent.
+struct WildDef
+{
+};
+
+// "health": starts full. Adds HealthComponent. On a creature it replaces the
+// max HP from its stats.
 struct HealthDef
 {
     int max = 0;
