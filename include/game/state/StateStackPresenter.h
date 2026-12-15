@@ -9,8 +9,9 @@
 // state stack. showDialogue pushes a DialogueState that calls onDone when it
 // is confirmed or dismissed, showChoice a ChoiceState that calls onChosen when
 // an option is picked. A battle has no screen: it plays in the world (D50).
-// showEvolution commits at once, without an animation (the evolution screen
-// comes in exp_evo E09).
+// showEvolution (E09) pushes "What? <Name> is evolving!", then the
+// EvolutionState, then "Congratulations! Your <Name> evolved into <Into>!" or
+// "Huh? <Name> stopped evolving!", and calls onDone(evolved) when that closes.
 //
 // Owned by GameplayState, declared before its session, which holds a
 // reference to it through SessionDeps.

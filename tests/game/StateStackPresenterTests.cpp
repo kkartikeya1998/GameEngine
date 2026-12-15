@@ -2,11 +2,14 @@
 // IInteractionPresenter adapter on the state stack: dialogues are pushed as
 // DialogueState and report back through onDone; choices are pushed as
 // ChoiceState and report the picked option.
-// DialogueState::finish() and ChoiceState::handle() stand in for the player
-// (input comes from the real keyboard).
+// E09: showEvolution's dialogues around the EvolutionState, with a real
+// EvolutionService on the larva -> moth species of fixtures/evolving/.
+// DialogueState::finish(), ChoiceState::handle() and EvolutionState::cancel()
+// stand in for the player (input comes from the real keyboard).
 #include <doctest/doctest.h>
 
 #include <cstddef>
+#include <initializer_list>
 #include <memory>
 #include <vector>
 
@@ -22,13 +25,21 @@
 #include "game/core/Random.h"
 #include "game/state/ChoiceState.h"
 #include "game/state/DialogueState.h"
+#include "game/state/EvolutionState.h"
+#include "engine/ecs/Registry.h"
+#include "game/content/metadata/Species.h"
+#include "game/domain/health/HealthService.h"
+#include "game/domain/progression/EvolutionService.h"
+#include "game/domain/progression/EvolutionTimeline.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/graphics/SpriteFlashComponent.h"
 #include "game/state/StateStackPresenter.h"
 
 namespace
 {
     struct Fixture
     {
-        TestSession session;
+        TestSession session{TestSession::kEvolutions};
         InputManager input;
         StateMachine<IGameState> states;
         GameClock clock;
@@ -54,6 +65,44 @@ namespace
 
         // Applies queued stack operations, as the end of a frame's Update does.
         void applyStack() { states.Update(FrameTime{}); }
+
+        EvolutionState *topEvolution() const { return dynamic_cast<EvolutionState *>(states.Top()); }
+    };
+
+    // A level 7 larva in its own registry, with an EvolutionService over it.
+    struct EvolvingFixture : Fixture
+    {
+        Registry registry;
+        HealthService health{registry};
+        int formsApplied = 0;
+        EvolutionService evolution{registry, health, session.assets, events,
+                                   [this](EntityID, const std::string &) { ++formsApplied; }};
+        EntityID larva = makeLarva();
+        std::vector<bool> done; // every onDone(evolved)
+
+        EntityID makeLarva()
+        {
+            const EntityID id = registry.create();
+            registry.add<CreatureComponent>(id, session.assets.handle<Species>("larva"), 7);
+            return id;
+        }
+
+        // Shows the evolution and confirms "What? Larva is evolving!"; returns the screen.
+        EvolutionState *startEvolution()
+        {
+            const auto view = evolution.prepare(larva);
+            REQUIRE(view.has_value());
+            presenter.showEvolution(evolution, *view, [this](bool evolved) { done.push_back(evolved); });
+            applyStack();
+            REQUIRE(topDialogue() != nullptr);
+            CHECK(topDialogue()->text() == "What? Larva is evolving!");
+            topDialogue()->finish();
+            applyStack();
+            REQUIRE(topEvolution() != nullptr);
+            return topEvolution();
+        }
+
+        AssetHandle<Species> species() const { return registry.get<CreatureComponent>(larva)->species; }
     };
 }
 
@@ -133,5 +182,71 @@ TEST_SUITE("StateStackPresenter")
         choice->handle(MenuContext{.navigateDown = true});
         choice->handle(MenuContext{.cancel = true});
         CHECK(chosen == std::vector<std::size_t>{2});
+    }
+
+    TEST_CASE("showEvolution: the opening line, the animation that commits, then the congratulations, then onDone")
+    {
+        EvolvingFixture f;
+        EvolutionState *screen = f.startEvolution();
+        CHECK(f.registry.has<SpriteFlashComponent>(f.larva)); // OnEnter: the old form at white 0
+        CHECK(f.done.empty());
+
+        const float duration = EvolutionTimeline::duration(f.config.evolution);
+        for (float t = 0.f; t < duration + 1.f && f.topEvolution() == screen; t += 1.f / 60.f)
+        {
+            screen->advance(1.f / 60.f);
+            if (screen->animation().finished())
+                break;
+        }
+        REQUIRE(screen->animation().finished());
+        CHECK(f.species() == f.session.assets.handle<Species>("moth"));
+        CHECK_FALSE(f.registry.has<SpriteFlashComponent>(f.larva));
+        CHECK(f.formsApplied > 5); // the start, every swap and the commit
+        f.applyStack();
+
+        REQUIRE(f.topDialogue() != nullptr);
+        CHECK(f.topDialogue()->text() == "Congratulations! Your Larva evolved into Moth!");
+        CHECK(f.done.empty()); // onDone waits for the closing line
+        f.topDialogue()->finish();
+        CHECK(f.done == std::vector<bool>{true});
+        f.applyStack();
+        CHECK(f.states.Empty());
+    }
+
+    TEST_CASE("showEvolution: a cancel ends with the old species and \"Huh? Larva stopped evolving!\"")
+    {
+        EvolvingFixture f;
+        EvolutionState *screen = f.startEvolution();
+        screen->advance(f.config.evolution.fadeIn + 0.1f); // white, mid-swap
+        screen->cancel();
+        screen->advance(f.config.evolution.fadeOut + 0.1f);
+        REQUIRE(screen->animation().finished());
+        CHECK(f.species() == f.session.assets.handle<Species>("larva"));
+        CHECK_FALSE(f.registry.has<SpriteFlashComponent>(f.larva));
+        f.applyStack();
+
+        REQUIRE(f.topDialogue() != nullptr);
+        CHECK(f.topDialogue()->text() == "Huh? Larva stopped evolving!");
+        f.topDialogue()->finish();
+        CHECK(f.done == std::vector<bool>{false});
+        f.applyStack();
+        CHECK(f.states.Empty());
+    }
+
+    TEST_CASE("the evolution screen cancels on Escape and C, and on nothing else")
+    {
+        const KeyBindings<EvolutionIntent> bindings = EvolutionState::defaultBindings();
+        auto pressed = [&bindings](std::initializer_list<Key> keys)
+        {
+            InputManager input;
+            input.beginFrame();
+            for (Key key : keys)
+                input.handleEvent(WindowEvent::KeyPressed{key});
+            return bindings.poll(input).cancel;
+        };
+        CHECK(pressed({Key::Escape}));
+        CHECK(pressed({Key::C}));
+        CHECK_FALSE(pressed({Key::E}));
+        CHECK_FALSE(pressed({}));
     }
 }

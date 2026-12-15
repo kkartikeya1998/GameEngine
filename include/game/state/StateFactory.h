@@ -10,7 +10,9 @@
 #include "engine/state/IGameState.h"
 
 
+class EvolutionService;
 class InventoryService;
+struct EvolutionView;
 // ---------------------------------------------------------------------------
 // StateFactory — centralizes construction of pushable states so callers
 // (GameplayState, StateStackPresenter, ...) depend on this interface instead
@@ -24,4 +26,6 @@ namespace StateFactory
     std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone = {});
     std::unique_ptr<IGameState> MakeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
                                            std::function<void(std::size_t)> onChosen);
+    std::unique_ptr<IGameState> MakeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
+                                              std::function<void(bool evolved)> onDone);
 }

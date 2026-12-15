@@ -26,6 +26,8 @@ public:
     // stack's Update), then run onDone. Later calls do nothing.
     void finish();
 
+    const std::string &text() const { return text_; }
+
 private:
     GameContext ctx_;
     KeyBindings<MenuContext> navInput_;

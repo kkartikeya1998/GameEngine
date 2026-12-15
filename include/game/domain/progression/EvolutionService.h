@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include "engine/assets/AssetHandle.h"
@@ -70,10 +71,15 @@ public:
     // Puts the current species' form back and removes the flash.
     void cancel(EntityID entity);
 
+    // Expires when this service is destroyed (with its session). A screen that
+    // holds the service checks it before every call.
+    std::weak_ptr<const int> token() const { return alive_; }
+
 private:
     Registry &registry_;
     HealthService &health_;
     const AssetDatabase &assets_;
     EventBus &events_;
     FormApplyFn applyForm_;
+    std::shared_ptr<const int> alive_ = std::make_shared<const int>(0);
 };

@@ -137,6 +137,7 @@ add_executable(game_tests
     game/HealthBarTests.cpp
     game/AimMarkerTests.cpp
     game/PlayerHudTests.cpp
+    game/EvolutionAnimationTests.cpp
     game/MovementSystemTests.cpp
     game/FreeSpotTests.cpp
     game/SessionNavigationTests.cpp

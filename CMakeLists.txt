@@ -114,6 +114,8 @@ add_library(game STATIC
     src/game/state/HealthBarRenderer.cpp
     src/game/state/AimMarkerRenderer.cpp
     src/game/state/PlayerHudRenderer.cpp
+    src/game/state/EvolutionAnimation.cpp
+    src/game/state/EvolutionState.cpp
     src/game/state/DamagePopup.cpp
     src/game/state/PauseState.cpp
     src/game/state/InventoryState.cpp
