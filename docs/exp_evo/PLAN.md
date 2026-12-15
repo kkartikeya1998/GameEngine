@@ -112,7 +112,8 @@ Charmander is drawn from its PMD sprite.
 **Depends on:** none. **Decisions:** D66.
 **Do:**
 - `domain/health/HealthService`: `damage`, `heal`, `restore`, `setMax` (keeps the damage; clamps). Owned by
-  `GameSession`, before `battles_`; reachable as `SessionContext::health` and by the item effects.
+  `GameSession`, before `inventory_` and `battles_`, which take it in their constructors; the item effects reach it
+  through `ItemUseContext`. (No `SessionContext::health`: no system needs it.)
 - `BattleDirector` (damage, the loss restore) and `ItemEffectHandlers` (heal) call it. Spawn and carry-over keep
   writing it directly (they create it).
 - Tests: each method, clamping, `setMax` up and down; existing battle and item tests unchanged.

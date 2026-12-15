@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E04: `HealthService`: one writer of HP**, once the owner reports E03's tests.
+**E05: Experience and levels**, once the owner reports E04's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -18,8 +18,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
 | E02 | The player is a starter | done | 00fb3bb | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
-| E03 | Species: growth, yield, evolution; the curves ⚑ | done, tests pending | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Debug built; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
-| E04 | `HealthService`: one writer of HP | todo | | | |
+| E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
+| E04 | `HealthService`: one writer of HP | done, tests pending | (this commit) | 2026-12-16 | D66. Debug built; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
 | E05 | Experience and levels | todo | | | |
 | E06 | The player HUD | todo | | | |
 | E07 | Sprite flash (engine) ⚑ | todo | | | |
@@ -47,6 +47,19 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E04 `HealthService`: one writer of HP — done, tests pending
+- Changed: new `domain/health/HealthService` (`damage`, `heal`, `restore`, `setMax`), owned by `GameSession` before
+  `inventory_` and `battles_`; `BattleDirector` (damage, the loss restore) and the heal effect (through
+  `ItemUseContext::health`) use it; `InventoryService` and `BattleDirector` take it in their constructors ⚑.
+  `HealthComponent` is plain data (its `Heal`/`Damage` are gone, so nothing else can change HP by accident).
+  Docs: game-domain, game-battle; the battle plan's "two writers" issue is closed.
+- Behaviour change: none.
+- Tests: `build-debug\tests\game_tests.exe -ts=HealthService,BattleDirector,InventoryService,ItemPickupSystem,InteractionDirector,SessionSchedule`.
+  New: HealthService (7 cases). The others only build their services with a `HealthService`.
+- Not verified: ctest and the game (the owner runs them). In the game: a potion still heals with its "+N HP" popup,
+  damage still drains the bars, a loss still restores the player's HP.
+- Next: E05.
 
 ### 2026-12-16 — E03 Species: growth, yield, evolution; the curves (7885ebe) — done, tests pending
 - Changed: `Species` reads `baseExp`, `growth` (enum `Growth`), optional `evolution {into, level}` and checks them;

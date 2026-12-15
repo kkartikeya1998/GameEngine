@@ -11,6 +11,7 @@
 #include "game/ecs/inventory/InventoryComponent.h"
 
 class AssetDatabase;
+class HealthService;
 class Registry;
 
 enum class InventoryErrorCode
@@ -54,7 +55,8 @@ class InventoryService
 public:
     // tileSize (GameConfig::tileSize) places the heal popup above the owner.
     // `effects` applies item effects (tests add their own types).
-    InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events, float tileSize,
+    InventoryService(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events,
+                     float tileSize,
                      ItemEffectHandlers effects = ItemEffectHandlers::withBuiltinEffects());
 
     // Adds `quantity` of itemId to owner's inventory, then publishes ItemGranted.
@@ -83,6 +85,7 @@ public:
 
 private:
     Registry &registry_;
+    HealthService &health_; // the session's, declared before this service: item heals (D66)
     const AssetDatabase &assets_;
     EventBus &events_;
     float tileSize_;

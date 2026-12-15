@@ -12,6 +12,7 @@
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
+#include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/inventory/ItemGrant.h"
@@ -136,9 +137,10 @@ private:
     World world_;
     SpatialIndex spatial_;         // entity boxes for collision and detection queries (S29)
     SessionNavigation navigation_; // after world_ and spatial_: holds references to them
-    InventoryService inventory_;  // after world_: holds a reference to world_'s Registry
+    HealthService health_;        // after world_: holds a reference to world_'s Registry
+    InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
-    BattleDirector battles_;           // after world_: holds a reference to its Registry
+    BattleDirector battles_;           // after world_ and health_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     AnimationSystem animation_;
     std::string sceneId_;

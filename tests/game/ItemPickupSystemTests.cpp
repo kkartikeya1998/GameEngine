@@ -14,6 +14,7 @@
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
+#include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
@@ -26,7 +27,8 @@ namespace
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
         EventBus events;
-        InventoryService inventory{registry, *assets, events, 128.f};
+        HealthService health{registry};
+        InventoryService inventory{registry, health, *assets, events, 128.f};
         // What GameSession::itemGrant() does, minus the logging.
         ItemGrantFn grant = [this](EntityID owner, const std::string &itemId, int quantity)
         { return inventory.grant(owner, itemId, quantity).ok(); };
@@ -55,7 +57,7 @@ namespace
         InteractionDirector interactions;
 
         explicit Session(PickupFixture &f)
-            : battles(f.registry, *f.assets, f.events, random, config),
+            : battles(f.registry, f.health, *f.assets, f.events, random, config),
               interactions(f.registry, *f.assets, f.events, f.inventory, battles, presenter, flags)
         {
         }

@@ -12,6 +12,7 @@
 #include "game/content/metadata/ItemEffects.h"
 
 class EventBus;
+class HealthService;
 class Registry;
 
 // What an item effect handler may use while one item is applied. Built by
@@ -21,6 +22,7 @@ struct ItemUseContext
     EntityID user;             // who used the item (the inventory's owner)
     const std::string &itemId;
     Registry &registry;
+    HealthService &health;     // a heal goes through it (D66)
     EventBus &events;
     float tileSize;            // GameConfig::tileSize, to place popups above the user
     int healed = 0;            // HP restored so far; becomes UseOutcome::healed

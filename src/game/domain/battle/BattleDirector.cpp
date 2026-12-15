@@ -27,6 +27,7 @@
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
+#include "game/domain/health/HealthService.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
@@ -92,9 +93,9 @@ std::string_view describe(BattleError error)
     return "?";
 }
 
-BattleDirector::BattleDirector(Registry &registry, const AssetDatabase &assets, EventBus &events, Random &random,
-                               const GameConfig &config, MoveRunner runner)
-    : registry_(registry), assets_(assets), events_(events), random_(random), config_(config),
+BattleDirector::BattleDirector(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events,
+                               Random &random, const GameConfig &config, MoveRunner runner)
+    : registry_(registry), health_(health), assets_(assets), events_(events), random_(random), config_(config),
       runner_(std::move(runner))
 {
     subs_.push_back(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
@@ -285,9 +286,8 @@ bool BattleDirector::apply(const MoveHit &hit)
     Vec2f where{0.f, 0.f};
     if (const auto *pos = registry_.get<PositionComponent>(hit.target))
         where = {pos->x, pos->y};
-    auto *health = registry_.get<HealthComponent>(hit.target);
-    health->Damage(amount);
-    const int hpLeft = health->currentHP;
+    (void)health_.damage(hit.target, amount); // the event reports the move's damage, even past 0 HP
+    const int hpLeft = hpOf(registry_, hit.target);
     const BattleSide fallen = targetSide->side;
     events_.publish(
         CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, input.effectiveness, where});
@@ -327,8 +327,7 @@ void BattleDirector::finish(BattleOutcome outcome)
     if (outcome == BattleOutcome::Won && registry_.alive(setup.opponent) && registry_.has<WildComponent>(setup.opponent))
         registry_.destroy(setup.opponent);
     if (outcome == BattleOutcome::Lost)
-        if (auto *health = registry_.get<HealthComponent>(setup.player))
-            health->currentHP = health->maxHP;
+        health_.restore(setup.player);
 
     events_.publish(BattleEnded{setup.player, setup.opponent, outcome});
     LOG_DEBUG(std::format("BattleDirector: battle {}", outcomeName(outcome)));
