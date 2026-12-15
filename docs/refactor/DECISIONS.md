@@ -1083,3 +1083,20 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
   ambush would have fired on the first step out of it and back.)
 - **F6 is gone** (D57): `GameSession::startDebugBattle`, `DebugBattleCommand` and `GameplayIntent::debugBattle` are
   deleted; the one test that used it starts its battle through the fixture's script instead.
+
+### D63: A Pokemon is its downloaded sprite folder plus a species file · **Accepted** (owner, 2026-12-16) · D42, D43, D58
+- **Layout** (owner): a PMD sprite folder goes unchanged into `assets/textures/pokemon/<id>/`; the folder name is the
+  id of its animation set, its prefab `pokemon/<id>` and its species. Content kinds keep their own folders (D42).
+  *Alternatives:* the game reading AnimData.xml at startup (rejected: an XML reader in C++ and pixel reads at load,
+  errors at startup instead of import); one folder per Pokemon with sprites, species and prefab (rejected: breaks D42).
+- **One script, `scripts/import_pokemon.py`**, writes `animations/<id>.anim.json` and `prefabs/pokemon/<id>.prefab.json`
+  for every folder and owns both: they are regenerated, never edited; `--check` reports drift like `import_tiled.py`.
+  It replaces `import_pmd_animation.py`. Every set gets `run` (walk at speed 2), so any Pokemon can be the player.
+- **Placement from the art**, in image px from the bottom centre of the first `Idle` frame facing down: `sortOffset`
+  is the shadow's centre (`Idle-Shadow.png`'s white pixel), the collider is the shadow ring of the folder's
+  `ShadowSize` (green, red, blue), the health bar offset is the highest opaque pixel of any `Idle` frame. This replaces
+  values tuned by eye; Bulbasaur's changed by a few pixels.
+- **Species** (owner): the script writes a stub (`normal`, base stats 50, Tackle) only when the file is missing and
+  never changes one; types and stats are filled in by hand. Generated wild prefabs live in `prefabs/pokemon/`, apart
+  from the hand-written `prefabs/creatures/` (`wild_base`, the sheet-frame Charmander), so the script can't overwrite
+  hand work. The player's prefab stays hand-written.

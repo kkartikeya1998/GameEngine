@@ -92,7 +92,7 @@ entering a scene reads no file and cannot fail on content.
 |---|---|---|
 | `engine` | `engine/include/engine/assets`, `engine/include/engine/ecs` | Generic machinery: `AssetDatabase`, `JsonReader`, `Sheet`, `AnimationSet`, `ComponentRegistry`, `PrefabLibrary`, and the components `sprite`, `animation` and `collider`. Knows nothing of scenes, items or interactions |
 | `game` | `include/game/content`, `include/game/session`, `include/game/ecs`, `include/game/domain/interaction`, `include/game/state` | Game kinds (`Tileset`, `ItemMetadata`, `InteractionAssetMetadata`), game components, scenes, the session, the interaction runtime and its UI |
-| (tooling) | `scripts/import_tiled.py`, `scripts/import_pmd_animation.py` | Python. They write content files and are not part of the build |
+| (tooling) | `scripts/import_tiled.py`, `scripts/import_pokemon.py` | Python. They write content files and are not part of the build |
 
 `flappy` links `engine` and shares `AssetDatabase`, but it loads no prefabs or scenes.
 

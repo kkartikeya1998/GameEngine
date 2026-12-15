@@ -61,7 +61,7 @@
     },
     {
       "id": "bulbasaur_1",
-      "prefab": "creatures/bulbasaur",
+      "prefab": "pokemon/bulbasaur",
       "at": [2.5, 3.75],
       "components": {
         "creature": { "level": [3, 5] },

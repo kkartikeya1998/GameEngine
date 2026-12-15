@@ -49,6 +49,7 @@ Issues from the refactor that are still open are in [its progress](../refactor/P
 | A09 | A very small but non-zero frame duration (a `durations` entry or a copy's `speed` far outside any real value) would still keep `AnimationSystem` busy for a very long time, as before. A minimum duration in `AnimationSet::read` would rule it out | when needed |
 | A09 | `scripts/__pycache__/` is tracked by git, and its script is gone | owner |
 | A10 | Nothing stops the player walking while a script runs (a `wait` step, the battle stub): only an overlay such as a dialogue freezes the session. A10 makes warps and touch triggers ignore entries then (D48), but the player can still wander off mid-script | A11 or owner |
+| Pokemon folders | PMD clips have different frame heights (Politoed: idle 64, walk 72), and sprites are drawn from the frame's bottom centre, so a creature shifts by half the difference (4 px) when it changes clip. Bulbasaur's are equal. A per-clip origin in the animation set (PMD frames are centred) would fix it | owner |
 | A10 | ~~`InteractionSystem::Update` logs two INFO lines per interact press (`E pressed`, `HIT`) inside the fixed step~~ Removed in battle B04 | done |
 
 ## Session log
@@ -64,6 +65,20 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-16 — Pokemon sprite folders (after the battle plan) — done, tests pending
+- Changed: sprite folders moved to `assets/textures/pokemon/<id>/` (`bulbasaur` from `textures/creatures/`,
+  `politoed` from `textures/characters/`). New `scripts/import_pokemon.py` (with `--check`) replaces
+  `import_pmd_animation.py`: per folder it writes the animation set, a wild prefab `pokemon/<id>` with its sort offset,
+  collider and health bar offset read from the art, and a species stub if none exists (D63). `prefabs/creatures/bulbasaur`
+  is replaced by the generated `pokemon/bulbasaur` (route_1 regenerated from its map). FORMAT §2, §4, new §5.1.
+- Behaviour change: the Bulbasaur's collider is its shadow, 28×12 world px (was 32×24), its depth line 10 px lower
+  (sort offset −15 image px, was −20) and its bar 4 px higher (offset 38, was 36). Every generated set has `run`. A
+  wild Politoed prefab exists (`pokemon/politoed`), placed nowhere.
+- Tests: `build-debug\tests\game_tests.exe -ts="ShippedContent"`. New: "every Pokemon sprite folder has its animation
+  set, a wild prefab pokemon/<id> and a species". Changed: "game.json sets the health bars' look, ..." (Bulbasaur 38),
+  "the Bulbasaur wanders, ..." (prefab id, collider, depth), "the sets of things that move ..." (comment).
+- Follow-ups: the per-clip frame height shift, under *Discovered issues*.
 
 ### 2026-12-15 — A12 Tiled importer — done, tests pending
 - Changed: `scripts/import_tiled.py` (with `--check`); `maps/route_1.tmj`, `maps/viridian_forest.tmj` and
