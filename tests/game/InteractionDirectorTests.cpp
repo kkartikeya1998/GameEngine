@@ -24,6 +24,7 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/interaction/StepHandlers.h"
+#include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -37,12 +38,13 @@ namespace
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
         EventBus events;
-        InventoryService inventory{registry, *assets, events, 128.f};
+        HealthService health{registry};
+        InventoryService inventory{registry, health, *assets, events, 128.f};
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
-        BattleDirector battles{registry, *assets, events, random, config};
+        BattleDirector battles{registry, health, *assets, events, random, config};
         std::unique_ptr<InteractionDirector> director =
             std::make_unique<InteractionDirector>(registry, *assets, events, inventory, battles, presenter, flags);
         EntityID player = registry.create();
@@ -383,12 +385,13 @@ TEST_SUITE("InteractionDirector")
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps"}, TestSteps::registry());
         Registry registry;
         EventBus events;
-        InventoryService inventory{registry, *assets, events, 128.f};
+        HealthService health{registry};
+        InventoryService inventory{registry, health, *assets, events, 128.f};
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
-        BattleDirector battles{registry, *assets, events, random, config};
+        BattleDirector battles{registry, health, *assets, events, random, config};
         TestSteps::Log log;
         InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags,
                                      TestSteps::handlers(log));
@@ -412,12 +415,13 @@ TEST_SUITE("InteractionDirector")
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"custom_steps"}, TestSteps::registry());
         Registry registry;
         EventBus events;
-        InventoryService inventory{registry, *assets, events, 128.f};
+        HealthService health{registry};
+        InventoryService inventory{registry, health, *assets, events, 128.f};
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
-        BattleDirector battles{registry, *assets, events, random, config};
+        BattleDirector battles{registry, health, *assets, events, random, config};
         InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags); // built-in handlers only
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);

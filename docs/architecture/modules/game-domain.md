@@ -25,14 +25,15 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 | `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
 | `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; `take(owner, itemId, n)`, all or nothing, publishes nothing; read-only `stacks`, `count`. |
-| `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, bus and tile size, and collects `healed`. |
+| `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, `HealthService`, bus and tile size, and collects `healed`. |
+| `HealthService` | The only code that changes `HealthComponent` after spawn (E04, D66): `damage`, `heal` (each returns the HP changed, 0 without the component), `restore`, `setMax` (keeps the damage; a living creature keeps at least 1 HP). Owned by `GameSession` before `InventoryService` and `BattleDirector`, which hold it. |
 | `UseOutcome`, `InventoryError` | What a use did; why a grant or use was refused (`NoInventory`, `NotInInventory`, `InvalidQuantity`, `NotEnough`). |
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
 `finishAfter(seconds)`, `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
 refusal is a warning), `BattleStep` → `battles().start({actor, target}, …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
 `IfStep` → `enter(then or else)` by `inventory().count` (Done), `ChoiceStep` → `presenter().showChoice` with
-`enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (`HealthComponent`) and
+`enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (through `HealthService`) and
 spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with one candidate, the user as actor and target.
 
 ## 3. Class relationships

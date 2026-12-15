@@ -10,6 +10,7 @@
 #include "TestEvents.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -25,7 +26,8 @@ namespace
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeItemAssets();
         Registry registry;
         EventBus events;
-        InventoryService inventory{registry, *assets, events, kTileSize};
+        HealthService health{registry};
+        InventoryService inventory{registry, health, *assets, events, kTileSize};
         EntityID owner = registry.create();
 
         Fixture() { registry.add<InventoryComponent>(owner); }
@@ -286,9 +288,10 @@ TEST_SUITE("InventoryService")
             CAPTURE(withHandler);
             Registry registry;
             EventBus events;
+            HealthService health{registry};
             InventoryService inventory = withHandler
-                                             ? InventoryService{registry, *assets, events, kTileSize, handlers}
-                                             : InventoryService{registry, *assets, events, kTileSize};
+                                             ? InventoryService{registry, health, *assets, events, kTileSize, handlers}
+                                             : InventoryService{registry, health, *assets, events, kTileSize};
             const EntityID owner = registry.create();
             registry.add<InventoryComponent>(owner);
             registry.add<HealthComponent>(owner, 5, 20);

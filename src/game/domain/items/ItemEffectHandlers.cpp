@@ -7,6 +7,7 @@
 #include "engine/events/EventBus.h"
 #include "engine/logging/Logger.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
+#include "game/domain/health/HealthService.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/events/GameEvents.h"
 
@@ -32,16 +33,13 @@ ItemEffectHandlers ItemEffectHandlers::withBuiltinEffects()
     handlers.add<HealEffect>(
         [](const HealEffect &effect, ItemUseContext &ctx)
         {
-            auto *health = ctx.registry.get<HealthComponent>(ctx.user);
-            if (!health)
+            if (!ctx.registry.has<HealthComponent>(ctx.user))
             {
                 LOG_WARNING(std::format("InventoryService: '{}' used by entity {} with no HealthComponent — heal dropped",
                                         ctx.itemId, ctx.user.index));
                 return;
             }
-            const int before = health->currentHP;
-            health->Heal(effect.amount);
-            ctx.healed += health->currentHP - before;
+            ctx.healed += ctx.health.heal(ctx.user, effect.amount);
             spawnHealPopup(ctx, effect.amount);
         });
     handlers.add<InteractionEffect>(

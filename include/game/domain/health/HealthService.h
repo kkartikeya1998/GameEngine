@@ -1,0 +1,38 @@
+#pragma once
+#include "engine/ecs/EntityID.h"
+
+class Registry;
+
+// ---------------------------------------------------------------------------
+// HealthService — the only code that changes HealthComponent after it is
+// created (D66). Spawn ("creature", "health") and PlayerCarryOver create it;
+// battle damage, the loss restore, item heals and level-ups go through here.
+//
+// Every method does nothing (and returns 0) for an entity without a
+// HealthComponent. Amounts below 0 count as 0. HP stays within 0..max.
+//
+// Owned by GameSession, before the services that hold it. Registry is the
+// session's World's, declared before this service, so it outlives it.
+// ---------------------------------------------------------------------------
+class HealthService
+{
+public:
+    explicit HealthService(Registry &registry) : registry_(registry) {}
+
+    // Lowers HP by `amount`, not below 0. Returns the HP lost.
+    int damage(EntityID entity, int amount);
+
+    // Raises HP by `amount`, not above max. Returns the HP restored.
+    int heal(EntityID entity, int amount);
+
+    // Sets HP to max.
+    void restore(EntityID entity);
+
+    // Sets max HP (at least 1) and keeps the damage taken: current HP moves by
+    // as much as max did, clamped to 0..max. A creature with HP left keeps at
+    // least 1, and one with none stays at 0.
+    void setMax(EntityID entity, int max);
+
+private:
+    Registry &registry_;
+};

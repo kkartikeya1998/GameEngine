@@ -153,7 +153,7 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
   exists; a new motion adds its reach in `BattleDirector::start` and its handler to `MoveRunner`.
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
   ends it as `Fled` beyond 6 tiles.
-- `HealthComponent` has two writers: `BattleDirector` (damage, the Lost reset) and the heal item effect.
+- `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect and, from E05, level-ups.
 - One battle at a time, 1 vs 1. Trainer battles, switching creatures and special moves are later work
   ([docs/battle/ARCHITECTURE.md](../../battle/ARCHITECTURE.md) §11).
 

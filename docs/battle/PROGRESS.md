@@ -36,7 +36,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| planning | `HealthComponent` is written by `ItemEffectHandlers` (heal) and will be by `BattleDirector` (damage): two writers. Acceptable while heals happen only through items; a `HealthService` would make it one if a third writer appears | when a third writer appears |
+| planning | ~~`HealthComponent` is written by `ItemEffectHandlers` (heal) and `BattleDirector` (damage): two writers~~ Closed by `HealthService` (exp_evo E04, D66) | done |
 | planning | `ChoiceState` was built for 2–4 script options. The pick menu caps at 3 candidates + Cancel to fit it (D53); more needs a scrolling list | when needed |
 | B11 | In a battle the opponent walks straight at the player: it doesn't path around walls, and it ignores its `TileRestrictionComponent` (only `CreatureAISystem`'s wander targets honour it), so it can leave its grass. Fine for open routes | B12 or later, if content needs it |
 | planning (A10) | The player can walk away while a script runs without an overlay. In a battle that is wanted (real-time, and fleeing is an outcome), but a `wait` step still has the old problem | owner |

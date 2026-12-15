@@ -158,6 +158,7 @@ add_executable(game_tests
     game/BattleDirectorTests.cpp
     game/DamageCalcTests.cpp
     game/ExperienceTests.cpp
+    game/HealthServiceTests.cpp
     game/MoveMotionSystemTests.cpp
     game/DamagePopupTests.cpp
     game/InteractionDirectorTests.cpp

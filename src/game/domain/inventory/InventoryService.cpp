@@ -17,9 +17,9 @@ std::string InventoryError::toString() const
     return std::format("inventoryError[{}] owner={} item='{}'", names[static_cast<int>(code)], owner.index, itemId);
 }
 
-InventoryService::InventoryService(Registry &registry, const AssetDatabase &assets, EventBus &events,
-                                   float tileSize, ItemEffectHandlers effects)
-    : registry_(registry), assets_(assets), events_(events), tileSize_(tileSize), effects_(std::move(effects))
+InventoryService::InventoryService(Registry &registry, HealthService &health, const AssetDatabase &assets,
+                                   EventBus &events, float tileSize, ItemEffectHandlers effects)
+    : registry_(registry), health_(health), assets_(assets), events_(events), tileSize_(tileSize), effects_(std::move(effects))
 {
 }
 
@@ -67,7 +67,7 @@ Result<UseOutcome, InventoryError> InventoryService::use(EntityID owner, const s
     if (InventorySystem::removeItem(*inv, itemId, 1) == 0)
         return R::Err({InventoryErrorCode::NotInInventory, owner, itemId});
 
-    ItemUseContext ctx{owner, itemId, registry_, events_, tileSize_, 0};
+    ItemUseContext ctx{owner, itemId, registry_, health_, events_, tileSize_, 0};
     if (const auto *meta = assets_.find<ItemMetadata>(itemId))
     {
         for (const auto &effect : meta->effects)

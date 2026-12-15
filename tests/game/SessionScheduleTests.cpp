@@ -24,6 +24,7 @@
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
+#include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/content/metadata/MoveMetadata.h"
 #include "game/ecs/battle/CombatantComponent.h"
@@ -61,10 +62,11 @@ namespace
         std::vector<std::pair<std::string, std::string>> mapChanges;
         MapChangeFn changeMap = [this](const std::string &scene, const std::string &spawn)
         { mapChanges.emplace_back(scene, spawn); };
-        InventoryService inventory{registry, *assets, events, config.tileSize};
+        HealthService health{registry};
+        InventoryService inventory{registry, health, *assets, events, config.tileSize};
         TestPresenter presenter;
         InteractionFlags flags;
-        BattleDirector battles{registry, *assets, events, random, config};
+        BattleDirector battles{registry, health, *assets, events, random, config};
         InteractionDirector interactions{registry, *assets, events, inventory, battles, presenter, flags};
         std::vector<MoveHit> hits;
         SpatialIndex spatial;

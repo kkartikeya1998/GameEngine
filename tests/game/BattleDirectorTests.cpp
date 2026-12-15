@@ -25,6 +25,7 @@
 #include "game/core/Random.h"
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/battle/DamageCalc.h"
+#include "game/domain/health/HealthService.h"
 #include "game/ecs/battle/BattleAIComponent.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
@@ -69,8 +70,9 @@ namespace
         Random random{1};
         Registry registry;
         EventBus events;
+        HealthService health{registry};
         std::unique_ptr<BattleDirector> director =
-            std::make_unique<BattleDirector>(registry, *assets, events, random, cfg);
+            std::make_unique<BattleDirector>(registry, health, *assets, events, random, cfg);
         EntityID player = creature(0.f, 0.f, 24);
         EntityID wild = creature(2 * kTile, 0.f, 19);
         std::vector<BattleOutcome> outcomes; // every onDone call, in order

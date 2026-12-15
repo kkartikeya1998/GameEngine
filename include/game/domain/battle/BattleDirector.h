@@ -14,6 +14,7 @@
 #include "game/events/GameEvents.h"
 
 class AssetDatabase;
+class HealthService;
 class Random;
 class Registry;
 struct GameConfig;
@@ -75,10 +76,10 @@ struct BattleSetup
 // liveness token and the battle's serial, so a call after the director is
 // gone, or for a battle that was aborted, does nothing.
 //
-// Owned by GameSession. Registry is the session's World's (declared before
-// the director); the AssetDatabase (moves, species, types), EventBus, Random
-// (the damage roll) and GameConfig are PokemonGame's and outlive every
-// session.
+// Owned by GameSession. Registry is the session's World's and HealthService
+// (every HP change, D66) the session's, both declared before the director;
+// the AssetDatabase (moves, species, types), EventBus, Random (the damage
+// roll) and GameConfig are PokemonGame's and outlive every session.
 // ---------------------------------------------------------------------------
 class BattleDirector
 {
@@ -86,7 +87,7 @@ public:
     using DoneFn = std::function<void(BattleOutcome outcome)>;
 
     // `runner` starts the moves' motions (the built-in dash by default).
-    BattleDirector(Registry &registry, const AssetDatabase &assets, EventBus &events, Random &random,
+    BattleDirector(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events, Random &random,
                    const GameConfig &config, MoveRunner runner = MoveRunner::withBuiltinMotions());
 
     // The subscription and callbacks capture `this`.
@@ -132,6 +133,7 @@ private:
     void useIntent(EntityID id);
 
     Registry &registry_;
+    HealthService &health_;
     const AssetDatabase &assets_;
     EventBus &events_;
     Random &random_;
