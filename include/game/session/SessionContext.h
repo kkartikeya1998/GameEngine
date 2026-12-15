@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "engine/ecs/Registry.h"
 #include "engine/events/EventBus.h"
 #include "game/ecs/interaction/MapChange.h"
@@ -14,13 +16,14 @@ class Map;
 struct PlayerControlComponent;
 class Random;
 class SpatialIndex;
+struct MoveHit;
 
 // ---------------------------------------------------------------------------
 // SessionContext — what the session's scheduled systems receive each frame.
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
 // the context: the session's members (registry, map, navigation, spatial index, intent, ids, animation,
-// grant, map change, battles, interactions) or PokemonGame's (events, config, random, see SessionDeps).
+// grant, map change, hits, battles, interactions) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
 {
@@ -50,6 +53,9 @@ struct SessionContext
     const ItemGrantFn &grantItem;
     // GameSession::requestMapChange, for warps.
     const MapChangeFn &changeMap;
+    // The step's move hits (D51): appended by motion systems (B09), drained by
+    // BattleResolve (BattleDirector::resolveHits) in the same fixed step.
+    std::vector<MoveHit> &hits;
     BattleDirector &battles;
     InteractionDirector &interactions;
 };

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
+#include "engine/math/Vec2.h"
 
 // ---------------------------------------------------------------------------
 // The game's events, published on PokemonGame's EventBus and delivered in
@@ -59,6 +60,26 @@ enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Aborted };
 // BattleDirector::start: a battle between player and opponent began; both are
 // combatants now.
 struct BattleStarted { EntityID player; EntityID opponent; };
+
+// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
+// HP (0 against an immune target), leaving it `hpLeft`. `effectiveness` is
+// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
+// `move` is the move's display name; `position` is where the target was, as
+// a fainted wild target is gone by the time the event is delivered.
+struct CombatantDamaged
+{
+    EntityID attacker;
+    EntityID target;
+    std::string move;
+    int amount = 0;
+    int hpLeft = 0;
+    float effectiveness = 1.f;
+    Vec2f position{0.f, 0.f};
+};
+
+// BattleDirector::resolveHits: `entity` has no HP left. The battle's end
+// (BattleEnded) follows in the same step.
+struct CombatantFainted { EntityID entity; };
 
 // BattleDirector, when a battle ends: its combatant components are removed,
 // and on Won a wild opponent was destroyed (so `opponent` may be dead), on

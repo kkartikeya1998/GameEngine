@@ -229,6 +229,13 @@ targets its user), `Dead`, `NotACreature` and `NoHealth`; the others come with `
 `GameEvents.h`, because `BattleEnded` carries it (events sit left of domain). `MapLoaded` publishes
 `BattleEnded{Aborted}` (no `onDone`); a side destroyed by other code ends the battle as `Aborted` **with** `onDone`, and
 the step then runs no list. Until B08, `update` decides `Won`/`Lost` from HP, so B08's `resolveHits` adds to it.
+*B08:* the constructor is `(Registry&, const AssetDatabase&, EventBus&, Random&, const GameConfig&)`. `resolveHits`
+ends the battle itself when a hit leaves a side with no HP; `update` keeps its HP checks for HP changed by other code.
+A hit is also ignored when a side lacks `StatsComponent` or a species (a combatant made by hand). `CombatantDamaged`
+carries the move's display name (events can't name content handles) and the target's `position`, because a fainted
+wild target is destroyed before the event is delivered. The damage popup goes through `GameSession::popUp`
+(`FloatingTextSystem::spawn`, shared with the heal effect), and a popup whose owner is gone rises and fades from the
+owner's last position.
 
 - `start` checks both entities (alive, `CreatureComponent`, `HealthComponent` > 0), adds `CombatantComponent`,
   `HealthBarComponent` and, on the opponent, `BattleAIComponent`, stops both (velocity 0), then publishes `BattleStarted`.

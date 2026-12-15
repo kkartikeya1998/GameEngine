@@ -16,6 +16,8 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
 | `BattleStarted` | `player`, `opponent` | `BattleDirector::start` | no game subscriber today (tests observe it) |
+| `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit) | `BattleDirector::resolveHits` (B08) | `GameplayState`: the damage popup |
+| `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `BattleEnded` of the same hit | no game subscriber today (tests observe it) |
 | `BattleEnded` | `player`, `opponent` (dead after `Won` against a wild one), `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | no game subscriber today (tests observe it) |
 
 `targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene
@@ -53,6 +55,18 @@ classDiagram
         +player EntityID
         +opponent EntityID
     }
+    class CombatantDamaged {
+        +attacker EntityID
+        +target EntityID
+        +move string
+        +amount int
+        +hpLeft int
+        +effectiveness float
+        +position Vec2f
+    }
+    class CombatantFainted {
+        +entity EntityID
+    }
     class BattleEnded {
         +player EntityID
         +opponent EntityID
@@ -75,6 +89,8 @@ classDiagram
     InteractionDirector ..> MapLoaded : subscribes
     BattleDirector ..> BattleStarted : publishes
     BattleDirector ..> BattleEnded : publishes
+    BattleDirector ..> CombatantDamaged : publishes
+    BattleDirector ..> CombatantFainted : publishes
     BattleDirector ..> MapLoaded : subscribes
 ```
 

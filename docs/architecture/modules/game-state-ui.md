@@ -15,7 +15,8 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites and popup text. |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars and popup text. Subscribes to `CombatantDamaged` (from `OnEnter`, released in `OnExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08). |
+| `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap`, `debugBattle` (Debug only). |

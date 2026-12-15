@@ -1,24 +1,35 @@
 // Tests for BattleDirector (game/domain/battle/BattleDirector.h), driven
 // directly: start and its refusals, the combatant components, the outcomes of
-// update (D54, D56 Q2), onDone once, and MapLoaded aborting without a
-// callback. Until damage exists (B08), a test ends a battle by setting a
-// side's HealthComponent to 0 through the registry.
+// update (D54, D56 Q2), onDone once, MapLoaded aborting without a callback,
+// and resolveHits (B08, D51): damage by the formula, the facts it publishes
+// and the hits it ignores. Outside resolveHits a test ends a battle by
+// setting a side's HealthComponent to 0. Species, types and moves come from
+// fixtures/creatures/.
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <string>
 #include <vector>
 
+#include "TestAssets.h"
 #include "TestEvents.h"
+#include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
+#include "game/content/metadata/MoveMetadata.h"
+#include "game/content/metadata/Species.h"
 #include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 #include "game/domain/battle/BattleDirector.h"
+#include "game/domain/battle/DamageCalc.h"
 #include "game/ecs/battle/BattleAIComponent.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
+#include "game/ecs/battle/MoveHit.h"
+#include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
@@ -39,9 +50,12 @@ namespace
     struct Fixture
     {
         GameConfig cfg = config();
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures"});
+        Random random{1};
         Registry registry;
         EventBus events;
-        std::unique_ptr<BattleDirector> director = std::make_unique<BattleDirector>(registry, events, cfg);
+        std::unique_ptr<BattleDirector> director =
+            std::make_unique<BattleDirector>(registry, *assets, events, random, cfg);
         EntityID player = creature(0.f, 0.f, 24);
         EntityID wild = creature(2 * kTile, 0.f, 19);
         std::vector<BattleOutcome> outcomes; // every onDone call, in order
@@ -69,6 +83,23 @@ namespace
         void startWild() { REQUIRE(start(wild).ok()); }
 
         void setHP(EntityID id, int hp) { registry.get<HealthComponent>(id)->currentHP = hp; }
+
+        // Makes `id` a level `level` `species` with these battle stats (the
+        // creature component's job in content; by hand here, to fix the inputs).
+        void arm(EntityID id, const char *species, int level, StatsComponent stats)
+        {
+            CreatureComponent *creature = registry.get<CreatureComponent>(id);
+            creature->species = assets->handle<Species>(species);
+            creature->level = level;
+            registry.add<StatsComponent>(id, stats);
+        }
+
+        MoveHit hit(EntityID attacker, EntityID target, const char *move = "tackle") const
+        {
+            return MoveHit{attacker, target, assets->handle<MoveMetadata>(move)};
+        }
+
+        int hp(EntityID id) const { return registry.get<HealthComponent>(id)->currentHP; }
 
         bool isCombatant(EntityID id) const
         {
@@ -350,5 +381,156 @@ TEST_SUITE("BattleDirector")
         f.director.reset(); // the session ends mid-battle
         CHECK(f.events.subscriberCount<MapLoaded>() == 0);
         CHECK(f.outcomes.empty());
+    }
+
+    // --- resolveHits (B08) ---
+
+    TEST_CASE("a hit on an opponent with 1 HP ends the battle Won: CombatantDamaged, CombatantFainted, BattleEnded, in order")
+    {
+        Fixture f;
+        f.arm(f.player, "bulbasaur", 5, StatsComponent{10, 10, 10, 10, 10, {}});
+        f.arm(f.wild, "charmander", 5, StatsComponent{10, 10, 10, 10, 10, {}});
+        f.startWild();
+        f.events.dispatch(); // BattleStarted
+        f.setHP(f.wild, 1);
+
+        std::vector<std::string> facts;
+        std::vector<Subscription> subs;
+        subs.push_back(f.events.subscribe<CombatantDamaged>([&](const CombatantDamaged &e)
+        {
+            facts.push_back("damaged");
+            CHECK(e.attacker == f.player);
+            CHECK(e.target == f.wild);
+            CHECK(e.hpLeft == 0);
+        }));
+        subs.push_back(f.events.subscribe<CombatantFainted>([&](const CombatantFainted &e)
+        {
+            facts.push_back("fainted");
+            CHECK(e.entity == f.wild);
+        }));
+        subs.push_back(f.events.subscribe<BattleEnded>([&](const BattleEnded &e)
+        {
+            facts.push_back("ended");
+            CHECK(e.outcome == BattleOutcome::Won);
+        }));
+
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild)};
+        f.director->resolveHits(hits);
+        CHECK(hits.empty());
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
+        CHECK_FALSE(f.registry.alive(f.wild)); // a wild loser is removed, as for any Won
+        f.events.dispatch();
+        CHECK(facts == std::vector<std::string>{"damaged", "fainted", "ended"});
+    }
+
+    TEST_CASE("a physical hit uses Attack and Defense, and lowers HP by the formula")
+    {
+        Fixture f;
+        f.arm(f.player, "bulbasaur", 5, StatsComponent{30, 10, 1, 10, 10, {}});
+        f.arm(f.wild, "charmander", 5, StatsComponent{10, 10, 10, 200, 10, {}});
+        f.setHP(f.wild, 19);
+        f.startWild();
+
+        // Tackle (normal, physical, 40) by a grass Bulbasaur on a fire/normal Charmander: no STAB, x1.
+        DamageInput in{5, 40, 30, 10, 1.f, 1.f, 0.85f};
+        const int least = DamageCalc::damage(in);
+        in.roll = 1.f;
+        const int most = DamageCalc::damage(in);
+        REQUIRE(least == 9);
+        REQUIRE(most == 11);
+
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild)};
+        f.director->resolveHits(hits);
+        const int dealt = 19 - f.hp(f.wild);
+        CHECK(dealt >= least);
+        CHECK(dealt <= most);
+        CHECK(f.director->isRunning());
+
+        const auto damaged = TestEvents::drain<CombatantDamaged>(f.events);
+        REQUIRE(damaged.size() == 1);
+        CHECK(damaged[0].move == "Tackle");
+        CHECK(damaged[0].amount == dealt);
+        CHECK(damaged[0].hpLeft == f.hp(f.wild));
+        CHECK(damaged[0].effectiveness == 1.f);
+        CHECK(damaged[0].position == Vec2f{2 * kTile, 0.f});
+    }
+
+    TEST_CASE("a special hit uses Sp. Attack and Sp. Defense, with STAB and the type chart")
+    {
+        Fixture f;
+        f.arm(f.player, "bulbasaur", 5, StatsComponent{10, 1, 10, 10, 10, {}});
+        f.arm(f.wild, "charmander", 5, StatsComponent{1, 10, 30, 10, 10, {}});
+        f.setHP(f.player, 50);
+        f.startWild();
+
+        // Ember (fire, special, 40) by a fire Charmander: STAB x1.5, and x2 on a grass Bulbasaur.
+        DamageInput in{5, 40, 30, 10, 1.5f, 2.f, 0.85f};
+        const int least = DamageCalc::damage(in);
+        in.roll = 1.f;
+        const int most = DamageCalc::damage(in);
+        REQUIRE(least == 28);
+        REQUIRE(most == 33);
+
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player, "ember")};
+        f.director->resolveHits(hits);
+        const int dealt = 50 - f.hp(f.player);
+        CHECK(dealt >= least); // Attack 1 against Defense 1 would do at most 15
+        CHECK(dealt <= most);
+        const auto damaged = TestEvents::drain<CombatantDamaged>(f.events);
+        REQUIRE(damaged.size() == 1);
+        CHECK(damaged[0].effectiveness == 2.f);
+        CHECK(f.director->isRunning());
+    }
+
+    TEST_CASE("same-side hits, hits by or on non-combatants, on dead ids and without a move are ignored")
+    {
+        Fixture f;
+        const StatsComponent stats{10, 10, 10, 10, 10};
+        f.arm(f.player, "bulbasaur", 5, stats);
+        f.arm(f.wild, "charmander", 5, stats);
+        const EntityID bystander = f.creature(kTile, 0.f, 20);
+        f.arm(bystander, "bulbasaur", 5, stats);
+        const EntityID gone = f.creature(kTile, kTile, 20);
+        f.registry.destroy(gone);
+        f.startWild();
+        f.events.dispatch();
+
+        std::vector<MoveHit> hits{f.hit(f.player, f.player), f.hit(f.wild, f.wild),  f.hit(bystander, f.wild),
+                                  f.hit(f.wild, bystander),  f.hit(gone, f.wild),    f.hit(f.player, gone),
+                                  MoveHit{f.player, f.wild, {}}};
+        f.director->resolveHits(hits);
+        CHECK(hits.empty());
+        CHECK(f.hp(f.player) == 24);
+        CHECK(f.hp(f.wild) == 19);
+        CHECK(f.hp(bystander) == 20);
+        CHECK(f.director->isRunning());
+        CHECK(TestEvents::drain<CombatantDamaged>(f.events).empty());
+    }
+
+    TEST_CASE("without a battle hits are dropped; after the hit that ends one, the rest of the step's hits are too")
+    {
+        Fixture f;
+        const StatsComponent stats{10, 10, 10, 10, 10};
+        f.arm(f.player, "bulbasaur", 5, stats);
+        f.arm(f.wild, "charmander", 5, stats);
+
+        std::vector<MoveHit> early{f.hit(f.player, f.wild)};
+        f.director->resolveHits(early);
+        CHECK(early.empty());
+        CHECK(f.hp(f.wild) == 19);
+
+        f.startWild();
+        f.events.dispatch();
+        f.setHP(f.player, 1);
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player), f.hit(f.player, f.wild)};
+        f.director->resolveHits(hits);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK(f.hp(f.player) == 24); // a lost battle restores the player
+        CHECK(f.hp(f.wild) == 19);   // the second hit came after the end
+        const auto fainted = TestEvents::drain<CombatantFainted>(f.events);
+        // drain dispatched everything: one fainted, the player
+        REQUIRE(fainted.size() == 1);
+        CHECK(fainted[0].entity == f.player);
     }
 }

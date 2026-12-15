@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B08: Damage** (M), after the owner runs B07's tests and checks its *Done when* in the game (F6 in a Debug build).
+**B09: Tackle: the dash** (M), after the owner runs B08's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -25,8 +25,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06 | `BattleDirector` and the real `battle` step ⚑ | done (split → B06a/B06b) | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
 | B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
-| B07 | Health bars | done, tests pending | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
-| B08 | Damage | todo | | | D51 |
+| B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
+| B08 | Damage | done, tests pending | | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | todo | | | D52 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
 | B11 | The opponent fights back | todo | | | D54 |
@@ -52,6 +52,33 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B08 Damage — done, tests pending
+- Changed: `domain/battle/DamageCalc` (pure: `damage`, `effectiveness`, `stabFor`, `roll`); `ecs/battle/MoveHit.h`;
+  `GameSession::hits_` and `SessionContext::hits`; `BattleDirector(registry, assets, events, random, config)` and
+  `resolveHits(hits)`, scheduled as `BattleResolve` right after `BattleCommands` (21 entries; `MoveMotion` goes between
+  them in B09). Events `CombatantDamaged` (with the move's name and the target's position) and `CombatantFainted`.
+- Popups: `FloatingTextSystem::spawn` is the one popup path (the heal effect uses it now); a popup whose owner is gone
+  rises and fades from the owner's last position (it used to freeze). `GameSession::popUp`; `GameplayState` subscribes
+  to `CombatantDamaged` and shows `DamagePopup::of(amount, effectiveness)`.
+- Behaviour change: none in play (no move hits anything until B09). Heal popups look the same.
+- Tests: `build-debug\tests\game_tests.exe -ts="DamageCalc,DamagePopup,BattleDirector,GameSession,SessionSchedule,InteractionDirector,ItemPickupSystem,InventoryService"`.
+  New: DamageCalc "the formula in integer steps, then the modifiers, rounded down", "STAB is x1.5, and the type
+  multiplier x2, x0.5 or x0", "a hit that isn't immune does at least 1, and a Defense of 0 counts as 1", "physical and
+  special inputs are just the stats given: the director picks them", "effectiveness multiplies over the target's
+  types", "STAB when the move's type is one of the attacker's", "the roll is in 0.85..1.00"; DamagePopup "the amount,
+  with super effective, not very effective or no effect", "a plain hit is white, and super effective stands out from
+  not very effective"; BattleDirector "a hit on an opponent with 1 HP ends the battle Won: CombatantDamaged,
+  CombatantFainted, BattleEnded, in order" (the *Done when*), "a physical hit uses Attack and Defense, and lowers HP by
+  the formula", "a special hit uses Sp. Attack and Sp. Defense, with STAB and the type chart", "same-side hits, hits by
+  or on non-combatants, on dead ids and without a move are ignored", "without a battle hits are dropped; after the hit
+  that ends one, the rest of the step's hits are too"; GameSession "popUp shows text half a tile above its owner, which
+  rises and fades on once the owner is gone". Changed: SessionSchedule order (BattleResolve, size 21). Fixtures that
+  build a `BattleDirector` (InteractionDirector ×3, ItemPickupSystem, SessionSchedule, BattleDirector) pass assets and a
+  `Random`.
+- Docs: battle ARCHITECTURE §5.1; ARCHITECTURE.md §5.3; game-domain, game-events, game-ecs, game-session, game-state-ui.
+- Not verified: ctest and the game were not run (owner); Release not built. Nothing in the game can be checked yet.
+- Next: B09.
 
 ### 2026-12-15 — B07 Health bars (99eac72) — done, tests pending
 - Changed: `ecs/battle/HealthBarSystem.h` (pure: `targetOf`, `ease`, `update(registry, rate, dt)`), scheduled in
@@ -91,6 +118,7 @@ Newest first. One entry per session.
   healthBar anchor gets its bar above the anchor, not the frame"; ShippedContent "game.json sets the health bars'
   look, and the player and the Bulbasaur anchor their bars at their heads". Fixtures `health_bar/`,
   `broken/health_bar/`. `TestSession` and `SessionContentTests` initialise the new manifest field. FORMAT §2, §7.
+- *Owner:* "looks perfect" in the game after 01e8045; B07 marked done.
 - Next: B08.
 
 ### 2026-12-15 — B06 `BattleDirector` and the real `battle` step (B06a + B06b) — done, tests pending

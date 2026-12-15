@@ -10,6 +10,7 @@
 #include "engine/ecs/Registry.h"
 #include "TestPresenter.h"
 #include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
@@ -49,11 +50,12 @@ namespace
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
+        Random random{1};
         BattleDirector battles;
         InteractionDirector interactions;
 
         explicit Session(PickupFixture &f)
-            : battles(f.registry, f.events, config),
+            : battles(f.registry, *f.assets, f.events, random, config),
               interactions(f.registry, *f.assets, f.events, f.inventory, battles, presenter, flags)
         {
         }

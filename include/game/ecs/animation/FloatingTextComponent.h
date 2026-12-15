@@ -13,6 +13,7 @@ struct FloatingTextComponent {
     Vec2f baseOffset;   // offset from owner's position at spawn time
     float riseSpeed = 20.f;    // pixels/second drifted upward over totalSeconds
     float totalSeconds = 1.f;  // must match the LifetimeComponent this entity was given
+    Vec2f ownerPosition{0.f, 0.f}; // the owner's last known position, kept once the owner is gone
 
     FloatingTextComponent() = default;
     FloatingTextComponent(EntityID owner, Vec2f baseOffset, float riseSpeed, float totalSeconds)

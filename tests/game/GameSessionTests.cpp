@@ -21,6 +21,7 @@
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
 #include "game/ecs/battle/WildComponent.h"
+#include "game/ecs/graphics/TextRenderComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WarpComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
@@ -907,6 +908,30 @@ TEST_SUITE("GameSession")
         f.events.dispatch();
         CHECK(session->sceneId() == kStart);
         CHECK(session->battles().isRunning());
+    }
+
+    TEST_CASE("popUp shows text half a tile above its owner, which rises and fades on once the owner is gone")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID owner = spawnRightOfPlayer(*session, 100.f, 16.f);
+        const PositionComponent at = *registry.get<PositionComponent>(owner);
+
+        session->popUp(owner, {at.x, at.y}, "-12", Color::White);
+        const auto popups = registry.collect<TextRenderComponent>();
+        REQUIRE(popups.size() == 1);
+        CHECK(registry.get<TextRenderComponent>(popups[0])->text == "-12");
+        CHECK(registry.get<PositionComponent>(popups[0])->x == at.x);
+        CHECK(registry.get<PositionComponent>(popups[0])->y == at.y - f.config.tileSize * 0.5f);
+
+        registry.destroy(owner); // a fainted wild creature
+        for (int i = 0; i < 30; ++i)
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        REQUIRE(registry.alive(popups[0]));
+        CHECK(registry.get<PositionComponent>(popups[0])->x == at.x);
+        CHECK(registry.get<PositionComponent>(popups[0])->y < at.y - f.config.tileSize * 0.5f);
+        CHECK(registry.get<TextRenderComponent>(popups[0])->color.a < 255);
     }
 
 #ifdef ENGINE_DEBUG

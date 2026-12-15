@@ -19,6 +19,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
 #include "game/core/GameConfig.h"
+#include "game/core/Random.h"
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
@@ -40,7 +41,8 @@ namespace
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
-        BattleDirector battles{registry, events, config};
+        Random random{1};
+        BattleDirector battles{registry, *assets, events, random, config};
         std::unique_ptr<InteractionDirector> director =
             std::make_unique<InteractionDirector>(registry, *assets, events, inventory, battles, presenter, flags);
         EntityID player = registry.create();
@@ -385,7 +387,8 @@ TEST_SUITE("InteractionDirector")
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
-        BattleDirector battles{registry, events, config};
+        Random random{1};
+        BattleDirector battles{registry, *assets, events, random, config};
         TestSteps::Log log;
         InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags,
                                      TestSteps::handlers(log));
@@ -413,7 +416,8 @@ TEST_SUITE("InteractionDirector")
         TestPresenter presenter;
         InteractionFlags flags;
         GameConfig config;
-        BattleDirector battles{registry, events, config};
+        Random random{1};
+        BattleDirector battles{registry, *assets, events, random, config};
         InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags); // built-in handlers only
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);
