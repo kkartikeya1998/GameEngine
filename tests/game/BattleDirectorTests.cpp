@@ -37,6 +37,7 @@
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
 #include "game/events/GameEvents.h"
 #include "game/world/INavigationQuery.h"
 #include "game/world/SpatialIndex.h"
@@ -702,5 +703,46 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         CHECK_FALSE(f.director->isRunning());
         CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+    }
+
+    TEST_CASE("start gives the opponent's AI the reach of its slot-0 dash in world px, and its wander speed")
+    {
+        Fixture f;
+        MovesetComponent &moves = f.registry.add<MovesetComponent>(f.wild);
+        moves.slots[0] = f.assets->handle<MoveMetadata>("tackle"); // the fixture's: a dash of 3 tiles
+        moves.count = 1;
+        f.registry.add<WanderAIComponent>(f.wild).wanderSpeed = 60.f;
+        f.startWild();
+        const auto *ai = f.registry.get<BattleAIComponent>(f.wild);
+        REQUIRE(ai != nullptr);
+        CHECK(ai->preferredRange == doctest::Approx(3 * kTile));
+        CHECK(ai->speed == 60.f);
+        CHECK(ai->thinkTimer == 0.f);
+    }
+
+    TEST_CASE("an opponent with no move, or not a wanderer, gets no reach or no speed")
+    {
+        Fixture f;
+        f.startWild(); // no MovesetComponent, no WanderAIComponent
+        const auto *ai = f.registry.get<BattleAIComponent>(f.wild);
+        REQUIRE(ai != nullptr);
+        CHECK(ai->preferredRange == 0.f);
+        CHECK(ai->speed == 0.f);
+    }
+
+    TEST_CASE("the end stops the opponent its AI was walking, and leaves the player's velocity alone")
+    {
+        Fixture f;
+        f.startWild();
+        f.registry.get<VelocityComponent>(f.wild)->vx = 50.f; // BattleAISystem walking it
+        f.registry.get<MovementStateComponent>(f.wild)->current = MovementState::Walking;
+        f.registry.get<VelocityComponent>(f.player)->vx = 20.f; // the player's input
+        f.setHP(f.player, 0);
+        f.director->update(kStep);
+
+        REQUIRE(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK(f.registry.get<VelocityComponent>(f.wild)->vx == 0.f);
+        CHECK(f.registry.get<MovementStateComponent>(f.wild)->current == MovementState::Idle);
+        CHECK(f.registry.get<VelocityComponent>(f.player)->vx == 20.f);
     }
 }

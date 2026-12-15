@@ -1038,3 +1038,31 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
   has one, so the view doesn't lurch out and back with each Tackle. Walking moves it as before.
 - **Tackle's dash range is 1 tile** (owner), in `moves/tackle.move.json`. The test fixture's Tackle keeps 3 tiles, so
   the B09 motion tests are unchanged. B11's AI must close to within this range to hit.
+
+### D61: The battle AI's reach, movement and jitter · **Proposed** · B11, D54, D59, D60
+- **The reach comes from the director.** `BattleDirector::start` fills the opponent's `BattleAIComponent`:
+  `preferredRange` is the slot-0 move's `DashMotion::range` × `GameConfig::tileSize` (world px), and `speed` is its
+  `WanderAIComponent::wanderSpeed`. `BattleAISystem::update(registry, player, random, dt)` then reads no content and
+  has the plan's signature. A slot 0 with no move, or a motion that isn't a dash, gives 0: that opponent stands still
+  and never attacks (logged once at start, DEBUG). Only the dash exists; a new motion adds its reach here.
+  *Alternative:* the system looks the move up itself. Rejected: it would need the `AssetDatabase` and the tile size.
+- **"In reach" is a sweep, not a distance.** The dash aims from the box centre and stops at the first contact, so the AI
+  sweeps its own box from where it stands towards the player's box centre by `REACH_FRACTION` (0.9) of the reach
+  (`MoveMotionSystem::sweepEntry`, the dash's own test). If that touches the player's box, a dash started there reaches
+  it; the 10 % is a margin for a player stepping back during the dash. A centre-to-centre distance would ignore the
+  boxes: with Tackle's 1 tile (D60) and solid boxes, the AI would have to walk into the player to be "in range".
+- **The AI walks through `AIMovement`.** It writes the opponent's velocity (towards the player's box centre at
+  `speed`) and `MovementState` (`Walking`, `Idle` in reach, so the walk clip plays); `AIMovement` moves every
+  `WanderAIComponent` entity and also any `BattleAIComponent` entity without one, so an opponent need not be a
+  wanderer. It doesn't touch a dashing opponent. The end of a battle stops the opponent (velocity 0, Idle); a wander
+  AI takes over from its kept state.
+- **Cooldown + jitter.** The jitter is drawn when the AI attacks: `thinkTimer = random.range(0, 500) / 1000.f` (0–0.5 s
+  in whole ms; `Random` has only integer draws). It counts down only while the combatant's cooldown is 0, so the wait
+  between attacks is the move's cooldown + the jitter. The first attack in reach is at once (no draw before it). A
+  refused intent (D59: dropped, not retried) is set again when the next jitter runs out. Randomness comes only from
+  the `Random` passed in, and only at an attack, so a seed gives the same battle.
+- **A dash into a solid target stops a hair short if it must.** `MoveMotionSystem` places a dasher exactly at contact
+  and checks that spot with `INavigationQuery`. The player is solid, and an AI dashing from fractional positions can
+  have its contact point rounded a hair into the player's box, which then blocks it: no hit. If the exact spot isn't
+  free, the dash tries 0.01 px short of it along `dir` and hits from there. The exact spot is still tried first, so
+  the B09 contact positions are unchanged.

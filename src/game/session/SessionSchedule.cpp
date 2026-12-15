@@ -20,6 +20,8 @@
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
+#include "game/ecs/battle/BattleAIComponent.h"
+#include "game/ecs/battle/BattleAISystem.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/DashComponent.h"
 #include "game/ecs/battle/HealthBarSystem.h"
@@ -56,15 +58,23 @@ namespace
         SessionSpatial::reindex(ctx.spatial, ctx.registry, ctx.player, ctx.map.getTileSize());
     }
 
+    // Moves every wanderer, then every battle AI that doesn't wander (D61):
+    // the opponent needs no WanderAIComponent to walk up to the player.
     void aiMovement(SessionContext &ctx, float dt)
     {
-        // MovementSystem only reads and writes components; it never adds,
-        // removes or destroys, so iterating with each is safe.
-        ctx.registry.each<WanderAIComponent>([&ctx, dt](EntityID id, const WanderAIComponent &)
+        auto move = [&ctx, dt](EntityID id)
         {
             MovementSystem::update(ctx.registry, id, ctx.navigation, dt);
             // Before the next creature moves, so it collides with where this one is now.
             SessionSpatial::reindex(ctx.spatial, ctx.registry, id, ctx.map.getTileSize());
+        };
+        // MovementSystem only reads and writes components; it never adds,
+        // removes or destroys, so iterating with each is safe.
+        ctx.registry.each<WanderAIComponent>([&move](EntityID id, const WanderAIComponent &) { move(id); });
+        ctx.registry.each<BattleAIComponent>([&ctx, &move](EntityID id, const BattleAIComponent &)
+        {
+            if (!ctx.registry.has<WanderAIComponent>(id))
+                move(id);
         });
     }
 
@@ -158,6 +168,11 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "PlayerMovement", playerMovement);
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
+    // After CreatureAI, which skips combatants, and before AIMovement, which
+    // moves the opponent by the velocity it sets. Its intent is used by
+    // BattleCommands in the same step.
+    s.add(Stage::FixedUpdate, "BattleAI", [](SessionContext &ctx, float dt)
+          { BattleAISystem::update(ctx.registry, ctx.player, ctx.random, dt); });
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
     // After every move of the step, so the flee distance is where both end up.
     s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);

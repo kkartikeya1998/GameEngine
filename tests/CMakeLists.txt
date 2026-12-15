@@ -154,6 +154,7 @@ add_executable(game_tests
     game/UILayoutResolverTests.cpp
     game/GameSessionTests.cpp
     game/SessionScheduleTests.cpp
+    game/BattleAISystemTests.cpp
     game/BattleDirectorTests.cpp
     game/DamageCalcTests.cpp
     game/MoveMotionSystemTests.cpp

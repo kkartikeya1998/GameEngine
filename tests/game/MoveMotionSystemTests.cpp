@@ -32,13 +32,22 @@ namespace
     struct FakeNavigation final : INavigationQuery
     {
         std::vector<AABB> walls;
+        // Solid boxes that block even a box only touching them: a contact point rounded a hair into a solid target.
+        std::vector<AABB> touchBlocks;
 
         bool inBounds(const AABB &) const override { return true; }
         bool isPassable(const AABB &box, Traversal) const override
         {
             return std::ranges::none_of(walls, [&](const AABB &wall) { return wall.intersects(box); });
         }
-        bool isBlocked(const AABB &, EntityID) const override { return false; }
+        bool isBlocked(const AABB &box, EntityID) const override
+        {
+            return std::ranges::any_of(touchBlocks, [&](const AABB &b)
+            {
+                return box.x <= b.x + b.width && box.x + box.width >= b.x && box.y <= b.y + b.height &&
+                       box.y + box.height >= b.y;
+            });
+        }
     };
 
     struct Fixture
@@ -107,6 +116,21 @@ TEST_SUITE("MoveMotion")
         CHECK(f.hits[0].attacker == f.attacker);
         CHECK(f.hits[0].target == target);
         CHECK_FALSE(f.registry.has<DashComponent>(f.attacker));
+        CHECK(f.at() == kOrigin);
+    }
+
+    TEST_CASE("a dash still hits a solid target whose box the contact point rounds into, stopping a hair short")
+    {
+        Fixture f;
+        const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f); // box x 192–208
+        f.navigation.touchBlocks.push_back(AABB{192.f, 84.f, 16.f, 16.f});
+        f.dash({1.f, 0.f});
+
+        const float farthest = f.run();
+        REQUIRE(f.hits.size() == 1);
+        CHECK(f.hits[0].target == target);
+        CHECK(farthest < 184.f);
+        CHECK(farthest > 184.f - 0.1f);
         CHECK(f.at() == kOrigin);
     }
 

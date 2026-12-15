@@ -113,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `MovementAnimation` → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` (follows the player; while it dashes, the dash's origin, D60) |
@@ -123,7 +123,8 @@ flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
     B --> C["PlayerMovement: MovementSystem::update(player), then reindex(player)"]
     C --> D["CreatureAI: wander decisions (combatants skipped)"]
-    D --> E["AIMovement: each WanderAI entity: MovementSystem::update, then reindex(it)"]
+    D --> BA["BattleAI: BattleAISystem::update: the opponent walks into its move's reach, then sets its attack intent on cooldown + jitter (D61)"]
+    BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update, then reindex(it)"]
     E --> BC["BattleCommands: an attack press becomes the player's CombatantComponent::intent; BattleDirector::update (cooldowns; Won, Lost, Fled; then each intent → useMove, once); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: dashes out (sweep, contact → MoveHit, wall, range) and back; re-index"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]

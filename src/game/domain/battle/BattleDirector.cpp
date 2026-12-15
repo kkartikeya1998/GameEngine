@@ -13,6 +13,7 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/logging/Logger.h"
 #include "game/content/metadata/MoveMetadata.h"
+#include "game/content/metadata/MoveMotions.h"
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/TypeInfo.h"
 #include "game/core/GameConfig.h"
@@ -28,6 +29,7 @@
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
 
 namespace
 {
@@ -56,6 +58,19 @@ namespace
             *velocity = VelocityComponent{};
         if (auto *state = registry.get<MovementStateComponent>(id))
             state->current = MovementState::Idle;
+    }
+
+    // How far the move in `id`'s slot 0 reaches (world px): a dash's range.
+    // 0 without a move there, or for a motion that isn't a dash (D61).
+    float reachOf(const Registry &registry, const AssetDatabase &assets, EntityID id, float tileSize)
+    {
+        const auto *moveset = registry.get<MovesetComponent>(id);
+        if (!moveset || moveset->count == 0 || !moveset->slots[0].valid())
+            return 0.f;
+        const MoveMetadata &move = assets.get(moveset->slots[0]);
+        if (const auto *dash = dynamic_cast<const DashMotion *>(move.motion.get()))
+            return dash->range * tileSize;
+        return 0.f;
     }
 }
 
@@ -119,7 +134,14 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     registry_.add<CombatantComponent>(setup.opponent).side = BattleSide::Opponent;
     registry_.add<HealthBarComponent>(setup.player);
     registry_.add<HealthBarComponent>(setup.opponent);
-    registry_.add<BattleAIComponent>(setup.opponent);
+    BattleAIComponent ai;
+    ai.preferredRange = reachOf(registry_, assets_, setup.opponent, config_.tileSize);
+    if (const auto *wander = registry_.get<WanderAIComponent>(setup.opponent))
+        ai.speed = wander->wanderSpeed;
+    if (ai.preferredRange <= 0.f)
+        LOG_DEBUG(std::format("BattleDirector: opponent {} has no dash in slot 0: it won't fight back",
+                              setup.opponent.index));
+    registry_.add<BattleAIComponent>(setup.opponent, ai);
     stop(registry_, setup.player);
     stop(registry_, setup.opponent);
 
@@ -336,5 +358,7 @@ void BattleDirector::release(EntityID id)
         return;
     registry_.remove<CombatantComponent>(id);
     registry_.remove<HealthBarComponent>(id);
+    if (registry_.has<BattleAIComponent>(id))
+        stop(registry_, id); // the AI's last velocity; its wander AI, if any, takes over
     registry_.remove<BattleAIComponent>(id);
 }

@@ -50,7 +50,8 @@ struct BattleSetup
 // opponent a BattleAIComponent too), and everything else plays on.
 //
 // start() checks both sides, adds those components, stops both and publishes
-// BattleStarted. useMove() starts a combatant's move (its motion, through
+// BattleStarted. The opponent's BattleAIComponent gets the reach of its slot-0
+// move (a dash's range, world px; 0 for none) and its wander speed (D61). useMove() starts a combatant's move (its motion, through
 // MoveRunner) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
@@ -65,7 +66,7 @@ struct BattleSetup
 // by BattleCommands from the player's press, by the AI for the opponent).
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
-// The end removes the combatant components, publishes BattleEnded and then
+// The end removes the combatant components (and stops the opponent), publishes BattleEnded and then
 // calls onDone(outcome), once and last, so the callback may start the next
 // battle. MapLoaded ends a battle as Aborted without calling onDone (the
 // script that started it is aborted too).

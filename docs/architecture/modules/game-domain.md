@@ -199,14 +199,16 @@ The item is removed before any effect runs, so a failed use changes nothing and 
 A battle is a mode of the session in the world, not a screen (D50). `start` checks both sides (alive, a
 `CreatureComponent`, a `HealthComponent` with HP left, not the same entity), then adds `CombatantComponent` (side) and
 `HealthBarComponent` to both and `BattleAIComponent` to the opponent, zeroes their velocity, sets them `Idle` and
-publishes `BattleStarted`. `CreatureAISystem` skips combatants, so the opponent stops wandering; the player walks
-freely (D56 Q1).
+publishes `BattleStarted`. The opponent's `BattleAIComponent` gets its reach, `preferredRange` = the slot-0 move's
+`DashMotion::range` × tile size (0 without a dash: it then stands still and never attacks), and its `speed`, the
+`WanderAIComponent::wanderSpeed` (D61). `CreatureAISystem` skips combatants, so the opponent stops wandering;
+`BattleAISystem` walks it up to the player instead. The player walks freely (D56 Q1).
 
 `update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0, then ends
 the battle, checked in this order (D54), and if it goes on uses each side's `CombatantComponent::intent` (D59): an
 attack intent is cleared, then tried once with `useMove`; a refusal (`OnCooldown`, `Busy`, `NoSuchMove`, ...) is
 traced and dropped, not retried. `BattleCommands` sets the player's intent from its attack press (keys 1–4, B10);
-the opponent's comes with B11's AI. No move starts in the step a battle ends.
+`BattleAISystem` sets the opponent's (B11). No move starts in the step a battle ends.
 
 | Condition | Outcome | Effect |
 |---|---|---|
@@ -215,7 +217,7 @@ the opponent's comes with B11's AI. No move starts in the step a battle ends.
 | the player has no HP | `Lost` | the player's HP is set to max where they stand |
 | the player is farther than `GameConfig::battle.fleeDistance` tiles (6) from the opponent, position to position | `Fled` | none |
 
-The end removes the three components from every live side, publishes `BattleEnded`, then calls `onDone(outcome)`,
+The end removes the three components from every live side (and stops the opponent its AI was walking), publishes `BattleEnded`, then calls `onDone(outcome)`,
 once and last, so it may start another battle. `MapLoaded` ends a battle as `Aborted` and publishes `BattleEnded`, but
 never calls `onDone`: the script that started it is aborted by the same event.
 

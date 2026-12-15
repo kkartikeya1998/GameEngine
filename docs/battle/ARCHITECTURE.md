@@ -172,7 +172,7 @@ Plain aggregates in `ecs/battle/` (no base class, S27). Runtime state, never in 
 | `HealthComponent` (exists) | combatants | `currentHP`, `maxHP` | `BattleDirector` (damage), `ItemEffectHandlers` (heal) |
 | `CombatantComponent` | entities in the battle | `BattleSide side` (`Player`/`Opponent`), `float cooldown`, `CombatIntent intent` (`attack`, `slot`, `aim`) | added/removed by `BattleDirector`; `intent` by input or AI, `cooldown` by the director |
 | `DashComponent` | an entity mid-Tackle | `origin`, `dir`, `maxDistance`, `speed`, `phase` (`Out`/`Back`), `travelled`, `move`, `bool hit` | added by `MoveRunner`, advanced by `MoveMotionSystem`, removed when back |
-| `BattleAIComponent` | AI combatants | `think timer`, `preferred range` | added by `BattleDirector` for non-player combatants, read/written by `BattleAISystem` |
+| `BattleAIComponent` | AI combatants | `thinkTimer` (jitter left, s), `preferredRange` (slot 0's reach, world px), `speed` (px/s) | added and filled by `BattleDirector` for non-player combatants (D61), read/written by `BattleAISystem` |
 | `HealthBarComponent` | combatants | `float shown` (0..1, eased), `float hideTimer` | added with `CombatantComponent`; `HealthBarSystem` eases it |
 | `WildComponent` | wild creatures | — | spawn |
 
@@ -244,6 +244,12 @@ passes it in `MoveStart`, so `MovementAnimationSystem` stays free of assets. The
 *B10:* the player's press reaches `useMove` through `CombatantComponent::intent` (D59): `BattleCommands` copies
 `ctx.intent`'s attack press into the player's intent, and `update` uses each side's intent once, after the cooldowns and
 the end checks (so no move starts in the step a battle ends), then clears it. A refused intent is traced and dropped.
+*B11:* `start` fills the opponent's `BattleAIComponent` (D61): `preferredRange` = slot 0's `DashMotion::range` × tile
+size (0 without a dash: it stands still and never attacks), `speed` = its `WanderAIComponent::wanderSpeed`. The end
+also stops the opponent (velocity 0, `Idle`). `BattleAISystem` (scheduled `BattleAI`, §7) walks the opponent towards
+the player's box centre until a 0.9 × reach sweep of its box touches the player's, then sets `intent {attack, 0, aim =
+the player's box centre}` once its cooldown and a 0–0.5 s jitter (`range(0, 500) / 1000`, drawn at each attack) are
+over. `AIMovement` also moves a `BattleAIComponent` entity that doesn't wander.
 
 - `start` checks both entities (alive, `CreatureComponent`, `HealthComponent` > 0), adds `CombatantComponent`,
   `HealthBarComponent` and, on the opponent, `BattleAIComponent`, stops both (velocity 0), then publishes `BattleStarted`.
@@ -322,7 +328,7 @@ New entries in **bold**. The rest is today's §5.3 table.
 
 | Stage | Systems (in order) |
 |---|---|
-| FixedUpdate | `SpatialIndex` → `PlayerMovement` (skips a dashing player) → `CreatureAI` (skips combatants) → **`BattleAI`** (opponents: move towards/away, set `intent`) → `AIMovement` (skips dashing) → **`BattleCommands`** (`battles.update(dt)`: the player's intent from `ctx.intent`, then every combatant's intent → `useMove`; cooldowns; flee) → **`MoveMotion`** (dashes advance, re-index, append hits) → **`BattleResolve`** (`battles.resolveHits(ctx.hits)`) → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → **`ProximityDetect`** → `Lifetime` → `ConsumeInputPresses` (also clears `attackRequested`) |
+| FixedUpdate | `SpatialIndex` → `PlayerMovement` (skips a dashing player) → `CreatureAI` (skips combatants) → **`BattleAI`** (opponents: walk towards the player into the reach, set `intent`; B11, D61) → `AIMovement` (skips dashing; also moves a battle AI that doesn't wander) → **`BattleCommands`** (`battles.update(dt)`: the player's intent from `ctx.intent`, then every combatant's intent → `useMove`; cooldowns; flee) → **`MoveMotion`** (dashes advance, re-index, append hits) → **`BattleResolve`** (`battles.resolveHits(ctx.hits)`) → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → **`ProximityDetect`** → `Lifetime` → `ConsumeInputPresses` (also clears `attackRequested`) |
 | Update | `InteractionDirector` |
 | PostUpdate | `MovementAnimation` → **`HealthBar`** (ease `shown` towards `currentHP/maxHP`) → `FloatingText` |
 | Presentation | `Animation` [E] → `Camera` [E] |
