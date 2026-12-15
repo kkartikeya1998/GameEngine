@@ -32,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
 | B11 | The opponent fights back | done | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
-| B12 | Content, and the docs refresh | done, tests pending | | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
+| B12 | Content, and the docs refresh | done, tests pending | 7fffb85 | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -56,7 +56,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — B12 Content, and the docs refresh — done, tests pending
+### 2026-12-16 — B12 Content, and the docs refresh (7fffb85) — done, tests pending
 - Content: `interactions/wild_battle` (repeatable: the battle with a line for `won`, `lost`, `fled`) and
   `interactions/wild_ambush` (repeatable: "A wild Pokemon attacks!", then the battle). `maps/route_1.tmj`: the
   Bulbasaur is `name: "Bulbasaur"` with the options `Battle` (`wild_battle`) and `Talk` (`route1/wild_gift`).
