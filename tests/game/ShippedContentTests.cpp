@@ -26,6 +26,7 @@
 #include "game/content/ContentManifestLoader.h"
 #include "game/content/GameAssets.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
+#include "game/content/metadata/InteractionSteps.h"
 #include "game/core/ContentManifest.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
@@ -140,7 +141,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 38}, {"viridian_forest", 6}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 38}, {"viridian_forest", 7}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -161,12 +162,86 @@ TEST_SUITE("ShippedContent")
         std::vector<std::string> keys;
         world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
         {
-            REQUIRE(interactable.options.size() == 1);
-            CHECK(interactable.options[0].interactionId == "route1/wild_gift");
-            keys.push_back(interactable.targetKey);
+            for (const InteractableComponent::Option &option : interactable.options)
+                if (option.interactionId == "route1/wild_gift")
+                    keys.push_back(interactable.targetKey);
         });
         std::ranges::sort(keys);
         CHECK(keys == std::vector<std::string>{"route_1/blue_banner_1", "route_1/bulbasaur_1"});
+    }
+
+    TEST_CASE("the Bulbasaur of route_1 offers Battle, then Talk, under its name, both on a press")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("route_1"), world, f.content.prefabs);
+        int found = 0;
+        world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+        {
+            if (interactable.targetKey != "route_1/bulbasaur_1")
+                return;
+            ++found;
+            CHECK(interactable.name == "Bulbasaur");
+            REQUIRE(interactable.options.size() == 2);
+            CHECK(interactable.options[0].label == "Battle");
+            CHECK(interactable.options[0].interactionId == "wild_battle");
+            CHECK(interactable.options[1].label == "Talk");
+            CHECK(interactable.options[1].interactionId == "route1/wild_gift");
+            for (const InteractableComponent::Option &option : interactable.options)
+                CHECK(option.trigger == InteractableComponent::Trigger::Press);
+        });
+        CHECK(found == 1);
+    }
+
+    TEST_CASE("the Charmander of viridian_forest ambushes a player who comes within 1.5 tiles")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
+        int found = 0;
+        world.each<InteractableComponent>([&](EntityID id, const InteractableComponent &interactable)
+        {
+            if (interactable.targetKey != "viridian_forest/charmander_1")
+                return;
+            ++found;
+            REQUIRE(interactable.options.size() == 1);
+            CHECK(interactable.options[0].interactionId == "wild_ambush");
+            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Proximity);
+            CHECK(interactable.options[0].radius == doctest::Approx(1.5f * GameConfig{}.tileSize));
+            CHECK(world.has<CreatureComponent>(id));
+            CHECK(world.has<WildComponent>(id));
+            CHECK(world.has<CollisionComponent>(id));
+        });
+        CHECK(found == 1);
+    }
+
+    TEST_CASE("wild_battle and wild_ambush are repeatable battles with a line for each outcome, the ambush after a line")
+    {
+        const Fixture f;
+        auto checkBattle = [](const InteractionStep &step)
+        {
+            CHECK(step.type == "battle");
+            const auto *battle = dynamic_cast<const BattleStep *>(&step);
+            REQUIRE(battle != nullptr);
+            for (const StepList *list : {&battle->won, &battle->lost, &battle->fled})
+            {
+                REQUIRE(list->size() == 1);
+                CHECK((*list)[0]->type == "dialogue");
+            }
+        };
+
+        const auto *battle = f.assets.find<InteractionAssetMetadata>("wild_battle");
+        REQUIRE(battle != nullptr);
+        CHECK(battle->repeatable); // fled or lost: the player may try again
+        REQUIRE(battle->steps.size() == 1);
+        checkBattle(*battle->steps[0]);
+
+        const auto *ambush = f.assets.find<InteractionAssetMetadata>("wild_ambush");
+        REQUIRE(ambush != nullptr);
+        CHECK(ambush->repeatable);
+        REQUIRE(ambush->steps.size() == 2);
+        CHECK(ambush->steps[0]->type == "dialogue");
+        checkBattle(*ambush->steps[1]);
     }
 
     TEST_CASE("the player is a level 5 Politoed, with its HP from the species")
@@ -408,7 +483,8 @@ TEST_SUITE("ShippedContent")
         world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
         {
             REQUIRE(interactable.options.size() == 1);
-            CHECK(interactable.options[0].interactionId == "trades/potion_for_pokeball");
+            if (interactable.options[0].interactionId != "trades/potion_for_pokeball")
+                return; // the Charmander's ambush
             CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Press);
             traders.push_back(interactable.targetKey);
         });

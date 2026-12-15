@@ -63,7 +63,16 @@
       "id": "bulbasaur_1",
       "prefab": "creatures/bulbasaur",
       "at": [2.5, 3.75],
-      "components": { "creature": { "level": [3, 5] }, "interactable": { "interaction": "route1/wild_gift" } }
+      "components": {
+        "creature": { "level": [3, 5] },
+        "interactable": {
+          "name": "Bulbasaur",
+          "options": [
+            { "label": "Battle", "interaction": "wild_battle" },
+            { "label": "Talk", "interaction": "route1/wild_gift" }
+          ]
+        }
+      }
     },
     {
       "id": "to_viridian_forest",

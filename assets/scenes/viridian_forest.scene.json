@@ -29,6 +29,15 @@
       "components": { "interactable": { "interaction": "trades/potion_for_pokeball" } }
     },
     {
+      "id": "charmander_1",
+      "prefab": "creatures/charmander",
+      "at": [7.5, 3.5],
+      "components": {
+        "creature": { "level": [3, 5] },
+        "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.5 }
+      }
+    },
+    {
       "id": "to_route_1",
       "prefab": "triggers/warp",
       "at": [5.5, 7.0],

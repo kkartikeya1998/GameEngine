@@ -116,8 +116,6 @@ void GameplayState::Update(const FrameTime &frameTime)
 #ifdef ENGINE_DEBUG
     if (intent.cycleDebugMap)
         session_->requestMapChange(nextDebugScene(session_->sceneId())); // applied at the end of this tick
-    if (intent.debugBattle)
-        (void)session_->startDebugBattle(); // refusals are logged by the session
 #endif
 
     session_->tick(frameTime, intent.control);

@@ -33,7 +33,6 @@ KeyBindings<GameplayIntent> GameplayBindings::makeDefault()
     bindings.bind(Key::I, std::make_shared<OpenInventoryCommand>(), TriggerMode::Press);
 #ifdef ENGINE_DEBUG
     bindings.bind(Key::F5, std::make_shared<CycleDebugMapCommand>(), TriggerMode::Press);
-    bindings.bind(Key::F6, std::make_shared<DebugBattleCommand>(), TriggerMode::Press); // B07: see the health bars; removed in B12
 #endif
 
     return bindings;

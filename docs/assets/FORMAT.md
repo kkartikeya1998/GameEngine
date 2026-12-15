@@ -483,8 +483,8 @@ entity that is also a warp takes the player away instead; the script doesn't sta
 "interactable": {
   "name": "Bulbasaur",
   "options": [
-    { "label": "Battle", "interaction": "wild/battle" },
-    { "label": "Pet",    "interaction": "wild/pet" }
+    { "label": "Battle", "interaction": "wild_battle" },
+    { "label": "Talk",   "interaction": "route1/wild_gift" }
   ]
 }
 ```
@@ -672,6 +672,14 @@ target), and waits until it ends (battle B06, D50, D54):
 - A script that isn't `repeatable` counts as done whichever way the battle ended, so a battle the player may flee and
   try again should be `"repeatable": true`.
 - `trainer` is gone (an unknown key): trainer battles are later work.
+
+The game has two battles, both shared scripts that any wild creature can name, and both `repeatable`:
+
+- `wild_battle`: the battle, with a line for each outcome. The Bulbasaur of `route_1` offers it on a press next to
+  its gift, as the options `Battle` and `Talk` (the menu shows `Bulbasaur: Battle`, `Bulbasaur: Talk`, `Cancel`; once
+  the one-shot gift is taken, a press starts the battle at once).
+- `wild_ambush`: a line ("A wild Pokemon attacks!"), then the same battle. The Charmander of `viridian_forest` runs it
+  on a `proximity` trigger with a radius of 1.5 tiles.
 
 ## 9. Migration example
 
