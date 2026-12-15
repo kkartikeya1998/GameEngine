@@ -12,6 +12,19 @@ namespace
     // Engine value types → SFML, at the draw call (D34).
     sf::Color toSf(Color c) { return sf::Color(c.r, c.g, c.b, c.a); }
     sf::IntRect toSf(const IntRect &r) { return sf::IntRect{{r.position.x, r.position.y}, {r.size.x, r.size.y}}; }
+
+    // The sprite flash (D67): the texel times the vertex colour, its rgb mixed
+    // towards white by `flash`, alpha kept.
+    constexpr const char *kFlashFragmentShader = R"(
+uniform sampler2D texture;
+uniform float flash;
+
+void main()
+{
+    vec4 color = texture2D(texture, gl_TexCoord[0].xy) * gl_Color;
+    gl_FragColor = vec4(mix(color.rgb, vec3(1.0), flash), color.a);
+}
+)";
 }
 
 SFMLRenderer::SFMLRenderer(const EngineConfig &config, ResourceCache &resources)
@@ -39,6 +52,21 @@ SFMLRenderer::SFMLRenderer(const EngineConfig &config, ResourceCache &resources)
     window_->setFramerateLimit(config.frameRateLimit);
     // One KeyPressed per physical press: InputManager wants edges, not OS repeats.
     window_->setKeyRepeatEnabled(false);
+
+    // After the window: shaders need its OpenGL context.
+    if (!sf::Shader::isAvailable())
+        LOG_WARNING("SFMLRenderer: shaders are not supported here; flashed sprites are drawn plain");
+    else
+    {
+        auto shader = std::make_unique<sf::Shader>();
+        if (shader->loadFromMemory(kFlashFragmentShader, sf::Shader::Type::Fragment))
+        {
+            shader->setUniform("texture", sf::Shader::CurrentTexture);
+            flashShader_ = std::move(shader);
+        }
+        else
+            LOG_WARNING("SFMLRenderer: the flash shader didn't compile; flashed sprites are drawn plain");
+    }
     LOG_INFO(std::format("SFML Renderer initialized: {}x{}", width, height));
 }
 
@@ -78,7 +106,13 @@ void SFMLRenderer::drawSprite(const SpriteDraw &sprite)
 
     const Vec2f topLeft = sprite.bounds().position; // applies the anchor
     sfSprite.setPosition(sf::Vector2f(topLeft.x, topLeft.y));
-    window_->draw(sfSprite);
+    if (sprite.flash > 0.f && flashShader_)
+    {
+        flashShader_->setUniform("flash", sprite.flash);
+        window_->draw(sfSprite, sf::RenderStates(flashShader_.get()));
+    }
+    else
+        window_->draw(sfSprite);
 }
 
 void SFMLRenderer::drawDebugRect(float x, float y, float width, float height)

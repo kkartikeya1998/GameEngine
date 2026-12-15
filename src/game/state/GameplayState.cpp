@@ -24,6 +24,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "game/ecs/graphics/SpriteDepth.h"
+#include "game/ecs/graphics/SpriteFlashComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/CameraComponent.h"
@@ -181,6 +182,8 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
 #endif
         const float z = spriteDepth(*asset, *pos);
         ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
+        if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
+            sprite.flash = flash->white;
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
     });
 

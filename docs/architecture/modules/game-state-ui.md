@@ -156,7 +156,7 @@ flowchart TD
     B --> C["CameraComponent of session.camera(): SetCameraView(view)"]
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
-    E --> F["each Sprite + Frame + Position: z = spriteDepth (y plus the sprite's sort offset), submit(layer, z, sprite, CenterBottom)"]
+    E --> F["each Sprite + Frame + Position: z = spriteDepth (y plus the sprite's sort offset), flash = SpriteFlashComponent::white if any, submit(layer, z, sprite, CenterBottom)"]
     F --> G["Debug: submitDebugRect for each collision box"]
     G --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
     HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
