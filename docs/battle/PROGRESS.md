@@ -8,7 +8,9 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B12: Content, and the docs refresh** (M). B11 is done: tests pass and the owner checked it in the game.
+**None: the battle plan is finished once B12's tests and play-through pass.** B12 is done, tests pending: the owner
+runs its tests and plays both battles (the Bulbasaur of `route_1` with the menu, the Charmander of `viridian_forest` by
+proximity) to a win, a loss and a flee, and checks `game.log` for ERROR/FATAL.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -30,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
 | B11 | The opponent fights back | done | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
-| B12 | Content, and the docs refresh | todo | | | |
+| B12 | Content, and the docs refresh | done, tests pending | | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -53,6 +55,39 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — B12 Content, and the docs refresh — done, tests pending
+- Content: `interactions/wild_battle` (repeatable: the battle with a line for `won`, `lost`, `fled`) and
+  `interactions/wild_ambush` (repeatable: "A wild Pokemon attacks!", then the battle). `maps/route_1.tmj`: the
+  Bulbasaur is `name: "Bulbasaur"` with the options `Battle` (`wild_battle`) and `Talk` (`route1/wild_gift`).
+  `maps/viridian_forest.tmj`: a new Charmander (`charmander_1`, level 3–5, tile (7.5, 3.5)) with `wild_ambush` on
+  `proximity`, radius 1.5. Scenes regenerated with `scripts/import_tiled.py` (`--check`: both match). Decisions: D62.
+- Removed: the Debug F6 battle (D57): `GameSession::startDebugBattle`, `DebugBattleCommand`,
+  `GameplayIntent::debugBattle`, the binding and `GameplayState`'s call.
+- Behaviour change: pressing E at the Bulbasaur opens the menu "Bulbasaur: Battle / Bulbasaur: Talk / Cancel" (after
+  the one-shot gift is taken, E battles at once). Walking towards the fox in `viridian_forest` triggers the
+  Charmander's ambush. F6 does nothing.
+- Tests: `build-debug\tests\game_tests.exe -ts="ShippedContent,GameSession"` and
+  `build-debug\tests\game_tests.exe -tc="GameplayBindings*"`. New: ShippedContent "the Bulbasaur of route_1 offers
+  Battle, then Talk, under its name, both on a press", "the Charmander of viridian_forest ambushes a player who comes
+  within 1.5 tiles", "wild_battle and wild_ambush are repeatable battles with a line for each outcome, the ambush after
+  a line"; GameplayBindings "F6 is bound to nothing" (replaces "F6 starts a debug battle only in Debug builds").
+  Changed: ShippedContent "everything in assets/ loads, ..." (viridian_forest has 7 entities), "the banner and the
+  Bulbasaur of route_1 have keys of their own for the gift" (looks for the gift among the options), "the fox in
+  viridian_forest trades, ..." (skips the Charmander); GameSession "an attack press not yet used when the map changes
+  is dropped" (starts the battle through the fixture's script, so it now runs in Release too). Removed: GameSession
+  "startDebugBattle fights the nearest live creature, ...".
+- Docs: new `docs/architecture/modules/game-battle.md` (linked from the modules README, game-domain, game-ecs,
+  game-session); game-domain, game-ecs, game-session, game-state-ui (F6 gone), engine-input (mouse position and
+  window size, how the aim uses them); ARCHITECTURE.md §5.4 (`BattleDirector`, the pick menu on
+  `IInteractionPresenter::showChoice`), §5.6, §9 (two rows), §10 (battles are no longer a non-goal), the docs table;
+  FORMAT.md (the options example, the shipped battles in §8.6); battle README (what changed, B01–B12) and
+  ARCHITECTURE header (now a record; game-battle wins where they differ); D57 marked done.
+- In the game (Debug): see *Done when* in the plan: route_1, E at the Bulbasaur → menu → Battle; win (keep pressing
+  1), lose (stand still), flee (walk 6+ tiles away), each with its line. Then viridian_forest: walk towards the fox,
+  "A wild Pokemon attacks!", the same three outcomes. `game.log` should have no ERROR/FATAL.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: none (the plan ends with B12).
 
 ### 2026-12-16 — B11 The opponent fights back (8473ed5) — done, tests pending
 - Changed: `ecs/battle/BattleAISystem` (new, pure): per entity with `BattleAIComponent` + `CombatantComponent`, while

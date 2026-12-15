@@ -991,7 +991,7 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
 - **Q5 (B10) Attack input:** the number keys 1–4, one per move slot, aimed at the mouse; Tackle on 1; rebindable
   commands (D55).
 
-### D57: The debug battle (F6) is a Debug-only `GameSession` command · **Proposed** · B07, B12
+### D57: The debug battle (F6) is a Debug-only `GameSession` command · **Done, removed in B12** · B07, B12
 - B07 needs a battle on screen before content starts one (B12). `GameSession::startDebugBattle()`, compiled only under
   `ENGINE_DEBUG`, picks the nearest live entity with `CreatureComponent` + `HealthComponent` other than the player and
   calls `battles_.start({player, it}, {})`. F6 → `DebugBattleCommand` → `GameplayIntent::debugBattle`, acted on in
@@ -1066,3 +1066,20 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
   have its contact point rounded a hair into the player's box, which then blocks it: no hit. If the exact spot isn't
   free, the dash tries 0.01 px short of it along `dir` and hits from there. The exact spot is still tried first, so
   the B09 contact positions are unchanged.
+
+### D62: The shipped battles are two shared scripts · **Proposed** · B12, D53, D54, D57
+- **Shared, not per creature.** `interactions/wild_battle` (the battle, with a dialogue line for `won`, `lost` and
+  `fled`) and `interactions/wild_ambush` (a line, then the same battle) name no creature: "The wild Pokemon fainted!".
+  Any wild creature can use them. A line per species would be one script per creature for a word of difference.
+- **Both are `repeatable`.** Completion is per target (D6): a one-shot battle the player fled or lost could never be
+  fought again. A won battle can't repeat anyway, because the wild opponent is destroyed (D54).
+- **The Bulbasaur of `route_1`** has `name: "Bulbasaur"` and the options `Battle` (`wild_battle`) and `Talk`
+  (`route1/wild_gift`, its old gift), both on a press: the pick menu shows both, and once the one-shot gift is taken,
+  a press starts the battle at once (D53).
+- **The Charmander of `viridian_forest`** (new, level 3–5, at tile (7.5, 3.5), between the arrival from `route_1` and
+  the fox) runs `wild_ambush` on a `proximity` trigger with a radius of 1.5 tiles. Its zone (its box grown by 192 px)
+  ends about 40 px right of and above the player's box at the arrival spawn `from_route_1`, so arriving doesn't put
+  the player inside it; walking towards the fox does. (At tile (7, 4) the arrival spawn was inside the zone, and the
+  ambush would have fired on the first step out of it and back.)
+- **F6 is gone** (D57): `GameSession::startDebugBattle`, `DebugBattleCommand` and `GameplayIntent::debugBattle` are
+  deleted; the one test that used it starts its battle through the fixture's script instead.

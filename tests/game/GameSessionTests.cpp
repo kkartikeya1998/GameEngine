@@ -981,47 +981,6 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<TextRenderComponent>(popups[0])->color.a < 255);
     }
 
-#ifdef ENGINE_DEBUG
-    TEST_CASE("startDebugBattle fights the nearest live creature, outside a script, and the bars come and go with it")
-    {
-        Fixture f;
-        auto session = f.makeSession();
-        Registry &registry = session->world().registry();
-        CHECK_FALSE(session->startDebugBattle()); // no creature at all: the fixture's player isn't one
-        registry.add<CreatureComponent>(session->player());
-        CHECK_FALSE(session->startDebugBattle()); // the player is never its own opponent
-
-        auto creatureAt = [&](float dx, int hp)
-        {
-            const EntityID id = spawnRightOfPlayer(*session, dx, 16.f);
-            registry.add<CreatureComponent>(id);
-            registry.add<HealthComponent>(id, hp, 19);
-            return id;
-        };
-        const EntityID far = creatureAt(200.f, 19);
-        const EntityID fainted = creatureAt(20.f, 0);
-        const EntityID near = creatureAt(60.f, 19);
-
-        REQUIRE(session->startDebugBattle());
-        CHECK(session->battles().isRunning());
-        CHECK_FALSE(session->interactions().isRunning());
-        CHECK(registry.has<HealthBarComponent>(session->player()));
-        CHECK(registry.has<HealthBarComponent>(near));
-        CHECK_FALSE(registry.has<CombatantComponent>(far));
-        CHECK_FALSE(registry.has<CombatantComponent>(fainted));
-        CHECK(registry.get<HealthBarComponent>(near)->shown == 1.f);
-        CHECK_FALSE(session->startDebugBattle()); // one battle at a time
-
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
-        CHECK(registry.get<HealthBarComponent>(near)->shown == 1.f); // full HP: stays full
-
-        registry.get<HealthComponent>(near)->currentHP = 0;
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
-        CHECK_FALSE(session->battles().isRunning());
-        CHECK_FALSE(registry.has<HealthBarComponent>(session->player()));
-    }
-#endif
-
     TEST_CASE("an attack press in a battle dashes the player at its aim in the next fixed step, and the opponent loses HP")
     {
         Fixture f;
@@ -1131,7 +1090,6 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<HealthComponent>(wild)->currentHP == 19);
     }
 
-#ifdef ENGINE_DEBUG
     TEST_CASE("an attack press not yet used when the map changes is dropped")
     {
         Fixture f;
@@ -1145,11 +1103,11 @@ TEST_SUITE("GameSession")
         Registry &registry = session->world().registry();
         const EntityID wild = spawnOpponent(*session);
         armForBattle(*session, f.loaded.assets, wild);
-        REQUIRE(session->startDebugBattle());
+        pressInteract(*session, f.events); // the opponent's battle script
+        REQUIRE(session->battles().isRunning());
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
         CHECK_FALSE(registry.has<DashComponent>(session->player()));
     }
-#endif
 
     TEST_CASE("a map change aborts the battle and its script, and the session runs on")
     {

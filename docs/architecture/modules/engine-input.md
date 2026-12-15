@@ -30,6 +30,8 @@ classDiagram
         +handleEvent(WindowEvent)
         +IsKeyDown(Key) bool
         +WasKeyPressed(Key) bool
+        +MousePosition() Vec2f
+        +WindowSize() Vec2u
         +ShouldQuit() bool
         -held_ array~bool~
         -pressedFrame_ array~bool~
@@ -62,6 +64,10 @@ classDiagram
 ```
 
 `MoveCommand` and `GameplayIntent` are game types (`game/state/`), shown to make the generic `Context` concrete.
+
+The game's battle reads the mouse but binds no mouse button: keys 1–4 attack (`AttackCommand(slot)`, D55), and
+`GameplayState` turns `MousePosition()` into the aim with `windowToWorld(pixel, WindowSize(), view)`
+([engine-render](engine-render.md)).
 
 ## 4. Runtime flow
 

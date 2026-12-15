@@ -228,16 +228,17 @@ not a combatant or out of HP, when both are on the same side, or without a move,
 species types; effectiveness from the move's type against the target's species types; a roll from `Random`), lowers the
 target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted` and ends the battle
 (`Won` for the opponent, `Lost` for the player), so the three facts come in that order. `MoveMotionSystem` appends the hits (B09);
-the player's keys reach `useMove` through the intent (B10); the opponent's AI comes with B11.
+the player's keys reach `useMove` through the intent (B10), the opponent's through `BattleAISystem` (B11).
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
 `GameplayState` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
-In Debug builds F6 starts a battle with the nearest creature outside any script (`GameSession::startDebugBattle`,
-D57, until B12).
+Only a script's `battle` step starts a battle in the game: `wild_battle` (the Bulbasaur's "Battle" option on
+`route_1`) and `wild_ambush` (the Charmander's proximity trigger in `viridian_forest`). The whole battle system, across
+its layers, is described in [game-battle](game-battle.md).
 
 ## 6. Notes and risks
 
-- `AnimationStep` does nothing. Nothing uses a move in play until B10, so only tests end a battle by `Won` or `Lost` yet.
+- `AnimationStep` does nothing.
 - An `interaction` item effect whose request arrives while another script runs is ignored, and the item is spent.
 - `UseOutcome` is only logged; the inventory menu shows no message.
 

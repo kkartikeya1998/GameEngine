@@ -11,7 +11,7 @@
  "tilewidth": 256,
  "tileheight": 256,
  "nextlayerid": 4,
- "nextobjectid": 9,
+ "nextobjectid": 10,
  "properties": [
   {
    "name": "name",
@@ -226,6 +226,40 @@
        "name": "interactable.interaction",
        "type": "string",
        "value": "trades/potion_for_pokeball"
+      }
+     ]
+    },
+    {
+     "id": 9,
+     "name": "charmander_1",
+     "type": "creatures/charmander",
+     "point": true,
+     "x": 1920,
+     "y": 896,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "creature.level",
+       "type": "string",
+       "value": "[3, 5]"
+      },
+      {
+       "name": "interactable.interaction",
+       "type": "string",
+       "value": "wild_ambush"
+      },
+      {
+       "name": "interactable.trigger",
+       "type": "string",
+       "value": "proximity"
+      },
+      {
+       "name": "interactable.radius",
+       "type": "float",
+       "value": 1.5
       }
      ]
     },

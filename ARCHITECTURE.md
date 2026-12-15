@@ -12,7 +12,7 @@ ones. For how the code works in detail, see [docs/architecture/](docs/architectu
 | **This file** | Design, layering rules, ownership rules, old code → current design mapping |
 | [docs/refactor/PLAN.md](docs/refactor/PLAN.md) | The step-by-step migration (one session per step) |
 | [docs/refactor/PROGRESS.md](docs/refactor/PROGRESS.md) | The finished refactor: its steps and session log |
-| [docs/battle/](docs/battle/README.md) | The current work, the battle system: its target design, plan (B01–B12) and progress |
+| [docs/battle/](docs/battle/README.md) | The battle system (finished): its design, plan (B01–B12) and progress |
 | [docs/assets/PROGRESS.md](docs/assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions, open questions for the owner |
 | [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams (rewritten in S30) |
@@ -360,7 +360,8 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 | `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int, InventoryError>`, `use(owner, item) → Result<UseOutcome, InventoryError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` |
 | `ItemEffectRegistry` (S22) | content + domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","interaction":"..."}]` parsed by `ItemEffectRegistry` (content, keyed by `"type"`), applied by `ItemEffectHandlers` (domain, keyed by type) in `InventoryService::use` (D32) |
 | `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6). *A11:* `choice` and `if` hold step lists; the director runs a stack of them (D46) |
-| `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen)` (A11); `startBattle` was removed in battle B06 (a battle is not UI). Implemented by `StateStackPresenter` in `state/` |
+| `BattleDirector` (battle B06–B11) | domain | The only code that starts or ends a battle and that changes HP in one (D50, D51): `start(setup, onDone)`, `useMove(user, slot, aim)`, `update(dt)` (cooldowns, the end checks, then each combatant's `CombatIntent`), `resolveHits(hits)` (`DamageCalc`). Publishes `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`. Owned by `GameSession`; started only by a script's `battle` step. Moves start through `MoveRunner` (motion handlers keyed by C++ type, D52). See [game-battle](docs/architecture/modules/game-battle.md) |
+| `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen)` (A11; also the pick menu when several interactions are in reach, battle B04, D53); `startBattle` was removed in battle B06 (a battle is not UI and has no port method). Implemented by `StateStackPresenter` in `state/` |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement; AI takes it when it first needs the map |
 
 ### 5.5 World
@@ -376,8 +377,10 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 ### 5.6 Presentation
 
-- States: `GameplayState` (bottom), overlays `PauseState`, `InventoryState`, `DialogueState`, created through
-  `StateFactory`.
+- States: `GameplayState` (bottom), overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState`, created
+  through `StateFactory`. In a battle `GameplayState` also draws the health bars (`HealthBarRenderer`), the aim marker
+  (`AimMarkerRenderer`) and damage numbers (`DamagePopup`, from `CombatantDamaged`), and keys 1–4 attack towards the
+  mouse (`AttackCommand`, D55).
 - UI lays out against the **current viewport** (`RenderSystem::viewportSize()`), not compile-time constants.
 - `InventoryState` calls `InventoryService::use` synchronously and refreshes from the result.
 
@@ -425,7 +428,7 @@ Content files are read through `JsonReader`, which reports unknown keys. Other J
 ## 9. Old code → current design
 
 Every row is done. The *Not implemented* items elsewhere in this file are: interpolation with
-`FrameTime::alpha` (§4.1), and battle and script-animation behaviour (`BattleStep`, `AnimationStep` are stubs, §10).
+`FrameTime::alpha` (§4.1), and script animations (`AnimationStep` is a stub, §10).
 
 | Old code | Now | Step |
 |---|---|---|
@@ -457,12 +460,14 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts ✔ (S27, D37; `Component.h` deleted, `each`/`collect`, const `get`/`has`/`each`/`collect`, `add` death test) | S03, S27 |
 | `unordered_map` pools | sparse sets ✔ (S28, D38; paged sparse index, swap-and-pop, Debug-only guard on add/remove during `each`, `each<A,B,C>` over 10k entities about 4× faster) | S28 |
 | O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable ✔ (S29, D39; `world/SpatialIndex` broad phase, `session/SessionSpatial` rebuild per fixed step + re-index after each move, `isBlocked`/pickups/interaction query it, nearest by centre distance, ties to the lower id) | S29 |
+| `BattleStep` stub, `IInteractionPresenter::startBattle`, `WildSpawnComponent` | real-time battles in the world ✔ (battle B01–B12, D50–D62; types, species and moves as content, `CreatureComponent` + stats, `BattleDirector`, the dash, `BattleAISystem`, health bars; shipped in `route_1` and `viridian_forest`) | B01–B12 |
+| one interaction per entity | `InteractableComponent::options` and the pick menu ✔ (battle B04, D53), the `proximity` trigger ✔ (B05) | B04, B05 |
 
 ## 10. Non-goals (for this plan)
 
 - Multithreading, hot reload, save/load format (the `OnExit`/`OnShutdown` hooks make room for them).
 - Replacing SFML or the custom ECS with a third-party library.
 - A general tilemap module in the engine (only one game uses it).
-- Gameplay features (battles, surfing). Stubs stay stubs, but they plug in through the new registries. *Battles are now
-  planned:* [docs/battle/ARCHITECTURE.md](docs/battle/ARCHITECTURE.md) is their target, and replaces the `BattleStep`
-  stub when B06 is done.
+- Gameplay features beyond battles (surfing, trainer battles, saving). Stubs stay stubs, but they plug in through the
+  registries. Battles were added by the battle plan (B01–B12): [docs/battle/ARCHITECTURE.md](docs/battle/ARCHITECTURE.md)
+  is their design, [game-battle](docs/architecture/modules/game-battle.md) how the code does it.

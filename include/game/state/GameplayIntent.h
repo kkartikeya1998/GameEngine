@@ -14,5 +14,4 @@ struct GameplayIntent
     bool openPause = false;
     bool openInventory = false;
     bool cycleDebugMap = false; // bound only in Debug builds (ENGINE_DEBUG)
-    bool debugBattle = false;   // bound only in Debug builds; removed in B12
 };

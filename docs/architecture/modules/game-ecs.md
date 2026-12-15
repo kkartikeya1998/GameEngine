@@ -1,6 +1,6 @@
 # game-ecs
 
-Folders: `include/game/ecs/{animation,collision,graphics,health,interaction,inventory,lifetime,movement,npc,player}`,
+Folders: `include/game/ecs/{animation,battle,collision,graphics,health,interaction,inventory,lifetime,movement,npc,player}`,
 `src/game/ecs/...`. Layer `ecs`: may include `core`, `content`, `world`, `events`.
 
 ## 1. Overview
@@ -9,7 +9,7 @@ The game's components (plain structs, no base class) and systems (free functions
 explicitly: no file access, no static state, no `std::rand`). `registerGameComponents` lets
 prefabs name the components in content (asset format [FORMAT §7](../../assets/FORMAT.md#7-components)), which is how every
 entity of a scene and the player are built. The order systems run in is written in one place, the session schedule
-([game-session](game-session.md)).
+([game-session](game-session.md)). How the battle components and systems work together: [game-battle](game-battle.md).
 
 ## 2. Components
 

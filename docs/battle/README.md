@@ -9,9 +9,10 @@ with the keys 1–4 (one per move slot, Tackle on 1) towards the mouse, and dama
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The **target** design: layers, content format, components, the `BattleDirector`, events, frame schedule, diagrams, extension points for special attacks |
 | [PLAN.md](PLAN.md) | Steps B01–B12: goal, *Do* list and *Done when* of each, the smoke test |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log, **next step** |
-| [DECISIONS.md](../refactor/DECISIONS.md) | D50–D56 (shared log). D56 records the owner's answers |
+| [DECISIONS.md](../refactor/DECISIONS.md) | D50–D62 (shared log). D56 records the owner's answers |
 
-Related: the whole-game target [ARCHITECTURE.md](../../ARCHITECTURE.md), the content format
+How the code does it now: [game-battle](../architecture/modules/game-battle.md). Related: the whole-game target
+[ARCHITECTURE.md](../../ARCHITECTURE.md), the content format
 [FORMAT.md](../assets/FORMAT.md), and how interactions work today
 [interactions.md](../assets/architecture/interactions.md).
 
@@ -42,4 +43,15 @@ flowchart LR
 
 | Step | Commit | What the code gained |
 |---|---|---|
-| — | — | Nothing yet: the plan was written on 2026-12-15 |
+| B01 | 7d4dead | `InputManager::WindowSize`, `windowToWorld` (the mouse in the world) |
+| B02 | 7774bf3 | Asset kinds `TypeInfo` and `Species`; `creature` names a species and adds stats and HP; `wild` marker |
+| B03 | c3a9827 | Asset kind `MoveMetadata` with its motion (`MotionRegistry`, `dash`); `MovesetComponent`; Tackle |
+| B04 | b70a033 | Several options per interactable; the pick menu (`"<name>: <label>"`, Cancel) |
+| B05 | 4fbd16f | The `proximity` trigger (`radius` in tiles) |
+| B06 | ffc5be7, 22e2104 | `BattleDirector`, the combatant components, the battle events; the `battle` step runs a real battle (`won`/`lost`/`fled`) |
+| B07 | 99eac72, 01e8045 | Health bars (`HealthBarSystem`, `HealthBarRenderer`, look in `game.json`, per-prefab anchor); the Debug F6 battle |
+| B08 | 16cbeea | Damage (`DamageCalc`, the hit buffer, `resolveHits`), damage numbers |
+| B09 | dde83ec | Tackle's dash (`MoveRunner`, `MoveMotionSystem`, `useMove`) |
+| B10 | 2121092, fcb7a81 | The player attacks: keys 1–4 aimed at the mouse, through `CombatIntent`; the aim marker; the camera ignores the dash; Tackle reaches 1 tile |
+| B11 | 8473ed5 | `BattleAISystem`: the opponent walks into reach and tackles on cooldown + jitter |
+| B12 | (see PROGRESS.md) | Shipped battles: `wild_battle` (the Bulbasaur of `route_1`: Battle or Talk), `wild_ambush` (the Charmander of `viridian_forest`, proximity); F6 removed; docs refreshed |

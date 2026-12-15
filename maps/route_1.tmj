@@ -619,9 +619,14 @@
        "value": "[3, 5]"
       },
       {
-       "name": "interactable.interaction",
+       "name": "interactable.name",
        "type": "string",
-       "value": "route1/wild_gift"
+       "value": "Bulbasaur"
+      },
+      {
+       "name": "interactable.options",
+       "type": "string",
+       "value": "[{\"label\": \"Battle\", \"interaction\": \"wild_battle\"}, {\"label\": \"Talk\", \"interaction\": \"route1/wild_gift\"}]"
       }
      ]
     },

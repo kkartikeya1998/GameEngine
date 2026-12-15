@@ -1,10 +1,11 @@
 # Battle system: target architecture
 
 [← Battle docs](README.md) · Plan: [PLAN.md](PLAN.md) · Progress: [PROGRESS.md](PROGRESS.md) ·
-Decisions: D50–D56 in [DECISIONS.md](../refactor/DECISIONS.md) · Whole-game target: [ARCHITECTURE.md](../../ARCHITECTURE.md)
+Decisions: D50–D62 in [DECISIONS.md](../refactor/DECISIONS.md) · Whole-game target: [ARCHITECTURE.md](../../ARCHITECTURE.md)
 
-This page is the **target**: what the code looks like when B01–B12 are done. Nothing on it exists yet unless a step in
-[PROGRESS.md](PROGRESS.md) says so. It follows the rules of the main ARCHITECTURE.md (layers §3, events vs commands §6,
+This page was the **target** of B01–B12, which are done; the step notes (*B06:* … *B11:*) record where the code
+differs from the first design. How the code works now: [game-battle](../architecture/modules/game-battle.md), which
+wins where the two differ. It follows the rules of the main ARCHITECTURE.md (layers §3, events vs commands §6,
 lifetimes §7) and adds no exception to them.
 
 ---

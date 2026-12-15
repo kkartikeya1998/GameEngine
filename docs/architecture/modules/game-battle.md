@@ -1,0 +1,172 @@
+# game-battle
+
+Not a folder: the battle system as it runs through the game's layers (battle plan B01–B12). Each piece lives in its
+layer's folder and is also listed on that layer's page; this page shows how they work together. Target design and
+decisions: [docs/battle/ARCHITECTURE.md](../../battle/ARCHITECTURE.md), D50–D62.
+
+## 1. Overview
+
+A battle is real-time and takes place in the world, not on a screen (D50). An interaction script's `battle` step starts
+one between the player and the script's target. Everything else keeps running: the player walks freely, and other
+creatures go on wandering. The player attacks with the keys 1–4, one per move slot, aimed at the mouse. The opponent
+walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. The battle
+ends `Won` (the opponent has no HP left; a wild one is removed), `Lost` (the player has none; their HP goes back to
+max where they stand), `Fled` (the player is more than 6 tiles away) or `Aborted` (a side is gone, or the map
+changed).
+
+| Layer | Pieces |
+|---|---|
+| content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
+| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown, `CombatIntent`), `BattleAIComponent`, `HealthBarComponent`, `DashComponent`; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
+| domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → `DashComponent`), `DamageCalc`; the `BattleStep` handler |
+| events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded` (`BattleOutcome`) |
+| session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
+| state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` |
+| assets | `interactions/wild_battle`, `interactions/wild_ambush`; the Bulbasaur of `route_1` (press: Battle or Talk), the Charmander of `viridian_forest` (proximity, 1.5 tiles) |
+
+## 2. Important types
+
+| Type | Role |
+|---|---|
+| `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
+| `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. `intent` is what the combatant wants this step (D59). |
+| `CombatIntent` | `{attack, slot, aim}`. Set by `BattleCommands` from the player's press and by `BattleAISystem` for the opponent; used once by `BattleDirector::update`. |
+| `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px) and `speed`, filled by the director at start (D61). |
+| `DashComponent` | An entity mid-Tackle: origin, direction, range, speed, phase. Added by `MoveRunner`, advanced and removed by `MoveMotionSystem`. `MovementSystem` leaves it alone. |
+| `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
+| `MoveRunner` | Starts a move's motion, keyed by the motion's C++ type (D52). Built in: the dash. |
+| `DamageCalc` | Pure: the damage formula, STAB, the type chart lookup (`TypeInfo::multiplierAgainst`), the roll from `Random`. |
+
+## 3. Class relationships
+
+```mermaid
+classDiagram
+    class GameSession
+    class BattleDirector {
+        +start(BattleSetup, DoneFn) Result
+        +useMove(EntityID, slot, aim) Result
+        +update(dt)
+        +resolveHits(vector~MoveHit~)
+        +isRunning() bool
+    }
+    class MoveRunner {
+        +begin(MoveMetadata, MoveStart, Registry) bool
+    }
+    class DamageCalc {
+        <<namespace>>
+        +damage(DamageInput) int
+    }
+    class BattleAISystem {
+        <<namespace>>
+        +update(Registry, player, Random, dt)
+    }
+    class MoveMotionSystem {
+        <<namespace>>
+        +update(Registry, navigation, spatial, hits, dt)
+        +sweepEntry(AABB, Vec2f, AABB) float
+    }
+    class CombatantComponent
+    class BattleAIComponent
+    class DashComponent
+    class MoveHit
+    class BattleStep
+    class StepHandlers
+
+    GameSession *-- BattleDirector
+    GameSession *-- MoveHit : hits_ buffer
+    BattleDirector *-- MoveRunner
+    BattleDirector ..> DamageCalc : resolveHits
+    BattleDirector ..> CombatantComponent : adds, removes, uses intent
+    BattleDirector ..> BattleAIComponent : adds, fills
+    MoveRunner ..> DashComponent : adds
+    BattleAISystem ..> CombatantComponent : sets intent
+    BattleAISystem ..> MoveMotionSystem : sweepEntry
+    MoveMotionSystem ..> DashComponent : advances, removes
+    MoveMotionSystem ..> MoveHit : appends
+    StepHandlers ..> BattleStep : runs
+    StepHandlers ..> BattleDirector : start, through StepContext
+```
+
+## 4. Ownership and lifetime
+
+- `GameSession` owns `BattleDirector` by value, after `World` (the director holds `Registry&`), and before
+  `InteractionDirector`, which reaches it through `StepContext::battles()`. Nothing outside the session can start a
+  battle: `GameSession` exposes only `battles() const`.
+- The battle's components exist only while it runs. The end removes `CombatantComponent`, `HealthBarComponent` and
+  `BattleAIComponent` from every live side and stops the opponent. A dash still running is snapped back to its origin
+  by `MoveMotionSystem` once its entity is no longer a combatant.
+- `onDone` is guarded by a liveness token and the battle's serial, as `InteractionDirector` guards its callbacks: a
+  call after the director is gone, or for an aborted battle, does nothing. `MapLoaded` aborts without calling it,
+  because the script is aborted by the same event.
+- The hit buffer is the session's `std::vector<MoveHit>`, empty between fixed steps.
+
+## 5. Runtime flow
+
+### 5.1 Starting
+
+```mermaid
+sequenceDiagram
+    participant P as "Player"
+    participant IS as "InteractionSystem"
+    participant ID as "InteractionDirector"
+    participant BS as "BattleStep handler"
+    participant BD as "BattleDirector"
+
+    alt "press E next to the Bulbasaur"
+        P->>IS: interact press
+        IS->>ID: InteractionRequested (Battle and Talk candidates)
+        ID->>ID: showChoice("Bulbasaur: Battle", "Bulbasaur: Talk", "Cancel")
+    else "walk within 1.5 tiles of the Charmander"
+        IS->>ID: InteractionRequested (UpdateProximity, wild_ambush)
+        ID->>ID: dialogue "A wild Pokemon attacks!"
+    end
+    ID->>BS: run the battle step
+    BS->>BD: start({actor, target}, onOutcome)
+    BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (reach, speed)
+    BD-->>ID: BattleStarted (published); the step is Running
+```
+
+### 5.2 One fixed step of a battle
+
+```mermaid
+flowchart TD
+    A["CreatureAI: combatants skipped"] --> B["BattleAI: the opponent walks into its reach, then sets its intent on cooldown + 0–0.5 s"]
+    B --> C["AIMovement: moves it by its velocity"]
+    C --> D["BattleCommands: the player's press → its intent; BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each intent → useMove → MoveRunner adds DashComponent"]
+    D --> E["MoveMotion: dashes out (swept; first opposing box → MoveHit) and back"]
+    E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end"]
+    F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayState draws bars, the aim marker, damage popups"]
+```
+
+### 5.3 The end
+
+`finish(outcome)`: the components are removed, a `Won` wild opponent is destroyed, a `Lost` player's HP goes back to
+max, `BattleEnded` is published and then `onDone(outcome)` runs once and last. The `BattleStep` handler enters the
+step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
+fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
+
+## 6. Notes and risks
+
+- The opponent walks straight at the player. It doesn't path around walls, and it ignores its
+  `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
+- An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only the dash motion
+  exists; a new motion adds its reach in `BattleDirector::start` and its handler to `MoveRunner`.
+- A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
+  ends it as `Fled` beyond 6 tiles.
+- `HealthComponent` has two writers: `BattleDirector` (damage, the Lost reset) and the heal item effect.
+- One battle at a time, 1 vs 1. Trainer battles, switching creatures and special moves are later work
+  ([docs/battle/ARCHITECTURE.md](../../battle/ARCHITECTURE.md) §11).
+
+## 7. Source references
+
+| Topic | Files |
+|---|---|
+| The director | `include/game/domain/battle/BattleDirector.h`, `src/game/domain/battle/BattleDirector.cpp` |
+| Motions, damage | `include/game/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
+| The battle step | `src/game/domain/interaction/StepHandlers.cpp` (`BattleStep`), `include/game/content/metadata/InteractionSteps.h` |
+| AI, dash, bars | `src/game/ecs/battle/BattleAISystem.cpp`, `MoveMotionSystem.cpp`, `include/game/ecs/battle/HealthBarSystem.h` |
+| Components | `include/game/ecs/battle/` |
+| Content kinds | `include/game/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
+| Schedule | `src/game/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
+| Presentation | `src/game/state/GameplayState.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `game/state/` |
+| Shipped content | `assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `maps/route_1.tmj`, `maps/viridian_forest.tmj` |
