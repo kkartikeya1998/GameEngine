@@ -14,4 +14,5 @@ struct GameplayIntent
     bool openPause = false;
     bool openInventory = false;
     bool cycleDebugMap = false; // bound only in Debug builds (ENGINE_DEBUG)
+    bool debugLevelUp = false;  // F7, bound only in Debug builds: exp to the next level (E05)
 };

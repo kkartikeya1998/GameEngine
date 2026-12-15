@@ -17,6 +17,9 @@
       "low": [216, 56, 48]
     }
   },
+  "experience": {
+    "scale": 1
+  },
   "aimMarker": {
     "size": [10, 10],
     "color": [255, 255, 255, 200]

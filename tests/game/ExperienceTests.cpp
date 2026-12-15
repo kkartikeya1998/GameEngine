@@ -1,7 +1,7 @@
-// Tests for the exp curves and the wild yield (game/domain/progression/Experience.h, E03).
+// Tests for the exp curves and the wild yield (game/ecs/battle/Experience.h, E03).
 #include <doctest/doctest.h>
 
-#include "game/domain/progression/Experience.h"
+#include "game/ecs/battle/Experience.h"
 
 TEST_SUITE("Experience")
 {

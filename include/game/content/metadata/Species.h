@@ -19,7 +19,7 @@ struct BaseStats
 };
 
 // How fast a species levels: the total exp a level needs follows one of the
-// classic curves (domain/progression/Experience.h).
+// classic curves (ecs/battle/Experience.h).
 enum class Growth : std::uint8_t
 {
     Fast,

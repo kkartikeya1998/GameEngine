@@ -271,6 +271,23 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes.size() == 1);
     }
 
+    // ProgressionService needs it, and a defeated wild opponent is gone by then (E05, D65).
+    TEST_CASE("BattleEnded says what the opponent was: its species, level and wildness")
+    {
+        Fixture f;
+        f.arm(f.wild, "charmander", 4, StatsComponent{10, 10, 10, 10, 10, {}});
+        f.startWild();
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        REQUIRE_FALSE(f.registry.alive(f.wild));
+
+        const auto ended = TestEvents::drain<BattleEnded>(f.events);
+        REQUIRE(ended.size() == 1);
+        CHECK(ended[0].opponentSpecies == f.assets->handle<Species>("charmander"));
+        CHECK(ended[0].opponentLevel == 4);
+        CHECK(ended[0].opponentWild);
+    }
+
     TEST_CASE("a non-wild opponent at 0 HP is kept, without its combatant components")
     {
         Fixture f;
@@ -278,6 +295,9 @@ TEST_SUITE("BattleDirector")
         REQUIRE(f.start(tame).ok());
         f.setHP(tame, 0);
         f.director->update(kStep);
+        const auto ended = TestEvents::drain<BattleEnded>(f.events);
+        REQUIRE(ended.size() == 1);
+        CHECK_FALSE(ended[0].opponentWild);
 
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
         REQUIRE(f.registry.alive(tame));

@@ -2,6 +2,16 @@
 
 #include "engine/ecs/Registry.h"
 
+namespace
+{
+    template <typename T>
+    std::optional<T> copyOf(const Registry &registry, EntityID id)
+    {
+        const T *component = registry.get<T>(id);
+        return component ? std::optional<T>(*component) : std::nullopt;
+    }
+}
+
 PlayerCarryOver takePlayerCarryOver(Registry &registry, EntityID player)
 {
     PlayerCarryOver carry;
@@ -9,6 +19,9 @@ PlayerCarryOver takePlayerCarryOver(Registry &registry, EntityID player)
         carry.inventory = *inventory;
     if (const auto *health = registry.get<HealthComponent>(player))
         carry.health = *health;
+    carry.creature = copyOf<CreatureComponent>(registry, player);
+    carry.experience = copyOf<ExperienceComponent>(registry, player);
+    carry.stats = copyOf<StatsComponent>(registry, player);
     return carry;
 }
 
@@ -16,4 +29,10 @@ void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarry
 {
     registry.add<InventoryComponent>(player, carried.inventory);
     registry.add<HealthComponent>(player, carried.health);
+    if (carried.creature)
+        registry.add<CreatureComponent>(player, *carried.creature);
+    if (carried.experience)
+        registry.add<ExperienceComponent>(player, *carried.experience);
+    if (carried.stats)
+        registry.add<StatsComponent>(player, *carried.stats);
 }

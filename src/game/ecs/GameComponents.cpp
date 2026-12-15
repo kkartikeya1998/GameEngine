@@ -11,6 +11,8 @@
 #include "game/content/metadata/TypeInfo.h"
 #include "game/core/Random.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/Experience.h"
+#include "game/ecs/battle/ExperienceComponent.h"
 #include "game/ecs/battle/CreatureStats.h"
 #include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
@@ -160,6 +162,7 @@ namespace
         const CreatureStatValues stats = CreatureStats::at(species.base, level);
 
         ctx.add<CreatureComponent>(handle, level);
+        ctx.add<ExperienceComponent>(Experience::at(species.growth, level));
         StatsComponent &battleStats =
             ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);
         for (std::size_t i = 0; i < species.types.size() && i < battleStats.types.size(); ++i)

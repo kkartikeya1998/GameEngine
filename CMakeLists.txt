@@ -99,6 +99,7 @@ add_library(game STATIC
     src/game/domain/battle/BattleDirector.cpp
     src/game/domain/battle/DamageCalc.cpp
     src/game/domain/health/HealthService.cpp
+    src/game/domain/progression/ProgressionService.cpp
     src/game/domain/battle/MoveRunner.cpp
     src/game/domain/interaction/InteractionDirector.cpp
     src/game/domain/interaction/StepHandlers.cpp

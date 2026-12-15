@@ -38,8 +38,9 @@ struct WanderDef
 };
 
 // "creature": a creature of a species (a species id) at a level rolled in the
-// range at every spawn. Adds CreatureComponent and StatsComponent (from the
-// species' base stats at that level, CreatureStats::at), MovesetComponent
+// range at every spawn. Adds CreatureComponent, ExperienceComponent (the
+// start of that level on the species' curve, Experience::at), StatsComponent
+// (from the species' base stats at that level, CreatureStats::at), MovesetComponent
 // (from "moves", or else the species' moves) and, unless the entity also has
 // "health", a full HealthComponent with the max HP of those stats.
 struct CreatureDef

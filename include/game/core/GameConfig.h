@@ -52,6 +52,14 @@ struct BattleConfig
     AimMarkerConfig aimMarker;
 };
 
+// Experience tuning (docs/exp_evo, D68): a win gives the classic yield times
+// `scale` (at least 1 exp). From game.json "experience" (PokemonGame copies
+// ContentManifest::experience).
+struct ExperienceConfig
+{
+    float scale = 1.f;
+};
+
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
@@ -79,6 +87,7 @@ struct GameConfig
     std::uint32_t seed = 1;
 
     BattleConfig battle;
+    ExperienceConfig experience;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }

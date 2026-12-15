@@ -29,7 +29,8 @@ player, saving.
 | engine/render | `SpriteDraw::flash`, `ResolvedSprite::flash` (0–1, towards white); `SFMLRenderer` draws a flashed sprite with a fragment shader (D67) |
 | content | `Species`: `baseExp`, `growth`, optional `evolution {into, level}` ⚑ |
 | ecs | `ExperienceComponent`, `SpriteFlashComponent`; `PlayerCarryOver` carries creature, experience, stats |
-| domain/progression | `Experience` (pure curves and yield), `ProgressionService`, `EvolutionService`, `EvolutionTimeline` (pure), port `IEvolutionPresenter` |
+| ecs/battle | `Experience` (pure curves and yield, beside `CreatureStats`) |
+| domain/progression | `ProgressionService`, `EvolutionService`, `EvolutionTimeline` (pure), port `IEvolutionPresenter` |
 | domain/health | `HealthService`: the one writer of `HealthComponent` (D66) |
 | session | `SessionContent::forms` (species id → `ComponentDefs` of `prefabs/forms/<id>`); `GameSession` owns the services and binds `FormApplyFn`; stage `EvolutionCheck` |
 | state | `EvolutionState`, `StateStackPresenter::showEvolution`, `PlayerHudRenderer`, the exp and level popups, Debug F7 |
@@ -114,7 +115,7 @@ respawns as its evolved self).
 
 ## 5. Domain (domain/progression)
 
-### 5.1 `Experience` (pure)
+### 5.1 `Experience` (pure, ecs/battle)
 
 ```cpp
 namespace Experience {
@@ -129,9 +130,9 @@ A win gives `yield(opponent.baseExp, opponent.level) · GameConfig::experience.s
 
 ### 5.2 `ProgressionService`
 
-Owned by `GameSession` (after `battles_`). Subscribes to `BattleStarted` (records the opponent's species, level and
-whether it is wild, because a defeated wild opponent is destroyed before `BattleEnded`) and `BattleEnded` (on `Won`
-against a wild opponent, awards the recorded yield to the player).
+Owned by `GameSession` (after `battles_`). Subscribes to `BattleEnded`, which carries the opponent's species, level and
+wildness (read by the director before a defeated wild opponent is destroyed): on `Won` against a wild opponent it
+awards the yield to the player.
 
 - `grant(entity, amount)` (also the Debug F7 command): adds the exp; while it reaches the next level (and level < 100),
   raises the level, recomputes `StatsComponent` from `CreatureStats::at`, and sets the new max HP through
@@ -205,8 +206,7 @@ sequenceDiagram
     participant SP as StateStackPresenter
     participant ES as EvolutionState
     participant EV as EvolutionService
-    BD->>PS: BattleStarted (record opponent)
-    BD->>PS: BattleEnded Won
+    BD->>PS: BattleEnded Won (opponent's species, level, wild)
     PS->>PS: grant(yield): level 15 → 16
     PS->>HS: setMax(player, new max)
     PS-->>PS: ExperienceGained, LeveledUp, pending

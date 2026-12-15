@@ -121,6 +121,19 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
                 readHealthBar(bar, manifest.healthBar, errors);
             bar.finish();
         }
+        if (in.contains("experience"))
+        {
+            JsonReader experience = in.child("experience");
+            if (experience.ok())
+            {
+                const float scale = experience.optional("scale", manifest.experience.scale);
+                if (scale > 0.f)
+                    manifest.experience.scale = scale;
+                else
+                    experience.error("scale", "must be > 0");
+            }
+            experience.finish();
+        }
         if (in.contains("aimMarker"))
         {
             JsonReader marker = in.child("aimMarker");

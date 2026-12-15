@@ -7,6 +7,6 @@ namespace GameplayBindings
 {
     // The default gameplay keymap: WASD/arrows move, LShift sprints, Space
     // jumps, E interacts, Escape pauses, I opens the inventory, and in Debug
-    // builds F5 cycles the debug maps. Rebinding = bind() on the result.
+    // builds F5 cycles the debug maps and F7 levels the player up. Rebinding = bind() on the result.
     KeyBindings<GameplayIntent> makeDefault();
 }

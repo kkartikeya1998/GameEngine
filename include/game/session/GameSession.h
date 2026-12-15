@@ -14,6 +14,7 @@
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/domain/progression/ProgressionService.h"
 #include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/inventory/ItemGrant.h"
 #include "game/ecs/player/PlayerControlComponent.h"
@@ -46,8 +47,8 @@ struct SessionDeps
 
 // ---------------------------------------------------------------------------
 // GameSession — one gameplay session: the world (registry + map), the player
-// and camera entities, the inventory service, the battle and interaction
-// directors and the system schedule.
+// and camera entities, the health, inventory and progression services, the
+// battle and interaction directors and the system schedule.
 // Constructed ⇒ playable: the constructor enters a scene and spawns the player
 // and camera. Owned by GameplayState (created in OnEnter, reset in OnExit).
 // The interaction director shows dialogue through SessionDeps::presenter; both
@@ -87,6 +88,7 @@ public:
     InventoryService &inventory() { return inventory_; }
     const InteractionDirector &interactions() const { return interactions_; }
     const BattleDirector &battles() const { return battles_; }
+    ProgressionService &progression() { return progression_; }
     // One-shot interactions completed this session, kept across map changes (D6).
     const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
@@ -97,9 +99,9 @@ public:
     // Asks for a scene to replace the current one at the end of the next tick,
     // after its systems ran, so nothing that holds the session's services or
     // ids mid-frame sees them change (ARCHITECTURE 7.3). Then the registry is
-    // cleared (every EntityID dies), the scene is spawned, a new player (keeping
-    // the old one's inventory and health, D23) and camera are spawned, unheld
-    // input presses are dropped, and MapLoaded{sceneId, player(), camera()} is
+    // cleared (every EntityID dies), the scene is spawned, a new player
+    // (keeping the old one's inventory, health, creature, exp and stats, D23)
+    // and camera are spawned, unheld input presses are dropped, and MapLoaded{sceneId, player(), camera()} is
     // published. A later request in the same frame replaces an earlier one.
     // An unknown scene or spawn throws EngineException from that tick.
     void requestMapChange(std::string sceneId, std::string spawn = Scene::kDefaultSpawn);
@@ -141,6 +143,7 @@ private:
     InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
     BattleDirector battles_;           // after world_ and health_: holds references to them
+    ProgressionService progression_;   // after world_ and health_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     AnimationSystem animation_;
     std::string sceneId_;

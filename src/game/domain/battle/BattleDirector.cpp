@@ -324,12 +324,22 @@ void BattleDirector::finish(BattleOutcome outcome)
 
     release(setup.player);
     release(setup.opponent);
-    if (outcome == BattleOutcome::Won && registry_.alive(setup.opponent) && registry_.has<WildComponent>(setup.opponent))
+    BattleEnded ended{setup.player, setup.opponent, outcome};
+    if (registry_.alive(setup.opponent)) // read before a defeated wild opponent is destroyed
+    {
+        if (const auto *creature = registry_.get<CreatureComponent>(setup.opponent))
+        {
+            ended.opponentSpecies = creature->species;
+            ended.opponentLevel = creature->level;
+        }
+        ended.opponentWild = registry_.has<WildComponent>(setup.opponent);
+    }
+    if (outcome == BattleOutcome::Won && ended.opponentWild)
         registry_.destroy(setup.opponent);
     if (outcome == BattleOutcome::Lost)
         health_.restore(setup.player);
 
-    events_.publish(BattleEnded{setup.player, setup.opponent, outcome});
+    events_.publish(ended);
     LOG_DEBUG(std::format("BattleDirector: battle {}", outcomeName(outcome)));
     if (done)
         done(outcome); // last: it may start the next battle
