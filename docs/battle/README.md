@@ -54,4 +54,4 @@ flowchart LR
 | B09 | dde83ec | Tackle's dash (`MoveRunner`, `MoveMotionSystem`, `useMove`) |
 | B10 | 2121092, fcb7a81 | The player attacks: keys 1–4 aimed at the mouse, through `CombatIntent`; the aim marker; the camera ignores the dash; Tackle reaches 1 tile |
 | B11 | 8473ed5 | `BattleAISystem`: the opponent walks into reach and tackles on cooldown + jitter |
-| B12 | (see PROGRESS.md) | Shipped battles: `wild_battle` (the Bulbasaur of `route_1`: Battle or Talk), `wild_ambush` (the Charmander of `viridian_forest`, proximity); F6 removed; docs refreshed |
+| B12 | 7fffb85 | Shipped battles: `wild_battle` (the Bulbasaur of `route_1`: Battle or Talk), `wild_ambush` (the Charmander of `viridian_forest`, proximity); F6 removed; docs refreshed |
