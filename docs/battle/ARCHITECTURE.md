@@ -265,8 +265,8 @@ physical move and Sp. Attack/Sp. Defense for a special one, `stab` = 1.5 if the 
 - **Candidates** (B04). `InteractionRequested{actor, std::vector<InteractionCandidate>}`, where a candidate is
   `{target, interactionId, targetKey, label}`. The director drops candidates whose one-shot is completed. 0 left: ignored.
   1: runs, as today. 2+: `presenter.showChoice("", labels + "Cancel", onChosen)`; the director counts as *running*
-  while the menu is open, so other requests are dropped. Label = `"<name>: <label>"`, either part falling back to the
-  interaction's id. At most 3 candidates + Cancel, nearest first (D53).
+  while the menu is open, so other requests are dropped. Label = `"<name>: <label>"`; a missing label falls back to the
+  interaction's id, and a missing name is left out (B04). At most 3 candidates + Cancel, nearest first (D53).
 - **`battle` step** (B06). Its handler calls `ctx.battles().start({ctx.actor(), ctx.target()}, onOutcome)`. `onOutcome`
   enters the outcome's list through `ctx.enterOnDone()` (as `choice` does). If `start` fails the step logs and ends
   (like `take_item`'s refusal). `IInteractionPresenter::startBattle` is removed: a battle is not UI.

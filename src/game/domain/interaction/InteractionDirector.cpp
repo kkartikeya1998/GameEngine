@@ -23,31 +23,84 @@ InteractionDirector::InteractionDirector(Registry &registry, const AssetDatabase
 
 void InteractionDirector::handleRequested(const InteractionRequested &e)
 {
-    if (active_)
-        return; // ignore re-triggers mid-interaction
+    if (isRunning())
+        return; // ignore re-triggers mid-interaction, and while the pick menu is open
     if (!registry_.alive(e.actor))
     {
         // Published before a map load cleared the registry (same frame).
-        LOG_DEBUG(std::format("InteractionDirector: '{}' requested by a dead actor, ignored", e.interactionId));
+        LOG_DEBUG("InteractionDirector: a request by a dead actor, ignored");
         return;
     }
 
-    const AssetHandle<InteractionAssetMetadata> script = assets_.handle<InteractionAssetMetadata>(e.interactionId);
-    LOG_TRACE("findInteraction(" + e.interactionId + ") -> " +
+    std::vector<InteractionCandidate> candidates;
+    for (const InteractionCandidate &candidate : e.candidates)
+        if (runnable(candidate))
+            candidates.push_back(candidate);
+    if (candidates.empty())
+        return;
+    if (candidates.size() == 1)
+    {
+        start(e.actor, candidates.front());
+        return;
+    }
+
+    if (candidates.size() > kMaxPickCandidates)
+        candidates.resize(kMaxPickCandidates); // the nearest ones
+    std::vector<std::string> labels;
+    for (const InteractionCandidate &candidate : candidates)
+        labels.push_back(candidate.label.empty() ? candidate.interactionId : candidate.label);
+    labels.emplace_back("Cancel");
+
+    picking_ = true; // before the call: the answer may come inside it
+    actor_ = e.actor;
+    picks_ = std::move(candidates);
+    presenter_.showChoice("", std::move(labels),
+                          [alive = std::weak_ptr<int>(alive_), this, serial = ++serial_](std::size_t index)
+                          {
+                              if (alive.expired())
+                                  return; // the director (and its session) is gone
+                              picked(serial, index);
+                          });
+}
+
+bool InteractionDirector::runnable(const InteractionCandidate &candidate) const
+{
+    const AssetHandle<InteractionAssetMetadata> script = assets_.handle<InteractionAssetMetadata>(candidate.interactionId);
+    LOG_TRACE("findInteraction(" + candidate.interactionId + ") -> " +
               (script ? "FOUND, steps=" + std::to_string(assets_.get(script).steps.size()) : "NULLPTR"));
     if (!script || assets_.get(script).steps.empty())
-        return;
-    if (!assets_.get(script).repeatable && !e.targetKey.empty() && flags_.completed(e.targetKey, e.interactionId))
+        return false;
+    if (!assets_.get(script).repeatable && !candidate.targetKey.empty() &&
+        flags_.completed(candidate.targetKey, candidate.interactionId))
     {
-        LOG_TRACE(std::format("InteractionDirector: '{}' already completed for target '{}', ignored", e.interactionId,
-                              e.targetKey));
-        return;
+        LOG_TRACE(std::format("InteractionDirector: '{}' already completed for target '{}', dropped",
+                              candidate.interactionId, candidate.targetKey));
+        return false;
     }
+    return true;
+}
 
-    active_ = script;
-    actor_ = e.actor;
-    targetKey_ = e.targetKey;
-    frames_.assign(1, Frame{&assets_.get(script).steps, 0});
+void InteractionDirector::picked(unsigned serial, std::size_t index)
+{
+    if (serial != serial_ || !picking_)
+        return; // an aborted menu's answer, or a second one
+    picking_ = false;
+    const EntityID actor = actor_;
+    actor_ = EntityID{};
+    std::vector<InteractionCandidate> picks = std::move(picks_);
+    picks_.clear();
+    if (index >= picks.size())
+        return; // Cancel
+    start(actor, picks[index]);
+}
+
+void InteractionDirector::start(EntityID actor, const InteractionCandidate &candidate)
+{
+    active_ = assets_.handle<InteractionAssetMetadata>(candidate.interactionId);
+    actor_ = actor;
+    target_ = candidate.target;
+    targetKey_ = candidate.targetKey;
+    frames_.assign(1, Frame{&assets_.get(active_).steps, 0});
     entered_ = nullptr;
     waiting_ = Waiting::None;
     ++serial_;
@@ -60,12 +113,15 @@ void InteractionDirector::abort()
         LOG_DEBUG("InteractionDirector: map changed, aborting '" + activeScript().name + "'");
     active_ = {};
     actor_ = EntityID{};
+    target_ = EntityID{};
     targetKey_.clear();
+    picking_ = false;
+    picks_.clear();
     frames_.clear();
     entered_ = nullptr;
     waiting_ = Waiting::None;
     waitLeft_ = 0.f;
-    ++serial_; // a dialogue or choice still open for the old script no longer advances anything
+    ++serial_; // a dialogue, choice or pick menu still open for the old script no longer advances anything
 }
 
 void InteractionDirector::update(float dt)
@@ -106,6 +162,7 @@ void InteractionDirector::runSteps()
             flags_.markCompleted(targetKey_, script.name);
         active_ = {};
         actor_ = EntityID{};
+        target_ = EntityID{};
         targetKey_.clear();
     }
 }

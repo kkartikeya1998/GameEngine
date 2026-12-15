@@ -209,9 +209,10 @@ TEST_SUITE("GameSession")
         const auto requests = f.drain<InteractionRequested>();
         REQUIRE(requests.size() == 1);
         CHECK(requests[0].actor == session->player());
-        CHECK(requests[0].target == sign);
-        CHECK(requests[0].interactionId == "giftPotion");
-        CHECK(requests[0].targetKey == "start/sign");
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == sign);
+        CHECK(requests[0].candidates[0].interactionId == "giftPotion");
+        CHECK(requests[0].candidates[0].targetKey == "start/sign");
     }
 
     TEST_CASE("itemGrant grants into the session's inventory")
@@ -711,8 +712,9 @@ TEST_SUITE("GameSession")
         const int ticks = tickUntil(*session, f.events, walking(1.f, 0.f), [&] { return !requests.empty(); });
         CHECK(ticks < 120);
         REQUIRE(requests.size() == 1);
-        CHECK(requests[0].target == sign);
-        CHECK(requests[0].targetKey == "start/touch_sign");
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == sign);
+        CHECK(requests[0].candidates[0].targetKey == "start/touch_sign");
         CHECK(session->inventory().count(session->player(), "potion") == 1);
 
         for (int i = 0; i < 5; ++i) // still inside

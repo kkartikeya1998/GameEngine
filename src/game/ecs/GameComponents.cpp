@@ -189,29 +189,71 @@ namespace
         ctx.add<HealthComponent>(def.max, def.max);
     }
 
+    // "interaction" and "trigger" of one option, or of the shorthand.
+    InteractableDef::Option parseInteractableOption(JsonReader &in)
+    {
+        InteractableDef::Option option;
+        option.interaction = in.required<std::string>("interaction");
+        option.trigger = in.oneOf<InteractableDef::Trigger>(
+            "trigger", {{"press", InteractableDef::Trigger::Press}, {"touch", InteractableDef::Trigger::Touch}},
+            option.trigger);
+        return option;
+    }
+
     InteractableDef parseInteractable(JsonReader &in)
     {
         InteractableDef def;
-        def.interaction = in.required<std::string>("interaction");
-        def.trigger = in.oneOf<InteractableDef::Trigger>(
-            "trigger", {{"press", InteractableDef::Trigger::Press}, {"touch", InteractableDef::Trigger::Touch}},
-            def.trigger);
+        def.name = in.optional("name", std::string());
+        if (!in.contains("options"))
+        {
+            def.options.push_back(parseInteractableOption(in));
+            return def;
+        }
+        def.shorthand = false;
+        for (const char *key : {"interaction", "trigger"})
+            if (in.contains(key))
+            {
+                (void)in.optional(key, std::string()); // marks it as known: one error for it, not two
+                in.error(key, "belongs in an option when there are \"options\"");
+            }
+        in.forEachObject("options",
+                         [&](JsonReader &entry)
+                         {
+                             InteractableDef::Option option = parseInteractableOption(entry);
+                             option.label = entry.optional("label", std::string());
+                             entry.finish();
+                             def.options.push_back(std::move(option));
+                         });
+        if (in.ok() && def.options.empty())
+            in.error("options", "needs at least one option");
         return def;
     }
 
     void checkInteractable(const InteractableDef &def, ComponentCheck &check)
     {
-        check.require<InteractionAssetMetadata>("interaction", def.interaction);
+        bool touch = false;
+        bool press = false;
+        for (std::size_t i = 0; i < def.options.size(); ++i)
+        {
+            const InteractableDef::Option &option = def.options[i];
+            (void)check.require<InteractionAssetMetadata>(
+                def.shorthand ? std::string("interaction") : std::format("options[{}].interaction", i),
+                option.interaction); // reported there if unknown
+            (option.trigger == InteractableDef::Trigger::Touch ? touch : press) = true;
+        }
         // InteractionSystem finds its target by the collider.
-        if (def.trigger == InteractableDef::Trigger::Touch)
+        if (touch)
             checkTriggerBox(check);
-        else
+        else if (press)
             check.requireComponent("collider", "needs a \"collider\" for the player to reach");
     }
 
     void spawnInteractable(const InteractableDef &def, SpawnContext &ctx)
     {
-        ctx.add<InteractableComponent>(def.interaction, def.trigger);
+        InteractableComponent &interactable = ctx.add<InteractableComponent>();
+        interactable.name = def.name;
+        for (const InteractableDef::Option &option : def.options)
+            interactable.options.push_back({option.interaction, option.label, option.trigger, {}});
     }
 
     WorldItemDef parseWorldItem(JsonReader &in)

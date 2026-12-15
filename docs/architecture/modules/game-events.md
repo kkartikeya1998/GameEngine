@@ -11,7 +11,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 
 | Event | Fields | Published by | Subscribed by |
 |---|---|---|---|
-| `InteractionRequested` | `actor`, `target`, `interactionId`, `targetKey` | `InteractionSystem::Update` (player pressed interact near an interactable); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script) |
+| `InteractionRequested` | `actor`, `candidates` (each `InteractionCandidate`: `target`, `interactionId`, `targetKey`, `label`), nearest first; `one(...)` makes a request of one | `InteractionSystem::Update` (player pressed interact near interactables), `UpdateTouch` (walked into one); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script, or offers a pick menu) |
 | `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script) |
@@ -25,9 +25,13 @@ is entered again; it is empty for item-started interactions.
 classDiagram
     class InteractionRequested {
         +actor EntityID
+        +candidates vector~InteractionCandidate~
+    }
+    class InteractionCandidate {
         +target EntityID
         +interactionId string
         +targetKey string
+        +label string
     }
     class ItemGranted {
         +owner EntityID
@@ -49,6 +53,7 @@ classDiagram
     class GameSession
     class InteractionDirector
 
+    InteractionRequested "1" *-- "1..*" InteractionCandidate
     InteractionSystem ..> InteractionRequested : publishes
     ItemEffectHandlers ..> InteractionRequested : publishes
     InventoryService ..> ItemGranted : publishes

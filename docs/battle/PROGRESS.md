@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B04: Several interactions in reach: the pick menu ⚑** (in progress). B03's tests passed (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B05: The `proximity` trigger.** B04 is done; its tests are pending (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -20,7 +20,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B01 | Window size and window → world | done | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
 | B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
-| B04 | Several interactions in reach: the pick menu ⚑ | in progress | | | D53, D56 Q4 |
+| B04 | Several interactions in reach: the pick menu ⚑ | done, tests pending | | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
 | B05 | The `proximity` trigger | todo | | | D53, D48 |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | todo | | | D50, D51, D54, D56 Q1–Q2. Split point in the plan |
 | B07 | Health bars | todo | | | D50 |
@@ -50,6 +50,35 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B04 Several interactions in reach: the pick menu — done, tests pending
+- Changed: `InteractableComponent` ⚑ is `name`, `options` (interaction id, label, trigger, its own `TriggerContact`)
+  and `targetKey`; `interactable` reads the shorthand (one option, `name` allowed) or `{name, options}`.
+  `InteractionRequested` ⚑ is `{actor, candidates}` of `InteractionCandidate{target, interactionId, targetKey, label}`
+  (`InteractionRequested::one` for one). `InteractionSystem::Update` requests every press option in reach, nearest
+  entity first, then option order; `UpdateTouch` one candidate; the per-press INFO logs are gone (asset issue A10).
+  `InteractionDirector` drops runnable-less candidates, runs one, or opens `showChoice("", labels + Cancel)` (at most
+  3), and is running while it is open; MapLoaded closes it. `StepContext::target()`.
+- Decision detail: labels are `"<name>: <label>"`; a missing label falls back to the interaction id and a missing name
+  is left out (`"Battle"`, `"Bulbasaur: wild/pet"`), not `"<id>: Battle"`. ARCHITECTURE §5.4 says so now.
+- Content: none (B12). Every shipped interactable is the shorthand: one option, so the game runs as before.
+- Behaviour change: none in play. The log no longer has `InteractionSystem: E pressed` / `HIT` INFO lines.
+- Tests: `build-debug\tests\game_tests.exe -ts="InteractionSystem,InteractionDirector,GameComponents,GameSession,InventoryService,ItemPickupSystem,SceneLibrary,ShippedContent"`.
+  New: InteractionSystem "every press option of an entity in reach is a candidate, ...", "candidates of several
+  entities in reach come nearest entity first", "each touch option has its own enter rule, ..."; InteractionDirector
+  "two candidates open the pick menu with their labels and Cancel, and the picked one runs", "Cancel runs nothing,
+  and the next request runs", "completed one-shots are dropped, and a single candidate left runs at once", "a request
+  while the pick menu is open is dropped", "of more than three candidates the menu shows the first three, then
+  Cancel", "MapLoaded closes the pick menu: a later answer runs nothing", "target() is the target of the candidate
+  that runs"; GameComponents "interactable options keep their order, labels and triggers, under one name",
+  "interactable options: at least one, each with a known interaction, and not mixed with the shorthand". Changed for
+  the new fields: InteractionSystem (5), GameSession (2), InventoryService, GameComponents (2), SceneLibrary,
+  ShippedContent (2: each shipped interactable has exactly one option), InteractionDirector and ItemPickupSystem
+  (`InteractionRequested::one`).
+- Docs: FORMAT §7, §8.2; game-ecs, game-domain, game-events; battle ARCHITECTURE §5.4; asset PROGRESS A10 issue.
+- In the game: press E at the banner, the Bulbasaur and the fox: each runs at once as before (no menu).
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B05.
 
 ### 2026-12-15 — B03 Moves and the motion registry — done, tests pending
 - Changed: asset kind `MoveMetadata` (`moves/`, `.move.json`) and `MotionRegistry` (`TypeRegistry<MoveMotion>`,

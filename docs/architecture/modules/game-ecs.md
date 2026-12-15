@@ -19,7 +19,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
 | battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker); `CreatureStats::at` (stats from base stats and level) |
-| interaction | `InteractableComponent` (interaction id, `targetKey`, trigger `Press` or `Touch`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
+| interaction | `InteractableComponent` (`name`, `targetKey`, and `options`: interaction id, label, trigger `Press` or `Touch`, each touch option with its own `TriggerContact`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
 | lifetime | `LifetimeComponent` (`remainingSeconds`) |
@@ -35,8 +35,8 @@ are documented in [engine-ecs](engine-ecs.md).
 | `MovementSystem::update(registry, id, navigation, dt, input)` | Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". |
 | `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. |
 | `CollisionSystem::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
-| `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes `InteractionRequested` for the nearest `press` interactable in reach. |
-| `InteractionSystem::UpdateTouch(registry, player, events)` | Publishes `InteractionRequested` when the player's box enters a `touch` interactable's box (lowest id of several). |
+| `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |
+| `InteractionSystem::UpdateTouch(registry, player, events)` | Publishes `InteractionRequested` with one candidate when the player's box enters an interactable's box and a `touch` option of it was armed (lowest entity id of several, then its first such option). |
 | `WarpSystem::update(registry, player, scriptRunning, changeMap)` | Calls the injected `MapChangeFn` with a warp's scene and spawn when the player's box enters it (lowest id of several). An entry while a script runs is ignored. |
 | `TriggerContacts::update<T>(registry, player, contactOf)` | The enter rule both use: a trigger is armed once the player is seen outside it and fires on the next overlap, so a player who arrives inside one must leave it first. |
 | `ItemPickupSystem::pickup(registry, grant, player, item)` | Grants a world item through the injected `ItemGrantFn` and destroys it if granted. |
@@ -91,7 +91,7 @@ classDiagram
 ```
 
 Systems own nothing between calls. Cross-entity links are `EntityID` values (`FloatingTextComponent::owner`,
-`InteractionRequested::target`); a system checks them with `alive` or a null `get`.
+`InteractionCandidate::target`); a system checks them with `alive` or a null `get`.
 
 ## 5. Runtime flow: interaction detection
 
@@ -105,14 +105,15 @@ flowchart TD
     E -- "yes" --> D
     E -- "no" --> F{"has Position + Collision and its box overlaps the reach box?"}
     F -- "no" --> D
-    F -- "yes" --> G["squared distance between box centres, keep the smallest (ties: lower id, first seen)"]
+    F -- "yes" --> G["keep it with the squared distance between box centres"]
     G --> D
-    D -- "done" --> H{"found one?"}
-    H -- "yes" --> I["publish InteractionRequested(player, hit, interactionId, targetKey)"]
+    D -- "done" --> S["stable sort by distance (ties: lower id, the query's order)"]
+    S --> H{"any press option?"}
+    H -- "yes" --> I["publish InteractionRequested(player, a candidate per press option, nearest entity first)"]
 ```
 
-The press is consumed at the end of the first fixed step after it (`ConsumeInputPresses`), so one press requests
-at most one interaction. What happens next is in [game-domain](game-domain.md).
+The press is consumed at the end of the first fixed step after it (`ConsumeInputPresses`), so one press makes at most
+one request; the director picks from its candidates. What happens next is in [game-domain](game-domain.md).
 
 ## 6. Notes and risks
 

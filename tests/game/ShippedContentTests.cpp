@@ -160,7 +160,8 @@ TEST_SUITE("ShippedContent")
         std::vector<std::string> keys;
         world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
         {
-            CHECK(interactable.interactionId == "route1/wild_gift");
+            REQUIRE(interactable.options.size() == 1);
+            CHECK(interactable.options[0].interactionId == "route1/wild_gift");
             keys.push_back(interactable.targetKey);
         });
         std::ranges::sort(keys);
@@ -385,8 +386,9 @@ TEST_SUITE("ShippedContent")
         std::vector<std::string> traders;
         world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
         {
-            CHECK(interactable.interactionId == "trades/potion_for_pokeball");
-            CHECK(interactable.trigger == InteractableComponent::Trigger::Press);
+            REQUIRE(interactable.options.size() == 1);
+            CHECK(interactable.options[0].interactionId == "trades/potion_for_pokeball");
+            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Press);
             traders.push_back(interactable.targetKey);
         });
         CHECK(traders == std::vector<std::string>{"viridian_forest/trader_fox"});

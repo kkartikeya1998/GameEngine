@@ -1,26 +1,39 @@
 #pragma once
 #include <string>
 #include <utility>
+#include <vector>
 #include "game/ecs/interaction/TriggerContact.h"
 
+// What the entity offers the player: one or more interactions, each with its
+// own trigger (docs/assets/FORMAT.md §8.2, D53). Press options in reach are
+// offered together (InteractionSystem::Update); with two or more the director
+// lets the player pick.
 struct InteractableComponent {
-    // What starts the interaction (docs/assets/FORMAT.md §8.2).
     enum class Trigger
     {
         Press, // the interact key, in reach (InteractionSystem::Update)
         Touch  // the player walks into the box (InteractionSystem::UpdateTouch)
     };
 
-    std::string interactionId;
+    struct Option
+    {
+        std::string interactionId;
+        std::string label; // the menu text after the name; empty = the interaction id
+        Trigger trigger = Trigger::Press;
+        TriggerContact contact; // runtime: the enter rule of a Touch trigger
+    };
+
+    std::string name; // the menu text before each label; empty = none
+    std::vector<Option> options; // in file order; at least one from a file
     // Which placement this is, e.g. "route_1/bulbasaur_1" (SceneSpawner): the
     // same every time the scene loads, so one-shot interactions stay completed
     // (InteractionFlags, D44). Empty = not placed by a scene: not tracked.
     std::string targetKey;
-    Trigger trigger = Trigger::Press;
-    TriggerContact contact; // runtime: the enter rule of a Touch trigger
+
     InteractableComponent() = default;
+    // One option without a label: the file's shorthand.
     explicit InteractableComponent(std::string interactionId, Trigger trigger = Trigger::Press)
-        : interactionId(std::move(interactionId)), trigger(trigger)
+        : options{Option{std::move(interactionId), {}, trigger, {}}}
     {
     }
 };

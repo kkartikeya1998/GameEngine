@@ -71,17 +71,28 @@ struct PlayerControlDef
 {
 };
 
-// "interactable": starts an interaction, when the player presses the interact
-// key next to the entity's collider ("press", the default), or walks into it
-// ("touch": once per entry, see TriggerContact). Adds InteractableComponent.
-// Its targetKey belongs to one placement, so it stays empty here. A touch
-// trigger's collider must not be solid, or the player can't walk into it.
+// "interactable": offers interactions (D53). Each option starts one, when the
+// player presses the interact key next to the entity's collider ("press", the
+// default), or walks into it ("touch": once per entry, see TriggerContact).
+// Either the shorthand {interaction, trigger} (one option) or {options: [...]},
+// each option {interaction, label, trigger}; both may have a "name". Adds
+// InteractableComponent. Its targetKey belongs to one placement, so it stays
+// empty here. A touch option needs a collider that isn't solid, or the player
+// can't walk into it; a press option needs a collider to reach.
 struct InteractableDef
 {
     using Trigger = InteractableComponent::Trigger;
 
-    std::string interaction;
-    Trigger trigger = Trigger::Press;
+    struct Option
+    {
+        std::string interaction;
+        std::string label;
+        Trigger trigger = Trigger::Press;
+    };
+
+    std::string name;
+    std::vector<Option> options;
+    bool shorthand = true; // read from the shorthand: errors are at "interaction", not "options[0].interaction"
 };
 
 // "worldItem": picked up by the player on contact. A collider must not be

@@ -61,7 +61,7 @@ ItemEffectHandlers ItemEffectHandlers::withBuiltinEffects()
         {
             // A request, delivered in OnFrameEnd like the interaction system's.
             // No target key: the item is spent on every use, so its script runs every time.
-            ctx.events.publish(InteractionRequested{ctx.user, ctx.user, effect.interactionId, ""});
+            ctx.events.publish(InteractionRequested::one(ctx.user, ctx.user, effect.interactionId));
         });
     return handlers;
 }

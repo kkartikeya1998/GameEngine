@@ -302,7 +302,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `health` | `max` | `HealthComponent` | game |
 | `inventory` | none | `InventoryComponent` | game |
 | `playerControl` | none | `PlayerControlComponent` | game |
-| `interactable` | `interaction`, `trigger` | `InteractableComponent` | game |
+| `interactable` | `interaction`, `trigger`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`) | `InteractableComponent` (name, one option per entry) | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
 
@@ -325,8 +325,8 @@ The registered names, the data an author writes and the ECS components they prod
 - `creature.moves` (optional, 1–4 move ids) replaces the species' moves; the first is slot 1 (key 1 in battle).
 - `wild` marks a wild creature. `creatures/wild_base` has it. The player is a creature too, but not wild.
 - `health` starts full and `inventory` empty. On a creature, `health.max` replaces the max HP of its stats.
-- `interactable` needs a `collider`, which is how the player reaches it. `trigger` is described in
-  [§8.2](#82-attach-it-to-an-entity).
+- `interactable` needs a `collider`, which is how the player reaches it. `trigger`, `name` and `options` are described
+  in [§8.2](#82-attach-it-to-an-entity).
 - `worldItem.quantity` defaults to 1. A pickup's collider must say `"solid": false`, or the player can't touch it.
 - `warp` takes the player to the spawn `spawn` (default `"default"`) of the scene `scene` when they walk into its
   collider. It needs a collider with `"solid": false`; a solid one is an error. Whether the scene and the spawn exist is
@@ -451,6 +451,27 @@ an error). It fires again only after the player has left the box, and not at all
 inside it until they step out. E doesn't start it. An entry while a script runs is dropped, like a press, so the player
 has to leave and come back. Completion works as for a press: a script that isn't `repeatable` runs once per target. An
 entity that is also a warp takes the player away instead; the script doesn't start.
+
+**Several interactions on one entity.** Instead of `interaction` and `trigger`, list `options`, each with its own
+`interaction`, optional `label` and `trigger`; `name` names the entity in the menu (D53). At least one option;
+`interaction` or `trigger` next to `options` is an error. The shorthand above is one option without a label.
+
+```json
+"interactable": {
+  "name": "Bulbasaur",
+  "options": [
+    { "label": "Battle", "interaction": "wild/battle" },
+    { "label": "Pet",    "interaction": "wild/pet" }
+  ]
+}
+```
+
+A press offers every `press` option of every interactable in reach, nearest entity first, then in option order.
+Options whose script is a completed one-shot are left out. One left runs at once; with two or more a menu lists them as
+`"<name>: <label>"` (without a name, just the label; without a label, the interaction id), at most three, then
+`Cancel`. Cancel runs nothing. While the menu is open other presses and touches are dropped. Each `touch` option has its
+own enter rule; walking in starts one: the first entered option of the lowest entity. A touch option needs a collider
+with `"solid": false` as above; with only press options it may be solid.
 
 An item can start a script too, through its existing effect: `{ "type": "interaction", "interaction": "read_letter" }`.
 
