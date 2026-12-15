@@ -27,7 +27,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
-| B09 | Tackle: the dash | done, tests pending | | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
+| B09 | Tackle: the dash | done, tests pending | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
 | B11 | The opponent fights back | todo | | | D54 |
 | B12 | Content, and the docs refresh | todo | | | |
@@ -53,7 +53,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-15 — B09 Tackle: the dash — done, tests pending
+### 2026-12-15 — B09 Tackle: the dash (dde83ec) — done, tests pending
 - Changed: `ecs/battle/DashComponent.h`, `ecs/battle/MoveMotionSystem` (swept out leg with sub-steps ≤ half the box's
   smallest side, exact contact via `sweepEntry`, one hit, wall/edge/solid stop, range, exact return, snap back when no
   longer a combatant, re-index, facing velocity); `domain/battle/MoveRunner` (`dash` handler); `BattleDirector::useMove`
