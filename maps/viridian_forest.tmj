@@ -11,7 +11,7 @@
  "tilewidth": 256,
  "tileheight": 256,
  "nextlayerid": 4,
- "nextobjectid": 10,
+ "nextobjectid": 11,
  "properties": [
   {
    "name": "name",
@@ -289,6 +289,35 @@
        "name": "warp.spawn",
        "type": "string",
        "value": "from_viridian_forest"
+      }
+     ]
+    },
+    {
+     "id": 10,
+     "name": "bulbasaur_2",
+     "type": "pokemon/bulbasaur",
+     "point": true,
+     "x": 768,
+     "y": 384,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "creature.level",
+       "type": "string",
+       "value": "[3, 4]"
+      },
+      {
+       "name": "interactable.name",
+       "type": "string",
+       "value": "Bulbasaur"
+      },
+      {
+       "name": "interactable.interaction",
+       "type": "string",
+       "value": "wild_battle"
       }
      ]
     }

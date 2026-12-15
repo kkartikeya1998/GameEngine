@@ -11,7 +11,7 @@
  "tilewidth": 256,
  "tileheight": 256,
  "nextlayerid": 4,
- "nextobjectid": 41,
+ "nextobjectid": 42,
  "properties": [
   {
    "name": "name",
@@ -656,6 +656,40 @@
        "name": "warp.spawn",
        "type": "string",
        "value": "from_route_1"
+      }
+     ]
+    },
+    {
+     "id": 41,
+     "name": "charmander_2",
+     "type": "pokemon/charmander",
+     "point": true,
+     "x": 1792,
+     "y": 384,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "creature.level",
+       "type": "string",
+       "value": "[3, 4]"
+      },
+      {
+       "name": "interactable.interaction",
+       "type": "string",
+       "value": "wild_ambush"
+      },
+      {
+       "name": "interactable.trigger",
+       "type": "string",
+       "value": "proximity"
+      },
+      {
+       "name": "interactable.radius",
+       "type": "float",
+       "value": 1.5
       }
      ]
     }
