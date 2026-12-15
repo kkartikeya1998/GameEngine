@@ -21,6 +21,7 @@
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/battle/CombatantComponent.h"
+#include "game/ecs/battle/HealthBarSystem.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
@@ -164,6 +165,10 @@ void buildSessionSchedule(SessionScheduler &s)
 
     s.add(Stage::PostUpdate, "MovementAnimation",
           [](SessionContext &ctx, float) { MovementAnimationSystem::update(ctx.registry); });
+    // Once per frame with the frame dt: the bars are presentation, eased after
+    // the fixed steps changed HP.
+    s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
+          { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
     s.add(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
 
     s.add(Stage::Presentation, "Animation", [](SessionContext &ctx, float dt) { ctx.animation.update(ctx.registry, dt); });

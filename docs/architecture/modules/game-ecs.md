@@ -42,6 +42,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | `ItemPickupSystem::pickup(registry, grant, player, item)` | Grants a world item through the injected `ItemGrantFn` and destroys it if granted. |
 | `InventorySystem` | Stacking rules on one `InventoryComponent` (`addItem`, `removeItem`, `countItem`). Only `InventoryService` calls the mutating ones. |
 | `MovementAnimationSystem::update` | Picks the clip name from the movement state. |
+| `HealthBarSystem::update(registry, rate, dt)` | Moves each `HealthBarComponent::shown` towards `currentHP / maxHP` by at most `rate · dt` (`ease`, `targetOf`), never past it. A bar without a `HealthComponent` is left alone. Scheduled in PostUpdate with `battle.healthBar.easeRate` (B07). |
 | `FloatingTextSystem::update`, `LifetimeSystem::update` | Popups follow their owner and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
 | `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `wild`, `health`, `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn and adds stats, a moveset (its own `moves`, or else the species') and, without `health`, full health. |
 | `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and give them to the new player after a scene change. |
@@ -119,8 +120,8 @@ one request; the director picks from its candidates. What happens next is in [ga
 
 - `MovementSystem` treats "input pointer non-null" as "is the player"; blocked AI keeps its velocity.
 - `MovementCapabilityComponent`, `CreatureComponent`, `StatsComponent`, `MovesetComponent` and `WildComponent` exist ahead of the
-  features that use them (surfing; damage from B08). Nothing reads `HealthBarComponent`, `BattleAIComponent` or a
-  combatant's `intent` yet (B07, B10, B11).
+  features that use them (surfing; damage from B08). Nothing reads `BattleAIComponent`, a combatant's `intent`
+  (B10, B11) or `HealthBarComponent::hideTimer` yet; a bar lives exactly as long as its `CombatantComponent`.
 - `registerGameComponents` keeps a reference to its `Random`, which must outlive the registry (`PokemonGame` owns both).
 - Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them. For warps
   and touch interactables a solid collider is a load error.
@@ -135,5 +136,6 @@ one request; the director picks from its candidates. What happens next is in [ga
 | Warps and the enter rule | `include/game/ecs/interaction/WarpSystem.h`, `src/game/ecs/interaction/WarpSystem.cpp`, `include/game/ecs/interaction/TriggerContact.h` |
 | Movement and navigation | `include/game/ecs/movement/MovementSystem.h`, `src/game/ecs/movement/MovementSystem.cpp` |
 | Wander AI | `include/game/ecs/npc/CreatureAISystem.h` |
+| Health bar easing | `include/game/ecs/battle/HealthBarSystem.h` |
 | Components in content | `include/game/ecs/GameComponents.h`, `src/game/ecs/GameComponents.cpp` |
 | What the player keeps on a scene change | `include/game/ecs/player/PlayerCarryOver.h`, `src/game/ecs/player/PlayerCarryOver.cpp` |

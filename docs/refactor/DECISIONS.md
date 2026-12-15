@@ -990,3 +990,13 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
 - **Q4 (B04) Menu labels:** `"<entity name>: <option label>"`, Cancel last, at most 3 candidates.
 - **Q5 (B10) Attack input:** the number keys 1–4, one per move slot, aimed at the mouse; Tackle on 1; rebindable
   commands (D55).
+
+### D57: The debug battle (F6) is a Debug-only `GameSession` command · **Proposed** · B07, B12
+- B07 needs a battle on screen before content starts one (B12). `GameSession::startDebugBattle()`, compiled only under
+  `ENGINE_DEBUG`, picks the nearest live entity with `CreatureComponent` + `HealthComponent` other than the player and
+  calls `battles_.start({player, it}, {})`. F6 → `DebugBattleCommand` → `GameplayIntent::debugBattle`, acted on in
+  `GameplayState::Update`, the same path as F5. All of it is removed in B12.
+- `GameSession` keeps exposing only `battles() const`: no mutable director accessor and no test-only API in Release.
+- The battle runs outside a script, so `InteractionDirector::isRunning()` is false and warps, touch and proximity entries
+  are not blocked while it runs (D48). Accepted for a debug binding: a warp ends it as `Aborted` through `MapLoaded`.
+- *Alternative:* a mutable `battles()` for `GameplayState`. Rejected: state/ would then start battles in Release too.

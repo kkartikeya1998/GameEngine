@@ -14,7 +14,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). Debug only: `startDebugBattle()` (F6, B07; removed in B12) starts a battle with the nearest live creature, outside any script, so warps aren't blocked while it runs. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary` and the player's `ComponentDefs`. `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), battles, interactions. |
@@ -115,7 +115,7 @@ classDiagram
 | Input | (none) |
 | FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
-| PostUpdate | `MovementAnimation` → `FloatingText` |
+| PostUpdate (frame `dt`) | `MovementAnimation` → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` |
 
 ```mermaid

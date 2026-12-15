@@ -11,6 +11,7 @@
 #include "game/core/ContentManifest.h"
 #include "game/session/GameSession.h"
 #include "game/state/GameplayBindings.h"
+#include "game/state/HealthBarRenderer.h"
 #include "game/state/MapRenderer.h"
 #include "game/state/StateFactory.h"
 
@@ -99,6 +100,8 @@ void GameplayState::Update(const FrameTime &frameTime)
 #ifdef ENGINE_DEBUG
     if (intent.cycleDebugMap)
         session_->requestMapChange(nextDebugScene(session_->sceneId())); // applied at the end of this tick
+    if (intent.debugBattle)
+        (void)session_->startDebugBattle(); // refusals are logged by the session
 #endif
 
     session_->tick(frameTime, intent.control);
@@ -144,6 +147,9 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
     });
+
+    // After the sprites, on a layer above them (B07).
+    HealthBarRenderer::submit(renderSystem, registry, ctx_.config.battle.healthBar);
 
     if (font_.valid())
         registry.each<TextRenderComponent, PositionComponent>(

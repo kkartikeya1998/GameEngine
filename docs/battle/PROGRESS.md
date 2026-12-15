@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B07: Health bars** (S). B06's tests passed (owner). Nothing is waiting on the owner.
+**B08: Damage** (M), after the owner runs B07's tests and checks its *Done when* in the game (F6 in a Debug build).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -25,7 +25,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06 | `BattleDirector` and the real `battle` step ⚑ | done (split → B06a/B06b) | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
 | B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
-| B07 | Health bars | todo | | | D50 |
+| B07 | Health bars | done, tests pending | | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
@@ -52,6 +52,28 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B07 Health bars — done, tests pending
+- Changed: `ecs/battle/HealthBarSystem.h` (pure: `targetOf`, `ease`, `update(registry, rate, dt)`), scheduled in
+  PostUpdate between `MovementAnimation` and `FloatingText` (20 entries); `state/HealthBarRenderer` (`fillColor`,
+  `barRects`, `submit`), called from `GameplayState::Render` after the sprites, on `ForegroundEffects`;
+  `GameConfig::battle.healthBar` (`HealthBarConfig`: 64×8 px, margin 6, ease 1 bar/s, thresholds 0.5/0.2, colours).
+- Debug only: F6 → `DebugBattleCommand` → `GameplayIntent::debugBattle` → `GameSession::startDebugBattle()` (the
+  nearest live creature other than the player; outside a script, so warps aren't blocked; D57). Removed in B12.
+- `HealthBarComponent::hideTimer` is still unused: a bar lives exactly as long as its `CombatantComponent`.
+- Behaviour change: in a battle both sides show a bar; in Debug builds F6 starts a battle. Release: none.
+- Tests: `build-debug\tests\game_tests.exe -ts="HealthBar,SessionSchedule,GameSession,GameplayBindings"`.
+  New: HealthBar "a new bar is full", "easing moves towards the target at the rate, and never past it", "the target
+  is currentHP / maxHP, and 0 without a max", "the system drains a full bar towards the HP over frames, and skips a
+  bar without health", "the fill is high above 50 %, mid above 20 %, low at 20 % and below", "the bar is centred
+  above the sprite's top, by the margin, and the fill is shown times its width", "submit draws a background and a
+  fill for each combatant, and nothing for others", "an empty bar draws only its background"; GameSession
+  "startDebugBattle fights the nearest live creature, outside a script, and the bars come and go with it" (Debug
+  only); GameplayBindings "F6 starts a debug battle only in Debug builds". Changed: SessionSchedule "systems are
+  registered in the ARCHITECTURE 5.3 order" (HealthBar, size 20).
+- Docs: ARCHITECTURE.md §5.3, README (F6), D57; game-ecs, game-session, game-state-ui, game-core, game-domain.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B08.
 
 ### 2026-12-15 — B06 `BattleDirector` and the real `battle` step (B06a + B06b) — done, tests pending
 - Changed (B06a, ffc5be7): `domain/battle/BattleDirector` (`start` → `Result<void, BattleError>`, `isRunning`,

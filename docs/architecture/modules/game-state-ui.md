@@ -17,9 +17,10 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 |---|---|
 | `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites and popup text. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
-| `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap` (Debug only). |
-| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` (Debug). |
-| `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand` | `ICommand<GameplayIntent>`: each sets one field. |
+| `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, a background rect and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the sprite's top (frame height × render scale). Pure parts: `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). |
+| `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap`, `debugBattle` (Debug only). |
+| `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` (Debug), F6 starts a battle with the nearest creature (Debug, `GameSession::startDebugBattle`; battle B07, removed in B12). |
+| `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugBattleCommand` | `ICommand<GameplayIntent>`: each sets one field. |
 | `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::RequestQuit`. |
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
 | `DialogueState` | One text box at the bottom of the screen. Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. |
@@ -137,6 +138,7 @@ sequenceDiagram
         G->>SM: Push(MakeInventory(ctx, session.inventory(), session.player())), return
     else "otherwise"
         G->>S: requestMapChange(next) (cycleDebugMap, Debug only)
+        G->>S: startDebugBattle() (debugBattle, Debug only)
         G->>S: tick(frameTime, intent.control)
     end
 ```
@@ -154,7 +156,8 @@ flowchart TD
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
     E --> F["each Sprite + Frame + Position: z = spriteDepth (y plus the sprite's sort offset), submit(layer, z, sprite, CenterBottom)"]
     F --> G["Debug: submitDebugRect for each collision box"]
-    G --> H["each TextRenderComponent + Position: submitText (world space)"]
+    G --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
+    HB --> H["each TextRenderComponent + Position: submitText (world space)"]
     H --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
 ```
 
@@ -180,6 +183,7 @@ so `InventoryState` rebuilds its options in the same frame.
 |---|---|
 | Gameplay update and render | `src/game/state/GameplayState.cpp` |
 | Tile layers | `src/game/state/MapRenderer.cpp` |
+| Health bars | `src/game/state/HealthBarRenderer.cpp` |
 | Key map | `src/game/state/GameplayBindings.cpp` |
 | Overlays | `src/game/state/PauseState.cpp`, `src/game/state/InventoryState.cpp`, `src/game/state/DialogueState.cpp` |
 | Presenter | `src/game/state/StateStackPresenter.cpp` |

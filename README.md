@@ -17,7 +17,7 @@ ctest --test-dir build-debug --output-on-failure
 ```
 
 Use `build-release` and `-DCMAKE_BUILD_TYPE=Release` for an optimised build. Debug builds define `ENGINE_DEBUG`:
-TRACE logging, collision boxes drawn, F5 to cycle maps, and extra ECS checks. Asserts are active in both.
+TRACE logging, collision boxes drawn, F5 to cycle maps, F6 to start a battle with the nearest creature (until battle B12), and extra ECS checks. Asserts are active in both.
 
 Every build also runs two checks that fail it on a broken rule: `tools/check_engine_boundary.cmake` (the engine never
 refers to the game) and `tools/check_layers.cmake` (game layers include only the layers below them).

@@ -100,6 +100,17 @@ public:
     void requestMapChange(std::string sceneId, std::string spawn = Scene::kDefaultSpawn);
     bool mapChangePending() const { return pendingMapChange_.has_value(); }
 
+#ifdef ENGINE_DEBUG
+    // Debug only (the F6 binding, removed in B12 when content starts battles):
+    // starts a battle between the player and the nearest other live entity
+    // with a CreatureComponent and a HealthComponent, with no callback. It
+    // runs outside a script, so InteractionDirector::isRunning() stays false
+    // and warps, touch and proximity entries aren't blocked while it runs
+    // (D48); fine for a debug binding. False, logged, if there is no such
+    // creature or BattleDirector::start refuses.
+    bool startDebugBattle();
+#endif
+
     // The registered systems, for inspection (tests, logging).
     const SessionScheduler &schedule() const { return scheduler_; }
 

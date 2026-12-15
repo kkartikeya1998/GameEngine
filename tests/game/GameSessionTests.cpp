@@ -19,6 +19,7 @@
 #include "game/core/GameConfig.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/HealthBarComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WarpComponent.h"
@@ -907,6 +908,47 @@ TEST_SUITE("GameSession")
         CHECK(session->sceneId() == kStart);
         CHECK(session->battles().isRunning());
     }
+
+#ifdef ENGINE_DEBUG
+    TEST_CASE("startDebugBattle fights the nearest live creature, outside a script, and the bars come and go with it")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        CHECK_FALSE(session->startDebugBattle()); // no creature at all: the fixture's player isn't one
+        registry.add<CreatureComponent>(session->player());
+        CHECK_FALSE(session->startDebugBattle()); // the player is never its own opponent
+
+        auto creatureAt = [&](float dx, int hp)
+        {
+            const EntityID id = spawnRightOfPlayer(*session, dx, 16.f);
+            registry.add<CreatureComponent>(id);
+            registry.add<HealthComponent>(id, hp, 19);
+            return id;
+        };
+        const EntityID far = creatureAt(200.f, 19);
+        const EntityID fainted = creatureAt(20.f, 0);
+        const EntityID near = creatureAt(60.f, 19);
+
+        REQUIRE(session->startDebugBattle());
+        CHECK(session->battles().isRunning());
+        CHECK_FALSE(session->interactions().isRunning());
+        CHECK(registry.has<HealthBarComponent>(session->player()));
+        CHECK(registry.has<HealthBarComponent>(near));
+        CHECK_FALSE(registry.has<CombatantComponent>(far));
+        CHECK_FALSE(registry.has<CombatantComponent>(fainted));
+        CHECK(registry.get<HealthBarComponent>(near)->shown == 1.f);
+        CHECK_FALSE(session->startDebugBattle()); // one battle at a time
+
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(registry.get<HealthBarComponent>(near)->shown == 1.f); // full HP: stays full
+
+        registry.get<HealthComponent>(near)->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK_FALSE(session->battles().isRunning());
+        CHECK_FALSE(registry.has<HealthBarComponent>(session->player()));
+    }
+#endif
 
     TEST_CASE("a map change aborts the battle and its script, and the session runs on")
     {

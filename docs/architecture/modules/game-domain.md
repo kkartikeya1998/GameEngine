@@ -214,6 +214,11 @@ once and last, so it may start another battle. `MapLoaded` ends a battle as `Abo
 never calls `onDone`: the script that started it is aborted by the same event. HP changes only in tests until damage
 exists (B08).
 
+While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
+`GameplayState` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
+In Debug builds F6 starts a battle with the nearest creature outside any script (`GameSession::startDebugBattle`,
+D57, until B12).
+
 ## 6. Notes and risks
 
 - `AnimationStep` does nothing. Nothing changes HP in a battle yet (B08), so only tests end one by `Won` or `Lost`.
