@@ -18,6 +18,7 @@
 #include "engine/time/FrameTime.h"
 #include "engine/utility/EngineExceptions.h"
 #include "game/core/GameConfig.h"
+#include "game/ecs/battle/BattleAIComponent.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/content/metadata/MoveMetadata.h"
 #include "game/content/metadata/Species.h"
@@ -1061,6 +1062,47 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<HealthComponent>(wild)->currentHP < 19);
         CHECK(damaged == 1);
         CHECK(session->battles().isRunning());
+    }
+
+    TEST_CASE("an armed opponent walks up and tackles on its cooldown until the battle is Lost, the player never attacking")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        armForBattle(*session, f.loaded.assets, wild);
+        MovesetComponent &moves = registry.add<MovesetComponent>(wild); // before the start, which reads its reach
+        moves.slots[0] = f.loaded.assets.handle<MoveMetadata>("tackle"); // the fixture's: 3 tiles
+        moves.count = 1;
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        const EntityID player = session->player();
+        registry.get<PositionComponent>(wild)->x += 5 * f.config.tileSize; // out of reach, within the flee distance
+        registry.get<HealthComponent>(player)->currentHP = 6;
+        const float startX = registry.get<PositionComponent>(wild)->x;
+        int hitsOnPlayer = 0;
+        Subscription sub = f.events.subscribe<CombatantDamaged>([&](const CombatantDamaged &e)
+        {
+            if (e.target == player)
+                ++hitsOnPlayer;
+        });
+
+        // Walking up: a second at 60 px/s closes it from 304 px to about 244 px, still out of reach (173 px).
+        for (int i = 0; i < 60; ++i)
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        f.events.dispatch();
+        CHECK(registry.get<PositionComponent>(wild)->x < startX - 50.f);
+        CHECK(hitsOnPlayer == 0);
+
+        const int ticks = tickUntil(*session, f.events, PlayerControlComponent{},
+                                    [&] { return !session->battles().isRunning(); }, 60 * 30);
+        CHECK(ticks < 60 * 30);
+        CHECK(hitsOnPlayer >= 1);
+        REQUIRE(f.presenter.dialogues == std::vector<std::string>{"You lost..."});
+        CHECK(registry.get<HealthComponent>(player)->currentHP == registry.get<HealthComponent>(player)->maxHP);
+        CHECK(registry.alive(wild)); // a loss leaves the opponent
+        CHECK_FALSE(registry.has<BattleAIComponent>(wild));
+        CHECK(registry.get<HealthComponent>(wild)->currentHP == 19); // the player never attacked
     }
 
     TEST_CASE("an attack press outside a battle, or on an empty slot, does nothing")

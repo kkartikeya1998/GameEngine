@@ -20,6 +20,8 @@
 namespace
 {
     constexpr float kInf = std::numeric_limits<float>::infinity();
+    // How far short of a contact a dash stops when the exact contact point overlaps a solid target (world px).
+    constexpr float kContactSlack = 0.01f;
 
     // Entry and exit times on one axis: [a, a + aSize] moving by d against [b, b + bSize].
     bool axisTimes(float a, float aSize, float d, float b, float bSize, float &enter, float &exit)
@@ -145,9 +147,20 @@ namespace
                 contact = firstContact(registry, spatial, id, side, from, delta);
             if (contact)
             {
-                const Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
+                Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
                 // Already touching (t = 0) is a hit even though the boxes overlap.
-                if (contact->t == 0.f || isFree(navigation, boxAt(collision, at.x, at.y), id, modes))
+                bool reached = contact->t == 0.f || isFree(navigation, boxAt(collision, at.x, at.y), id, modes);
+                if (!reached)
+                {
+                    // A solid target blocks a box that rounding left overlapping it by a hair: stop a hair short.
+                    const Vec2f shortOf{at.x - dash.dir.x * kContactSlack, at.y - dash.dir.y * kContactSlack};
+                    if (isFree(navigation, boxAt(collision, shortOf.x, shortOf.y), id, modes))
+                    {
+                        at = shortOf;
+                        reached = true;
+                    }
+                }
+                if (reached)
                 {
                     pos.x = at.x;
                     pos.y = at.y;

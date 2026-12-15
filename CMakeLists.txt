@@ -80,6 +80,7 @@ add_library(game STATIC
 
     src/game/ecs/GameComponents.cpp
     src/game/ecs/movement/MovementSystem.cpp
+    src/game/ecs/battle/BattleAISystem.cpp
     src/game/ecs/battle/MoveMotionSystem.cpp
     src/game/session/GameSession.cpp
     src/game/session/SceneLibrary.cpp

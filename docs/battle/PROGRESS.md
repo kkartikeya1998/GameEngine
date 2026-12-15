@@ -8,8 +8,9 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B11: The opponent fights back** (M). B10 is done, tests pending: the owner runs its tests and the hand check in a Debug
-build (F6 next to a creature, point at it, press 1).
+**B12: Content, and the docs refresh** (M). B11 is done, tests pending: the owner runs its tests and the hand check in
+a Debug build (F6 next to a wild creature, stand still: it walks up and tackles until the battle is Lost). B10's D60
+fixes (5c810d4, fcb7a81) were re-run with it if not yet confirmed.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -30,7 +31,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
-| B11 | The opponent fights back | todo | | | D54 |
+| B11 | The opponent fights back | done, tests pending | | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
 | B12 | Content, and the docs refresh | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -39,6 +40,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | planning | `HealthComponent` is written by `ItemEffectHandlers` (heal) and will be by `BattleDirector` (damage): two writers. Acceptable while heals happen only through items; a `HealthService` would make it one if a third writer appears | when a third writer appears |
 | planning | `ChoiceState` was built for 2–4 script options. The pick menu caps at 3 candidates + Cancel to fit it (D53); more needs a scrolling list | when needed |
+| B11 | In a battle the opponent walks straight at the player: it doesn't path around walls, and it ignores its `TileRestrictionComponent` (only `CreatureAISystem`'s wander targets honour it), so it can leave its grass. Fine for open routes | B12 or later, if content needs it |
 | planning (A10) | The player can walk away while a script runs without an overlay. In a battle that is wanted (real-time, and fleeing is an outcome), but a `wait` step still has the old problem | owner |
 
 ## Session log
@@ -53,6 +55,40 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — B11 The opponent fights back — done, tests pending
+- Changed: `ecs/battle/BattleAISystem` (new, pure): per entity with `BattleAIComponent` + `CombatantComponent`, while
+  the player is a combatant: walks towards the player's box centre until a sweep of 0.9 × its reach along the aim
+  touches the player's box (`MoveMotionSystem::sweepEntry`), then stops and, off cooldown and with its `thinkTimer`
+  run out, sets `intent {attack, slot 0, aim = the player's box centre}` and draws `thinkTimer = range(0, 500) / 1000`.
+  A dashing AI is left alone. `BattleAIComponent` gained `speed`; `BattleDirector::start` fills `preferredRange` (slot
+  0's `DashMotion::range` × tile size, 0 for none) and `speed` (`WanderAIComponent::wanderSpeed`); the end stops the
+  opponent (velocity 0, Idle). Schedule: `BattleAI` between `CreatureAI` and `AIMovement` (23 entries);
+  `AIMovement` also moves a `BattleAIComponent` entity without `WanderAIComponent`. `MoveMotionSystem`: when the exact
+  contact point overlaps a solid target by rounding (the player is solid), the dash stops 0.01 px short and still
+  hits (found while writing B11: an AI dashing from fractional positions would miss). Decisions: D61.
+- Behaviour change: in a battle the opponent fights back. An opponent with no dash move in slot 0 stands still (all
+  shipped creatures know Tackle). The jitter is drawn only at an attack, so the first attack in reach is at once.
+- Tests: `build-debug\tests\game_tests.exe -ts="BattleAISystem,BattleDirector,SessionSchedule,GameSession,MoveMotion"`. New:
+  BattleAISystem (all 11: "out of reach the opponent walks towards the player's box centre at its speed, and doesn't
+  attack", "in reach the opponent stops and attacks with slot 0, aimed at the player's box centre", "the reach is the
+  gap between the boxes along the aim, with a margin of REACH_FRACTION", "a walking opponent attacks once it has closed
+  in, and not before", "the opponent waits out its cooldown, then 0 to 0.5 s of jitter, before each attack", "the
+  jitter doesn't count down during the cooldown", "an attack the director refused is set again after the next
+  jitter", "the same seed gives the same attacks, step for step", "mid-dash the opponent is left alone", "an opponent
+  with no reach stands still and never attacks", "when the battle is over the AI does nothing: ..."); BattleDirector
+  "start gives the opponent's AI the reach of its slot-0 dash in world px, and its wander speed", "an opponent with no
+  move, or not a wanderer, gets no reach or no speed", "the end stops the opponent its AI was walking, and leaves the
+  player's velocity alone"; GameSession "an armed opponent walks up and tackles on its cooldown until the battle is
+  Lost, the player never attacking" (the plan's *Done when*); MoveMotion "a dash still hits a solid target whose box
+  the contact point rounds into, stopping a hair short". Changed: SessionSchedule "systems are registered in the
+  ARCHITECTURE 5.3 order" (`BattleAI`, size 23).
+- Docs: battle ARCHITECTURE §4, §5.1, §7; ARCHITECTURE.md §5.3 row; game-ecs, game-session, game-domain.
+- In the game (Debug): F6 next to a wild creature and stand still: it walks up (walk clip) to within about a tile,
+  tackles every 0.8–1.3 s, the player's bar drops with damage numbers, and the battle ends Lost with the player's HP
+  back to max where they stand. Walking more than 6 tiles away still flees; 1 still attacks.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B12.
 
 ### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse (2121092) — done, tests pending
 - Changed: `PlayerControlComponent` `attackRequested`/`attackSlot`/`aim`; `AttackCommand(slot)` bound `Num1`–`Num4`
