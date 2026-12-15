@@ -22,7 +22,7 @@ from prefab files, whose components a `ComponentRegistry` knows by name.
 | `PrefabLibrary` | Every prefab file, loaded once: `load(folder, ...)`, `spawn(registry, id, position)`, `compile(id, overrides, path)` for one placement. |
 | `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
 | `SpawnContext` | Given to spawn functions: the entity, its registry, the asset database, `add<T>`, `ensure<T>` (adds only if absent), `def<TDef>` (another component's definition). |
-| `ComponentCheck` | Given to check functions: `error`, `errorAt(key, message)`, `expect(condition, message)`, `require<T>(key, id)` (a reference to an asset), `requireComponent(name, message)`. |
+| `ComponentCheck` | Given to check functions: `error`, `errorAt(key, message)`, `expect(condition, message)`, `require<T>(key, id)` (a reference to an asset), `requireComponent(name, message)`, `def<TDef>` (another component's parsed definition, e.g. whether the collider is solid). |
 | `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`, or what the animation plays), `animation` (clips of an `AnimationSet`) and `collider`. |
 | `SystemScheduler<Ctx>` | Named systems per `Stage`: `Input`, `FixedUpdate`, `Update`, `PostUpdate`, `Presentation`. |
 | Engine components | `PositionComponent`, `VelocityComponent`, `DirectionComponent`, `CollisionComponent`, `SpriteAssetComponent`, `SpriteFrameComponent`, `AnimationComponent`, `CameraComponent`. |
@@ -153,7 +153,9 @@ returns a snapshot vector of ids first.
 ### 5.2 Entity creation
 
 `ComponentRegistry` creates components in two steps. `parse` reads each registered component the JSON names with a `JsonReader`,
-then runs its check if it parsed; unknown component names are errors. All problems come back in one list, and only an
+then runs the check of each one that parsed; unknown component names are errors. Every component is parsed before the
+first check, so a check's `def<TDef>()` doesn't depend on registration order either; the errors still come out
+component by component, in registration order. All problems come back in one list, and only an
 error-free parse gives `ComponentDefs`. `spawn` then calls the spawn functions in registration order, without JSON.
 Every definition exists before the first spawn function runs, so `def<TDef>()` doesn't depend on that order. `add`
 replaces a component the entity already has and `ensure` keeps it.

@@ -36,7 +36,7 @@ TEST_SUITE("SessionContent")
     TEST_CASE("the prefabs, the scenes and the player are loaded from the asset root")
     {
         const TestSession f;
-        CHECK(f.content.prefabs.size() == 2);
+        CHECK(f.content.prefabs.size() == 3);
         CHECK(f.content.scenes.size() == 2);
         CHECK(f.content.scenes.find("start") != nullptr);
         const auto *movement = f.content.player.find<MovementDef>();
@@ -74,5 +74,24 @@ TEST_SUITE("SessionContent")
               "Scenes: 2 content errors:"
               "\n  game.json: startScene: unknown scene 'strat'"
               "\n  game.json: player.components.movement.speed: required key is missing");
+    }
+
+    TEST_CASE("a warp to a scene or spawn that doesn't exist is an error of the scene that places it")
+    {
+        TempFolder root("session_content_warp");
+        root.write("prefabs/player.prefab.json", R"({"components": {}})");
+        root.write("prefabs/warp.prefab.json", R"({"template": true, "components": {
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false}, "warp": {}}})");
+        root.write("scenes/start.scene.json", R"({"name": "S", "size": [1, 1], "spawns": {"default": [0, 0]},
+            "layers": [{"name": "ground", "tileset": "grass", "tiles": [[0]]}],
+            "entities": [
+                {"prefab": "warp", "at": [0, 0], "components": {"warp": {"scene": "nowhere"}}},
+                {"prefab": "warp", "at": [0, 0], "components": {"warp": {"scene": "start", "spawn": "nowhere"}}},
+                {"prefab": "warp", "at": [0, 0], "components": {"warp": {"scene": "start"}}}
+            ]})");
+        const std::string file = (root.path() / "scenes/start.scene.json").generic_string();
+        CHECK(loadError(root, {"start", "player", {}}) ==
+              "Scenes: 2 content errors:\n  " + file + ": entities[0].components.warp.scene: unknown scene 'nowhere'" +
+                  "\n  " + file + ": entities[1].components.warp.spawn: scene 'start' has no spawn 'nowhere'");
     }
 }

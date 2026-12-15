@@ -17,6 +17,7 @@
 #include "game/ecs/GameComponents.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/WarpComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
@@ -175,6 +176,67 @@ TEST_SUITE("GameComponents")
         REQUIRE(interactable != nullptr);
         CHECK(interactable->interactionId == "giftPotion");
         CHECK(interactable->targetKey.empty());
+        CHECK(interactable->trigger == InteractableComponent::Trigger::Press);
+    }
+
+    TEST_CASE("a touch interactable starts unarmed, so a player already inside it must leave first")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "interactable": {"interaction": "giftPotion", "trigger": "touch"}
+        })");
+        const auto *interactable = f.registry.get<InteractableComponent>(e);
+        REQUIRE(interactable != nullptr);
+        CHECK(interactable->trigger == InteractableComponent::Trigger::Touch);
+        CHECK_FALSE(interactable->contact.armed);
+    }
+
+    TEST_CASE("warp holds its scene and spawn, \"default\" unless one is given")
+    {
+        Fixture f;
+        const EntityID named = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "warp": {"scene": "forest", "spawn": "gate"}
+        })");
+        const auto *warp = f.registry.get<WarpComponent>(named);
+        REQUIRE(warp != nullptr);
+        CHECK(warp->sceneId == "forest");
+        CHECK(warp->spawn == "gate");
+        CHECK_FALSE(warp->contact.armed);
+
+        const EntityID unnamed = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "warp": {"scene": "forest"}
+        })");
+        CHECK(f.registry.get<WarpComponent>(unnamed)->spawn == "default");
+    }
+
+    TEST_CASE("a warp needs a scene and a collider that isn't solid")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles", "solid": false}, "warp": {}})") ==
+              Errors{"components.warp.scene: required key is missing"});
+        CHECK(f.errors(R"({"warp": {"scene": "forest"}})") ==
+              Errors{"components.warp: needs a \"collider\" for the player to walk into"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"}, "warp": {"scene": "forest"}})") ==
+              Errors{"components.warp: needs a collider with \"solid\": false, or the player can't walk into it"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+                           "warp": {"scene": "", "spawn": ""}})") ==
+              Errors{"components.warp.scene: must not be empty", "components.warp.spawn: must not be empty"});
+    }
+
+    TEST_CASE("a touch interactable needs a collider that isn't solid, a press one may block")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "touch"}})") ==
+              Errors{"components.interactable: needs a collider with \"solid\": false, or the player can't walk into it"});
+        CHECK(f.errors(R"({"interactable": {"interaction": "giftPotion", "trigger": "touch"}})") ==
+              Errors{"components.interactable: needs a \"collider\" for the player to walk into"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion"}})")
+                  .empty());
     }
 
     TEST_CASE("worldItem holds one of its item unless a quantity is given")
@@ -232,7 +294,7 @@ TEST_SUITE("GameComponents")
               Errors{"components.interactable.interaction: unknown Interaction 'nope'"});
         CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
                            "interactable": {"interaction": "giftPotion", "trigger": "hover"}})") ==
-              Errors{"components.interactable.trigger: expected one of \"press\", got \"hover\""});
+              Errors{"components.interactable.trigger: expected one of \"press\", \"touch\", got \"hover\""});
     }
 
     TEST_CASE("a world item needs a known item")

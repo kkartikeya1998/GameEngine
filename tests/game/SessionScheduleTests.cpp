@@ -4,7 +4,9 @@
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "TestAssets.h"
@@ -47,14 +49,17 @@ namespace
         Random random{1};
         AnimationSystem animation{*assets};
         ItemGrantFn grant = [](EntityID, const std::string &, int) { return true; };
+        std::vector<std::pair<std::string, std::string>> mapChanges;
+        MapChangeFn changeMap = [this](const std::string &scene, const std::string &spawn)
+        { mapChanges.emplace_back(scene, spawn); };
         InventoryService inventory{registry, *assets, events, config.tileSize};
         TestPresenter presenter;
         InteractionFlags flags;
         InteractionDirector interactions{registry, *assets, events, inventory, presenter, flags};
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};
-        SessionContext ctx{registry, map,    navigation, spatial,     intent, player, camera,
-                           events,   config, random,     animation,   grant,  interactions};
+        SessionContext ctx{registry, map,    navigation, spatial,   intent,    player, camera,      events,
+                           config,   random, animation,  grant,     changeMap, interactions};
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }
@@ -78,11 +83,11 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
               Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "AIMovement", "Direction", "VelocityIntegration", "ItemPickup",
-                    "InteractionDetect", "Lifetime", "ConsumeInputPresses"});
+                    "Warp", "InteractionDetect", "TouchDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 15);
+        CHECK(f.scheduler.size() == 17);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")

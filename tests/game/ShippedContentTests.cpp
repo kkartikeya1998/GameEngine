@@ -32,6 +32,8 @@
 #include "game/ecs/graphics/SpriteDepth.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/TriggerContact.h"
+#include "game/ecs/interaction/WarpComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
@@ -129,7 +131,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 37}, {"viridian_forest", 4}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 38}, {"viridian_forest", 5}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -254,5 +256,59 @@ TEST_SUITE("ShippedContent")
         REQUIRE_FALSE(missing.ok());
         REQUIRE(missing.error().size() == 1);
         CHECK(missing.error().front() == "entities[0].components.worldItem.item: required key is missing");
+    }
+
+    TEST_CASE("route_1 and viridian_forest lead to each other, and the player arrives next to a warp, not on it")
+    {
+        Fixture f;
+        struct Warp
+        {
+            std::string scene;
+            std::string spawn;
+            AABB box;
+        };
+        const auto warpsOf = [&f](const std::string &id)
+        {
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            std::vector<Warp> warps;
+            world.each<WarpComponent>([&](EntityID e, const WarpComponent &warp)
+            {
+                const auto box = TriggerContacts::boxOf(world, e);
+                REQUIRE(box.has_value());
+                warps.push_back({warp.sceneId, warp.spawn, *box});
+            });
+            return warps;
+        };
+        const auto playerBoxAt = [&f](const std::string &scene, const std::string &spawn)
+        {
+            const SpawnPoint at = f.scene(scene).spawns.at(spawn);
+            const EntityID player = f.content.prefabs.spawn(f.registry, f.content.player, Vec2f{at.x, at.y});
+            const auto box = TriggerContacts::boxOf(f.registry, player);
+            REQUIRE(box.has_value());
+            return *box;
+        };
+
+        const auto route = warpsOf("route_1");
+        const auto forest = warpsOf("viridian_forest");
+        REQUIRE(route.size() == 1);
+        REQUIRE(forest.size() == 1);
+        CHECK(route[0].scene == "viridian_forest");
+        CHECK(route[0].spawn == "from_route_1");
+        CHECK(forest[0].scene == "route_1");
+        CHECK(forest[0].spawn == "from_viridian_forest");
+
+        CHECK_FALSE(playerBoxAt("viridian_forest", "from_route_1").intersects(forest[0].box));
+        CHECK_FALSE(playerBoxAt("route_1", "from_viridian_forest").intersects(route[0].box));
+        CHECK_FALSE(playerBoxAt("route_1", "default").intersects(route[0].box)); // the start
+    }
+
+    TEST_CASE("the warp prefab is a template that needs a scene and doesn't block")
+    {
+        Fixture f;
+        CHECK_FALSE(f.content.prefabs.spawn(f.registry, "triggers/warp", kPosition).ok());
+        const EntityID warp = f.place("triggers/warp", R"({"warp": {"scene": "route_1"}})");
+        CHECK(f.registry.get<WarpComponent>(warp)->spawn == "default");
+        f.checkCollider(warp, {0.f, 0.f, 128.f, 128.f, false});
     }
 }

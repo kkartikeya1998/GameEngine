@@ -4,6 +4,7 @@
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/math/Range.h"
 #include "engine/math/Vec2.h"
+#include "game/ecs/interaction/InteractableComponent.h"
 #include "game/world/Traversal.h"
 
 class Random;
@@ -59,15 +60,14 @@ struct PlayerControlDef
 {
 };
 
-// "interactable": starts an interaction when the player presses the interact
-// key next to the entity's collider. Adds InteractableComponent. Its targetKey
-// belongs to one placement, so it stays empty here.
+// "interactable": starts an interaction, when the player presses the interact
+// key next to the entity's collider ("press", the default), or walks into it
+// ("touch": once per entry, see TriggerContact). Adds InteractableComponent.
+// Its targetKey belongs to one placement, so it stays empty here. A touch
+// trigger's collider must not be solid, or the player can't walk into it.
 struct InteractableDef
 {
-    enum class Trigger
-    {
-        Press
-    };
+    using Trigger = InteractableComponent::Trigger;
 
     std::string interaction;
     Trigger trigger = Trigger::Press;
@@ -80,6 +80,16 @@ struct WorldItemDef
 {
     std::string item;
     int quantity = 1;
+};
+
+// "warp": takes the player to a spawn of another scene when they walk into the
+// entity's collider (WarpSystem), which must not be solid. Adds WarpComponent.
+// Whether the scene and its spawn exist is checked once every scene is loaded
+// (SessionContent::load), not here.
+struct WarpDef
+{
+    std::string scene;
+    std::string spawn = "default"; // Scene::kDefaultSpawn, which every scene has
 };
 
 // Registers the components above. `random` rolls levels at spawn and must

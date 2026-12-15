@@ -18,7 +18,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | player | `PlayerControlComponent` (move, sprint, interact/jump presses) |
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles), `WildSpawnComponent` (species, level) |
-| interaction | `InteractableComponent` (interaction id, `targetKey`), `WorldItemComponent` (item id, quantity) |
+| interaction | `InteractableComponent` (interaction id, `targetKey`, trigger `Press` or `Touch`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
 | lifetime | `LifetimeComponent` (`remainingSeconds`) |
@@ -34,12 +34,15 @@ are documented in [engine-ecs](engine-ecs.md).
 | `MovementSystem::update(registry, id, navigation, dt, input)` | Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". |
 | `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. |
 | `CollisionSystem::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
-| `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes `InteractionRequested` for the nearest interactable in reach. |
+| `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes `InteractionRequested` for the nearest `press` interactable in reach. |
+| `InteractionSystem::UpdateTouch(registry, player, events)` | Publishes `InteractionRequested` when the player's box enters a `touch` interactable's box (lowest id of several). |
+| `WarpSystem::update(registry, player, scriptRunning, changeMap)` | Calls the injected `MapChangeFn` with a warp's scene and spawn when the player's box enters it (lowest id of several). An entry while a script runs is ignored. |
+| `TriggerContacts::update<T>(registry, player, contactOf)` | The enter rule both use: a trigger is armed once the player is seen outside it and fires on the next overlap, so a player who arrives inside one must leave it first. |
 | `ItemPickupSystem::pickup(registry, grant, player, item)` | Grants a world item through the injected `ItemGrantFn` and destroys it if granted. |
 | `InventorySystem` | Stacking rules on one `InventoryComponent` (`addItem`, `removeItem`, `countItem`). Only `InventoryService` calls the mutating ones. |
 | `MovementAnimationSystem::update` | Picks the clip name from the movement state. |
 | `FloatingTextSystem::update`, `LifetimeSystem::update` | Popups follow their owner and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
-| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `health`, `inventory`, `playerControl`, `interactable` and `worldItem` to a `ComponentRegistry`. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn. |
+| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `health`, `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn. |
 | `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and give them to the new player after a scene change. |
 
 ## 4. Class relationships
@@ -116,13 +119,17 @@ at most one interaction. What happens next is in [game-domain](game-domain.md).
 - `MovementCapabilityComponent` and `WildSpawnComponent` exist ahead of the features that would use them (surfing,
   battles).
 - `registerGameComponents` keeps a reference to its `Random`, which must outlive the registry (`PokemonGame` owns both).
-- Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them.
+- Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them. For warps
+  and touch interactables a solid collider is a load error.
+- The enter rule's state (`TriggerContact::armed`) lives in the trigger's component and dies with the registry on a
+  scene change, which is what makes "arrived on it" need no session state.
 
 ## 7. Source references
 
 | Topic | File |
 |---|---|
-| Nearest interactable | `include/game/ecs/interaction/InteractionSystem.h` |
+| Nearest interactable, touch | `include/game/ecs/interaction/InteractionSystem.h` |
+| Warps and the enter rule | `include/game/ecs/interaction/WarpSystem.h`, `src/game/ecs/interaction/WarpSystem.cpp`, `include/game/ecs/interaction/TriggerContact.h` |
 | Movement and navigation | `include/game/ecs/movement/MovementSystem.h`, `src/game/ecs/movement/MovementSystem.cpp` |
 | Wander AI | `include/game/ecs/npc/CreatureAISystem.h` |
 | Components in content | `include/game/ecs/GameComponents.h`, `src/game/ecs/GameComponents.cpp` |

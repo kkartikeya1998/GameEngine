@@ -1,5 +1,6 @@
 // Tests for InteractionSystem (game/ecs/interaction/InteractionSystem.h): which
 // interactable an interact press reaches. Of several, the nearest wins (S29, D39).
+// And when walking into a touch interactable starts it (A10).
 #include <doctest/doctest.h>
 
 #include <string>
@@ -48,6 +49,29 @@ namespace
             EntityID id = box(x, y);
             registry.add<InteractableComponent>(id, interaction);
             return id;
+        }
+
+        EntityID touchable(float x, float y, const std::string &interaction)
+        {
+            EntityID id = box(x, y);
+            registry.add<InteractableComponent>(id, interaction, InteractableComponent::Trigger::Touch);
+            return id;
+        }
+
+        void moveTo(EntityID id, float x, float y)
+        {
+            auto *pos = registry.get<PositionComponent>(id);
+            pos->x = x;
+            pos->y = y;
+        }
+
+        // One step of the touch path, and what it published.
+        std::vector<InteractionRequested> touch()
+        {
+            requests.clear();
+            InteractionSystem::UpdateTouch(registry, player, events);
+            events.dispatch();
+            return requests;
         }
 
         // Runs the system once and delivers what it published.
@@ -113,5 +137,64 @@ TEST_SUITE("InteractionSystem")
 
         f.registry.get<PositionComponent>(within)->x = 344.f + 16.f + 1.f;
         CHECK(f.press().empty());
+    }
+
+    TEST_CASE("walking into a touch interactable requests it once, and again only after leaving it")
+    {
+        Fixture f;
+        const EntityID sign = f.touchable(8 * T, 8 * T, "sign");
+        CHECK(f.touch().empty()); // the player is outside: armed
+
+        f.moveTo(f.player, 8 * T + 10.f, 8 * T);
+        auto requests = f.touch();
+        REQUIRE(requests.size() == 1);
+        CHECK(requests[0].target == sign);
+        CHECK(requests[0].interactionId == "sign");
+        CHECK(requests[0].actor == f.player);
+        CHECK(f.touch().empty()); // still inside
+
+        f.moveTo(f.player, 5 * T, 5 * T);
+        CHECK(f.touch().empty());
+        f.moveTo(f.player, 8 * T, 8 * T);
+        CHECK(f.touch().size() == 1);
+    }
+
+    TEST_CASE("a player who is inside a touch interactable from the start must leave it first")
+    {
+        Fixture f;
+        f.touchable(5 * T, 5 * T, "sign"); // where the player stands
+        CHECK(f.touch().empty());
+        CHECK(f.touch().empty());
+        f.moveTo(f.player, 2 * T, 2 * T);
+        CHECK(f.touch().empty());
+        f.moveTo(f.player, 5 * T, 5 * T);
+        CHECK(f.touch().size() == 1);
+    }
+
+    TEST_CASE("the interact key doesn't start a touch interactable, and walking in doesn't start a press one")
+    {
+        Fixture f;
+        f.touchable(5 * T + 20.f, 5 * T, "touched");
+        CHECK(f.press().empty());
+
+        Fixture g;
+        g.interactable(8 * T, 8 * T, "pressed");
+        CHECK(g.touch().empty());
+        g.moveTo(g.player, 8 * T, 8 * T);
+        CHECK(g.touch().empty());
+    }
+
+    TEST_CASE("of touch interactables entered in the same step, only the lower id is requested")
+    {
+        Fixture f;
+        const EntityID first = f.touchable(8 * T - 10.f, 8 * T, "first");
+        const EntityID second = f.touchable(8 * T + 10.f, 8 * T, "second");
+        REQUIRE(first.index < second.index);
+        CHECK(f.touch().empty());
+        f.moveTo(f.player, 8 * T, 8 * T);
+        auto requests = f.touch();
+        REQUIRE(requests.size() == 1);
+        CHECK(requests[0].target == first);
+        CHECK(f.touch().empty()); // both were entered: neither fires until the player leaves
     }
 }

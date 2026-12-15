@@ -133,6 +133,7 @@ private:
     PlayerControlComponent intent_;
     std::optional<MapChange> pendingMapChange_;
     ItemGrantFn grantItem_;       // itemGrant(), bound once for the schedule
+    MapChangeFn changeMap_;       // requestMapChange, bound once for the schedule
     SessionScheduler scheduler_;
     SessionContext ctx_;          // last: refers to the members above
 };

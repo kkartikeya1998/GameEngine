@@ -46,6 +46,18 @@ ComponentDefs ComponentRegistry::read(const nlohmann::json &components, const st
     if (!names.ok())
         return defs;
 
+    // Every component is parsed before the first check, so a check can look at
+    // the others (ComponentCheck::def). Errors still come out component by
+    // component, in registration order.
+    struct Parsed
+    {
+        std::size_t entry;
+        std::string path;
+        std::any def;
+        bool ok;
+        std::vector<std::string> errors;
+    };
+    std::vector<Parsed> parsed;
     for (std::size_t i = 0; i < entries_.size(); ++i)
     {
         const Entry &entry = entries_[i];
@@ -53,16 +65,24 @@ ComponentDefs ComponentRegistry::read(const nlohmann::json &components, const st
         if (value == components.end())
             continue;
 
-        const std::string componentPath = path.empty() ? entry.name : path + "." + entry.name;
-        JsonReader in(*value, componentPath, errors, missingKeys);
-        std::any def = entry.parse(in);
+        Parsed &p = parsed.emplace_back();
+        p.entry = i;
+        p.path = path.empty() ? entry.name : path + "." + entry.name;
+        JsonReader in(*value, p.path, p.errors, missingKeys);
+        p.def = entry.parse(in);
         in.finish();
-        if (!in.ok())
-            continue; // the definition holds placeholder values; checking them would report nonsense
+        p.ok = in.ok();
+        if (p.ok)
+            defs.slots_.push_back({i, p.def});
+    }
 
-        ComponentCheck check(componentPath, components, assets, missingKeys, errors);
-        entry.check(def, check);
-        defs.slots_.push_back({i, std::move(def)});
+    for (const Parsed &p : parsed)
+    {
+        errors.insert(errors.end(), p.errors.begin(), p.errors.end());
+        if (!p.ok)
+            continue; // the definition holds placeholder values; checking them would report nonsense
+        ComponentCheck check(p.path, components, assets, missingKeys, defs, errors);
+        entries_.at(p.entry).check(p.def, check);
     }
 
     for (auto it = components.begin(); it != components.end(); ++it)

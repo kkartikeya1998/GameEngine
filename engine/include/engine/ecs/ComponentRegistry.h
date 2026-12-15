@@ -22,10 +22,12 @@
 class ComponentCheck
 {
 public:
-    // `siblings` is the "components" object the component stands in.
+    // `siblings` is the "components" object the component stands in, and
+    // `defs` what of it parsed.
     ComponentCheck(std::string path, const nlohmann::json &siblings, const AssetDatabase &assets,
-                   JsonReader::MissingKeys missingKeys, std::vector<std::string> &errors)
-        : path_(std::move(path)), siblings_(siblings), assets_(assets), missingKeys_(missingKeys), errors_(errors)
+                   JsonReader::MissingKeys missingKeys, const ComponentDefs &defs, std::vector<std::string> &errors)
+        : path_(std::move(path)), siblings_(siblings), assets_(assets), missingKeys_(missingKeys), defs_(defs),
+          errors_(errors)
     {
     }
 
@@ -62,12 +64,23 @@ public:
             error(message);
     }
 
+    // The definition of another component of the same entity, null if it has
+    // none or it didn't parse. Every component is parsed before the first
+    // check, whatever the registration order. In a template it may also be
+    // missing because whatever extends the template supplies it.
+    template <typename TDef>
+    const TDef *def() const
+    {
+        return defs_.find<TDef>();
+    }
+
 private:
     std::string path_;
     // References: the check lives for one check call inside ComponentRegistry::parse.
     const nlohmann::json &siblings_;
     const AssetDatabase &assets_;
     JsonReader::MissingKeys missingKeys_;
+    const ComponentDefs &defs_;
     std::vector<std::string> &errors_;
 };
 

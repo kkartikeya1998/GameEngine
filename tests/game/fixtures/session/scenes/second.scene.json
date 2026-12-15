@@ -14,5 +14,7 @@
     ] }
   ],
   "spawns": { "default": [1.5, 2.5], "corner": [1.5625, 1.5625] },
-  "entities": []
+  "entities": [
+    { "id": "to_start", "prefab": "warp", "at": [1.5625, 1.75] }
+  ]
 }

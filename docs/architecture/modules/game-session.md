@@ -17,13 +17,13 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`). |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary` and the player's `ComponentDefs`. `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
-| `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, interactions. |
+| `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), interactions. |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
 | `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. |
-| `SceneLibrary` | `load(folder, source, prefabs, assets)` compiles every `*.scene.json`, or returns every problem of every file. `find(id)`. Immutable. |
+| `SceneLibrary` | `load(folder, source, prefabs, assets)` compiles every `*.scene.json`, or returns every problem of every file. `find(id)`, `forEach(fn)`. Immutable. |
 | `SceneSpawner` | `spawnEntities(scene, registry, prefabs)`, in file order. Gives an interactable the target key `<scene>/<entity id>`. |
 
 ## 3. Class relationships
@@ -109,7 +109,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `Direction` → `VelocityIntegration` → `ItemPickup` → `InteractionDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate | `MovementAnimation` → `FloatingText` |
 | Presentation | `Animation` → `Camera` |
@@ -122,8 +122,10 @@ flowchart TD
     D --> E["AIMovement: each WanderAI entity: MovementSystem::update, then reindex(it)"]
     E --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
-    G --> H["InteractionDetect: nearest interactable in reach, publish InteractionRequested"]
-    H --> I["Lifetime: destroy expired entities"]
+    G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
+    W --> H["InteractionDetect: nearest press interactable in reach, publish InteractionRequested"]
+    H --> T["TouchDetect: player entered a touch interactable? publish InteractionRequested"]
+    T --> I["Lifetime: destroy expired entities"]
     I --> J["ConsumeInputPresses: clear interact and jump presses"]
 ```
 
@@ -131,11 +133,15 @@ flowchart TD
 re-indexed right after it moves for the next mover to collide with its new box. Anything that moves an entity with a
 box during the fixed step has to re-index it.
 
+`Warp` and `TouchDetect` don't use the index: they visit every trigger, because a trigger is armed in the step that
+sees the player outside it (`TriggerContact`). A trigger is created unarmed, so a player who enters a scene on a warp
+or touch box has to step off it first.
+
 ### 5.2 Scene change
 
 ```mermaid
 sequenceDiagram
-    participant GS as "GameplayState (F5, Debug)"
+    participant GS as "Warp system, or GameplayState (F5, Debug)"
     participant S as "GameSession"
     participant Lib as "SceneLibrary"
     participant W as "World"
@@ -168,7 +174,8 @@ flowchart TD
     P -- "errors" --> X["AssetLoadException: Prefabs: every problem"]
     P --> S["SceneLibrary::load(scenes/): SceneParser::parse per file"]
     S --> C["SceneParser: PrefabLibrary::compile per entity (prefab + overrides), a Tileset per layer"]
-    C --> G["game.json: the start scene exists, the player prefab compiles"]
+    C --> V["every placed warp: its scene and spawn exist"]
+    V --> G["game.json: the start scene exists, the player prefab compiles"]
     G -- "errors" --> Y["AssetLoadException: Scenes: every problem"]
     G --> R["SessionContent"]
 ```
@@ -176,6 +183,8 @@ flowchart TD
 `PokemonGame::CreateInitialState` calls this once, with the finalized asset database. The stages are separate because a
 scene can't be checked against a broken prefab. After it, entering a scene reads no file and can't find bad content. A
 `Scene` holds definitions that only the `PrefabLibrary` it was parsed with can spawn, so `SessionContent` keeps both.
+A warp's target is checked here, not by the `warp` component, because a component check doesn't see the scenes. Only
+placed warps are checked.
 
 ## 6. Source references
 

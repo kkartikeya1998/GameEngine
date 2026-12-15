@@ -3,7 +3,8 @@
 // GameContext, with the items and interactions of fixtures/scripts/. A world of
 // 64 px tiles, all grass. Scenes: "start" (20x12; spawns "default" at its
 // centre and "sign", on the interactable "gift_sign" that starts giftPotion)
-// and "second" (10x8; spawns "default" and "corner"). The player is "player".
+// and "second" (10x8; spawns "default" and "corner", which is on the warp
+// "to_start" back to the default spawn of "start"). The player is "player".
 #include <filesystem>
 
 #include "TestAssets.h"

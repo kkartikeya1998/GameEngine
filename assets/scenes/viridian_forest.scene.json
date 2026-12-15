@@ -16,11 +16,20 @@
       ]
     }
   ],
-  "spawns": { "default": [1.5625, 6.25] },
+  "spawns": { "default": [1.5625, 6.25], "from_route_1": [5.5, 6.25] },
   "entities": [
     { "id": "treasure_chest_1", "prefab": "props/treasure_chest", "at": [1.171875, 4.6875] },
     { "id": "flag_1", "prefab": "props/flag", "at": [3.984375, 3.2421875] },
     { "id": "red_banner_1", "prefab": "props/red_banner", "at": [7.5390625, 3.3203125] },
-    { "id": "treasure_chest_2", "prefab": "props/treasure_chest", "at": [5.46875, 2.421875] }
+    { "id": "treasure_chest_2", "prefab": "props/treasure_chest", "at": [5.46875, 2.421875] },
+    {
+      "id": "to_route_1",
+      "prefab": "triggers/warp",
+      "at": [5.5, 7.0],
+      "components": {
+        "collider": { "size": [1, 0.5] },
+        "warp": { "scene": "route_1", "spawn": "from_viridian_forest" }
+      }
+    }
   ]
 }

@@ -12,6 +12,7 @@
 
 namespace InteractionSystem
 {
+    // Starts the interactions of the press trigger (the default).
     // Free-movement world: no tile grid, so "interactable" means the
     // player's collision box (inflated by a small margin) overlaps the
     // candidate's collision box — not a facing-direction point check.
@@ -52,8 +53,10 @@ namespace InteractionSystem
         float best = 0.f;
         index.query(reachBox, [&](EntityID candidate)
         {
-            if (candidate == player || !registry.has<InteractableComponent>(candidate))
-                return false;
+            const auto *candidateInteractable = registry.get<InteractableComponent>(candidate);
+            if (candidate == player || !candidateInteractable ||
+                candidateInteractable->trigger != InteractableComponent::Trigger::Press)
+                return false; // a Touch trigger is started by walking in, not by the key
             const auto *cPos = registry.get<PositionComponent>(candidate);
             const auto *cCollision = registry.get<CollisionComponent>(candidate);
             if (!cPos || !cCollision)
@@ -79,5 +82,23 @@ namespace InteractionSystem
             events.publish(InteractionRequested{player, hit, interactable->interactionId, interactable->targetKey});
             LOG_INFO("InteractionSystem: HIT -> " + interactable->interactionId);
         }
+    }
+
+    // Publishes InteractionRequested when the player's box enters the box of
+    // a Touch interactable (the enter rule of TriggerContact: a player who
+    // arrived inside one must leave it first). Of several entered in one
+    // step, the lowest entity id wins. A request while a script runs is
+    // dropped by the director, as a press is; the player has to leave and
+    // come back.
+    inline void UpdateTouch(Registry &registry, EntityID player, EventBus &events)
+    {
+        const EntityID hit = TriggerContacts::update<InteractableComponent>(
+            registry, player, [](InteractableComponent &interactable)
+            { return interactable.trigger == InteractableComponent::Trigger::Touch ? &interactable.contact : nullptr; });
+        if (hit == NullEntity)
+            return;
+        const auto *interactable = registry.get<InteractableComponent>(hit);
+        LOG_DEBUG("InteractionSystem: touched -> " + interactable->interactionId);
+        events.publish(InteractionRequested{player, hit, interactable->interactionId, interactable->targetKey});
     }
 }

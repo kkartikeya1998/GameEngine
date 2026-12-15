@@ -2,6 +2,7 @@
 
 #include "engine/ecs/Registry.h"
 #include "engine/events/EventBus.h"
+#include "game/ecs/interaction/MapChange.h"
 #include "game/ecs/inventory/ItemGrant.h"
 
 class AnimationSystem;
@@ -18,7 +19,7 @@ class SpatialIndex;
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
 // the context: the session's members (registry, map, navigation, spatial index, intent, ids, animation,
-// grant, interactions) or PokemonGame's (events, config, random, see SessionDeps).
+// grant, map change, interactions) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
 {
@@ -46,5 +47,7 @@ struct SessionContext
     Random &random;
     AnimationSystem &animation;
     const ItemGrantFn &grantItem;
+    // GameSession::requestMapChange, for warps.
+    const MapChangeFn &changeMap;
     InteractionDirector &interactions;
 };

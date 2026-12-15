@@ -7,7 +7,8 @@ The architecture refactor (S01–S30) came before this and is finished: [its pro
 
 ## Next step
 
-**A10**, warps and touch triggers ([PLAN.md](PLAN.md)). A09's tests passed and the game played as before (owner).
+**A11**, branching interactions ([PLAN.md](PLAN.md)), once the owner reports A10's tests and the walk between the maps.
+A09's tests passed and the game played as before (owner).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 A step that changes behaviour updates the affected `docs/architecture` page itself; there are no "Changed in SNN" notes
@@ -30,7 +31,7 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → AN
 | A08a | The scene loader | done | 64bc349 | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
 | A08b | The content switch ⚑ | done | 03c106c | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
 | A09 | Delete the old path, refresh the docs | done | 00872cc | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
-| A10 | Warps and touch triggers | todo | | | |
+| A10 | Warps and touch triggers | done, tests pending | | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
 | A11 | Branching interactions ⚑ | todo | | | |
 | A12 | Tiled importer | todo | | | |
 
@@ -46,6 +47,8 @@ Issues from the refactor that are still open are in [its progress](../refactor/P
 | A04 | The PMD `Sleep` sheets have one row of frames, not 8, so `sleep` shows nothing for any direction but down, in both formats. Nothing plays `sleep` yet. The new format can say it as `"strips": {"down": 0}` with `"columns": 2` | when `sleep` is used |
 | A09 | A very small but non-zero frame duration (a `durations` entry or a copy's `speed` far outside any real value) would still keep `AnimationSystem` busy for a very long time, as before. A minimum duration in `AnimationSet::read` would rule it out | when needed |
 | A09 | `scripts/__pycache__/` is tracked by git, and its script is gone | owner |
+| A10 | Nothing stops the player walking while a script runs (a `wait` step, the battle stub): only an overlay such as a dialogue freezes the session. A10 makes warps and touch triggers ignore entries then (D48), but the player can still wander off mid-script | A11 or owner |
+| A10 | `InteractionSystem::Update` logs two INFO lines per interact press (`E pressed`, `HIT`) inside the fixed step | when the file is next touched |
 
 ## Session log
 
@@ -60,6 +63,27 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A10 Warps and touch triggers — done, tests pending
+- Changed: component `warp` (`WarpComponent`) and `WarpSystem`; `interactable.trigger: "touch"`, started by
+  `InteractionSystem::UpdateTouch`. Both use the enter rule in `ecs/interaction/TriggerContact.h`. Schedule: `Warp` after
+  `ItemPickup`, `TouchDetect` after `InteractionDetect`. `MapChangeFn` in `SessionContext`. `SessionContent::load` checks
+  every placed warp's scene and spawn (`SceneLibrary::forEach`). `ComponentRegistry` parses every component before the
+  first check, and `ComponentCheck::def<TDef>()` lets the warp and touch checks reject a solid collider. D48 has the
+  details. Scene parser, spawner and prefab library untouched.
+- Content: `prefabs/triggers/warp` (template). `route_1` has `to_viridian_forest` at the left end of the path and the
+  spawn `from_viridian_forest`; `viridian_forest` has `to_route_1` at the bottom end of the path and `from_route_1`.
+- Behaviour change: the two maps are connected. A `touch` interactable, a warp with a solid collider and a warp to a
+  missing scene or spawn are new load errors. Component check errors keep their order.
+- Tests: `WarpSystemTests.cpp` (5 cases); 4 in `InteractionSystemTests.cpp`, 4 in `GameComponentsTests.cpp`, 4 in
+  `GameSessionTests.cpp`, 2 in `ShippedContentTests.cpp`, 1 each in `ComponentRegistryTests.cpp` and
+  `SessionContentTests.cpp`. Changed: the schedule order and context (`SessionScheduleTests.cpp`), the trigger error, the
+  entity counts of both shipped scenes, the prefab count of `fixtures/session/` (a warp on the `corner` spawn of
+  "second"). Not run.
+- Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
+- Docs: FORMAT.md, ARCHITECTURE.md §5.3, the `game-ecs`, `game-session` and `engine-ecs` pages, the `rpg-engine-dev`
+  skill (gitignored, so not in the commit).
+- Follow-ups: two rows in *Discovered issues*. The status table's commit column is filled by the next session.
 
 ### 2026-12-15 — A09 Delete the old path — done
 - Changed: everything on the plan's A09 list is deleted, and with it what lost its last user: `Atlas`, `ClipResolver`,
