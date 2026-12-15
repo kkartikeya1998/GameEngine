@@ -110,7 +110,7 @@ TEST_SUITE("ItemPickupSystem")
         PickupFixture f;
         Session session(f);
 
-        f.events.publish(InteractionRequested{f.player, f.worldItem, "giftPotion", ""});
+        f.events.publish(InteractionRequested::one(f.player, f.worldItem, "giftPotion", ""));
         f.events.dispatch(); // runs the script (its only step grants 1 potion) and delivers ItemGranted
 
         CHECK(f.potions() == 1);

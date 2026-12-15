@@ -1,9 +1,11 @@
 // Tests for InteractionSystem (game/ecs/interaction/InteractionSystem.h): which
 // interactable an interact press reaches. Of several, the nearest wins (S29, D39).
-// And when walking into a touch interactable starts it (A10).
+// And when walking into a touch interactable starts it (A10). Several in
+// reach, and several options of one entity, are all requested (B04, D53).
 #include <doctest/doctest.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
@@ -58,6 +60,17 @@ namespace
             return id;
         }
 
+        // An interactable with these options, by (interaction, label, trigger).
+        EntityID offering(float x, float y, const std::string &name,
+                          std::vector<InteractableComponent::Option> options)
+        {
+            EntityID id = box(x, y);
+            InteractableComponent &interactable = registry.add<InteractableComponent>(id);
+            interactable.name = name;
+            interactable.options = std::move(options);
+            return id;
+        }
+
         void moveTo(EntityID id, float x, float y)
         {
             auto *pos = registry.get<PositionComponent>(id);
@@ -96,8 +109,9 @@ TEST_SUITE("InteractionSystem")
         const EntityID nearer = f.interactable(5 * T - 30.f, 5 * T + 4.f, "nearer"); // centre ~30px left
         auto requests = f.press();
         REQUIRE(requests.size() == 1);
-        CHECK(requests[0].target == nearer);
-        CHECK(requests[0].interactionId == "nearer");
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == nearer);
+        CHECK(requests[0].candidates[0].interactionId == "nearer");
         CHECK(requests[0].actor == f.player);
         CHECK(farther.index < nearer.index); // the first in id order loses: order isn't what decides
     }
@@ -109,7 +123,8 @@ TEST_SUITE("InteractionSystem")
         const EntityID right = f.interactable(5 * T + 34.f, 5 * T, "right");
         auto requests = f.press();
         REQUIRE(requests.size() == 1);
-        CHECK(requests[0].target == (left.index < right.index ? left : right));
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == (left.index < right.index ? left : right));
     }
 
     TEST_CASE("nothing is requested without a press, out of reach, or without an Interactable")
@@ -133,7 +148,8 @@ TEST_SUITE("InteractionSystem")
         const EntityID within = f.interactable(344.f + 16.f - 1.f, 5 * T, "within");
         auto requests = f.press();
         REQUIRE(requests.size() == 1);
-        CHECK(requests[0].target == within);
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == within);
 
         f.registry.get<PositionComponent>(within)->x = 344.f + 16.f + 1.f;
         CHECK(f.press().empty());
@@ -148,8 +164,9 @@ TEST_SUITE("InteractionSystem")
         f.moveTo(f.player, 8 * T + 10.f, 8 * T);
         auto requests = f.touch();
         REQUIRE(requests.size() == 1);
-        CHECK(requests[0].target == sign);
-        CHECK(requests[0].interactionId == "sign");
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == sign);
+        CHECK(requests[0].candidates[0].interactionId == "sign");
         CHECK(requests[0].actor == f.player);
         CHECK(f.touch().empty()); // still inside
 
@@ -194,7 +211,74 @@ TEST_SUITE("InteractionSystem")
         f.moveTo(f.player, 8 * T, 8 * T);
         auto requests = f.touch();
         REQUIRE(requests.size() == 1);
-        CHECK(requests[0].target == first);
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].target == first);
         CHECK(f.touch().empty()); // both were entered: neither fires until the player leaves
+    }
+
+    TEST_CASE("every press option of an entity in reach is a candidate, in option order, labelled with the name")
+    {
+        Fixture f;
+        using Trigger = InteractableComponent::Trigger;
+        const EntityID bulbasaur = f.offering(5 * T + 20.f, 5 * T, "Bulbasaur",
+                                              {{"battle", "Battle", Trigger::Press, {}},
+                                               {"ambush", "Ambush", Trigger::Touch, {}},
+                                               {"pet", "", Trigger::Press, {}}});
+        f.registry.get<InteractableComponent>(bulbasaur)->targetKey = "route/bulbasaur";
+        auto requests = f.press();
+        REQUIRE(requests.size() == 1);
+        CHECK(requests[0].actor == f.player);
+        const auto &candidates = requests[0].candidates;
+        REQUIRE(candidates.size() == 2); // the touch option isn't started by the key
+        CHECK(candidates[0].target == bulbasaur);
+        CHECK(candidates[0].interactionId == "battle");
+        CHECK(candidates[0].targetKey == "route/bulbasaur");
+        CHECK(candidates[0].label == "Bulbasaur: Battle");
+        CHECK(candidates[1].interactionId == "pet");
+        CHECK(candidates[1].label == "Bulbasaur: pet"); // no label: the interaction id
+    }
+
+    TEST_CASE("candidates of several entities in reach come nearest entity first")
+    {
+        Fixture f;
+        using Trigger = InteractableComponent::Trigger;
+        const EntityID farther = f.offering(5 * T + 38.f, 5 * T, "Fox",
+                                            {{"trade", "Trade", Trigger::Press, {}}, {"talk", "Talk", Trigger::Press, {}}});
+        const EntityID nearer = f.interactable(5 * T - 30.f, 5 * T + 4.f, "sign");
+        auto requests = f.press();
+        REQUIRE(requests.size() == 1);
+        const auto &candidates = requests[0].candidates;
+        REQUIRE(candidates.size() == 3);
+        CHECK(candidates[0].target == nearer);
+        CHECK(candidates[0].label == "sign"); // no name, no label: the interaction id
+        CHECK(candidates[1].target == farther);
+        CHECK(candidates[1].label == "Fox: Trade");
+        CHECK(candidates[2].label == "Fox: Talk");
+    }
+
+    TEST_CASE("each touch option has its own enter rule, and a touch requests one candidate")
+    {
+        Fixture f;
+        using Trigger = InteractableComponent::Trigger;
+        const EntityID gate = f.offering(8 * T, 8 * T, "Gate",
+                                         {{"read", "Read", Trigger::Press, {}},
+                                          {"enter", "", Trigger::Touch, {}},
+                                          {"alarm", "", Trigger::Touch, {}}});
+        CHECK(f.touch().empty()); // outside: both touch options armed
+
+        f.moveTo(f.player, 8 * T, 8 * T);
+        auto requests = f.touch();
+        REQUIRE(requests.size() == 1);
+        REQUIRE(requests[0].candidates.size() == 1); // the first entered option
+        CHECK(requests[0].candidates[0].target == gate);
+        CHECK(requests[0].candidates[0].interactionId == "enter");
+        CHECK(requests[0].candidates[0].label == "Gate: enter");
+        CHECK(f.touch().empty()); // both were entered: neither fires again until the player leaves
+
+        // Each option keeps its own state: arming only the alarm fires only it.
+        f.registry.get<InteractableComponent>(gate)->options[2].contact.armed = true;
+        requests = f.touch();
+        REQUIRE(requests.size() == 1);
+        CHECK(requests[0].candidates[0].interactionId == "alarm");
     }
 }

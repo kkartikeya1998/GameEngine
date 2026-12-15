@@ -263,9 +263,43 @@ TEST_SUITE("GameComponents")
         })");
         const auto *interactable = f.registry.get<InteractableComponent>(e);
         REQUIRE(interactable != nullptr);
-        CHECK(interactable->interactionId == "giftPotion");
+        REQUIRE(interactable->options.size() == 1);
+        CHECK(interactable->options[0].interactionId == "giftPotion");
+        CHECK(interactable->options[0].label.empty());
+        CHECK(interactable->name.empty());
         CHECK(interactable->targetKey.empty());
-        CHECK(interactable->trigger == InteractableComponent::Trigger::Press);
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Press);
+    }
+
+    TEST_CASE("interactable options keep their order, labels and triggers, under one name")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "interactable": {"name": "Bulbasaur", "options": [
+                {"label": "Battle", "interaction": "battleThenGift"},
+                {"interaction": "giftPotion", "trigger": "press"},
+                {"label": "Ambush", "interaction": "dialogueThenGift", "trigger": "touch"}]}
+        })");
+        const auto *interactable = f.registry.get<InteractableComponent>(e);
+        REQUIRE(interactable != nullptr);
+        CHECK(interactable->name == "Bulbasaur");
+        REQUIRE(interactable->options.size() == 3);
+        CHECK(interactable->options[0].interactionId == "battleThenGift");
+        CHECK(interactable->options[0].label == "Battle");
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Press);
+        CHECK(interactable->options[1].interactionId == "giftPotion");
+        CHECK(interactable->options[1].label.empty());
+        CHECK(interactable->options[2].trigger == InteractableComponent::Trigger::Touch);
+        CHECK_FALSE(interactable->options[2].contact.armed);
+
+        const auto *named = f.registry.get<InteractableComponent>(f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"name": "Sign", "interaction": "giftPotion"}
+        })"));
+        REQUIRE(named != nullptr);
+        CHECK(named->name == "Sign"); // the shorthand may have a name too
+        REQUIRE(named->options.size() == 1);
     }
 
     TEST_CASE("a touch interactable starts unarmed, so a player already inside it must leave first")
@@ -277,8 +311,9 @@ TEST_SUITE("GameComponents")
         })");
         const auto *interactable = f.registry.get<InteractableComponent>(e);
         REQUIRE(interactable != nullptr);
-        CHECK(interactable->trigger == InteractableComponent::Trigger::Touch);
-        CHECK_FALSE(interactable->contact.armed);
+        REQUIRE(interactable->options.size() == 1);
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Touch);
+        CHECK_FALSE(interactable->options[0].contact.armed);
     }
 
     TEST_CASE("warp holds its scene and spawn, \"default\" unless one is given")
@@ -395,6 +430,31 @@ TEST_SUITE("GameComponents")
         CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
                            "interactable": {"interaction": "giftPotion", "trigger": "hover"}})") ==
               Errors{"components.interactable.trigger: expected one of \"press\", \"touch\", got \"hover\""});
+    }
+
+    TEST_CASE("interactable options: at least one, each with a known interaction, and not mixed with the shorthand")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": []}})") ==
+              Errors{"components.interactable.options: needs at least one option"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion"}, {"interaction": "nope"}]}})") ==
+              Errors{"components.interactable.options[1].interaction: unknown Interaction 'nope'"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "options": [{"interaction": "giftPotion"}]}})") ==
+              Errors{"components.interactable.interaction: belongs in an option when there are \"options\""});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion", "text": "Hi"}, {"label": "Pet"}]}})") ==
+              Errors{"components.interactable.options[0].text: unknown key",
+                     "components.interactable.options[1].interaction: required key is missing"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "label": "Talk"}})") ==
+              Errors{"components.interactable.label: unknown key"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion"},
+                                                        {"interaction": "giftPotion", "trigger": "touch"}]}})") ==
+              Errors{"components.interactable: needs a collider with \"solid\": false, or the player can't walk into it"});
     }
 
     TEST_CASE("a world item needs a known item")

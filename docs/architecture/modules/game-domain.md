@@ -15,7 +15,7 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 
 | Type | Role |
 |---|---|
-| `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
+| `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `startBattle(trainerId, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). |
 | `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `inventory`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
@@ -28,7 +28,7 @@ Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running u
 refusal is a warning), `BattleStep` → `presenter().startBattle` (Running), `AnimationStep` → nothing yet (Done),
 `IfStep` → `enter(then or else)` by `inventory().count` (Done), `ChoiceStep` → `presenter().showChoice` with
 `enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (`HealthComponent`) and
-spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with the user as actor and target.
+spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with one candidate, the user as actor and target.
 
 ## 3. Class relationships
 
@@ -46,6 +46,7 @@ classDiagram
     class StepContext {
         <<interface>>
         +actor() EntityID*
+        +target() EntityID*
         +inventory() InventoryService*
         +presenter() IInteractionPresenter*
         +done() DoneFn*
@@ -123,7 +124,11 @@ sequenceDiagram
     IS->>Bus: publish(InteractionRequested)
     Note over Bus: delivered in PokemonGame::OnFrameEnd
     Bus->>Dir: handleRequested
-    Dir->>Dir: ignore if a script runs, the actor is dead, the script is empty, or (once) the target is completed
+    Dir->>Dir: ignore if a script runs or the menu is open, or the actor is dead; drop candidates with a missing or empty script or (once) a completed target
+    alt two or more left
+        Dir->>P: showChoice("", labels + Cancel, onChosen)
+        P-->>Dir: onChosen(index): Cancel ends here
+    end
     Dir->>H: find(step), handler(step, ctx)
     H->>P: showDialogue(text, ctx.done())
     P->>D: Push(MakeDialogue(text, onDone))

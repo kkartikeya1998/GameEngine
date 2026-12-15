@@ -3,10 +3,14 @@
 // through the presenter port (TestPresenter), grants through InventoryService,
 // Wait steps on update() time, aborts on MapLoaded, once per target unless
 // repeatable (InteractionFlags), step types added by a test (TestSteps.h), and
-// branches: choice and if run nested step lists (A11, D46).
+// branches: choice and if run nested step lists (A11, D46), and the pick menu
+// of a request with several candidates (B04, D53).
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "TestAssets.h"
 #include "TestPresenter.h"
@@ -15,6 +19,7 @@
 #include "engine/events/EventBus.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
+#include "game/domain/interaction/StepHandlers.h"
 #include "game/domain/inventory/InventoryService.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/events/GameEvents.h"
@@ -45,9 +50,17 @@ namespace
         // targetKey: the npc's placement (MapSpawner); "" = not tracked.
         void request(const std::string &interactionId, const std::string &targetKey = "1/map_objects/0")
         {
-            events.publish(InteractionRequested{player, npc, interactionId, targetKey});
+            events.publish(InteractionRequested::one(player, npc, interactionId, targetKey));
             events.dispatch();
         }
+
+        // A press with several interactions in reach (B04), in this order.
+        void offer(std::vector<InteractionCandidate> candidates)
+        {
+            events.publish(InteractionRequested{player, std::move(candidates)});
+            events.dispatch();
+        }
+
     };
 }
 
@@ -148,7 +161,7 @@ TEST_SUITE("InteractionDirector")
         CHECK_FALSE(f.director->isRunning());
         CHECK(f.presenter.dialogues.size() == 1); // the script did not continue
 
-        f.events.publish(InteractionRequested{newPlayer, f.npc, "giftPotion", "1/map_objects/0"});
+        f.events.publish(InteractionRequested::one(newPlayer, f.npc, "giftPotion", "1/map_objects/0"));
         f.events.dispatch(); // a new script starts with the new actor
         CHECK(f.inventory.count(newPlayer, "potion") == 1);
     }
@@ -157,7 +170,7 @@ TEST_SUITE("InteractionDirector")
     {
         Fixture f;
         // InteractionSystem published it in the tick that then applied a map change.
-        f.events.publish(InteractionRequested{f.player, f.npc, "dialogueThenGift", "1/map_objects/0"});
+        f.events.publish(InteractionRequested::one(f.player, f.npc, "dialogueThenGift", "1/map_objects/0"));
         f.registry.clear();
         f.events.dispatch();
 
@@ -263,7 +276,7 @@ TEST_SUITE("InteractionDirector")
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);
 
-        events.publish(InteractionRequested{player, registry.create(), "countThenSignal", "1/map_objects/0"});
+        events.publish(InteractionRequested::one(player, registry.create(), "countThenSignal", "1/map_objects/0"));
         events.dispatch();
         CHECK(log.count == 2);
         REQUIRE(log.signals.size() == 1);
@@ -287,7 +300,7 @@ TEST_SUITE("InteractionDirector")
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);
 
-        events.publish(InteractionRequested{player, registry.create(), "countThenGift", "1/map_objects/0"});
+        events.publish(InteractionRequested::one(player, registry.create(), "countThenGift", "1/map_objects/0"));
         events.dispatch();
         CHECK(inventory.count(player, "potion") == 1);
         CHECK_FALSE(director.isRunning());
@@ -431,5 +444,119 @@ TEST_SUITE("InteractionDirector")
         f.request("declinableGift");
         CHECK(f.presenter.openChoices() == 0); // not offered again
         CHECK(f.potions() == 0);
+    }
+
+    TEST_CASE("two candidates open the pick menu with their labels and Cancel, and the picked one runs")
+    {
+        Fixture f;
+        f.offer({{f.npc, "giftPotion", "route/npc", "Fox: Gift"}, {f.npc, "repeatableGift", "route/npc", ""}});
+        REQUIRE(f.presenter.choices.size() == 1);
+        CHECK(f.presenter.choices[0].text.empty());
+        CHECK(f.presenter.choices[0].labels ==
+              std::vector<std::string>{"Fox: Gift", "repeatableGift", "Cancel"}); // no label: the interaction id
+        CHECK(f.director->isRunning()); // while the menu is open
+        CHECK(f.potions() == 0);
+
+        REQUIRE(f.presenter.choose(0));
+        CHECK(f.potions() == 1);
+        CHECK(f.flags.completed("route/npc", "giftPotion"));
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("Cancel runs nothing, and the next request runs")
+    {
+        Fixture f;
+        f.offer({{f.npc, "giftPotion", "route/npc", "Gift"}, {f.npc, "repeatableGift", "route/npc", "Again"}});
+        REQUIRE(f.presenter.choose(2)); // Cancel
+        CHECK(f.potions() == 0);
+        CHECK(f.flags.size() == 0);
+        CHECK_FALSE(f.director->isRunning());
+
+        f.offer({{f.npc, "giftPotion", "route/npc", "Gift"}, {f.npc, "repeatableGift", "route/npc", "Again"}});
+        REQUIRE(f.presenter.choose(1));
+        CHECK(f.potions() == 1);
+    }
+
+    TEST_CASE("completed one-shots are dropped, and a single candidate left runs at once")
+    {
+        Fixture f;
+        f.flags.markCompleted("route/npc", "giftPotion");
+        f.offer({{f.npc, "giftPotion", "route/npc", "Gift"},
+                 {f.npc, "noSuchInteraction", "route/npc", "Nothing"},
+                 {f.npc, "repeatableGift", "route/npc", "Again"}});
+        CHECK(f.presenter.choices.empty());
+        CHECK(f.potions() == 1); // repeatableGift ran
+
+        f.flags.markCompleted("route/npc", "dialogueThenGift");
+        f.offer({{f.npc, "giftPotion", "route/npc", "Gift"}, {f.npc, "dialogueThenGift", "route/npc", "Talk"}});
+        CHECK(f.presenter.choices.empty()); // none left: ignored
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("a request while the pick menu is open is dropped")
+    {
+        Fixture f;
+        f.offer({{f.npc, "giftPotion", "route/npc", "Gift"}, {f.npc, "repeatableGift", "route/npc", "Again"}});
+        f.request("giftPotion", "other/sign");
+        f.offer({{f.npc, "giftPotion", "other/npc", "Gift"}, {f.npc, "repeatableGift", "other/npc", "Again"}});
+        CHECK(f.potions() == 0);
+        CHECK(f.presenter.choices.size() == 1);
+        CHECK(f.presenter.openChoices() == 1);
+
+        REQUIRE(f.presenter.choose(1));
+        CHECK(f.potions() == 1);
+    }
+
+    TEST_CASE("of more than three candidates the menu shows the first three, then Cancel")
+    {
+        Fixture f;
+        f.offer({{f.npc, "giftPotion", "a", "A"},
+                 {f.npc, "repeatableGift", "b", "B"},
+                 {f.npc, "dialogueThenGift", "c", "C"},
+                 {f.npc, "battleThenGift", "d", "D"}});
+        REQUIRE(f.presenter.choices.size() == 1);
+        CHECK(f.presenter.choices[0].labels == std::vector<std::string>{"A", "B", "C", "Cancel"});
+        REQUIRE(f.presenter.choose(3)); // Cancel, not the fourth candidate
+        CHECK(f.presenter.battles.empty());
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("MapLoaded closes the pick menu: a later answer runs nothing")
+    {
+        Fixture f;
+        f.offer({{f.npc, "giftPotion", "route/npc", "Gift"}, {f.npc, "repeatableGift", "route/npc", "Again"}});
+        f.events.publish(MapLoaded{"second", f.player, f.registry.create()});
+        f.events.dispatch();
+        CHECK_FALSE(f.director->isRunning());
+
+        REQUIRE(f.presenter.choose(0));
+        CHECK(f.potions() == 0);
+        CHECK_FALSE(f.director->isRunning());
+        f.request("giftPotion"); // the director takes requests again
+        CHECK(f.potions() == 1);
+    }
+
+    TEST_CASE("target() is the target of the candidate that runs")
+    {
+        Fixture f;
+        std::vector<EntityID> targets;
+        StepHandlers handlers = StepHandlers::withBuiltinSteps();
+        handlers.add<DialogueStep>(
+            [&](const DialogueStep &, StepContext &ctx)
+            {
+                targets.push_back(ctx.target());
+                return StepStatus::Done;
+            });
+        f.director = std::make_unique<InteractionDirector>(f.registry, *f.assets, f.events, f.inventory, f.presenter,
+                                                           f.flags, std::move(handlers));
+        const EntityID sign = f.registry.create();
+
+        f.request("dialogueThenGift"); // the npc
+        CHECK(targets == std::vector<EntityID>{f.npc, f.npc});
+
+        targets.clear();
+        f.offer({{f.npc, "repeatableGift", "route/npc", "Gift"}, {sign, "dialogueThenGift", "route/sign", "Read"}});
+        REQUIRE(f.presenter.choose(1));
+        CHECK(targets == std::vector<EntityID>{sign, sign});
     }
 }

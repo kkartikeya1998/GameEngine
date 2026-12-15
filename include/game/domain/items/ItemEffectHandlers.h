@@ -58,8 +58,8 @@ public:
 
     // heal: restores HP to the user's HealthComponent and shows a "+N HP"
     // popup (a user without one: WARN, nothing healed). interaction:
-    // publishes InteractionRequested{user, user, id} with no target key, so
-    // the script runs on every use (D32).
+    // publishes InteractionRequested with one candidate (target: the user, no
+    // target key), so the script runs on every use (D32).
     static ItemEffectHandlers withBuiltinEffects();
 
 private:

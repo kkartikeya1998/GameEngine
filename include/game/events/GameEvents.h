@@ -1,6 +1,8 @@
 #pragma once
 
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "engine/ecs/EntityID.h"
 
@@ -13,9 +15,28 @@
 // detection to the interaction runner. Every event has a producer.
 // ---------------------------------------------------------------------------
 
-// InteractionSystem: the player pressed interact next to an interactable.
-// targetKey is the target's InteractableComponent::targetKey (empty = none).
-struct InteractionRequested { EntityID actor; EntityID target; std::string interactionId; std::string targetKey; };
+// One interaction the actor could start: `interactionId` about `target`.
+// targetKey is the target's InteractableComponent::targetKey (empty = not
+// tracked). label is the text of a pick menu, "<name>: <option label>" (empty
+// = the interaction id).
+struct InteractionCandidate { EntityID target; std::string interactionId; std::string targetKey; std::string label; };
+
+// InteractionSystem: the player pressed interact with interactables in reach,
+// or walked into a touch one; InteractionEffect: an item starts a script.
+// candidates are in order of preference: nearest entity first, then option
+// order (D53). The director runs one, or lets the player pick.
+struct InteractionRequested
+{
+    EntityID actor;
+    std::vector<InteractionCandidate> candidates;
+
+    // A request with one candidate.
+    static InteractionRequested one(EntityID actor, EntityID target, std::string interactionId,
+                                    std::string targetKey = {}, std::string label = {})
+    {
+        return {actor, {InteractionCandidate{target, std::move(interactionId), std::move(targetKey), std::move(label)}}};
+    }
+};
 
 // InventoryService::grant: `quantity` of itemId was added to owner's inventory.
 struct ItemGranted { EntityID owner; std::string itemId; int quantity; };

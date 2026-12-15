@@ -30,6 +30,9 @@ class StepContext
 {
 public:
     virtual EntityID actor() const = 0; // who started the interaction (the player)
+    // What the interaction is about: the entity whose option was run (the
+    // user itself for an item's script). May have died since it started.
+    virtual EntityID target() const = 0;
     virtual InventoryService &inventory() = 0;
     virtual IInteractionPresenter &presenter() = 0;
     // A callback that finishes this step. It may run before the handler

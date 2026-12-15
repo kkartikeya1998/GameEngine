@@ -254,8 +254,9 @@ TEST_SUITE("InventoryService")
         const auto requests = f.drain<InteractionRequested>();
         REQUIRE(requests.size() == 1);
         CHECK(requests[0].actor == f.owner);
-        CHECK(requests[0].interactionId == "giftPotion");
-        CHECK(requests[0].targetKey.empty()); // not tracked: runs on every use
+        REQUIRE(requests[0].candidates.size() == 1);
+        CHECK(requests[0].candidates[0].interactionId == "giftPotion");
+        CHECK(requests[0].candidates[0].targetKey.empty()); // not tracked: runs on every use
         CHECK(f.inventory.count(f.owner, "giftBox") == 0);
     }
 

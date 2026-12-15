@@ -9,6 +9,7 @@
 #include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
+#include "game/events/GameEvents.h"
 #include "game/domain/interaction/IInteractionPresenter.h"
 #include "game/domain/interaction/StepHandlers.h"
 
@@ -17,13 +18,17 @@ class InteractionFlags;
 class InventoryService;
 class Registry;
 struct InteractionAssetMetadata;
-struct InteractionRequested;
 
 // ---------------------------------------------------------------------------
 // InteractionDirector — runs one interaction script at a time (domain).
 //
 // Starts a script on InteractionRequested (delivered in PokemonGame::OnFrameEnd)
-// and steps through it. Each step is begun by its handler (StepHandlers, D31)
+// and steps through it. A request carries candidates (D53): those whose
+// script is missing, empty or a completed one-shot are dropped. One left runs
+// at once; two or more are offered with IInteractionPresenter::showChoice (the
+// first kMaxPickCandidates, then "Cancel"), and the picked one runs; Cancel
+// runs nothing. While the menu is open the director is running, so other
+// requests are dropped. Each step is begun by its handler (StepHandlers, D31)
 // and is then Done (the next step begins at once) or Running until its done()
 // callback runs (Dialogue and Battle, through IInteractionPresenter) or its
 // finishAfter() time has passed (Wait). A branch (If, Choice) enters a step
@@ -37,7 +42,8 @@ struct InteractionRequested;
 // request for that pair does nothing. A request without a targetKey (an
 // interactable not placed by a map) is not tracked. A script is finished when
 // its last list ends, whichever branches it took. MapLoaded aborts the
-// running script, branches included (not completed, so it can run again), and a request whose
+// running script, branches included (not completed, so it can run again), and
+// an open pick menu (a later answer to it does nothing), and a request whose
 // actor is no longer alive (published before a map load) is ignored.
 //
 // Owned by GameSession. Registry, InventoryService and InteractionFlags are
@@ -50,6 +56,10 @@ struct InteractionRequested;
 class InteractionDirector final : private StepContext
 {
 public:
+    // How many candidates the pick menu shows: the choice box has room for
+    // four options, and the last is Cancel.
+    static constexpr std::size_t kMaxPickCandidates = 3;
+
     InteractionDirector(Registry &registry, const AssetDatabase &assets, EventBus &events,
                         InventoryService &inventory, IInteractionPresenter &presenter, InteractionFlags &flags,
                         StepHandlers handlers = StepHandlers::withBuiltinSteps());
@@ -61,7 +71,8 @@ public:
     // Advances a running step's finishAfter() timer by dt seconds.
     void update(float dt);
 
-    bool isRunning() const { return active_.valid(); }
+    // A script runs, or the pick menu is open.
+    bool isRunning() const { return active_.valid() || picking_; }
 
 private:
     enum class Waiting
@@ -72,6 +83,12 @@ private:
     };
 
     void handleRequested(const InteractionRequested &e);
+    // Whether the candidate's script would run: it exists, has steps and isn't a completed one-shot.
+    bool runnable(const InteractionCandidate &candidate) const;
+    // Starts the candidate's script, which runnable() accepted.
+    void start(EntityID actor, const InteractionCandidate &candidate);
+    // The pick menu's answer: `index` into picks_, or Cancel past its end.
+    void picked(unsigned serial, std::size_t index);
     void abort();
     // One list being run, and the step of it to begin next.
     struct Frame
@@ -92,6 +109,7 @@ private:
 
     // StepContext, for the handler of the step being begun.
     EntityID actor() const override { return actor_; }
+    EntityID target() const override { return target_; }
     InventoryService &inventory() override { return inventory_; }
     IInteractionPresenter &presenter() override { return presenter_; }
     IInteractionPresenter::DoneFn done() override;
@@ -111,8 +129,11 @@ private:
     std::unordered_set<std::string> warnedTypes_; // step types without a handler, warned once
 
     AssetHandle<InteractionAssetMetadata> active_; // invalid when no script runs
-    EntityID actor_{};
+    EntityID actor_{}; // also the actor of an open pick menu
+    EntityID target_{};
     std::string targetKey_; // the running script's target; empty = not tracked
+    bool picking_ = false;                    // the pick menu is open
+    std::vector<InteractionCandidate> picks_; // what it offers, in menu order
     std::vector<Frame> frames_; // the top one holds the current step; empty when no script runs
     const StepList *entered_ = nullptr; // the list the current step entered, run once it ends
     Waiting waiting_ = Waiting::None;

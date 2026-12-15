@@ -142,10 +142,10 @@ TEST_SUITE("SceneSpawner")
             Registry registry;
             const std::vector<EntityID> ids = f.spawnRoute(registry);
             REQUIRE(registry.has<InteractableComponent>(ids[2]));
-            CHECK(registry.get<InteractableComponent>(ids[2])->interactionId == "welcome");
+            CHECK(registry.get<InteractableComponent>(ids[2])->options[0].interactionId == "welcome");
             CHECK(registry.get<InteractableComponent>(ids[2])->targetKey == "route_1/sign");
             REQUIRE(registry.has<InteractableComponent>(ids[3]));
-            CHECK(registry.get<InteractableComponent>(ids[3])->interactionId == "gift"); // from the placement
+            CHECK(registry.get<InteractableComponent>(ids[3])->options[0].interactionId == "gift"); // from the placement
             CHECK(registry.get<InteractableComponent>(ids[3])->targetKey == "route_1/bulba");
             CHECK_FALSE(registry.has<InteractableComponent>(ids[4]));
         }
