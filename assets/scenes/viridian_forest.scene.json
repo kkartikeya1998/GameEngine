@@ -45,6 +45,15 @@
         "collider": { "size": [1, 0.5] },
         "warp": { "scene": "route_1", "spawn": "from_viridian_forest" }
       }
+    },
+    {
+      "id": "bulbasaur_2",
+      "prefab": "pokemon/bulbasaur",
+      "at": [3.0, 1.5],
+      "components": {
+        "creature": { "level": [3, 4] },
+        "interactable": { "name": "Bulbasaur", "interaction": "wild_battle" }
+      }
     }
   ]
 }

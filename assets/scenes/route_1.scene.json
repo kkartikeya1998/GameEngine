@@ -82,6 +82,15 @@
         "collider": { "size": [0.5, 1] },
         "warp": { "scene": "viridian_forest", "spawn": "from_route_1" }
       }
+    },
+    {
+      "id": "charmander_2",
+      "prefab": "pokemon/charmander",
+      "at": [7.0, 1.5],
+      "components": {
+        "creature": { "level": [3, 4] },
+        "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.5 }
+      }
     }
   ]
 }

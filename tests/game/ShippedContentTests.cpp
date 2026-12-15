@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -50,11 +51,13 @@
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/Experience.h"
 #include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
+#include "game/session/Scene.h"
 #include "game/session/SceneSpawner.h"
 #include "game/session/SessionContent.h"
 
@@ -145,7 +148,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 38}, {"viridian_forest", 7}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 8}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -615,6 +618,67 @@ TEST_SUITE("ShippedContent")
             }
             CHECK(wilds > 0);
         }
+    }
+
+    // E10: the wild Pokemon of a scene, as placed: id, species, level range.
+    TEST_CASE("each map has a wild Bulbasaur and a wild Charmander, the starters the player isn't")
+    {
+        const Fixture f;
+        using Wild = std::tuple<std::string, std::string, int, int>;
+        const std::vector<std::pair<std::string, std::vector<Wild>>> expected{
+            {"route_1", {{"bulbasaur_1", "bulbasaur", 3, 5}, {"charmander_2", "charmander", 3, 4}}},
+            {"viridian_forest", {{"charmander_1", "charmander", 3, 5}, {"bulbasaur_2", "bulbasaur", 3, 4}}}};
+        for (const auto &[sceneId, wilds] : expected)
+        {
+            CAPTURE(sceneId);
+            std::vector<Wild> found;
+            for (const Scene::Entity &entity : f.scene(sceneId).entities)
+            {
+                const auto *creature = entity.components.find<CreatureDef>();
+                if (entity.components.find<WildDef>() && creature)
+                    found.emplace_back(entity.id, creature->species, creature->level.min, creature->level.max);
+            }
+            CHECK(found == wilds);
+        }
+    }
+
+    // E10: from a fresh start the first evolution takes a handful of wins: at
+    // their lowest levels the four wild Pokemon of one round trip are enough,
+    // and no two are, even at their highest.
+    TEST_CASE("the wins of one round trip take the starting Squirtle to its first evolution")
+    {
+        const Fixture f;
+        const Species &squirtle = *f.assets.find<Species>("squirtle");
+        REQUIRE(squirtle.evolution.has_value());
+        const int needed = Experience::at(squirtle.growth, squirtle.evolution->level) - Experience::at(squirtle.growth, 5);
+        CHECK(needed == 101);
+
+        std::vector<std::pair<int, int>> yields; // lowest, highest level
+        for (const char *sceneId : {"route_1", "viridian_forest"})
+            for (const Scene::Entity &entity : f.scene(sceneId).entities)
+            {
+                const auto *creature = entity.components.find<CreatureDef>();
+                if (!entity.components.find<WildDef>() || !creature)
+                    continue;
+                const int baseExp = f.assets.find<Species>(creature->species)->baseExp;
+                const auto scaled = [&](int level)
+                {
+                    return std::max(1, static_cast<int>(static_cast<float>(Experience::yield(baseExp, level)) *
+                                                        f.manifest.experience.scale));
+                };
+                yields.emplace_back(scaled(creature->level.min), scaled(creature->level.max));
+            }
+        REQUIRE(yields.size() == 4);
+        int lowest = 0;
+        std::vector<int> highest;
+        for (const auto &[low, high] : yields)
+        {
+            lowest += low;
+            highest.push_back(high);
+        }
+        std::ranges::sort(highest, std::greater<>{});
+        CHECK(lowest >= needed);
+        CHECK(highest[0] + highest[1] < needed);
     }
 
     TEST_CASE("the warp prefab is a template that needs a scene and doesn't block")
