@@ -3,6 +3,7 @@
 #include "game/ui/Panel.h"
 #include "game/ui/MenuCommands.h"
 #include "game/ui/DialogueBoxData.h"
+#include "game/ui/TextWrap.h"
 #include "game/ui/UILayoutResolver.h"
 #include "engine/render/Color.h"
 #include "engine/render/RenderSystem.h"
@@ -69,9 +70,13 @@ namespace UISystem
         }
     }
 
-    // Draws dialogue box background, optional speaker line, and body text
+    // Draws dialogue box background, optional speaker line, and body text,
+    // wrapped by words to the box's width inside its padding.
     inline void Render(const DialogueBoxData &box, RenderSystem &renderSystem, FontHandle font)
     {
+        constexpr float kPadding = 12.f;
+        constexpr unsigned int kTextSize = 24u;
+        constexpr float kLineHeight = 30.f;
         constexpr RenderLayer kUiLayer = RenderLayer::UI;
         constexpr float kUiZ = 0.f;
 
@@ -84,21 +89,28 @@ namespace UISystem
             Color(0, 0, 0, 180),
             /*screenSpace=*/true); // semi-transparent backdrop
 
-        float textY = rect.y + 12.f;
+        float textY = rect.y + kPadding;
 
         if (!box.speaker.empty())
         {
             renderSystem.submitText(
                 kUiLayer, kUiZ, font, box.speaker,
-                rect.x + 12.f, textY,
+                rect.x + kPadding, textY,
                 20u, Color::Yellow, true);
             textY += 26.f; // reserve a line for the speaker name
         }
 
-        renderSystem.submitText(
-            kUiLayer, kUiZ, font, box.text,
-            rect.x + 12.f, textY,
-            24u, Color::White, true);
+        const std::vector<std::string> lines =
+            TextWrap::lines(box.text, rect.width - 2.f * kPadding, [&](const std::string &line)
+                            { return renderSystem.textWidth(font, line, kTextSize); });
+        for (const std::string &line : lines)
+        {
+            renderSystem.submitText(
+                kUiLayer, kUiZ, font, line,
+                rect.x + kPadding, textY,
+                kTextSize, Color::White, true);
+            textY += kLineHeight;
+        }
     }
 
     // Default "back = pop this state" behavior. Returns true if it fired, so the

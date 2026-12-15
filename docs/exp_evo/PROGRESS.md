@@ -72,6 +72,12 @@ Newest first. One entry per session.
   evolving!", then the player turns white, swaps 5 times faster and faster, fades in as Wartortle,
   "Congratulations! ..."; a second try with Escape or C mid-animation: Squirtle again, "Huh? Squirtle stopped
   evolving!", and the next win (or F7) asks again. Without shader support the forms swap without the white (one WARN).
+- Follow-up (owner, after playing it: the evolution works, the long line ran out of the dialogue box): dialogue text
+  wraps by words. Engine `ResourceCache::textWidth` / `RenderSystem::textWidth` (SFML's shaped glyphs); game
+  `ui/TextWrap::lines` (pure); `UISystem::Render(DialogueBoxData)` draws the wrapped lines 30 px apart. Tests:
+  `build-debug\tests\game_tests.exe -ts=TextWrap,ShippedContent` (TextWrap 4 cases; ShippedContent "the UI font
+  measures text, and the longest evolution line wraps inside the dialogue box") and
+  `build-debug\tests\engine_tests.exe -ts=ResourceCache` ("textWidth is 0 for an invalid handle...").
 - Next: E10.
 
 ### 2026-12-16 — E08 Evolution: the domain (b3213f1) — done, tests pending

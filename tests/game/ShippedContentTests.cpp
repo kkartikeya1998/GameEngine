@@ -14,6 +14,7 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/assets/source/JsonMetadataSource.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/core/EngineConfig.h"
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/ecs/EngineComponents.h"
@@ -38,6 +39,7 @@
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/TriggerContact.h"
 #include "game/ecs/interaction/WarpComponent.h"
+#include "game/ui/TextWrap.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
@@ -645,5 +647,29 @@ TEST_SUITE("ShippedContent")
         CHECK(trade->repeatable);
         REQUIRE(trade->steps.size() == 1);
         CHECK(trade->steps[0]->type == "choice");
+    }
+
+    TEST_CASE("the UI font measures text, and the longest evolution line wraps inside the dialogue box")
+    {
+        Fixture f;
+        FileSystemAssetResolver resolver(GAME_ASSETS_DIR);
+        ResourceCache cache(resolver);
+        const FontHandle font = cache.font(f.manifest.uiFont.generic_string());
+        REQUIRE_FALSE(cache.isPlaceholder(font));
+        constexpr unsigned int kSize = 24; // UISystem's dialogue text
+        CHECK(cache.textWidth(font, "Hello", kSize) > 0.f);
+        CHECK(cache.textWidth(font, "Hello there", kSize) > cache.textWidth(font, "Hello", kSize));
+
+        // DialogueState's box is 600 px wide, with 12 px of padding on each side.
+        const std::string line = "Congratulations! Your Squirtle evolved into Wartortle!";
+        const auto measure = [&](const std::string &text) { return cache.textWidth(font, text, kSize); };
+        const std::vector<std::string> lines = TextWrap::lines(line, 576.f, measure);
+        CHECK(lines.size() >= 2); // it didn't fit on one line before E09's fix
+        CHECK(lines.size() <= 4); // the box has room for four
+        for (const std::string &wrapped : lines)
+        {
+            CAPTURE(wrapped);
+            CHECK(measure(wrapped) <= 576.f);
+        }
     }
 }
