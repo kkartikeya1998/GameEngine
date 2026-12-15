@@ -22,7 +22,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
-| E07 | Sprite flash (engine) ⚑ | done, tests pending | | 2026-12-16 | D67. 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
+| E07 | Sprite flash (engine) ⚑ | done, tests pending | 762b3f3 | 2026-12-16 | D67. 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | todo | | | |
 | E09 | Evolution: the screen | todo | | | |
 | E10 | Content, and the docs refresh | todo | | | |
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E07 Sprite flash (engine) — done, tests pending
+### 2026-12-16 — E07 Sprite flash (engine) (762b3f3) — done, tests pending
 - Changed: engine `ResolvedSprite::flash` and `SpriteDraw::flash` (0–1, default 0) ⚑; `RenderSystem::submit` clamps
   and copies it; `SFMLRenderer` builds a fragment shader from a string after the window opens (texel × vertex colour,
   rgb mixed towards white by `flash`, alpha kept) and draws a sprite with `flash > 0` with it; without shader support,
