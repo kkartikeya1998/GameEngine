@@ -1032,3 +1032,9 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
   into `ContentManifest::aimMarker` and copied into `GameConfig::battle.aimMarker`. `AimMarkerRenderer` draws it
   centred on the mouse, through the frame's own camera view (no lag on screen); `GameplayState::Update` computes the
   attack's aim with the last frame's view (ARCHITECTURE §9).
+
+### D60: The camera ignores the dash; Tackle reaches 1 tile · **Accepted** (owner, 2026-12-15) · B10, D52
+- **The camera stays put during a dash** (owner): the `Camera` entry follows `DashComponent::origin` while the player
+  has one, so the view doesn't lurch out and back with each Tackle. Walking moves it as before.
+- **Tackle's dash range is 1 tile** (owner), in `moves/tackle.move.json`. The test fixture's Tackle keeps 3 tiles, so
+  the B09 motion tests are unchanged. B11's AI must close to within this range to hit.

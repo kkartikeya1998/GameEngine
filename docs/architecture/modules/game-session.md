@@ -116,7 +116,7 @@ classDiagram
 | FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `MovementAnimation` → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
-| Presentation | `Animation` → `Camera` |
+| Presentation | `Animation` → `Camera` (follows the player; while it dashes, the dash's origin, D60) |
 
 ```mermaid
 flowchart TD

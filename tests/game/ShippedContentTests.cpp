@@ -229,7 +229,7 @@ TEST_SUITE("ShippedContent")
         CHECK(tackle->cooldown == doctest::Approx(0.8f));
         const auto *dash = dynamic_cast<const DashMotion *>(tackle->motion.get());
         REQUIRE(dash != nullptr);
-        CHECK(dash->range == 3.f);
+        CHECK(dash->range == 1.f); // tiles (D60)
         CHECK(dash->speed == 14.f);
 
         const auto tackleHandle = f.assets.handle<MoveMetadata>("tackle");

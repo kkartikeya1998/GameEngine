@@ -199,7 +199,7 @@ back (both > 0). An unknown motion type is an error. New motion types are added 
   "category": "physical",
   "power": 40,
   "cooldown": 0.8,
-  "motion": { "type": "dash", "range": 3.0, "speed": 14.0 }
+  "motion": { "type": "dash", "range": 1.0, "speed": 14.0 }
 }
 ```
 
