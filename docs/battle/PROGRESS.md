@@ -8,9 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**None: the battle plan is finished once B12's tests and play-through pass.** B12 is done, tests pending: the owner
-runs its tests and plays both battles (the Bulbasaur of `route_1` with the menu, the Charmander of `viridian_forest` by
-proximity) to a win, a loss and a flee, and checks `game.log` for ERROR/FATAL.
+**None: the battle plan is finished.** B12's tests pass and the owner played both battles.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -32,7 +30,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
 | B11 | The opponent fights back | done | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
-| B12 | Content, and the docs refresh | done, tests pending | 7fffb85 | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
+| B12 | Content, and the docs refresh | done | 7fffb85 | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -87,6 +85,7 @@ Newest first. One entry per session.
   1), lose (stand still), flee (walk 6+ tiles away), each with its line. Then viridian_forest: walk towards the fox,
   "A wild Pokemon attacks!", the same three outcomes. `game.log` should have no ERROR/FATAL.
 - Not verified: ctest and the game were not run (owner); Release not built.
+- *Owner:* tests pass; both battles play fine.
 - Next: none (the plan ends with B12).
 
 ### 2026-12-16 — B11 The opponent fights back (8473ed5) — done, tests pending
