@@ -17,6 +17,7 @@
 #include "game/state/GameplayBindings.h"
 #include "game/state/HealthBarRenderer.h"
 #include "game/state/MapRenderer.h"
+#include "game/state/PlayerHudRenderer.h"
 #include "game/state/StateFactory.h"
 
 #include "engine/ecs/components/PositionComponent.h"
@@ -199,4 +200,8 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         {
             renderSystem.submitText(text.layer, pos.y, font_, text.text, pos.x, pos.y, text.characterSize, text.color, false);
         });
+
+    // The player HUD (E06): screen space, bottom left; the bar without a font.
+    PlayerHudRenderer::submit(renderSystem, registry, ctx_.engine.assets, session_->player(), font_,
+                              ctx_.config.playerHud);
 }

@@ -23,5 +23,18 @@
   "aimMarker": {
     "size": [10, 10],
     "color": [255, 255, 255, 200]
+  },
+  "playerHud": {
+    "margin": [16, 16],
+    "textSize": 22,
+    "gap": 4,
+    "barSize": [160, 4],
+    "border": 1,
+    "colors": {
+      "text": [255, 255, 255],
+      "border": [16, 16, 16],
+      "background": [64, 64, 64, 220],
+      "fill": [72, 160, 248]
+    }
   }
 }

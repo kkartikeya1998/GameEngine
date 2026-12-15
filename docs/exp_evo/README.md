@@ -38,3 +38,4 @@ flowchart LR
 | E03 | 7885ebe | `Species`: `baseExp`, `growth`, `evolution`; `Experience` curves; chain and form checks; `SessionContent::forms` |
 | E04 | 58f8a49 | `HealthService`: the one writer of HP; `BattleDirector` and `InventoryService` take it |
 | E05 | 871c413 | `ProgressionService`, `ExperienceComponent`; exp from won wild battles, levels, popups; `BattleEnded` carries the opponent; Debug F7 |
+| E06 | (in progress) | `PlayerHudRenderer`: name, level and exp bar at the bottom left; `game.json` `playerHud` |

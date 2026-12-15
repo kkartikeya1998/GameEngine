@@ -1,0 +1,11 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "playerHud": {
+    "margin": [20, 10],
+    "textSize": 18,
+    "barSize": [120, 3],
+    "colors": { "fill": [1, 2, 3] }
+  }
+}

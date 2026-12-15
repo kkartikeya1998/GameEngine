@@ -4,7 +4,8 @@
 // of the root), fixtures/broken/missing_font/, fixtures/health_bar/ and
 // fixtures/broken/health_bar/ (the optional "healthBar" look), and
 // fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker"), fixtures/experience/ and
-// fixtures/broken/experience/ (the optional "experience").
+// fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
+// optional "playerHud").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -155,6 +156,51 @@ TEST_SUITE("ContentManifestLoader")
               "ContentManifest: 2 errors:"
               "\n  " + at + "experience.scale: must be > 0" +
               "\n  " + at + "experience.level: unknown key");
+    }
+
+    TEST_CASE("without a playerHud section the HUD keeps its built-in look")
+    {
+        const ContentManifest manifest =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content")));
+        const PlayerHudConfig builtIn;
+        CHECK(manifest.playerHud.marginX == builtIn.marginX);
+        CHECK(manifest.playerHud.textSize == builtIn.textSize);
+        CHECK(manifest.playerHud.barWidth == builtIn.barWidth);
+        CHECK(manifest.playerHud.fill == builtIn.fill);
+    }
+
+    TEST_CASE("playerHud sets the HUD's look, and a key it leaves out keeps its built-in value")
+    {
+        const ContentManifest manifest =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("player_hud")));
+        const PlayerHudConfig &hud = manifest.playerHud;
+        const PlayerHudConfig builtIn;
+        CHECK(hud.marginX == 20.f);
+        CHECK(hud.marginY == 10.f);
+        CHECK(hud.textSize == 18u);
+        CHECK(hud.barWidth == 120.f);
+        CHECK(hud.barHeight == 3.f);
+        CHECK(hud.fill == Color{1, 2, 3, 255});
+        CHECK(hud.gap == builtIn.gap);
+        CHECK(hud.border == builtIn.border);
+        CHECK(hud.text == builtIn.text);
+        CHECK(hud.background == builtIn.background);
+    }
+
+    TEST_CASE("a broken playerHud lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/player_hud").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 8 errors:"
+              "\n  " + at + "playerHud.margin: must be >= 0" +
+              "\n  " + at + "playerHud.textSize: must be > 0" +
+              "\n  " + at + "playerHud.gap: must be >= 0" +
+              "\n  " + at + "playerHud.barSize: width and height must be > 0" +
+              "\n  " + at + "playerHud.border: must be >= 0" +
+              "\n  " + at + "playerHud.colors.fill: expected [r, g, b] or [r, g, b, a]" +
+              "\n  " + at + "playerHud.colors.shadow: unknown key" +
+              "\n  " + at + "playerHud.position: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

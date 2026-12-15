@@ -26,4 +26,7 @@ struct ContentManifest
     // "experience": {"scale"} (> 0), the pace of levelling (D68), the same way
     // (copied into GameConfig::experience).
     ExperienceConfig experience;
+    // "playerHud": the look of the player HUD (E06), the same way (copied into
+    // GameConfig::playerHud).
+    PlayerHudConfig playerHud;
 };

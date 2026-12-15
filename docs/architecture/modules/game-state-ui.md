@@ -15,12 +15,13 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars, the aim marker and popup text. `Render` keeps its camera view in `lastView_`; `Update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `OnEnter`, released in `OnExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08). |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars, the aim marker, popup text and the player HUD. `Render` keeps its camera view in `lastView_`; `Update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `OnEnter`, released in `OnExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08). |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap` (Debug only). |
 | `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayState` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The look comes from `game.json` through `GameConfig`. |
+| `PlayerHudRenderer` | `submit(renderSystem, registry, assets, player, font, playerHud)`: while the player has a `CreatureComponent`, at the bottom left in screen space on `ScreenOverlay` (z 0, so an overlay's dim covers it): the exp bar's outline, background and fill, and, if the font is valid, `label(species name, level)` ("Squirtle  Lv. 5") `gap` above the bar. Pure parts: `expFraction(growth, level, exp)` (the way from `Experience::at(level)` to `at(level + 1)`, 0..1, 1 at level 100), `label` and `layout(viewport, fraction, config)` (E06). The look comes from `game.json` `playerHud` through `GameConfig`. |
 | `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` (Debug). The F6 debug battle (B07) was removed in B12: content starts battles. |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `AttackCommand(slot)` (sets `attackRequested` and `attackSlot`), `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand` | `ICommand<GameplayIntent>`: each sets one field. |
 | `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::RequestQuit`. |
@@ -160,7 +161,8 @@ flowchart TD
     G --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
     HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
     AM --> H["each TextRenderComponent + Position: submitText (world space)"]
-    H --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
+    H --> HUD["PlayerHudRenderer::submit: name, level and exp bar, ScreenOverlay, screen space"]
+    HUD --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
 ```
 
 Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws
@@ -187,6 +189,7 @@ so `InventoryState` rebuilds its options in the same frame.
 | Tile layers | `src/game/state/MapRenderer.cpp` |
 | Health bars | `src/game/state/HealthBarRenderer.cpp` |
 | Aim marker | `src/game/state/AimMarkerRenderer.cpp` |
+| Player HUD | `src/game/state/PlayerHudRenderer.cpp` |
 | Key map | `src/game/state/GameplayBindings.cpp` |
 | Overlays | `src/game/state/PauseState.cpp`, `src/game/state/InventoryState.cpp`, `src/game/state/DialogueState.cpp` |
 | Presenter | `src/game/state/StateStackPresenter.cpp` |

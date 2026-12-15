@@ -75,7 +75,7 @@ assets/
   the `assets://` form.
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
-the battle health bars and the aim marker, which is optional:
+the battle health bars, the aim marker and the player HUD, and the pace of levelling, which are optional:
 
 ```json
 {
@@ -89,7 +89,12 @@ the battle health bars and the aim marker, which is optional:
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
-  "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] }
+  "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] },
+  "playerHud": {
+    "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4], "border": 1,
+    "colors": { "text": [255, 255, 255], "border": [16, 16, 16], "background": [64, 64, 64, 220],
+                "fill": [72, 160, 248] }
+  }
 }
 ```
 
@@ -103,6 +108,12 @@ the battle health bars and the aim marker, which is optional:
   a colour as above.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a won wild battle gives
   (the opponent's `baseExp · level / 7`, rounded down, at least 1).
+- `playerHud` (exp_evo E06): the player's Pokemon's name and level ("Squirtle  Lv. 5") and a thin exp bar under them,
+  at the bottom left of the screen. Every key is optional, with the values above as built-in ones; sizes are screen
+  pixels. `margin` is `[x, y]` from the left and bottom edges to the bar's outline (>= 0), `barSize` the box of a full
+  bar (> 0), `border` its outline (>= 0, 0 for none), `textSize` the text's character size (an integer > 0), `gap`
+  the space between the text line and the outline (>= 0). The fill is the way from the start of the current level to
+  the next (full at level 100). Colours as above.
 
 ## 3. Common rules
 
