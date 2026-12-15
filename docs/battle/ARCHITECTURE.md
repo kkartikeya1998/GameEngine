@@ -236,6 +236,11 @@ carries the move's display name (events can't name content handles) and the targ
 wild target is destroyed before the event is delivered. The damage popup goes through `GameSession::popUp`
 (`FloatingTextSystem::spawn`, shared with the heal effect), and a popup whose owner is gone rises and fades from the
 owner's last position.
+*B09:* `useMove(user, slot, aim)` checks in this order: a combatant of the running battle (`NotInBattle`), not dashing
+(`Busy`), off cooldown (`OnCooldown`), a move in the slot (`NoSuchMove`), then `MoveRunner::begin` (`NoMotion` if the
+motion has no handler). The director picks the clip (`attack` if the user's animation set has one, else `walk`) and
+passes it in `MoveStart`, so `MovementAnimationSystem` stays free of assets. The constructor takes an optional
+`MoveRunner` (the built-in one by default), as `InteractionDirector` takes step handlers.
 
 - `start` checks both entities (alive, `CreatureComponent`, `HealthComponent` > 0), adds `CombatantComponent`,
   `HealthBarComponent` and, on the opponent, `BattleAIComponent`, stops both (velocity 0), then publishes `BattleStarted`.
@@ -251,10 +256,12 @@ Turns "user uses move X aimed at P" into ECS data. One handler per motion type, 
 (D31, D52):
 
 ```cpp
+struct MoveStart { EntityID user; AssetHandle<MoveMetadata> move; Vec2f aim; float tileSize; std::string clip; };
+
 class MoveRunner {
 public:
-    template <class TMotion> void add(std::function<void(const TMotion &, const MoveStart &, Registry &)>);
-    void begin(const MoveMetadata &move, AssetHandle<MoveMetadata>, EntityID user, Vec2f aimWorld, Registry &) const;
+    template <class TMotion> void add(std::function<bool(const TMotion &, const MoveStart &, Registry &)>);
+    bool begin(const MoveMetadata &move, const MoveStart &, Registry &) const; // false: no motion or handler
     static MoveRunner withBuiltinMotions();   // dash → adds DashComponent
 };
 ```

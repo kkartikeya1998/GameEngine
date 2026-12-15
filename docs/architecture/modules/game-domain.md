@@ -17,7 +17,8 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 | Type | Role |
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
-| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end (§5.3); `resolveHits(hits)` (B08), the only code that damages a combatant. Subscribes to `MapLoaded` (abort). |
+| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end (§5.3); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `Busy`, `OnCooldown`, `NoSuchMove`, `NoMotion`), starts the motion through `MoveRunner`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
+| `MoveRunner` | Starts a move's motion by its C++ type (D52), as `StepHandlers` runs steps: `add<TMotion>(handler)`, `begin(move, MoveStart{user, move, aim, tileSize, clip}, registry)`. Built in: `dash` adds a `DashComponent` along `normalize(aim − box centre)` (the facing if the aim is on the centre), range and speed in world px. Owned by `BattleDirector` (optional constructor argument). |
 | `DamageCalc` | Pure (B08): `damage(DamageInput)` = ((2·L/5 + 2)·power·A/D/50 + 2) in integer steps, × STAB × effectiveness × roll, rounded down, ≥ 1 unless immune; `effectiveness(moveType, targetTypes)` (product of `TypeInfo::multiplierAgainst`), `stabFor` (×1.5), `roll(random)` (0.85–1.00). |
 | `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `GameEvents.h`, for `BattleEnded`). |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
@@ -221,8 +222,8 @@ not a combatant or out of HP, when both are on the same side, or without a move,
 `DamageInput` (Attack/Defense for a physical move, Sp. Attack/Sp. Defense for a special one; STAB from the attacker's
 species types; effectiveness from the move's type against the target's species types; a roll from `Random`), lowers the
 target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted` and ends the battle
-(`Won` for the opponent, `Lost` for the player), so the three facts come in that order. Until B09 nothing appends hits
-in play; tests fill the buffer.
+(`Won` for the opponent, `Lost` for the player), so the three facts come in that order. `MoveMotionSystem` appends the hits (B09);
+nothing calls `useMove` in play until B10 (the keys) and B11 (the opponent).
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
 `GameplayState` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
@@ -231,8 +232,7 @@ D57, until B12).
 
 ## 6. Notes and risks
 
-- `AnimationStep` does nothing. No move reaches a target in play until B09 (the dash), so only tests end a battle by
-  `Won` or `Lost` yet.
+- `AnimationStep` does nothing. Nothing uses a move in play until B10, so only tests end a battle by `Won` or `Lost` yet.
 - An `interaction` item effect whose request arrives while another script runs is ignored, and the item is spent.
 - `UseOutcome` is only logged; the inventory menu shows no message.
 
@@ -243,6 +243,7 @@ D57, until B12).
 | Script runner | `src/game/domain/interaction/InteractionDirector.cpp` |
 | Battle | `src/game/domain/battle/BattleDirector.cpp` |
 | Damage formula | `src/game/domain/battle/DamageCalc.cpp` |
+| Move motions | `src/game/domain/battle/MoveRunner.cpp` |
 | Step handlers | `src/game/domain/interaction/StepHandlers.cpp` |
 | Inventory rules | `src/game/domain/inventory/InventoryService.cpp` |
 | Effects | `src/game/domain/items/ItemEffectHandlers.cpp` |

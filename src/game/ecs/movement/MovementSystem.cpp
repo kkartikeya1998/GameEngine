@@ -1,6 +1,8 @@
 #include "game/ecs/movement/MovementSystem.h"
 #include <cmath>
 
+#include "game/ecs/battle/DashComponent.h"
+
 namespace MovementSystem
 {
 
@@ -15,6 +17,8 @@ namespace MovementSystem
 
         if (!position || !velocity || !direction || !state)
             return;
+        if (registry.has<DashComponent>(id))
+            return; // MoveMotionSystem moves a dashing entity
 
         Traversal allowedModes = capability ? capability->flags : Traversal::Walking;
 

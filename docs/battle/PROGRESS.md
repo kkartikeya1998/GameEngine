@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B09: Tackle: the dash** (M), after the owner runs B08's tests.
+**B10: The player attacks: keys 1–4, aimed at the mouse** (S), after the owner runs B09's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -26,8 +26,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
-| B08 | Damage | done, tests pending | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
-| B09 | Tackle: the dash | todo | | | D52 |
+| B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
+| B09 | Tackle: the dash | done, tests pending | | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
 | B11 | The opponent fights back | todo | | | D54 |
 | B12 | Content, and the docs refresh | todo | | | |
@@ -52,6 +52,30 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B09 Tackle: the dash — done, tests pending
+- Changed: `ecs/battle/DashComponent.h`, `ecs/battle/MoveMotionSystem` (swept out leg with sub-steps ≤ half the box's
+  smallest side, exact contact via `sweepEntry`, one hit, wall/edge/solid stop, range, exact return, snap back when no
+  longer a combatant, re-index, facing velocity); `domain/battle/MoveRunner` (`dash` handler); `BattleDirector::useMove`
+  (`NotInBattle`, `Busy`, `OnCooldown`, `NoSuchMove`, `NoMotion`; sets the cooldown; picks `attack` or `walk` as the
+  clip) and an optional `MoveRunner` constructor argument. `MovementSystem` skips a dashing entity;
+  `MovementAnimationSystem` plays the dash clip once. Schedule: `MoveMotion` between `BattleCommands` and
+  `BattleResolve` (22 entries).
+- Behaviour change: none in play (nothing calls `useMove` until B10).
+- Tests: `build-debug\tests\game_tests.exe -ts="MoveMotion,BattleDirector,SessionSchedule,MovementSystem,GameSession"`.
+  New: MoveMotion "a dash stops exactly at the target's collider, hits it once, and returns to the exact origin", "a
+  dash that touches nothing turns at its range and comes back", "a wall stops the dash just before it, without a hit",
+  "only the first opposing combatant is hit, and allies and bystanders are passed through", "a fast dash can't pass
+  through a thin collider", "a diagonal dash hits a target off the axis", "the battle ending mid-dash snaps the dasher
+  back to its origin and stops it", "each move re-indexes the dasher at its collider", "MovementSystem leaves a
+  dashing entity alone, and it plays its dash clip once", "sweepEntry is the fraction of the move at which two boxes
+  first touch"; BattleDirector "useMove aimed at the target's centre: one MoveHit, damage, and the user ends at its
+  origin" (the *Done when*), "useMove refuses outside a battle, mid-dash, on cooldown and for an empty slot, and
+  changes nothing", "the dash goes towards the aim from the box's centre, and plays walk without an attack clip", "a
+  battle that ends mid-dash snaps the dasher back to its origin". Changed: SessionSchedule order (MoveMotion, 22).
+- Docs: battle ARCHITECTURE §5.1, §5.2; ARCHITECTURE.md §5.3; game-domain, game-ecs, game-session.
+- Not verified: ctest and the game were not run (owner); Release not built. Nothing to see in the game yet.
+- Next: B10.
 
 ### 2026-12-15 — B08 Damage (16cbeea) — done, tests pending
 - Changed: `domain/battle/DamageCalc` (pure: `damage`, `effectiveness`, `stabFor`, `roll`); `ecs/battle/MoveHit.h`;
@@ -78,6 +102,7 @@ Newest first. One entry per session.
   `Random`.
 - Docs: battle ARCHITECTURE §5.1; ARCHITECTURE.md §5.3; game-domain, game-events, game-ecs, game-session, game-state-ui.
 - Not verified: ctest and the game were not run (owner); Release not built. Nothing in the game can be checked yet.
+- *Owner:* tests pass.
 - Next: B09.
 
 ### 2026-12-15 — B07 Health bars (99eac72) — done, tests pending

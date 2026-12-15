@@ -8,7 +8,9 @@
 
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
+#include "engine/math/Vec2.h"
 #include "engine/utility/Result.h"
+#include "game/domain/battle/MoveRunner.h"
 #include "game/events/GameEvents.h"
 
 class AssetDatabase;
@@ -17,7 +19,7 @@ class Registry;
 struct GameConfig;
 struct MoveHit;
 
-// Why BattleDirector::start refused.
+// Why BattleDirector::start or useMove refused.
 enum class BattleError : std::uint8_t
 {
     AlreadyRunning, // a battle runs already
@@ -25,6 +27,11 @@ enum class BattleError : std::uint8_t
     Dead,           // a side is not alive, or has no HP left
     NotACreature,   // a side has no CreatureComponent
     NoHealth,       // a side has no HealthComponent
+    NotInBattle,    // useMove: no battle runs, or the user isn't in it
+    Busy,           // useMove: the user is still in a move's motion (dashing)
+    OnCooldown,     // useMove: the user's cooldown hasn't run out
+    NoSuchMove,     // useMove: the slot holds no move
+    NoMotion,       // useMove: the move's motion has no MoveRunner handler, or couldn't start
 };
 
 std::string_view describe(BattleError error);
@@ -43,7 +50,8 @@ struct BattleSetup
 // opponent a BattleAIComponent too), and everything else plays on.
 //
 // start() checks both sides, adds those components, stops both and publishes
-// BattleStarted. resolveHits(), right after the motion of each fixed step,
+// BattleStarted. useMove() starts a combatant's move (its motion, through
+// MoveRunner) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
 // has no HP left CombatantFainted and the end. update(), once per fixed step,
@@ -74,8 +82,9 @@ class BattleDirector
 public:
     using DoneFn = std::function<void(BattleOutcome outcome)>;
 
+    // `runner` starts the moves' motions (the built-in dash by default).
     BattleDirector(Registry &registry, const AssetDatabase &assets, EventBus &events, Random &random,
-                   const GameConfig &config);
+                   const GameConfig &config, MoveRunner runner = MoveRunner::withBuiltinMotions());
 
     // The subscription and callbacks capture `this`.
     BattleDirector(const BattleDirector &) = delete;
@@ -83,6 +92,14 @@ public:
 
     // Starts a battle (a command, ARCHITECTURE §6). Fails without side effects.
     [[nodiscard]] Result<void, BattleError> start(const BattleSetup &setup, DoneFn onDone);
+
+    // `user` uses the move in `slot` (0–3, MovesetComponent) aimed at `aim`
+    // (world px): checks, in order, that the user is a combatant of the
+    // running battle, isn't mid-motion, is off cooldown and has a move in the
+    // slot, then starts the move's motion (MoveRunner::begin) and sets the
+    // user's cooldown to the move's. The motion system delivers any hit.
+    // Fails without side effects.
+    [[nodiscard]] Result<void, BattleError> useMove(EntityID user, std::size_t slot, Vec2f aim);
 
     // One fixed step of the running battle: cooldowns, then the end checks.
     void update(float dt);
@@ -112,6 +129,7 @@ private:
     EventBus &events_;
     Random &random_;
     const GameConfig &config_;
+    MoveRunner runner_;
 
     bool running_ = false;
     BattleSetup setup_{};

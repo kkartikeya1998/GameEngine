@@ -1,0 +1,40 @@
+#pragma once
+#include <vector>
+
+#include "engine/ecs/EntityID.h"
+#include "engine/math/AABB.h"
+#include "engine/math/Vec2.h"
+
+class INavigationQuery;
+class Registry;
+class SpatialIndex;
+struct MoveHit;
+
+// ---------------------------------------------------------------------------
+// MoveMotionSystem — advances every move in motion (D52, docs/battle §8.5).
+// Today that is the dash (DashComponent):
+//   - Out: moves `speed · dt` along `dir`, swept in sub-steps of at most half
+//     the box's smallest side, so it can't pass through a thin collider. The
+//     first opposing combatant it touches (earliest along the sweep, lower
+//     id on a tie) stops it exactly at contact and appends one MoveHit. A
+//     wall, the map's edge or a solid non-combatant (INavigationQuery) stops
+//     it just before. At `maxDistance` it turns back. Either way: Back.
+//   - Back: moves towards `origin` at `speed`, and at it the component is
+//     removed. The way back retraces a path that was free; it isn't checked.
+//   - An entity that is no longer a combatant (the battle ended) is snapped
+//     to its origin and the dash removed.
+// Each move re-indexes the entity in `spatial` at its collider, so later
+// queries in the step see where it is. Velocity is set along `dir` for
+// facing only (DirectionSystem runs after) on entities moved by
+// MovementSystem, and zeroed at the end. Pure: no events, no statics.
+// ---------------------------------------------------------------------------
+namespace MoveMotionSystem
+{
+    void update(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
+                std::vector<MoveHit> &hits, float dt);
+
+    // The fraction t in [0, 1] of `delta` at which box `a`, moved by
+    // t · delta, first overlaps `b` (0 if it overlaps already), or a negative
+    // value if it doesn't within delta. At t the boxes touch edge to edge.
+    float sweepEntry(const AABB &a, Vec2f delta, const AABB &b);
+}

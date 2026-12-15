@@ -155,6 +155,7 @@ add_executable(game_tests
     game/SessionScheduleTests.cpp
     game/BattleDirectorTests.cpp
     game/DamageCalcTests.cpp
+    game/MoveMotionSystemTests.cpp
     game/DamagePopupTests.cpp
     game/InteractionDirectorTests.cpp
     game/InteractionAssetMetadataTests.cpp
