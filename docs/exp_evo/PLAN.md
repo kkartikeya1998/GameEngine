@@ -30,7 +30,8 @@ ctest --test-dir build-debug --output-on-failure
 build-debug\PokemonProject.exe          # log: build-debug\game.log
 ```
 
-**Decisions:** D64–D69 are proposed. **D70 is Open**: E01 needs Q4, E02 needs Q1, E03 needs Q2, E09 needs Q3.
+**Decisions:** D64–D69 are proposed. D70 holds the owner's answers (2026-12-16): Squirtle, levels 7 and 10, cancel
+with Esc or C, the stray `AnimData.xml` deleted.
 
 **The game stays playable after every step.** Until E05 nothing gains exp; until E08 nothing evolves.
 
@@ -182,11 +183,15 @@ changes species (without the animation yet) (owner).
 **Depends on:** E08. **Decisions:** D67, D70 Q3.
 **Do:**
 - `state/EvolutionState` (overlay, blocks and renders below): drives `EvolutionService` from `EvolutionTimeline`,
-  `commit` once, pops, calls `onDone`. Liveness token on the service.
+  `commit` once, pops, calls `onDone(evolved)`. Liveness token on the service.
+- Cancel (Q3): `CancelEvolutionCommand` bound to Esc and C (Press, rebindable). Until the commit, a press shows the old
+  form, fades the white out (`fadeOut`), and ends without `commit`; the pending mark returns after the next win.
 - `StateStackPresenter::showEvolution`: dialogue "What? <Name> is evolving!" → `EvolutionState` → dialogue
-  "Congratulations! Your <Name> evolved into <Into>!". The player faces down for the animation.
+  "Congratulations! Your <Name> evolved into <Into>!", or after a cancel "Huh? <Name> stopped evolving!". The player
+  faces down for the animation.
 - Tests: with a fake service, the state's calls over time (fade, 5 swaps in order, commit once at the end, white
-  back to 0); a second update after the end does nothing.
+  back to 0); a second update after the end does nothing; a cancel mid-swap shows the old form, never commits, ends
+  with white 0; a cancel press after the commit is ignored; the pending mark is set again by the next win.
 **Done when:** The owner sees the player turn white, swap 5 times faster and faster, and fade in evolved (F7 to get
 there quickly).
 
@@ -215,8 +220,9 @@ The [battle smoke test](../battle/PLAN.md#smoke-test-from-b07), plus:
    5 swaps, the fade in, "Congratulations! ...". The player walks as the evolved Pokemon; its health bar sits above
    its new head in the next battle.
 6. Warp after evolving: still evolved.
-7. Esc and I during the evolution do nothing (the overlay takes no input).
+7. Start an evolution again and press Esc (or C) during the swaps: the old form fades back, "Huh? ... stopped
+   evolving!", the Pokemon is unchanged; the next win tries again. I during the evolution does nothing.
 
 ## Afterwards (not planned yet)
 
-Moves learned at a level, cancelling an evolution, a party, stone evolutions, saving: ARCHITECTURE §11.
+Moves learned at a level, a party, stone evolutions, saving: ARCHITECTURE §11.
