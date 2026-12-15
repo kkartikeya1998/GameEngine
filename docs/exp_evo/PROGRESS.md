@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E06: The player HUD**, once the owner reports E05's tests.
+**E06: The player HUD.** E05's tests pass (2026-12-16).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -20,7 +20,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E02 | The player is a starter | done | 00fb3bb | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
 | E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
-| E05 | Experience and levels | done, tests pending | 871c413 | 2026-12-16 | D65, D68. Debug built; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
+| E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | todo | | | |
 | E07 | Sprite flash (engine) ⚑ | todo | | | |
 | E08 | Evolution: the domain ⚑ | todo | | | |
