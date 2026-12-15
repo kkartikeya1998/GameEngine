@@ -29,7 +29,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
-| B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
+| B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
 | B11 | The opponent fights back | todo | | | D54 |
 | B12 | Content, and the docs refresh | todo | | | |
 
@@ -54,7 +54,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse — done, tests pending
+### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse (2121092) — done, tests pending
 - Changed: `PlayerControlComponent` `attackRequested`/`attackSlot`/`aim`; `AttackCommand(slot)` bound `Num1`–`Num4`
   (Press); `GameplayState` keeps `lastView_` and fills the aim with `windowToWorld`; `GameSession::tick` takes slot and
   aim with a press, `applyMapChange` and `ConsumeInputPresses` clear it. `BattleCommands` copies the press into the
