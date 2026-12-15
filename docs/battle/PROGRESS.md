@@ -8,8 +8,8 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B01 is `done, tests pending`**: the owner runs the tests (command in the session log). Then **B02: Types and species**.
-D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B02 is `done, tests pending`**: the owner runs the tests and the game (session log). Then **B03: Moves and the
+motion registry**. D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -18,8 +18,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| B01 | Window size and window → world | done, tests pending | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
-| B02 | Types and species; `creature` names a species ⚑ | todo | | | D55, D56 Q3 (Politoed, HP from stats) |
+| B01 | Window size and window → world | done | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
+| B02 | Types and species; `creature` names a species ⚑ | done, tests pending | COMMIT | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
 | B03 | Moves and the motion registry | todo | | | D52 |
 | B04 | Several interactions in reach: the pick menu ⚑ | todo | | | D53, D56 Q4 |
 | B05 | The `proximity` trigger | todo | | | D53, D48 |
@@ -52,6 +52,24 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
+### 2026-12-15 — B02 Types and species; `creature` names a species — done, tests pending
+- Changed: asset kinds `TypeInfo` (`types/`) and `Species` (`species/`) in `content/metadata`, registered in
+  `GameAssets`; `ecs/battle/` `CreatureComponent`, `StatsComponent`, `WildComponent`, `CreatureStats`;
+  `creature.species` is a species id ⚑ and adds stats and HP, new `wild` component; `WildSpawnComponent` deleted.
+- Content: five types, three species (bulbasaur, charmander, politoed); `wild_base` has `wild`; the player is a level
+  5 Politoed with no `health` override.
+- Behaviour change: the player's max HP is 24, not 100 (Politoed at level 5, D56 Q3); a Potion still heals 10. Wild
+  creatures get a `HealthComponent` (nothing reads it yet). Ids are file paths without the folder (`"grass"`, not
+  `"types/grass"`), as for every other kind (D42); the battle docs' examples were corrected.
+- Tests: `ctest --test-dir build-debug --output-on-failure -R "Species|GameComponents|ShippedContent|SceneSpawner|PokemonGame"`.
+  New: `SpeciesTests.cpp` (4 cases); GameComponents "creature adds its stats at the level, ...", "health on a creature
+  replaces the max HP of its stats, in any order", "wild marks a wild creature". Changed: GameComponents "creature
+  rolls a level ..." and "bad values ...", ShippedContent player and Bulbasaur cases, SceneSpawner "entities spawn in
+  file order ...". Fixtures `creatures/` and `broken/creatures/`.
+- In the game: it should play as before; the log should have no ERROR/FATAL (a broken species would stop the start).
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B03.
+
 ### 2026-12-15 — B01 Window size and window → world — done, tests pending
 - Changed: `InputManager::WindowSize`/`setWindowSize` (from `Resized`, seeded in `Application`); `windowToWorld` in
   `engine/render/CameraView.h`; tests in `InputManagerTests.cpp` and the new `CameraViewTests.cpp`.
@@ -61,7 +79,7 @@ Newest first. One entry per session.
 - Tests: `ctest --test-dir build-debug --output-on-failure -R "InputManager|windowToWorld"`. New: "InputManager: the
   window size is the given size until a resize event changes it", "InputManager: a resize to a zero side (a minimized
   window) keeps the last size", and the four "windowToWorld: ..." cases.
-- Not verified: ctest and the game were not run (owner runs them); Release not built.
+- Not verified: ctest and the game were not run (owner runs them); Release not built. *Owner:* tests pass.
 - Next: B02.
 
 ### 2026-12-15 — Plan — done

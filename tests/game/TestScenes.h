@@ -2,7 +2,8 @@
 // The assets, components and prefabs of fixtures/scenes/, for the scene tests.
 // A world of 128 px tiles. Tileset "summer": tiles 0 and 1 are ground, 2 is a
 // wall, 3 is water. Prefabs: "tree", "sign" (interactable), "creature" (wanders)
-// and the template "pickup" (needs an item).
+// and the template "pickup" (needs an item). Types and species come from
+// fixtures/creatures/.
 #include <doctest/doctest.h>
 
 #include <string>
@@ -35,7 +36,7 @@ private:
     PrefabLibrary loadPrefabs()
     {
         GameAssets::registerSections(assets);
-        TestAssets::load(assets, {"scenes"});
+        TestAssets::load(assets, {"scenes", "creatures"});
         assets.finalize();
         registerEngineComponents(components);
         registerGameComponents(components, random);

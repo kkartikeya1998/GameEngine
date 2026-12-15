@@ -978,7 +978,7 @@ cooldown + 0–0.5 s jitter from `Random`.
   viewport rectangle. `GameplayState` keeps the camera view of its last `Render` and fills `PlayerControlComponent::aim`
   in `Update`: one frame of lag, no render access in Update.
 - **No mouse buttons in the engine yet** (B01): nothing uses them. They come with the first feature that does.
-- The player's entity becomes a creature (`creature: {"species": "species/politoed"}`), so both sides use the same stats,
+- The player's entity becomes a creature (`creature: {"species": "politoed"}`), so both sides use the same stats,
   moves and damage code (Q3).
 
 ### D56: Open questions for the battle plan · **Accepted** (owner, 2026-12-15) · B02, B04, B06, B10

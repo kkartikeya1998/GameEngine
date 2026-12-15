@@ -4,8 +4,10 @@
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
+#include "game/content/metadata/Species.h"
 #include "game/content/metadata/StepRegistry.h"
 #include "game/content/metadata/Tileset.h"
+#include "game/content/metadata/TypeInfo.h"
 
 namespace GameAssets
 {
@@ -28,6 +30,9 @@ namespace GameAssets
             "Item", "items", ".item.json",
             [effects](JsonReader &in, const std::string &id) { return ItemMetadata::read(in, id, *effects); },
             [effects](const ItemMetadata &meta, ValidationContext &ctx) { ItemMetadata::validate(meta, ctx, *effects); });
+
+        assets.registerFiles<TypeInfo>("Type", "types", ".type.json", TypeInfo::read, TypeInfo::validate);
+        assets.registerFiles<Species>("Species", "species", ".species.json", Species::read, Species::validate);
 
         assets.registerFiles<Tileset>("Tileset", "tilesets", ".tileset.json",
                                       // The resolver lives as long as `assets`.

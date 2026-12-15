@@ -1,0 +1,105 @@
+// Tests for the creature data (B02): types (game/content/metadata/TypeInfo.h),
+// species (Species.h) and the stats at a level (game/ecs/battle/CreatureStats.h).
+// Fixtures: tests/game/fixtures/creatures/, tests/game/fixtures/broken/creatures/.
+#include <doctest/doctest.h>
+
+#include <string>
+
+#include "TestAssets.h"
+#include "engine/utility/EngineExceptions.h"
+#include "game/content/metadata/Species.h"
+#include "game/content/metadata/TypeInfo.h"
+#include "game/ecs/battle/CreatureStats.h"
+
+namespace
+{
+    std::string loadError(std::initializer_list<const char *> folders)
+    {
+        try
+        {
+            (void)TestAssets::makeAssets(folders); // only the exception matters
+        }
+        catch (const AssetLoadException &e)
+        {
+            return e.what();
+        }
+        return "";
+    }
+
+    // "\n  <file>: " for a file of fixtures/broken/creatures/.
+    std::string in(const std::string &file)
+    {
+        return "\n  " + TestAssets::fixture(("broken/creatures/" + file).c_str()).generic_string() + ": ";
+    }
+}
+
+TEST_SUITE("Species")
+{
+    TEST_CASE("types and species load, with names defaulting to the id")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures"});
+        const Species *bulbasaur = assets->find<Species>("bulbasaur");
+        REQUIRE(bulbasaur != nullptr);
+        CHECK(bulbasaur->name == "Bulbasaur");
+        CHECK(bulbasaur->types == std::vector<std::string>{"grass"});
+        CHECK(bulbasaur->base.hp == 45);
+        CHECK(bulbasaur->base.spAttack == 65);
+        CHECK(bulbasaur->base.speed == 45);
+        CHECK(assets->find<Species>("charmander")->types == std::vector<std::string>{"fire", "normal"});
+
+        const TypeInfo *normal = assets->find<TypeInfo>("normal");
+        REQUIRE(normal != nullptr);
+        CHECK(normal->name == "normal");
+        CHECK(normal->strong.empty());
+    }
+
+    TEST_CASE("a type multiplies by 2 when strong, 0.5 when weak, 0 when immune, else 1")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures"});
+        const TypeInfo &fire = *assets->find<TypeInfo>("fire");
+        CHECK(fire.multiplierAgainst("grass") == 2.f);
+        CHECK(fire.multiplierAgainst("fire") == 0.5f);
+        CHECK(fire.multiplierAgainst("normal") == 1.f);
+        CHECK(fire.multiplierAgainst("not_a_type") == 1.f);
+
+        TypeInfo ghostly;
+        ghostly.immune = {"normal"};
+        CHECK(ghostly.multiplierAgainst("normal") == 0.f);
+    }
+
+    TEST_CASE("stats at a level follow the formula, in integer maths")
+    {
+        CHECK(CreatureStats::hpAt(45, 5) == 19);    // 450/100 = 4, + 5 + 10
+        CHECK(CreatureStats::hpAt(90, 5) == 24);
+        CHECK(CreatureStats::hpAt(45, 100) == 200); // 90 + 100 + 10
+        CHECK(CreatureStats::statAt(49, 5) == 9);   // 490/100 = 4, + 5
+        CHECK(CreatureStats::statAt(255, 100) == 515);
+
+        const CreatureStatValues stats = CreatureStats::at(BaseStats{45, 49, 49, 65, 65, 45}, 10);
+        CHECK(stats.maxHP == 29);
+        CHECK(stats.attack == 14);
+        CHECK(stats.defense == 14);
+        CHECK(stats.spAttack == 18);
+        CHECK(stats.spDefense == 18);
+        CHECK(stats.speed == 14);
+    }
+
+    TEST_CASE("broken types and species stop the load with every problem")
+    {
+        const std::string error = loadError({"broken/creatures"});
+        const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
+        CAPTURE(error);
+
+        CHECK(error.starts_with("AssetDatabase: 10 content errors:"));
+        CHECK(lists(in("species/unknownKey.species.json") + "base.luck: unknown key"));
+        CHECK(lists(in("species/noTypes.species.json") + "types: needs 1 or 2 types (got 0)"));
+        CHECK(lists(in("species/badStats.species.json") + "types[0]: unknown Type 'dragon'"));
+        CHECK(lists(in("species/badStats.species.json") + "base.hp: must be between 1 and 255 (got 0)"));
+        CHECK(lists(in("species/badStats.species.json") + "base.attack: must be between 1 and 255 (got 256)"));
+        CHECK(lists(in("species/threeTypes.species.json") + "types: needs 1 or 2 types (got 3)"));
+        CHECK(lists(in("species/threeTypes.species.json") + "types[2]: 'fire' is listed twice"));
+        CHECK(lists(in("types/fire.type.json") + "strong[1]: unknown Type 'ice'"));
+        CHECK(lists(in("types/fire.type.json") + "immune[0]: 'grass' is listed more than once"));
+        CHECK(lists(in("types/grass.type.json") + "strong[1]: 'grass' is listed more than once"));
+    }
+}

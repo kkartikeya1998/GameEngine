@@ -86,13 +86,13 @@ B01, B02 and B04 are independent; they can be done in any order. The recommended
 **Do:**
 - Asset kinds `TypeInfo` (`types/`, `.type.json`) and `Species` (`species/`, `.species.json`), format in
   ARCHITECTURE §3.1–3.2. Validators: 1–2 species types, all base stats 1–255, references exist, a type not listed twice.
-  `TypeChart` view over the type files (pure lookup: `multiplier(moveType, targetType)`).
+  `TypeInfo::multiplierAgainst(defendingTypeId)` is the chart's lookup (no separate chart object).
 - `CreatureStats::at(base, level)` (pure, `ecs/battle/CreatureStats.h`).
 - `creature.species` is a species id ⚑. `CreatureComponent{handle, level}` replaces `WildSpawnComponent`; spawn also
   adds `StatsComponent` and, unless the prefab has `health`, `HealthComponent` with max HP from stats. New `wild`
   marker component (`WildComponent`), set in `creatures/wild_base`.
 - Content: `types/normal|fire|water|grass|poison` (others as needed), `species/bulbasaur|charmander|politoed`; prefabs
-  updated; the player gets `creature: {"species": "species/politoed", "level": 5}` (Q3) and loses its `health` override (max
+  updated; the player gets `creature: {"species": "politoed", "level": 5}` (Q3) and loses its `health` override (max
   HP from Politoed's stats, Q3).
 - FORMAT.md: new kinds (§ asset kinds), `creature` row in §7. Tests in `GameComponentsTests.cpp`, a new
   `SpeciesTests.cpp`, broken fixtures (unknown type, three types, stat 0), `ShippedContentTests` still loads.

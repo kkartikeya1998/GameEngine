@@ -1,0 +1,40 @@
+#include "game/content/metadata/Species.h"
+
+#include <format>
+#include "game/content/metadata/TypeInfo.h"
+
+Species Species::read(JsonReader &in, const std::string &id)
+{
+    Species species;
+    species.name = in.optional("name", id);
+    species.types = in.required<std::vector<std::string>>("types");
+    JsonReader base = in.child("base");
+    species.base.hp = base.required<int>("hp");
+    species.base.attack = base.required<int>("attack");
+    species.base.defense = base.required<int>("defense");
+    species.base.spAttack = base.required<int>("spAttack");
+    species.base.spDefense = base.required<int>("spDefense");
+    species.base.speed = base.required<int>("speed");
+    base.finish();
+    return species;
+}
+
+void Species::validate(const Species &species, ValidationContext &ctx)
+{
+    if (species.types.empty() || species.types.size() > 2)
+        ctx.errorAt("types", std::format("needs 1 or 2 types (got {})", species.types.size()));
+    for (std::size_t i = 0; i < species.types.size(); ++i)
+    {
+        const std::string field = std::format("types[{}]", i);
+        (void)ctx.require<TypeInfo>(species.types[i], field); // only that it exists
+        if (i > 0 && species.types[i] == species.types[0])
+            ctx.errorAt(field, std::format("'{}' is listed twice", species.types[i]));
+    }
+
+    const BaseStats &b = species.base;
+    for (const auto &[key, value] : {std::pair{"hp", b.hp}, std::pair{"attack", b.attack},
+                                     std::pair{"defense", b.defense}, std::pair{"spAttack", b.spAttack},
+                                     std::pair{"spDefense", b.spDefense}, std::pair{"speed", b.speed}})
+        if (value < 1 || value > 255)
+            ctx.errorAt(std::format("base.{}", key), std::format("must be between 1 and 255 (got {})", value));
+}

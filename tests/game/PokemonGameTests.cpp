@@ -77,7 +77,7 @@ TEST_SUITE("PokemonGame")
     {
         PokemonGame game(TestAssets::fixture("content"));
         for (const char *name : {"sprite", "animation", "collider", "movement", "traversal", "wander", "creature",
-                                 "health", "inventory", "playerControl", "interactable", "worldItem"})
+                                 "wild", "health", "inventory", "playerControl", "interactable", "worldItem"})
         {
             CAPTURE(name);
             CHECK(game.components().contains(name));

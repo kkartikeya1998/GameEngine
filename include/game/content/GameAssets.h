@@ -15,7 +15,7 @@ class StepRegistry;
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {
-    // Registers the game's kinds (Interaction, Item and Tileset, which
+    // Registers the game's kinds (Interaction, Item, Type, Species and Tileset, which
     // loadFolder reads), each with its validator and reference checks
     // (finalize() reports every error at once). Call once, on a freshly constructed AssetDatabase. Tests use it
     // to load fixtures. Interaction steps are parsed and checked through

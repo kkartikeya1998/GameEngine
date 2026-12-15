@@ -3,6 +3,6 @@
   "components": {
     "sprite": { "sheet": "pokemon", "frame": "charmander", "sortOffset": 20 },
     "collider": { "offset": [4, 20], "size": [24, 10] },
-    "creature": { "species": 4 }
+    "creature": { "species": "charmander" }
   }
 }
