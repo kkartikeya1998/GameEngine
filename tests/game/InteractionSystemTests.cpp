@@ -101,7 +101,7 @@ namespace
 
 TEST_SUITE("InteractionSystem")
 {
-    TEST_CASE("the nearest overlapping interactable wins, whatever its creation order")
+    TEST_CASE("the nearest overlapping interactable comes first, whatever its creation order")
     {
         Fixture f;
         // Player box: x 304..336, y 288..320. Both overlap the 8px reach.
@@ -109,22 +109,24 @@ TEST_SUITE("InteractionSystem")
         const EntityID nearer = f.interactable(5 * T - 30.f, 5 * T + 4.f, "nearer"); // centre ~30px left
         auto requests = f.press();
         REQUIRE(requests.size() == 1);
-        REQUIRE(requests[0].candidates.size() == 1);
+        REQUIRE(requests[0].candidates.size() == 2); // both in reach (B04)
         CHECK(requests[0].candidates[0].target == nearer);
         CHECK(requests[0].candidates[0].interactionId == "nearer");
+        CHECK(requests[0].candidates[1].target == farther);
         CHECK(requests[0].actor == f.player);
-        CHECK(farther.index < nearer.index); // the first in id order loses: order isn't what decides
+        CHECK(farther.index < nearer.index); // the first in id order comes second: order isn't what decides
     }
 
-    TEST_CASE("equal distances go to the lower entity id")
+    TEST_CASE("of equal distances the lower entity id comes first")
     {
         Fixture f;
         const EntityID left = f.interactable(5 * T - 34.f, 5 * T, "left");
         const EntityID right = f.interactable(5 * T + 34.f, 5 * T, "right");
         auto requests = f.press();
         REQUIRE(requests.size() == 1);
-        REQUIRE(requests[0].candidates.size() == 1);
+        REQUIRE(requests[0].candidates.size() == 2);
         CHECK(requests[0].candidates[0].target == (left.index < right.index ? left : right));
+        CHECK(requests[0].candidates[1].target == (left.index < right.index ? right : left));
     }
 
     TEST_CASE("nothing is requested without a press, out of reach, or without an Interactable")

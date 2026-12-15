@@ -78,6 +78,9 @@ Newest first. One entry per session.
 - Docs: FORMAT §7, §8.2; game-ecs, game-domain, game-events; battle ARCHITECTURE §5.4; asset PROGRESS A10 issue.
 - In the game: press E at the banner, the Bulbasaur and the fox: each runs at once as before (no menu).
 - Not verified: ctest and the game were not run (owner); Release not built.
+- *Owner:* two InteractionSystem cases failed: they had two interactables in reach and still required one candidate.
+  Fixed (both are candidates now, nearest or lower id first) and renamed "the nearest overlapping interactable comes
+  first, whatever its creation order" and "of equal distances the lower entity id comes first". The rest passed.
 - Next: B05.
 
 ### 2026-12-15 — B03 Moves and the motion registry — done, tests pending
