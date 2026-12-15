@@ -4,16 +4,17 @@ Folders: `include/game/content` (with `metadata/`), `src/game/content`. Layer `c
 
 ## 1. Overview
 
-What the game adds to the engine's asset database: its metadata types (interactions, items, tilesets), their
-readers and validators, and the loader of `game.json`. Interaction steps and
-item effects are open sets: each type is a C++ struct registered in a `TypeRegistry` with a parser and a validator,
-so a new step or effect doesn't touch a `switch`.
+What the game adds to the engine's asset database: its metadata types (interactions, items, types, moves, species,
+tilesets), their
+readers and validators, and the loader of `game.json`. Interaction steps,
+item effects and move motions are open sets: each type is a C++ struct registered in a `TypeRegistry` with a parser and a validator,
+so a new step, effect or motion doesn't touch a `switch`.
 
 ## 2. Important types
 
 | Type | Role |
 |---|---|
-| `GameAssets` | `registerSections(assets, steps, effects)`: the `Interaction`, `Item` and `Tileset` kinds (one file per asset); `registerAndLoad(assets, assetRoot)`: that plus `loadFolder(assetRoot)`. |
+| `GameAssets` | `registerSections(assets, steps, effects, motions)`: the `Interaction`, `Item`, `Type`, `Move`, `Species` and `Tileset` kinds (one file per asset; a null registry means the built-in one); `registerAndLoad(assets, assetRoot)`: that plus `loadFolder(assetRoot)`. |
 | `ContentManifestLoader` | `load(resolver)`: reads `game.json` (strict), resolves and checks the font, and throws one `AssetLoadException` listing every problem. The start scene and the player are checked by `SessionContent` ([game-session](game-session.md)). |
 | `InteractionAssetMetadata` | `interactions/<id>.interaction.json`, a script: `steps` (shared, immutable `InteractionStep`s) and `repeatable` (default: once per placement). |
 | `InteractionStep` and subtypes | `DialogueStep` (text), `WaitStep` (seconds), `GrantItemStep` (item id, quantity), `BattleStep` (trainer id), `AnimationStep` (animation id, target). |
@@ -21,7 +22,12 @@ so a new step or effect doesn't touch a `switch`.
 | `ItemMetadata` | `items/<id>.item.json`: display data, `category`, `maxStack`, and `effects` (shared, immutable `ItemEffect`s). |
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
-| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. `addNested<T>` for an entry that holds lists of entries (`choice`, `if`): its parser and validator get the registry, read lists with `parseList(reader, key)` and check them with `validateList(list, check.at(key))`, so errors read `steps[0].options[1].steps[0].item`. |
+| `TypeInfo` | `types/<id>.type.json`: name and the `strong`/`weak`/`immune` lists; `multiplierAgainst(typeId)` is the chart's lookup. |
+| `MoveMetadata` | `moves/<id>.move.json`: name, `type` (type id), `category` (`MoveCategory::Physical`/`Special`), `power`, `cooldown` and `motion` (a shared, immutable `MoveMotion`). |
+| `MoveMotion` and subtypes | `DashMotion` (range in tiles, speed in tiles/s). |
+| `MotionRegistry` | `TypeRegistry<MoveMotion>` with `withBuiltinMotions()`: `dash`. |
+| `Species` | `species/<id>.species.json`: name, 1–2 type ids, `BaseStats` and 1–4 move ids. |
+| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `parseEntry(reader, key)` and `validateEntry(entry, ctx, path)` for a single typed object (a move's `motion`); `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. `addNested<T>` for an entry that holds lists of entries (`choice`, `if`): its parser and validator get the registry, read lists with `parseList(reader, key)` and check them with `validateList(list, check.at(key))`, so errors read `steps[0].options[1].steps[0].item`. |
 | `Tileset` | `tilesets/<id>.tileset.json`: one image cut into a grid, its scale, and the rectangle and terrain of each tile. Each layer of a scene names one. |
 
 ## 3. Class relationships
@@ -38,6 +44,23 @@ classDiagram
     }
     class ItemEffectRegistry {
         +withBuiltinEffects()$ ItemEffectRegistry
+    }
+    class MotionRegistry {
+        +withBuiltinMotions()$ MotionRegistry
+    }
+    class MoveMetadata {
+        +type string
+        +power int
+        +cooldown float
+        +motion shared_ptr~MoveMotion~
+    }
+    class MoveMotion {
+        +type string
+    }
+    class DashMotion
+    class Species {
+        +types vector~string~
+        +moves vector~string~
     }
     class InteractionAssetMetadata {
         +repeatable bool
@@ -64,6 +87,10 @@ classDiagram
 
     TypeRegistry~TBase~ <|-- StepRegistry
     TypeRegistry~TBase~ <|-- ItemEffectRegistry
+    TypeRegistry~TBase~ <|-- MotionRegistry
+    AssetMetadataName <|-- MoveMetadata
+    AssetMetadataName <|-- Species
+    MoveMotion <|-- DashMotion
     AssetMetadataName <|-- InteractionAssetMetadata
     AssetMetadataName <|-- ItemMetadata
     InteractionStep <|-- DialogueStep

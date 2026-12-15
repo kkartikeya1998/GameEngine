@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B03: Moves and the motion registry.** B02's tests passed (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B04: Several interactions in reach: the pick menu ⚑.** B03 is done; its tests are pending (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -19,7 +19,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | B01 | Window size and window → world | done | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
 | B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
-| B03 | Moves and the motion registry | todo | | | D52 |
+| B03 | Moves and the motion registry | done, tests pending | | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
 | B04 | Several interactions in reach: the pick menu ⚑ | todo | | | D53, D56 Q4 |
 | B05 | The `proximity` trigger | todo | | | D53, D48 |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | todo | | | D50, D51, D54, D56 Q1–Q2. Split point in the plan |
@@ -50,6 +50,29 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B03 Moves and the motion registry — done, tests pending
+- Changed: asset kind `MoveMetadata` (`moves/`, `.move.json`) and `MotionRegistry` (`TypeRegistry<MoveMotion>`,
+  `dash`) in `content/metadata`; `GameAssets::registerSections` takes the motion registry like steps and effects
+  (null = built-in), and `TestAssets::makeAssets` passes one through. `TypeRegistry` gained `parseEntry`/
+  `validateEntry` for one typed object (a move's `motion`). `Species.moves` (1–4, required); `creature.moves`
+  (optional, 1–4) replaces them; spawn adds `ecs/battle/MovesetComponent` (4 slots + count).
+- Content: `moves/tackle` (normal, physical, 40, cooldown 0.8, dash range 3 speed 14); every species lists `["tackle"]`.
+- Behaviour change: none in play (nothing reads moves yet). A species without `moves`, or a move that doesn't parse,
+  stops the start.
+- Tests: `ctest --test-dir build-debug --output-on-failure -R "Moves|Species|GameComponents|ShippedContent|SceneSpawner|PokemonGame"`.
+  New: `MoveTests.cpp` ("a move loads with its type, category, power, cooldown and motion, ...", "a species lists its
+  moves in slot order", "the motion is read alone: ...", "broken moves and species moves stop the load with every
+  problem", "a registry the caller passes reads motions the built-in one doesn't know"); GameComponents "creature
+  knows its species' moves, ..." and "creature.moves replaces the species' moves"; ShippedContent "Tackle is a normal
+  physical dash, and every creature of both scenes and the player know it in slot 1". Changed: GameComponents "bad
+  values are reported at their key" (moves cases). Fixtures: `creatures/moves/` (tackle, ember), every fixture
+  species lists moves, `broken/creatures/moves/ember` (the count stays 10), new `broken/moves/`, `custom_motion/`.
+- Docs: FORMAT.md (Move kind, species and creature `moves`), game-ecs.md, game-content.md (also the B02 kinds, which
+  it had missed).
+- In the game: it should play as before; the log should have no ERROR/FATAL.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B04.
 
 ### 2026-12-15 — B02 Types and species; `creature` names a species — done, tests pending
 - Changed: asset kinds `TypeInfo` (`types/`) and `Species` (`species/`) in `content/metadata`, registered in

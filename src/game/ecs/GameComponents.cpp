@@ -6,11 +6,13 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
+#include "game/content/metadata/MoveMetadata.h"
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/TypeInfo.h"
 #include "game/core/Random.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/CreatureStats.h"
+#include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -130,6 +132,8 @@ namespace
         CreatureDef def;
         def.species = in.required<std::string>("species");
         def.level = in.range("level", def.level);
+        if (in.contains("moves"))
+            def.moves = in.required<std::vector<std::string>>("moves");
         return def;
     }
 
@@ -138,6 +142,12 @@ namespace
         (void)check.require<Species>("species", def.species); // reported there if unknown
         if (def.level.min < 1)
             check.errorAt("level", "must be >= 1");
+        if (!def.moves)
+            return; // the species' moves, checked with the species
+        if (def.moves->empty() || def.moves->size() > kMaxMoves)
+            check.errorAt("moves", std::format("needs 1 to {} moves (got {})", kMaxMoves, def.moves->size()));
+        for (std::size_t i = 0; i < def.moves->size(); ++i)
+            (void)check.require<MoveMetadata>(std::format("moves[{}]", i), (*def.moves)[i]); // reported there if unknown
     }
 
     void spawnCreature(const CreatureDef &def, SpawnContext &ctx, Random &random)
@@ -153,6 +163,12 @@ namespace
             ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);
         for (std::size_t i = 0; i < species.types.size() && i < battleStats.types.size(); ++i)
             battleStats.types[i] = ctx.assets().handle<TypeInfo>(species.types[i]);
+        MovesetComponent &moveset = ctx.add<MovesetComponent>();
+        // Both lists were checked: 1–4 moves that exist.
+        for (const std::string &move : def.moves ? *def.moves : species.moves)
+            if (moveset.count < moveset.slots.size())
+                moveset.slots[moveset.count++] = ctx.assets().handle<MoveMetadata>(move);
+
         if (!ctx.def<HealthDef>()) // else "health" sets the max
             ctx.add<HealthComponent>(stats.maxHP, stats.maxHP);
     }

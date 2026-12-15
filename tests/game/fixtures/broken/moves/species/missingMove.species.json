@@ -1,0 +1,1 @@
+{ "types": ["normal"], "base": { "hp": 1, "attack": 1, "defense": 1, "spAttack": 1, "spDefense": 1, "speed": 1 }, "moves": ["tackle", "splash"] }

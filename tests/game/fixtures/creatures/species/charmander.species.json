@@ -1,1 +1,1 @@
-{ "name": "Charmander", "types": ["fire", "normal"], "base": { "hp": 39, "attack": 52, "defense": 43, "spAttack": 60, "spDefense": 50, "speed": 65 } }
+{ "name": "Charmander", "types": ["fire", "normal"], "base": { "hp": 39, "attack": 52, "defense": 43, "spAttack": 60, "spDefense": 50, "speed": 65 }, "moves": ["tackle", "ember"] }

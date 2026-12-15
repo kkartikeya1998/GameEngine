@@ -1,0 +1,1 @@
+{ "type": "dragon", "category": "physical", "power": 251, "cooldown": 0, "motion": { "type": "dash", "range": 0, "speed": -1 } }

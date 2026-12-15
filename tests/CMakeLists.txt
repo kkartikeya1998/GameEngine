@@ -158,6 +158,7 @@ add_executable(game_tests
     game/ItemEffectRegistryTests.cpp
     game/ItemMetadataTests.cpp
     game/SpeciesTests.cpp
+    game/MoveTests.cpp
     game/StateStackPresenterTests.cpp
     game/GameAssetsTests.cpp
     game/ContentManifestLoaderTests.cpp

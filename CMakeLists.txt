@@ -113,6 +113,8 @@ add_library(game STATIC
     src/game/content/metadata/Tileset.cpp
     src/game/content/metadata/ItemEffects.cpp
     src/game/content/metadata/ItemMetadata.cpp
+    src/game/content/metadata/MoveMetadata.cpp
+    src/game/content/metadata/MoveMotions.cpp
     src/game/content/metadata/Species.cpp
     src/game/content/metadata/TypeInfo.cpp
     src/game/content/GameAssets.cpp

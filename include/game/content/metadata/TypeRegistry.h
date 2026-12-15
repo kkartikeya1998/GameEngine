@@ -59,8 +59,8 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// TypeRegistry<TBase> — the types of one kind of typed list entry (interaction
-// steps, item effects) by their "type" string: how each is read from JSON
+// TypeRegistry<TBase> — the types of one kind of typed entry (interaction
+// steps, item effects, move motions) by their "type" string: how each is read from JSON
 // and checked at load (S18 validation, S19 links). TBase is the entries' base
 // struct: polymorphic, with a `std::string type` member the registry sets.
 // Entries are immutable after parsing; behaviour lives in the domain layer,
@@ -142,6 +142,27 @@ public:
                                  list.push_back(std::move(parsed));
                          });
         return list;
+    }
+
+    // Reads the one required entry at `key` (e.g. a move's "motion"). Null
+    // after reporting a problem, as for an entry of a list.
+    std::shared_ptr<const TBase> parseEntry(JsonReader &in, std::string_view key) const
+    {
+        JsonReader entry = in.child(key);
+        if (!entry.ok())
+            return nullptr; // reported: missing or not an object
+        return parse(entry);
+    }
+
+    // Runs the validator of the entry's type, if it has one, reporting at
+    // "<path>.<field>" (e.g. "motion.range").
+    void validateEntry(const TBase &entry, ValidationContext &ctx, std::string_view path) const
+    {
+        const auto it = entries_.find(entry.type);
+        if (it == entries_.end() || !it->second.validate)
+            return; // parseEntry() made it, so the type is known
+        TypeCheck check(ctx, std::string(path));
+        it->second.validate(entry, check, *this);
     }
 
     // Runs the validator of each entry's type, if it has one.

@@ -1,0 +1,1 @@
+{ "type": "normal", "category": "magic", "power": 40, "cooldown": 1, "motion": { "type": "dash", "range": 3, "speed": 14, "spin": true }, "pp": 35 }

@@ -4,6 +4,7 @@
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
 #include "game/content/metadata/ItemMetadata.h"
+#include "game/content/metadata/MoveMetadata.h"
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/StepRegistry.h"
 #include "game/content/metadata/Tileset.h"
@@ -12,12 +13,15 @@
 namespace GameAssets
 {
     void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps,
-                          std::shared_ptr<const ItemEffectRegistry> effects)
+                          std::shared_ptr<const ItemEffectRegistry> effects,
+                          std::shared_ptr<const MotionRegistry> motions)
     {
         if (!steps)
             steps = std::make_shared<const StepRegistry>(StepRegistry::withBuiltinSteps());
         if (!effects)
             effects = std::make_shared<const ItemEffectRegistry>(ItemEffectRegistry::withBuiltinEffects());
+        if (!motions)
+            motions = std::make_shared<const MotionRegistry>(MotionRegistry::withBuiltinMotions());
 
         // Each parser and validator share their registry; the database may be
         // moved (Application::LoadAssets returns it), so they hold it, not `this`.
@@ -32,6 +36,10 @@ namespace GameAssets
             [effects](const ItemMetadata &meta, ValidationContext &ctx) { ItemMetadata::validate(meta, ctx, *effects); });
 
         assets.registerFiles<TypeInfo>("Type", "types", ".type.json", TypeInfo::read, TypeInfo::validate);
+        assets.registerFiles<MoveMetadata>(
+            "Move", "moves", ".move.json",
+            [motions](JsonReader &in, const std::string &id) { return MoveMetadata::read(in, id, *motions); },
+            [motions](const MoveMetadata &meta, ValidationContext &ctx) { MoveMetadata::validate(meta, ctx, *motions); });
         assets.registerFiles<Species>("Species", "species", ".species.json", Species::read, Species::validate);
 
         assets.registerFiles<Tileset>("Tileset", "tilesets", ".tileset.json",

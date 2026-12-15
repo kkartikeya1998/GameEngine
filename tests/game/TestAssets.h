@@ -12,6 +12,7 @@
 #include "engine/core/EngineConfig.h"
 #include "game/content/GameAssets.h"
 #include "game/content/metadata/ItemEffects.h"
+#include "game/content/metadata/MoveMotions.h"
 #include "game/content/metadata/StepRegistry.h"
 
 namespace TestAssets
@@ -31,13 +32,16 @@ namespace TestAssets
     // is laid out like assets/.
     // Interaction steps are parsed through `steps` (the built-in ones if not given).
     // Item effects are parsed through `effects` (the built-in ones if not given).
+    // Move motions are parsed through `motions` (the built-in ones if not given).
     inline std::unique_ptr<AssetDatabase> makeAssets(std::initializer_list<const char *> names,
                                                      StepRegistry steps = StepRegistry::withBuiltinSteps(),
-                                                     ItemEffectRegistry effects = ItemEffectRegistry::withBuiltinEffects())
+                                                     ItemEffectRegistry effects = ItemEffectRegistry::withBuiltinEffects(),
+                                                     MotionRegistry motions = MotionRegistry::withBuiltinMotions())
     {
         auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
         GameAssets::registerSections(*assets, std::make_shared<const StepRegistry>(std::move(steps)),
-                                     std::make_shared<const ItemEffectRegistry>(std::move(effects)));
+                                     std::make_shared<const ItemEffectRegistry>(std::move(effects)),
+                                     std::make_shared<const MotionRegistry>(std::move(motions)));
         load(*assets, names);
         assets->finalize();
         return assets;
