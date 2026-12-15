@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
-| E08 | Evolution: the domain ⚑ | done, tests pending | | 2026-12-16 | D64, D69. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
+| E08 | Evolution: the domain ⚑ | done, tests pending | b3213f1 | 2026-12-16 | D64, D69. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
 | E09 | Evolution: the screen | todo | | | |
 | E10 | Content, and the docs refresh | todo | | | |
 
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E08 Evolution: the domain — done, tests pending
+### 2026-12-16 — E08 Evolution: the domain (b3213f1) — done, tests pending
 - Changed: `domain/progression`: `EvolutionService` (`prepare`, `setWhite`, `showForm`, `commit`, `cancel`; the only
   writer of a creature's species), the port `IEvolutionPresenter` ⚑, `EvolutionTimeline` (pure, `at`, `duration`).
   `ProgressionService` takes the service and the port ⚑, marks a creature that can evolve after a grant, and

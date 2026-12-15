@@ -40,4 +40,4 @@ flowchart LR
 | E05 | 871c413 | `ProgressionService`, `ExperienceComponent`; exp from won wild battles, levels, popups; `BattleEnded` carries the opponent; Debug F7 |
 | E06 | 9c9b436 | `PlayerHudRenderer`: name, level and exp bar at the bottom left; `game.json` `playerHud` |
 | E07 | 762b3f3 | Sprite flash: `ResolvedSprite::flash`/`SpriteDraw::flash`, the shader in `SFMLRenderer`; `SpriteFlashComponent` |
-| E08 | (in progress) | `EvolutionService`, `IEvolutionPresenter`, `EvolutionTimeline`; the evolution check after a win; evolved across warps; `game.json` `evolution`; engine `PrefabLibrary::apply`, `AssetDatabase::idOf` |
+| E08 | b3213f1 | `EvolutionService`, `IEvolutionPresenter`, `EvolutionTimeline`; the evolution check after a win; evolved across warps; `game.json` `evolution`; engine `PrefabLibrary::apply`, `AssetDatabase::idOf` |
