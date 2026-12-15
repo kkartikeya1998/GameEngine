@@ -1,6 +1,9 @@
 {
   "steps": [
-    { "type": "battle", "trainer": "rival" },
+    { "type": "battle",
+      "won":  [ { "type": "dialogue", "text": "You won!" } ],
+      "lost": [ { "type": "dialogue", "text": "You lost..." } ],
+      "fled": [] },
     { "type": "grant_item", "item": "potion", "quantity": 1 }
   ]
 }

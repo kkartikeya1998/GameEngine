@@ -29,13 +29,13 @@ a step can hold step lists, so the director runs a **stack of lists** instead of
 |---|---|
 | `TypeRegistry<TBase>` | Generic "type string → parser + validator" table, for steps and item effects. `add<T>` registers a plain type. `addNested<T>` registers a type whose parser and validator receive the registry itself, to read and check nested lists. Unknown types and unread keys are errors |
 | `TypeCheck` | A validator's view: reports at `"<list>[i].<field>"` and extends the path into nested lists (`at("then")`). Resolves asset ids through `ValidationContext::require<T>` |
-| `StepRegistry` | `TypeRegistry<InteractionStep>` named `{"step", "steps"}`. `withBuiltinSteps()` registers `dialogue`, `animation`, `battle`, `wait`, `grant_item`, `take_item`, and the nested `choice` and `if` |
-| `InteractionStep` and subtypes | Immutable data, held as `shared_ptr<const InteractionStep>` in a `StepList`. `ChoiceStep` holds one `StepList` per option, and `IfStep` holds `thenSteps` and `elseSteps` |
+| `StepRegistry` | `TypeRegistry<InteractionStep>` named `{"step", "steps"}`. `withBuiltinSteps()` registers `dialogue`, `animation`, `battle`, `wait`, `grant_item`, `take_item`, and the nested `choice`, `if` and `battle` |
+| `InteractionStep` and subtypes | Immutable data, held as `shared_ptr<const InteractionStep>` in a `StepList`. `ChoiceStep` holds one `StepList` per option, `IfStep` holds `thenSteps` and `elseSteps`, and `BattleStep` (nested since battle B06) `won`, `lost` and `fled` |
 | `InteractionAssetMetadata` | One script: `repeatable` and `steps`. Stored in the `AssetDatabase` like any other kind |
 | `StepHandlers` | `type_index → handler`. A handler returns `Done` or `Running` |
-| `StepContext` | What a handler may use: actor, inventory, presenter, `done()`, `finishAfter()`, `enter(list)`, `enterOnDone()`. `InteractionDirector` implements it privately |
+| `StepContext` | What a handler may use: actor, target, inventory, battles (`BattleDirector`, B06), presenter, `done()`, `finishAfter()`, `enter(list)`, `enterOnDone()`. `InteractionDirector` implements it privately |
 | `InteractionDirector` | Runs one script at a time on `InteractionRequested`. Aborts on `MapLoaded`. Marks one-shots completed in `InteractionFlags` |
-| `IInteractionPresenter` | The UI port: `showDialogue`, `startBattle`, `showChoice` |
+| `IInteractionPresenter` | The UI port: `showDialogue`, `showChoice` (`startBattle` was removed in battle B06) |
 | `StateStackPresenter`, `ChoiceState` | The implementation: pushes a dialogue or choice state onto the engine's state stack |
 
 ## 4. Class relationships
@@ -100,7 +100,6 @@ classDiagram
         class IInteractionPresenter {
             <<interface>>
             +showDialogue(text, onDone)
-            +startBattle(trainer, onDone)
             +showChoice(text, labels, onChosen)
         }
         class InteractionFlags

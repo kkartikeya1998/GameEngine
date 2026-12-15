@@ -39,7 +39,7 @@ TEST_SUITE("StepRegistry")
         Errors errors;
         const auto steps = parse(R"({"steps": [
             {"type": "dialogue", "text": "Hi."},
-            {"type": "battle", "trainer": "oak"},
+            {"type": "battle"},
             {"type": "wait", "seconds": 0.5},
             {"type": "animation", "animation": "jump", "target": "self"},
             {"type": "grant_item", "item": "potion"}
@@ -48,13 +48,37 @@ TEST_SUITE("StepRegistry")
         CHECK(errors == Errors{});
         REQUIRE(steps.size() == 5);
         CHECK(as<DialogueStep>(steps[0]).text == "Hi.");
-        CHECK(as<BattleStep>(steps[1]).trainerId == "oak");
+        CHECK(as<BattleStep>(steps[1]).won.empty()); // every outcome list is optional
+        CHECK(as<BattleStep>(steps[1]).lost.empty());
+        CHECK(as<BattleStep>(steps[1]).fled.empty());
         CHECK(as<WaitStep>(steps[2]).seconds == 0.5f);
         CHECK(as<AnimationStep>(steps[3]).animationId == "jump");
         CHECK(as<AnimationStep>(steps[3]).targetEntity == "self");
         CHECK(steps[4]->type == "grant_item");
         CHECK(as<GrantItemStep>(steps[4]).itemId == "potion");
         CHECK(as<GrantItemStep>(steps[4]).quantity == 1); // the default
+    }
+
+    TEST_CASE("battle reads its won, lost and fled lists, and trainer is an unknown key")
+    {
+        Errors errors;
+        const auto steps = parse(R"({"steps": [
+            {"type": "battle",
+             "won": [{"type": "dialogue", "text": "Won."}, {"type": "grant_item", "item": "potion"}],
+             "lost": [{"type": "dialogue", "text": "Lost."}],
+             "fled": []},
+            {"type": "battle", "trainer": "oak", "won": [{"type": "dance"}]}
+        ]})",
+                                 errors);
+        CHECK(errors == Errors{"steps[1].won[0].type: unknown step type 'dance'", "steps[1].trainer: unknown key"});
+        REQUIRE(steps.size() == 1);
+        const auto &battle = as<BattleStep>(steps[0]);
+        REQUIRE(battle.won.size() == 2);
+        CHECK(as<DialogueStep>(battle.won[0]).text == "Won.");
+        CHECK(as<GrantItemStep>(battle.won[1]).itemId == "potion");
+        REQUIRE(battle.lost.size() == 1);
+        CHECK(as<DialogueStep>(battle.lost[0]).text == "Lost.");
+        CHECK(battle.fled.empty());
     }
 
     TEST_CASE("an unknown type is one error, and the old key names are unknown keys")

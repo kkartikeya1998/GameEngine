@@ -128,7 +128,7 @@ private:
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
     BattleDirector battles_;           // after world_: holds a reference to its Registry
-    InteractionDirector interactions_; // after inventory_ and interactionFlags_: holds references to them and the Registry
+    InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     AnimationSystem animation_;
     std::string sceneId_;
     EntityID player_{};

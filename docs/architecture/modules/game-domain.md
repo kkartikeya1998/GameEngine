@@ -19,8 +19,8 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
 | `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end (§5.3). Subscribes to `MapLoaded` (abort). |
 | `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `GameEvents.h`, for `BattleEnded`). |
-| `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `startBattle(trainerId, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). |
-| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `inventory`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
+| `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
+| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
 | `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; `take(owner, itemId, n)`, all or nothing, publishes nothing; read-only `stacks`, `count`. |
 | `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, bus and tile size, and collects `healed`. |
@@ -28,7 +28,7 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
 `finishAfter(seconds)`, `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
-refusal is a warning), `BattleStep` → `presenter().startBattle` (Running), `AnimationStep` → nothing yet (Done),
+refusal is a warning), `BattleStep` → `battles().start({actor, target}, …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
 `IfStep` → `enter(then or else)` by `inventory().count` (Done), `ChoiceStep` → `presenter().showChoice` with
 `enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (`HealthComponent`) and
 spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with one candidate, the user as actor and target.
@@ -51,6 +51,7 @@ classDiagram
         +actor() EntityID*
         +target() EntityID*
         +inventory() InventoryService*
+        +battles() BattleDirector*
         +presenter() IInteractionPresenter*
         +done() DoneFn*
         +finishAfter(float)*
@@ -63,7 +64,6 @@ classDiagram
     class IInteractionPresenter {
         <<interface>>
         +showDialogue(string, DoneFn)*
-        +startBattle(string, DoneFn)*
     }
     class InteractionFlags {
         +completed(target, id) bool
@@ -80,6 +80,14 @@ classDiagram
         +find(ItemEffect) AnyHandler_ptr
         +withBuiltinEffects()$ ItemEffectHandlers
     }
+    class BattleDirector {
+        +start(BattleSetup, DoneFn) Result
+        +update(float)
+        +isRunning() bool
+        -finish(BattleOutcome)
+        -alive_ shared_ptr~int~
+        -subs_ vector~Subscription~
+    }
     class StateStackPresenter
     class Registry
     class AssetDatabase
@@ -90,6 +98,9 @@ classDiagram
     InteractionDirector --> InventoryService : reference
     InteractionDirector --> IInteractionPresenter : reference
     InteractionDirector --> InteractionFlags : reference
+    InteractionDirector --> BattleDirector : reference (battle step)
+    BattleDirector --> Registry : reference
+    BattleDirector --> EventBus : reference
     InteractionDirector --> Registry : reference
     InteractionDirector --> AssetDatabase : const reference
     IInteractionPresenter <|.. StateStackPresenter : state layer
@@ -101,7 +112,7 @@ classDiagram
 ## 4. Ownership and lifetime
 
 - `GameSession` owns `InventoryService`, `InteractionFlags`, `BattleDirector` and `InteractionDirector` by value and
-  declares them after the `World` (the battle director before the interaction director), so the `Registry&` they hold outlives them. The presenter is `GameplayState::presenter_`, declared
+  declares them after the `World` (the battle director before the interaction director, which holds a reference to it), so the `Registry&` they hold outlives them. The presenter is `GameplayState::presenter_`, declared
   before the session in `GameplayState`.
 - The director's handlers capture `this`. Its `Subscription`s are its last member, released first. Callbacks handed
   to the presenter (`done()`) hold a `weak_ptr` to a token the director owns, so a dialogue that closes after the
@@ -205,7 +216,7 @@ exists (B08).
 
 ## 6. Notes and risks
 
-- `BattleStep` finishes at once (no battle state exists) and `AnimationStep` does nothing.
+- `AnimationStep` does nothing. Nothing changes HP in a battle yet (B08), so only tests end one by `Won` or `Lost`.
 - An `interaction` item effect whose request arrives while another script runs is ignored, and the item is spent.
 - `UseOutcome` is only logged; the inventory menu shows no message.
 

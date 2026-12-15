@@ -1,6 +1,6 @@
 // Tests for InteractionDirector (game/domain/interaction/InteractionDirector.h):
-// scripts started by InteractionRequested on the EventBus, dialogue and battle
-// through the presenter port (TestPresenter), grants through InventoryService,
+// scripts started by InteractionRequested on the EventBus, dialogue through
+// the presenter port (TestPresenter), battles through BattleDirector (B06), grants through InventoryService,
 // Wait steps on update() time, aborts on MapLoaded, once per target unless
 // repeatable (InteractionFlags), step types added by a test (TestSteps.h), and
 // branches: choice and if run nested step lists (A11, D46), and the pick menu
@@ -16,11 +16,16 @@
 #include "TestPresenter.h"
 #include "TestSteps.h"
 #include "engine/ecs/Registry.h"
+#include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
+#include "game/core/GameConfig.h"
+#include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/interaction/StepHandlers.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/events/GameEvents.h"
 
@@ -34,8 +39,10 @@ namespace
         InventoryService inventory{registry, *assets, events, 128.f};
         TestPresenter presenter;
         InteractionFlags flags;
+        GameConfig config;
+        BattleDirector battles{registry, events, config};
         std::unique_ptr<InteractionDirector> director =
-            std::make_unique<InteractionDirector>(registry, *assets, events, inventory, presenter, flags);
+            std::make_unique<InteractionDirector>(registry, *assets, events, inventory, battles, presenter, flags);
         EntityID player = registry.create();
         EntityID npc = registry.create();
 
@@ -43,6 +50,25 @@ namespace
 
         int potions() const { return inventory.count(player, "potion"); }
         int balls() const { return inventory.count(player, "ball"); }
+
+        // The player and the npc can battle: creatures with 20 HP, 1 tile apart.
+        void makeCreatures()
+        {
+            for (EntityID id : {player, npc})
+            {
+                registry.add<CreatureComponent>(id);
+                registry.add<HealthComponent>(id, 20, 20);
+            }
+            registry.add<PositionComponent>(player, 0.f, 0.f);
+            registry.add<PositionComponent>(npc, config.tileSize, 0.f);
+        }
+
+        // Ends the running battle as the director would see it in its next step.
+        void knockOut(EntityID id)
+        {
+            registry.get<HealthComponent>(id)->currentHP = 0;
+            battles.update(1.f / 60.f);
+        }
 
         void give(const char *item, int quantity) { (void)inventory.grant(player, item, quantity); } // can't fail here
 
@@ -101,13 +127,100 @@ TEST_SUITE("InteractionDirector")
         CHECK(f.potions() == 2);
     }
 
-    TEST_CASE("a battle that finishes inside startBattle continues the script without recursion")
+    TEST_CASE("the battle step fights the target; Won runs the won list, then the script goes on")
     {
         Fixture f;
+        f.makeCreatures();
         f.request("battleThenGift");
-        CHECK(f.presenter.battles == std::vector<std::string>{"rival"});
+        CHECK(f.battles.isRunning());
+        CHECK(f.director->isRunning()); // the script waits on the battle
+        CHECK(f.presenter.dialogues.empty());
+
+        f.battles.update(1.f / 60.f); // both have HP, 1 tile apart: it goes on
+        CHECK(f.battles.isRunning());
+
+        f.knockOut(f.npc);
+        CHECK_FALSE(f.battles.isRunning());
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"You won!"});
+        CHECK(f.potions() == 0); // after the won list
+        REQUIRE(f.presenter.finishDialogue());
         CHECK(f.potions() == 1);
         CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("Lost runs the lost list, Fled its empty list, and either way the script goes on")
+    {
+        Fixture f;
+        f.makeCreatures();
+        f.request("battleThenGift", ""); // not tracked: it may run again
+        f.knockOut(f.player);
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"You lost..."});
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.potions() == 1);
+        CHECK(f.registry.get<HealthComponent>(f.player)->currentHP == 20); // restored
+
+        f.request("battleThenGift", "");
+        REQUIRE(f.battles.isRunning());
+        f.registry.get<PositionComponent>(f.player)->x = 8 * f.config.tileSize; // 7 tiles from the npc
+        f.battles.update(1.f / 60.f);
+        CHECK_FALSE(f.battles.isRunning());
+        CHECK(f.presenter.dialogues.size() == 1); // fled: nothing shown
+        CHECK(f.potions() == 2);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("a battle step whose target can't battle is skipped, and the script goes on")
+    {
+        Fixture f; // the npc is no creature
+        f.registry.add<CreatureComponent>(f.player);
+        f.registry.add<HealthComponent>(f.player, 20, 20);
+        f.request("battleThenGift");
+        CHECK_FALSE(f.battles.isRunning());
+        CHECK(f.presenter.dialogues.empty());
+        CHECK(f.potions() == 1);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("a battle that ends because its opponent stopped existing runs no list, and the script goes on")
+    {
+        Fixture f;
+        f.makeCreatures();
+        f.request("battleThenGift");
+        f.registry.destroy(f.npc);
+        f.battles.update(1.f / 60.f);
+        CHECK(f.presenter.dialogues.empty());
+        CHECK(f.potions() == 1);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("MapLoaded during a battle aborts it and the script: no list runs, and the battle can start again")
+    {
+        Fixture f;
+        f.makeCreatures();
+        f.request("battleThenGift");
+        REQUIRE(f.battles.isRunning());
+        f.events.publish(MapLoaded{"second", f.player, f.registry.create()});
+        f.events.dispatch();
+        CHECK_FALSE(f.battles.isRunning());
+        CHECK_FALSE(f.director->isRunning());
+        f.battles.update(1.f / 60.f);
+        CHECK(f.presenter.dialogues.empty());
+        CHECK(f.potions() == 0);
+
+        f.request("battleThenGift"); // aborted: not completed
+        CHECK(f.battles.isRunning());
+    }
+
+    TEST_CASE("a request while a battle runs is dropped: the battle is inside a running script")
+    {
+        Fixture f;
+        f.makeCreatures();
+        f.request("battleThenGift");
+        f.request("giftPotion", "elsewhere");
+        CHECK(f.potions() == 0);
+        f.knockOut(f.npc);
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.potions() == 1); // the battle script's grant only
     }
 
     TEST_CASE("a Wait step advances only with time passed to update")
@@ -271,8 +384,11 @@ TEST_SUITE("InteractionDirector")
         InventoryService inventory{registry, *assets, events, 128.f};
         TestPresenter presenter;
         InteractionFlags flags;
+        GameConfig config;
+        BattleDirector battles{registry, events, config};
         TestSteps::Log log;
-        InteractionDirector director(registry, *assets, events, inventory, presenter, flags, TestSteps::handlers(log));
+        InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags,
+                                     TestSteps::handlers(log));
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);
 
@@ -296,7 +412,9 @@ TEST_SUITE("InteractionDirector")
         InventoryService inventory{registry, *assets, events, 128.f};
         TestPresenter presenter;
         InteractionFlags flags;
-        InteractionDirector director(registry, *assets, events, inventory, presenter, flags); // built-in handlers only
+        GameConfig config;
+        BattleDirector battles{registry, events, config};
+        InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags); // built-in handlers only
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);
 
@@ -517,7 +635,7 @@ TEST_SUITE("InteractionDirector")
         REQUIRE(f.presenter.choices.size() == 1);
         CHECK(f.presenter.choices[0].labels == std::vector<std::string>{"A", "B", "C", "Cancel"});
         REQUIRE(f.presenter.choose(3)); // Cancel, not the fourth candidate
-        CHECK(f.presenter.battles.empty());
+        CHECK_FALSE(f.battles.isRunning());
         CHECK_FALSE(f.director->isRunning());
     }
 
@@ -547,8 +665,8 @@ TEST_SUITE("InteractionDirector")
                 targets.push_back(ctx.target());
                 return StepStatus::Done;
             });
-        f.director = std::make_unique<InteractionDirector>(f.registry, *f.assets, f.events, f.inventory, f.presenter,
-                                                           f.flags, std::move(handlers));
+        f.director = std::make_unique<InteractionDirector>(f.registry, *f.assets, f.events, f.inventory, f.battles,
+                                                           f.presenter, f.flags, std::move(handlers));
         const EntityID sign = f.registry.create();
 
         f.request("dialogueThenGift"); // the npc

@@ -38,11 +38,17 @@ struct AnimationStep : InteractionStep
     std::string targetEntity;
 };
 
-// "battle": starts a battle against `trainerId` (JSON key "trainer") and waits
-// until it ends.
+// "battle": starts a battle between the actor and the interaction's target
+// and waits until it ends (BattleDirector). Then it runs the steps of the
+// outcome: `won`, `lost` or `fled` (each optional, may be empty), and the
+// script goes on after the battle. A battle that can't start (the target is
+// not a creature, or has no HP) is skipped, and so is a battle that ends
+// because a side stopped existing.
 struct BattleStep : InteractionStep
 {
-    std::string trainerId;
+    StepList won;
+    StepList lost;
+    StepList fled;
 };
 
 // "wait": waits `seconds` of gameplay time.

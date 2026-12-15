@@ -31,17 +31,23 @@ StepRegistry StepRegistry::withBuiltinSteps()
         // Not linked: no asset kind holds script animations yet.
         [](const AnimationStep &s, StepCheck &check)
         { check.expect(!s.animationId.empty(), "animation", "must not be empty"); });
-    steps.add<BattleStep>(
+    steps.addNested<BattleStep>(
         "battle",
-        [](JsonReader &in)
+        [](JsonReader &in, const TypeRegistry<InteractionStep> &registry)
         {
             BattleStep s;
-            s.trainerId = in.required<std::string>("trainer");
+            for (auto [key, list] : {std::pair{"won", &s.won}, std::pair{"lost", &s.lost}, std::pair{"fled", &s.fled}})
+                if (in.contains(key))
+                    *list = registry.parseList(in, key);
             return s;
         },
-        // Not linked: no asset kind holds trainers yet.
-        [](const BattleStep &s, StepCheck &check)
-        { check.expect(!s.trainerId.empty(), "trainer", "must not be empty"); });
+        // The opponent is the interaction's target, known only when it runs.
+        [](const BattleStep &s, StepCheck &check, const TypeRegistry<InteractionStep> &registry)
+        {
+            registry.validateList(s.won, check.at("won"));
+            registry.validateList(s.lost, check.at("lost"));
+            registry.validateList(s.fled, check.at("fled"));
+        });
     steps.add<WaitStep>(
         "wait",
         [](JsonReader &in)

@@ -11,6 +11,7 @@
 #include "game/content/metadata/InteractionSteps.h"
 #include "game/domain/interaction/IInteractionPresenter.h"
 
+class BattleDirector;
 class InventoryService;
 
 // What a step handler returns from begin: Done moves on to the next step at
@@ -34,6 +35,7 @@ public:
     // user itself for an item's script). May have died since it started.
     virtual EntityID target() const = 0;
     virtual InventoryService &inventory() = 0;
+    virtual BattleDirector &battles() = 0;
     virtual IInteractionPresenter &presenter() = 0;
     // A callback that finishes this step. It may run before the handler
     // returns, later, or never (an aborted script's callback does nothing).
@@ -86,10 +88,11 @@ public:
         return it == handlers_.end() ? nullptr : &it->second;
     }
 
-    // Dialogue and Battle through the presenter, Wait on finishAfter,
-    // GrantItem and TakeItem through InventoryService, Animation a logged
-    // no-op, If by entering a branch, Choice through the presenter and then
-    // entering the chosen branch.
+    // Dialogue through the presenter, Battle through BattleDirector and then
+    // entering the outcome's branch, Wait on finishAfter, GrantItem and
+    // TakeItem through InventoryService, Animation a logged no-op, If by
+    // entering a branch, Choice through the presenter and then entering the
+    // chosen branch.
     static StepHandlers withBuiltinSteps();
 
 private:

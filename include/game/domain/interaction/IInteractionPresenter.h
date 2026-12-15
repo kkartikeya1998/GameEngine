@@ -13,8 +13,9 @@
 //
 // Each call starts something the script waits on; the presenter calls onDone
 // (or onChosen) exactly once when it is over. onDone may be called later (a dialogue the
-// player confirms) or before the call returns (the battle stub). The director
-// guards both cases, so a presenter need not defer.
+// player confirms) or before the call returns. The director guards both
+// cases, so a presenter need not defer. A battle is not UI: the battle step
+// runs it through BattleDirector.
 // ---------------------------------------------------------------------------
 class IInteractionPresenter
 {
@@ -26,7 +27,6 @@ public:
     virtual ~IInteractionPresenter() = default;
 
     virtual void showDialogue(const std::string &text, DoneFn onDone) = 0;
-    virtual void startBattle(const std::string &trainerId, DoneFn onDone) = 0;
     // Shows `text` with the options `labels` (at least two) and calls onChosen
     // with the index of the one the player picks. Cancelling picks the last.
     virtual void showChoice(const std::string &text, std::vector<std::string> labels, ChosenFn onChosen) = 0;

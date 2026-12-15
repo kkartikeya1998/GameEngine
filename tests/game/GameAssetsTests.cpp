@@ -54,7 +54,7 @@ TEST_SUITE("GameAssets")
               "AssetDatabase: 9 content errors:" +
               bad + "steps[0].text: must not be empty" +
               bad + "steps[1].animation: must not be empty" +
-              bad + "steps[2].trainer: must not be empty" +
+              bad + "steps[2].lost[0].text: must not be empty" +
               bad + "steps[3].seconds: must be > 0" +
               bad + "steps[4].item: unknown Item 'nope'" +
               bad + "steps[4].quantity: must be >= 1 (got 0)" +

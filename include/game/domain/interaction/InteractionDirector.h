@@ -14,6 +14,7 @@
 #include "game/domain/interaction/StepHandlers.h"
 
 class AssetDatabase;
+class BattleDirector;
 class InteractionFlags;
 class InventoryService;
 class Registry;
@@ -30,7 +31,8 @@ struct InteractionAssetMetadata;
 // runs nothing. While the menu is open the director is running, so other
 // requests are dropped. Each step is begun by its handler (StepHandlers, D31)
 // and is then Done (the next step begins at once) or Running until its done()
-// callback runs (Dialogue and Battle, through IInteractionPresenter) or its
+// callback runs (Dialogue and Choice through IInteractionPresenter, Battle
+// through BattleDirector) or its
 // finishAfter() time has passed (Wait). A branch (If, Choice) enters a step
 // list: the director runs a stack of lists, and when a list ends the one below
 // it goes on after the step that entered it (D46). Timers count the frame time passed to
@@ -46,8 +48,8 @@ struct InteractionAssetMetadata;
 // an open pick menu (a later answer to it does nothing), and a request whose
 // actor is no longer alive (published before a map load) is ignored.
 //
-// Owned by GameSession. Registry, InventoryService and InteractionFlags are
-// the same session's members, declared before it; the presenter is owned by
+// Owned by GameSession. Registry, InventoryService, BattleDirector and
+// InteractionFlags are the same session's members, declared before it; the presenter is owned by
 // GameplayState, which destroys the session first; the AssetDatabase and
 // EventBus outlive every state. done() callbacks hold a weak token, so one
 // that fires after the director is gone, or for a script that was aborted,
@@ -61,7 +63,8 @@ public:
     static constexpr std::size_t kMaxPickCandidates = 3;
 
     InteractionDirector(Registry &registry, const AssetDatabase &assets, EventBus &events,
-                        InventoryService &inventory, IInteractionPresenter &presenter, InteractionFlags &flags,
+                        InventoryService &inventory, BattleDirector &battles, IInteractionPresenter &presenter,
+                        InteractionFlags &flags,
                         StepHandlers handlers = StepHandlers::withBuiltinSteps());
 
     // The subscriptions and callbacks capture `this`.
@@ -111,6 +114,7 @@ private:
     EntityID actor() const override { return actor_; }
     EntityID target() const override { return target_; }
     InventoryService &inventory() override { return inventory_; }
+    BattleDirector &battles() override { return battles_; }
     IInteractionPresenter &presenter() override { return presenter_; }
     IInteractionPresenter::DoneFn done() override;
     void finishAfter(float seconds) override;
@@ -123,6 +127,7 @@ private:
     Registry &registry_;
     const AssetDatabase &assets_;
     InventoryService &inventory_;
+    BattleDirector &battles_;
     IInteractionPresenter &presenter_;
     InteractionFlags &flags_;
     StepHandlers handlers_;

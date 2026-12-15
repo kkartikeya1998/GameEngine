@@ -9,6 +9,8 @@
 #include "TestEvents.h"
 #include "engine/ecs/Registry.h"
 #include "TestPresenter.h"
+#include "game/core/GameConfig.h"
+#include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
@@ -46,10 +48,13 @@ namespace
     {
         TestPresenter presenter;
         InteractionFlags flags;
+        GameConfig config;
+        BattleDirector battles;
         InteractionDirector interactions;
 
         explicit Session(PickupFixture &f)
-            : interactions(f.registry, *f.assets, f.events, f.inventory, presenter, flags)
+            : battles(f.registry, f.events, config),
+              interactions(f.registry, *f.assets, f.events, f.inventory, battles, presenter, flags)
         {
         }
     };

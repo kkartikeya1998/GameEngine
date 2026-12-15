@@ -1,7 +1,7 @@
 // Tests for StateStackPresenter (game/state/StateStackPresenter.h), the
 // IInteractionPresenter adapter on the state stack: dialogues are pushed as
 // DialogueState and report back through onDone; choices are pushed as
-// ChoiceState and report the picked option; battles are stubbed.
+// ChoiceState and report the picked option.
 // DialogueState::finish() and ChoiceState::handle() stand in for the player
 // (input comes from the real keyboard).
 #include <doctest/doctest.h>
@@ -93,16 +93,6 @@ TEST_SUITE("StateStackPresenter")
         f.states.Pop();
         f.applyStack();
         CHECK(f.states.Empty()); // only one dialogue was on the stack
-    }
-
-    TEST_CASE("startBattle is a stub that finishes at once and pushes nothing")
-    {
-        Fixture f;
-        int done = 0;
-        f.presenter.startBattle("rival", [&] { ++done; });
-        CHECK(done == 1);
-        f.applyStack();
-        CHECK(f.states.Empty());
     }
 
     TEST_CASE("showChoice pushes a choice that starts on the first option and reports the picked one once")

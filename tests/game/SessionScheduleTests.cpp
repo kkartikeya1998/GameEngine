@@ -57,7 +57,7 @@ namespace
         TestPresenter presenter;
         InteractionFlags flags;
         BattleDirector battles{registry, events, config};
-        InteractionDirector interactions{registry, *assets, events, inventory, presenter, flags};
+        InteractionDirector interactions{registry, *assets, events, inventory, battles, presenter, flags};
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};
         SessionContext ctx{registry, map,    navigation, spatial,   intent,    player, camera,      events,

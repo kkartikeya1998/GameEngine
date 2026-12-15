@@ -175,7 +175,9 @@ void BattleDirector::abort()
     setup_ = BattleSetup{};
     onDone_ = nullptr;
     ++serial_;
-    // The map load cleared the registry: no component is left to remove.
+    // The map load cleared the registry; a side still alive (a test's) is released all the same.
+    release(setup.player);
+    release(setup.opponent);
     events_.publish(BattleEnded{setup.player, setup.opponent, BattleOutcome::Aborted});
     LOG_DEBUG("BattleDirector: map changed, battle aborted");
 }

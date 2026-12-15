@@ -11,13 +11,20 @@
 #include "TestSession.h"
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/EngineExceptions.h"
 #include "game/core/GameConfig.h"
+#include "game/ecs/battle/CombatantComponent.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
 #include "game/ecs/interaction/WarpComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
+#include "game/ecs/movement/MovementStateComponent.h"
+#include "game/ecs/npc/WanderAIComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/session/GameSession.h"
@@ -114,6 +121,35 @@ namespace
         EntityID id = registry.create();
         registry.add<PositionComponent>(id, pos->x, pos->y);
         return id;
+    }
+
+    // A wild creature on the player that offers battleThenGift on a press, and
+    // makes the player a creature too (the fixture's player prefab isn't one).
+    // It wanders: Idle with no time left, so it would pick a target at once.
+    EntityID spawnOpponent(GameSession &session)
+    {
+        Registry &registry = session.world().registry();
+        registry.add<CreatureComponent>(session.player());
+        EntityID id = spawnAtPlayer(session);
+        registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f, false);
+        registry.add<InteractableComponent>(id, "battleThenGift").targetKey = "start/wild";
+        registry.add<CreatureComponent>(id);
+        registry.add<WildComponent>(id);
+        registry.add<HealthComponent>(id, 19, 19);
+        registry.add<VelocityComponent>(id);
+        registry.add<DirectionComponent>(id);
+        registry.add<MovementStateComponent>(id);
+        registry.add<WanderAIComponent>(id).wanderSpeed = 60.f;
+        return id;
+    }
+
+    // Presses interact for one tick and delivers the request.
+    void pressInteract(GameSession &session, EventBus &events)
+    {
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session.tick(frame(1.0 / 60.0), press);
+        events.dispatch();
     }
 }
 
@@ -779,5 +815,114 @@ TEST_SUITE("GameSession")
         placeLeftOf(32.f);
         step();
         CHECK(potions() == 3);
+    }
+
+    TEST_CASE("a battle script runs to the end of its won list when the opponent's HP hits 0")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        CHECK(session->interactions().isRunning());
+        CHECK(registry.has<CombatantComponent>(session->player()));
+        CHECK(registry.has<CombatantComponent>(wild));
+        for (int i = 0; i < 10; ++i)
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(session->battles().isRunning());
+
+        registry.get<HealthComponent>(wild)->currentHP = 0; // B08 brings damage
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK_FALSE(session->battles().isRunning());
+        CHECK_FALSE(registry.alive(wild)); // a wild loser is removed
+        CHECK_FALSE(registry.has<CombatantComponent>(session->player()));
+        REQUIRE(f.presenter.dialogues == std::vector<std::string>{"You won!"});
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK_FALSE(session->interactions().isRunning());
+        CHECK(session->interactionFlags().completed("start/wild", "battleThenGift"));
+
+        const auto ended = f.drain<BattleEnded>();
+        REQUIRE(ended.size() == 1);
+        CHECK(ended[0].outcome == BattleOutcome::Won);
+        for (int i = 0; i < 3; ++i) // the opponent left the spatial index with the registry
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+    }
+
+    TEST_CASE("the opponent stops wandering while the battle runs, and the player walks freely")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events); // it may take its first wander step in this tick
+        REQUIRE(session->battles().isRunning());
+        const PositionComponent start = *registry.get<PositionComponent>(wild);
+
+        const float playerStart = playerX(*session);
+        for (int i = 0; i < 60; ++i) // a second walking right: 2 tiles, within the flee distance
+            session->tick(frame(1.0 / 60.0), walking(1.f, 0.f));
+        CHECK(registry.get<PositionComponent>(wild)->x == start.x);
+        CHECK(registry.get<PositionComponent>(wild)->y == start.y);
+        CHECK(registry.get<VelocityComponent>(wild)->vx == 0.f);
+        CHECK(playerX(*session) > playerStart);
+        CHECK(session->battles().isRunning());
+    }
+
+    TEST_CASE("walking more than 6 tiles from the opponent flees: the fled list (empty), then the script goes on")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+
+        const int ticks =
+            tickUntil(*session, f.events, walking(-1.f, 0.f), [&] { return !session->battles().isRunning(); }, 240);
+        CHECK(ticks < 240);
+        CHECK(registry.alive(wild)); // fled from: it stays
+        CHECK(f.presenter.dialogues.empty());
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK_FALSE(session->interactions().isRunning());
+    }
+
+    TEST_CASE("a warp entered during a battle is ignored: the battle runs inside its script")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        spawnOpponent(*session);
+        Registry &registry = session->world().registry();
+        const EntityID warp = spawnRightOfPlayer(*session, 40.f, 32.f);
+        registry.add<WarpComponent>(warp, kSecond, "default");
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{}); // the warp sees the player outside: armed
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+
+        for (int i = 0; i < 15; ++i) // 32 px right, into the warp
+            session->tick(frame(1.0 / 60.0), walking(1.f, 0.f));
+        f.events.dispatch();
+        CHECK(session->sceneId() == kStart);
+        CHECK(session->battles().isRunning());
+    }
+
+    TEST_CASE("a map change aborts the battle and its script, and the session runs on")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+
+        session->requestMapChange(kSecond);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        f.events.dispatch(); // MapLoaded
+        CHECK_FALSE(session->battles().isRunning());
+        CHECK_FALSE(session->interactions().isRunning());
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(f.presenter.dialogues.empty());
+        CHECK(session->inventory().count(session->player(), "potion") == 0);
     }
 }
