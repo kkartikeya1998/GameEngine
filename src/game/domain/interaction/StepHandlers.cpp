@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "engine/logging/Logger.h"
+#include "game/domain/battle/BattleDirector.h"
 #include "game/domain/inventory/InventoryService.h"
 
 StepHandlers StepHandlers::withBuiltinSteps()
@@ -20,7 +21,25 @@ StepHandlers StepHandlers::withBuiltinSteps()
     handlers.add<BattleStep>(
         [](const BattleStep &step, StepContext &ctx)
         {
-            ctx.presenter().startBattle(step.trainerId, ctx.done());
+            // `step` is asset data, which outlives the battle. Both callbacks
+            // end this step; only the first call counts.
+            auto onOutcome = [&step, enter = ctx.enterOnDone(), done = ctx.done()](BattleOutcome outcome)
+            {
+                switch (outcome)
+                {
+                case BattleOutcome::Won: enter(step.won); return;
+                case BattleOutcome::Lost: enter(step.lost); return;
+                case BattleOutcome::Fled: enter(step.fled); return;
+                case BattleOutcome::Aborted: break; // a side stopped existing: no branch
+                }
+                done();
+            };
+            Result<void, BattleError> started = ctx.battles().start({ctx.actor(), ctx.target()}, std::move(onOutcome));
+            if (!started)
+            {
+                LOG_WARNING(std::string("InteractionDirector: battle refused — ") + std::string(describe(started.error())));
+                return StepStatus::Done;
+            }
             return StepStatus::Running;
         });
     handlers.add<WaitStep>(

@@ -11,9 +11,11 @@
 #include "game/events/GameEvents.h"
 
 InteractionDirector::InteractionDirector(Registry &registry, const AssetDatabase &assets, EventBus &events,
-                                         InventoryService &inventory, IInteractionPresenter &presenter,
-                                         InteractionFlags &flags, StepHandlers handlers)
-    : registry_(registry), assets_(assets), inventory_(inventory), presenter_(presenter), flags_(flags),
+                                         InventoryService &inventory, BattleDirector &battles,
+                                         IInteractionPresenter &presenter, InteractionFlags &flags,
+                                         StepHandlers handlers)
+    : registry_(registry), assets_(assets), inventory_(inventory), battles_(battles), presenter_(presenter),
+      flags_(flags),
       handlers_(std::move(handlers))
 {
     subs_.push_back(events.subscribe<InteractionRequested>(
@@ -137,8 +139,8 @@ void InteractionDirector::update(float dt)
 
 void InteractionDirector::runSteps()
 {
-    // A step's done() callback may run before its handler returns (the
-    // battle stub). Then stepDone only clears waiting_, and this loop moves
+    // A step's done() callback may run before its handler returns (a
+    // presenter that finishes at once). Then stepDone only clears waiting_, and this loop moves
     // on, so steps never recurse into each other.
     inRunSteps_ = true;
     while (active_)

@@ -8,7 +8,8 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B06: `BattleDirector` and the real `battle` step ⚑** (L; split point in the plan). B05's tests passed (owner). Nothing is waiting on the owner. D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B07: Health bars** (S), once the owner has run B06's tests (B06a and B06b are *done, tests pending*: the command
+is in the B06 session log). Nothing else is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -22,9 +23,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
 | B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
 | B05 | The `proximity` trigger | done | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
-| B06 | `BattleDirector` and the real `battle` step ⚑ | split → B06a/B06b | | | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point |
-| B06a | The director, its components and events | done, tests pending | (this commit) | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
-| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | in progress | | | |
+| B06 | `BattleDirector` and the real `battle` step ⚑ | split → B06a/B06b | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
+| B06a | The director, its components and events | done, tests pending | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
+| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done, tests pending | (this commit) | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |
@@ -52,6 +53,51 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B06 `BattleDirector` and the real `battle` step (B06a + B06b) — done, tests pending
+- Changed (B06a, ffc5be7): `domain/battle/BattleDirector` (`start` → `Result<void, BattleError>`, `isRunning`,
+  `update(dt)`: cooldowns, then a side gone → Aborted, opponent 0 HP → Won, player 0 HP → Lost, player > 6 tiles →
+  Fled; private `finish`: components removed, a wild loser destroyed, a loser player's HP to max, `BattleEnded`, then
+  `onDone` once and last, guarded by token + serial; MapLoaded → `BattleEnded{Aborted}`, no `onDone`).
+  `ecs/battle/` `CombatantComponent`, `HealthBarComponent`, `BattleAIComponent` (data only). `BattleOutcome`,
+  `BattleStarted`, `BattleEnded` in `GameEvents.h`. `GameConfig::battle.fleeDistance` (6). `GameSession` owns the
+  director (after `world_`, before `interactions_`); `SessionContext::battles`; `BattleCommands` after `AIMovement`
+  (19 systems; a destroyed opponent leaves the spatial index at once). `CreatureAISystem` skips combatants.
+- Changed (B06b): `BattleStep` is `won`/`lost`/`fled` (nested, optional) ⚑, `trainer` is an unknown key.
+  `StepContext::battles()`; `InteractionDirector` takes a `BattleDirector&`. The handler starts the battle with
+  `{actor, target}` and enters the outcome's list through `enterOnDone()`; `Aborted` ends the step through `done()`
+  with no list; a refused start logs a warning and the step is Done. `IInteractionPresenter::startBattle` removed ⚑
+  (`StateStackPresenter`'s stub and test, `TestPresenter::battles`).
+- Decisions in the code (ARCHITECTURE §5.1 note): the constructor takes Registry, EventBus and GameConfig only
+  (assets and Random come with B08/B09); `SameEntity` error (an item's script targets its user); `BattleOutcome`
+  lives in `GameEvents.h`; of both sides at 0 HP in one step the player wins; flee distance is position to position.
+- Content: `trainers/oak_intro` keeps its dialogue and loses `{"type": "battle", "trainer": "oak"}`, which no longer
+  loads; nothing references the script. The plan said nothing shipped with `trainer`.
+- Fixtures: `battleThenGift` is `battle` (won: "You won!", lost: "You lost...", fled: []) then a potion;
+  `badValues` has a `battle` with a bad `lost` dialogue (still 9 errors).
+- Behaviour change: none in play (no shipped scene starts a battle until B12).
+- Tests: `build-debug\tests\game_tests.exe -ts="BattleDirector,InteractionDirector,GameSession,SessionSchedule,CreatureAISystem,StepRegistry,GameAssets,StateStackPresenter,ItemPickupSystem,ShippedContent"`.
+  New: BattleDirector (16 cases, new suite); CreatureAISystem "a combatant does not wander: its velocity and wander
+  state are left as they are"; InteractionDirector "the battle step fights the target; Won runs the won list, then the
+  script goes on", "Lost runs the lost list, Fled its empty list, and either way the script goes on", "a battle step
+  whose target can't battle is skipped, and the script goes on", "a battle that ends because its opponent stopped
+  existing runs no list, and the script goes on", "MapLoaded during a battle aborts it and the script: no list runs,
+  and the battle can start again", "a request while a battle runs is dropped: the battle is inside a running script";
+  GameSession "a battle script runs to the end of its won list when the opponent's HP hits 0" (the plan's *Done
+  when*), "the opponent stops wandering while the battle runs, and the player walks freely", "walking more than 6
+  tiles from the opponent flees: the fled list (empty), then the script goes on", "a warp entered during a battle is
+  ignored: the battle runs inside its script", "a map change aborts the battle and its script, and the session runs
+  on"; StepRegistry "battle reads its won, lost and fled lists, and trainer is an unknown key". Changed: SessionSchedule
+  order + count (19), StepRegistry "the built-in types parse ...", GameAssets "a broken fixture set lists every
+  validation error ...", InteractionDirector "of more than three candidates ..." (and the old "a battle that finishes
+  inside startBattle ..." is replaced), the director fixtures of ItemPickupSystem and SessionSchedule. Removed:
+  StateStackPresenter "startBattle is a stub that finishes at once and pushes nothing".
+- Docs: FORMAT §8.1, §8.3, new §8.6; game-domain (battle §5.3), game-ecs, game-events, game-session, game-state-ui,
+  game-content, game-core; asset interactions.md; ARCHITECTURE.md §5.3 and the port row; battle ARCHITECTURE §3.5,
+  §5.1; refactor PROGRESS S19 issue (`trainerId` gone).
+- In the game: plays as before; no shipped script starts a battle. The log should have no ERROR/FATAL.
+- Not verified: ctest and the game were not run (owner); Release not built.
+- Next: B07.
 
 ### 2026-12-15 — B05 The `proximity` trigger — done, tests pending
 - Changed: `InteractableComponent::Trigger::Proximity` and `Option::radius` (world px); `interactable` reads

@@ -82,7 +82,7 @@ public:
 private:
     // Ends the running battle with `outcome`, then calls its onDone.
     void finish(BattleOutcome outcome);
-    void abort(); // MapLoaded: every id is dead already
+    void abort(); // MapLoaded: ends the battle without onDone
     // Removes the battle's components from a side that is still alive.
     void release(EntityID id);
     bool fled() const;

@@ -17,7 +17,7 @@ so a new step, effect or motion doesn't touch a `switch`.
 | `GameAssets` | `registerSections(assets, steps, effects, motions)`: the `Interaction`, `Item`, `Type`, `Move`, `Species` and `Tileset` kinds (one file per asset; a null registry means the built-in one); `registerAndLoad(assets, assetRoot)`: that plus `loadFolder(assetRoot)`. |
 | `ContentManifestLoader` | `load(resolver)`: reads `game.json` (strict), resolves and checks the font, and throws one `AssetLoadException` listing every problem. The start scene and the player are checked by `SessionContent` ([game-session](game-session.md)). |
 | `InteractionAssetMetadata` | `interactions/<id>.interaction.json`, a script: `steps` (shared, immutable `InteractionStep`s) and `repeatable` (default: once per placement). |
-| `InteractionStep` and subtypes | `DialogueStep` (text), `WaitStep` (seconds), `GrantItemStep` (item id, quantity), `BattleStep` (trainer id), `AnimationStep` (animation id, target). |
+| `InteractionStep` and subtypes | `DialogueStep` (text), `WaitStep` (seconds), `GrantItemStep` (item id, quantity), `BattleStep` (`won`, `lost`, `fled` step lists, each optional; a nested step like `choice` and `if`), `AnimationStep` (animation id, target). |
 | `StepRegistry` | `TypeRegistry<InteractionStep>` with `withBuiltinSteps()`: `dialogue`, `animation`, `battle`, `wait`, `grant_item`, `take_item`, `choice` and `if`. A `StepList` is the steps of a script or of a branch. |
 | `ItemMetadata` | `items/<id>.item.json`: display data, `category`, `maxStack`, and `effects` (shared, immutable `ItemEffect`s). |
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
@@ -134,8 +134,8 @@ key of an item is optional, but an unknown key or category is an error.
 
 ## 6. Notes and risks
 
-- `AnimationStep` and `BattleStep` ids (`animationId`, `trainerId`) aren't linked: no asset kind holds script
-  animations or trainers yet. Their handlers are stubs ([game-domain](game-domain.md)).
+- `AnimationStep` ids (`animationId`) aren't linked: no asset kind holds script
+  animations yet. Its handler is a stub ([game-domain](game-domain.md)).
 - Prefabs and scenes are not database kinds. They need the finalized database and are loaded after it
   ([game-session](game-session.md)).
 

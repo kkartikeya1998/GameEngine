@@ -414,7 +414,7 @@ Step types:
 | `grant_item` | `item`, `quantity` | works |
 | `take_item` | `item`, `quantity` | works ([§8.4](#84-add-a-new-step-type-in-c)) |
 | `wait` | `seconds` | works |
-| `battle` | `trainer` | stub: logs and continues |
+| `battle` | `won`, `lost`, `fled` (each optional) | works ([§8.6](#86-battles)) |
 | `animation` | `animation`, `target` | stub: logs and continues |
 | `choice`, `if` | [§8.5](#85-branches) | works |
 
@@ -504,13 +504,13 @@ A one-time gift with a pause (`route1/campfire_cache`):
 }
 ```
 
-A trainer (`trainers/oak_intro`). It loads today, but `battle` does nothing until a battle state exists:
+A battle with the creature the script belongs to ([§8.6](#86-battles)):
 
 ```json
 {
   "steps": [
-    { "type": "dialogue", "text": "Hello there! Welcome to the world of Pokemon!" },
-    { "type": "battle", "trainer": "oak" }
+    { "type": "dialogue", "text": "A wild Bulbasaur blocks the way!" },
+    { "type": "battle", "won": [ { "type": "dialogue", "text": "The wild Bulbasaur fainted!" } ] }
   ]
 }
 ```
@@ -625,6 +625,31 @@ one index (D46). After it, step types stay pluggable as before. A step type that
 
 The game has this trade: the fox in `viridian_forest` (`trades/potion_for_pokeball`). The potion comes from the gift on
 `route_1`.
+
+### 8.6 Battles
+
+`battle` starts a real-time battle in the world between the player and the entity whose interaction runs (the
+target), and waits until it ends (battle B06, D50, D54):
+
+```json
+{ "type": "battle",
+  "won":  [ { "type": "dialogue", "text": "The wild Bulbasaur fainted!" } ],
+  "lost": [ { "type": "dialogue", "text": "You ran back to safety..." } ],
+  "fled": [] }
+```
+
+- Both sides must be creatures (`creature`) with HP left. A target that isn't one (a sign, an item's script) can't be
+  fought: the step is skipped with a warning in the log, and the script goes on.
+- While it runs, the opponent stops wandering and the player walks freely. Warps, touch and proximity triggers are
+  ignored, because a script is running (D48).
+- It ends as `won` (the opponent has no HP: a `wild` opponent is removed), `lost` (the player has none: their HP comes
+  back to max where they stand) or `fled` (the player is more than 6 tiles from the opponent). Then the list of that
+  outcome runs, and the script goes on after the `battle`. Each list is optional and may be empty; an error inside
+  one names its place: `steps[1].won[0].text`.
+- A battle also ends, with no list, if a side stops existing; a map change ends it and the whole script.
+- A script that isn't `repeatable` counts as done whichever way the battle ended, so a battle the player may flee and
+  try again should be `"repeatable": true`.
+- `trainer` is gone (an unknown key): trainer battles are later work.
 
 ## 9. Migration example
 

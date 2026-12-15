@@ -155,7 +155,8 @@ use the same components and the same damage code (D55).
 
 The opponent is the interaction's target entity. `won`, `lost` and `fled` are optional nested step lists (A11's
 `addNested`, D46): the step ends with the battle and then enters the list of the outcome. The old `trainer` field is
-removed (nothing ships with it); trainer battles are §11.
+removed; trainer battles are §11. *B06:* `trainers/oak_intro` shipped with `{"type": "battle", "trainer": "oak"}`;
+nothing references that script, so it lost its battle step and keeps its dialogue.
 
 ---
 
@@ -221,6 +222,13 @@ private:
     // ... active battle: participants, onDone_, alive_ token (as InteractionDirector), subs_ last (MapLoaded → abort)
 };
 ```
+
+*B06:* the constructor takes `Registry&`, `EventBus&` and `const GameConfig&` only; the asset database and `Random`
+come with the steps that use them (B08, B09). `BattleError` has `AlreadyRunning`, `SameEntity` (an item's script
+targets its user), `Dead`, `NotACreature` and `NoHealth`; the others come with `useMove`. `BattleOutcome` is in
+`GameEvents.h`, because `BattleEnded` carries it (events sit left of domain). `MapLoaded` publishes
+`BattleEnded{Aborted}` (no `onDone`); a side destroyed by other code ends the battle as `Aborted` **with** `onDone`, and
+the step then runs no list. Until B08, `update` decides `Won`/`Lost` from HP, so B08's `resolveHits` adds to it.
 
 - `start` checks both entities (alive, `CreatureComponent`, `HealthComponent` > 0), adds `CombatantComponent`,
   `HealthBarComponent` and, on the opponent, `BattleAIComponent`, stops both (velocity 0), then publishes `BattleStarted`.

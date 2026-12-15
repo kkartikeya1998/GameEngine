@@ -1,8 +1,7 @@
 #pragma once
 // A scripted IInteractionPresenter for tests: records what the director asks
 // to show and keeps the onDone callbacks, so a test decides when a dialogue
-// ends. Battles finish at once, as StateStackPresenter's stub does. Choices
-// wait until the test picks an option.
+// ends. Choices wait until the test picks an option.
 #include <cstddef>
 #include <string>
 #include <utility>
@@ -17,12 +16,6 @@ public:
     {
         dialogues.push_back(text);
         pending_.push_back(std::move(onDone));
-    }
-
-    void startBattle(const std::string &trainerId, DoneFn onDone) override
-    {
-        battles.push_back(trainerId);
-        onDone();
     }
 
     void showChoice(const std::string &text, std::vector<std::string> labels, ChosenFn onChosen) override
@@ -61,7 +54,6 @@ public:
     std::size_t openDialogues() const { return pending_.size(); }
 
     std::vector<std::string> dialogues; // every text shown, in order
-    std::vector<std::string> battles;   // every trainer id, in order
     struct Choice
     {
         std::string text;
