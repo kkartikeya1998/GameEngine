@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/charmeleon/Idle-Anim.png", "frame": [32, 56], "layout": "rows8", "durations": [40, 2, 3, 3, 3, 2]},
+    "walk": {"image": "assets://textures/pokemon/charmeleon/Walk-Anim.png", "frame": [24, 32], "layout": "rows8", "durations": [8, 10, 8, 10]},
+    "attack": {"image": "assets://textures/pokemon/charmeleon/Attack-Anim.png", "frame": [72, 80], "layout": "rows8", "durations": [2, 2, 2, 2, 4, 1, 1, 2, 2, 2, 2, 2, 2, 2], "loop": false},
+    "sleep": {"image": "assets://textures/pokemon/charmeleon/Sleep-Anim.png", "frame": [24, 32], "layout": "rows8", "durations": [30, 35]},
+    "hurt": {"image": "assets://textures/pokemon/charmeleon/Hurt-Anim.png", "frame": [48, 64], "layout": "rows8", "durations": [2, 8], "loop": false},
+    "faint": {"image": "assets://textures/pokemon/charmeleon/Faint-Anim.png", "frame": [40, 32], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

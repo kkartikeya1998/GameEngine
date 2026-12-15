@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/squirtle/Idle-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [30, 2, 2, 4, 4, 4, 2, 2]},
+    "walk": {"image": "assets://textures/pokemon/squirtle/Walk-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [12, 8, 12, 8]},
+    "attack": {"image": "assets://textures/pokemon/squirtle/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [2, 4, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false},
+    "sleep": {"image": "assets://textures/pokemon/squirtle/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35]},
+    "hurt": {"image": "assets://textures/pokemon/squirtle/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false},
+    "faint": {"image": "assets://textures/pokemon/squirtle/Faint-Anim.png", "frame": [40, 32], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

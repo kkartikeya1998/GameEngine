@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E01: The starters' art: forms from the importer.** D70 is answered (2026-12-16).
+**E02: The player is a starter** (Squirtle, D70 Q1), once the owner reports E01's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -16,7 +16,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| E01 | The starters' art: forms from the importer ⚑ | todo | | | |
+| E01 | The starters' art: forms from the importer ⚑ | done, tests pending | (this commit) | 2026-12-16 | D64, D70 Q4. Debug built; 1 new game test, 2 changed. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
 | E02 | The player is a starter | todo | | | |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | todo | | | |
 | E04 | `HealthService`: one writer of HP | todo | | | |
@@ -47,6 +47,22 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E01 The starters' art: forms from the importer — done, tests pending
+- Changed: `import_pokemon.py` writes `prefabs/forms/<id>` (and reports orphaned forms); the seven new sprite folders,
+  their sets, forms, Pokemon prefabs and filled species; `types/flying`, `grass` weak against `flying`;
+  `maps/viridian_forest.tmj` places `pokemon/charmander`. Removed: the stray `textures/pokemon/AnimData.xml`,
+  `prefabs/creatures/charmander`, `sheets/pokemon.sheet.json`, `textures/characters/pokemon.jpeg` (nothing else used
+  them). FORMAT §5.1.
+- Behaviour change: the forest Charmander is drawn from its PMD sprite, animated, with the collider and health bar
+  anchor from its art (it was a still frame of a sheet). The generated files of Bulbasaur and Politoed are unchanged.
+- Tests: `build-debug\tests\game_tests.exe -ts=ShippedContent`: new "the nine starters have
+  their types, and Charizard flies"; changed "every Pokemon sprite folder has its animation set, a wild prefab
+  pokemon/<id>, a form forms/<id> and a species" (forms match the wild prefab's look) and "the pickup is a template..."
+  (its sprite is now a `summer_objects` frame).
+- Not verified: ctest and the game (the owner runs them). Look at the Charmander in viridian_forest: where it stands,
+  its ambush radius, its health bar in the battle.
+- Next: E02.
 
 ### 2026-12-16 — planning — done
 - Changed: `docs/exp_evo/` (README, ARCHITECTURE, PLAN, PROGRESS); D64–D70 in DECISIONS.md; the `rpg-engine-dev`

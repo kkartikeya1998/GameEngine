@@ -1,0 +1,6 @@
+{
+  "name": "Squirtle",
+  "types": ["water"],
+  "base": { "hp": 44, "attack": 48, "defense": 65, "spAttack": 50, "spDefense": 64, "speed": 43 },
+  "moves": ["tackle"]
+}

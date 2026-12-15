@@ -33,4 +33,4 @@ flowchart LR
 
 | Step | Commit | What the code gained |
 |---|---|---|
-| | | |
+| E01 | (see PROGRESS) | `prefabs/forms/<id>` from `import_pokemon.py`; the nine starters; `types/flying`; the forest Charmander from its PMD sprite |

@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -15 },
+    "animation": { "set": "wartortle", "initial": "idle" },
+    "collider": { "offset": [0, -13], "size": [14, 6] },
+    "creature": { "species": "wartortle" },
+    "healthBar": { "offset": 40 }
+  }
+}

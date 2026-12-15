@@ -232,7 +232,7 @@
     {
      "id": 9,
      "name": "charmander_1",
-     "type": "creatures/charmander",
+     "type": "pokemon/charmander",
      "point": true,
      "x": 1920,
      "y": 896,

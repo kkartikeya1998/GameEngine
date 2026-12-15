@@ -365,7 +365,7 @@ TEST_SUITE("ShippedContent")
     }
 
     // scripts/import_pokemon.py makes them: a folder without them means the script wasn't run.
-    TEST_CASE("every Pokemon sprite folder has its animation set, a wild prefab pokemon/<id> and a species")
+    TEST_CASE("every Pokemon sprite folder has its animation set, a wild prefab pokemon/<id>, a form forms/<id> and a species")
     {
         Fixture f;
         std::vector<std::string> ids;
@@ -373,7 +373,7 @@ TEST_SUITE("ShippedContent")
             if (entry.is_directory() && std::filesystem::exists(entry.path() / "AnimData.xml"))
                 ids.push_back(entry.path().filename().string());
         std::ranges::sort(ids);
-        CHECK(ids.size() >= 2); // bulbasaur, politoed
+        CHECK(ids.size() >= 10); // the nine Gen 1 starters, politoed
 
         for (const std::string &id : ids)
         {
@@ -401,7 +401,48 @@ TEST_SUITE("ShippedContent")
             REQUIRE(box != nullptr);
             CHECK(box->width > 0.f);
             CHECK(box->height > 0.f);
+
+            // The form is the wild prefab's look without its wildness (D64).
+            const EntityID form = f.spawn("forms/" + id);
+            CHECK_FALSE(f.registry.has<CreatureComponent>(form));
+            CHECK_FALSE(f.registry.has<WildComponent>(form));
+            CHECK_FALSE(f.registry.has<WanderAIComponent>(form));
+            CHECK(f.registry.get<AnimationComponent>(form)->clipSet == animation->clipSet);
+            const auto *formBox = f.registry.get<CollisionComponent>(form);
+            REQUIRE(formBox != nullptr);
+            f.checkCollider(form, *box);
+            CHECK(f.depth(form) == f.depth(wild));
+            REQUIRE(f.registry.has<HealthBarAnchorComponent>(form));
+            CHECK(f.registry.get<HealthBarAnchorComponent>(form)->offset ==
+                  f.registry.get<HealthBarAnchorComponent>(wild)->offset);
         }
+    }
+
+    TEST_CASE("the nine starters have their types, and Charizard flies")
+    {
+        const Fixture f;
+        const std::vector<std::pair<std::string, std::vector<std::string>>> expected{
+            {"bulbasaur", {"grass", "poison"}}, {"ivysaur", {"grass", "poison"}}, {"venusaur", {"grass", "poison"}},
+            {"charmander", {"fire"}},           {"charmeleon", {"fire"}},         {"charizard", {"fire", "flying"}},
+            {"squirtle", {"water"}},            {"wartortle", {"water"}},         {"blastoise", {"water"}}};
+        for (const auto &[id, types] : expected)
+        {
+            CAPTURE(id);
+            const Species *species = f.assets.find<Species>(id);
+            REQUIRE(species != nullptr);
+            CHECK(species->types == types);
+            CHECK(species->moves == std::vector<std::string>{"tackle"});
+            CHECK(species->base.hp != 50); // filled in, not the importer's stub
+        }
+        CHECK(f.assets.find<Species>("charizard")->base.spAttack == 109);
+
+        const TypeInfo *grass = f.assets.find<TypeInfo>("grass");
+        const TypeInfo *flying = f.assets.find<TypeInfo>("flying");
+        REQUIRE(grass != nullptr);
+        REQUIRE(flying != nullptr);
+        CHECK(grass->multiplierAgainst("flying") == 0.5f);
+        CHECK(flying->multiplierAgainst("grass") == 2.f);
+        CHECK(flying->multiplierAgainst("fire") == 1.f);
     }
 
     // MovementAnimationSystem plays these by name; without one the picture freezes.
@@ -449,7 +490,7 @@ TEST_SUITE("ShippedContent")
 
         const EntityID pickup =
             f.place("items/pickup",
-                    R"({"sprite": {"sheet": "pokemon", "frame": "charmander"}, "worldItem": {"item": "potion"}})");
+                    R"({"sprite": {"sheet": "summer_objects", "frame": "campfire"}, "worldItem": {"item": "potion"}})");
         const auto &item = *f.registry.get<WorldItemComponent>(pickup);
         CHECK(item.itemId == "potion");
         CHECK(item.quantity == 1);
