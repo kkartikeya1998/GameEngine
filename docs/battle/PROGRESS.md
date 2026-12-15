@@ -70,6 +70,8 @@ Newest first. One entry per session.
 - Docs: FORMAT §7, §8.2; game-ecs, game-session; ARCHITECTURE.md §5.3.
 - In the game: plays as before.
 - Not verified: ctest and the game were not run (owner); Release not built.
+- *Owner:* SessionSchedule failed: the same case also counts every system (`scheduler.size() == 17`), which I missed
+  when adding `ProximityDetect` to its order list. Now 18. The rest passed.
 - Next: B06.
 
 ### 2026-12-15 — B04 Several interactions in reach: the pick menu — done, tests pending
