@@ -33,4 +33,5 @@ flowchart LR
 
 | Step | Commit | What the code gained |
 |---|---|---|
-| E01 | 6d5d725 | `prefabs/forms/<id>` from `import_pokemon.py`; the nine starters; `types/flying`; the forest Charmander from its PMD sprite |
+| E01 | 6d5d725, b4f11e2, 640eea4 | `prefabs/forms/<id>` from `import_pokemon.py`; the nine starters; `types/flying`; the forest Charmander from its PMD sprite |
+| E02 | (see PROGRESS) | The player is Squirtle, its look from `forms/squirtle` |

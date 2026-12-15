@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E02: The player is a starter** (Squirtle, D70 Q1), once the owner reports E01's tests.
+**E03: Species: growth, yield, evolution; the curves**, once the owner reports E02's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -16,8 +16,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| E01 | The starters' art: forms from the importer ⚑ | done, tests pending | 6d5d725 | 2026-12-16 | D64, D70 Q4. Debug built; 1 new game test, 2 changed. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
-| E02 | The player is a starter | todo | | | |
+| E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
+| E02 | The player is a starter | done, tests pending | (this commit) | 2026-12-16 | D64, D70 Q1. Debug built; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | todo | | | |
 | E04 | `HealthService`: one writer of HP | todo | | | |
 | E05 | Experience and levels | todo | | | |
@@ -47,6 +47,20 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E02 The player is a starter — done, tests pending
+- Changed: `characters/player` extends `forms/squirtle` and keeps only movement, control, inventory and
+  `creature: squirtle, level 5`. FORMAT §5.1. E01 follow-up (640eea4): the forest Charmander moved to (8.5, 2.5) tiles;
+  at its old spot its new collider overlapped the red banner's, so it could never move.
+- Behaviour change: the player is Squirtle (19 HP at level 5, was Politoed with 24). Its collider (28×12 world px,
+  was 20×16), draw depth and health bar anchor (32, was 60) come from Squirtle's art.
+- Tests: `build-debug\tests\game_tests.exe -ts=ShippedContent`: new "no wild Pokemon starts inside another solid
+  collider" (the Charmander regression); changed "the player is a level 5 Squirtle, with its HP from the species and
+  its look from its form", "game.json sets the health bars' look...", "the sets of things that move have the clips
+  movement plays".
+- Not verified: ctest and the game (the owner runs them). Look at: the player walks, runs (Shift) and battles as
+  Squirtle; it fits through the same gaps as before; the bar sits above its head; the forest Charmander wanders.
+- Next: E03.
 
 ### 2026-12-16 — E01 The starters' art: forms from the importer (6d5d725) — done, tests pending
 - Changed: `import_pokemon.py` writes `prefabs/forms/<id>` (and reports orphaned forms); the seven new sprite folders,

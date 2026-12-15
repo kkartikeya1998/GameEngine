@@ -1,12 +1,9 @@
 {
+  "extends": "forms/squirtle",
   "components": {
-    "sprite": { "sortOffset": -30 },
-    "animation": { "set": "politoed", "initial": "idle" },
-    "collider": { "offset": [0, -30], "size": [10, 8] },
     "movement": { "speed": 128, "sprintMultiplier": 1.5 },
     "playerControl": {},
     "inventory": {},
-    "creature": { "species": "politoed", "level": [5, 5] },
-    "healthBar": { "offset": 60 }
+    "creature": { "species": "squirtle", "level": [5, 5] }
   }
 }

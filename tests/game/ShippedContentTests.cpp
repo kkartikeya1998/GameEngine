@@ -245,7 +245,7 @@ TEST_SUITE("ShippedContent")
         checkBattle(*ambush->steps[1]);
     }
 
-    TEST_CASE("the player is a level 5 Politoed, with its HP from the species")
+    TEST_CASE("the player is a level 5 Squirtle, with its HP from the species and its look from its form")
     {
         Fixture f;
         const EntityID player = f.spawn(f.manifest.player);
@@ -256,21 +256,24 @@ TEST_SUITE("ShippedContent")
         CHECK(movement->sprintMultiplier == 1.5f);
         const auto *creature = f.registry.get<CreatureComponent>(player);
         REQUIRE(creature != nullptr);
-        CHECK(f.assets.get(creature->species).name == "Politoed");
+        CHECK(f.assets.get(creature->species).name == "Squirtle");
         CHECK(creature->level == 5);
         CHECK_FALSE(f.registry.has<WildComponent>(player));
         const auto *health = f.registry.get<HealthComponent>(player);
         REQUIRE(health != nullptr);
-        CHECK(health->currentHP == 24); // base 90 at level 5: 2*90*5/100 + 5 + 10
-        CHECK(health->maxHP == 24);
+        CHECK(health->currentHP == 19); // base 44 at level 5: 2*44*5/100 + 5 + 10
+        CHECK(health->maxHP == 19);
         const auto *stats = f.registry.get<StatsComponent>(player);
         REQUIRE(stats != nullptr);
         CHECK(stats->types[0] == f.assets.handle<TypeInfo>("water"));
         CHECK_FALSE(stats->types[1].valid());
         REQUIRE(f.registry.has<InventoryComponent>(player));
         CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
-        f.checkCollider(player, {0.f, -60.f, 20.f, 16.f});
-        CHECK(f.depth(player) == 220.f);
+        f.checkCollider(player, {0.f, -18.f, 28.f, 12.f}); // forms/squirtle: its shadow (D64)
+        CHECK(f.depth(player) == 258.f);                    // the shadow's centre: 11 image px above the frame's bottom
+        const auto *animation = f.registry.get<AnimationComponent>(player);
+        REQUIRE(animation != nullptr);
+        CHECK(animation->clipSet == "squirtle");
     }
 
     TEST_CASE("game.json sets the health bars' look, and the player and the Bulbasaur anchor their bars at their heads")
@@ -283,7 +286,7 @@ TEST_SUITE("ShippedContent")
         CHECK(bar.margin == 2.f);
         CHECK(bar.high == Color{64, 200, 72, 255});
 
-        const std::vector<std::pair<std::string, float>> anchors{{f.manifest.player, 60.f}, {"pokemon/bulbasaur", 38.f}};
+        const std::vector<std::pair<std::string, float>> anchors{{f.manifest.player, 32.f}, {"pokemon/bulbasaur", 38.f}};
         for (const auto &[prefab, offset] : anchors)
         {
             CAPTURE(prefab);
@@ -452,7 +455,7 @@ TEST_SUITE("ShippedContent")
     TEST_CASE("the sets of things that move have the clips movement plays")
     {
         const Fixture f;
-        for (const char *id : {"politoed", "bulbasaur"})
+        for (const char *id : {"squirtle", "bulbasaur"})
         {
             CAPTURE(id);
             const AnimationSet *set = f.assets.find<AnimationSet>(id);
@@ -460,7 +463,7 @@ TEST_SUITE("ShippedContent")
             CHECK(set->clips.contains("idle"));
             CHECK(set->clips.contains("walk"));
         }
-        CHECK(f.assets.find<AnimationSet>("politoed")->clips.contains("run")); // the player runs while sprinting
+        CHECK(f.assets.find<AnimationSet>("squirtle")->clips.contains("run")); // the player runs while sprinting
     }
 
     TEST_CASE("the fox stands still and is animated without a direction")
@@ -548,6 +551,36 @@ TEST_SUITE("ShippedContent")
         CHECK_FALSE(playerBoxAt("viridian_forest", "from_route_1").intersects(forest[0].box));
         CHECK_FALSE(playerBoxAt("route_1", "from_viridian_forest").intersects(route[0].box));
         CHECK_FALSE(playerBoxAt("route_1", "default").intersects(route[0].box)); // the start
+    }
+
+    // A creature placed inside a solid prop can never walk out of it (found with the forest Charmander in E01).
+    TEST_CASE("no wild Pokemon starts inside another solid collider")
+    {
+        const Fixture f;
+        for (const char *sceneId : {"route_1", "viridian_forest"})
+        {
+            CAPTURE(sceneId);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(sceneId), world, f.content.prefabs);
+            const auto solids = world.collect<CollisionComponent>();
+            int wilds = 0;
+            for (const EntityID wild : world.collect<WildComponent>())
+            {
+                ++wilds;
+                const auto box = TriggerContacts::boxOf(world, wild);
+                REQUIRE(box.has_value());
+                for (const EntityID other : solids)
+                {
+                    if (other == wild || !world.get<CollisionComponent>(other)->solid)
+                        continue;
+                    const auto otherBox = TriggerContacts::boxOf(world, other);
+                    REQUIRE(otherBox.has_value());
+                    CAPTURE(other.index);
+                    CHECK_FALSE(box->intersects(*otherBox));
+                }
+            }
+            CHECK(wilds > 0);
+        }
     }
 
     TEST_CASE("the warp prefab is a template that needs a scene and doesn't block")

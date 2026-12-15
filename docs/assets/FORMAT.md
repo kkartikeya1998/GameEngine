@@ -271,7 +271,8 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
 The animation sets, `prefabs/forms/` and `prefabs/pokemon/` belong to the script: an edit there is lost at the next
 run, and `import_pokemon.py --check` reports it (with every folder whose files are missing or out of date, and every
 `prefabs/forms/` or `prefabs/pokemon/` file without a folder). To change one placement, override its components in the
-map. The player is a Pokemon too; its prefab (`characters/player`) is written by hand.
+map. The player is a Pokemon too: its prefab (`characters/player`, written by hand) extends its form,
+`forms/squirtle`, and adds the player's own components.
 
 ## 6. Scenes
 
