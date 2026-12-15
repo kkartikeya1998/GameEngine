@@ -1,0 +1,36 @@
+# Experience and evolution
+
+The player's Pokemon gains experience from every wild Pokemon it defeats, levels up, and evolves at its species'
+evolution level, with the classic animation: the sprite turns white, swaps between its old and new silhouette a few
+times, faster and faster, and fades back in as the evolved Pokemon. The nine Gen 1 starters (Bulbasaur to Blastoise) are
+in the game, and the player is one of them instead of Politoed.
+
+| Document | Role |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | The **target** design: content format, components, services, events, frame schedule, the evolution timeline, diagrams |
+| [PLAN.md](PLAN.md) | Steps E01–E10: goal, *Do* list and *Done when* of each, the smoke test |
+| [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log, **next step** |
+| [DECISIONS.md](../refactor/DECISIONS.md) | D64–D70 (shared log). D70 holds the owner's open questions |
+
+Branch: `exp_evo` (from `feature/battle-system` at `61c5501`). Before this: the [battle plan](../battle/PROGRESS.md)
+(B01–B12), finished.
+
+## The big picture
+
+```mermaid
+flowchart LR
+    W["battle Won<br/>(wild opponent)"] --> P["ProgressionService:<br/>yield → exp"]
+    P --> L{"exp past<br/>next level?"}
+    L -->|yes| UP["level up: stats,<br/>max HP (HealthService)"]
+    UP --> L
+    L -->|no| E{"level ≥ species'<br/>evolution level?"}
+    E -->|yes| PEND["evolution pending"]
+    PEND -->|"no battle, no script"| SHOW["IEvolutionPresenter:<br/>dialogue → EvolutionState → dialogue"]
+    SHOW --> EVO["EvolutionService:<br/>species, stats, form"]
+```
+
+## What changed
+
+| Step | Commit | What the code gained |
+|---|---|---|
+| | | |
