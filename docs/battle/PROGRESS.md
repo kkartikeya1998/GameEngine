@@ -31,7 +31,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
-| B11 | The opponent fights back | done, tests pending | | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
+| B11 | The opponent fights back | done, tests pending | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
 | B12 | Content, and the docs refresh | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -56,7 +56,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — B11 The opponent fights back — done, tests pending
+### 2026-12-16 — B11 The opponent fights back (8473ed5) — done, tests pending
 - Changed: `ecs/battle/BattleAISystem` (new, pure): per entity with `BattleAIComponent` + `CombatantComponent`, while
   the player is a combatant: walks towards the player's box centre until a sweep of 0.9 × its reach along the aim
   touches the player's box (`MoveMotionSystem::sweepEntry`), then stops and, off cooldown and with its `thinkTimer`
