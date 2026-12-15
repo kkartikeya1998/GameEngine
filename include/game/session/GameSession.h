@@ -134,7 +134,9 @@ private:
     // species isn't the prefab's (an evolved player) gets its own form.
     void enterScene(const std::string &sceneId, const std::string &spawn, const PlayerCarryOver *carried);
     void applyMapChange(const MapChange &change);
-    // FormApplyFn: SessionContent::forms[speciesId] onto `entity`.
+    // FormApplyFn: SessionContent::forms[speciesId] onto `entity`, then the
+    // entity moved to the nearest free spot (FreeSpot::settle) if its new box
+    // overlaps something.
     void applyForm(EntityID entity, const std::string &speciesId);
 
     // Outlive the session (see SessionDeps).

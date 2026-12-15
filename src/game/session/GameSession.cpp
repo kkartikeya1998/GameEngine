@@ -13,6 +13,7 @@
 #include "game/core/GameConfig.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
+#include "game/ecs/movement/FreeSpot.h"
 #include "game/ecs/player/PlayerCarryOver.h"
 #include "game/events/GameEvents.h"
 #include "game/session/SceneSpawner.h"
@@ -74,14 +75,14 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
                          scene->map.getHeight(), scene->entities.size()));
 
     player_ = content_.prefabs.spawn(registry, content_.player, Vec2f{at->second.x, at->second.y});
+    bool evolvedForm = false;
     if (carried)
     {
         const auto *spawned = registry.get<CreatureComponent>(player_);
         const AssetHandle<Species> prefabSpecies = spawned ? spawned->species : AssetHandle<Species>{};
         applyPlayerCarryOver(registry, player_, *carried);
-        // An evolved player respawns as its evolved self (docs/exp_evo §4).
-        if (carried->creature && carried->creature->species.valid() && carried->creature->species != prefabSpecies)
-            evolution_.showForm(player_, false);
+        evolvedForm =
+            carried->creature && carried->creature->species.valid() && carried->creature->species != prefabSpecies;
     }
 
     camera_ = registry.create();
@@ -99,6 +100,11 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
     // The next fixed step rebuilds it anyway; done here too so the index never
     // describes the previous map's entities.
     SessionSpatial::rebuild(spatial_, registry, world_.getActiveMap());
+
+    // An evolved player respawns as its evolved self (docs/exp_evo §4). After
+    // the rebuild: applyForm checks the new box against this scene.
+    if (evolvedForm)
+        evolution_.showForm(player_, false);
 }
 
 void GameSession::tick(const FrameTime &frameTime, const PlayerControlComponent &input)
@@ -157,7 +163,14 @@ void GameSession::applyForm(EntityID entity, const std::string &speciesId)
         LOG_WARNING(std::format("GameSession: species '{}' has no form; the look stays", speciesId));
         return;
     }
-    content_.prefabs.apply(world_.registry(), entity, form->second);
+    Registry &registry = world_.registry();
+    content_.prefabs.apply(registry, entity, form->second);
+    // A larger or shifted collider may overlap something where the entity
+    // stands, and MovementSystem refuses every step that keeps an overlap: move
+    // it to the nearest free spot within a tile (E09).
+    if (FreeSpot::settle(registry, entity, navigation_, config_.tileSize))
+        LOG_DEBUG(std::format("GameSession: entity {} moved out of an overlap after its form changed", entity.index));
+    SessionSpatial::reindex(spatial_, registry, entity, config_.tileSize);
 }
 
 void GameSession::applyMapChange(const MapChange &change)

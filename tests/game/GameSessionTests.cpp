@@ -526,6 +526,30 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<CollisionComponent>(player)->width == 32.f); // the moth form, not the prefab's 16
     }
 
+    TEST_CASE("an evolved form whose collider overlaps a solid moves to the nearest free spot and can walk")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID player = session->player(); // at (640, 384): larva box x 632–648, moth box x 624–656
+        registry.add<CreatureComponent>(player, f.loaded.assets.handle<Species>("larva"), 6);
+        registry.add<ExperienceComponent>(player, Experience::at(Growth::MediumFast, 6));
+        const EntityID rock = registry.create(); // x 650–670, y 360–380: clear of the larva, not of the moth
+        registry.add<PositionComponent>(rock, 650.f, 360.f);
+        registry.add<CollisionComponent>(rock, 0.f, 0.f, 20.f, 20.f);
+
+        (void)session->progression().grant(player, session->progression().toNextLevel(player));
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{}); // indexes the rock, shows the evolution
+        REQUIRE(f.presenter.finishEvolution());
+
+        const PositionComponent moved = *registry.get<PositionComponent>(player);
+        CHECK(moved.x == 634.f); // 6 px left: the box ends where the rock starts
+        CHECK(moved.y == 384.f);
+
+        session->tick(frame(1.0 / 60.0), walking(-1.f, 0.f));
+        CHECK(playerX(*session) < 634.f);
+    }
+
     TEST_CASE("an unconsumed interact press is dropped by a map change")
     {
         Fixture f;
