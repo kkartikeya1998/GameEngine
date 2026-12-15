@@ -19,7 +19,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
 | battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker); `CreatureStats::at` (stats from base stats and level) |
-| interaction | `InteractableComponent` (`name`, `targetKey`, and `options`: interaction id, label, trigger `Press` or `Touch`, each touch option with its own `TriggerContact`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
+| interaction | `InteractableComponent` (`name`, `targetKey`, and `options`: interaction id, label, trigger `Press`, `Touch` or `Proximity` with a `radius` in px, each with its own `TriggerContact`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
 | lifetime | `LifetimeComponent` (`remainingSeconds`) |
@@ -36,7 +36,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. |
 | `CollisionSystem::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
 | `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |
-| `InteractionSystem::UpdateTouch(registry, player, events)` | Publishes `InteractionRequested` with one candidate when the player's box enters an interactable's box and a `touch` option of it was armed (lowest entity id of several, then its first such option). |
+| `InteractionSystem::UpdateTouch(registry, player, events)`, `UpdateProximity(...)` | Publish `InteractionRequested` with one candidate when the player's box enters the zone of an armed `touch` option (the entity's box) or `proximity` option (the box inflated by the option's `radius`, in px): lowest entity id of several, then its first such option (`requestEntered`). |
 | `WarpSystem::update(registry, player, scriptRunning, changeMap)` | Calls the injected `MapChangeFn` with a warp's scene and spawn when the player's box enters it (lowest id of several). An entry while a script runs is ignored. |
 | `TriggerContacts::update<T>(registry, player, contactOf)` | The enter rule both use: a trigger is armed once the player is seen outside it and fires on the next overlap, so a player who arrives inside one must leave it first. |
 | `ItemPickupSystem::pickup(registry, grant, player, item)` | Grants a world item through the injected `ItemGrantFn` and destroys it if granted. |

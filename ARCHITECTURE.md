@@ -345,7 +345,7 @@ Registered in `buildSessionSchedule` (`session/SessionSchedule.cpp`), the only p
 | Stage | Systems (in order) |
 |---|---|
 | Input | — (intent is polled by `GameplayState` and stored in `SessionContext::intent` by `GameSession::tick`) |
-| FixedUpdate | `SpatialIndex` (S29) → `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once). *S29:* `SpatialIndex` rebuilds the grid first; `PlayerMovement` and `AIMovement` re-index each entity right after moving it (D39). *A10:* `Warp` asks for a map change when the player walks into a warp (applied at the end of the tick); `TouchDetect` starts a `touch` interactable the player walks into, after the press of the same step (D48) |
+| FixedUpdate | `SpatialIndex` (S29) → `PlayerMovement` → `CreatureAI` → `AIMovement` → `Direction` [E] → `VelocityIntegration` [E] → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` (battle B05) → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once). *S29:* `SpatialIndex` rebuilds the grid first; `PlayerMovement` and `AIMovement` re-index each entity right after moving it (D39). *A10:* `Warp` asks for a map change when the player walks into a warp (applied at the end of the tick); `TouchDetect` starts a `touch` interactable the player walks into, after the press of the same step (D48) |
 | Update | `InteractionDirector` (timed steps, frame `dt`) |
 | PostUpdate | `MovementAnimation` (state → clip) → `FloatingText` |
 | Presentation | `Animation` [E] (playback) → `Camera` [E] |

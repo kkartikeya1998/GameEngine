@@ -83,7 +83,7 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
               Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "AIMovement", "Direction", "VelocityIntegration", "ItemPickup",
-                    "Warp", "InteractionDetect", "TouchDetect", "Lifetime", "ConsumeInputPresses"});
+                    "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});

@@ -7,7 +7,7 @@
 
 // ---------------------------------------------------------------------------
 // TriggerContact — the enter rule of a box the player walks into (a warp, a
-// touch interactable): it fires when the player's box starts to overlap it,
+// touch or proximity option): it fires when the player's box starts to overlap it,
 // once, and again only after the player has left it.
 //
 // A trigger starts unarmed and is armed the first step the player is seen

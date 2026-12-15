@@ -130,6 +130,9 @@ void buildSessionSchedule(SessionScheduler &s)
     // published first and starts its script.
     s.add(Stage::FixedUpdate, "TouchDetect",
           [](SessionContext &ctx, float) { InteractionSystem::UpdateTouch(ctx.registry, ctx.player, ctx.events); });
+    // After touch: of entries into both in one step, the touch request is published first.
+    s.add(Stage::FixedUpdate, "ProximityDetect", [](SessionContext &ctx, float)
+          { InteractionSystem::UpdateProximity(ctx.registry, ctx.player, ctx.events); });
     s.add(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
     // however many steps the frame runs (a frame with none keeps it).

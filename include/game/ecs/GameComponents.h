@@ -73,12 +73,14 @@ struct PlayerControlDef
 
 // "interactable": offers interactions (D53). Each option starts one, when the
 // player presses the interact key next to the entity's collider ("press", the
-// default), or walks into it ("touch": once per entry, see TriggerContact).
+// default), walks into it ("touch": once per entry, see TriggerContact), or
+// comes within "radius" tiles of it ("proximity": once per entry; the
+// collider may be solid).
 // Either the shorthand {interaction, trigger} (one option) or {options: [...]},
-// each option {interaction, label, trigger}; both may have a "name". Adds
+// each option {interaction, label, trigger, radius}; both may have a "name". Adds
 // InteractableComponent. Its targetKey belongs to one placement, so it stays
 // empty here. A touch option needs a collider that isn't solid, or the player
-// can't walk into it; a press option needs a collider to reach.
+// can't walk into it; a press or proximity option needs a collider.
 struct InteractableDef
 {
     using Trigger = InteractableComponent::Trigger;
@@ -88,6 +90,7 @@ struct InteractableDef
         std::string interaction;
         std::string label;
         Trigger trigger = Trigger::Press;
+        float radius = 0.f; // tiles, proximity only
     };
 
     std::string name;

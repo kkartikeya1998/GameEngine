@@ -302,7 +302,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `health` | `max` | `HealthComponent` | game |
 | `inventory` | none | `InventoryComponent` | game |
 | `playerControl` | none | `PlayerControlComponent` | game |
-| `interactable` | `interaction`, `trigger`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`) | `InteractableComponent` (name, one option per entry) | game |
+| `interactable` | `interaction`, `trigger`, `radius`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`, `radius`) | `InteractableComponent` (name, one option per entry) | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
 
@@ -445,6 +445,7 @@ On one placed entity, only that one has it. This also replaces the prefab's inte
 |---|---|---|
 | `"press"` (default) | The player presses E in reach | works |
 | `"touch"` | The player walks into the box | works |
+| `"proximity"` | The player comes within `radius` tiles of the box | works |
 
 A `touch` trigger fires once when the player's box enters the collider, which must say `"solid": false` (a solid one is
 an error). It fires again only after the player has left the box, and not at all for a player who arrives in a scene
@@ -472,6 +473,11 @@ Options whose script is a completed one-shot are left out. One left runs at once
 `Cancel`. Cancel runs nothing. While the menu is open other presses and touches are dropped. Each `touch` option has its
 own enter rule; walking in starts one: the first entered option of the lowest entity. A touch option needs a collider
 with `"solid": false` as above; with only press options it may be solid.
+
+A `proximity` trigger needs `radius` (tiles, > 0; `radius` on another trigger is an error). Its zone is the collider
+grown by `radius` on every side, and it follows the `touch` rule: once per entry, not for a player who arrives inside
+until they step out, dropped while a script runs. Unlike `touch`, the collider may be solid, so a creature can ambush
+the player when they come near: `{ "trigger": "proximity", "radius": 2, "interaction": "wild/ambush" }`.
 
 An item can start a script too, through its existing effect: `{ "type": "interaction", "interaction": "read_letter" }`.
 
