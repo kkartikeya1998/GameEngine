@@ -39,6 +39,12 @@ Start the game from PowerShell or cmd. From Git Bash it fails to start (`0xc0000
 Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, I for the inventory, Escape to
 pause.
 
+## Maps
+
+The scene files in `assets/scenes/` are generated: **edit the Tiled map in `maps/`, not the scene file**, then run
+`python scripts/import_tiled.py` (Python 3.9 or later). `python scripts/import_tiled.py --check` fails if a scene
+differs from its map. What a map may contain is in the [format, §6.1](docs/assets/FORMAT.md#61-painting-a-scene-in-tiled).
+
 ## Layout
 
 | Path | What |
@@ -47,6 +53,7 @@ pause.
 | `include/game`, `src/game` | The game (static library `game`), one folder per layer |
 | `src/main.cpp` | The executable's entry point |
 | `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
+| `maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
 | `archive/` | Old content and metadata that the game doesn't read or ship |
 | `tests/` | doctest suites `engine_tests` and `game_tests`, with fixtures |
 | `tools/` | Build-time architecture checks |

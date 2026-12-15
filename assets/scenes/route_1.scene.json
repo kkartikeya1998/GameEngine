@@ -46,11 +46,7 @@
     { "id": "flag_1", "prefab": "props/flag", "at": [1.5625, 5.0234375] },
     { "id": "rock_01_2", "prefab": "props/rock_01", "at": [3.0859375, 4.2578125] },
     { "id": "rock_04_1", "prefab": "props/rock_04", "at": [3.0078125, 4.296875] },
-    {
-      "id": "wooden_bridge_horizontal_1",
-      "prefab": "props/wooden_bridge_horizontal",
-      "at": [2.5390625, 5.1171875]
-    },
+    { "id": "wooden_bridge_horizontal_1", "prefab": "props/wooden_bridge_horizontal", "at": [2.5390625, 5.1171875] },
     { "id": "magic_stone_tower_1", "prefab": "props/magic_stone_tower", "at": [3.984375, 5.0390625] },
     { "id": "flag_2", "prefab": "props/flag", "at": [10.234375, 4.0625] },
     { "id": "wooden_cart_1", "prefab": "props/wooden_cart", "at": [10.390625, 3.7109375] },

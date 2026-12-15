@@ -7,8 +7,8 @@ The architecture refactor (S01–S30) came before this and is finished: [its pro
 
 ## Next step
 
-**A12**, the Tiled importer ([PLAN.md](PLAN.md)), once the owner reports A11's tests and the trade in the game.
-A10's tests passed and the player walks between the maps (owner).
+None: A12 is the last step of the plan. Once the owner reports A12's tests and opens both maps in Tiled, the asset
+format plan is finished. A11's tests passed and the trade works in the game (owner).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 A step that changes behaviour updates the affected `docs/architecture` page itself; there are no "Changed in SNN" notes
@@ -32,8 +32,8 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → AN
 | A08b | The content switch ⚑ | done | 03c106c | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
 | A09 | Delete the old path, refresh the docs | done | 00872cc | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
 | A10 | Warps and touch triggers | done | 31572a3 | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
-| A11 | Branching interactions ⚑ | done, tests pending | | 2026-12-15 | D46. 525 ctest cases in Debug (15 new). The fox in `viridian_forest` trades a Potion for a Pokeball. Release not built |
-| A12 | Tiled importer | todo | | | |
+| A11 | Branching interactions ⚑ | done | ebb9205 | 2026-12-15 | D46. 525 ctest cases in Debug (15 new). The fox in `viridian_forest` trades a Potion for a Pokeball. Release not built |
+| A12 | Tiled importer | done, tests pending | | 2026-12-15 | D49. 525 ctest cases in Debug (none new). Both scenes are generated from `maps/*.tmj`, with the same data |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -63,6 +63,20 @@ Newest first. One entry per session.
 ```
 
 <!-- entries go below this line -->
+
+### 2026-12-15 — A12 Tiled importer — done, tests pending
+- Changed: `scripts/import_tiled.py` (with `--check`); `maps/route_1.tmj`, `maps/viridian_forest.tmj` and
+  `maps/tilesets/summer.tsj`, written once from the scenes by a script that isn't kept. FORMAT §6.1 and the README say
+  how to edit maps. D49 has the details.
+- Content: both scenes regenerated. Same data: compared as parsed JSON with the files before; `viridian_forest` is
+  byte for byte the same, `route_1` has one entity on one line instead of five.
+- Behaviour change: none.
+- Tests: no C++ change, so none added; `ShippedContentTests` covers the generated scenes. The importer was run on both
+  maps (`--check` passes) and on a broken map in the scratchpad, which gave one error for each of 11 problems.
+  Not run: ctest.
+- Not verified: opening the maps in Tiled (no Tiled here). The owner should check that both look like the game.
+- Build result: Debug, no warnings, boundary and layer checks pass.
+- A11's tests passed and the trade works in the game (owner). A11's commit is ebb9205.
 
 ### 2026-12-15 — A11 Branching interactions — done, tests pending
 - Changed: steps `choice`, `if` (condition `hasItem`) and `take_item`; `InventoryService::take` (all or nothing, error
