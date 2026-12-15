@@ -17,11 +17,11 @@ so a new step or effect doesn't touch a `switch`.
 | `ContentManifestLoader` | `load(resolver)`: reads `game.json` (strict), resolves and checks the font, and throws one `AssetLoadException` listing every problem. The start scene and the player are checked by `SessionContent` ([game-session](game-session.md)). |
 | `InteractionAssetMetadata` | `interactions/<id>.interaction.json`, a script: `steps` (shared, immutable `InteractionStep`s) and `repeatable` (default: once per placement). |
 | `InteractionStep` and subtypes | `DialogueStep` (text), `WaitStep` (seconds), `GrantItemStep` (item id, quantity), `BattleStep` (trainer id), `AnimationStep` (animation id, target). |
-| `StepRegistry` | `TypeRegistry<InteractionStep>` with `withBuiltinSteps()`. |
+| `StepRegistry` | `TypeRegistry<InteractionStep>` with `withBuiltinSteps()`: `dialogue`, `animation`, `battle`, `wait`, `grant_item`, `take_item`, `choice` and `if`. A `StepList` is the steps of a script or of a branch. |
 | `ItemMetadata` | `items/<id>.item.json`: display data, `category`, `maxStack`, and `effects` (shared, immutable `ItemEffect`s). |
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
-| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. |
+| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. `addNested<T>` for an entry that holds lists of entries (`choice`, `if`): its parser and validator get the registry, read lists with `parseList(reader, key)` and check them with `validateList(list, check.at(key))`, so errors read `steps[0].options[1].steps[0].item`. |
 | `Tileset` | `tilesets/<id>.tileset.json`: one image cut into a grid, its scale, and the rectangle and terrain of each tile. Each layer of a scene names one. |
 
 ## 3. Class relationships

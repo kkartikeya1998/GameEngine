@@ -1,0 +1,13 @@
+{
+  "steps": [
+    { "type": "choice", "text": "", "options": [
+      { "label": "", "steps": [ { "type": "grant_item", "item": "nope" } ] }
+    ] },
+    { "type": "if", "hasItem": { "item": "nope", "quantity": 0 },
+      "then": [],
+      "else": [ { "type": "choice", "text": "Deep", "options": [
+        { "label": "A", "steps": [ { "type": "take_item", "item": "potion", "quantity": 0 } ] },
+        { "label": "B", "steps": [] }
+      ] } ] }
+  ]
+}

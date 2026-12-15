@@ -15,17 +15,19 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 
 | Type | Role |
 |---|---|
-| `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; runs one script at a time, step by step; `update(dt)` advances timed steps; marks one-shot scripts completed. |
-| `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `startBattle(trainerId, onDone)`. |
-| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `inventory`, `presenter`, `done()`, `finishAfter(s)`) and returns `Done` or `Running`. |
+| `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
+| `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `startBattle(trainerId, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). |
+| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `inventory`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
-| `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; read-only `stacks`, `count`. |
+| `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; `take(owner, itemId, n)`, all or nothing, publishes nothing; read-only `stacks`, `count`. |
 | `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, bus and tile size, and collects `healed`. |
-| `UseOutcome`, `InventoryError` | What a use did; why a grant or use was refused (`NoInventory`, `NotInInventory`, ...). |
+| `UseOutcome`, `InventoryError` | What a use did; why a grant or use was refused (`NoInventory`, `NotInInventory`, `InvalidQuantity`, `NotEnough`). |
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
-`finishAfter(seconds)`, `GrantItemStep` → `inventory().grant` (Done), `BattleStep` → `presenter().startBattle`
-(Running), `AnimationStep` → nothing yet (Done). Built-in effects: `HealEffect` restores HP (`HealthComponent`) and
+`finishAfter(seconds)`, `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
+refusal is a warning), `BattleStep` → `presenter().startBattle` (Running), `AnimationStep` → nothing yet (Done),
+`IfStep` → `enter(then or else)` by `inventory().count` (Done), `ChoiceStep` → `presenter().showChoice` with
+`enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (`HealthComponent`) and
 spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with the user as actor and target.
 
 ## 3. Class relationships
@@ -99,8 +101,10 @@ classDiagram
   before the session in `GameplayState`.
 - The director's handlers capture `this`. Its `Subscription`s are its last member, released first. Callbacks handed
   to the presenter (`done()`) hold a `weak_ptr` to a token the director owns, so a dialogue that closes after the
-  session is gone does nothing; they also carry the run and step number, so a callback from an aborted script is
-  ignored.
+  session is gone does nothing; they also carry the serial number of their step (incremented per begun step and per
+  abort), so a callback from an aborted script, or a second call, is ignored.
+- The stack holds `const StepList*`: the script's list or a branch inside one of its steps, all asset data that never
+  moves after `finalize()`.
 - The running script is an `AssetHandle`, valid for the database's life.
 
 ## 5. Runtime flow
@@ -125,12 +129,18 @@ sequenceDiagram
     P->>D: Push(MakeDialogue(text, onDone))
     H-->>Dir: Running (wait for the callback)
     Note over D: player confirms, DialogueState::finish pops itself
-    D->>Dir: onDone(): stepDone(run, step)
+    D->>Dir: onDone(): stepDone(serial)
     Dir->>H: next step (GrantItemStep: grant, Done)
     Dir->>Dir: last step done: markCompleted(targetKey, id) unless repeatable
 ```
 
-`MapLoaded` aborts a running script: the run number changes, so its pending callback does nothing.
+`MapLoaded` aborts a running script, with every branch on its stack: the serial number changes, so its pending
+callback does nothing.
+
+A branch: the `if` handler calls `ctx.enter(list)` and returns Done; the director advances past the `if`, then pushes
+the list. The `choice` handler passes the presenter a callback from `ctx.enterOnDone()`, which does the same once an
+option is picked. When a list ends it is popped, and the list below goes on after the step that entered it. The
+script is finished when the stack is empty.
 
 ### 5.2 Item use
 

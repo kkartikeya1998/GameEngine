@@ -47,9 +47,10 @@ void InteractionDirector::handleRequested(const InteractionRequested &e)
     active_ = script;
     actor_ = e.actor;
     targetKey_ = e.targetKey;
-    stepIndex_ = 0;
+    frames_.assign(1, Frame{&assets_.get(script).steps, 0});
+    entered_ = nullptr;
     waiting_ = Waiting::None;
-    ++run_;
+    ++serial_;
     runSteps();
 }
 
@@ -60,10 +61,11 @@ void InteractionDirector::abort()
     active_ = {};
     actor_ = EntityID{};
     targetKey_.clear();
-    stepIndex_ = 0;
+    frames_.clear();
+    entered_ = nullptr;
     waiting_ = Waiting::None;
     waitLeft_ = 0.f;
-    ++run_; // a dialogue still open for the old script no longer advances anything
+    ++serial_; // a dialogue or choice still open for the old script no longer advances anything
 }
 
 void InteractionDirector::update(float dt)
@@ -73,8 +75,7 @@ void InteractionDirector::update(float dt)
     waitLeft_ -= dt;
     if (waitLeft_ > 0.f)
         return;
-    waiting_ = Waiting::None;
-    ++stepIndex_;
+    completeStep();
     runSteps();
 }
 
@@ -84,16 +85,20 @@ void InteractionDirector::runSteps()
     // battle stub). Then stepDone only clears waiting_, and this loop moves
     // on, so steps never recurse into each other.
     inRunSteps_ = true;
-    while (active_ && stepIndex_ < activeScript().steps.size())
+    while (active_)
     {
-        startStep(*activeScript().steps[stepIndex_]);
+        while (!frames_.empty() && frames_.back().next >= frames_.back().steps->size())
+            frames_.pop_back(); // a list ended: the one below goes on after the step that entered it
+        if (frames_.empty())
+            break;
+        startStep(*(*frames_.back().steps)[frames_.back().next]);
         if (waiting_ != Waiting::None)
             break;
-        ++stepIndex_;
+        completeStep();
     }
     inRunSteps_ = false;
 
-    if (active_ && stepIndex_ >= activeScript().steps.size())
+    if (active_ && frames_.empty())
     {
         const InteractionAssetMetadata &script = activeScript();
         LOG_TRACE("InteractionDirector: '" + script.name + "' finished");
@@ -107,12 +112,15 @@ void InteractionDirector::runSteps()
 
 void InteractionDirector::startStep(const InteractionStep &step)
 {
-    LOG_TRACE(std::format("RunStep type={} stepIndex={}", step.type, stepIndex_));
+    LOG_TRACE(std::format("RunStep type={} depth={} index={}", step.type, frames_.size(), frames_.back().next));
+    ++serial_;
+    entered_ = nullptr;
     const StepHandlers::AnyHandler *handler = handlers_.find(step);
     if (!handler)
     {
         if (warnedTypes_.insert(step.type).second)
             LOG_WARNING("InteractionDirector: no handler for step type '" + step.type + "', skipping it");
+        waiting_ = Waiting::None;
         return;
     }
     waiting_ = Waiting::Callback; // before the call: done() may run inside it
@@ -121,10 +129,26 @@ void InteractionDirector::startStep(const InteractionStep &step)
     // Running: waiting_ is Callback, Timer (finishAfter), or None if done() already ran.
 }
 
+void InteractionDirector::completeStep()
+{
+    waiting_ = Waiting::None;
+    ++frames_.back().next; // the current step is the top list's
+    if (entered_)
+    {
+        frames_.push_back(Frame{entered_, 0});
+        entered_ = nullptr;
+    }
+}
+
 void InteractionDirector::finishAfter(float seconds)
 {
     waiting_ = Waiting::Timer;
     waitLeft_ = seconds;
+}
+
+void InteractionDirector::enter(const StepList &steps)
+{
+    entered_ = &steps;
 }
 
 const InteractionAssetMetadata &InteractionDirector::activeScript() const
@@ -134,21 +158,33 @@ const InteractionAssetMetadata &InteractionDirector::activeScript() const
 
 IInteractionPresenter::DoneFn InteractionDirector::done()
 {
-    return [alive = std::weak_ptr<int>(alive_), this, run = run_, step = stepIndex_]
+    return [alive = std::weak_ptr<int>(alive_), this, serial = serial_]
     {
         if (alive.expired())
             return; // the director (and its session) is gone
-        stepDone(run, step);
+        stepDone(serial, nullptr);
     };
 }
 
-void InteractionDirector::stepDone(unsigned run, std::size_t step)
+StepContext::EnterFn InteractionDirector::enterOnDone()
 {
-    if (run != run_ || step != stepIndex_ || waiting_ != Waiting::Callback)
-        return; // an aborted script's step, or onDone called twice
+    return [alive = std::weak_ptr<int>(alive_), this, serial = serial_](const StepList &steps)
+    {
+        if (alive.expired())
+            return;
+        stepDone(serial, &steps);
+    };
+}
+
+void InteractionDirector::stepDone(unsigned serial, const StepList *entered)
+{
+    if (serial != serial_ || waiting_ != Waiting::Callback)
+        return; // an aborted script's step, an earlier step's, or a second call
+    if (entered)
+        entered_ = entered;
     waiting_ = Waiting::None;
     if (inRunSteps_)
         return; // runSteps is on the stack and moves on itself
-    ++stepIndex_;
+    completeStep();
     runSteps();
 }

@@ -1,6 +1,7 @@
 #include "game/state/StateFactory.h"
 #include "game/state/PauseState.h"
 #include "game/state/InventoryState.h"
+#include "game/state/ChoiceState.h"
 #include "game/state/DialogueState.h"
 #include "game/state/GameplayState.h"
 
@@ -24,5 +25,11 @@ namespace StateFactory
     std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone)
     {
         return std::make_unique<DialogueState>(ctx, std::move(text), std::move(onDone));
+    }
+
+    std::unique_ptr<IGameState> MakeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
+                                           std::function<void(std::size_t)> onChosen)
+    {
+        return std::make_unique<ChoiceState>(ctx, std::move(text), std::move(labels), std::move(onChosen));
     }
 }

@@ -1,0 +1,17 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "choice", "text": "Trade a Potion for a Pokeball?", "options": [
+      { "label": "Yes", "steps": [
+        { "type": "if", "hasItem": { "item": "potion", "quantity": 1 },
+          "then": [
+            { "type": "take_item", "item": "potion" },
+            { "type": "grant_item", "item": "pokeball" },
+            { "type": "dialogue", "text": "Pleasure doing business!" }
+          ],
+          "else": [ { "type": "dialogue", "text": "You don't have a Potion." } ] }
+      ] },
+      { "label": "No", "steps": [ { "type": "dialogue", "text": "Come back any time." } ] }
+    ] }
+  ]
+}

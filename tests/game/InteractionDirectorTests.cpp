@@ -2,7 +2,8 @@
 // scripts started by InteractionRequested on the EventBus, dialogue and battle
 // through the presenter port (TestPresenter), grants through InventoryService,
 // Wait steps on update() time, aborts on MapLoaded, once per target unless
-// repeatable (InteractionFlags), and step types added by a test (TestSteps.h).
+// repeatable (InteractionFlags), step types added by a test (TestSteps.h), and
+// branches: choice and if run nested step lists (A11, D46).
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -36,6 +37,9 @@ namespace
         Fixture() { registry.add<InventoryComponent>(player); }
 
         int potions() const { return inventory.count(player, "potion"); }
+        int balls() const { return inventory.count(player, "ball"); }
+
+        void give(const char *item, int quantity) { (void)inventory.grant(player, item, quantity); } // can't fail here
 
         // InteractionSystem's request, delivered as in PokemonGame::OnFrameEnd.
         // targetKey: the npc's placement (MapSpawner); "" = not tracked.
@@ -287,5 +291,145 @@ TEST_SUITE("InteractionDirector")
         events.dispatch();
         CHECK(inventory.count(player, "potion") == 1);
         CHECK_FALSE(director.isRunning());
+    }
+
+    // FORMAT §8.5, with the fixture's items.
+    TEST_CASE("the trade takes the potion and gives a ball, and refuses without a potion")
+    {
+        Fixture f;
+        SUBCASE("with a potion")
+        {
+            f.give("potion", 1);
+            f.request("trade");
+            REQUIRE(f.presenter.choices.size() == 1);
+            CHECK(f.presenter.choices[0].text == "Trade a Potion for a Ball?");
+            CHECK(f.presenter.choices[0].labels == std::vector<std::string>{"Yes", "No"});
+            CHECK(f.director->isRunning()); // waits on the choice
+
+            REQUIRE(f.presenter.choose(0));
+            CHECK(f.potions() == 0);
+            CHECK(f.balls() == 1);
+            CHECK(f.presenter.dialogues == std::vector<std::string>{"Deal."});
+            REQUIRE(f.presenter.finishDialogue());
+            CHECK_FALSE(f.director->isRunning());
+        }
+        SUBCASE("without a potion")
+        {
+            f.request("trade");
+            REQUIRE(f.presenter.choose(0));
+            CHECK(f.balls() == 0);
+            CHECK(f.presenter.dialogues == std::vector<std::string>{"No Potion."});
+            REQUIRE(f.presenter.finishDialogue());
+            CHECK_FALSE(f.director->isRunning());
+        }
+        SUBCASE("declined")
+        {
+            f.give("potion", 1);
+            f.request("trade");
+            REQUIRE(f.presenter.choose(1));
+            CHECK(f.potions() == 1);
+            CHECK(f.balls() == 0);
+            CHECK(f.presenter.dialogues == std::vector<std::string>{"Bye."});
+        }
+    }
+
+    TEST_CASE("nested branches run in order, and each list goes on after the step that entered it")
+    {
+        Fixture f;
+        SUBCASE("then, then the inner else")
+        {
+            f.give("potion", 1);
+            f.request("nestedBranches");
+            REQUIRE(f.presenter.finishDialogue()); // "before"
+            REQUIRE(f.presenter.choose(0));
+            while (f.presenter.finishDialogue())
+            {
+            }
+            CHECK(f.presenter.dialogues ==
+                  std::vector<std::string>{"before", "one potion", "end of then", "end of A", "after"});
+        }
+        SUBCASE("then, then the inner then")
+        {
+            f.give("potion", 2);
+            f.request("nestedBranches");
+            REQUIRE(f.presenter.finishDialogue());
+            REQUIRE(f.presenter.choose(0));
+            while (f.presenter.finishDialogue())
+            {
+            }
+            CHECK(f.presenter.dialogues ==
+                  std::vector<std::string>{"before", "two potions", "end of then", "end of A", "after"});
+        }
+        SUBCASE("else")
+        {
+            f.request("nestedBranches");
+            REQUIRE(f.presenter.finishDialogue());
+            REQUIRE(f.presenter.choose(0));
+            while (f.presenter.finishDialogue())
+            {
+            }
+            CHECK(f.presenter.dialogues == std::vector<std::string>{"before", "no potion", "end of A", "after"});
+        }
+        SUBCASE("an empty option")
+        {
+            f.request("nestedBranches");
+            REQUIRE(f.presenter.finishDialogue());
+            REQUIRE(f.presenter.choose(1));
+            REQUIRE(f.presenter.finishDialogue());
+            CHECK(f.presenter.dialogues == std::vector<std::string>{"before", "after"});
+        }
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("a map change inside a branch aborts the whole script, and its open choice no longer resumes it")
+    {
+        Fixture f;
+        f.give("potion", 1);
+        f.request("nestedBranches");
+        REQUIRE(f.presenter.finishDialogue());
+        REQUIRE(f.presenter.choose(0)); // now in "then", on the inner dialogue
+        REQUIRE(f.presenter.openDialogues() == 1);
+
+        f.events.publish(MapLoaded{"second", f.player, f.registry.create()});
+        f.events.dispatch();
+        CHECK_FALSE(f.director->isRunning());
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"before", "one potion"});
+
+        // A choice open when the map changes does nothing when it is answered.
+        f.request("trade");
+        REQUIRE(f.presenter.openChoices() == 1);
+        f.events.publish(MapLoaded{"second", f.player, f.registry.create()});
+        f.events.dispatch();
+        REQUIRE(f.presenter.choose(0));
+        CHECK(f.potions() == 1);
+        CHECK(f.balls() == 0);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
+    TEST_CASE("a choice answered twice counts once")
+    {
+        Fixture f;
+        f.give("potion", 2);
+        f.request("trade");
+        REQUIRE(f.presenter.everyChoice.size() == 1);
+        const IInteractionPresenter::ChosenFn answer = f.presenter.everyChoice[0];
+        answer(0);
+        answer(0); // a presenter that calls back twice
+        CHECK(f.balls() == 1);
+        CHECK(f.potions() == 1);
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"Deal."});
+    }
+
+    TEST_CASE("a one-shot script is completed by whichever branch it took")
+    {
+        Fixture f;
+        f.request("declinableGift");
+        REQUIRE(f.presenter.choose(1)); // "No"
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.flags.completed("1/map_objects/0", "declinableGift"));
+        f.request("declinableGift");
+        CHECK(f.presenter.openChoices() == 0); // not offered again
+        CHECK(f.potions() == 0);
     }
 }

@@ -358,8 +358,8 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 |---|---|---|
 | `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int, InventoryError>`, `use(owner, item) → Result<UseOutcome, InventoryError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` |
 | `ItemEffectRegistry` (S22) | content + domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","interaction":"..."}]` parsed by `ItemEffectRegistry` (content, keyed by `"type"`), applied by `ItemEffectHandlers` (domain, keyed by type) in `InventoryService::use` (D32) |
-| `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6) |
-| `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `startBattle(trainer, onDone)`. Implemented by `StateStackPresenter` in `state/` |
+| `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6). *A11:* `choice` and `if` hold step lists; the director runs a stack of them (D46) |
+| `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `startBattle(trainer, onDone)`, `showChoice(text, labels, onChosen)` (A11). Implemented by `StateStackPresenter` in `state/` |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement; AI takes it when it first needs the map |
 
 ### 5.5 World

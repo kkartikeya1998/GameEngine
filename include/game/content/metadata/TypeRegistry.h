@@ -44,6 +44,13 @@ public:
         (void)ctx_.require<T>(id, pathOf(field)); // the handle isn't stored
     }
 
+    // A check of the entry's value at `field`, e.g. the entries of a nested
+    // list ("then[0]").
+    TypeCheck at(std::string_view field) const { return TypeCheck(ctx_, pathOf(field)); }
+
+    ValidationContext &context() const { return ctx_; }
+    const std::string &path() const { return path_; }
+
 private:
     std::string pathOf(std::string_view field) const { return std::format("{}.{}", path_, field); }
 
@@ -73,6 +80,16 @@ public:
     template <typename T>
     using Validator = std::function<void(const T &entry, TypeCheck &check)>;
 
+    // For an entry that holds lists of entries of the same registry (D46): its
+    // parser reads them with parseList(in, key) and its validator checks them
+    // with validateList(list, check.at(key)), both on the registry it is given.
+    // That is the registry that parses the entry, so a copy with more types
+    // reads them in nested lists too.
+    template <typename T>
+    using NestedParser = std::function<T(JsonReader &in, const TypeRegistry &registry)>;
+    template <typename T>
+    using NestedValidator = std::function<void(const T &entry, TypeCheck &check, const TypeRegistry &registry)>;
+
     explicit TypeRegistry(TypeRegistryNames names) : names_(std::move(names)) {}
 
     // Registers `type`. Adding a type twice throws std::logic_error.
@@ -80,27 +97,45 @@ public:
         requires std::derived_from<T, TBase>
     void add(std::string type, Parser<T> parse, Validator<T> validate = {})
     {
+        NestedValidator<T> nested;
+        if (validate)
+            nested = [validate = std::move(validate)](const T &entry, TypeCheck &check, const TypeRegistry &)
+            { validate(entry, check); };
+        addNested<T>(std::move(type),
+                     [parse = std::move(parse)](JsonReader &in, const TypeRegistry &) { return parse(in); },
+                     std::move(nested));
+    }
+
+    // Registers `type`, whose entries hold lists of entries (see NestedParser).
+    template <typename T>
+        requires std::derived_from<T, TBase>
+    void addNested(std::string type, NestedParser<T> parse, NestedValidator<T> validate = {})
+    {
         if (contains(type))
             throw std::logic_error(std::format("TypeRegistry: {} type '{}' added twice", names_.label, type));
         Entry entry;
-        entry.parse = [type, parse = std::move(parse)](JsonReader &in)
+        entry.parse = [type, parse = std::move(parse)](JsonReader &in, const TypeRegistry &registry)
         {
-            auto parsed = std::make_shared<T>(parse(in));
+            auto parsed = std::make_shared<T>(parse(in, registry));
             parsed->type = type;
             return std::shared_ptr<const TBase>(std::move(parsed));
         };
         if (validate)
-            entry.validate = [validate = std::move(validate)](const TBase &base, TypeCheck &check)
-            { validate(static_cast<const T &>(base), check); }; // only this entry's parser made it
+            entry.validate = [validate = std::move(validate)](const TBase &base, TypeCheck &check,
+                                                              const TypeRegistry &registry)
+            { validate(static_cast<const T &>(base), check, registry); }; // only this entry's parser made it
         entries_.emplace(std::move(type), std::move(entry));
     }
 
     // Reads the required list of the object `in` reads. An entry with a problem
     // (an unknown type, a missing, unknown or wrong key) is reported and left out.
-    List parseList(JsonReader &in) const
+    List parseList(JsonReader &in) const { return parseList(in, names_.list); }
+
+    // The same for the list at `key`, e.g. a branch of an entry.
+    List parseList(JsonReader &in, std::string_view key) const
     {
         List list;
-        in.forEachObject(names_.list,
+        in.forEachObject(key,
                          [&](JsonReader &entry)
                          {
                              if (std::shared_ptr<const TBase> parsed = parse(entry))
@@ -112,14 +147,14 @@ public:
     // Runs the validator of each entry's type, if it has one.
     void validateList(const List &list, ValidationContext &ctx) const
     {
-        for (std::size_t i = 0; i < list.size(); ++i)
-        {
-            const auto it = entries_.find(list[i]->type);
-            if (it == entries_.end() || !it->second.validate)
-                continue; // parseList() made every entry, so the type is known
-            TypeCheck check(ctx, std::format("{}[{}]", names_.list, i));
-            it->second.validate(*list[i], check);
-        }
+        validateList(list, ctx, names_.list);
+    }
+
+    // The same for a nested list, at the path `check` stands for, e.g.
+    // "steps[0].then": its entries report at "steps[0].then[1].item".
+    void validateList(const List &list, const TypeCheck &check) const
+    {
+        validateList(list, check.context(), check.path());
     }
 
     bool contains(std::string_view type) const { return entries_.find(type) != entries_.end(); }
@@ -127,9 +162,21 @@ public:
 private:
     struct Entry
     {
-        std::function<std::shared_ptr<const TBase>(JsonReader &)> parse;
-        std::function<void(const TBase &, TypeCheck &)> validate; // empty = nothing to check
+        std::function<std::shared_ptr<const TBase>(JsonReader &, const TypeRegistry &)> parse;
+        std::function<void(const TBase &, TypeCheck &, const TypeRegistry &)> validate; // empty = nothing to check
     };
+
+    void validateList(const List &list, ValidationContext &ctx, std::string_view path) const
+    {
+        for (std::size_t i = 0; i < list.size(); ++i)
+        {
+            const auto it = entries_.find(list[i]->type);
+            if (it == entries_.end() || !it->second.validate)
+                continue; // parseList() made every entry, so the type is known
+            TypeCheck check(ctx, std::format("{}[{}]", path, i));
+            it->second.validate(*list[i], check, *this);
+        }
+    }
 
     // Null after reporting a problem.
     std::shared_ptr<const TBase> parse(JsonReader &in) const
@@ -143,7 +190,7 @@ private:
             in.error("type", std::format("unknown {} type '{}'", names_.label, type));
             return nullptr; // finish() would call every other key unknown
         }
-        std::shared_ptr<const TBase> parsed = it->second.parse(in);
+        std::shared_ptr<const TBase> parsed = it->second.parse(in, *this);
         in.finish();
         return in.ok() ? parsed : nullptr;
     }

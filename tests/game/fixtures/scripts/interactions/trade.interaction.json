@@ -1,0 +1,17 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "choice", "text": "Trade a Potion for a Ball?", "options": [
+      { "label": "Yes", "steps": [
+        { "type": "if", "hasItem": { "item": "potion" },
+          "then": [
+            { "type": "take_item", "item": "potion" },
+            { "type": "grant_item", "item": "ball" },
+            { "type": "dialogue", "text": "Deal." }
+          ],
+          "else": [ { "type": "dialogue", "text": "No Potion." } ] }
+      ] },
+      { "label": "No", "steps": [ { "type": "dialogue", "text": "Bye." } ] }
+    ] }
+  ]
+}

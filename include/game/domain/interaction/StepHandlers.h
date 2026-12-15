@@ -24,8 +24,8 @@ enum class StepStatus
 };
 
 // What a step handler may use while it begins its step. Implemented by
-// InteractionDirector; valid only during the handler call (the callback from
-// done() may be kept and called later, once).
+// InteractionDirector; valid only during the handler call (the callbacks from
+// done() and enterOnDone() may be kept and called later, once).
 class StepContext
 {
 public:
@@ -37,6 +37,17 @@ public:
     virtual IInteractionPresenter::DoneFn done() = 0;
     // Finishes this step after `seconds` of update() time (gameplay time).
     virtual void finishAfter(float seconds) = 0;
+
+    // Runs `steps` once this step ends, then the steps after this one (D46):
+    // a branch. At most one list per step; a later call replaces it. `steps`
+    // must outlive the script: a list inside the step's own data does (the
+    // asset database is immutable).
+    virtual void enter(const StepList &steps) = 0;
+    // A callback that ends this step and enters the list it is given, as
+    // enter() then done(): for a branch chosen later (a choice). Guarded like
+    // done(): only its first call counts, and none after an abort.
+    using EnterFn = std::function<void(const StepList &steps)>;
+    virtual EnterFn enterOnDone() = 0;
 
 protected:
     ~StepContext() = default;
@@ -73,7 +84,9 @@ public:
     }
 
     // Dialogue and Battle through the presenter, Wait on finishAfter,
-    // GrantItem through InventoryService, Animation a logged no-op.
+    // GrantItem and TakeItem through InventoryService, Animation a logged
+    // no-op, If by entering a branch, Choice through the presenter and then
+    // entering the chosen branch.
     static StepHandlers withBuiltinSteps();
 
 private:

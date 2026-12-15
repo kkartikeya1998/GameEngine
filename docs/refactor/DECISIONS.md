@@ -829,10 +829,28 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - *A08b:* the speeds are gone from `GameConfig`. `makePlayer` and `makeWildPokemon` still take them, and `maxHP`, as
   arguments: only the tests that compare old and new call them, until A09.
 
-### D46: Branches are nested step lists · **Proposed** · A11, D31
+### D46: Branches are nested step lists · **Accepted** (owner, 2026-12-15) · A11, D6, D31
 - `choice` and `if` contain their step lists. The director runs a stack of lists.
 - *Alternatives:* labels and jumps, or a separate interaction file per branch. Rejected: both scatter one
   conversation, and completion (D6) would have to be tracked across files.
+- *A11, the stack:* frames of `(const StepList*, next)`. A step that branches calls `StepContext::enter(list)` (`if`,
+  while its handler runs) or calls back through `enterOnDone()` (`choice`, once an option is picked). When the step
+  ends, the director advances past it and then pushes the list, so a popped list resumes its parent at the right step.
+  Callbacks are matched by a serial number per begun step, which replaces the run and step index of D31. The lists are
+  asset data, which never moves after `finalize()`.
+- *A11, parsing:* `TypeRegistry::addNested` gives a type's parser and validator the registry that reads it, so
+  branches use the same step types, a test's included, and errors show the nesting (`steps[0].options[1].steps[0]`).
+  Existing parsers are unchanged.
+- *A11, the owner's choices:*
+  - The choice is `ChoiceState`: the question in the dialogue box, 2 to 4 options in a list above it. Up/Down wrap,
+    E or Enter picks, Escape picks the last option. `IInteractionPresenter::showChoice(text, labels, onChosen)`.
+  - `if` has one condition, `hasItem {item, quantity = 1}`, written into its parser. A registry of conditions waits for
+    a second kind. `then` needs a step; `else` is optional.
+  - `take_item` is all or nothing (`InventoryService::take`, error `NotEnough`): too few takes nothing, logs a warning
+    and the script goes on. No `ItemTaken` event: nothing would listen.
+  - A one-shot script counts as done whichever branch it took (D6 unchanged). An offer the player may decline is
+    `"repeatable": true`.
+  - The trade of FORMAT §8.5 is `trades/potion_for_pokeball`, on the fox `trader_fox` in `viridian_forest`.
 
 ### D47: `flappy` is merged before A01 · **Accepted** (owner, 2026-12-15) · A01, A05
 - Merged into `refactor/target-architecture` after the plan commit (8a49eb9), so every step builds a second game on the

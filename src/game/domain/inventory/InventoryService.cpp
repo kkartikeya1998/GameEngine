@@ -13,7 +13,7 @@
 
 std::string InventoryError::toString() const
 {
-    static constexpr const char *names[] = {"NoInventory", "NotInInventory", "InvalidQuantity"};
+    static constexpr const char *names[] = {"NoInventory", "NotInInventory", "InvalidQuantity", "NotEnough"};
     return std::format("inventoryError[{}] owner={} item='{}'", names[static_cast<int>(code)], owner.index, itemId);
 }
 
@@ -39,6 +39,21 @@ Result<int, InventoryError> InventoryService::grant(EntityID owner, const std::s
 
     events_.publish(ItemGranted{owner, itemId, added});
     return R::Ok(added);
+}
+
+Result<int, InventoryError> InventoryService::take(EntityID owner, const std::string &itemId, int quantity)
+{
+    using R = Result<int, InventoryError>;
+    if (quantity <= 0)
+        return R::Err({InventoryErrorCode::InvalidQuantity, owner, itemId});
+
+    auto *inv = registry_.get<InventoryComponent>(owner);
+    if (!inv)
+        return R::Err({InventoryErrorCode::NoInventory, owner, itemId});
+    if (InventorySystem::countItem(*inv, itemId) < quantity)
+        return R::Err({InventoryErrorCode::NotEnough, owner, itemId});
+
+    return R::Ok(InventorySystem::removeItem(*inv, itemId, quantity));
 }
 
 Result<UseOutcome, InventoryError> InventoryService::use(EntityID owner, const std::string &itemId)

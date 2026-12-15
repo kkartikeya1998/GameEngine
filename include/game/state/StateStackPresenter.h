@@ -6,7 +6,8 @@
 // ---------------------------------------------------------------------------
 // StateStackPresenter — IInteractionPresenter on the state stack.
 // showDialogue pushes a DialogueState that calls onDone when it is confirmed
-// or dismissed. There is no battle screen yet: startBattle logs and calls
+// or dismissed, showChoice a ChoiceState that calls onChosen when an option is
+// picked. There is no battle screen yet: startBattle logs and calls
 // onDone at once.
 //
 // Owned by GameplayState, declared before its session, which holds a
@@ -19,6 +20,7 @@ public:
 
     void showDialogue(const std::string &text, DoneFn onDone) override;
     void startBattle(const std::string &trainerId, DoneFn onDone) override;
+    void showChoice(const std::string &text, std::vector<std::string> labels, ChosenFn onChosen) override;
 
 private:
     GameContext ctx_;
