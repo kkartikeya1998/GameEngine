@@ -17,7 +17,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
-| E02 | The player is a starter | done, tests pending | (this commit) | 2026-12-16 | D64, D70 Q1. Debug built; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
+| E02 | The player is a starter | done, tests pending | 00fb3bb | 2026-12-16 | D64, D70 Q1. Debug built; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | todo | | | |
 | E04 | `HealthService`: one writer of HP | todo | | | |
 | E05 | Experience and levels | todo | | | |
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E02 The player is a starter — done, tests pending
+### 2026-12-16 — E02 The player is a starter (00fb3bb) — done, tests pending
 - Changed: `characters/player` extends `forms/squirtle` and keeps only movement, control, inventory and
   `creature: squirtle, level 5`. FORMAT §5.1. E01 follow-up (640eea4): the forest Charmander moved to (8.5, 2.5) tiles;
   at its old spot its new collider overlapped the red banner's, so it could never move.
