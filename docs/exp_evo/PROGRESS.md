@@ -24,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
-| E09 | Evolution: the screen | done, tests pending | c6c3404, | 2026-12-16 | D67, D70 Q3. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
+| E09 | Evolution: the screen | done, tests pending | c6c3404, 8dbbc61 | 2026-12-16 | D67, D70 Q3. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
 | E10 | Content, and the docs refresh | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E09 Evolution: the screen — done, tests pending
+### 2026-12-16 — E09 Evolution: the screen (c6c3404, 8dbbc61) — done, tests pending
 - Changed: first (c6c3404, the owner's request) the stuck evolved collider: `ecs/movement/FreeSpot` (`nearest`,
   `settle`); `GameSession::applyForm` settles the creature within a tile after a form, then re-indexes it, and
   `enterScene` applies a carried evolved form after the spatial rebuild. Then the screen: `state/EvolutionAnimation`
