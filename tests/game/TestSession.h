@@ -27,7 +27,7 @@ struct TestSession
         return SessionContent::load(root, manifest, JsonMetadataSource{}, components, assets);
     }
 
-    ContentManifest manifest{"start", "player", {}};
+    ContentManifest manifest{"start", "player", {}, {}};
     AssetDatabase assets;
     Random random{1};
     ComponentRegistry components;

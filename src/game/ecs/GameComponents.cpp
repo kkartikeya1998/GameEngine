@@ -12,6 +12,7 @@
 #include "game/core/Random.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/CreatureStats.h"
+#include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
@@ -189,6 +190,23 @@ namespace
         ctx.add<HealthComponent>(def.max, def.max);
     }
 
+    HealthBarDef parseHealthBar(JsonReader &in)
+    {
+        return HealthBarDef{in.required<float>("offset")};
+    }
+
+    void checkHealthBar(const HealthBarDef &def, ComponentCheck &check)
+    {
+        if (def.offset < 0.f)
+            check.errorAt("offset", "must be >= 0");
+        check.requireComponent("sprite", "needs a \"sprite\": the offset is in its image pixels");
+    }
+
+    void spawnHealthBar(const HealthBarDef &def, SpawnContext &ctx)
+    {
+        ctx.add<HealthBarAnchorComponent>(def.offset);
+    }
+
     // "interaction", "trigger" and "radius" of one option, or of the shorthand.
     InteractableDef::Option parseInteractableOption(JsonReader &in)
     {
@@ -322,6 +340,7 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
         "wild", [](JsonReader &) { return WildDef{}; }, [](const WildDef &, ComponentCheck &) {},
         [](const WildDef &, SpawnContext &ctx) { ctx.add<WildComponent>(); });
     components.add<HealthDef>("health", parseHealth, checkHealth, spawnHealth);
+    components.add<HealthBarDef>("healthBar", parseHealthBar, checkHealthBar, spawnHealthBar);
     components.add<InventoryDef>(
         "inventory", [](JsonReader &) { return InventoryDef{}; }, [](const InventoryDef &, ComponentCheck &) {},
         [](const InventoryDef &, SpawnContext &ctx) { ctx.add<InventoryComponent>(); });

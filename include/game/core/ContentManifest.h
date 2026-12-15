@@ -2,6 +2,8 @@
 #include <filesystem>
 #include <string>
 
+#include "game/core/GameConfig.h"
+
 // ---------------------------------------------------------------------------
 // ContentManifest — what assets/game.json says (content/ContentManifestLoader).
 // Plain data, so any layer can read it. Owned by PokemonGame, which outlives
@@ -14,4 +16,8 @@ struct ContentManifest
     std::string startScene;       // a scene id; checked by SessionContent::load
     std::string player;           // a prefab id; checked by SessionContent::load
     std::filesystem::path uiFont; // "fonts": {"ui": ...}, resolved under the asset root
+    // "healthBar": the look of the battle health bars. Optional, as is each of
+    // its keys: what isn't given keeps HealthBarConfig's built-in value.
+    // PokemonGame copies it into GameConfig::battle.healthBar.
+    HealthBarConfig healthBar;
 };

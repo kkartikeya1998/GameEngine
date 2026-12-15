@@ -45,6 +45,7 @@
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
@@ -194,6 +195,26 @@ TEST_SUITE("ShippedContent")
         CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
         f.checkCollider(player, {0.f, -60.f, 20.f, 16.f});
         CHECK(f.depth(player) == 220.f);
+    }
+
+    TEST_CASE("game.json sets the health bars' look, and the player and the Bulbasaur anchor their bars at their heads")
+    {
+        Fixture f;
+        const HealthBarConfig &bar = f.manifest.healthBar;
+        CHECK(bar.width == 64.f);
+        CHECK(bar.height == 4.f);
+        CHECK(bar.border == 1.f);
+        CHECK(bar.margin == 2.f);
+        CHECK(bar.high == Color{64, 200, 72, 255});
+
+        const std::vector<std::pair<std::string, float>> anchors{{f.manifest.player, 60.f}, {"creatures/bulbasaur", 36.f}};
+        for (const auto &[prefab, offset] : anchors)
+        {
+            CAPTURE(prefab);
+            const auto *anchor = f.registry.get<HealthBarAnchorComponent>(f.spawn(prefab));
+            REQUIRE(anchor != nullptr);
+            CHECK(anchor->offset == offset);
+        }
     }
 
     TEST_CASE("Tackle is a normal physical dash, and every creature of both scenes and the player know it in slot 1")

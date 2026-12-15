@@ -18,6 +18,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
       content_(ContentManifestLoader::load(FileSystemAssetResolver(assetRoot_))),
       random_(config_.seed)
 {
+    config_.battle.healthBar = content_.healthBar; // the bars' look is content (game.json)
     registerEngineComponents(components_);
     registerGameComponents(components_, random_);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));

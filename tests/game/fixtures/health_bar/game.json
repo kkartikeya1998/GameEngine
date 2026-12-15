@@ -1,0 +1,17 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "healthBar": {
+    "size": [80, 6],
+    "border": 2,
+    "margin": 3,
+    "easeRate": 0.5,
+    "highAbove": 0.6,
+    "midAbove": 0.25,
+    "colors": {
+      "border": [1, 2, 3],
+      "high": [10, 20, 30, 40]
+    }
+  }
+}

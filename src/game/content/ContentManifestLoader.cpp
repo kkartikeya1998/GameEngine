@@ -1,5 +1,6 @@
 #include "game/content/ContentManifestLoader.h"
 
+#include <cstdint>
 #include <format>
 #include <optional>
 #include <string>
@@ -10,6 +11,70 @@
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/logging/Logger.h"
 #include "engine/utility/EngineExceptions.h"
+
+namespace
+{
+    // [r, g, b] or [r, g, b, a], each 0..255; `fallback` if the key is absent.
+    Color readColor(JsonReader &in, std::string_view key, Color fallback, const std::vector<std::string> &errors)
+    {
+        if (!in.contains(key))
+            return fallback;
+        const std::size_t before = errors.size();
+        const std::vector<int> c = in.optional<std::vector<int>>(key, {});
+        if (errors.size() != before) // not an array of integers: already reported
+            return fallback;
+        if (c.size() != 3 && c.size() != 4)
+        {
+            in.error(key, "expected [r, g, b] or [r, g, b, a]");
+            return fallback;
+        }
+        for (int channel : c)
+            if (channel < 0 || channel > 255)
+            {
+                in.error(key, "each channel must be 0..255");
+                return fallback;
+            }
+        const auto at = [&](std::size_t i) { return static_cast<std::uint8_t>(c[i]); };
+        return Color{at(0), at(1), at(2), c.size() == 4 ? at(3) : std::uint8_t{255}};
+    }
+
+    void readHealthBar(JsonReader &in, HealthBarConfig &bar, const std::vector<std::string> &errors)
+    {
+        const Vec2f size = in.vec2("size", Vec2f{bar.width, bar.height});
+        if (!(size.x > 0.f && size.y > 0.f))
+            in.error("size", "width and height must be > 0");
+        else
+        {
+            bar.width = size.x;
+            bar.height = size.y;
+        }
+        bar.border = in.optional("border", bar.border);
+        if (bar.border < 0.f)
+            in.error("border", "must be >= 0");
+        bar.margin = in.optional("margin", bar.margin);
+        bar.easeRate = in.optional("easeRate", bar.easeRate);
+        if (!(bar.easeRate > 0.f))
+            in.error("easeRate", "must be > 0");
+        bar.highAbove = in.optional("highAbove", bar.highAbove);
+        bar.midAbove = in.optional("midAbove", bar.midAbove);
+        if (!(bar.midAbove >= 0.f && bar.midAbove <= bar.highAbove && bar.highAbove <= 1.f))
+            in.error("midAbove", "needs 0 <= midAbove <= highAbove <= 1");
+
+        if (in.contains("colors"))
+        {
+            JsonReader colors = in.child("colors");
+            if (colors.ok())
+            {
+                bar.borderColor = readColor(colors, "border", bar.borderColor, errors);
+                bar.background = readColor(colors, "background", bar.background, errors);
+                bar.high = readColor(colors, "high", bar.high, errors);
+                bar.mid = readColor(colors, "mid", bar.mid, errors);
+                bar.low = readColor(colors, "low", bar.low, errors);
+            }
+            colors.finish();
+        }
+    }
+}
 
 ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
 {
@@ -36,6 +101,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             manifest.uiFont = resolver.resolve(font);
         }
         fonts.finish();
+        if (in.contains("healthBar"))
+        {
+            JsonReader bar = in.child("healthBar");
+            if (bar.ok())
+                readHealthBar(bar, manifest.healthBar, errors);
+            bar.finish();
+        }
         in.finish();
     }
     if (errors.empty())

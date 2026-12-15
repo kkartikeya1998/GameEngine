@@ -61,6 +61,15 @@ struct HealthDef
     int max = 0;
 };
 
+// "healthBar": where the entity's health bar sits in a battle: "offset" image
+// px above its position (the top of the head, so frames with empty space
+// above the creature don't push the bar up). Needs a "sprite", whose scale
+// turns it into world px. Adds HealthBarAnchorComponent.
+struct HealthBarDef
+{
+    float offset = 0.f;
+};
+
 // "inventory": starts empty. Adds InventoryComponent.
 struct InventoryDef
 {

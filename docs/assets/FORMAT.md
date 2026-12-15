@@ -74,15 +74,28 @@ assets/
 - **References name the kind by their key**: `"item": "potion"`, `"interaction": "route1/wild_gift"`. Raw files keep
   the `assets://` form.
 
-`game.json` names the scene the game starts in, the player's prefab and the fonts. Every key is required:
+`game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
+the battle health bars, which is optional:
 
 ```json
 {
   "startScene": "route_1",
   "player": "characters/player",
-  "fonts": { "ui": "assets://fonts/Pixfay.otf" }
+  "fonts": { "ui": "assets://fonts/Pixfay.otf" },
+  "healthBar": {
+    "size": [64, 4], "border": 1, "margin": 2, "easeRate": 1,
+    "highAbove": 0.5, "midAbove": 0.2,
+    "colors": { "border": [16, 16, 16], "background": [64, 64, 64, 220],
+                "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
+  }
 }
 ```
+
+- `healthBar` (B07): every key is optional, and a missing one keeps its built-in value (the values above). `size` is
+  the box of a full bar (max HP) in world pixels, `border` the outline around it (0 for none), `margin` the gap between
+  the outline and the bar's anchor (the creature's `healthBar.offset`, §7). `easeRate` is how fast the fill follows the
+  HP, in full bars per second (> 0). The fill is `high` above `highAbove`, `mid` above `midAbove`, `low` at or below
+  it (`0 <= midAbove <= highAbove <= 1`). A colour is `[r, g, b]` or `[r, g, b, a]`, each 0–255.
 
 ## 3. Common rules
 
@@ -300,12 +313,17 @@ The registered names, the data an author writes and the ECS components they prod
 | `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
 | `health` | `max` | `HealthComponent` | game |
+| `healthBar` | `offset` | `HealthBarAnchorComponent` | game |
 | `inventory` | none | `InventoryComponent` | game |
 | `playerControl` | none | `PlayerControlComponent` | game |
 | `interactable` | `interaction`, `trigger`, `radius`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`, `radius`) | `InteractableComponent` (name, one option per entry) | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
 
+- `healthBar.offset` is where the battle health bar sits: image pixels above the entity's position (up is positive,
+  unlike `sortOffset`), usually the top of the creature's head, so the empty space in animation frames doesn't push the
+  bar up and the bar doesn't jump between clips of different heights. It needs a `sprite` (its scale applies). Without
+  it, the bar sits above the top of the current frame. The look of the bar is in `game.json` (§2).
 - `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image. If both are
   there, the animation wins: its set gives the image and the scale of the sprite, `sortOffset` and the collider.
 - `animation.set` and `initial` (the first clip) are required, and so is a `sprite` (`{}` is enough).

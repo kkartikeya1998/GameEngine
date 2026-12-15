@@ -17,6 +17,7 @@
 #include "engine/resources/ResourceCache.h"
 #include "game/core/GameConfig.h"
 #include "game/ecs/battle/CombatantComponent.h"
+#include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
 #include "game/ecs/battle/HealthBarSystem.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -142,6 +143,38 @@ TEST_SUITE("HealthBar")
 
         CHECK(HealthBarRenderer::barRects({100.f, 200.f}, 64.f, 1.5f, config).fill.size.x == 64.f);
         CHECK(HealthBarRenderer::barRects({100.f, 200.f}, 64.f, -1.f, config).fill.size.x == 0.f);
+    }
+
+    TEST_CASE("the bar's anchor is the healthBar offset times the sprite's scale, else the frame's top")
+    {
+        const SpriteFrameComponent frame("idle", "", IntRect{{0, 0}, {16, 32}}, 16);
+        const SpriteAssetComponent asset("creature", RenderLayer::Characters, 2.f);
+        const HealthBarAnchorComponent anchor{20.f};
+        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, &anchor) == 40.f); // the offset wins
+        CHECK(HealthBarRenderer::anchorHeight(nullptr, &asset, &anchor) == 40.f);
+        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, nullptr) == 64.f); // the frame: 32 px at scale 2
+        CHECK(HealthBarRenderer::anchorHeight(&frame, nullptr, &anchor) == 0.f); // no scale: at the position
+        CHECK(HealthBarRenderer::anchorHeight(nullptr, nullptr, nullptr) == 0.f);
+    }
+
+    TEST_CASE("a combatant with a healthBar anchor gets its bar above the anchor, not the frame")
+    {
+        std::vector<DrawnRect> rects;
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        RenderSystem renderSystem(std::make_unique<RectRecorder>(rects), resources, 16);
+        const HealthBarConfig config;
+
+        Registry registry;
+        const EntityID id = addCombatant(registry, 24, 24, 1.f);
+        registry.add<HealthBarAnchorComponent>(id, 20.f); // 20 image px at scale 2
+
+        renderSystem.beginFrame();
+        HealthBarRenderer::submit(renderSystem, registry, config);
+        renderSystem.endFrame();
+
+        REQUIRE(rects.size() == 3);
+        CHECK(rects[0].rect == HealthBarRenderer::barRects({100.f, 200.f}, 40.f, 1.f, config).border);
     }
 
     TEST_CASE("submit draws an outline, a background and a fill for each combatant, and nothing for others")
