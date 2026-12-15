@@ -1,0 +1,14 @@
+#pragma once
+#include <array>
+#include <cstddef>
+#include "engine/assets/AssetHandle.h"
+#include "game/content/metadata/MoveMetadata.h"
+
+// The moves a creature knows, by slot (keys 1–4 use slots 0–3, D55). Added
+// by the "creature" component from its "moves", or its species' moves. The
+// first `count` slots hold a move; the rest are invalid handles.
+struct MovesetComponent
+{
+    std::array<AssetHandle<MoveMetadata>, kMaxMoves> slots{};
+    std::size_t count = 0;
+};

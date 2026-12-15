@@ -40,9 +40,12 @@
 #include "game/ecs/movement/FreeMovementComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
+#include "game/content/metadata/MoveMetadata.h"
+#include "game/content/metadata/MoveMotions.h"
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
@@ -190,6 +193,46 @@ TEST_SUITE("ShippedContent")
         CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
         f.checkCollider(player, {0.f, -60.f, 20.f, 16.f});
         CHECK(f.depth(player) == 220.f);
+    }
+
+    TEST_CASE("Tackle is a normal physical dash, and every creature of both scenes and the player know it in slot 1")
+    {
+        Fixture f;
+        const MoveMetadata *tackle = f.assets.find<MoveMetadata>("tackle");
+        REQUIRE(tackle != nullptr);
+        CHECK(tackle->name == "Tackle");
+        CHECK(tackle->type == "normal");
+        CHECK(tackle->category == MoveCategory::Physical);
+        CHECK(tackle->power == 40);
+        CHECK(tackle->cooldown == doctest::Approx(0.8f));
+        const auto *dash = dynamic_cast<const DashMotion *>(tackle->motion.get());
+        REQUIRE(dash != nullptr);
+        CHECK(dash->range == 3.f);
+        CHECK(dash->speed == 14.f);
+
+        const auto tackleHandle = f.assets.handle<MoveMetadata>("tackle");
+        const auto knowsTackle = [&](const Registry &registry, EntityID entity)
+        {
+            const auto *moveset = registry.get<MovesetComponent>(entity);
+            REQUIRE(moveset != nullptr);
+            CHECK(moveset->count >= 1);
+            CHECK(moveset->slots[0] == tackleHandle);
+        };
+
+        std::size_t creatures = 0;
+        for (const char *id : {"route_1", "viridian_forest"})
+        {
+            CAPTURE(id);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            for (const EntityID entity : world.collect<CreatureComponent>())
+            {
+                knowsTackle(world, entity);
+                ++creatures;
+            }
+        }
+        CHECK(creatures > 0);
+        knowsTackle(f.registry, f.spawn(f.manifest.player));
     }
 
     TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")

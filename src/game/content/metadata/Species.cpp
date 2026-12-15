@@ -1,6 +1,7 @@
 #include "game/content/metadata/Species.h"
 
 #include <format>
+#include "game/content/metadata/MoveMetadata.h"
 #include "game/content/metadata/TypeInfo.h"
 
 Species Species::read(JsonReader &in, const std::string &id)
@@ -16,6 +17,7 @@ Species Species::read(JsonReader &in, const std::string &id)
     species.base.spDefense = base.required<int>("spDefense");
     species.base.speed = base.required<int>("speed");
     base.finish();
+    species.moves = in.required<std::vector<std::string>>("moves");
     return species;
 }
 
@@ -30,6 +32,11 @@ void Species::validate(const Species &species, ValidationContext &ctx)
         if (i > 0 && species.types[i] == species.types[0])
             ctx.errorAt(field, std::format("'{}' is listed twice", species.types[i]));
     }
+
+    if (species.moves.empty() || species.moves.size() > kMaxMoves)
+        ctx.errorAt("moves", std::format("needs 1 to {} moves (got {})", kMaxMoves, species.moves.size()));
+    for (std::size_t i = 0; i < species.moves.size(); ++i)
+        (void)ctx.require<MoveMetadata>(species.moves[i], std::format("moves[{}]", i)); // only that it exists
 
     const BaseStats &b = species.base;
     for (const auto &[key, value] : {std::pair{"hp", b.hp}, std::pair{"attack", b.attack},

@@ -1,0 +1,1 @@
+{ "type": "fire", "category": "special", "power": 40, "cooldown": 1, "motion": { "type": "dash", "range": 1, "speed": 1 } }

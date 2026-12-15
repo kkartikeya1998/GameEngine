@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <string>
 #include <vector>
 #include "engine/ecs/ComponentRegistry.h"
@@ -38,12 +39,14 @@ struct WanderDef
 
 // "creature": a creature of a species (a species id) at a level rolled in the
 // range at every spawn. Adds CreatureComponent and StatsComponent (from the
-// species' base stats at that level, CreatureStats::at) and, unless the entity
-// also has "health", a full HealthComponent with the max HP of those stats.
+// species' base stats at that level, CreatureStats::at), MovesetComponent
+// (from "moves", or else the species' moves) and, unless the entity also has
+// "health", a full HealthComponent with the max HP of those stats.
 struct CreatureDef
 {
     std::string species;
     Range<int> level{5, 5};
+    std::optional<std::vector<std::string>> moves; // 1–4 move ids replacing the species' moves
 };
 
 // "wild": marks a wild creature. Adds WildComponent.

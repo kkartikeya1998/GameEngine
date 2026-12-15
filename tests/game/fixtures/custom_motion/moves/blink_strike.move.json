@@ -1,0 +1,1 @@
+{ "name": "Blink Strike", "type": "normal", "category": "physical", "power": 60, "cooldown": 2, "motion": { "type": "blink", "distance": 4 } }

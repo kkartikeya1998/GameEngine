@@ -18,7 +18,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | player | `PlayerControlComponent` (move, sprint, interact/jump presses) |
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
-| battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `WildComponent` (marker); `CreatureStats::at` (stats from base stats and level) |
+| battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker); `CreatureStats::at` (stats from base stats and level) |
 | interaction | `InteractableComponent` (interaction id, `targetKey`, trigger `Press` or `Touch`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
@@ -43,7 +43,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | `InventorySystem` | Stacking rules on one `InventoryComponent` (`addItem`, `removeItem`, `countItem`). Only `InventoryService` calls the mutating ones. |
 | `MovementAnimationSystem::update` | Picks the clip name from the movement state. |
 | `FloatingTextSystem::update`, `LifetimeSystem::update` | Popups follow their owner and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
-| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `health`, `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn. |
+| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `wild`, `health`, `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn and adds stats, a moveset (its own `moves`, or else the species') and, without `health`, full health. |
 | `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and give them to the new player after a scene change. |
 
 ## 4. Class relationships
@@ -117,7 +117,7 @@ at most one interaction. What happens next is in [game-domain](game-domain.md).
 ## 6. Notes and risks
 
 - `MovementSystem` treats "input pointer non-null" as "is the player"; blocked AI keeps its velocity.
-- `MovementCapabilityComponent`, `CreatureComponent`, `StatsComponent` and `WildComponent` exist ahead of the
+- `MovementCapabilityComponent`, `CreatureComponent`, `StatsComponent`, `MovesetComponent` and `WildComponent` exist ahead of the
   features that use them (surfing; battles from B06).
 - `registerGameComponents` keeps a reference to its `Random`, which must outlive the registry (`PokemonGame` owns both).
 - Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them. For warps

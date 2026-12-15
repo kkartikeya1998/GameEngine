@@ -1,6 +1,6 @@
 // Tests for the game's components (game/ecs/GameComponents.h): what each one
 // adds, its defaults and what its check rejects. Items and interactions come
-// from fixtures/scripts/, types and species from fixtures/creatures/.
+// from fixtures/scripts/, types, moves and species from fixtures/creatures/.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -14,10 +14,12 @@
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "game/core/Random.h"
+#include "game/content/metadata/MoveMetadata.h"
 #include "game/content/metadata/Species.h"
 #include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/GameComponents.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -189,6 +191,48 @@ TEST_SUITE("GameComponents")
         CHECK(f.registry.get<HealthComponent>(before)->maxHP == 7);
     }
 
+    TEST_CASE("creature knows its species' moves, in slot order, and the rest of the slots are empty")
+    {
+        Fixture f;
+        const auto tackle = f.assets->handle<MoveMetadata>("tackle");
+        const auto ember = f.assets->handle<MoveMetadata>("ember");
+
+        const auto *one = f.registry.get<MovesetComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}})"));
+        REQUIRE(one != nullptr);
+        CHECK(one->count == 1);
+        CHECK(one->slots[0] == tackle);
+        CHECK_FALSE(one->slots[1].valid());
+        CHECK_FALSE(one->slots[3].valid());
+
+        const auto *two = f.registry.get<MovesetComponent>(f.spawn(R"({"creature": {"species": "charmander"}})"));
+        REQUIRE(two != nullptr);
+        CHECK(two->count == 2);
+        CHECK(two->slots[0] == tackle);
+        CHECK(two->slots[1] == ember);
+        CHECK_FALSE(two->slots[2].valid());
+    }
+
+    TEST_CASE("creature.moves replaces the species' moves")
+    {
+        Fixture f;
+        const auto tackle = f.assets->handle<MoveMetadata>("tackle");
+        const auto ember = f.assets->handle<MoveMetadata>("ember");
+
+        const auto *swapped = f.registry.get<MovesetComponent>(
+            f.spawn(R"({"creature": {"species": "charmander", "moves": ["ember"]}})"));
+        REQUIRE(swapped != nullptr);
+        CHECK(swapped->count == 1);
+        CHECK(swapped->slots[0] == ember);
+        CHECK_FALSE(swapped->slots[1].valid());
+
+        const auto *four = f.registry.get<MovesetComponent>(
+            f.spawn(R"({"creature": {"species": "bulbasaur", "moves": ["ember", "tackle", "ember", "tackle"]}})"));
+        REQUIRE(four != nullptr);
+        CHECK(four->count == 4);
+        CHECK(four->slots[0] == ember);
+        CHECK(four->slots[3] == tackle);
+    }
+
     TEST_CASE("wild marks a wild creature")
     {
         Fixture f;
@@ -312,6 +356,15 @@ TEST_SUITE("GameComponents")
               Errors{"components.creature.species: expected a string, got 1"});
         CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "level": [7, 3]}})") ==
               Errors{"components.creature.level: min is above max"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": []}})") ==
+              Errors{"components.creature.moves: needs 1 to 4 moves (got 0)"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur",
+                                        "moves": ["tackle", "ember", "tackle", "ember", "tackle"]}})") ==
+              Errors{"components.creature.moves: needs 1 to 4 moves (got 5)"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": ["tackle", "splash"]}})") ==
+              Errors{"components.creature.moves[1]: unknown Move 'splash'"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": "tackle"}})") ==
+              Errors{"components.creature.moves: expected an array, got \"tackle\""});
         CHECK(f.errors(R"({"health": {"max": 0}})") == Errors{"components.health.max: must be >= 1"});
         CHECK(f.errors(R"({"worldItem": {"item": "potion", "quantity": 0}})") ==
               Errors{"components.worldItem.quantity: must be >= 1"});

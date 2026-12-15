@@ -60,6 +60,7 @@ assets/
   animations/   bulbasaur.anim.json
   items/        potion.item.json
   types/        grass.type.json
+  moves/        tackle.move.json
   species/      bulbasaur.species.json
   interactions/ route1/wild_gift.interaction.json
   prefabs/      props/tree_medium.prefab.json
@@ -167,14 +168,34 @@ id, the lists to empty. A move of this type does ×2 against the types in `stron
 { "name": "Fire", "strong": ["grass"], "weak": ["fire", "water"] }
 ```
 
-**Species**: one kind of creature. `name` defaults to the id; `types` (1 or 2, different) and all six `base` stats
-(each 1–255) are required. A creature's stats come from these and its level (§7, `creature`).
+**Move**: one move a creature can use. `name` defaults to the id; the rest is required. `type` names a type.
+`category` is `physical` (Attack against Defense) or `special` (Sp. Attack against Sp. Defense); `status` is reserved
+and an error for now. `power` is 1–250, `cooldown` the seconds (> 0) before the user's next move. `motion` is how the
+move moves, a typed object like a step: `dash` rushes up to `range` tiles towards the aim at `speed` tiles/s and comes
+back (both > 0). An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
+(`game/content/metadata/MoveMotions.h`).
+
+```json
+{
+  "name": "Tackle",
+  "type": "normal",
+  "category": "physical",
+  "power": 40,
+  "cooldown": 0.8,
+  "motion": { "type": "dash", "range": 3.0, "speed": 14.0 }
+}
+```
+
+**Species**: one kind of creature. `name` defaults to the id; `types` (1 or 2, different), all six `base` stats
+(each 1–255) and `moves` (1–4 move ids, in slot order) are required. A creature's stats come from these and its
+level, and it knows these moves unless its `creature` lists its own (§7, `creature`).
 
 ```json
 {
   "name": "Bulbasaur",
   "types": ["grass", "poison"],
-  "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 }
+  "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 },
+  "moves": ["tackle"]
 }
 ```
 
@@ -276,7 +297,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state | game |
 | `traversal` | `modes` | `MovementCapabilityComponent` | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `TileRestrictionComponent`, velocity, direction, movement state | game |
-| `creature` | `species`, `level` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, and `HealthComponent` unless the entity has `health` | game |
+| `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
 | `health` | `max` | `HealthComponent` | game |
 | `inventory` | none | `InventoryComponent` | game |
@@ -301,6 +322,7 @@ The registered names, the data an author writes and the ECS components they prod
 - `creature.species` names a species (required). `creature.level` is `[min, max]`, both included, and defaults to
   `[5, 5]`. It is rolled again at every spawn. The stats at that level are `2·base·level/100 + 5` (integer maths), and
   the max HP is `2·base·level/100 + level + 10`; a creature starts with full HP.
+- `creature.moves` (optional, 1–4 move ids) replaces the species' moves; the first is slot 1 (key 1 in battle).
 - `wild` marks a wild creature. `creatures/wild_base` has it. The player is a creature too, but not wild.
 - `health` starts full and `inventory` empty. On a creature, `health.max` replaces the max HP of its stats.
 - `interactable` needs a `collider`, which is how the player reaches it. `trigger` is described in
