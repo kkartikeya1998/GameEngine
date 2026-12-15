@@ -1,7 +1,8 @@
 // Tests for RenderSystem (engine/render/RenderSystem.h): viewportSize (S05:
 // UI lays out against it instead of compile-time constants), tiles given as a
 // texture and a rectangle (A05), and draw data reaching the backend as engine
-// types with resolved handles (S24).
+// types with resolved handles (S24), and a sprite's flash passed through
+// (exp_evo E07).
 // Uses a fake IRenderer and a 1x1 image written to the temp directory.
 #include <doctest/doctest.h>
 
@@ -139,6 +140,36 @@ TEST_SUITE("RenderSystem")
         CHECK(drawn.sprites[0].texture == resources.texture(image.generic_string()));
         CHECK(drawn.sprites[0].textureRect == IntRect{{0, 0}, {1, 1}});
         CHECK(resources.fileLoads() == 1); // looked up twice, read once
+    }
+
+    TEST_CASE("a sprite's flash reaches the backend, 0 by default and clamped to 0..1")
+    {
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        const auto image = writeImage();
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+
+        auto sprite = [&](float x, float flash)
+        {
+            ResolvedSprite resolved{image.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, x, 0.f};
+            resolved.flash = flash;
+            return resolved;
+        };
+        renderSystem.beginFrame();
+        renderSystem.submit(RenderLayer::Characters, 0.f,
+                            ResolvedSprite{image.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, 0.f, 0.f},
+                            RenderAnchor::TopLeft); // flash left out
+        renderSystem.submit(RenderLayer::Characters, 1.f, sprite(1.f, 0.25f), RenderAnchor::TopLeft);
+        renderSystem.submit(RenderLayer::Characters, 2.f, sprite(2.f, 3.f), RenderAnchor::TopLeft);
+        renderSystem.submit(RenderLayer::Characters, 3.f, sprite(3.f, -1.f), RenderAnchor::TopLeft);
+        renderSystem.endFrame();
+
+        REQUIRE(drawn.sprites.size() == 4); // in z order
+        CHECK(drawn.sprites[0].flash == 0.f);
+        CHECK(drawn.sprites[1].flash == 0.25f);
+        CHECK(drawn.sprites[2].flash == 1.f);
+        CHECK(drawn.sprites[3].flash == 0.f);
     }
 
     TEST_CASE("text and rects are stored as data and drawn with their font handle and colour")

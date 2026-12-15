@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E07: Sprite flash (engine) ⚑.** E06's tests pass (2026-12-16).
+**E08: Evolution: the domain ⚑**, once the owner reports E07's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -22,7 +22,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
-| E07 | Sprite flash (engine) ⚑ | todo | | | |
+| E07 | Sprite flash (engine) ⚑ | done, tests pending | | 2026-12-16 | D67. 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | todo | | | |
 | E09 | Evolution: the screen | todo | | | |
 | E10 | Content, and the docs refresh | todo | | | |
@@ -47,6 +47,21 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E07 Sprite flash (engine) — done, tests pending
+- Changed: engine `ResolvedSprite::flash` and `SpriteDraw::flash` (0–1, default 0) ⚑; `RenderSystem::submit` clamps
+  and copies it; `SFMLRenderer` builds a fragment shader from a string after the window opens (texel × vertex colour,
+  rgb mixed towards white by `flash`, alpha kept) and draws a sprite with `flash > 0` with it; without shader support,
+  or if it doesn't compile, one WARN and the sprite is drawn plain. Game: `ecs/graphics/SpriteFlashComponent{white}`
+  (runtime only, no content definition); `GameplayState::Render` copies it into the sprite. Module pages
+  engine-render, game-ecs, game-state-ui.
+- Behaviour change: none in play (nothing adds `SpriteFlashComponent` until E08/E09). The log may gain one WARN at
+  start on a machine without shaders.
+- Tests: `build-debug\tests\engine_tests.exe -ts=RenderSystem`. New: "a sprite's flash reaches the backend, 0 by
+  default and clamped to 0..1".
+- Not verified: ctest and the game (the owner runs them); the shader itself is only exercised in E09 (no test draws
+  through SFML). In the game: everything draws as before, and `game.log` has no shader WARN.
+- Next: E08.
 
 ### 2026-12-16 — E06 The player HUD (9c9b436) — done, tests pending
 - Changed: `state/PlayerHudRenderer` (`expFraction`, `label`, `layout` pure; `submit` called at the end of

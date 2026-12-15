@@ -23,7 +23,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
 | lifetime | `LifetimeComponent` (`remainingSeconds`) |
-| animation, graphics | `FloatingTextComponent` (owner, offset, rise speed, the owner's last position), `TextRenderComponent`, `spriteDepth` (the y a sprite sorts by: its position plus its sort offset) |
+| animation, graphics | `FloatingTextComponent` (owner, offset, rise speed, the owner's last position), `TextRenderComponent`, `SpriteFlashComponent` (`white` 0–1, runtime only: `GameplayState` copies it into `ResolvedSprite::flash`, E07), `spriteDepth` (the y a sprite sorts by: its position plus its sort offset) |
 
 Engine components (`PositionComponent`, `VelocityComponent`, `CollisionComponent`, sprite and animation components)
 are documented in [engine-ecs](engine-ecs.md).

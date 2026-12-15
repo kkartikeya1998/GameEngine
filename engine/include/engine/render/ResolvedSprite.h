@@ -16,4 +16,7 @@ struct ResolvedSprite {
     // submit looks the path up in the ResourceCache, so the renderer always
     // gets a valid handle (tiles already carry the atlas's).
     TextureHandle texture{};
+    // How white the sprite is drawn: 0 its own colours, 1 a white silhouette
+    // (alpha kept). RenderSystem::submit clamps it to 0..1.
+    float flash = 0.f;
 };
