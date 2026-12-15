@@ -12,7 +12,8 @@ ones. For how the code works in detail, see [docs/architecture/](docs/architectu
 | **This file** | Design, layering rules, ownership rules, old code → current design mapping |
 | [docs/refactor/PLAN.md](docs/refactor/PLAN.md) | The step-by-step migration (one session per step) |
 | [docs/refactor/PROGRESS.md](docs/refactor/PROGRESS.md) | The finished refactor: its steps and session log |
-| [docs/assets/PROGRESS.md](docs/assets/PROGRESS.md) | The current work, the asset format plan: steps done, session log, next step |
+| [docs/battle/](docs/battle/README.md) | The current work, the battle system: its target design, plan (B01–B12) and progress |
+| [docs/assets/PROGRESS.md](docs/assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions, open questions for the owner |
 | [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams (rewritten in S30) |
 
@@ -462,4 +463,6 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 - Multithreading, hot reload, save/load format (the `OnExit`/`OnShutdown` hooks make room for them).
 - Replacing SFML or the custom ECS with a third-party library.
 - A general tilemap module in the engine (only one game uses it).
-- Gameplay features (battles, surfing). Stubs stay stubs, but they plug in through the new registries.
+- Gameplay features (battles, surfing). Stubs stay stubs, but they plug in through the new registries. *Battles are now
+  planned:* [docs/battle/ARCHITECTURE.md](docs/battle/ARCHITECTURE.md) is their target, and replaces the `BattleStep`
+  stub when B06 is done.

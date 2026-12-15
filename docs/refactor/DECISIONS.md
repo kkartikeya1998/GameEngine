@@ -913,3 +913,75 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - **Entities are dots in Tiled**, not pictures. Showing the art would need a Tiled tileset per prop image.
 - The importer knows nothing about prefabs or components. The game's loader checks those at start, as for a
   hand-written scene.
+
+## Battle system (plan: docs/battle/PLAN.md)
+
+### D50: A battle is a session mode in the world, not a screen state · **Proposed** · B06, B07
+- The battle runs on the map with the normal camera, sprites and collision. `BattleDirector` (domain) is owned by
+  `GameSession` by value, like `InteractionDirector`, and "in battle" means "the director is running". Health bars are
+  drawn by `GameplayState` for entities with a `CombatantComponent`.
+- *Alternative:* a `BattleState` (`IGameState`) pushed above gameplay. Rejected: an overlay freezes the session below it
+  (the dash, the AI and the bars need it running), and overlays may not hold `Registry&` (ARCHITECTURE §7.2). A state
+  that doesn't block updates would need its own access to the session's registry anyway.
+- Pause and inventory stay overlays and freeze the battle with the session. A battle runs inside its script's `battle`
+  step, so the director is running and warps, touch and proximity entries are ignored for its length (D48).
+
+### D51: Hits are a buffer; only `BattleDirector` changes HP in a battle · **Proposed** · B08, B09
+- Motion systems (ecs, pure) append `MoveHit{attacker, target, move}` to a `std::vector<MoveHit>` owned by the session
+  and passed in; `BattleDirector::resolveHits` drains it in the same fixed step (`BattleResolve` right after
+  `MoveMotion`). It computes damage (`DamageCalc`, pure), changes `HealthComponent` and publishes the facts
+  `CombatantDamaged`, `CombatantFainted`, `BattleEnded`.
+- *Alternative:* a `MoveHit` event on the bus. Rejected: the bus is dispatched at frame end, so the damage would land a
+  frame late, and a hit is an intermediate result, not a fact. *Alternative:* an `std::function` in `SessionContext`
+  (as `ItemGrantFn`). Rejected: damage would apply in the middle of the motion loop, while it walks the dashes.
+- The heal item effect keeps writing `HealthComponent` too (PROGRESS issue).
+
+### D52: Moves are data; motion is a registered type · **Proposed** · B03, B09
+- `moves/<id>.move.json` holds name, type, category, power, cooldown and a typed `motion`, read by `MotionRegistry`
+  (a `TypeRegistry<MoveMotion>`, D31). `MoveRunner` (domain) starts a motion by C++ type, as `StepHandlers` runs steps.
+  B03/B09 add `dash` only; special attacks add `projectile` the same way, with no change to the director.
+- The damage side reads only `category` (physical → Attack/Defense, special → Sp. Attack/Sp. Defense), `type` and
+  `power`, so how a move looks and how much it hurts stay independent.
+- **Tackle** dashes from the user's position along `normalize(aim − centre)`. The out leg is swept in sub-steps of at most
+  half the box's smallest side; it stops at the first opposing combatant it touches (snapped to contact, one hit), at a
+  wall (`INavigationQuery`), or at `range`; the way back ends exactly at the origin. While dashing, `MovementSystem`
+  leaves the entity alone.
+
+### D53: Several interactions in reach are picked from a menu; `proximity` is a trigger · **Proposed** · B04, B05
+- `interactable` keeps its shorthand and gains `name` and `options`, each option with its own interaction, label and
+  trigger. `InteractionRequested` carries every candidate (nearest entity first, then option order); the director
+  drops completed one-shots and shows `showChoice` only when two or more are left, with `Cancel` last. While the menu
+  is up the director counts as running. At most 3 candidates + Cancel (ChoiceState's 2–4 options).
+- The choice stays in the director (domain) because only it knows which one-shots are completed; the ecs system can't
+  see `InteractionFlags`.
+- `trigger: "proximity"` with `radius` (tiles) fires on entering the collider inflated by the radius, with the A10 enter
+  rule (D48): unarmed at spawn, ignored while a script runs. The collider may be solid.
+
+### D54: Battle outcomes and the opponent · **Open** · B06, B11 — see D56 Q1, Q2
+Recommended defaults, to confirm: the battle is 1 player creature vs the interaction's target. `Won` destroys a wild
+opponent (and the one-shot `battle` interaction is completed, so a non-wild opponent isn't fought again); `Lost`
+restores the player's HP to max where they stand; `Fled` when the player is more than 6 tiles from the opponent
+(`GameConfig::battle.fleeDistance`). The opponent (`BattleAISystem`) walks towards the player, tackles in range on its
+cooldown + 0–0.5 s jitter from `Random`.
+
+### D55: Mouse input and the aim · **Proposed** · B01, B10
+- The engine gains `MouseButton`, `WindowEvent::MouseButtonPressed/Released`, `InputManager::WasMousePressed/IsMouseDown`
+  (the per-frame rules of D35) and `KeyBindings::bindMouse`. "Attack" is a game binding (left click, Press), so it can
+  be rebound.
+- `windowToWorld(pixel, windowSize, CameraView)` is a pure engine function that matches `SFMLRenderer`'s view.
+  `GameplayState` keeps the camera view of its last `Render` and fills `PlayerControlComponent::aim` in `Update`: one
+  frame of lag, no render access in Update.
+- The player's entity becomes a creature (`creature: {"species": "species/politoed"}`), so both sides use the same stats,
+  moves and damage code (Q3).
+
+### D56: Open questions for the battle plan · **Open** · B02, B04, B06, B10
+Ask before the step that needs it. Each has a recommended answer (first).
+- **Q1 (B06) Movement during a battle.** (a) Real-time: the player walks freely and attacks on a cooldown (recommended,
+  it is what aiming with the mouse implies); (b) the player stands still and only aims.
+- **Q2 (B06) Outcomes.** The defaults in D54: wild loser removed, player loss restores HP, flee at 6 tiles. Or: a lost
+  battle warps the player to a spawn; a fainted creature stays as a "fainted" sprite.
+- **Q3 (B02) The player is Politoed** with stats from its species at level 5, and max HP from the stats instead of the
+  prefab's 100 (recommended); or keep `health: 100` as an override.
+- **Q4 (B04) Menu labels.** `"<entity name>: <option label>"`, Cancel last, max 3 candidates (recommended); or one menu
+  per entity first, then its options.
+- **Q5 (B10) Attack input.** Left mouse button (recommended); or a key (Space/F) that aims at the mouse.
