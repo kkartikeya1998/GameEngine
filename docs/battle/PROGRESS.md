@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B10: The player attacks: keys 1–4, aimed at the mouse** (S), after the owner runs B09's tests.
+**B10: The player attacks: keys 1–4, aimed at the mouse** (S). B09's tests passed (owner). Nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -27,7 +27,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
 | B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
-| B09 | Tackle: the dash | done, tests pending | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
+| B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
 | B11 | The opponent fights back | todo | | | D54 |
 | B12 | Content, and the docs refresh | todo | | | |
@@ -75,6 +75,7 @@ Newest first. One entry per session.
   battle that ends mid-dash snaps the dasher back to its origin". Changed: SessionSchedule order (MoveMotion, 22).
 - Docs: battle ARCHITECTURE §5.1, §5.2; ARCHITECTURE.md §5.3; game-domain, game-ecs, game-session.
 - Not verified: ctest and the game were not run (owner); Release not built. Nothing to see in the game yet.
+- *Owner:* tests pass.
 - Next: B10.
 
 ### 2026-12-15 — B08 Damage (16cbeea) — done, tests pending
