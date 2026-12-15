@@ -30,8 +30,9 @@ namespace
         bool isBlocked(const AABB &box, EntityID) const override { return box.intersects(solid); }
     };
 
-    // A 20 x 10 box whose bottom centre is the position.
-    const CollisionComponent kCollider{-10.f, -10.f, 20.f, 10.f};
+    // A 20 x 10 box whose bottom centre is the position (resolve centres the box
+    // on x and puts its bottom at y; the offset moves it from there).
+    const CollisionComponent kCollider{0.f, 0.f, 20.f, 10.f};
 }
 
 TEST_SUITE("FreeSpot")

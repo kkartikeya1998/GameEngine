@@ -531,23 +531,28 @@ TEST_SUITE("GameSession")
         Fixture f;
         auto session = f.makeSession();
         Registry &registry = session->world().registry();
-        const EntityID player = session->player(); // at (640, 384): larva box x 632–648, moth box x 624–656
+        // The player stands at (640, 384). A collider box is centred on x with its
+        // bottom at y, then moved by its offset: larva (-8 px, -16 px), 16 px wide:
+        // x 624-640, y 352-368; moth (-16 px, -32 px), 32 px wide: x 608-640, y 320-352.
+        const EntityID player = session->player();
         registry.add<CreatureComponent>(player, f.loaded.assets.handle<Species>("larva"), 6);
         registry.add<ExperienceComponent>(player, Experience::at(Growth::MediumFast, 6));
-        const EntityID rock = registry.create(); // x 650–670, y 360–380: clear of the larva, not of the moth
-        registry.add<PositionComponent>(rock, 650.f, 360.f);
-        registry.add<CollisionComponent>(rock, 0.f, 0.f, 20.f, 20.f);
+        const EntityID rock = registry.create(); // x 600-616, y 330-346: clear of the larva, not of the moth
+        registry.add<PositionComponent>(rock, 608.f, 346.f);
+        registry.add<CollisionComponent>(rock, 0.f, 0.f, 16.f, 16.f);
 
         (void)session->progression().grant(player, session->progression().toNextLevel(player));
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{}); // indexes the rock, shows the evolution
         REQUIRE(f.presenter.finishEvolution());
 
+        // Out of the rock: 8 px right (the moth box starts where the rock ends),
+        // 22 px up, 26 px down or 40 px left. The shortest wins.
         const PositionComponent moved = *registry.get<PositionComponent>(player);
-        CHECK(moved.x == 634.f); // 6 px left: the box ends where the rock starts
+        CHECK(moved.x == 648.f);
         CHECK(moved.y == 384.f);
 
-        session->tick(frame(1.0 / 60.0), walking(-1.f, 0.f));
-        CHECK(playerX(*session) < 634.f);
+        session->tick(frame(1.0 / 60.0), walking(1.f, 0.f));
+        CHECK(playerX(*session) > 648.f);
     }
 
     TEST_CASE("an unconsumed interact press is dropped by a map change")

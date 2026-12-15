@@ -78,6 +78,10 @@ Newest first. One entry per session.
   `build-debug\tests\game_tests.exe -ts=TextWrap,ShippedContent` (TextWrap 4 cases; ShippedContent "the UI font
   measures text, and the longest evolution line wraps inside the dialogue box") and
   `build-debug\tests\engine_tests.exe -ts=ResourceCache` ("textWidth is 0 for an invalid handle...").
+- Test fix (owner's run: 5 FreeSpot/GameSession cases failed): the tests built their boxes as if a collider's offset
+  were its top-left corner. `CollisionComponent::resolve` centres the box on x with its bottom at y and then adds the
+  offset (the code was right). FreeSpot's test collider now has no offset; the GameSession case uses the real form
+  boxes (moth x 608–640, y 320–352 at (640, 384)) with a rock at x 600–616, y 330–346: the moth moves 8 px right.
 - Next: E10.
 
 ### 2026-12-16 â€” E08 Evolution: the domain (b3213f1) â€” done, tests pending
