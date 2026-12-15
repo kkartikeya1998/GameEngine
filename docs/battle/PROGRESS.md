@@ -8,7 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B06: `BattleDirector` and the real `battle` step ⚑** (L; split point in the plan). B05 is done; its tests are pending (owner). D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
+**B06: `BattleDirector` and the real `battle` step ⚑** (L; split point in the plan). B05's tests passed (owner). Nothing is waiting on the owner. D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -21,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
 | B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
-| B05 | The `proximity` trigger | done, tests pending | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
+| B05 | The `proximity` trigger | done | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | todo | | | D50, D51, D54, D56 Q1–Q2. Split point in the plan |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
@@ -71,7 +71,7 @@ Newest first. One entry per session.
 - In the game: plays as before.
 - Not verified: ctest and the game were not run (owner); Release not built.
 - *Owner:* SessionSchedule failed: the same case also counts every system (`scheduler.size() == 17`), which I missed
-  when adding `ProximityDetect` to its order list. Now 18. The rest passed.
+  when adding `ProximityDetect` to its order list. Now 18. The rest passed. *Owner:* tests pass after the fix.
 - Next: B06.
 
 ### 2026-12-15 — B04 Several interactions in reach: the pick menu — done, tests pending
