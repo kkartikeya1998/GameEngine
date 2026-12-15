@@ -1,5 +1,9 @@
 #include "game/state/StateStackPresenter.h"
 
+#include <format>
+#include <string>
+#include <utility>
+
 #include "game/domain/progression/EvolutionService.h"
 #include "game/state/StateFactory.h"
 
@@ -17,5 +21,27 @@ void StateStackPresenter::showChoice(const std::string &text, std::vector<std::s
 void StateStackPresenter::showEvolution(EvolutionService &evolution, const EvolutionView &view,
                                         IEvolutionPresenter::DoneFn onDone)
 {
-    onDone(evolution.commit(view.entity));
+    // "What? X is evolving!" -> the animation -> the closing line, then onDone.
+    // The service is the session's; the token guards the step from the first
+    // dialogue to the screen (EvolutionState checks it from then on).
+    GameContext ctx = ctx_;
+    ctx_.engine.states.Push(StateFactory::MakeDialogue(
+        ctx_, std::format("What? {} is evolving!", view.fromName),
+        [ctx, &evolution, token = evolution.token(), view, onDone = std::move(onDone)]() mutable
+        {
+            if (token.expired())
+            {
+                onDone(false);
+                return;
+            }
+            ctx.engine.states.Push(StateFactory::MakeEvolution(
+                ctx, evolution, view, [ctx, view, onDone = std::move(onDone)](bool evolved) mutable
+                {
+                    const std::string line =
+                        evolved ? std::format("Congratulations! Your {} evolved into {}!", view.fromName, view.intoName)
+                                : std::format("Huh? {} stopped evolving!", view.fromName);
+                    ctx.engine.states.Push(
+                        StateFactory::MakeDialogue(ctx, line, [onDone = std::move(onDone), evolved] { onDone(evolved); }));
+                }));
+        }));
 }

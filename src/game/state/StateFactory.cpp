@@ -3,6 +3,7 @@
 #include "game/state/InventoryState.h"
 #include "game/state/ChoiceState.h"
 #include "game/state/DialogueState.h"
+#include "game/state/EvolutionState.h"
 #include "game/state/GameplayState.h"
 
 namespace StateFactory
@@ -31,5 +32,11 @@ namespace StateFactory
                                            std::function<void(std::size_t)> onChosen)
     {
         return std::make_unique<ChoiceState>(ctx, std::move(text), std::move(labels), std::move(onChosen));
+    }
+
+    std::unique_ptr<IGameState> MakeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
+                                              std::function<void(bool evolved)> onDone)
+    {
+        return std::make_unique<EvolutionState>(ctx, evolution, view, std::move(onDone));
     }
 }

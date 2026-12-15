@@ -32,7 +32,8 @@ are documented in [engine-ecs](engine-ecs.md).
 
 | Function | Does |
 |---|---|
-| `MovementSystem::update(registry, id, navigation, dt, input)` | Leaves a dashing entity (`DashComponent`) alone. Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". |
+| `MovementSystem::update(registry, id, navigation, dt, input)` | Leaves a dashing entity (`DashComponent`) alone. Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". A step whose box overlaps a solid entity or crosses a tile it can't is refused, so an entity that already overlaps can't move: see `FreeSpot`. |
+| `FreeSpot::nearest(navigation, collider, position, self, traversal, maxDistance)`, `FreeSpot::settle(registry, entity, navigation, maxDistance)` | The nearest free position (in bounds, passable, unblocked) in whole pixels, ring by ring, and moving an entity there (E09). `GameSession` settles a creature within a tile after its form changes. |
 | `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. Skips combatants (their wander state is kept). |
 | `CollisionSystem::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
 | `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |

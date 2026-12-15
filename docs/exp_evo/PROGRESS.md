@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E09: Evolution: the screen**, with the fix of the stuck evolved collider (owner, 2026-12-16). E08's tests pass and the Pokemon evolves in play (2026-12-16).
+**E10: Content, and the docs refresh**, once the owner reports E09's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -24,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
-| E09 | Evolution: the screen | todo | | | |
+| E09 | Evolution: the screen | done, tests pending | c6c3404, | 2026-12-16 | D67, D70 Q3. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
 | E10 | Content, and the docs refresh | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -32,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Found in | Issue | Proposed step |
 |---|---|---|
 | planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon | E10, later content |
-| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | E09 (owner) |
+| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | done in E09 (c6c3404): `FreeSpot::settle` moves the creature to the nearest free spot within a tile after a form change |
 | planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone | done in E05: `BattleEnded` carries the opponent's species, level and wildness |
 
 ## Session log
@@ -47,6 +47,32 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E09 Evolution: the screen — done, tests pending
+- Changed: first (c6c3404, the owner's request) the stuck evolved collider: `ecs/movement/FreeSpot` (`nearest`,
+  `settle`); `GameSession::applyForm` settles the creature within a tile after a form, then re-indexes it, and
+  `enterScene` applies a carried evolved form after the spatial rebuild. Then the screen: `state/EvolutionAnimation`
+  (the timeline through a `Driver`: fade, swaps, hold, fade back, `commit` once; a cancel before the commit shows the
+  old form and fades the white out over `fadeOut`, then `cancel`), `state/EvolutionState` (overlay: Escape and C →
+  `CancelEvolutionCommand`, rebindable through `defaultBindings()`; pops and calls `onDone(evolved)`),
+  `StateFactory::MakeEvolution`, `StateStackPresenter::showEvolution` ("What? X is evolving!" → screen →
+  "Congratulations! Your X evolved into Y!" / "Huh? X stopped evolving!" → `onDone`). `EvolutionService::token()`
+  (the screen checks it before every call). `DialogueState::text()`. The player faces down: `start` applies the old
+  form, whose `sprite` spawn writes the first down frame. Module pages game-state-ui, game-ecs, game-session,
+  game-domain.
+- Behaviour change: an evolution plays its animation between the two lines and can be cancelled with Escape or C
+  until the commit; a cancelled one comes back after the next win (ProgressionService's mark, E08 test "a cancelled
+  evolution comes back after the next grant"). A creature whose new box overlaps something moves the few pixels out.
+- Tests: `build-debug\tests\game_tests.exe -ts=EvolutionAnimation,StateStackPresenter,FreeSpot,GameSession,ProgressionService`.
+  New: EvolutionAnimation (5: the full run with 5 swaps and one commit; an update after the end; a cancel mid-swap;
+  a cancel in the fade in; a cancel after the commit), StateStackPresenter (3: the commit path with its lines and
+  onDone, the cancel path, Escape and C), FreeSpot (6), GameSession "an evolved form whose collider overlaps a solid
+  moves to the nearest free spot and can walk". Changed: StateStackPresenter's fixture loads the evolving species.
+- Not verified: ctest and the game (the owner runs them). In the game (F7 from level 5 twice): "What? Squirtle is
+  evolving!", then the player turns white, swaps 5 times faster and faster, fades in as Wartortle,
+  "Congratulations! ..."; a second try with Escape or C mid-animation: Squirtle again, "Huh? Squirtle stopped
+  evolving!", and the next win (or F7) asks again. Without shader support the forms swap without the white (one WARN).
+- Next: E10.
 
 ### 2026-12-16 — E08 Evolution: the domain (b3213f1) — done, tests pending
 - Changed: `domain/progression`: `EvolutionService` (`prepare`, `setWhite`, `showForm`, `commit`, `cancel`; the only
