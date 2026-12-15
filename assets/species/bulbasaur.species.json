@@ -2,5 +2,8 @@
   "name": "Bulbasaur",
   "types": ["grass", "poison"],
   "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 },
-  "moves": ["tackle"]
+  "moves": ["tackle"],
+  "baseExp": 64,
+  "growth": "mediumSlow",
+  "evolution": { "into": "ivysaur", "level": 7 }
 }

@@ -2,5 +2,8 @@
   "name": "Ivysaur",
   "types": ["grass", "poison"],
   "base": { "hp": 60, "attack": 62, "defense": 63, "spAttack": 80, "spDefense": 80, "speed": 60 },
-  "moves": ["tackle"]
+  "moves": ["tackle"],
+  "baseExp": 142,
+  "growth": "mediumSlow",
+  "evolution": { "into": "venusaur", "level": 10 }
 }

@@ -6,6 +6,8 @@
 #include "engine/logging/Logger.h"
 #include "engine/utility/EngineExceptions.h"
 #include "external/json.hpp"
+#include "engine/assets/AssetDatabase.h"
+#include "game/content/metadata/Species.h"
 #include "game/core/ContentManifest.h"
 #include "game/ecs/GameComponents.h"
 
@@ -45,6 +47,49 @@ namespace
     }
 }
 
+std::vector<std::string> SessionContent::checkEvolutions(const AssetDatabase &assets, const PrefabLibrary &prefabs,
+                                                         const std::filesystem::path &assetRoot)
+{
+    std::vector<std::string> errors;
+    const auto &species = assets.repository<Species>();
+    species.forEach([&](const std::string &id, const Species &entry)
+    {
+        if (!entry.evolution)
+            return;
+        const std::string file = (assetRoot / "species" / (id + ".species.json")).generic_string();
+        const std::string &into = entry.evolution->into;
+
+        // Each species has at most one "into", so a chain longer than the
+        // number of species has come back on itself.
+        std::string chain = id;
+        const Species *next = species.find(into);
+        std::string nextId = into;
+        for (std::size_t steps = 0; next && steps <= species.size(); ++steps)
+        {
+            chain += " -> " + nextId;
+            if (nextId == id)
+            {
+                errors.push_back(std::format("{}: evolution.into: the chain {} comes back to '{}'", file, chain, id));
+                break;
+            }
+            if (!next->evolution)
+                break;
+            nextId = next->evolution->into;
+            next = species.find(nextId);
+        }
+
+        if (!prefabs.contains("forms/" + id))
+            errors.push_back(std::format("{}: evolution: '{}' has no form prefabs/forms/{} to evolve from "
+                                         "(run scripts/import_pokemon.py)",
+                                         file, id, id));
+        if (species.find(into) && !prefabs.contains("forms/" + into))
+            errors.push_back(std::format("{}: evolution.into: '{}' has no form prefabs/forms/{} to evolve into "
+                                         "(run scripts/import_pokemon.py)",
+                                         file, into, into));
+    });
+    return errors;
+}
+
 SessionContent SessionContent::load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
                                     const IMetadataSource &source, const ComponentRegistry &components,
                                     const AssetDatabase &assets)
@@ -53,7 +98,25 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     if (!prefabs.ok())
         fail("Prefabs", prefabs.error());
 
-    std::vector<std::string> errors;
+    std::vector<std::string> errors = checkEvolutions(assets, prefabs.value(), assetRoot);
+    if (!errors.empty())
+        fail("Evolutions", errors);
+
+    std::map<std::string, ComponentDefs, std::less<>> forms;
+    assets.repository<Species>().forEach([&](const std::string &id, const Species &)
+    {
+        const std::string form = "forms/" + id;
+        if (!prefabs.value().contains(form))
+            return;
+        auto defs = prefabs.value().compile(form, nlohmann::json::object(), form);
+        if (defs.ok())
+            forms.emplace(id, std::move(defs).value());
+        else
+            errors.insert(errors.end(), defs.error().begin(), defs.error().end());
+    });
+    if (!errors.empty())
+        fail("Forms", errors);
+
     auto scenes = SceneLibrary::load(assetRoot / "scenes", source, prefabs.value(), assets);
     if (!scenes.ok())
         errors = scenes.error(); // a start scene or warp target that isn't found may be one of these
@@ -73,6 +136,8 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     if (!errors.empty())
         fail("Scenes", errors);
 
-    LOG_INFO(std::format("SessionContent: {} prefabs, {} scenes", prefabs.value().size(), scenes.value().size()));
-    return SessionContent{std::move(prefabs).value(), std::move(scenes).value(), std::move(player).value()};
+    LOG_INFO(std::format("SessionContent: {} prefabs, {} scenes, {} forms", prefabs.value().size(), scenes.value().size(),
+                         forms.size()));
+    return SessionContent{std::move(prefabs).value(), std::move(scenes).value(), std::move(player).value(),
+                          std::move(forms)};
 }

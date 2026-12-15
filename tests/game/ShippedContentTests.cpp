@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -422,6 +423,37 @@ TEST_SUITE("ShippedContent")
             REQUIRE(f.registry.has<HealthBarAnchorComponent>(form));
             CHECK(f.registry.get<HealthBarAnchorComponent>(form)->offset == wildBar);
         }
+    }
+
+    TEST_CASE("the starters evolve at 7 and 10, level on the medium slow curve, and every species has a form")
+    {
+        const Fixture f;
+        const std::vector<std::pair<std::string, int>> yields{
+            {"bulbasaur", 64},  {"ivysaur", 142},   {"venusaur", 236},  {"charmander", 62}, {"charmeleon", 142},
+            {"charizard", 240}, {"squirtle", 63},   {"wartortle", 142}, {"blastoise", 239}, {"politoed", 225}};
+        for (const auto &[id, baseExp] : yields)
+        {
+            CAPTURE(id);
+            const Species *species = f.assets.find<Species>(id);
+            REQUIRE(species != nullptr);
+            CHECK(species->baseExp == baseExp);
+            CHECK(species->growth == Growth::MediumSlow);
+            CHECK(f.content.forms.contains(id));
+        }
+
+        const std::vector<std::tuple<std::string, std::string, int>> chains{
+            {"bulbasaur", "ivysaur", 7},  {"ivysaur", "venusaur", 10},   {"charmander", "charmeleon", 7},
+            {"charmeleon", "charizard", 10}, {"squirtle", "wartortle", 7}, {"wartortle", "blastoise", 10}};
+        for (const auto &[from, into, level] : chains)
+        {
+            CAPTURE(from);
+            const auto &evolution = f.assets.find<Species>(from)->evolution;
+            REQUIRE(evolution.has_value());
+            CHECK(evolution->into == into);
+            CHECK(evolution->level == level);
+        }
+        for (const char *last : {"venusaur", "charizard", "blastoise", "politoed"})
+            CHECK_FALSE(f.assets.find<Species>(last)->evolution.has_value());
     }
 
     TEST_CASE("the nine starters have their types, and Charizard flies")

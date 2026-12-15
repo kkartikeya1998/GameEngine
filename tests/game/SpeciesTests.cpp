@@ -46,6 +46,9 @@ TEST_SUITE("Species")
         CHECK(bulbasaur->base.spAttack == 65);
         CHECK(bulbasaur->base.speed == 45);
         CHECK(assets->find<Species>("charmander")->types == std::vector<std::string>{"fire", "normal"});
+        CHECK(bulbasaur->baseExp == 50);
+        CHECK(bulbasaur->growth == Growth::MediumFast);
+        CHECK_FALSE(bulbasaur->evolution.has_value());
 
         const TypeInfo *normal = assets->find<TypeInfo>("normal");
         REQUIRE(normal != nullptr);
@@ -84,13 +87,26 @@ TEST_SUITE("Species")
         CHECK(stats.speed == 14);
     }
 
+    TEST_CASE("a species reads its growth and its evolution")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures", "evolution"});
+        const Species *seed = assets->find<Species>("seed");
+        REQUIRE(seed != nullptr);
+        CHECK(seed->baseExp == 60);
+        CHECK(seed->growth == Growth::MediumSlow);
+        REQUIRE(seed->evolution.has_value());
+        CHECK(seed->evolution->into == "sprout");
+        CHECK(seed->evolution->level == 7);
+        CHECK_FALSE(assets->find<Species>("bloom")->evolution.has_value());
+    }
+
     TEST_CASE("broken types and species stop the load with every problem")
     {
         const std::string error = loadError({"broken/creatures"});
         const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
         CAPTURE(error);
 
-        CHECK(error.starts_with("AssetDatabase: 10 content errors:"));
+        CHECK(error.starts_with("AssetDatabase: 16 content errors:"));
         CHECK(lists(in("species/unknownKey.species.json") + "base.luck: unknown key"));
         CHECK(lists(in("species/noTypes.species.json") + "types: needs 1 or 2 types (got 0)"));
         CHECK(lists(in("species/badStats.species.json") + "types[0]: unknown Type 'dragon'"));
@@ -101,5 +117,12 @@ TEST_SUITE("Species")
         CHECK(lists(in("types/fire.type.json") + "strong[1]: unknown Type 'ice'"));
         CHECK(lists(in("types/fire.type.json") + "immune[0]: 'grass' is listed more than once"));
         CHECK(lists(in("types/grass.type.json") + "strong[1]: 'grass' is listed more than once"));
+        CHECK(lists(in("species/badGrowth.species.json") +
+                    "growth: expected one of \"fast\", \"mediumFast\", \"mediumSlow\", \"slow\", got \"medium\""));
+        CHECK(lists(in("species/badGrowth.species.json") + "evolution.method: unknown key"));
+        CHECK(lists(in("species/badExp.species.json") + "baseExp: must be between 1 and 1000 (got 0)"));
+        CHECK(lists(in("species/badExp.species.json") + "evolution.into: unknown Species 'missingno'"));
+        CHECK(lists(in("species/badExp.species.json") + "evolution.level: must be between 2 and 100 (got 1)"));
+        CHECK(lists(in("species/selfEvolution.species.json") + "evolution.into: a species can't evolve into itself"));
     }
 }

@@ -18,6 +18,17 @@ Species Species::read(JsonReader &in, const std::string &id)
     species.base.speed = base.required<int>("speed");
     base.finish();
     species.moves = in.required<std::vector<std::string>>("moves");
+    species.baseExp = in.required<int>("baseExp");
+    species.growth = in.oneOf<Growth>("growth", {{"fast", Growth::Fast},
+                                                 {"mediumFast", Growth::MediumFast},
+                                                 {"mediumSlow", Growth::MediumSlow},
+                                                 {"slow", Growth::Slow}});
+    if (in.contains("evolution"))
+    {
+        JsonReader evolution = in.child("evolution");
+        species.evolution = Evolution{evolution.required<std::string>("into"), evolution.required<int>("level")};
+        evolution.finish();
+    }
     return species;
 }
 
@@ -44,4 +55,17 @@ void Species::validate(const Species &species, ValidationContext &ctx)
                                      std::pair{"spDefense", b.spDefense}, std::pair{"speed", b.speed}})
         if (value < 1 || value > 255)
             ctx.errorAt(std::format("base.{}", key), std::format("must be between 1 and 255 (got {})", value));
+
+    if (species.baseExp < 1 || species.baseExp > 1000)
+        ctx.errorAt("baseExp", std::format("must be between 1 and 1000 (got {})", species.baseExp));
+
+    if (const auto &evolution = species.evolution)
+    {
+        if (evolution->into == ctx.id())
+            ctx.errorAt("evolution.into", "a species can't evolve into itself");
+        else
+            (void)ctx.require<Species>(evolution->into, "evolution.into"); // only that it exists
+        if (evolution->level < 2 || evolution->level > 100)
+            ctx.errorAt("evolution.level", std::format("must be between 2 and 100 (got {})", evolution->level));
+    }
 }

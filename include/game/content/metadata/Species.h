@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 #include "engine/assets/JsonReader.h"
@@ -16,20 +18,45 @@ struct BaseStats
     int speed = 0;
 };
 
+// How fast a species levels: the total exp a level needs follows one of the
+// classic curves (domain/progression/Experience.h).
+enum class Growth : std::uint8_t
+{
+    Fast,
+    MediumFast,
+    MediumSlow,
+    Slow,
+};
+
+// What a species evolves into, and at which level (docs/exp_evo §3.1).
+struct Evolution
+{
+    std::string into; // a species id
+    int level = 0;    // 2–100
+};
+
 // ---------------------------------------------------------------------------
 // Species — one kind of creature (species/<id>.species.json): its name, one or
-// two types (type ids), its base stats and the moves it knows (move ids). A creature's stats at a level come
-// from CreatureStats::at, so no stat is written twice.
+// two types (type ids), its base stats and the moves it knows (move ids), the
+// exp it yields (baseExp) and how fast it levels (growth), and what it evolves
+// into. A creature's stats at a level come from CreatureStats::at, so no stat
+// is written twice.
 // ---------------------------------------------------------------------------
 struct Species : public AssetMetadataName
 {
     std::vector<std::string> types;
     BaseStats base;
     std::vector<std::string> moves; // slot order, 1–4; a creature's "moves" replaces them
+    int baseExp = 0;
+    Growth growth = Growth::MediumFast;
+    std::optional<Evolution> evolution;
 
-    // "name" defaults to the id; "types", "base" (all six stats) and "moves" are required.
+    // "name" defaults to the id; "types", "base" (all six stats), "moves", "baseExp" and
+    // "growth" are required; "evolution" ({"into", "level"}) is optional.
     static Species read(JsonReader &in, const std::string &id);
     // 1 or 2 types, each naming a type and not repeated; every base stat between 1 and 255;
-    // 1–4 moves, each naming a move.
+    // 1–4 moves, each naming a move; baseExp 1–1000; an evolution into another species
+    // (not itself) at a level 2–100. A cycle along "into" and a missing form are checked
+    // by SessionContent, which sees every species and the prefabs.
     static void validate(const Species &species, ValidationContext &ctx);
 };

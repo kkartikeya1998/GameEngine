@@ -9,6 +9,8 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "TempFolder.h"
 #include "engine/assets/AssetDatabase.h"
@@ -170,6 +172,19 @@ TEST_SUITE("AssetDatabase")
         CHECK(assets.get(b).size == 2);
         CHECK_FALSE(assets.handle<Widget>("missing").valid());
         CHECK_FALSE(AssetHandle<Widget>{}.valid());
+    }
+
+    TEST_CASE("a repository's forEach visits every entry once, in id order, with its id")
+    {
+        AssetDatabase assets(EngineConfig{});
+        assets.registerSection<Widget>("Widget");
+        nlohmann::json doc = components("Widget", {{"c", {{"size", 3}}}, {"a", {{"size", 1}}}, {"b", {{"size", 2}}}});
+        REQUIRE(finalizeError(assets, {{"a.json", doc}}) == "");
+
+        std::vector<std::pair<std::string, int>> seen;
+        assets.repository<Widget>().forEach([&](const std::string &id, const Widget &widget)
+                                            { seen.emplace_back(id, widget.size); });
+        CHECK(seen == std::vector<std::pair<std::string, int>>{{"a", 1}, {"b", 2}, {"c", 3}});
     }
 
     TEST_CASE("require reports an unknown id as unknown <Section> in field, and accepts a known one")

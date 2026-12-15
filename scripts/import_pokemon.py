@@ -17,8 +17,8 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
   All three are in pixels of the image, from the bottom centre of the first Idle frame facing down.
 - prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with the same
   four components as its form.
-- species/<id>.species.json is written only if there is none: a stub (type normal, every base stat 50, Tackle) that
-  you fill in. An existing species file is never changed.
+- species/<id>.species.json is written only if there is none: a stub (type normal, every base stat 50, Tackle, baseExp
+  50, growth mediumFast) that you fill in. An existing species file is never changed.
 
 The generated files (all but the species) belong to this script: an edit to them is lost at the next run (--check reports it). To change
 one placement, override its components in the map (FORMAT §6.1).
@@ -196,7 +196,9 @@ def format_species_stub(pokemon_id: str) -> str:
         f'  "name": {json.dumps(name)},\n'
         '  "types": ["normal"],\n'
         '  "base": { "hp": 50, "attack": 50, "defense": 50, "spAttack": 50, "spDefense": 50, "speed": 50 },\n'
-        '  "moves": ["tackle"]\n'
+        '  "moves": ["tackle"],\n'
+        '  "baseExp": 50,\n'
+        '  "growth": "mediumFast"\n'
         "}\n"
     )
 
@@ -249,7 +251,7 @@ def main() -> int:
             if not args.check:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8", newline="\n")
-                print(f"wrote {shown}" + ("  <- a stub: set its name, types and base stats" if only_if_missing else ""))
+                print(f"wrote {shown}" + ("  <- a stub: set its name, types, base stats, baseExp and growth" if only_if_missing else ""))
 
     ids = {folder.name for folder in folders}
     for kind in ("pokemon", "forms"):

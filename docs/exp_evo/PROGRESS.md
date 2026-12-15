@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E03: Species: growth, yield, evolution; the curves**, once the owner reports E02's tests.
+**E04: `HealthService`: one writer of HP**, once the owner reports E03's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -17,8 +17,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
-| E02 | The player is a starter | done, tests pending | 00fb3bb | 2026-12-16 | D64, D70 Q1. Debug built; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
-| E03 | Species: growth, yield, evolution; the curves ⚑ | todo | | | |
+| E02 | The player is a starter | done | 00fb3bb | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
+| E03 | Species: growth, yield, evolution; the curves ⚑ | done, tests pending | (this commit) | 2026-12-16 | D65, D69, D70 Q2. Debug built; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
 | E04 | `HealthService`: one writer of HP | todo | | | |
 | E05 | Experience and levels | todo | | | |
 | E06 | The player HUD | todo | | | |
@@ -47,6 +47,26 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E03 Species: growth, yield, evolution; the curves — done, tests pending
+- Changed: `Species` reads `baseExp`, `growth` (enum `Growth`), optional `evolution {into, level}` and checks them;
+  `domain/progression/Experience.h` (`at`, `levelFor`, `yield`, header only); `SessionContent::checkEvolutions` (a
+  chain that comes back, a missing form on either end: stage "Evolutions") and `SessionContent::forms` (stage
+  "Forms"); engine `ComponentAssetRepository::forEach` (the check needs every species with its id). Content: the ten
+  species get `baseExp`, `growth: mediumSlow`, the chains at 7 and 10. The importer's species stub has the two new
+  keys. FORMAT §4, §5.1.
+- Behaviour change: none in play (nothing reads exp yet). A species without `baseExp` or `growth` no longer loads:
+  every fixture species got them.
+- Tests: `build-debug\tests\game_tests.exe -ts=Experience,Species,SessionContent,ShippedContent` and
+  `build-debug\tests\engine_tests.exe -ts=AssetDatabase`. New: Experience (6 cases); Species "a species reads its
+  growth and its evolution"; SessionContent "a species' form is kept by species id...", "an evolution chain that comes
+  back, and an evolution without a form on either end, are errors"; ShippedContent "the starters evolve at 7 and 10,
+  level on the medium slow curve, and every species has a form"; AssetDatabase "a repository's forEach visits every
+  entry once, in id order, with its id". Changed: Species "broken types and species..." (16 errors, 6 new),
+  "types and species load...".
+- Not verified: ctest and the game (the owner runs them). The game should start as before; `game.log` now says
+  "SessionContent: ... prefabs, 2 scenes, 10 forms".
+- Next: E04.
 
 ### 2026-12-16 — E02 The player is a starter (00fb3bb) — done, tests pending
 - Changed: `characters/player` extends `forms/squirtle` and keeps only movement, control, inventory and

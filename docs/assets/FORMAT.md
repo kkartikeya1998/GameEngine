@@ -205,15 +205,22 @@ back (both > 0). An unknown motion type is an error. New motion types are added 
 ```
 
 **Species**: one kind of creature. `name` defaults to the id; `types` (1 or 2, different), all six `base` stats
-(each 1–255) and `moves` (1–4 move ids, in slot order) are required. A creature's stats come from these and its
-level, and it knows these moves unless its `creature` lists its own (§7, `creature`).
+(each 1–255), `moves` (1–4 move ids, in slot order), `baseExp` (1–1000: a defeated wild one gives
+`baseExp · level / 7` exp) and `growth` (how fast it levels: `fast`, `mediumFast`, `mediumSlow` or `slow`, the classic
+curves) are required. `evolution` is optional: `into` names another species (not itself) and `level` (2–100) is when it
+evolves. A chain that comes back on itself, and an evolution whose species or `into` has no form
+(`prefabs/forms/<id>`, §5.1), stop the start (docs/exp_evo). A creature's stats come from these and its level, and it
+knows these moves unless its `creature` lists its own (§7, `creature`).
 
 ```json
 {
   "name": "Bulbasaur",
   "types": ["grass", "poison"],
   "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 },
-  "moves": ["tackle"]
+  "moves": ["tackle"],
+  "baseExp": 64,
+  "growth": "mediumSlow",
+  "evolution": { "into": "ivysaur", "level": 7 }
 }
 ```
 
@@ -262,8 +269,10 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
      `Idle` frame facing down. The player's prefab extends one, and an evolution swaps them;
    - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with the same four
      components as its form;
-   - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, every base stat 50, Tackle).
-3. Fill in the species: `name`, `types` (1–2) and `base` stats ([§4](#4-resources)). The script never changes an
+   - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, every base stat 50, Tackle,
+     `baseExp` 50, `growth` `mediumFast`).
+3. Fill in the species: `name`, `types` (1–2), `base` stats, `baseExp`, `growth` and any `evolution`
+   ([§4](#4-resources)). The script never changes an
    existing species file.
 4. Place `pokemon/<id>` in a map (`maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
    (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python scripts/import_tiled.py`.
