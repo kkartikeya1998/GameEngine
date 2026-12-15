@@ -37,4 +37,4 @@ flowchart LR
 | E02 | 00fb3bb | The player is Squirtle, its look from `forms/squirtle` |
 | E03 | 7885ebe | `Species`: `baseExp`, `growth`, `evolution`; `Experience` curves; chain and form checks; `SessionContent::forms` |
 | E04 | 58f8a49 | `HealthService`: the one writer of HP; `BattleDirector` and `InventoryService` take it |
-| E05 | (see PROGRESS) | `ProgressionService`, `ExperienceComponent`; exp from won wild battles, levels, popups; `BattleEnded` carries the opponent; Debug F7 |
+| E05 | 871c413 | `ProgressionService`, `ExperienceComponent`; exp from won wild battles, levels, popups; `BattleEnded` carries the opponent; Debug F7 |
