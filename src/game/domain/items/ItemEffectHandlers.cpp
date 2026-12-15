@@ -6,10 +6,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/logging/Logger.h"
-#include "game/ecs/animation/FloatingTextComponent.h"
-#include "game/ecs/graphics/TextRenderComponent.h"
+#include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/health/HealthComponent.h"
-#include "game/ecs/lifetime/LifetimeComponent.h"
 #include "game/events/GameEvents.h"
 
 namespace
@@ -22,19 +20,9 @@ namespace
         const auto *userPos = ctx.registry.get<PositionComponent>(ctx.user);
         if (!userPos)
             return;
-
-        constexpr float kPopupDuration = 1.2f;
-        constexpr float kPopupRiseSpeed = 30.f;
-        const Vec2f baseOffset{0.f, -ctx.tileSize * 0.5f}; // starts close to the user, not a full tile up
-        const float x = userPos->x + baseOffset.x;
-        const float y = userPos->y + baseOffset.y;
-
-        EntityID popup = ctx.registry.create();
-        ctx.registry.add<PositionComponent>(popup, x, y); // may move the Position pool: userPos is not used after this
-        ctx.registry.add<TextRenderComponent>(popup, "+" + std::to_string(amount) + " HP", Color::Green, 16u,
-                                              RenderLayer::ForegroundEffects);
-        ctx.registry.add<LifetimeComponent>(popup, kPopupDuration);
-        ctx.registry.add<FloatingTextComponent>(popup, ctx.user, baseOffset, kPopupRiseSpeed, kPopupDuration);
+        const Vec2f offset{0.f, -ctx.tileSize * 0.5f}; // starts close to the user, not a full tile up
+        FloatingTextSystem::spawn(ctx.registry, ctx.user, {userPos->x, userPos->y}, offset,
+                                  "+" + std::to_string(amount) + " HP", Color::Green);
     }
 }
 

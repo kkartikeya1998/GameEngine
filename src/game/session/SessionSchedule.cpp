@@ -22,6 +22,7 @@
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/HealthBarSystem.h"
+#include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
@@ -99,13 +100,26 @@ namespace
     // The running battle's step. Before ordinary movement is resolved into
     // facing, after every mover of the step. A Won battle may destroy the
     // opponent: it leaves the spatial index at once, as a picked-up item does.
-    void battleCommands(SessionContext &ctx, float dt)
+    // Runs `step`, then drops the combatants it destroyed from the spatial index.
+    template <typename Step>
+    void forgetDestroyedCombatants(SessionContext &ctx, Step step)
     {
         const std::vector<EntityID> combatants = ctx.registry.collect<CombatantComponent>();
-        ctx.battles.update(dt);
+        step();
         for (EntityID id : combatants)
             if (!ctx.registry.alive(id))
                 ctx.spatial.remove(id);
+    }
+
+    void battleCommands(SessionContext &ctx, float dt)
+    {
+        forgetDestroyedCombatants(ctx, [&] { ctx.battles.update(dt); });
+    }
+
+    // The step's hits: damage, faint, and a Won battle may destroy the opponent.
+    void battleResolve(SessionContext &ctx)
+    {
+        forgetDestroyedCombatants(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });
     }
 
     void camera(SessionContext &ctx)
@@ -129,6 +143,9 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
     // After every move of the step, so the flee distance is where both end up.
     s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);
+    // Right after the moves of the step (MoveMotion, B09, goes between the
+    // two): HP changes and the battle can end in the step of the hit (D51).
+    s.add(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is
     // resolved once per step for everyone, including diagonal wander moves.
     s.add(Stage::FixedUpdate, "Direction", [](SessionContext &ctx, float) { DirectionSystem::update(ctx.registry); });

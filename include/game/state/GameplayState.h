@@ -3,6 +3,9 @@
 #include <filesystem>
 #include <memory>
 
+#include <vector>
+
+#include "engine/events/EventBus.h"
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
 #include "game/core/GameContext.h"
@@ -35,4 +38,7 @@ private:
     StateStackPresenter presenter_;
     // Created in OnEnter, reset in OnExit.
     std::unique_ptr<GameSession> session_;
+    // After session_, so they are released first; cleared in OnExit before the
+    // session is reset. CombatantDamaged → a damage popup (B08).
+    std::vector<Subscription> subs_;
 };

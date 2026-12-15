@@ -14,10 +14,10 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). Debug only: `startDebugBattle()` (F6, B07; removed in B12) starts a battle with the nearest live creature, outside any script, so warps aren't blocked while it runs. |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (GameplayState's damage numbers, B08). Debug only: `startDebugBattle()` (F6, B07; removed in B12) starts a battle with the nearest live creature, outside any script, so warps aren't blocked while it runs. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary` and the player's `ComponentDefs`. `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
-| `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), battles, interactions. |
+| `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions. |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
@@ -113,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `MovementAnimation` → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` |
@@ -125,7 +125,8 @@ flowchart TD
     C --> D["CreatureAI: wander decisions (combatants skipped)"]
     D --> E["AIMovement: each WanderAI entity: MovementSystem::update, then reindex(it)"]
     E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled); a destroyed opponent leaves the index"]
-    BC --> F["Direction, VelocityIntegration (popups)"]
+    BC --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
+    BR --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
     W --> H["InteractionDetect: press options in reach, nearest first, publish InteractionRequested"]

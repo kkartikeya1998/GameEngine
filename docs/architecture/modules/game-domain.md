@@ -17,7 +17,8 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 | Type | Role |
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
-| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end (§5.3). Subscribes to `MapLoaded` (abort). |
+| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end (§5.3); `resolveHits(hits)` (B08), the only code that damages a combatant. Subscribes to `MapLoaded` (abort). |
+| `DamageCalc` | Pure (B08): `damage(DamageInput)` = ((2·L/5 + 2)·power·A/D/50 + 2) in integer steps, × STAB × effectiveness × roll, rounded down, ≥ 1 unless immune; `effectiveness(moveType, targetTypes)` (product of `TypeInfo::multiplierAgainst`), `stabFor` (×1.5), `roll(random)` (0.85–1.00). |
 | `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `GameEvents.h`, for `BattleEnded`). |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
 | `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
@@ -121,7 +122,8 @@ classDiagram
 - The stack holds `const StepList*`: the script's list or a branch inside one of its steps, all asset data that never
   moves after `finalize()`.
 - The running script is an `AssetHandle`, valid for the database's life.
-- `BattleDirector` holds the session's `Registry&`, and PokemonGame's `EventBus&` and `const GameConfig&`. The
+- `BattleDirector` holds the session's `Registry&`, and PokemonGame's `const AssetDatabase&`, `EventBus&`, `Random&`
+  and `const GameConfig&`. The
   combatants are `EntityID`s, checked for `alive` every step. Its `onDone` is wrapped at `start` with a `weak_ptr` to
   its own token and the battle's serial (incremented per start and per abort), as the interaction director's callbacks
   are; its `Subscription` is its last member.
@@ -211,8 +213,16 @@ the battle, checked in this order (D54):
 
 The end removes the three components from every live side, publishes `BattleEnded`, then calls `onDone(outcome)`,
 once and last, so it may start another battle. `MapLoaded` ends a battle as `Aborted` and publishes `BattleEnded`, but
-never calls `onDone`: the script that started it is aborted by the same event. HP changes only in tests until damage
-exists (B08).
+never calls `onDone`: the script that started it is aborted by the same event.
+
+`resolveHits(hits)` (the `BattleResolve` entry, after the step's moves) applies the step's `MoveHit`s in order and
+empties the buffer. A hit is ignored without a running battle (or after an earlier hit ended it), when a side is dead,
+not a combatant or out of HP, when both are on the same side, or without a move, stats or species. Otherwise it builds a
+`DamageInput` (Attack/Defense for a physical move, Sp. Attack/Sp. Defense for a special one; STAB from the attacker's
+species types; effectiveness from the move's type against the target's species types; a roll from `Random`), lowers the
+target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted` and ends the battle
+(`Won` for the opponent, `Lost` for the player), so the three facts come in that order. Until B09 nothing appends hits
+in play; tests fill the buffer.
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
 `GameplayState` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
@@ -221,7 +231,8 @@ D57, until B12).
 
 ## 6. Notes and risks
 
-- `AnimationStep` does nothing. Nothing changes HP in a battle yet (B08), so only tests end one by `Won` or `Lost`.
+- `AnimationStep` does nothing. No move reaches a target in play until B09 (the dash), so only tests end a battle by
+  `Won` or `Lost` yet.
 - An `interaction` item effect whose request arrives while another script runs is ignored, and the item is spent.
 - `UseOutcome` is only logged; the inventory menu shows no message.
 
@@ -231,6 +242,7 @@ D57, until B12).
 |---|---|
 | Script runner | `src/game/domain/interaction/InteractionDirector.cpp` |
 | Battle | `src/game/domain/battle/BattleDirector.cpp` |
+| Damage formula | `src/game/domain/battle/DamageCalc.cpp` |
 | Step handlers | `src/game/domain/interaction/StepHandlers.cpp` |
 | Inventory rules | `src/game/domain/inventory/InventoryService.cpp` |
 | Effects | `src/game/domain/items/ItemEffectHandlers.cpp` |

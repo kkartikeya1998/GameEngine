@@ -10,6 +10,8 @@
 #include "game/state/GameplayState.h"
 #include "game/core/ContentManifest.h"
 #include "game/session/GameSession.h"
+#include "game/events/GameEvents.h"
+#include "game/state/DamagePopup.h"
 #include "game/state/GameplayBindings.h"
 #include "game/state/HealthBarRenderer.h"
 #include "game/state/MapRenderer.h"
@@ -68,6 +70,15 @@ void GameplayState::OnEnter()
         SessionDeps{ctx_.engine.assets, ctx_.events, ctx_.config, ctx_.random, presenter_, ctx_.sessionContent},
         ctx_.content.startScene);
 
+    // Damage numbers: a fact from the session's battle, shown by presentation.
+    subs_.push_back(ctx_.events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
+    {
+        if (!session_)
+            return;
+        DamagePopup::Text popup = DamagePopup::of(hit.amount, hit.effectiveness);
+        session_->popUp(hit.target, hit.position, std::move(popup.text), popup.color);
+    }));
+
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
@@ -76,6 +87,7 @@ void GameplayState::OnEnter()
 void GameplayState::OnExit()
 {
     LOG_INFO("Exiting state");
+    subs_.clear();
     session_.reset();
 }
 

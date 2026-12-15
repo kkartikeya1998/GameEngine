@@ -95,6 +95,7 @@ add_library(game STATIC
     src/game/ecs/interaction/WarpSystem.cpp
     src/game/domain/inventory/InventoryService.cpp
     src/game/domain/battle/BattleDirector.cpp
+    src/game/domain/battle/DamageCalc.cpp
     src/game/domain/interaction/InteractionDirector.cpp
     src/game/domain/interaction/StepHandlers.cpp
     src/game/domain/items/ItemEffectHandlers.cpp
@@ -103,6 +104,7 @@ add_library(game STATIC
     src/game/state/GameplayBindings.cpp
     src/game/state/MapRenderer.cpp
     src/game/state/HealthBarRenderer.cpp
+    src/game/state/DamagePopup.cpp
     src/game/state/PauseState.cpp
     src/game/state/InventoryState.cpp
     src/game/state/ChoiceState.cpp

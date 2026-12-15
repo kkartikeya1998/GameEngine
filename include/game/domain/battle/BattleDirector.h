@@ -11,8 +11,11 @@
 #include "engine/utility/Result.h"
 #include "game/events/GameEvents.h"
 
+class AssetDatabase;
+class Random;
 class Registry;
 struct GameConfig;
+struct MoveHit;
 
 // Why BattleDirector::start refused.
 enum class BattleError : std::uint8_t
@@ -40,13 +43,18 @@ struct BattleSetup
 // opponent a BattleAIComponent too), and everything else plays on.
 //
 // start() checks both sides, adds those components, stops both and publishes
-// BattleStarted. update(), once per fixed step, counts the combatants'
-// cooldowns down and ends the battle (D54, D56 Q2) when
+// BattleStarted. resolveHits(), right after the motion of each fixed step,
+// is the only code that damages a combatant (D51): it applies each hit by the
+// damage formula (DamageCalc), publishes CombatantDamaged, and when a side
+// has no HP left CombatantFainted and the end. update(), once per fixed step,
+// counts the combatants' cooldowns down and ends the battle (D54, D56 Q2) when
 //   - the opponent has no HP left: Won (a wild opponent is destroyed);
 //   - the player has none: Lost (the player's HP goes back to max);
 //   - the player is farther than GameConfig::battle.fleeDistance tiles from
 //     the opponent: Fled;
 //   - a side stopped existing: Aborted.
+// (HP is lowered by resolveHits, which ends the battle itself; update's HP
+// checks catch HP changed by other code.)
 // The end removes the combatant components, publishes BattleEnded and then
 // calls onDone(outcome), once and last, so the callback may start the next
 // battle. MapLoaded ends a battle as Aborted without calling onDone (the
@@ -57,15 +65,17 @@ struct BattleSetup
 // gone, or for a battle that was aborted, does nothing.
 //
 // Owned by GameSession. Registry is the session's World's (declared before
-// the director); the EventBus and GameConfig are PokemonGame's and outlive
-// every session.
+// the director); the AssetDatabase (moves, species, types), EventBus, Random
+// (the damage roll) and GameConfig are PokemonGame's and outlive every
+// session.
 // ---------------------------------------------------------------------------
 class BattleDirector
 {
 public:
     using DoneFn = std::function<void(BattleOutcome outcome)>;
 
-    BattleDirector(Registry &registry, EventBus &events, const GameConfig &config);
+    BattleDirector(Registry &registry, const AssetDatabase &assets, EventBus &events, Random &random,
+                   const GameConfig &config);
 
     // The subscription and callbacks capture `this`.
     BattleDirector(const BattleDirector &) = delete;
@@ -77,9 +87,19 @@ public:
     // One fixed step of the running battle: cooldowns, then the end checks.
     void update(float dt);
 
+    // Applies the step's hits in order, then empties `hits`. A hit is ignored
+    // when no battle runs (or it ended with an earlier hit), when attacker or
+    // target is dead, not a combatant or out of HP, when both are on the same
+    // side, or when the move or a side's creature data is missing. Each applied
+    // hit lowers the target's HP and publishes CombatantDamaged; a target left
+    // with no HP publishes CombatantFainted and ends the battle (Won or Lost).
+    void resolveHits(std::vector<MoveHit> &hits);
+
     bool isRunning() const { return running_; }
 
 private:
+    // Applies one hit; false if it was ignored.
+    bool apply(const MoveHit &hit);
     // Ends the running battle with `outcome`, then calls its onDone.
     void finish(BattleOutcome outcome);
     void abort(); // MapLoaded: ends the battle without onDone
@@ -88,7 +108,9 @@ private:
     bool fled() const;
 
     Registry &registry_;
+    const AssetDatabase &assets_;
     EventBus &events_;
+    Random &random_;
     const GameConfig &config_;
 
     bool running_ = false;

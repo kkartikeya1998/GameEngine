@@ -2,14 +2,18 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/events/EventBus.h"
+#include "engine/math/Vec2.h"
+#include "engine/render/Color.h"
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/inventory/ItemGrant.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/session/Scene.h"
@@ -111,6 +115,13 @@ public:
     bool startDebugBattle();
 #endif
 
+    // Shows `text` in `color` as a popup above `owner`, which is at
+    // `ownerPosition` (given, because the owner may be gone by the time a
+    // presenter reacts to its event): half a tile up, rising and fading, as
+    // the heal effect's "+N HP" (FloatingTextSystem::spawn). For presentation
+    // (GameplayState's damage numbers); it adds a popup entity, nothing else.
+    void popUp(EntityID owner, Vec2f ownerPosition, std::string text, Color color);
+
     // The registered systems, for inspection (tests, logging).
     const SessionScheduler &schedule() const { return scheduler_; }
 
@@ -148,6 +159,7 @@ private:
     std::optional<MapChange> pendingMapChange_;
     ItemGrantFn grantItem_;       // itemGrant(), bound once for the schedule
     MapChangeFn changeMap_;       // requestMapChange, bound once for the schedule
+    std::vector<MoveHit> hits_;   // the fixed step's move hits, empty between steps (D51)
     SessionScheduler scheduler_;
     SessionContext ctx_;          // last: refers to the members above
 };

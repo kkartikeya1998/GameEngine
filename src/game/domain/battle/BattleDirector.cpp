@@ -4,15 +4,22 @@
 #include <format>
 #include <utility>
 
+#include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/logging/Logger.h"
+#include "game/content/metadata/MoveMetadata.h"
+#include "game/content/metadata/Species.h"
+#include "game/content/metadata/TypeInfo.h"
 #include "game/core/GameConfig.h"
+#include "game/domain/battle/DamageCalc.h"
 #include "game/ecs/battle/BattleAIComponent.h"
 #include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/HealthBarComponent.h"
+#include "game/ecs/battle/MoveHit.h"
+#include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
@@ -60,8 +67,9 @@ std::string_view describe(BattleError error)
     return "?";
 }
 
-BattleDirector::BattleDirector(Registry &registry, EventBus &events, const GameConfig &config)
-    : registry_(registry), events_(events), config_(config)
+BattleDirector::BattleDirector(Registry &registry, const AssetDatabase &assets, EventBus &events, Random &random,
+                               const GameConfig &config)
+    : registry_(registry), assets_(assets), events_(events), random_(random), config_(config)
 {
     subs_.push_back(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
 }
@@ -130,6 +138,74 @@ void BattleDirector::update(float dt)
         finish(BattleOutcome::Lost);
     else if (fled())
         finish(BattleOutcome::Fled);
+}
+
+void BattleDirector::resolveHits(std::vector<MoveHit> &hits)
+{
+    for (const MoveHit &hit : hits)
+    {
+        if (!running_)
+            break; // no battle, or an earlier hit ended it
+        if (!apply(hit))
+            LOG_TRACE(std::format("BattleDirector: hit by {} on {} ignored", hit.attacker.index, hit.target.index));
+    }
+    hits.clear();
+}
+
+bool BattleDirector::apply(const MoveHit &hit)
+{
+    if (!registry_.alive(hit.attacker) || !registry_.alive(hit.target) || !hit.move.valid())
+        return false;
+    const auto *attackerSide = registry_.get<CombatantComponent>(hit.attacker);
+    const auto *targetSide = registry_.get<CombatantComponent>(hit.target);
+    if (!attackerSide || !targetSide || attackerSide->side == targetSide->side)
+        return false;
+    if (hpOf(registry_, hit.attacker) <= 0 || hpOf(registry_, hit.target) <= 0)
+        return false;
+
+    const auto *attacker = registry_.get<CreatureComponent>(hit.attacker);
+    const auto *target = registry_.get<CreatureComponent>(hit.target);
+    const auto *attackerStats = registry_.get<StatsComponent>(hit.attacker);
+    const auto *targetStats = registry_.get<StatsComponent>(hit.target);
+    if (!attacker || !target || !attackerStats || !targetStats || !attacker->species.valid() ||
+        !target->species.valid())
+        return false; // a combatant made by hand, without creature data
+    const MoveMetadata &move = assets_.get(hit.move);
+    const TypeInfo *moveType = assets_.find<TypeInfo>(move.type);
+    if (!moveType)
+        return false; // validated at load; only a test's database could lack it
+    const Species &attackerSpecies = assets_.get(attacker->species);
+    const Species &targetSpecies = assets_.get(target->species);
+
+    const bool physical = move.category == MoveCategory::Physical;
+    DamageInput input;
+    input.level = attacker->level;
+    input.power = move.power;
+    input.attack = physical ? attackerStats->attack : attackerStats->spAttack;
+    input.defense = physical ? targetStats->defense : targetStats->spDefense;
+    input.stab = DamageCalc::stabFor(move.type, attackerSpecies.types);
+    input.effectiveness = DamageCalc::effectiveness(*moveType, targetSpecies.types);
+    input.roll = DamageCalc::roll(random_);
+    const int amount = DamageCalc::damage(input);
+
+    Vec2f where{0.f, 0.f};
+    if (const auto *pos = registry_.get<PositionComponent>(hit.target))
+        where = {pos->x, pos->y};
+    auto *health = registry_.get<HealthComponent>(hit.target);
+    health->Damage(amount);
+    const int hpLeft = health->currentHP;
+    const BattleSide fallen = targetSide->side;
+    events_.publish(
+        CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, input.effectiveness, where});
+    LOG_DEBUG(std::format("BattleDirector: {} hit {} with {} for {} (x{}), {} HP left", hit.attacker.index,
+                          hit.target.index, move.name, amount, input.effectiveness, hpLeft));
+
+    if (hpLeft <= 0)
+    {
+        events_.publish(CombatantFainted{hit.target});
+        finish(fallen == BattleSide::Opponent ? BattleOutcome::Won : BattleOutcome::Lost);
+    }
+    return true;
 }
 
 bool BattleDirector::fled() const
