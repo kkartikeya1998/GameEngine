@@ -19,7 +19,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
 | E02 | The player is a starter | done | 00fb3bb | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
-| E04 | `HealthService`: one writer of HP | done, tests pending | (this commit) | 2026-12-16 | D66. Debug built; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
+| E04 | `HealthService`: one writer of HP | done, tests pending | 58f8a49 | 2026-12-16 | D66. Debug built; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
 | E05 | Experience and levels | todo | | | |
 | E06 | The player HUD | todo | | | |
 | E07 | Sprite flash (engine) ⚑ | todo | | | |
@@ -48,7 +48,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E04 `HealthService`: one writer of HP — done, tests pending
+### 2026-12-16 — E04 `HealthService`: one writer of HP (58f8a49) — done, tests pending
 - Changed: new `domain/health/HealthService` (`damage`, `heal`, `restore`, `setMax`), owned by `GameSession` before
   `inventory_` and `battles_`; `BattleDirector` (damage, the loss restore) and the heal effect (through
   `ItemUseContext::health`) use it; `InventoryService` and `BattleDirector` take it in their constructors ⚑.
