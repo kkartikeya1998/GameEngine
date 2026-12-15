@@ -7,12 +7,15 @@
 #include "engine/ecs/components/DirectionComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/npc/WanderAIComponent.h"
+#include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/npc/TileRestrictionComponent.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
 
 // Wandering AI for creatures. A pure system: every random choice comes from
-// the injected Random, so the same seed gives the same wander path.
+// the injected Random, so the same seed gives the same wander path. A
+// combatant (CombatantComponent, in a battle) doesn't wander: its state is
+// kept as it was and resumes when the battle ends.
 namespace CreatureAISystem
 {
     constexpr float WANDER_RADIUS_TILES = 2.f;
@@ -164,6 +167,8 @@ namespace CreatureAISystem
         // updateOne reads and writes components only (no add/remove/destroy).
         registry.each<WanderAIComponent>([&](EntityID id, const WanderAIComponent &)
         {
+            if (registry.has<CombatantComponent>(id))
+                return; // BattleDirector stopped it; the battle AI moves it
             updateOne(registry, config, random, id, dt);
         });
     }

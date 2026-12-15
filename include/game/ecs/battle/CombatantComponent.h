@@ -1,0 +1,33 @@
+#pragma once
+#include <cstddef>
+#include <cstdint>
+
+#include "engine/math/Vec2.h"
+
+// Which side of a battle a combatant fights on.
+enum class BattleSide : std::uint8_t
+{
+    Player,
+    Opponent,
+};
+
+// What a combatant wants to do this fixed step: use the move in `slot`, aimed
+// at `aim` (world px). Set by input (the player) or the AI (B10, B11), read by
+// BattleDirector::update.
+struct CombatIntent
+{
+    bool attack = false;
+    std::size_t slot = 0;
+    Vec2f aim{0.f, 0.f};
+};
+
+// An entity in the running battle. Runtime only: BattleDirector adds it at
+// start and removes it when the battle ends, so systems ask has<> to change
+// behaviour (CreatureAISystem skips combatants). `cooldown` is the seconds
+// before the next move, counted down by the director.
+struct CombatantComponent
+{
+    BattleSide side = BattleSide::Player;
+    float cooldown = 0.f;
+    CombatIntent intent;
+};

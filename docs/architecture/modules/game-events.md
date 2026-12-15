@@ -14,7 +14,9 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `InteractionRequested` | `actor`, `candidates` (each `InteractionCandidate`: `target`, `interactionId`, `targetKey`, `label`), nearest first; `one(...)` makes a request of one | `InteractionSystem::Update` (player pressed interact near interactables), `UpdateTouch` (walked into one); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script, or offers a pick menu) |
 | `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
-| `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script) |
+| `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
+| `BattleStarted` | `player`, `opponent` | `BattleDirector::start` | no game subscriber today (tests observe it) |
+| `BattleEnded` | `player`, `opponent` (dead after `Won` against a wild one), `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | no game subscriber today (tests observe it) |
 
 `targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene
 is entered again; it is empty for item-started interactions.
@@ -47,6 +49,16 @@ classDiagram
         +player EntityID
         +camera EntityID
     }
+    class BattleStarted {
+        +player EntityID
+        +opponent EntityID
+    }
+    class BattleEnded {
+        +player EntityID
+        +opponent EntityID
+        +outcome BattleOutcome
+    }
+    class BattleDirector
     class InteractionSystem
     class ItemEffectHandlers
     class InventoryService
@@ -61,6 +73,9 @@ classDiagram
     GameSession ..> MapLoaded : publishes
     InteractionDirector ..> InteractionRequested : subscribes
     InteractionDirector ..> MapLoaded : subscribes
+    BattleDirector ..> BattleStarted : publishes
+    BattleDirector ..> BattleEnded : publishes
+    BattleDirector ..> MapLoaded : subscribes
 ```
 
 ## 4. Runtime flow
@@ -88,5 +103,5 @@ director ignores it because its actor is no longer alive.
 | Topic | File |
 |---|---|
 | Event structs | `include/game/events/GameEvents.h` |
-| Producers | `include/game/ecs/interaction/InteractionSystem.h`, `src/game/domain/inventory/InventoryService.cpp`, `src/game/domain/items/ItemEffectHandlers.cpp`, `src/game/session/GameSession.cpp` |
-| Subscriber | `src/game/domain/interaction/InteractionDirector.cpp` |
+| Producers | `include/game/ecs/interaction/InteractionSystem.h`, `src/game/domain/inventory/InventoryService.cpp`, `src/game/domain/items/ItemEffectHandlers.cpp`, `src/game/session/GameSession.cpp`, `src/game/domain/battle/BattleDirector.cpp` |
+| Subscribers | `src/game/domain/interaction/InteractionDirector.cpp`, `src/game/domain/battle/BattleDirector.cpp` |

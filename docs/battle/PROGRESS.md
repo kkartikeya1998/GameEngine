@@ -22,7 +22,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
 | B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
 | B05 | The `proximity` trigger | done | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
-| B06 | `BattleDirector` and the real `battle` step ⚑ | todo | | | D50, D51, D54, D56 Q1–Q2. Split point in the plan |
+| B06 | `BattleDirector` and the real `battle` step ⚑ | split → B06a/B06b | | | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point |
+| B06a | The director, its components and events | done, tests pending | (this commit) | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
+| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | in progress | | | |
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |

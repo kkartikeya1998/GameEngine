@@ -6,6 +6,7 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/events/EventBus.h"
+#include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
@@ -40,12 +41,12 @@ struct SessionDeps
 
 // ---------------------------------------------------------------------------
 // GameSession — one gameplay session: the world (registry + map), the player
-// and camera entities, the inventory service, the interaction director and
-// the system schedule.
+// and camera entities, the inventory service, the battle and interaction
+// directors and the system schedule.
 // Constructed ⇒ playable: the constructor enters a scene and spawns the player
 // and camera. Owned by GameplayState (created in OnEnter, reset in OnExit).
-// The director shows dialogue through SessionDeps::presenter and owns its own
-// event subscriptions; the session itself subscribes to nothing.
+// The interaction director shows dialogue through SessionDeps::presenter; both
+// directors own their event subscriptions; the session itself subscribes to nothing.
 //
 // Map changes are requested and applied at the end of tick (requestMapChange),
 // then published as MapLoaded. The player appears at one of the scene's named
@@ -80,6 +81,7 @@ public:
     EntityID camera() const { return camera_; }
     InventoryService &inventory() { return inventory_; }
     const InteractionDirector &interactions() const { return interactions_; }
+    const BattleDirector &battles() const { return battles_; }
     // One-shot interactions completed this session, kept across map changes (D6).
     const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
@@ -125,6 +127,7 @@ private:
     SessionNavigation navigation_; // after world_ and spatial_: holds references to them
     InventoryService inventory_;  // after world_: holds a reference to world_'s Registry
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
+    BattleDirector battles_;           // after world_: holds a reference to its Registry
     InteractionDirector interactions_; // after inventory_ and interactionFlags_: holds references to them and the Registry
     AnimationSystem animation_;
     std::string sceneId_;

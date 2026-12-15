@@ -3,9 +3,18 @@
 #include <cstdint>
 #include <string>
 
+// Battle tuning (D54).
+struct BattleConfig
+{
+    // The player flees when farther than this from the opponent (tiles,
+    // position to position).
+    float fleeDistance = 6.f;
+};
+
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
-// resolution and the random seed. Speeds and health are in the prefabs. Built once by PokemonGame, which
+// resolution, the random seed and the battle's tuning. Speeds and health
+// are in the prefabs. Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -25,6 +34,8 @@ struct GameConfig
     // Seeds the game's Random. Fixed by default, so every run makes the same
     // random choices (as the unseeded C rand() did before S05). See D15.
     std::uint32_t seed = 1;
+
+    BattleConfig battle;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }
