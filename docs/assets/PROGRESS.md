@@ -7,7 +7,8 @@ The architecture refactor (S01–S30) came before this and is finished: [its pro
 
 ## Next step
 
-None: the asset format plan (A01–A12) is finished. A12's tests passed and the game plays as before (owner). Opening
+None: the asset format plan (A01–A12) is finished. The current work is the battle system:
+[docs/battle/PROGRESS.md](../battle/PROGRESS.md). A12's tests passed and the game plays as before (owner). Opening
 both maps in Tiled hasn't been reported yet. Open issues are under *Discovered issues*.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
