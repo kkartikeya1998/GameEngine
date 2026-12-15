@@ -402,19 +402,22 @@ TEST_SUITE("ShippedContent")
             CHECK(box->width > 0.f);
             CHECK(box->height > 0.f);
 
-            // The form is the wild prefab's look without its wildness (D64).
+            // The form is the wild prefab's look without its wildness (D64). Copies: spawning the form adds to
+            // the same pools, which invalidates the pointers above.
+            const std::string wildSet = animation->clipSet;
+            const CollisionComponent wildBox = *box;
+            const float wildBar = f.registry.get<HealthBarAnchorComponent>(wild)->offset;
             const EntityID form = f.spawn("forms/" + id);
             CHECK_FALSE(f.registry.has<CreatureComponent>(form));
             CHECK_FALSE(f.registry.has<WildComponent>(form));
             CHECK_FALSE(f.registry.has<WanderAIComponent>(form));
-            CHECK(f.registry.get<AnimationComponent>(form)->clipSet == animation->clipSet);
+            CHECK(f.registry.get<AnimationComponent>(form)->clipSet == wildSet);
             const auto *formBox = f.registry.get<CollisionComponent>(form);
             REQUIRE(formBox != nullptr);
-            f.checkCollider(form, *box);
+            f.checkCollider(form, wildBox);
             CHECK(f.depth(form) == f.depth(wild));
             REQUIRE(f.registry.has<HealthBarAnchorComponent>(form));
-            CHECK(f.registry.get<HealthBarAnchorComponent>(form)->offset ==
-                  f.registry.get<HealthBarAnchorComponent>(wild)->offset);
+            CHECK(f.registry.get<HealthBarAnchorComponent>(form)->offset == wildBar);
         }
     }
 
