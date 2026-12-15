@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -49,3 +50,17 @@ struct ItemUsed { EntityID owner; std::string itemId; };
 // dead. player and camera are the new ids (the same as GameSession::player()
 // and camera()). Subscribers drop any id they kept.
 struct MapLoaded { std::string sceneId; EntityID player; EntityID camera; };
+
+// How a battle ended (BattleDirector, D54). Won: the opponent has no HP;
+// Lost: the player has none; Fled: the player went beyond the flee distance;
+// Aborted: a map load ended it, or a combatant stopped existing.
+enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Aborted };
+
+// BattleDirector::start: a battle between player and opponent began; both are
+// combatants now.
+struct BattleStarted { EntityID player; EntityID opponent; };
+
+// BattleDirector, when a battle ends: its combatant components are removed,
+// and on Won a wild opponent was destroyed (so `opponent` may be dead), on
+// Lost the player's HP was restored to max.
+struct BattleEnded { EntityID player; EntityID opponent; BattleOutcome outcome; };

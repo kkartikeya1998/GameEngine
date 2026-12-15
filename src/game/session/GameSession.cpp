@@ -34,12 +34,13 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       world_(deps.config.tileSize),
       navigation_(world_.getActiveMap(), world_.registry(), spatial_),
       inventory_(world_.registry(), deps.assets, deps.events, deps.config.tileSize),
+      battles_(world_.registry(), deps.events, deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, deps.presenter, interactionFlags_),
       animation_(deps.assets),
       grantItem_(itemGrant()),
       changeMap_([this](const std::string &sceneId, const std::string &spawn) { requestMapChange(sceneId, spawn); }),
       ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
-           deps.random, animation_, grantItem_, changeMap_, interactions_}
+           deps.random, animation_, grantItem_, changeMap_, battles_, interactions_}
 {
     buildSessionSchedule(scheduler_);
     logSessionSchedule(scheduler_);

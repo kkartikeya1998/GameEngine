@@ -20,6 +20,7 @@
 #include "engine/time/FrameTime.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
+#include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/inventory/InventoryService.h"
@@ -55,11 +56,12 @@ namespace
         InventoryService inventory{registry, *assets, events, config.tileSize};
         TestPresenter presenter;
         InteractionFlags flags;
+        BattleDirector battles{registry, events, config};
         InteractionDirector interactions{registry, *assets, events, inventory, presenter, flags};
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};
         SessionContext ctx{registry, map,    navigation, spatial,   intent,    player, camera,      events,
-                           config,   random, animation,  grant,     changeMap, interactions};
+                           config,   random, animation,  grant,     changeMap, battles,     interactions};
         SessionScheduler scheduler;
 
         Fixture() { buildSessionSchedule(scheduler); }
@@ -82,12 +84,12 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "AIMovement", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "AIMovement", "BattleCommands", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) == Names{"MovementAnimation", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 18);
+        CHECK(f.scheduler.size() == 19);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")

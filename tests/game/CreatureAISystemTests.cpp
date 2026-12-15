@@ -226,6 +226,27 @@ TEST_SUITE("CreatureAISystem")
         CHECK(registry.get<WanderAIComponent>(id)->stateTimer == 0.f);
     }
 
+    TEST_CASE("a combatant does not wander: its velocity and wander state are left as they are")
+    {
+        Random random{1};
+        Registry registry;
+        EntityID id = spawnCreature(registry, 5 * T, 5 * T);
+        auto &ai = *registry.get<WanderAIComponent>(id);
+        ai.state = CreatureState::Idle;
+        ai.stateTimer = 0.1f; // would expire in this update
+        registry.add<CombatantComponent>(id).side = BattleSide::Opponent;
+
+        CreatureAISystem::update(registry, kConfig, random, 1.f);
+
+        CHECK(registry.get<WanderAIComponent>(id)->state == CreatureState::Idle);
+        CHECK(registry.get<WanderAIComponent>(id)->stateTimer == doctest::Approx(0.1f));
+        CHECK(registry.get<VelocityComponent>(id)->vx == 5.f); // what spawnCreature set: untouched
+
+        registry.remove<CombatantComponent>(id); // the battle ended
+        CreatureAISystem::update(registry, kConfig, random, 1.f);
+        CHECK(registry.get<WanderAIComponent>(id)->state != CreatureState::Idle); // wanders again
+    }
+
     TEST_CASE("the same seed gives the same wander path")
     {
         const std::vector<PathPoint> first = wanderPath(42, 600); // 60 s: many Idle/Moving/Jumping cycles

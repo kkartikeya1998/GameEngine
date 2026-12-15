@@ -14,10 +14,10 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`). |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary` and the player's `ComponentDefs`. `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
-| `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), interactions. |
+| `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), battles, interactions. |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
@@ -60,6 +60,7 @@ classDiagram
     class InventoryService
     class InteractionFlags
     class InteractionDirector
+    class BattleDirector
     class AnimationSystem
     class SystemScheduler~SessionContext~
     class AssetDatabase
@@ -73,6 +74,7 @@ classDiagram
     GameSession "1" *-- "1" SessionNavigation
     GameSession "1" *-- "1" InventoryService
     GameSession "1" *-- "1" InteractionFlags
+    GameSession "1" *-- "1" BattleDirector
     GameSession "1" *-- "1" InteractionDirector
     GameSession "1" *-- "1" AnimationSystem
     GameSession "1" *-- "1" SystemScheduler~SessionContext~
@@ -89,13 +91,15 @@ classDiagram
     SessionNavigation --> SpatialIndex : const reference
     SessionContext --> SpatialIndex : reference
     SessionContext --> InteractionDirector : reference
+    SessionContext --> BattleDirector : reference
+    BattleDirector --> World : registry, reference
     InteractionDirector --> IInteractionPresenter : reference, from SessionDeps
 ```
 
 ## 4. Ownership and lifetime
 
 - Members are declared in dependency order: `world_` and `spatial_` before `navigation_`; `world_` before
-  `inventory_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
+  `inventory_` and `battles_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
   them. Destruction runs the other way.
 - Everything in `SessionDeps` must outlive the session: the database belongs to `Application`, the bus and the content to
   `PokemonGame`, the presenter to the `GameplayState` that owns the session (declared before it).
@@ -109,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `AIMovement` (+ re-index each) → `BattleCommands` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate | `MovementAnimation` → `FloatingText` |
 | Presentation | `Animation` → `Camera` |
@@ -118,9 +122,10 @@ classDiagram
 flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
     B --> C["PlayerMovement: MovementSystem::update(player), then reindex(player)"]
-    C --> D["CreatureAI: wander decisions"]
+    C --> D["CreatureAI: wander decisions (combatants skipped)"]
     D --> E["AIMovement: each WanderAI entity: MovementSystem::update, then reindex(it)"]
-    E --> F["Direction, VelocityIntegration (popups)"]
+    E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled); a destroyed opponent leaves the index"]
+    BC --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
     W --> H["InteractionDetect: press options in reach, nearest first, publish InteractionRequested"]

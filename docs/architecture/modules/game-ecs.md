@@ -18,7 +18,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | player | `PlayerControlComponent` (move, sprint, interact/jump presses) |
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
-| battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker); `CreatureStats::at` (stats from base stats and level) |
+| battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker), and while a battle runs `CombatantComponent` (`side`, `cooldown`, `intent`: attack, slot, aim), `HealthBarComponent` (`shown`, `hideTimer`) and `BattleAIComponent` (`thinkTimer`, `preferredRange`), data only, added and removed by `BattleDirector`; `CreatureStats::at` (stats from base stats and level) |
 | interaction | `InteractableComponent` (`name`, `targetKey`, and `options`: interaction id, label, trigger `Press`, `Touch` or `Proximity` with a `radius` in px, each with its own `TriggerContact`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
 | inventory | `InventoryComponent` (`ItemStack` list) |
 | health | `HealthComponent` (`currentHP`, `maxHP`) |
@@ -33,7 +33,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | Function | Does |
 |---|---|
 | `MovementSystem::update(registry, id, navigation, dt, input)` | Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". |
-| `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. |
+| `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. Skips combatants (their wander state is kept). |
 | `CollisionSystem::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
 | `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |
 | `InteractionSystem::UpdateTouch(registry, player, events)`, `UpdateProximity(...)` | Publish `InteractionRequested` with one candidate when the player's box enters the zone of an armed `touch` option (the entity's box) or `proximity` option (the box inflated by the option's `radius`, in px): lowest entity id of several, then its first such option (`requestEntered`). |
@@ -119,7 +119,8 @@ one request; the director picks from its candidates. What happens next is in [ga
 
 - `MovementSystem` treats "input pointer non-null" as "is the player"; blocked AI keeps its velocity.
 - `MovementCapabilityComponent`, `CreatureComponent`, `StatsComponent`, `MovesetComponent` and `WildComponent` exist ahead of the
-  features that use them (surfing; battles from B06).
+  features that use them (surfing; damage from B08). Nothing reads `HealthBarComponent`, `BattleAIComponent` or a
+  combatant's `intent` yet (B07, B10, B11).
 - `registerGameComponents` keeps a reference to its `Random`, which must outlive the registry (`PokemonGame` owns both).
 - Collision boxes default to `solid: true`; pickups need `"solid": false` or the player can't overlap them. For warps
   and touch interactables a solid collider is a load error.

@@ -17,8 +17,10 @@
 #include "engine/math/AABB.h"
 #include "game/core/GameConfig.h"
 #include "game/core/Random.h"
+#include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
+#include "game/ecs/battle/CombatantComponent.h"
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
@@ -93,6 +95,18 @@ namespace
         }
     }
 
+    // The running battle's step. Before ordinary movement is resolved into
+    // facing, after every mover of the step. A Won battle may destroy the
+    // opponent: it leaves the spatial index at once, as a picked-up item does.
+    void battleCommands(SessionContext &ctx, float dt)
+    {
+        const std::vector<EntityID> combatants = ctx.registry.collect<CombatantComponent>();
+        ctx.battles.update(dt);
+        for (EntityID id : combatants)
+            if (!ctx.registry.alive(id))
+                ctx.spatial.remove(id);
+    }
+
     void camera(SessionContext &ctx)
     {
         auto *pos = ctx.registry.get<PositionComponent>(ctx.player);
@@ -112,6 +126,8 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
+    // After every move of the step, so the flee distance is where both end up.
+    s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);
     // After every velocity of the step is set (player and AI), so facing is
     // resolved once per step for everyone, including diagonal wander moves.
     s.add(Stage::FixedUpdate, "Direction", [](SessionContext &ctx, float) { DirectionSystem::update(ctx.registry); });

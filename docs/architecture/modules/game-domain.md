@@ -1,12 +1,13 @@
 # game-domain
 
-Folders: `include/game/domain/{interaction,inventory,items}`, `src/game/domain/...`. Layer `domain`: may include
+Folders: `include/game/domain/{battle,interaction,inventory,items}`, `src/game/domain/...`. Layer `domain`: may include
 `core`, `content`, `world`, `ecs`, `events`.
 
 ## 1. Overview
 
-Gameplay services with rules: running interaction scripts (`InteractionDirector`) and owning the inventory
-(`InventoryService`, the only code that mutates `InventoryComponent`). Domain code needs UI, so it declares a port,
+Gameplay services with rules: running interaction scripts (`InteractionDirector`), running a battle
+(`BattleDirector`, the only code that starts or ends one) and owning the inventory (`InventoryService`, the only
+code that mutates `InventoryComponent`). Domain code needs UI, so it declares a port,
 `IInteractionPresenter`, which the `state` layer implements. Step types and item effects are applied through handler
 tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the content registries
 ([game-content](game-content.md)).
@@ -16,6 +17,8 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 | Type | Role |
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
+| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end (§5.3). Subscribes to `MapLoaded` (abort). |
+| `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `GameEvents.h`, for `BattleEnded`). |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `startBattle(trainerId, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). |
 | `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `inventory`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
@@ -97,8 +100,8 @@ classDiagram
 
 ## 4. Ownership and lifetime
 
-- `GameSession` owns `InventoryService`, `InteractionFlags` and `InteractionDirector` by value and declares them after
-  the `World`, so the `Registry&` they hold outlives them. The presenter is `GameplayState::presenter_`, declared
+- `GameSession` owns `InventoryService`, `InteractionFlags`, `BattleDirector` and `InteractionDirector` by value and
+  declares them after the `World` (the battle director before the interaction director), so the `Registry&` they hold outlives them. The presenter is `GameplayState::presenter_`, declared
   before the session in `GameplayState`.
 - The director's handlers capture `this`. Its `Subscription`s are its last member, released first. Callbacks handed
   to the presenter (`done()`) hold a `weak_ptr` to a token the director owns, so a dialogue that closes after the
@@ -107,6 +110,10 @@ classDiagram
 - The stack holds `const StepList*`: the script's list or a branch inside one of its steps, all asset data that never
   moves after `finalize()`.
 - The running script is an `AssetHandle`, valid for the database's life.
+- `BattleDirector` holds the session's `Registry&`, and PokemonGame's `EventBus&` and `const GameConfig&`. The
+  combatants are `EntityID`s, checked for `alive` every step. Its `onDone` is wrapped at `start` with a `weak_ptr` to
+  its own token and the battle's serial (incremented per start and per abort), as the interaction director's callbacks
+  are; its `Subscription` is its last member.
 
 ## 5. Runtime flow
 
@@ -173,6 +180,29 @@ sequenceDiagram
 
 The item is removed before any effect runs, so a failed use changes nothing and a use always costs one item.
 
+### 5.3 Battle
+
+A battle is a mode of the session in the world, not a screen (D50). `start` checks both sides (alive, a
+`CreatureComponent`, a `HealthComponent` with HP left, not the same entity), then adds `CombatantComponent` (side) and
+`HealthBarComponent` to both and `BattleAIComponent` to the opponent, zeroes their velocity, sets them `Idle` and
+publishes `BattleStarted`. `CreatureAISystem` skips combatants, so the opponent stops wandering; the player walks
+freely (D56 Q1).
+
+`update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0, then ends
+the battle, checked in this order (D54):
+
+| Condition | Outcome | Effect |
+|---|---|---|
+| a side is no longer alive (destroyed by other code) | `Aborted` | onDone is called |
+| the opponent has no HP | `Won` | a wild opponent (`WildComponent`) is destroyed; a tame one stays |
+| the player has no HP | `Lost` | the player's HP is set to max where they stand |
+| the player is farther than `GameConfig::battle.fleeDistance` tiles (6) from the opponent, position to position | `Fled` | none |
+
+The end removes the three components from every live side, publishes `BattleEnded`, then calls `onDone(outcome)`,
+once and last, so it may start another battle. `MapLoaded` ends a battle as `Aborted` and publishes `BattleEnded`, but
+never calls `onDone`: the script that started it is aborted by the same event. HP changes only in tests until damage
+exists (B08).
+
 ## 6. Notes and risks
 
 - `BattleStep` finishes at once (no battle state exists) and `AnimationStep` does nothing.
@@ -184,6 +214,7 @@ The item is removed before any effect runs, so a failed use changes nothing and 
 | Topic | File |
 |---|---|
 | Script runner | `src/game/domain/interaction/InteractionDirector.cpp` |
+| Battle | `src/game/domain/battle/BattleDirector.cpp` |
 | Step handlers | `src/game/domain/interaction/StepHandlers.cpp` |
 | Inventory rules | `src/game/domain/inventory/InventoryService.cpp` |
 | Effects | `src/game/domain/items/ItemEffectHandlers.cpp` |
