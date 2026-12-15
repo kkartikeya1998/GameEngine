@@ -30,7 +30,7 @@
     },
     {
       "id": "charmander_1",
-      "prefab": "creatures/charmander",
+      "prefab": "pokemon/charmander",
       "at": [7.5, 3.5],
       "components": {
         "creature": { "level": [3, 5] },

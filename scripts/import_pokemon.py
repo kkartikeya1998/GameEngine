@@ -8,16 +8,19 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
 
 - animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
   faint, when the folder has them) and "run", walk played twice as fast.
-- prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with that set.
+- prefabs/forms/<id>.prefab.json is written: the Pokemon's look, the components that come from its art (sprite,
+  animation, collider, healthBar). The player's prefab extends one, and an evolution swaps them (D64).
   Where it stands, blocks and shows its health bar is read from the art:
     - feet: the shadow's centre (the white pixel of Idle-Shadow.png) gives sprite.sortOffset;
     - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size;
     - health bar: the highest opaque pixel of any Idle frame gives healthBar.offset.
   All three are in pixels of the image, from the bottom centre of the first Idle frame facing down.
+- prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with the same
+  four components as its form.
 - species/<id>.species.json is written only if there is none: a stub (type normal, every base stat 50, Tackle) that
   you fill in. An existing species file is never changed.
 
-Both generated files belong to this script: an edit to them is lost at the next run (--check reports it). To change
+The generated files (all but the species) belong to this script: an edit to them is lost at the next run (--check reports it). To change
 one placement, override its components in the map (FORMAT §6.1).
 """
 import argparse
@@ -160,20 +163,30 @@ def format_set(clips: dict) -> str:
     return f'{{\n  "pixelsPerTile": {PIXELS_PER_TILE},\n  "clips": {{\n{lines}\n  }}\n}}\n'
 
 
-def format_prefab(pokemon_id: str, place: dict) -> str:
+def look_lines(pokemon_id: str, place: dict) -> list:
+    """The components of a Pokemon's form: those that come from its art."""
     collider = place["collider"]
-    return (
-        "{\n"
-        '  "extends": "creatures/wild_base",\n'
-        '  "components": {\n'
-        f'    "sprite": {{ "sortOffset": {json.dumps(place["sortOffset"])} }},\n'
-        f'    "animation": {{ "set": {json.dumps(pokemon_id)}, "initial": "idle" }},\n'
-        f'    "collider": {{ "offset": {json.dumps(collider["offset"])}, "size": {json.dumps(collider["size"])} }},\n'
-        f'    "creature": {{ "species": {json.dumps(pokemon_id)} }},\n'
-        f'    "healthBar": {{ "offset": {json.dumps(place["healthBar"])} }}\n'
-        "  }\n"
-        "}\n"
-    )
+    return [
+        f'    "sprite": {{ "sortOffset": {json.dumps(place["sortOffset"])} }}',
+        f'    "animation": {{ "set": {json.dumps(pokemon_id)}, "initial": "idle" }}',
+        f'    "collider": {{ "offset": {json.dumps(collider["offset"])}, "size": {json.dumps(collider["size"])} }}',
+        f'    "healthBar": {{ "offset": {json.dumps(place["healthBar"])} }}',
+    ]
+
+
+def format_prefab(extends, lines: list) -> str:
+    head = f'  "extends": {json.dumps(extends)},\n' if extends else ""
+    return "{\n" + head + '  "components": {\n' + ",\n".join(lines) + "\n  }\n}\n"
+
+
+def format_form(pokemon_id: str, place: dict) -> str:
+    return format_prefab(None, look_lines(pokemon_id, place))
+
+
+def format_pokemon(pokemon_id: str, place: dict) -> str:
+    lines = look_lines(pokemon_id, place)
+    lines.insert(3, f'    "creature": {{ "species": {json.dumps(pokemon_id)} }}')
+    return format_prefab("creatures/wild_base", lines)
 
 
 def format_species_stub(pokemon_id: str) -> str:
@@ -210,7 +223,8 @@ def outputs(folder: Path, problems: Problems) -> list:
         return []
     return [
         (ASSETS / "animations" / f"{pokemon_id}.anim.json", format_set(clips_of(folder, anims, problems)), False),
-        (ASSETS / "prefabs" / "pokemon" / f"{pokemon_id}.prefab.json", format_prefab(pokemon_id, place), False),
+        (ASSETS / "prefabs" / "forms" / f"{pokemon_id}.prefab.json", format_form(pokemon_id, place), False),
+        (ASSETS / "prefabs" / "pokemon" / f"{pokemon_id}.prefab.json", format_pokemon(pokemon_id, place), False),
         (ASSETS / "species" / f"{pokemon_id}.species.json", format_species_stub(pokemon_id), True),
     ]
 
@@ -238,11 +252,13 @@ def main() -> int:
                 print(f"wrote {shown}" + ("  <- a stub: set its name, types and base stats" if only_if_missing else ""))
 
     ids = {folder.name for folder in folders}
-    for prefab in sorted((ASSETS / "prefabs" / "pokemon").glob("*.prefab.json")):
-        pokemon_id = prefab.name.removesuffix(".prefab.json")
-        if pokemon_id not in ids:
-            problems.add(pokemon_id, f"prefabs/pokemon/{prefab.name} has no sprite folder textures/pokemon/{pokemon_id}/: "
-                                     f"delete it and animations/{pokemon_id}.anim.json, or restore the folder")
+    for kind in ("pokemon", "forms"):
+        for prefab in sorted((ASSETS / "prefabs" / kind).glob("*.prefab.json")):
+            pokemon_id = prefab.name.removesuffix(".prefab.json")
+            if pokemon_id not in ids:
+                problems.add(pokemon_id, f"prefabs/{kind}/{prefab.name} has no sprite folder textures/pokemon/{pokemon_id}/: "
+                                         f"delete it, prefabs/forms|pokemon/{pokemon_id} and animations/{pokemon_id}.anim.json, "
+                                         f"or restore the folder")
 
     for line in problems.lines:
         print(line, file=sys.stderr)

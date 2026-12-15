@@ -255,20 +255,23 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
 2. Run `python scripts/import_pokemon.py`. For every folder it writes:
    - `animations/<id>.anim.json`: the clips `idle`, `walk`, `attack`, `sleep`, `hurt`, `faint` (those the folder has;
      `Idle` and `Walk` are required) and `run` (walk at double speed);
-   - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with that set. Its
-     `sortOffset` is the shadow's centre (the white pixel of `Idle-Shadow.png`), its collider the shadow of the
-     folder's `ShadowSize` (the green, red or blue ring), its health bar offset the highest opaque pixel of any `Idle`
-     frame, all from the bottom centre of the first `Idle` frame facing down;
+   - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
+     and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
+     pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring),
+     its health bar offset the highest opaque pixel of any `Idle` frame, all from the bottom centre of the first
+     `Idle` frame facing down. The player's prefab extends one, and an evolution swaps them;
+   - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with the same four
+     components as its form;
    - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, every base stat 50, Tackle).
 3. Fill in the species: `name`, `types` (1–2) and `base` stats ([§4](#4-resources)). The script never changes an
    existing species file.
 4. Place `pokemon/<id>` in a map (`maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
    (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python scripts/import_tiled.py`.
 
-The animation sets and `prefabs/pokemon/` belong to the script: an edit there is lost at the next run, and
-`import_pokemon.py --check` reports it (with every folder whose files are missing or out of date, and every
-`prefabs/pokemon/` file without a folder). To change one placement, override its components in the map. The player is
-a Pokemon too, but its prefab (`characters/player`) is written by hand; it uses the generated set `politoed`.
+The animation sets, `prefabs/forms/` and `prefabs/pokemon/` belong to the script: an edit there is lost at the next
+run, and `import_pokemon.py --check` reports it (with every folder whose files are missing or out of date, and every
+`prefabs/forms/` or `prefabs/pokemon/` file without a folder). To change one placement, override its components in the
+map. The player is a Pokemon too; its prefab (`characters/player`) is written by hand.
 
 ## 6. Scenes
 
