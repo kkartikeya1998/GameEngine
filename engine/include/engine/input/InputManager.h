@@ -35,6 +35,14 @@ public:
     // Last mouse position seen in a MouseMoved event, in window pixels.
     Vec2f MousePosition() const { return mousePosition_; }
 
+    // The window's size in pixels: the last Resized event, else what
+    // setWindowSize was given (Application passes the size it created the
+    // window with). A zero width or height (a minimized window) is ignored.
+    // With MousePosition and the camera view, windowToWorld (CameraView.h)
+    // gives the world point under the mouse.
+    Vec2u WindowSize() const { return windowSize_; }
+    void setWindowSize(Vec2u size);
+
 private:
     bool shouldQuit_ = false;
 
@@ -42,6 +50,7 @@ private:
     std::array<bool, kKeyCount> pressedFrame_{};  // a press arrived since beginFrame()
 
     Vec2f mousePosition_{};
+    Vec2u windowSize_{};
 
     void releaseAll();
 };

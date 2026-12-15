@@ -26,7 +26,7 @@ render API has no SFML types.
 | `SpriteDraw`, `ResolvedSprite`, `ResolvedText` | Plain draw data. A `ResolvedSprite` may carry a handle or only a texture path. |
 | `TileDrawInfo` | What `submitTile` draws at a grid cell: a `TextureHandle`, the rectangle in it, scale, layer and z. |
 | `Culling` | `hasView`, `viewRect`, `visibleTiles` (the tile range a camera sees, plus a margin). |
-| `CameraView` | Centre and size of the world view. A non-positive size means "no camera": nothing is culled. |
+| `CameraView` | Centre and size of the world view. A non-positive size means "no camera": nothing is culled. `windowToWorld(pixel, windowSize, view)` (same header) gives the world point under a window pixel, as `SFMLRenderer::beginWorldView` maps it (the view fills the window and stretches). |
 
 ## 3. Class relationships
 

@@ -16,7 +16,7 @@ lifetimes §7) and adds no exception to them.
 | 1 | A battle starts from an interaction script with a `battle` step. The script runs because the player **pressed E** next to the entity, or **came within its proximity radius** | `interactable` options (B04), `proximity` trigger (B05), `battle` step (B06) |
 | 2 | If **several interactions** are in reach at one press (one entity with several options, or several entities), the player **picks one** from a menu. One candidate runs at once, as today | `InteractionRequested` carries candidates, the director picks (B04) |
 | 3 | While a battle runs, every **combatant shows a health bar** above its sprite. The bar drains smoothly towards the real HP | `CombatantComponent` + `HealthBarComponent`, drawn by `GameplayState` (B07) |
-| 4 | The player attacks with **Tackle, aimed at the mouse**: left click dashes the player's creature towards the mouse until its collider touches a target's collider (or a wall, or the move's range runs out), then it comes back | `DashComponent`, `MoveMotionSystem` (B09), mouse input (B01, B10) |
+| 4 | The player attacks with the **number keys 1–4, one per move slot, aimed at the mouse**. Slot 1 is Tackle for now: it dashes the player's creature towards the mouse until its collider touches a target's collider (or a wall, or the move's range runs out), then it comes back. Each key is a rebindable `AttackCommand(slot)` (command pattern, D55) | `DashComponent`, `MoveMotionSystem` (B09), aim (B01), bindings (B10) |
 | 5 | A hit deals **damage from stats**: physical moves use Attack/Defense, special moves Sp. Attack/Sp. Defense; the move's **type** against the target's types gives the multiplier | `species`, `types`, `moves` assets (B02, B03), `DamageCalc` (B08) |
 | 6 | The opponent fights back on its own | `BattleAISystem` (B11) |
 | 7 | A battle ends when one side has no HP (or the player runs away), and the script continues | `BattleDirector`, `BattleEnded` (B06) |
@@ -36,13 +36,13 @@ No new layer and no new layer edge. New folders sit inside existing layers, so `
 ```mermaid
 flowchart TB
     subgraph ENGINE["engine (B01)"]
-        EI["input/ — MouseButton, WindowEvent::MouseButtonPressed/Released,<br/>InputManager::WasMousePressed / IsMouseDown, KeyBindings::bindMouse"]
+        EI["input/ — InputManager::WindowSize (from Resized events)"]
         ER["render/ — CameraView::windowToWorld (pure),<br/>RenderSystem::submitRect (exists) for bars"]
     end
     subgraph GAME["game"]
         direction TB
         APP["app/ — PokemonGame: registers the new asset kinds and components"]
-        ST["state/ — GameplayState: aim from the mouse, health bars, aim marker<br/>GameplayBindings: left click → attack"]
+        ST["state/ — GameplayState: aim from the mouse, health bars, aim marker<br/>GameplayBindings: keys 1–4 → AttackCommand(slot)"]
         SE["session/ — GameSession owns BattleDirector; SessionSchedule: new systems;<br/>SessionContext: battles, hits"]
         DO["domain/battle/ — BattleDirector, DamageCalc, MoveRunner (motion start)<br/>domain/interaction/ — battle step handler, candidate pick"]
         EC["ecs/battle/ — CombatantComponent, StatsComponent, DashComponent,<br/>BattleAIComponent, HealthBarComponent, MoveHit;<br/>MoveMotionSystem, BattleAISystem, HealthBarSystem<br/>ecs/interaction/ — options, proximity detect"]
@@ -57,7 +57,7 @@ flowchart TB
 
 | Layer | New or changed | Step |
 |---|---|---|
-| engine `input/` | mouse buttons as window events and in `InputManager`; `KeyBindings` binds mouse buttons | B01 |
+| engine `input/` | `InputManager::WindowSize()` (kept from `Resized` events, seeded by `Application`) | B01 |
 | engine `render/` | `windowToWorld(pixel, windowSize, CameraView)` (pure, the backend's mapping) | B01 |
 | `content/metadata` | `TypeInfo` (`types/*.type.json`), `Species` (`species/*.species.json`), `MoveMetadata` (`moves/*.move.json`), `MotionRegistry` | B02, B03 |
 | `ecs/GameComponents` | `creature.species` becomes a species id ⚑; `creature.moves`; `interactable.options`, `name`; `trigger: "proximity"` | B02–B05 |
@@ -302,7 +302,7 @@ New entries in **bold**. The rest is today's §5.3 table.
 
 Why this order:
 - Intents are set (input, AI) before `BattleCommands` reads them, and a dash starts and moves in the same step, so a
-  click acts in the first fixed step after it, like every other press.
+  attack key acts in the first fixed step after it, like every other press.
 - `MoveMotion` runs after all ordinary movement, so it sees where the target ends up this step, and before `Direction`,
   which then faces the dasher along the dash (the dash writes velocity for facing only; position is moved by the system).
 - `BattleResolve` right after `MoveMotion`: HP changes and a battle can end in the step of the hit.
@@ -512,7 +512,7 @@ sequenceDiagram
     BD->>Bus: BattleStarted
 ```
 
-### 8.4 Tackle: from click to damage
+### 8.4 Tackle: from key press to damage
 
 ```mermaid
 sequenceDiagram
@@ -524,9 +524,9 @@ sequenceDiagram
     participant MM as MoveMotionSystem
     participant Bus as EventBus
 
-    GS->>GS: left click: aim = windowToWorld(mouse, window, camera)
+    GS->>GS: key 1 (AttackCommand slot 0), aim = windowToWorld(mouse, window, camera)
     GS->>Ses: tick(ft, control{attackRequested, aim})
-    Ses->>BD: BattleCommands: update(dt) → useMove(player, 0, aim)
+    Ses->>BD: BattleCommands: update(dt) → useMove(player, slot 0, aim)
     BD->>BD: in battle? cooldown 0? not dashing? slot has a move?
     BD->>MR: begin(tackle, player, aim)
     MR->>MR: add DashComponent{origin, dir = normalize(aim − centre), range, speed, Out}
@@ -588,8 +588,10 @@ stateDiagram-v2
 - **Aim.** `GameplayState::Render` stores the camera view it set. `GameplayState::Update` converts
   `input.MousePosition()` with `windowToWorld(pixel, windowSize, lastView)` and puts it in `control.aim`. One frame of
   camera lag is invisible at 60 Hz and keeps Update free of the render system.
-- **Bindings.** `GameplayBindings` binds the left mouse button (Press) to `AttackCommand`
-  (`control.attackRequested = true`). Mouse buttons are bindings like keys (D35), so they can be rebound.
+- **Bindings (command pattern).** `GameplayBindings` binds `Num1`–`Num4` (Press) to `AttackCommand(slot)`, an
+  `ICommand<GameplayIntent>` that sets `control.attackRequested = true` and `control.attackSlot = slot`. Which move a
+  slot holds is data (`MovesetComponent`, from the species or `creature.moves`); which key fires a slot is a binding
+  (D35), so either can be swapped without touching the other. A slot with no move does nothing.
 - **Health bars.** `HealthBarRenderer::submit(renderSystem, registry)` (state/, a free function like `MapRenderer`) draws
   for every `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`: a dark background rect and
   a fill rect of width `shown · barWidth`, colour green > 50 %, yellow > 20 %, red below, centred above the sprite's top
@@ -607,7 +609,7 @@ stateDiagram-v2
 
 | Rule | How |
 |---|---|
-| Engine never names the game | Engine gets mouse buttons and a coordinate conversion only; "attack" is a game binding |
+| Engine never names the game | Engine gets the window size and a coordinate conversion only; "attack" is a game binding |
 | ecs systems are pure | `MoveMotionSystem`, `BattleAISystem`, `HealthBarSystem`, `UpdateProximity` take `Registry&` + explicit inputs (navigation, spatial index, hit buffer, `Random&`), push no states, keep no statics |
 | Only services mutate shared domain state | HP in battle: only `BattleDirector`. Combatant components: only `BattleDirector` adds/removes them |
 | Domain uses ports | No new UI port is needed; `startBattle` is removed from `IInteractionPresenter`. The choice menu reuses `showChoice` |

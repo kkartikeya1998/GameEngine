@@ -52,6 +52,7 @@ add_executable(engine_tests
     engine/SfmlInputTests.cpp
     engine/SortKeyTests.cpp
     engine/CullingTests.cpp
+    engine/CameraViewTests.cpp
 )
 
 target_link_libraries(engine_tests PRIVATE engine)

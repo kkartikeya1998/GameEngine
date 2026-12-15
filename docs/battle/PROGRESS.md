@@ -8,8 +8,8 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B01: Mouse buttons and window → world.** D55 is `Proposed`; it may go ahead.
-B02, B04, B06 and B10 wait on the `Open` questions in D56 (Q1–Q5): ask the owner before the step that names one.
+**B01 is `done, tests pending`**: the owner runs the tests (command in the session log). Then **B02: Types and species**.
+D56's questions are answered (owner, 2026-12-15); nothing is waiting on the owner.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -18,8 +18,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| B01 | Mouse buttons and window → world ⚑ | todo | | | D55 |
-| B02 | Types and species; `creature` names a species ⚑ | todo | | | D55, D56 Q3 |
+| B01 | Window size and window → world | done, tests pending | COMMIT | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
+| B02 | Types and species; `creature` names a species ⚑ | todo | | | D55, D56 Q3 (Politoed, HP from stats) |
 | B03 | Moves and the motion registry | todo | | | D52 |
 | B04 | Several interactions in reach: the pick menu ⚑ | todo | | | D53, D56 Q4 |
 | B05 | The `proximity` trigger | todo | | | D53, D48 |
@@ -27,7 +27,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B07 | Health bars | todo | | | D50 |
 | B08 | Damage | todo | | | D51 |
 | B09 | Tackle: the dash | todo | | | D52 |
-| B10 | The player attacks with the mouse | todo | | | D55, D56 Q5 |
+| B10 | The player attacks: keys 1–4, aimed at the mouse | todo | | | D55, D56 Q5 |
 | B11 | The opponent fights back | todo | | | D54 |
 | B12 | Content, and the docs refresh | todo | | | |
 
@@ -51,6 +51,18 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-15 — B01 Window size and window → world — done, tests pending
+- Changed: `InputManager::WindowSize`/`setWindowSize` (from `Resized`, seeded in `Application`); `windowToWorld` in
+  `engine/render/CameraView.h`; tests in `InputManagerTests.cpp` and the new `CameraViewTests.cpp`.
+- Behaviour change: none (nothing in the game reads them yet).
+- Owner's answers to D56 recorded: Q1–Q4 as recommended; Q5 = keys 1–4 per move slot, Tackle on 1, as rebindable
+  `AttackCommand(slot)` (D55). B01 lost its mouse-button part; B10 rewritten for the keys.
+- Tests: `ctest --test-dir build-debug --output-on-failure -R "InputManager|windowToWorld"`. New: "InputManager: the
+  window size is the given size until a resize event changes it", "InputManager: a resize to a zero side (a minimized
+  window) keeps the last size", and the four "windowToWorld: ..." cases.
+- Not verified: ctest and the game were not run (owner runs them); Release not built.
+- Next: B02.
 
 ### 2026-12-15 — Plan — done
 - Changed: new `docs/battle/` (README, ARCHITECTURE, PLAN, PROGRESS); D50–D56 in DECISIONS.md; pointers from

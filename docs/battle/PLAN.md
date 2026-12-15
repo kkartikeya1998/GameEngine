@@ -8,7 +8,7 @@ Branch: `feature/battle-system`.
 
 The player can fight a creature in the world: a battle starts when the player presses E next to it (picking from a menu
 when several interactions are in reach) or walks into its proximity radius; both sides show health bars; the player
-tackles in the direction of the mouse, and the creature fights back; damage comes from stats, move category and types,
+attacks with the keys 1–4 (one per move slot, Tackle on 1) in the direction of the mouse, and the creature fights back; damage comes from stats, move category and types,
 so special attacks plug in later without changing the battle code.
 
 **Unchanged:** the ECS, scheduler, event bus, asset database and its stages, prefabs and scenes, the step registry and
@@ -30,14 +30,14 @@ ctest --test-dir build-debug --output-on-failure
 build-debug\PokemonProject.exe          # log: build-debug\game.log
 ```
 
-**Before a step starts**, every `Open` decision it names must be answered (D56 lists them).
+**Decisions:** D50–D56. The owner answered D56's questions on 2026-12-15.
 
 **The game stays playable after every step.** Until B06 the `battle` step is the stub it is today; until B12 no shipped
 scene starts a battle, so only tests and debug content exercise it.
 
 | Step | Title | Size | Depends on |
 |---|---|---|---|
-| B01 | Mouse buttons and window → world ⚑ | S | |
+| B01 | Window size and window → world | S | |
 | B02 | Types and species; `creature` names a species ⚑ | M | |
 | B03 | Moves and the motion registry | M | B02 |
 | B04 | Several interactions in reach: the pick menu ⚑ | M | |
@@ -46,7 +46,7 @@ scene starts a battle, so only tests and debug content exercise it.
 | B07 | Health bars | S | B06 |
 | B08 | Damage | M | B03, B06 |
 | B09 | Tackle: the dash | M | B08 |
-| B10 | The player attacks with the mouse | S | B01, B09 |
+| B10 | The player attacks: keys 1–4, aimed at the mouse | S | B01, B09 |
 | B11 | The opponent fights back | M | B09 |
 | B12 | Content, and the docs refresh | M | B05, B07, B10, B11 |
 
@@ -67,19 +67,17 @@ B01, B02 and B04 are independent; they can be done in any order. The recommended
 
 ## Steps
 
-### B01: Mouse buttons and window → world ⚑ `[S]`
-**Goal:** The game can ask "was the left button clicked this frame" and "where is the mouse in the world".
+### B01: Window size and window → world `[S]`
+**Goal:** The game can ask where the mouse is in the world.
 **Depends on:** none. **Decisions:** D55.
 **Do:**
-- `engine/input/MouseButton.h`: `enum class MouseButton { Left, Right, Middle }`.
-- `WindowEvent::MouseButtonPressed{button, position}`, `MouseButtonReleased{button, position}`. `SfmlInput` translates
-  SFML's. `InputManager`: `WasMousePressed(b)`, `IsMouseDown(b)`, same per-frame rules as keys (D35), cleared on
-  `FocusLost`; it also records `WindowSize()` from `Resized` (initial size from the config).
-- `KeyBindings::bindMouse(MouseButton, command, mode)`; `poll` handles both kinds.
+- `InputManager::WindowSize()` / `setWindowSize`: the last `Resized` size, seeded by `Application` with the size it
+  created the window with; a zero side (minimized) is ignored.
 - `engine/render/CameraView.h`: `Vec2f windowToWorld(Vec2f pixel, Vec2u windowSize, const CameraView &)`, matching how
-  `SFMLRenderer` sets its view (read it; if the view is letterboxed, the function takes the viewport rectangle too).
-- Tests (`engine_tests`): press/release/focus-lost for buttons; a binding fires on a click; `windowToWorld` at the
-  centre, the corners and after a resize.
+  `SFMLRenderer::beginWorldView` sets its view (the view fills the window and stretches, no letterbox).
+- Mouse buttons are **not** added: attacks are on keys 1–4 (D56 Q5).
+- Tests (`engine_tests`): window size from `setWindowSize` and `Resized`, zero sides ignored; `windowToWorld` at the
+  centre, the corners, after a resize, with a zero side.
 **Done when:** The tests pass and no game file changed.
 
 ### B02: Types and species; `creature` names a species ⚑ `[M]`
@@ -94,8 +92,8 @@ B01, B02 and B04 are independent; they can be done in any order. The recommended
   adds `StatsComponent` and, unless the prefab has `health`, `HealthComponent` with max HP from stats. New `wild`
   marker component (`WildComponent`), set in `creatures/wild_base`.
 - Content: `types/normal|fire|water|grass|poison` (others as needed), `species/bulbasaur|charmander|politoed`; prefabs
-  updated; the player gets `creature: {"species": "species/politoed", "level": 5}` (Q3) and keeps `health` only if the
-  owner wants 100 HP kept.
+  updated; the player gets `creature: {"species": "species/politoed", "level": 5}` (Q3) and loses its `health` override (max
+  HP from Politoed's stats, Q3).
 - FORMAT.md: new kinds (§ asset kinds), `creature` row in §7. Tests in `GameComponentsTests.cpp`, a new
   `SpeciesTests.cpp`, broken fixtures (unknown type, three types, stat 0), `ShippedContentTests` still loads.
 **Done when:** Every shipped creature spawns with stats and a max HP from its species, and a broken species stops the
@@ -205,16 +203,20 @@ load with its file and path.
   can't start while dashing or on cooldown; battle end mid-dash snaps back.
 **Done when:** In a test, `useMove(player, 0, targetCentre)` produces one `MoveHit` and the player ends at its origin.
 
-### B10: The player attacks with the mouse `[S]`
-**Goal:** Left click tackles towards the mouse during a battle.
+### B10: The player attacks: keys 1–4, aimed at the mouse `[S]`
+**Goal:** During a battle, the keys 1–4 use the move in that slot towards the mouse. Slot 1 is Tackle.
 **Depends on:** B01, B09. **Decisions:** D55, D56 (Q5).
 **Do:**
-- `PlayerControlComponent`: `attackRequested`, `attackSlot`, `aim` (world). Cleared by `ConsumeInputPresses`.
-- `GameplayBindings`: left click → `AttackCommand` (Press). `GameplayState` fills `aim` from the mouse with the last
-  camera view (ARCHITECTURE §9) and draws the aim marker while the player is a combatant.
-- `BattleCommands` passes the player's intent to `useMove`; a click outside a battle does nothing (and logs nothing).
-- Tests: intent → `useMove` in the next fixed step, once; a click with no battle is ignored.
-**Done when:** In a debug battle, clicking dashes the player towards the mouse and the opponent's bar drops (owner).
+- `PlayerControlComponent`: `attackRequested`, `attackSlot` (0–3), `aim` (world). Cleared by `ConsumeInputPresses`.
+- `GameplayBindings`: `AttackCommand(slot)` (an `ICommand<GameplayIntent>`), bound `Num1`→0 … `Num4`→3 (Press).
+  `GameplayState` fills `aim` from the mouse with the last camera view (ARCHITECTURE §9) and draws the aim marker while
+  the player is a combatant.
+- `BattleCommands` passes the player's intent to `useMove(player, slot, aim)`; an empty slot, or a press outside a
+  battle, does nothing (and logs nothing per frame).
+- Tests: `AttackCommand` sets the slot; rebinding a slot to another key; intent → `useMove` in the next fixed step,
+  once; a press with no battle, or on an empty slot, is ignored.
+**Done when:** In a debug battle, pressing 1 dashes the player towards the mouse and the opponent's bar drops; 2–4 do
+nothing (owner).
 
 ### B11: The opponent fights back `[M]`
 **Goal:** An opponent approaches, aims at the player and tackles on its own cooldown.
@@ -246,7 +248,7 @@ load with its file and path.
 
 The [refactor smoke test](../refactor/PLAN.md#smoke-test), plus:
 1. Walk up to the battle creature, press E: the menu lists its options and Cancel; Cancel closes it.
-2. Pick Battle: both bars appear. Click towards it: the player dashes, the bar drains, a number pops up.
+2. Pick Battle: both bars appear. Point the mouse at it and press 1: the player dashes, the bar drains, a number pops up.
 3. Let it hit you to 0: the `lost` dialogue shows, your HP is back to max.
 4. Start again and walk away: the `fled` dialogue shows.
 5. Win: the creature disappears; pressing E where it stood does nothing.
