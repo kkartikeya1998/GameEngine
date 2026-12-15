@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| B01 | Window size and window → world | done, tests pending | COMMIT | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
+| B01 | Window size and window → world | done, tests pending | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
 | B02 | Types and species; `creature` names a species ⚑ | todo | | | D55, D56 Q3 (Politoed, HP from stats) |
 | B03 | Moves and the motion registry | todo | | | D52 |
 | B04 | Several interactions in reach: the pick menu ⚑ | todo | | | D53, D56 Q4 |
