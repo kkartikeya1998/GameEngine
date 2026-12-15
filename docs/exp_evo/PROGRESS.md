@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E10: Content, and the docs refresh**, once the owner reports E09's tests.
+**E10: Content, and the docs refresh** (in progress).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -24,8 +24,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
-| E09 | Evolution: the screen | done, tests pending | c6c3404, 8dbbc61, f00b475 | 2026-12-16 | D67, D70 Q3. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
-| E10 | Content, and the docs refresh | todo | | | |
+| E09 | Evolution: the screen | done | c6c3404, 8dbbc61, f00b475, 0bccc85 | 2026-12-16 | D67, D70 Q3. Tests pass (after 0bccc85, a test bug: collider boxes as `resolve` builds them); the owner saw the evolution and the wrapped text in play. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
+| E10 | Content, and the docs refresh | in progress | | | |
 
 ## Discovered issues (not yet assigned to a step)
 
