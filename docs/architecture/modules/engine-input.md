@@ -15,7 +15,7 @@ only. What a key means is decided by the game's bindings and commands.
 |---|---|
 | `Key` | Engine key enum (`Key::W`, `Key::Escape`, ...; `Key::Unknown` for unmapped keys). |
 | `WindowEvent` | A variant of `Closed`, `FocusLost`, `FocusGained`, `KeyPressed`, `KeyReleased`, `MouseMoved`, `Resized`. |
-| `InputManager` | `beginFrame`, `handleEvent`, `IsKeyDown`, `WasKeyPressed`, `MousePosition`, `ShouldQuit`, `RequestQuit`. |
+| `InputManager` | `beginFrame`, `handleEvent`, `IsKeyDown`, `WasKeyPressed`, `MousePosition`, `WindowSize` (the last `Resized` size, seeded by `Application` through `setWindowSize`; a zero side is ignored), `ShouldQuit`, `RequestQuit`. |
 | `KeyBindings<Context>` | `bind(key, command, TriggerMode)`, `poll(input)` → a fresh `Context` with every triggered command applied. |
 | `ICommand<Context>` | `execute(Context&)`: what one bound key does to the context. |
 | `TriggerMode` | `Hold` (fires while `IsKeyDown`) or `Press` (fires on `WasKeyPressed`). |

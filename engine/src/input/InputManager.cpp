@@ -46,7 +46,18 @@ void InputManager::handleEvent(const WindowEvent &event)
     {
         mousePosition_ = Vec2f(moved->position);
     }
-    // FocusGained, Resized: nothing to track.
+    else if (const auto *resized = event.getIf<WindowEvent::Resized>())
+    {
+        setWindowSize(resized->size);
+    }
+    // FocusGained: nothing to track.
+}
+
+void InputManager::setWindowSize(Vec2u size)
+{
+    if (size.x == 0 || size.y == 0)
+        return;
+    windowSize_ = size;
 }
 
 void InputManager::releaseAll()

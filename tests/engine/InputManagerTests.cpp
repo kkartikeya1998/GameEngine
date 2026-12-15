@@ -111,3 +111,26 @@ TEST_CASE("InputManager: the mouse position follows mouse move events")
     input.handleEvent(WindowEvent::MouseMoved{Vec2i{120, 45}});
     CHECK(input.MousePosition() == Vec2f{120.f, 45.f});
 }
+
+TEST_CASE("InputManager: the window size is the given size until a resize event changes it")
+{
+    InputManager input;
+    CHECK(input.WindowSize() == Vec2u{0u, 0u});
+
+    input.setWindowSize(Vec2u{1280u, 720u});
+    CHECK(input.WindowSize() == Vec2u{1280u, 720u});
+
+    input.handleEvent(WindowEvent::Resized{Vec2u{1920u, 1080u}});
+    CHECK(input.WindowSize() == Vec2u{1920u, 1080u});
+}
+
+TEST_CASE("InputManager: a resize to a zero side (a minimized window) keeps the last size")
+{
+    InputManager input;
+    input.setWindowSize(Vec2u{1280u, 720u});
+
+    input.handleEvent(WindowEvent::Resized{Vec2u{0u, 0u}});
+    input.handleEvent(WindowEvent::Resized{Vec2u{800u, 0u}});
+    input.setWindowSize(Vec2u{0u, 600u});
+    CHECK(input.WindowSize() == Vec2u{1280u, 720u});
+}

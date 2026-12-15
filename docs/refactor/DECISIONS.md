@@ -957,31 +957,36 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - `trigger: "proximity"` with `radius` (tiles) fires on entering the collider inflated by the radius, with the A10 enter
   rule (D48): unarmed at spawn, ignored while a script runs. The collider may be solid.
 
-### D54: Battle outcomes and the opponent · **Open** · B06, B11 — see D56 Q1, Q2
-Recommended defaults, to confirm: the battle is 1 player creature vs the interaction's target. `Won` destroys a wild
+### D54: Battle outcomes and the opponent · **Accepted** (owner, 2026-12-15) · B06, B11, D56
+The battle is 1 player creature vs the interaction's target. `Won` destroys a wild
 opponent (and the one-shot `battle` interaction is completed, so a non-wild opponent isn't fought again); `Lost`
 restores the player's HP to max where they stand; `Fled` when the player is more than 6 tiles from the opponent
 (`GameConfig::battle.fleeDistance`). The opponent (`BattleAISystem`) walks towards the player, tackles in range on its
 cooldown + 0–0.5 s jitter from `Random`.
 
-### D55: Mouse input and the aim · **Proposed** · B01, B10
-- The engine gains `MouseButton`, `WindowEvent::MouseButtonPressed/Released`, `InputManager::WasMousePressed/IsMouseDown`
-  (the per-frame rules of D35) and `KeyBindings::bindMouse`. "Attack" is a game binding (left click, Press), so it can
-  be rebound.
-- `windowToWorld(pixel, windowSize, CameraView)` is a pure engine function that matches `SFMLRenderer`'s view.
-  `GameplayState` keeps the camera view of its last `Render` and fills `PlayerControlComponent::aim` in `Update`: one
-  frame of lag, no render access in Update.
+### D55: Attacks are keys 1–4 aimed at the mouse · **Accepted** (owner, 2026-12-15) · B01, B10, D35
+- **Keys 1–4 use move slots 1–4** (owner): a creature has up to four moves, so each key is one slot. Slot 1 is Tackle for
+  now. Each key is bound (Press) to an `AttackCommand(slot)`, an `ICommand<GameplayIntent>` like the other gameplay
+  commands, which sets `attackRequested` and `attackSlot`. Which move a slot holds is data (`MovesetComponent`, from the
+  species or `creature.moves`); which key fires a slot is a binding (D35). Either can be swapped without the other. A
+  slot without a move does nothing. *Alternative:* left click for one attack. Rejected by the owner: it doesn't scale to
+  several moves.
+- **The aim is the mouse.** `InputManager::WindowSize()` keeps the last `Resized` size, seeded by `Application` with the
+  size it created the window with; a zero side (a minimized window) is ignored. `windowToWorld(pixel, windowSize,
+  CameraView)` is a pure engine function in `CameraView.h` that matches `SFMLRenderer::beginWorldView`: the world view
+  fills the window and stretches on resize, with no letterbox. If the backend ever letterboxes, the function gains the
+  viewport rectangle. `GameplayState` keeps the camera view of its last `Render` and fills `PlayerControlComponent::aim`
+  in `Update`: one frame of lag, no render access in Update.
+- **No mouse buttons in the engine yet** (B01): nothing uses them. They come with the first feature that does.
 - The player's entity becomes a creature (`creature: {"species": "species/politoed"}`), so both sides use the same stats,
   moves and damage code (Q3).
 
-### D56: Open questions for the battle plan · **Open** · B02, B04, B06, B10
-Ask before the step that needs it. Each has a recommended answer (first).
-- **Q1 (B06) Movement during a battle.** (a) Real-time: the player walks freely and attacks on a cooldown (recommended,
-  it is what aiming with the mouse implies); (b) the player stands still and only aims.
-- **Q2 (B06) Outcomes.** The defaults in D54: wild loser removed, player loss restores HP, flee at 6 tiles. Or: a lost
-  battle warps the player to a spawn; a fainted creature stays as a "fainted" sprite.
-- **Q3 (B02) The player is Politoed** with stats from its species at level 5, and max HP from the stats instead of the
-  prefab's 100 (recommended); or keep `health: 100` as an override.
-- **Q4 (B04) Menu labels.** `"<entity name>: <option label>"`, Cancel last, max 3 candidates (recommended); or one menu
-  per entity first, then its options.
-- **Q5 (B10) Attack input.** Left mouse button (recommended); or a key (Space/F) that aims at the mouse.
+### D56: Open questions for the battle plan · **Accepted** (owner, 2026-12-15) · B02, B04, B06, B10
+The owner took the recommended answer of Q1–Q4, and changed Q5.
+- **Q1 (B06) Movement during a battle:** real-time. The player walks freely and attacks on a cooldown.
+- **Q2 (B06) Outcomes:** as in D54: a wild loser is removed, a player loss restores HP to max where they stand, the player
+  flees beyond 6 tiles.
+- **Q3 (B02) The player is Politoed** at level 5, with max HP from its species' stats (no `health: 100` override).
+- **Q4 (B04) Menu labels:** `"<entity name>: <option label>"`, Cancel last, at most 3 candidates.
+- **Q5 (B10) Attack input:** the number keys 1–4, one per move slot, aimed at the mouse; Tackle on 1; rebindable
+  commands (D55).

@@ -42,6 +42,8 @@ Application::Application(std::unique_ptr<IGame> game)
       renderSystem_(MakeRenderSystem(config_, resources_, window_)),
       clock_(config_.fixedHz, config_.maxFixedSteps)
 {
+    // The size the backend created the window with; Resized events update it.
+    input_.setWindowSize(Vec2u{config_.windowWidth, config_.windowHeight});
     states_.Push(game_->CreateInitialState(Services()));
 }
 
