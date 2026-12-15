@@ -5,7 +5,7 @@
 // fixtures/broken/health_bar/ (the optional "healthBar" look), and
 // fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker"), fixtures/experience/ and
 // fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
-// optional "playerHud").
+// optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -201,6 +201,39 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "playerHud.colors.fill: expected [r, g, b] or [r, g, b, a]" +
               "\n  " + at + "playerHud.colors.shadow: unknown key" +
               "\n  " + at + "playerHud.position: unknown key");
+    }
+
+    TEST_CASE("evolution sets the animation's timing, and a key it leaves out keeps its built-in value")
+    {
+        const EvolutionConfig builtIn;
+        const EvolutionConfig none =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).evolution;
+        CHECK(none.swaps == builtIn.swaps);
+        CHECK(none.fadeIn == builtIn.fadeIn);
+
+        const EvolutionConfig set =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("evolution_timing"))).evolution;
+        CHECK(set.fadeIn == 1.f);
+        CHECK(set.swaps == 4);
+        CHECK(set.hold == 0.f);
+        CHECK(set.firstInterval == builtIn.firstInterval);
+        CHECK(set.speedUp == builtIn.speedUp);
+        CHECK(set.fadeOut == builtIn.fadeOut);
+    }
+
+    TEST_CASE("a broken evolution section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/evolution_timing").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 7 errors:"
+              "\n  " + at + "evolution.fadeIn: must be >= 0" +
+              "\n  " + at + "evolution.swaps: must be >= 1" +
+              "\n  " + at + "evolution.firstInterval: must be > 0" +
+              "\n  " + at + "evolution.speedUp: must be > 0" +
+              "\n  " + at + "evolution.hold: must be >= 0" +
+              "\n  " + at + "evolution.fadeOut: must be >= 0" +
+              "\n  " + at + "evolution.flashes: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

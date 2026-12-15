@@ -14,6 +14,8 @@
 #include "game/domain/interaction/InteractionFlags.h"
 #include "game/domain/health/HealthService.h"
 #include "game/domain/inventory/InventoryService.h"
+#include "game/domain/progression/EvolutionService.h"
+#include "game/domain/progression/IEvolutionPresenter.h"
 #include "game/domain/progression/ProgressionService.h"
 #include "game/ecs/battle/MoveHit.h"
 #include "game/ecs/inventory/ItemGrant.h"
@@ -34,7 +36,7 @@ struct SessionContent;
 // What a session needs from outside. Everything referenced is owned by
 // PokemonGame (events, config, random, content) or the engine (assets, immutable after
 // finalize()), all of which outlive every state and so every session, except
-// the presenter: GameplayState owns it and destroys the session first.
+// the presenters: GameplayState owns them and destroys the session first.
 struct SessionDeps
 {
     const AssetDatabase &assets;
@@ -42,12 +44,13 @@ struct SessionDeps
     const GameConfig &config;
     Random &random;
     IInteractionPresenter &presenter; // for the session's InteractionDirector
+    IEvolutionPresenter &evolutionPresenter; // for the session's ProgressionService
     const SessionContent &content; // the scenes it can enter, their prefabs and the player
 };
 
 // ---------------------------------------------------------------------------
 // GameSession — one gameplay session: the world (registry + map), the player
-// and camera entities, the health, inventory and progression services, the
+// and camera entities, the health, inventory, evolution and progression services, the
 // battle and interaction directors and the system schedule.
 // Constructed ⇒ playable: the constructor enters a scene and spawns the player
 // and camera. Owned by GameplayState (created in OnEnter, reset in OnExit).
@@ -89,6 +92,7 @@ public:
     const InteractionDirector &interactions() const { return interactions_; }
     const BattleDirector &battles() const { return battles_; }
     ProgressionService &progression() { return progression_; }
+    EvolutionService &evolution() { return evolution_; }
     // One-shot interactions completed this session, kept across map changes (D6).
     const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
@@ -126,9 +130,12 @@ private:
 
     // Makes the scene current (clearing the registry) and spawns its entities,
     // then the player and camera. Throws EngineException, with nothing changed
-    // yet, if the scene or the spawn doesn't exist.
+    // yet, if the scene or the spawn doesn't exist. A carried creature whose
+    // species isn't the prefab's (an evolved player) gets its own form.
     void enterScene(const std::string &sceneId, const std::string &spawn, const PlayerCarryOver *carried);
     void applyMapChange(const MapChange &change);
+    // FormApplyFn: SessionContent::forms[speciesId] onto `entity`.
+    void applyForm(EntityID entity, const std::string &speciesId);
 
     // Outlive the session (see SessionDeps).
     const SessionContent &content_;
@@ -143,7 +150,8 @@ private:
     InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
     BattleDirector battles_;           // after world_ and health_: holds references to them
-    ProgressionService progression_;   // after world_ and health_: holds references to them
+    EvolutionService evolution_;       // after world_ and health_: holds references to them
+    ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     AnimationSystem animation_;
     std::string sceneId_;

@@ -11,6 +11,7 @@ class AnimationSystem;
 class BattleDirector;
 class INavigationQuery;
 class InteractionDirector;
+class ProgressionService;
 struct GameConfig;
 class Map;
 struct PlayerControlComponent;
@@ -23,7 +24,7 @@ struct MoveHit;
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
 // the context: the session's members (registry, map, navigation, spatial index, intent, ids, animation,
-// grant, map change, hits, battles, interactions) or PokemonGame's (events, config, random, see SessionDeps).
+// grant, map change, hits, battles, interactions, progression) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
 {
@@ -58,4 +59,5 @@ struct SessionContext
     std::vector<MoveHit> &hits;
     BattleDirector &battles;
     InteractionDirector &interactions;
+    ProgressionService &progression;
 };

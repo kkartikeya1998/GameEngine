@@ -28,7 +28,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states.
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
 | `DialogueState` | One text box at the bottom of the screen. Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. |
 | `ChoiceState` | The question in the dialogue box, the options in a list above its right end. Up/Down move the cursor (wrapping), Enter or E picks, Escape picks the last option. `handle(MenuContext)` is one frame's input; `choose(index)` pops itself, then runs `onChosen` once. |
-| `StateStackPresenter` | `showDialogue` → `Push(MakeDialogue(text, onDone))`; `showChoice` → `Push(MakeChoice(text, labels, onChosen))`; no battle method: a battle plays in the world (`BattleDirector`, D50), and `startBattle` was removed in B06. |
+| `StateStackPresenter` | `showDialogue` → `Push(MakeDialogue(text, onDone))`; `showChoice` → `Push(MakeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08) commits at once and calls `onDone` (the screen is E09); no battle method: a battle plays in the world (`BattleDirector`, D50), and `startBattle` was removed in B06. |
 | `StateFactory` | `MakeGameplay`, `MakePause`, `MakeInventory(ctx, inventory, player)`, `MakeDialogue(ctx, text, onDone)`, `MakeChoice(ctx, text, labels, onChosen)`. |
 | `MenuInput` | `BindDefaults` (Up/Down/Enter/Escape) and `BindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |

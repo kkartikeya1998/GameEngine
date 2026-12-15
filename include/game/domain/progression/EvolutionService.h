@@ -1,0 +1,79 @@
+#pragma once
+#include <functional>
+#include <optional>
+#include <string>
+#include "engine/assets/AssetHandle.h"
+#include "engine/ecs/EntityID.h"
+
+class AssetDatabase;
+class EventBus;
+class HealthService;
+class Registry;
+struct Species;
+
+// Puts the form (the look: sprite, animation, collider, health bar anchor;
+// prefabs/forms/<id>, D64) of the species `speciesId` on `entity`, keeping
+// its other components. Bound by GameSession over SessionContent::forms.
+using FormApplyFn = std::function<void(EntityID entity, const std::string &speciesId)>;
+
+// What an evolution screen needs: who evolves, from what into what (the
+// species' handles and names).
+struct EvolutionView
+{
+    EntityID entity;
+    AssetHandle<Species> from;
+    AssetHandle<Species> into;
+    std::string fromName;
+    std::string intoName;
+};
+
+// ---------------------------------------------------------------------------
+// EvolutionService — the only code that changes a creature's species (docs/
+// exp_evo ARCHITECTURE §5.3, D69). A creature can evolve when its species has
+// an "evolution" and its level is at or past the evolution's level.
+//
+// The presenter that plays an evolution (IEvolutionPresenter) drives it:
+// setWhite and showForm while the animation runs, then commit or cancel.
+// commit keeps the level, the exp, the moves and the HP damage taken; it
+// recomputes the stats and types from the new species at the same level,
+// raises the max HP through HealthService, puts the new form on and publishes
+// Evolved. cancel puts the old form back. Neither leaves a
+// SpriteFlashComponent. The next evolution is asked for by ProgressionService
+// after the next grant (a cancelled one comes back after the next win).
+//
+// Owned by GameSession, after health_. Registry is the session's World's and
+// HealthService the session's, both declared before it; the AssetDatabase and
+// EventBus are PokemonGame's and outlive every session. applyForm is bound by
+// GameSession to its own content.
+// ---------------------------------------------------------------------------
+class EvolutionService
+{
+public:
+    EvolutionService(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events,
+                     FormApplyFn applyForm);
+
+    // The evolution `entity` can make now, or none: no CreatureComponent, a
+    // species without "evolution", or a level below it.
+    std::optional<EvolutionView> prepare(EntityID entity) const;
+
+    // How white `entity` is drawn (SpriteFlashComponent), clamped to 0..1.
+    void setWhite(EntityID entity, float white);
+
+    // Puts on `entity` the form of its evolution (`evolved`) or of its
+    // current species. Nothing if it can't evolve, for `evolved`.
+    void showForm(EntityID entity, bool evolved);
+
+    // Evolves `entity` (see above). Returns false, changing nothing, if it
+    // can't evolve.
+    bool commit(EntityID entity);
+
+    // Puts the current species' form back and removes the flash.
+    void cancel(EntityID entity);
+
+private:
+    Registry &registry_;
+    HealthService &health_;
+    const AssetDatabase &assets_;
+    EventBus &events_;
+    FormApplyFn applyForm_;
+};

@@ -1,0 +1,5 @@
+{
+  "components": {
+    "collider": { "offset": [-0.125, -0.25], "size": [0.25, 0.25], "unit": "tiles" }
+  }
+}

@@ -19,6 +19,7 @@
 #include "game/core/Random.h"
 #include "game/domain/battle/BattleDirector.h"
 #include "game/domain/interaction/InteractionDirector.h"
+#include "game/domain/progression/ProgressionService.h"
 #include "game/ecs/animation/FloatingTextSystem.h"
 #include "game/ecs/battle/BattleAIComponent.h"
 #include "game/ecs/battle/BattleAISystem.h"
@@ -217,6 +218,10 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::Update, "InteractionDirector",
           [](SessionContext &ctx, float dt) { ctx.interactions.update(dt); });
 
+    // First after the interaction stages (D69): a script a win continues (the
+    // "won" dialogue) is seen as running, and the evolution waits for it.
+    s.add(Stage::PostUpdate, "EvolutionCheck", [](SessionContext &ctx, float)
+          { ctx.progression.update(ctx.battles.isRunning() || ctx.interactions.isRunning()); });
     s.add(Stage::PostUpdate, "MovementAnimation",
           [](SessionContext &ctx, float) { MovementAnimationSystem::update(ctx.registry); });
     // Once per frame with the frame dt: the bars are presentation, eased after

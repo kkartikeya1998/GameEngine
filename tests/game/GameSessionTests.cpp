@@ -1,5 +1,6 @@
 // Tests for GameSession (game/session/GameSession.h), on the scenes "start"
-// and "second" of fixtures/session/ (see TestSession.h).
+// and "second" of fixtures/session/ (see TestSession.h), with the evolving
+// species "larva" -> "moth" and their forms.
 #include <doctest/doctest.h>
 
 #include <cmath>
@@ -24,6 +25,7 @@
 #include "game/content/metadata/Species.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/DashComponent.h"
+#include "game/ecs/battle/Experience.h"
 #include "game/ecs/battle/ExperienceComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
@@ -70,14 +72,14 @@ namespace
 
     struct Fixture
     {
-        TestSession loaded;
+        TestSession loaded{TestSession::kEvolutions};
         EventBus events;
         GameConfig config = testConfig();
         TestPresenter presenter; // outlives the session, as GameplayState's does
 
         SessionDeps deps()
         {
-            return SessionDeps{loaded.assets, events, config, loaded.random, presenter, loaded.content};
+            return SessionDeps{loaded.assets, events, config, loaded.random, presenter, presenter, loaded.content};
         }
 
         std::unique_ptr<GameSession> makeSession()
@@ -458,6 +460,70 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<ExperienceComponent>(session->player())->exp == 600);
         REQUIRE(registry.has<StatsComponent>(session->player()));
         CHECK(registry.get<StatsComponent>(session->player())->speed == 15);
+    }
+
+    TEST_CASE("an evolution waits for the running script, then the presenter's commit gives the player its "
+              "evolved species and form")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID player = session->player();
+        registry.add<CreatureComponent>(player, f.loaded.assets.handle<Species>("larva"), 6); // evolves at 7
+        registry.add<ExperienceComponent>(player, Experience::at(Growth::MediumFast, 6));
+
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "dialogueThenGift"); // two dialogues
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->tick(frame(1.0 / 60.0), press);
+        f.events.dispatch();
+        REQUIRE(session->interactions().isRunning());
+
+        (void)session->progression().grant(player, session->progression().toNextLevel(player)); // a win
+        REQUIRE(registry.get<CreatureComponent>(player)->level == 7);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(f.presenter.evolutions.empty());
+        REQUIRE(f.presenter.finishDialogue());
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(f.presenter.evolutions.empty()); // the second dialogue is open
+        REQUIRE(f.presenter.finishDialogue());
+        REQUIRE_FALSE(session->interactions().isRunning());
+
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        REQUIRE(f.presenter.evolutions.size() == 1);
+        CHECK(f.presenter.evolutions[0].intoName == "Moth");
+        REQUIRE(f.presenter.finishEvolution());
+        CHECK(registry.get<CreatureComponent>(player)->species == f.loaded.assets.handle<Species>("moth"));
+        CHECK(registry.get<CreatureComponent>(player)->level == 7);
+        const CollisionComponent collider = *registry.get<CollisionComponent>(player); // forms/moth: half a tile
+        CHECK(collider.width == 32.f);
+        CHECK(collider.offsetY == -32.f);
+        CHECK(f.drain<Evolved>().size() == 1);
+
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(f.presenter.evolutions.size() == 1); // once
+    }
+
+    TEST_CASE("an evolved player is still evolved, with its form, after a map change")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        registry.add<CreatureComponent>(session->player(), f.loaded.assets.handle<Species>("larva"), 6);
+        registry.add<ExperienceComponent>(session->player(), Experience::at(Growth::MediumFast, 6));
+        (void)session->progression().grant(session->player(), session->progression().toNextLevel(session->player()));
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        REQUIRE(f.presenter.finishEvolution());
+
+        session->requestMapChange(kSecond);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+
+        const EntityID player = session->player();
+        REQUIRE(registry.has<CreatureComponent>(player));
+        CHECK(registry.get<CreatureComponent>(player)->species == f.loaded.assets.handle<Species>("moth"));
+        CHECK(registry.get<CollisionComponent>(player)->width == 32.f); // the moth form, not the prefab's 16
     }
 
     TEST_CASE("an unconsumed interact press is dropped by a map change")

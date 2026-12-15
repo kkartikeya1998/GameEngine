@@ -29,4 +29,7 @@ struct ContentManifest
     // "playerHud": the look of the player HUD (E06), the same way (copied into
     // GameConfig::playerHud).
     PlayerHudConfig playerHud;
+    // "evolution": the timing of the evolution animation (E08), the same way
+    // (copied into GameConfig::evolution).
+    EvolutionConfig evolution;
 };

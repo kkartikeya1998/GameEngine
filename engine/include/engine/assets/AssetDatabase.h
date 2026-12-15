@@ -149,6 +149,10 @@ public:
     template <typename TMetadata>
     const TMetadata &get(AssetHandle<TMetadata> handle) const { return repository<TMetadata>().get(handle); }
 
+    // The id of a valid handle of this database.
+    template <typename TMetadata>
+    const std::string &idOf(AssetHandle<TMetadata> handle) const { return repository<TMetadata>().idOf(handle); }
+
     // The name TMetadata's section was registered with, for messages.
     template <typename TMetadata>
     const std::string &sectionName() const { return sectionNameOf(std::type_index(typeid(TMetadata))); }

@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E08: Evolution: the domain ⚑.** E07's tests pass (2026-12-16).
+**E09: Evolution: the screen**, once the owner reports E08's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
-| E08 | Evolution: the domain ⚑ | todo | | | |
+| E08 | Evolution: the domain ⚑ | done, tests pending | | 2026-12-16 | D64, D69. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
 | E09 | Evolution: the screen | todo | | | |
 | E10 | Content, and the docs refresh | todo | | | |
 
@@ -32,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Found in | Issue | Proposed step |
 |---|---|---|
 | planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon | E10, later content |
-| planning | An evolved form's collider may be larger than the old one and overlap a wall where it stands. `MovementSystem` then blocks moves into the wall only; check that the player can still walk out | E08 |
+| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | owner to decide: before E09 or in E10 |
 | planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone | done in E05: `BattleEnded` carries the opponent's species, level and wildness |
 
 ## Session log
@@ -47,6 +47,37 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E08 Evolution: the domain — done, tests pending
+- Changed: `domain/progression`: `EvolutionService` (`prepare`, `setWhite`, `showForm`, `commit`, `cancel`; the only
+  writer of a creature's species), the port `IEvolutionPresenter` ⚑, `EvolutionTimeline` (pure, `at`, `duration`).
+  `ProgressionService` takes the service and the port ⚑, marks a creature that can evolve after a grant, and
+  `update(busy)` shows one mark at a time in the new stage `EvolutionCheck` (first in PostUpdate) when no battle or
+  script runs. Event `Evolved`. `GameSession` owns `evolution_` (before `progression_`), binds `FormApplyFn` over
+  `SessionContent::forms` with the new engine `PrefabLibrary::apply`, and `enterScene` re-applies a carried evolved
+  species' form; `SessionDeps::evolutionPresenter` ⚑, `SessionContext::progression`. Engine `AssetDatabase::idOf`
+  (`ComponentAssetRepository::idOf`). `StateStackPresenter::showEvolution` commits at once (the screen is E09).
+  `GameConfig::evolution` from `game.json` `evolution`; the shipped file states the built-in values. Applying a form
+  sets the sprite frame at once: the `sprite` spawn already writes the first frame of the animation's initial clip
+  (no change needed). Docs: FORMAT §2, ARCHITECTURE §5.3 table, module pages game-domain, game-session,
+  game-state-ui, engine-ecs, engine-assets.
+- Behaviour change: at level 7 (and 10) the player evolves after the win's script ends: species, stats, types, max HP
+  (damage kept) and look change at once, with no animation yet; it stays evolved across warps.
+- Tests: `build-debug\tests\game_tests.exe -ts=EvolutionService,EvolutionTimeline,ProgressionService,SessionSchedule,GameSession,ContentManifestLoader,SessionContent,ShippedContent`
+  and `build-debug\tests\engine_tests.exe -ts=PrefabLibrary,AssetDatabase`. New: EvolutionService (4),
+  EvolutionTimeline (3), ProgressionService (4: the mark and one show per mark, waiting while busy, no mark below
+  the level or without a chain, a cancelled evolution and a destroyed creature), SessionSchedule "EvolutionCheck
+  waits for a running battle...", GameSession (2: waits for the running script then commits with the form; still
+  evolved after a map change), ContentManifestLoader (2: the evolution section, a broken one), PrefabLibrary "apply
+  replaces...", AssetDatabase "idOf...". Changed: SessionSchedule order (24 systems), the fixtures of
+  ProgressionService, SessionSchedule and GameSession (`TestSession(kEvolutions)` loads fixtures/evolving/; forms
+  larva and moth in fixtures/session), test manifests got one more `{}`.
+- Not verified: ctest and the game (the owner runs them). In the game: win against wild Pokemon until level 7 (or F7
+  twice in Debug from level 5); after the "won" dialogue Squirtle becomes Wartortle at once (its art, collider and
+  bar height); the HUD says "Wartortle  Lv. 7"; warp and come back: still Wartortle. `game.log`:
+  "EvolutionService: Squirtle evolved into Wartortle". Known risk: see *Discovered issues* (stuck if the new
+  collider overlaps something).
+- Next: E09.
 
 ### 2026-12-16 — E07 Sprite flash (engine) (762b3f3) — done, tests pending
 - Changed: engine `ResolvedSprite::flash` and `SpriteDraw::flash` (0–1, default 0) ⚑; `RenderSystem::submit` clamps

@@ -56,6 +56,11 @@ public:
     // As above, from the definitions compile() returned.
     EntityID spawn(Registry &registry, const ComponentDefs &defs, Vec2f position) const;
 
+    // Adds the components of `defs` to an existing entity, replacing any of the
+    // same types it has; its other components (position included) stay. For
+    // swapping one look for another.
+    void apply(Registry &registry, EntityID entity, const ComponentDefs &defs) const;
+
     // The definitions of a prefab (or template) with `overrides` merged onto
     // its components, for one placement that stands at `path` in its file. The
     // errors are "<path>.prefab: ..." and "<path>.components...: ...". Parses

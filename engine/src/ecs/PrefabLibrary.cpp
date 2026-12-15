@@ -199,6 +199,11 @@ EntityID PrefabLibrary::spawn(Registry &registry, const ComponentDefs &defs, Vec
     return entity;
 }
 
+void PrefabLibrary::apply(Registry &registry, EntityID entity, const ComponentDefs &defs) const
+{
+    components_.spawn(defs, registry, entity, assets_);
+}
+
 Result<ComponentDefs, std::vector<std::string>> PrefabLibrary::compile(std::string_view id,
                                                                        const nlohmann::json &overrides,
                                                                        const std::string &path) const

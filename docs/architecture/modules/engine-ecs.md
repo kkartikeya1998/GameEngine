@@ -19,7 +19,7 @@ from prefab files, whose components a `ComponentRegistry` knows by name.
 | `ComponentPool<T>` | Sparse set: dense `data_` + dense `ids_`, plus a paged sparse index (4096 indices a page). Rejects polymorphic `T` at compile time. |
 | `IComponentPoolBase` | Type-erased base with a virtual `remove(EntityID)`, so `destroy` can clear every pool. |
 | `ComponentRegistry` | `add<TDef>(name, parse, check, spawn)` per component; `parse(json, path, assets)` gives `ComponentDefs` or every error; `spawn(defs, registry, id, assets)` adds the components. |
-| `PrefabLibrary` | Every prefab file, loaded once: `load(folder, ...)`, `spawn(registry, id, position)`, `compile(id, overrides, path)` for one placement. |
+| `PrefabLibrary` | Every prefab file, loaded once: `load(folder, ...)`, `spawn(registry, id, position)`, `compile(id, overrides, path)` for one placement, `apply(registry, entity, defs)`: the components of `defs` onto an existing entity, replacing those of the same types (the game swaps a creature's form with it). |
 | `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
 | `SpawnContext` | Given to spawn functions: the entity, its registry, the asset database, `add<T>`, `ensure<T>` (adds only if absent), `def<TDef>` (another component's definition). |
 | `ComponentCheck` | Given to check functions: `error`, `errorAt(key, message)`, `expect(condition, message)`, `require<T>(key, id)` (a reference to an asset), `requireComponent(name, message)`, `def<TDef>` (another component's parsed definition, e.g. whether the collider is solid). |
