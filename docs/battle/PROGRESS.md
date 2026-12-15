@@ -77,6 +77,9 @@ Newest first. One entry per session.
 - In the game (Debug): F6 next to a wild creature, point at it, press 1: the player dashes towards the mouse and back,
   the opponent's bar drops, a damage number pops up. 2–4 do nothing. The marker follows the mouse only in the battle.
   The log should have no ERROR/FATAL.
+- Owner's first run: 1 failure, GameSession "an attack press in a battle dashes ...": the test aimed at (x, y − 8),
+  but `CollisionComponent::resolve` puts a box at x − w/2 + offsetX, y − h + offsetY, so with offset (−8, −16) the
+  centre is (x − 8, y − 24). The code was right; the test (and a schedule test's aim) now use the real box centres.
 - Not verified: ctest and the game were not run (owner); Release not built.
 - Next: B11.
 

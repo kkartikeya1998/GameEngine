@@ -171,7 +171,7 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         const float T = f.config.tileSize;
         f.readyToFight();
-        f.pressAttack(0, {T * 2.5f, T * 2.f - 8.f}); // the other's box centre
+        f.pressAttack(0, {T * 2.5f - 8.f, T * 2.f - 24.f}); // the other's box centre (resolve: x - 8 - 8, y - 16 - 16, 16 x 16)
 
         f.scheduler.runFrame(f.ctx, frame(0)); // no fixed step: kept
         CHECK_FALSE(f.dashing());

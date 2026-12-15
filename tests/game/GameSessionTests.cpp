@@ -2,6 +2,7 @@
 // and "second" of fixtures/session/ (see TestSession.h).
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -167,6 +168,18 @@ namespace
         MovesetComponent &moves = registry.add<MovesetComponent>(session.player());
         moves.slots[0] = assets.handle<MoveMetadata>("tackle");
         moves.count = 1;
+    }
+
+    // The centre of `id`'s collision box: where a dash aims from (resolve puts
+    // the box at x - w/2 + offsetX, y - h + offsetY).
+    Vec2f boxCentre(const Registry &registry, EntityID id)
+    {
+        const auto *pos = registry.get<PositionComponent>(id);
+        const auto *box = registry.get<CollisionComponent>(id);
+        REQUIRE(pos != nullptr);
+        REQUIRE(box != nullptr);
+        const AABB b = box->resolve(pos->x, pos->y);
+        return {b.x + b.width / 2.f, b.y + b.height / 2.f};
     }
 
     PlayerControlComponent attacking(std::size_t slot, Vec2f aim)
@@ -1019,19 +1032,23 @@ TEST_SUITE("GameSession")
         armForBattle(*session, f.loaded.assets, wild);
         registry.get<PositionComponent>(wild)->x += 96.f; // 1.5 tiles right, in Tackle's range (3)
         const PositionComponent origin = *registry.get<PositionComponent>(session->player());
-        const PositionComponent target = *registry.get<PositionComponent>(wild);
+        const Vec2f from = boxCentre(registry, session->player());
+        const Vec2f target = boxCentre(registry, wild);
         int damaged = 0;
         Subscription sub = f.events.subscribe<CombatantDamaged>([&](const CombatantDamaged &) { ++damaged; });
 
         // Pressed in a frame without a fixed step; the next frame's input has no
         // press and another aim, and the press keeps its own.
-        session->tick(frame(1.0 / 60.0, 0), attacking(0, {target.x, target.y - 8.f})); // the box's centre
+        session->tick(frame(1.0 / 60.0, 0), attacking(0, target)); // the opponent's box centre
         CHECK_FALSE(registry.has<DashComponent>(session->player()));
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
         const auto *dash = registry.get<DashComponent>(session->player());
         REQUIRE(dash != nullptr);
-        CHECK(dash->dir.x == doctest::Approx(1.f));
-        CHECK(dash->dir.y == doctest::Approx(0.f));
+        const Vec2f toTarget{target.x - from.x, target.y - from.y};
+        const float length = std::sqrt(toTarget.x * toTarget.x + toTarget.y * toTarget.y);
+        CHECK(dash->dir.x == doctest::Approx(toTarget.x / length));
+        CHECK(dash->dir.y == doctest::Approx(toTarget.y / length));
+        CHECK(dash->dir.x > 0.9f); // mostly right: the opponent is 96 px right, at about the same height
 
         for (int i = 0; i < 120 && registry.has<DashComponent>(session->player()); ++i)
         {
@@ -1053,8 +1070,8 @@ TEST_SUITE("GameSession")
         Registry &registry = session->world().registry();
         const EntityID wild = spawnOpponent(*session);
         armForBattle(*session, f.loaded.assets, wild);
-        const PositionComponent at = *registry.get<PositionComponent>(session->player());
-        const Vec2f right{at.x + 96.f, at.y - 8.f};
+        const Vec2f centre = boxCentre(registry, session->player());
+        const Vec2f right{centre.x + 96.f, centre.y};
 
         session->tick(frame(1.0 / 60.0), attacking(0, right)); // no battle yet
         CHECK_FALSE(registry.has<DashComponent>(session->player()));
