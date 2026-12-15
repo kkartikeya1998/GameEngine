@@ -73,6 +73,10 @@ Newest first. One entry per session.
   registered in the ARCHITECTURE 5.3 order" (HealthBar, size 20).
 - Docs: ARCHITECTURE.md §5.3, README (F6), D57; game-ecs, game-session, game-state-ui, game-core, game-domain.
 - Not verified: ctest and the game were not run (owner); Release not built.
+- *Owner:* tests pass, and the bars work in the game. Asked for the bar closer to the sprite, thinner, and outlined
+  as a box of the max-HP width: now 64×4 px in a 1 px border (`border`, `borderColor`), margin 2 (was 64×8, margin 6).
+  The rect tests changed for the outline ("submit draws an outline, a background and a fill ...", "an empty bar
+  draws only its outline and background, and no border draws no outline"). Tests pending again.
 - Next: B08.
 
 ### 2026-12-15 — B06 `BattleDirector` and the real `battle` step (B06a + B06b) — done, tests pending
