@@ -16,6 +16,7 @@
 #include "engine/utility/EngineExceptions.h"
 #include "game/core/GameConfig.h"
 #include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/WarpComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/player/PlayerControlComponent.h"
 #include "game/ecs/health/HealthComponent.h"
@@ -69,6 +70,40 @@ namespace
         template <typename E>
         std::vector<E> drain() { return TestEvents::drain<E>(events); }
     };
+
+    // Adds an entity with a box that doesn't block, `dx` px right of the player.
+    EntityID spawnRightOfPlayer(GameSession &session, float dx, float size)
+    {
+        Registry &registry = session.world().registry();
+        const auto *pos = registry.get<PositionComponent>(session.player());
+        REQUIRE(pos != nullptr);
+        EntityID id = registry.create();
+        registry.add<PositionComponent>(id, pos->x + dx, pos->y);
+        registry.add<CollisionComponent>(id, 0.f, 0.f, size, size, false);
+        return id;
+    }
+
+    // Ticks with `input` until `done()` or `maxTicks` ticks; the ticks it took.
+    template <typename Done>
+    int tickUntil(GameSession &session, EventBus &events, const PlayerControlComponent &input, Done done,
+                  int maxTicks = 120)
+    {
+        int ticks = 0;
+        while (!done() && ticks < maxTicks)
+        {
+            session.tick(frame(1.0 / 60.0), input);
+            events.dispatch();
+            ++ticks;
+        }
+        return ticks;
+    }
+
+    PlayerControlComponent walking(float x, float y)
+    {
+        PlayerControlComponent input;
+        input.move = {x, y};
+        return input;
+    }
 
     // Adds an entity at the player's position (overlapping its box).
     EntityID spawnAtPlayer(GameSession &session)
@@ -578,5 +613,111 @@ TEST_SUITE("GameSession")
         CHECK(registry.alive(second->player()));
         CHECK(second->inventory().count(second->player(), "potion") == 0);
         CHECK(registry.get<CameraComponent>(second->camera())->followTarget == second->player());
+    }
+
+    TEST_CASE("walking into a warp enters its scene at its spawn, at the end of that tick")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID warp = spawnRightOfPlayer(*session, 64.f, 64.f);
+        registry.add<WarpComponent>(warp, kSecond, "corner");
+
+        std::vector<MapLoaded> loaded;
+        Subscription sub = f.events.subscribe<MapLoaded>([&](const MapLoaded &e) { loaded.push_back(e); });
+        const int ticks = tickUntil(*session, f.events, walking(1.f, 0.f), [&] { return !loaded.empty(); });
+        CHECK(ticks < 120);
+        CHECK(session->sceneId() == kSecond);
+        REQUIRE(loaded.size() == 1);
+        CHECK(loaded[0].sceneId == kSecond);
+        const auto *pos = registry.get<PositionComponent>(session->player());
+        REQUIRE(pos != nullptr);
+        CHECK(pos->x == 100.f); // "corner"
+        CHECK(pos->y == 100.f);
+    }
+
+    // "corner" of "second" is on the warp "to_start".
+    TEST_CASE("a player who arrives on a warp isn't sent on until they step off it and back on")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        session->requestMapChange(kSecond, "corner");
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        f.events.dispatch();
+        REQUIRE(session->sceneId() == kSecond);
+
+        for (int i = 0; i < 10; ++i)
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK(session->sceneId() == kSecond); // standing on it
+        for (int i = 0; i < 30; ++i) // 64 px down: off the warp
+            session->tick(frame(1.0 / 60.0), walking(0.f, 1.f));
+        CHECK(session->sceneId() == kSecond);
+
+        const int ticks =
+            tickUntil(*session, f.events, walking(0.f, -1.f), [&] { return session->sceneId() == kStart; }, 60);
+        CHECK(ticks < 60);
+        CHECK(session->sceneId() == kStart);
+        CHECK(playerX(*session) == kSpawn.x); // "to_start" names no spawn: the default
+    }
+
+    TEST_CASE("a warp entered while a script runs doesn't cut it short, and waits for the player to come back")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "waitThenGift"); // waits 0.5 s, then grants a potion
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        const EntityID warp = spawnRightOfPlayer(*session, 40.f, 32.f); // 24 px right of the player's box
+        registry.add<WarpComponent>(warp, kSecond, "default");
+
+        PlayerControlComponent press;
+        press.interactRequested = true;
+        session->tick(frame(1.0 / 60.0), press);
+        f.events.dispatch();
+        REQUIRE(session->interactions().isRunning());
+
+        for (int i = 0; i < 15; ++i) // 32 px right, 0.25 s: into the warp
+            session->tick(frame(1.0 / 60.0), walking(1.f, 0.f));
+        REQUIRE(session->interactions().isRunning());
+        CHECK(session->sceneId() == kStart);
+
+        for (int i = 0; i < 30; ++i) // the script ends; the player stays inside
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK_FALSE(session->interactions().isRunning());
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+        CHECK(session->sceneId() == kStart);
+
+        for (int i = 0; i < 30; ++i) // out to the left
+            session->tick(frame(1.0 / 60.0), walking(-1.f, 0.f));
+        CHECK(session->sceneId() == kStart);
+        const int ticks =
+            tickUntil(*session, f.events, walking(1.f, 0.f), [&] { return session->sceneId() == kSecond; }, 60);
+        CHECK(ticks < 60);
+    }
+
+    TEST_CASE("walking into a touch interactable starts its script once")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID sign = spawnRightOfPlayer(*session, 64.f, 32.f);
+        registry.add<InteractableComponent>(sign, "giftPotion", InteractableComponent::Trigger::Touch).targetKey =
+            "start/touch_sign";
+
+        std::vector<InteractionRequested> requests;
+        Subscription sub =
+            f.events.subscribe<InteractionRequested>([&](const InteractionRequested &e) { requests.push_back(e); });
+        const int ticks = tickUntil(*session, f.events, walking(1.f, 0.f), [&] { return !requests.empty(); });
+        CHECK(ticks < 120);
+        REQUIRE(requests.size() == 1);
+        CHECK(requests[0].target == sign);
+        CHECK(requests[0].targetKey == "start/touch_sign");
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
+
+        for (int i = 0; i < 5; ++i) // still inside
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        f.events.dispatch();
+        CHECK(requests.size() == 1);
     }
 }

@@ -22,6 +22,7 @@
 #include "game/ecs/animation/MovementAnimationSystem.h"
 #include "game/ecs/interaction/InteractionSystem.h"
 #include "game/ecs/interaction/ItemPickupSystem.h"
+#include "game/ecs/interaction/WarpSystem.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/movement/MovementStateComponent.h"
 #include "game/ecs/movement/MovementSystem.h"
@@ -119,8 +120,16 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "VelocityIntegration", [](SessionContext &ctx, float dt)
           { VelocityIntegrationSystem::update<MovementStateComponent>(ctx.registry, dt); });
     s.add(Stage::FixedUpdate, "ItemPickup", [](SessionContext &ctx, float) { itemPickups(ctx); });
+    // After every move of the step, so the player's box is where it ends up.
+    // The change itself waits for the end of the tick.
+    s.add(Stage::FixedUpdate, "Warp", [](SessionContext &ctx, float)
+          { WarpSystem::update(ctx.registry, ctx.player, ctx.interactions.isRunning(), ctx.changeMap); });
     s.add(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
           { InteractionSystem::Update(ctx.registry, ctx.spatial, ctx.player, ctx.events, ctx.intent); });
+    // After the press: of a press and an entry in one step, the press is
+    // published first and starts its script.
+    s.add(Stage::FixedUpdate, "TouchDetect",
+          [](SessionContext &ctx, float) { InteractionSystem::UpdateTouch(ctx.registry, ctx.player, ctx.events); });
     s.add(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
     // however many steps the frame runs (a frame with none keeps it).

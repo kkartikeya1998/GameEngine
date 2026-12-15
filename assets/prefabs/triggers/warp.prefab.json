@@ -1,0 +1,7 @@
+{
+  "template": true,
+  "components": {
+    "collider": { "size": [1, 1], "unit": "tiles", "solid": false },
+    "warp": {}
+  }
+}

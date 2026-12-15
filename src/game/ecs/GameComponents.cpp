@@ -1,6 +1,7 @@
 #include "game/ecs/GameComponents.h"
 #include <format>
 #include <unordered_set>
+#include "engine/ecs/EngineComponents.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"
@@ -8,6 +9,7 @@
 #include "game/core/Random.h"
 #include "game/ecs/health/HealthComponent.h"
 #include "game/ecs/interaction/InteractableComponent.h"
+#include "game/ecs/interaction/WarpComponent.h"
 #include "game/ecs/interaction/WorldItemComponent.h"
 #include "game/ecs/inventory/InventoryComponent.h"
 #include "game/ecs/movement/FreeMovementComponent.h"
@@ -20,6 +22,14 @@
 
 namespace
 {
+    // A box the player walks into needs a collider that lets them in.
+    void checkTriggerBox(ComponentCheck &check)
+    {
+        check.requireComponent("collider", "needs a \"collider\" for the player to walk into");
+        if (const ColliderDef *collider = check.def<ColliderDef>(); collider && collider->solid)
+            check.error("needs a collider with \"solid\": false, or the player can't walk into it");
+    }
+
     // What every moving entity has, whoever decides where it goes.
     void addMotion(SpawnContext &ctx)
     {
@@ -146,8 +156,9 @@ namespace
     {
         InteractableDef def;
         def.interaction = in.required<std::string>("interaction");
-        def.trigger =
-            in.oneOf<InteractableDef::Trigger>("trigger", {{"press", InteractableDef::Trigger::Press}}, def.trigger);
+        def.trigger = in.oneOf<InteractableDef::Trigger>(
+            "trigger", {{"press", InteractableDef::Trigger::Press}, {"touch", InteractableDef::Trigger::Touch}},
+            def.trigger);
         return def;
     }
 
@@ -155,12 +166,15 @@ namespace
     {
         check.require<InteractionAssetMetadata>("interaction", def.interaction);
         // InteractionSystem finds its target by the collider.
-        check.requireComponent("collider", "needs a \"collider\" for the player to reach");
+        if (def.trigger == InteractableDef::Trigger::Touch)
+            checkTriggerBox(check);
+        else
+            check.requireComponent("collider", "needs a \"collider\" for the player to reach");
     }
 
     void spawnInteractable(const InteractableDef &def, SpawnContext &ctx)
     {
-        ctx.add<InteractableComponent>(def.interaction);
+        ctx.add<InteractableComponent>(def.interaction, def.trigger);
     }
 
     WorldItemDef parseWorldItem(JsonReader &in)
@@ -176,6 +190,28 @@ namespace
         check.require<ItemMetadata>("item", def.item);
         if (def.quantity < 1)
             check.errorAt("quantity", "must be >= 1");
+    }
+
+    WarpDef parseWarp(JsonReader &in)
+    {
+        WarpDef def;
+        def.scene = in.required<std::string>("scene");
+        def.spawn = in.optional("spawn", def.spawn);
+        return def;
+    }
+
+    void checkWarp(const WarpDef &def, ComponentCheck &check)
+    {
+        if (def.scene.empty())
+            check.errorAt("scene", "must not be empty");
+        if (def.spawn.empty())
+            check.errorAt("spawn", "must not be empty");
+        checkTriggerBox(check);
+    }
+
+    void spawnWarp(const WarpDef &def, SpawnContext &ctx)
+    {
+        ctx.add<WarpComponent>(def.scene, def.spawn);
     }
 
     void spawnWorldItem(const WorldItemDef &def, SpawnContext &ctx)
@@ -205,4 +241,5 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
         [](const PlayerControlDef &, SpawnContext &ctx) { ctx.add<PlayerControlComponent>(); });
     components.add<InteractableDef>("interactable", parseInteractable, checkInteractable, spawnInteractable);
     components.add<WorldItemDef>("worldItem", parseWorldItem, checkWorldItem, spawnWorldItem);
+    components.add<WarpDef>("warp", parseWarp, checkWarp, spawnWarp);
 }

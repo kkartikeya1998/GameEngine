@@ -221,6 +221,42 @@ TEST_SUITE("ComponentRegistry")
         CHECK(world.registry.get<Box>(alone)->width == 4.f);
     }
 
+    TEST_CASE("a check sees the other components' definitions in either registration order")
+    {
+        ComponentRegistry components;
+        // "box" may be no wider than its picture's scale allows.
+        auto addCheckedBox = [&components]
+        {
+            components.add<BoxDef>(
+                "box", [](JsonReader &in) { return BoxDef{in.required<float>("width")}; },
+                [](const BoxDef &d, ComponentCheck &check)
+                {
+                    const PictureDef *picture = check.def<PictureDef>();
+                    if (picture && d.width * picture->scale > 1.f)
+                        check.error("too wide for its picture");
+                },
+                [](const BoxDef &, SpawnContext &) {});
+        };
+        SUBCASE("picture first")
+        {
+            addPicture(components);
+            addCheckedBox();
+        }
+        SUBCASE("box first")
+        {
+            addCheckedBox();
+            addPicture(components);
+        }
+
+        CHECK(parseErrors(components, {{"box", {{"width", 4}}}, {"picture", {{"scale", 0.5}}}}) ==
+              Errors{"components.box: too wide for its picture"});
+        CHECK(parseErrors(components, {{"box", {{"width", 2}}}, {"picture", {{"scale", 0.5}}}}).empty());
+        CHECK(parseErrors(components, {{"box", {{"width", 4}}}}).empty()); // no picture: nothing to compare
+        // A picture that doesn't parse isn't seen.
+        CHECK(parseErrors(components, {{"box", {{"width", 4}}}, {"picture", {{"scale", "big"}}}}) ==
+              Errors{"components.picture.scale: expected a number, got \"big\""});
+    }
+
     TEST_CASE("ensure adds a component only if it is absent")
     {
         ComponentRegistry components;

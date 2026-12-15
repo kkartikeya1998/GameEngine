@@ -838,3 +838,37 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 - Merged into `refactor/target-architecture` after the plan commit (8a49eb9), so every step builds a second game on the
   engine. Flappy uses `AssetDatabase` sections and clears `EngineConfig::tileSheetPath`, which A05 removes.
 - *Alternative:* merge after A09. Rejected: A05 and A06 would conflict with Flappy's engine change and have to be adapted later.
+
+### D48: Warps and touch triggers · **Accepted** (owner, 2026-12-15) · A10, D23, D31, D39, D44, D45
+- **The enter rule.** A warp or a `touch` interactable fires when the player's box starts to overlap its collider, and
+  again only after the player has left it. Its component keeps a `TriggerContact` that starts unarmed and is armed in the
+  first fixed step that sees the player outside. Every entity is new after a scene change, so a player who arrives on a
+  trigger has to step off it first, with no session state. Each kind keeps its own state, so one entity can be both.
+  Only the player triggers them. *Alternative:* a set of entered ids in the session. Rejected: every id dies on a scene
+  change, so "arrived inside" would need special handling anyway.
+- **While a script runs** (owner): an entered warp or touch trigger is ignored, and the player has to leave and come
+  back. A warp therefore never aborts a script. `WarpSystem` gets `InteractionDirector::isRunning()` from the schedule as
+  an input; a touch request is dropped by the director, as a press is. *Alternative:* fire once the script ends. Rejected:
+  it needs a queue that remembers the missed entry.
+- **`spawn` defaults to `"default"`** (owner), as in `requestMapChange` (D44). `scene` is required.
+- **E doesn't start a `touch` interactable** (owner): `InteractionSystem::Update` considers `press` ones only.
+- **A solid collider on a warp or a touch trigger is a load error** (owner), and so is a missing one, as for
+  `interactable` (D45). To see the collider, `ComponentRegistry` now parses every component of an entity before the first
+  check, and `ComponentCheck::def<TDef>()` finds another component's definition, as `SpawnContext::def` does. Errors keep
+  their order: component by component, in registration order.
+- **A warp's target is checked in `SessionContent::load`** (owner), after the scenes load and in the same "Scenes" list:
+  a component check sees the asset database, not the scenes. It reads `WarpDef` from each `Scene::Entity`'s compiled
+  definitions; entities are in file order, so errors read `<scene file>: entities[<i>].components.warp.scene`. Only
+  placed warps are checked. `SceneLibrary` gained `forEach`; the scene parser, spawner and prefab library are unchanged
+  (the plan's "done when").
+- **Requests go through a function** (owner): `MapChangeFn` in `SessionContext`, bound by `GameSession` to
+  `requestMapChange`, as `ItemGrantFn` is (D14), because `ecs/` may not include `session/`. The change still applies at
+  the end of the tick (D23).
+- **Schedule:** `Warp` after `ItemPickup` (every move of the step is done), `TouchDetect` after `InteractionDetect`, so a
+  press and an entry in one step start the press. Of several triggers entered in one step, the lowest entity id fires.
+  Neither system uses the spatial index: it visits every trigger, because a trigger is armed by *not* overlapping.
+- **An entity with a warp and a `touch` interactable** is allowed: the warp runs first, and the script's request then
+  reaches the director after the scene change with a dead actor, so it is ignored.
+- **Content** (owner): `prefabs/triggers/warp` is a template, one tile, not solid, no picture. `route_1`'s warp is at
+  the end of the path on the left edge, `viridian_forest`'s at the end of the path on the bottom edge. Each scene has an
+  arrival spawn beside the warp that leads back (`from_viridian_forest`, `from_route_1`), not on it.

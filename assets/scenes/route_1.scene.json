@@ -16,7 +16,7 @@
       ]
     }
   ],
-  "spawns": { "default": [1.5625, 6.25] },
+  "spawns": { "default": [1.5625, 6.25], "from_viridian_forest": [1.0, 5.75] },
   "entities": [
     { "id": "campfire_1", "prefab": "props/campfire", "at": [1.5625, 0.5859375] },
     { "id": "tree_medium_1", "prefab": "props/tree_medium", "at": [0.5078125, 1.875] },
@@ -68,6 +68,15 @@
       "prefab": "creatures/bulbasaur",
       "at": [2.5, 3.75],
       "components": { "creature": { "level": [3, 5] }, "interactable": { "interaction": "route1/wild_gift" } }
+    },
+    {
+      "id": "to_viridian_forest",
+      "prefab": "triggers/warp",
+      "at": [0.25, 6.0],
+      "components": {
+        "collider": { "size": [0.5, 1] },
+        "warp": { "scene": "viridian_forest", "spawn": "from_route_1" }
+      }
     }
   ]
 }

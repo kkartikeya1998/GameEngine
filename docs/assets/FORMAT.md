@@ -3,8 +3,7 @@
 The target format for every content file of the RPG. Plan: [PLAN.md](PLAN.md). Decisions: D41 to D47 in
 [DECISIONS.md](../refactor/DECISIONS.md).
 
-**Status: in use.** All content the game loads has this format (A08b). Not implemented yet: the `warp` component and
-the `touch` trigger (A10), and branches (A11). How it is loaded:
+**Status: in use.** All content the game loads has this format (A08b). Not implemented yet: branches (A11). How it is loaded:
 [game-session](../architecture/modules/game-session.md#53-loading-the-content) and
 [engine-assets](../architecture/modules/engine-assets.md). The format it replaced is gone (A09).
 
@@ -230,7 +229,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `playerControl` | none | `PlayerControlComponent` | game |
 | `interactable` | `interaction`, `trigger` | `InteractableComponent` | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
-| `warp` | `scene`, `spawn` | `WarpComponent` (new, A10) | game |
+| `warp` | `scene`, `spawn` | `WarpComponent` | game |
 
 - `sprite.sheet` and `frame` may be left out when the prefab has an `animation`, which supplies the image. If both are
   there, the animation wins: its set gives the image and the scale of the sprite, `sortOffset` and the collider.
@@ -250,6 +249,22 @@ The registered names, the data an author writes and the ECS components they prod
 - `interactable` needs a `collider`, which is how the player reaches it. `trigger` is described in
   [§8.2](#82-attach-it-to-an-entity).
 - `worldItem.quantity` defaults to 1. A pickup's collider must say `"solid": false`, or the player can't touch it.
+- `warp` takes the player to the spawn `spawn` (default `"default"`) of the scene `scene` when they walk into its
+  collider. It needs a collider with `"solid": false`; a solid one is an error. Whether the scene and the spawn exist is
+  checked once every scene is loaded, for placed warps only: a prefab that is never placed isn't checked. A warp doesn't
+  fire for a player who arrives on it until they have left it, nor while a script runs (the player has to leave and
+  come back). Of two warps entered in the same step, only one fires.
+
+The template `triggers/warp` is a tile-sized box with no picture. A scene places it with a destination, and a size if
+one tile isn't right:
+
+```json
+{ "id": "to_viridian_forest", "prefab": "triggers/warp", "at": [0.25, 6.0],
+  "components": { "collider": { "size": [0.5, 1] },
+                  "warp": { "scene": "viridian_forest", "spawn": "from_route_1" } } }
+```
+
+Put the arrival spawn next to the warp that leads back, not on it, so the player can walk on without stepping off first.
 
 Each name is registered once, with everything the loader needs:
 
@@ -350,7 +365,13 @@ On one placed entity, only that one has it. This also replaces the prefab's inte
 | `trigger` | Starts when | State |
 |---|---|---|
 | `"press"` (default) | The player presses E in reach | works |
-| `"touch"` | The player walks into the box | new, A10 |
+| `"touch"` | The player walks into the box | works |
+
+A `touch` trigger fires once when the player's box enters the collider, which must say `"solid": false` (a solid one is
+an error). It fires again only after the player has left the box, and not at all for a player who arrives in a scene
+inside it until they step out. E doesn't start it. An entry while a script runs is dropped, like a press, so the player
+has to leave and come back. Completion works as for a press: a script that isn't `repeatable` runs once per target. An
+entity that is also a warp takes the player away instead; the script doesn't start.
 
 An item can start a script too, through its existing effect: `{ "type": "interaction", "interaction": "read_letter" }`.
 

@@ -139,6 +139,7 @@ add_executable(game_tests
     game/SessionSpatialTests.cpp
     game/CollisionSystemTests.cpp
     game/InteractionSystemTests.cpp
+    game/WarpSystemTests.cpp
     game/CreatureAISystemTests.cpp
     game/SceneParserTests.cpp
     game/SceneLibraryTests.cpp

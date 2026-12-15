@@ -34,6 +34,12 @@ Result<SceneLibrary, std::vector<std::string>> SceneLibrary::load(const std::fil
     return LoadResult::Ok(std::move(library));
 }
 
+void SceneLibrary::forEach(const std::function<void(const Scene &)> &fn) const
+{
+    for (const auto &[id, scene] : scenes_)
+        fn(scene);
+}
+
 const Scene *SceneLibrary::find(std::string_view id) const
 {
     const auto found = scenes_.find(id);

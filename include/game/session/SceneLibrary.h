@@ -31,6 +31,8 @@ public:
     // Null for an unknown id. Valid as long as the library.
     const Scene *find(std::string_view id) const;
     std::size_t size() const { return scenes_.size(); }
+    // Calls `fn` with every scene, in id order.
+    void forEach(const std::function<void(const Scene &)> &fn) const;
 
 private:
     SceneLibrary() = default;

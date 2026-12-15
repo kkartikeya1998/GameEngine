@@ -92,6 +92,7 @@ add_library(game STATIC
     src/game/ecs/collision/CollisionSystem.cpp
     src/game/ecs/inventory/InventorySystem.cpp
     src/game/ecs/interaction/ItemPickupSystem.cpp
+    src/game/ecs/interaction/WarpSystem.cpp
     src/game/domain/inventory/InventoryService.cpp
     src/game/domain/interaction/InteractionDirector.cpp
     src/game/domain/interaction/StepHandlers.cpp
