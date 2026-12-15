@@ -8,9 +8,7 @@ Before this: the [asset format plan](../assets/PROGRESS.md) (A01–A12) and the 
 
 ## Next step
 
-**B12: Content, and the docs refresh** (M). B11 is done, tests pending: the owner runs its tests and the hand check in
-a Debug build (F6 next to a wild creature, stand still: it walks up and tackles until the battle is Lost). B10's D60
-fixes (5c810d4, fcb7a81) were re-run with it if not yet confirmed.
+**B12: Content, and the docs refresh** (M). B11 is done: tests pass and the owner checked it in the game.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -31,7 +29,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
 | B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
 | B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
-| B11 | The opponent fights back | done, tests pending | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
+| B11 | The opponent fights back | done | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
 | B12 | Content, and the docs refresh | todo | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -88,6 +86,7 @@ Newest first. One entry per session.
   tackles every 0.8–1.3 s, the player's bar drops with damage numbers, and the battle ends Lost with the player's HP
   back to max where they stand. Walking more than 6 tiles away still flees; 1 still attacks.
 - Not verified: ctest and the game were not run (owner); Release not built.
+- *Owner:* tests pass; in the game the opponent fights back.
 - Next: B12.
 
 ### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse (2121092) — done, tests pending
