@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 #include "engine/math/Vec2.h"
 #include "engine/input/ICommand.h"
 #include "game/state/GameplayIntent.h"
@@ -46,6 +48,27 @@ public:
     {
         intent.control.interactRequested = true;
     }
+};
+
+// Uses the move in `slot` (0–3) of the player's moveset (B10, D55). Which key
+// fires a slot is the binding; which move a slot holds is MovesetComponent.
+// The aim is filled by GameplayState from the mouse.
+class AttackCommand : public ICommand<GameplayIntent>
+{
+public:
+    explicit AttackCommand(std::size_t slot)
+        : slot_(slot)
+    {
+    }
+
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.control.attackRequested = true;
+        intent.control.attackSlot = slot_;
+    }
+
+private:
+    std::size_t slot_;
 };
 
 class OpenPauseCommand : public ICommand<GameplayIntent>

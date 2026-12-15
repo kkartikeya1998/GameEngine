@@ -1,8 +1,9 @@
 // Tests for ContentManifestLoader (game/content/ContentManifestLoader.h), which
 // reads game.json. Fixtures: fixtures/content/ (a complete asset root),
 // fixtures/broken/manifest/ (wrong type, missing and unknown keys, a path out
-// of the root), fixtures/broken/missing_font/, and fixtures/health_bar/ and
-// fixtures/broken/health_bar/ (the optional "healthBar" look).
+// of the root), fixtures/broken/missing_font/, fixtures/health_bar/ and
+// fixtures/broken/health_bar/ (the optional "healthBar" look), and
+// fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -104,6 +105,37 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "healthBar.colors.high: expected an array, got \"green\"" +
               "\n  " + at + "healthBar.colors.shadow: unknown key" +
               "\n  " + at + "healthBar.width: unknown key");
+    }
+
+    TEST_CASE("without an aimMarker section the marker keeps its built-in look")
+    {
+        const ContentManifest manifest =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content")));
+        const AimMarkerConfig builtIn;
+        CHECK(manifest.aimMarker.width == builtIn.width);
+        CHECK(manifest.aimMarker.height == builtIn.height);
+        CHECK(manifest.aimMarker.color == builtIn.color);
+    }
+
+    TEST_CASE("aimMarker sets the marker's size, and a key it leaves out keeps its built-in value")
+    {
+        const ContentManifest manifest =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("aim_marker")));
+        CHECK(manifest.aimMarker.width == 12.f);
+        CHECK(manifest.aimMarker.height == 6.f);
+        CHECK(manifest.aimMarker.color == AimMarkerConfig{}.color);
+    }
+
+    TEST_CASE("a broken aimMarker lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/aim_marker").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+
+        CHECK(loadError(root) ==
+              "ContentManifest: 3 errors:"
+              "\n  " + at + "aimMarker.size: width and height must be > 0" +
+              "\n  " + at + "aimMarker.color: expected [r, g, b] or [r, g, b, a]" +
+              "\n  " + at + "aimMarker.border: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

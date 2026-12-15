@@ -14,7 +14,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick`, `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (GameplayState's damage numbers, B08). Debug only: `startDebugBattle()` (F6, B07; removed in B12) starts a battle with the nearest live creature, outside any script, so warps aren't blocked while it runs. |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick` (held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, B10; a map change drops unused presses), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (GameplayState's damage numbers, B08). Debug only: `startDebugBattle()` (F6, B07; removed in B12) starts a battle with the nearest live creature, outside any script, so warps aren't blocked while it runs. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary` and the player's `ComponentDefs`. `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions. |
@@ -124,7 +124,7 @@ flowchart TD
     B --> C["PlayerMovement: MovementSystem::update(player), then reindex(player)"]
     C --> D["CreatureAI: wander decisions (combatants skipped)"]
     D --> E["AIMovement: each WanderAI entity: MovementSystem::update, then reindex(it)"]
-    E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled); a destroyed opponent leaves the index"]
+    E --> BC["BattleCommands: an attack press becomes the player's CombatantComponent::intent; BattleDirector::update (cooldowns; Won, Lost, Fled; then each intent → useMove, once); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: dashes out (sweep, contact → MoveHit, wall, range) and back; re-index"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
     BR --> F["Direction, VelocityIntegration (popups)"]
@@ -134,7 +134,7 @@ flowchart TD
     H --> T["TouchDetect: player entered a touch option's box? publish InteractionRequested"]
     T --> P["ProximityDetect: player entered a proximity option's zone (box + radius)? publish InteractionRequested"]
     P --> I["Lifetime: destroy expired entities"]
-    I --> J["ConsumeInputPresses: clear interact and jump presses"]
+    I --> J["ConsumeInputPresses: clear interact, jump and attack presses"]
 ```
 
 `isBlocked` (asked by `MovementSystem` through `SessionNavigation`) queries the index, so each mover must be

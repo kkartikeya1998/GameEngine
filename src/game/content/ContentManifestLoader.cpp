@@ -74,6 +74,19 @@ namespace
             colors.finish();
         }
     }
+
+    void readAimMarker(JsonReader &in, AimMarkerConfig &marker, const std::vector<std::string> &errors)
+    {
+        const Vec2f size = in.vec2("size", Vec2f{marker.width, marker.height});
+        if (!(size.x > 0.f && size.y > 0.f))
+            in.error("size", "width and height must be > 0");
+        else
+        {
+            marker.width = size.x;
+            marker.height = size.y;
+        }
+        marker.color = readColor(in, "color", marker.color, errors);
+    }
 }
 
 ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
@@ -107,6 +120,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (bar.ok())
                 readHealthBar(bar, manifest.healthBar, errors);
             bar.finish();
+        }
+        if (in.contains("aimMarker"))
+        {
+            JsonReader marker = in.child("aimMarker");
+            if (marker.ok())
+                readAimMarker(marker, manifest.aimMarker, errors);
+            marker.finish();
         }
         in.finish();
     }

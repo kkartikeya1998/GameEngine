@@ -18,7 +18,13 @@
 #include "engine/utility/EngineExceptions.h"
 #include "game/core/GameConfig.h"
 #include "game/ecs/battle/CombatantComponent.h"
+#include "game/content/metadata/MoveMetadata.h"
+#include "game/content/metadata/Species.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/DashComponent.h"
+#include "game/ecs/battle/MovesetComponent.h"
+#include "game/ecs/battle/StatsComponent.h"
+#include "game/events/GameEvents.h"
 #include "game/ecs/battle/HealthBarComponent.h"
 #include "game/ecs/battle/WildComponent.h"
 #include "game/ecs/graphics/TextRenderComponent.h"
@@ -143,6 +149,33 @@ namespace
         registry.add<MovementStateComponent>(id);
         registry.add<WanderAIComponent>(id).wanderSpeed = 60.f;
         return id;
+    }
+
+    // Gives both sides of a battle what a hit needs (a species and stats, as
+    // the creature component would), and the player Tackle in slot 0.
+    void armForBattle(GameSession &session, const AssetDatabase &assets, EntityID opponent)
+    {
+        Registry &registry = session.world().registry();
+        for (EntityID id : {session.player(), opponent})
+        {
+            CreatureComponent *creature = registry.get<CreatureComponent>(id);
+            REQUIRE(creature != nullptr);
+            creature->species = assets.handle<Species>("bulbasaur");
+            creature->level = 5;
+            registry.add<StatsComponent>(id, StatsComponent{10, 10, 10, 10, 10, {}});
+        }
+        MovesetComponent &moves = registry.add<MovesetComponent>(session.player());
+        moves.slots[0] = assets.handle<MoveMetadata>("tackle");
+        moves.count = 1;
+    }
+
+    PlayerControlComponent attacking(std::size_t slot, Vec2f aim)
+    {
+        PlayerControlComponent input;
+        input.attackRequested = true;
+        input.attackSlot = slot;
+        input.aim = aim;
+        return input;
     }
 
     // Presses interact for one tick and delivers the request.
@@ -972,6 +1005,90 @@ TEST_SUITE("GameSession")
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
         CHECK_FALSE(session->battles().isRunning());
         CHECK_FALSE(registry.has<HealthBarComponent>(session->player()));
+    }
+#endif
+
+    TEST_CASE("an attack press in a battle dashes the player at its aim in the next fixed step, and the opponent loses HP")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        armForBattle(*session, f.loaded.assets, wild);
+        registry.get<PositionComponent>(wild)->x += 96.f; // 1.5 tiles right, in Tackle's range (3)
+        const PositionComponent origin = *registry.get<PositionComponent>(session->player());
+        const PositionComponent target = *registry.get<PositionComponent>(wild);
+        int damaged = 0;
+        Subscription sub = f.events.subscribe<CombatantDamaged>([&](const CombatantDamaged &) { ++damaged; });
+
+        // Pressed in a frame without a fixed step; the next frame's input has no
+        // press and another aim, and the press keeps its own.
+        session->tick(frame(1.0 / 60.0, 0), attacking(0, {target.x, target.y - 8.f})); // the box's centre
+        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        const auto *dash = registry.get<DashComponent>(session->player());
+        REQUIRE(dash != nullptr);
+        CHECK(dash->dir.x == doctest::Approx(1.f));
+        CHECK(dash->dir.y == doctest::Approx(0.f));
+
+        for (int i = 0; i < 120 && registry.has<DashComponent>(session->player()); ++i)
+        {
+            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            f.events.dispatch();
+        }
+        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        CHECK(registry.get<PositionComponent>(session->player())->x == origin.x);
+        CHECK(registry.get<PositionComponent>(session->player())->y == origin.y);
+        CHECK(registry.get<HealthComponent>(wild)->currentHP < 19);
+        CHECK(damaged == 1);
+        CHECK(session->battles().isRunning());
+    }
+
+    TEST_CASE("an attack press outside a battle, or on an empty slot, does nothing")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        armForBattle(*session, f.loaded.assets, wild);
+        const PositionComponent at = *registry.get<PositionComponent>(session->player());
+        const Vec2f right{at.x + 96.f, at.y - 8.f};
+
+        session->tick(frame(1.0 / 60.0), attacking(0, right)); // no battle yet
+        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        CHECK_FALSE(registry.has<CombatantComponent>(session->player()));
+
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        for (std::size_t slot : {std::size_t{1}, std::size_t{2}, std::size_t{3}})
+        {
+            CAPTURE(slot);
+            session->tick(frame(1.0 / 60.0), attacking(slot, right));
+            CHECK_FALSE(registry.has<DashComponent>(session->player()));
+            CHECK(registry.get<CombatantComponent>(session->player())->cooldown == 0.f);
+        }
+        CHECK(registry.get<HealthComponent>(wild)->currentHP == 19);
+    }
+
+#ifdef ENGINE_DEBUG
+    TEST_CASE("an attack press not yet used when the map changes is dropped")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        session->requestMapChange(kSecond);
+        // No fixed step: the press waits, then the map changes at the end of the tick.
+        session->tick(frame(1.0 / 60.0, 0), attacking(0, {10000.f, 0.f}));
+        f.events.dispatch();
+        REQUIRE(session->sceneId() == kSecond);
+
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        armForBattle(*session, f.loaded.assets, wild);
+        REQUIRE(session->startDebugBattle());
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        CHECK_FALSE(registry.has<DashComponent>(session->player()));
     }
 #endif
 

@@ -75,7 +75,7 @@ assets/
   the `assets://` form.
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
-the battle health bars, which is optional:
+the battle health bars and the aim marker, which is optional:
 
 ```json
 {
@@ -87,7 +87,8 @@ the battle health bars, which is optional:
     "highAbove": 0.5, "midAbove": 0.2,
     "colors": { "border": [16, 16, 16], "background": [64, 64, 64, 220],
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
-  }
+  },
+  "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] }
 }
 ```
 
@@ -96,6 +97,9 @@ the battle health bars, which is optional:
   the outline and the bar's anchor (the creature's `healthBar.offset`, §7). `easeRate` is how fast the fill follows the
   HP, in full bars per second (> 0). The fill is `high` above `highAbove`, `mid` above `midAbove`, `low` at or below
   it (`0 <= midAbove <= highAbove <= 1`). A colour is `[r, g, b]` or `[r, g, b, a]`, each 0–255.
+- `aimMarker` (B10): the rect drawn at the mouse while the player is in a battle. Both keys are optional, with the
+  values above as built-in ones. `size` is its width and height in world pixels (> 0), centred on the aim; `color` is
+  a colour as above.
 
 ## 3. Common rules
 

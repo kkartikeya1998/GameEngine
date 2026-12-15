@@ -36,8 +36,8 @@ startup with one FATAL line in the log listing every problem.
 Start the game from PowerShell or cmd. From Git Bash it fails to start (`0xc0000139`), because Git's own
 `libstdc++-6.dll` comes first on that shell's `PATH`.
 
-Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, I for the inventory, Escape to
-pause.
+Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, 1–4 to use a move in a battle
+(aimed at the mouse), I for the inventory, Escape to pause.
 
 ## Maps
 

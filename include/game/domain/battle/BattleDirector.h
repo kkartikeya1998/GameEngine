@@ -55,12 +55,14 @@ struct BattleSetup
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
 // has no HP left CombatantFainted and the end. update(), once per fixed step,
-// counts the combatants' cooldowns down and ends the battle (D54, D56 Q2) when
+// counts the combatants' cooldowns down, ends the battle (D54, D56 Q2) when
 //   - the opponent has no HP left: Won (a wild opponent is destroyed);
 //   - the player has none: Lost (the player's HP goes back to max);
 //   - the player is farther than GameConfig::battle.fleeDistance tiles from
 //     the opponent: Fled;
-//   - a side stopped existing: Aborted.
+//   - a side stopped existing: Aborted;
+// and, if it goes on, uses each side's CombatantComponent::intent (D59: set
+// by BattleCommands from the player's press, by the AI for the opponent).
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
 // The end removes the combatant components, publishes BattleEnded and then
@@ -101,7 +103,9 @@ public:
     // Fails without side effects.
     [[nodiscard]] Result<void, BattleError> useMove(EntityID user, std::size_t slot, Vec2f aim);
 
-    // One fixed step of the running battle: cooldowns, then the end checks.
+    // One fixed step of the running battle: cooldowns, then the end checks,
+    // then each side's intent: an attack intent is cleared and tried once
+    // with useMove (a refusal is dropped, not retried next step).
     void update(float dt);
 
     // Applies the step's hits in order, then empties `hits`. A hit is ignored
@@ -123,6 +127,8 @@ private:
     // Removes the battle's components from a side that is still alive.
     void release(EntityID id);
     bool fled() const;
+    // Uses and clears `id`'s attack intent, if it has one.
+    void useIntent(EntityID id);
 
     Registry &registry_;
     const AssetDatabase &assets_;

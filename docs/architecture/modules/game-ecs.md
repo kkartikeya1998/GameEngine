@@ -15,7 +15,7 @@ entity of a scene and the player are built. The order systems run in is written 
 
 | Area | Components |
 |---|---|
-| player | `PlayerControlComponent` (move, sprint, interact/jump presses) |
+| player | `PlayerControlComponent` (move, sprint, interact/jump presses; the attack press `attackRequested` with `attackSlot` 0–3 and `aim` in world px, B10) |
 | movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
 | battle | `CreatureComponent` (species handle, level), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker), `MoveHit` (attacker, target, move handle: one entry of the session's hit buffer, D51, not a component), `DashComponent` (an entity mid-dash: origin, dir, range and speed in px, phase `Out`/`Back`, travelled, move, hit, clip; added by `MoveRunner`, removed by `MoveMotionSystem`), `HealthBarAnchorComponent` (`offset`: image px above the position where the health bar sits, from the `healthBar` prefab component), and while a battle runs `CombatantComponent` (`side`, `cooldown`, `intent`: attack, slot, aim), `HealthBarComponent` (`shown`, `hideTimer`) and `BattleAIComponent` (`thinkTimer`, `preferredRange`), data only, added and removed by `BattleDirector`; `CreatureStats::at` (stats from base stats and level) |

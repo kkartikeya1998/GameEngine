@@ -663,4 +663,44 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(f.registry.has<DashComponent>(f.player));
         CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
     }
+
+    // --- intents (B10) ---
+
+    TEST_CASE("update uses a combatant's attack intent once, and clears it")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
+        f.director->update(kStep);
+        CHECK(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
+        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+    }
+
+    TEST_CASE("a refused intent is cleared, and the opponent's intent goes through the same checks")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 2, {2 * kTile, -8.f}}; // empty slot
+        f.registry.get<CombatantComponent>(f.wild)->intent = CombatIntent{true, 0, {0.f, -8.f}}; // no moveset here
+        f.director->update(kStep);
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(f.registry.has<DashComponent>(f.wild));
+        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+        CHECK_FALSE(f.registry.get<CombatantComponent>(f.wild)->intent.attack);
+    }
+
+    TEST_CASE("no move starts in the step the battle ends")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+    }
 }

@@ -31,6 +31,17 @@ struct HealthBarConfig
     Color low{216, 56, 48};
 };
 
+// The marker at the player's aim (the mouse) while the player is in a battle
+// (B10, AimMarkerRenderer). game.json's "aimMarker" sets these; the values
+// here are what it leaves out. A `width` x `height` world px rect centred on
+// the aim point.
+struct AimMarkerConfig
+{
+    float width = 10.f;
+    float height = 10.f;
+    Color color{255, 255, 255, 200};
+};
+
 // Battle tuning (D54).
 struct BattleConfig
 {
@@ -38,14 +49,15 @@ struct BattleConfig
     // position to position).
     float fleeDistance = 6.f;
     HealthBarConfig healthBar;
+    AimMarkerConfig aimMarker;
 };
 
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
-// are in the prefabs; the health bars' look is in game.json (PokemonGame
-// copies ContentManifest::healthBar into battle.healthBar, D58). Built once by
-// PokemonGame, which
+// are in the prefabs; the look of the health bars and the aim marker is in
+// game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
+// into battle, D58, D59). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.

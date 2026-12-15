@@ -1,0 +1,10 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "aimMarker": {
+    "size": [8, 0],
+    "color": [255, 255],
+    "border": 1
+  }
+}

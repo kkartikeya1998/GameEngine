@@ -20,4 +20,7 @@ struct ContentManifest
     // its keys: what isn't given keeps HealthBarConfig's built-in value.
     // PokemonGame copies it into GameConfig::battle.healthBar.
     HealthBarConfig healthBar;
+    // "aimMarker": the look of the marker at the aim during a battle, the same
+    // way (copied into GameConfig::battle.aimMarker, D59).
+    AimMarkerConfig aimMarker;
 };

@@ -11,6 +11,7 @@
 #include "game/core/ContentManifest.h"
 #include "game/session/GameSession.h"
 #include "game/events/GameEvents.h"
+#include "game/state/AimMarkerRenderer.h"
 #include "game/state/DamagePopup.h"
 #include "game/state/GameplayBindings.h"
 #include "game/state/HealthBarRenderer.h"
@@ -97,7 +98,10 @@ void GameplayState::Update(const FrameTime &frameTime)
     if (!session_)
         return;
 
-    const GameplayIntent intent = bindings_.poll(ctx_.engine.input);
+    GameplayIntent intent = bindings_.poll(ctx_.engine.input);
+    // The mouse in the world, through the last frame's camera view (B10).
+    const InputManager &input = ctx_.engine.input;
+    intent.control.aim = windowToWorld(input.MousePosition(), input.WindowSize(), lastView_);
     if (intent.openPause)
     {
         ctx_.engine.states.Push(StateFactory::MakePause(ctx_));
@@ -132,6 +136,7 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
         view = CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
         renderSystem.SetCameraView(view);
     }
+    lastView_ = view; // for the next Update's aim
 
     const Map &map = session_->activeMap();
 
@@ -162,6 +167,13 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
 
     // After the sprites, on a layer above them (B07).
     HealthBarRenderer::submit(renderSystem, registry, ctx_.config.battle.healthBar);
+    // The aim marker, during a battle only. Through this frame's view, so it
+    // sits under the mouse even while the camera moves; Update's aim lags by
+    // that frame (D59).
+    const InputManager &input = ctx_.engine.input;
+    AimMarkerRenderer::submit(renderSystem, registry, session_->player(),
+                              windowToWorld(input.MousePosition(), input.WindowSize(), view),
+                              ctx_.config.battle.aimMarker);
 
     if (font_.valid())
         registry.each<TextRenderComponent, PositionComponent>(

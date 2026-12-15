@@ -10,9 +10,11 @@ class IAssetResolver;
 //     "healthBar": { "size": [64, 4], "border": 1, "margin": 2, "easeRate": 1,
 //                    "highAbove": 0.5, "midAbove": 0.2,
 //                    "colors": { "border": [r, g, b], "background": [r, g, b, a],
-//                                "high": ..., "mid": ..., "low": ... } } }
-// The first three are required; "healthBar" and each of its keys are optional
-// (HealthBarConfig's values otherwise). Nothing else is allowed. The font is
+//                                "high": ..., "mid": ..., "low": ... } },
+//     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] } }
+// The first three are required; "healthBar", "aimMarker" and each of their
+// keys are optional (HealthBarConfig's and AimMarkerConfig's values
+// otherwise). Nothing else is allowed. The font is
 // resolved with `resolver`; the two ids are checked once prefabs and scenes
 // are loaded.
 // ---------------------------------------------------------------------------

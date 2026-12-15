@@ -2,6 +2,7 @@
 
 #include <doctest/doctest.h>
 
+#include <cstddef>
 #include <initializer_list>
 #include <memory>
 
@@ -82,4 +83,48 @@ TEST_CASE("GameplayBindings: pause can be bound to another key")
     input.beginFrame();
     input.handleEvent(WindowEvent::KeyPressed{Key::P});
     CHECK(bindings.poll(input).openPause);
+}
+
+TEST_CASE("GameplayBindings: keys 1 to 4 request an attack with move slots 0 to 3")
+{
+    const Key keys[] = {Key::Num1, Key::Num2, Key::Num3, Key::Num4};
+    for (std::size_t slot = 0; slot < 4; ++slot)
+    {
+        CAPTURE(slot);
+        const GameplayIntent intent = pollWith({keys[slot]});
+        CHECK(intent.control.attackRequested);
+        CHECK(intent.control.attackSlot == slot);
+    }
+    CHECK_FALSE(pollWith({}).control.attackRequested);
+    CHECK_FALSE(pollWith({Key::Num5}).control.attackRequested);
+}
+
+TEST_CASE("GameplayBindings: an attack fires on the press, not while the key is held")
+{
+    const KeyBindings<GameplayIntent> bindings = GameplayBindings::makeDefault();
+    InputManager input;
+    input.beginFrame();
+    input.handleEvent(WindowEvent::KeyPressed{Key::Num1});
+    CHECK(bindings.poll(input).control.attackRequested);
+    input.beginFrame(); // still held
+    CHECK_FALSE(bindings.poll(input).control.attackRequested);
+}
+
+TEST_CASE("GameplayBindings: a move slot can be bound to another key")
+{
+    KeyBindings<GameplayIntent> bindings = GameplayBindings::makeDefault();
+    bindings.bind(Key::Q, std::make_shared<AttackCommand>(2), TriggerMode::Press);
+    bindings.bind(Key::Num1, std::make_shared<JumpCommand>(), TriggerMode::Press); // 1 no longer attacks
+    InputManager input;
+    input.beginFrame();
+    input.handleEvent(WindowEvent::KeyPressed{Key::Q});
+    const GameplayIntent q = bindings.poll(input);
+    CHECK(q.control.attackRequested);
+    CHECK(q.control.attackSlot == 2);
+
+    input.beginFrame();
+    input.handleEvent(WindowEvent::KeyPressed{Key::Num1});
+    const GameplayIntent one = bindings.poll(input);
+    CHECK_FALSE(one.control.attackRequested);
+    CHECK(one.control.jumpRequested);
 }
