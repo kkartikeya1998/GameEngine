@@ -11,10 +11,14 @@ class IAssetResolver;
 //                    "highAbove": 0.5, "midAbove": 0.2,
 //                    "colors": { "border": [r, g, b], "background": [r, g, b, a],
 //                                "high": ..., "mid": ..., "low": ... } },
-//     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] } }
-// The first three are required; "healthBar", "aimMarker" and each of their
-// keys are optional (HealthBarConfig's and AimMarkerConfig's values
-// otherwise). Nothing else is allowed. The font is
+//     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] },
+//     "experience": { "scale": 1 },
+//     "playerHud": { "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4],
+//                    "border": 1, "colors": { "text": ..., "border": ..., "background": ...,
+//                                             "fill": ... } } }
+// The first three are required; "healthBar", "aimMarker", "experience",
+// "playerHud" and each of their keys are optional (the built-in values of
+// their GameConfig.h structs otherwise). Nothing else is allowed. The font is
 // resolved with `resolver`; the two ids are checked once prefabs and scenes
 // are loaded.
 // ---------------------------------------------------------------------------

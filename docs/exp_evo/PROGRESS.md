@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E06: The player HUD.** E05's tests pass (2026-12-16).
+**E07: Sprite flash (engine) ⚑.** E06 is done, tests pending: the owner runs them (see its session-log entry).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -21,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
 | E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
 | E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
-| E06 | The player HUD | todo | | | |
+| E06 | The player HUD | done, tests pending | | 2026-12-16 | 6 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
 | E07 | Sprite flash (engine) ⚑ | todo | | | |
 | E08 | Evolution: the domain ⚑ | todo | | | |
 | E09 | Evolution: the screen | todo | | | |
@@ -47,6 +47,22 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E06 The player HUD — done, tests pending
+- Changed: `state/PlayerHudRenderer` (`expFraction`, `label`, `layout` pure; `submit` called at the end of
+  `GameplayState::Render`): screen space, bottom left, on `ScreenOverlay`: "<species name>  Lv. N" and an exp bar (the
+  way from `Experience::at(level)` to `at(level + 1)`, full at 100). `PlayerHudConfig` in `GameConfig.h`;
+  `game.json` `playerHud` (margin, textSize, gap, barSize, border, colors), read by `ContentManifestLoader`, copied by
+  `PokemonGame`; the shipped `game.json` states the built-in values. FORMAT §2, module page game-state-ui.
+- Behaviour change: the HUD shows at the bottom left during play; the pause menu's dim covers it.
+- Tests: `build-debug\tests\game_tests.exe -ts=PlayerHud,ContentManifestLoader,SessionContent,ShippedContent`.
+  New: PlayerHud (4: the bar fraction, the label, the layout, submit draws the bar in screen space and nothing
+  without a creature); ContentManifestLoader (3: no section, a section, a broken section). `ContentManifest` in
+  TestSession.h and SessionContentTests.cpp got one more `{}`.
+- Not verified: ctest and the game (the owner runs them). In the game: "Squirtle  Lv. 5" and an empty bar at the
+  bottom left; it fills after a win against the route_1 Bulbasaur; F7 (Debug) raises the level and the bar starts
+  again from empty.
+- Next: E07.
 
 ### 2026-12-16 — E05 Experience and levels (871c413) — done, tests pending
 - Changed: `ExperienceComponent` (added by the `creature` spawn at the start of its level); `ProgressionService`

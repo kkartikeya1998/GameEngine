@@ -60,12 +60,33 @@ struct ExperienceConfig
     float scale = 1.f;
 };
 
+// The player HUD (E06, PlayerHudRenderer): screen space, bottom left, the
+// player's Pokemon's name and level on one line ("Squirtle  Lv. 5") with a
+// thin exp bar under it. game.json's "playerHud" sets these; the values here
+// are what it leaves out. Sizes are screen pixels. The bar's outline sits
+// `marginX` from the left edge and `marginY` above the bottom edge; the text
+// line (`textSize` tall) sits `gap` above the outline.
+struct PlayerHudConfig
+{
+    float marginX = 16.f;
+    float marginY = 16.f;
+    unsigned int textSize = 22;
+    float gap = 4.f;
+    float barWidth = 160.f;
+    float barHeight = 4.f;
+    float border = 1.f;
+    Color text{255, 255, 255};
+    Color borderColor{16, 16, 16};
+    Color background{64, 64, 64, 220};
+    Color fill{72, 160, 248};
+};
+
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
 // are in the prefabs; the look of the health bars and the aim marker is in
 // game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
-// into battle, D58, D59). Built once by PokemonGame, which
+// into battle, D58, D59), and so is the player HUD's (::playerHud). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -88,6 +109,7 @@ struct GameConfig
 
     BattleConfig battle;
     ExperienceConfig experience;
+    PlayerHudConfig playerHud;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }

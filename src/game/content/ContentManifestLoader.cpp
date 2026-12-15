@@ -87,6 +87,54 @@ namespace
         }
         marker.color = readColor(in, "color", marker.color, errors);
     }
+
+    void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
+    {
+        const Vec2f margin = in.vec2("margin", Vec2f{hud.marginX, hud.marginY});
+        if (!(margin.x >= 0.f && margin.y >= 0.f))
+            in.error("margin", "must be >= 0");
+        else
+        {
+            hud.marginX = margin.x;
+            hud.marginY = margin.y;
+        }
+        const int textSize = in.optional("textSize", static_cast<int>(hud.textSize));
+        if (textSize > 0)
+            hud.textSize = static_cast<unsigned int>(textSize);
+        else
+            in.error("textSize", "must be > 0");
+        const float gap = in.optional("gap", hud.gap);
+        if (gap >= 0.f)
+            hud.gap = gap;
+        else
+            in.error("gap", "must be >= 0");
+        const Vec2f barSize = in.vec2("barSize", Vec2f{hud.barWidth, hud.barHeight});
+        if (!(barSize.x > 0.f && barSize.y > 0.f))
+            in.error("barSize", "width and height must be > 0");
+        else
+        {
+            hud.barWidth = barSize.x;
+            hud.barHeight = barSize.y;
+        }
+        const float border = in.optional("border", hud.border);
+        if (border >= 0.f)
+            hud.border = border;
+        else
+            in.error("border", "must be >= 0");
+
+        if (in.contains("colors"))
+        {
+            JsonReader colors = in.child("colors");
+            if (colors.ok())
+            {
+                hud.text = readColor(colors, "text", hud.text, errors);
+                hud.borderColor = readColor(colors, "border", hud.borderColor, errors);
+                hud.background = readColor(colors, "background", hud.background, errors);
+                hud.fill = readColor(colors, "fill", hud.fill, errors);
+            }
+            colors.finish();
+        }
+    }
 }
 
 ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
@@ -140,6 +188,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (marker.ok())
                 readAimMarker(marker, manifest.aimMarker, errors);
             marker.finish();
+        }
+        if (in.contains("playerHud"))
+        {
+            JsonReader hud = in.child("playerHud");
+            if (hud.ok())
+                readPlayerHud(hud, manifest.playerHud, errors);
+            hud.finish();
         }
         in.finish();
     }
