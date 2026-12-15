@@ -1,3 +1,4 @@
+#include <format>
 #include <iterator>
 #include <string>
 #include <utility>
@@ -80,6 +81,20 @@ void GameplayState::OnEnter()
         session_->popUp(hit.target, hit.position, std::move(popup.text), popup.color);
     }));
 
+    // Exp and level ups (E05): the level line sits above the exp line.
+    subs_.push_back(ctx_.events.subscribe<ExperienceGained>([this](const ExperienceGained &gained)
+    {
+        if (session_)
+            session_->popUp(gained.entity, gained.position, std::format("+{} Exp", gained.amount),
+                            Color{120, 200, 255, 255});
+    }));
+    subs_.push_back(ctx_.events.subscribe<LeveledUp>([this](const LeveledUp &up)
+    {
+        if (session_)
+            session_->popUp(up.entity, {up.position.x, up.position.y - ctx_.config.tileSize * 0.25f},
+                            std::format("Lv. {}!", up.level), Color{255, 215, 64, 255});
+    }));
+
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
@@ -116,6 +131,11 @@ void GameplayState::Update(const FrameTime &frameTime)
 #ifdef ENGINE_DEBUG
     if (intent.cycleDebugMap)
         session_->requestMapChange(nextDebugScene(session_->sceneId())); // applied at the end of this tick
+    if (intent.debugLevelUp)
+    {
+        ProgressionService &progression = session_->progression();
+        (void)progression.grant(session_->player(), progression.toNextLevel(session_->player())); // 0 at level 100
+    }
 #endif
 
     session_->tick(frameTime, intent.control);

@@ -97,3 +97,14 @@ public:
         intent.cycleDebugMap = true;
     }
 };
+
+// Debug: give the player the exp to its next level (E05), to test levels and
+// evolution without grinding.
+class DebugLevelUpCommand : public ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.debugLevelUp = true;
+    }
+};

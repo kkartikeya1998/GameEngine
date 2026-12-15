@@ -5,8 +5,11 @@
 #include <utility>
 #include <vector>
 
+#include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "engine/math/Vec2.h"
+
+struct Species; // content/metadata/Species.h; a handle only needs the name
 
 // ---------------------------------------------------------------------------
 // The game's events, published on PokemonGame's EventBus and delivered in
@@ -83,5 +86,34 @@ struct CombatantFainted { EntityID entity; };
 
 // BattleDirector, when a battle ends: its combatant components are removed,
 // and on Won a wild opponent was destroyed (so `opponent` may be dead), on
-// Lost the player's HP was restored to max.
-struct BattleEnded { EntityID player; EntityID opponent; BattleOutcome outcome; };
+// Lost the player's HP was restored to max. What the opponent was is kept in
+// the event, since a defeated wild one is gone by the time it is delivered:
+// its species and level (invalid and 0 if it had no CreatureComponent) and
+// whether it was wild (ProgressionService awards exp for those, D65).
+struct BattleEnded
+{
+    EntityID player;
+    EntityID opponent;
+    BattleOutcome outcome;
+    AssetHandle<Species> opponentSpecies{};
+    int opponentLevel = 0;
+    bool opponentWild = false;
+};
+
+// ProgressionService::grant: `entity` gained `amount` exp. `position` is where
+// it stood, for the popup.
+struct ExperienceGained
+{
+    EntityID entity;
+    int amount = 0;
+    Vec2f position{0.f, 0.f};
+};
+
+// ProgressionService::grant: `entity` reached `level` (one event per level,
+// after ExperienceGained), its stats and max HP already raised.
+struct LeveledUp
+{
+    EntityID entity;
+    int level = 0;
+    Vec2f position{0.f, 0.f};
+};

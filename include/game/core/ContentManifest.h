@@ -23,4 +23,7 @@ struct ContentManifest
     // "aimMarker": the look of the marker at the aim during a battle, the same
     // way (copied into GameConfig::battle.aimMarker, D59).
     AimMarkerConfig aimMarker;
+    // "experience": {"scale"} (> 0), the pace of levelling (D68), the same way
+    // (copied into GameConfig::experience).
+    ExperienceConfig experience;
 };

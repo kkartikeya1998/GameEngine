@@ -100,7 +100,8 @@ Charmander is drawn from its PMD sprite.
   `evolution {into, level}` (into names another species, not itself; level 2–100; no cycle along `into`).
 - `SessionContent::load` checks that every species with an `evolution` and its `into` have a form
   (`prefabs/forms/<id>`), and keeps `forms` (species id → `ComponentDefs`, compiled once).
-- `domain/progression/Experience.h`: `Growth`, `at`, `levelFor`, `yield` (ARCHITECTURE §5.1).
+- `ecs/battle/Experience.h` (moved there from domain in E05: the `creature` spawn needs it): `at`, `levelFor`,
+  `yield` (ARCHITECTURE §5.1); `Growth` is in `Species.h`.
 - Content: the ten species get `baseExp`, `growth: mediumSlow` and the chains' `evolution` (levels by Q2).
 - FORMAT §4 (species). Tests: the four curves at levels 1, 2, 5, 16, 36, 100; `levelFor` at and between thresholds, the
   cap; `yield`; broken fixtures (unknown growth, `into` unknown, `into` itself, a two-species cycle, level 1, a missing
@@ -126,8 +127,8 @@ pass.
 **Depends on:** E03, E04. **Decisions:** D65, D68.
 **Do:**
 - `ecs/battle/ExperienceComponent` (`exp`), added by the `creature` spawn as `Experience::at(growth, level)`.
-- `domain/progression/ProgressionService` (ARCHITECTURE §5.2): `BattleStarted` records the opponent,
-  `BattleEnded` `Won` against a wild one awards; `grant` raises levels, stats and max HP (through `HealthService`),
+- `BattleEnded` carries the opponent's species, level and wildness (read before a wild one is destroyed) ⚑.
+- `domain/progression/ProgressionService` (ARCHITECTURE §5.2): `BattleEnded` `Won` against a wild one awards; `grant` raises levels, stats and max HP (through `HealthService`),
   publishes `ExperienceGained`, `LeveledUp`. Owned by `GameSession` after `battles_`. `GameConfig::experience.scale`
   (`game.json` `experience`, default 1).
 - `PlayerCarryOver` carries `CreatureComponent`, `ExperienceComponent`, `StatsComponent`.

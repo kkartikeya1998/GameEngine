@@ -20,6 +20,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
 {
     config_.battle.healthBar = content_.healthBar; // the bars' look is content (game.json)
     config_.battle.aimMarker = content_.aimMarker; // so is the aim marker's (D59)
+    config_.experience = content_.experience;      // and the pace of levelling (D68)
     registerEngineComponents(components_);
     registerGameComponents(components_, random_);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));

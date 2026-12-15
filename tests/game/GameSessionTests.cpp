@@ -24,6 +24,7 @@
 #include "game/content/metadata/Species.h"
 #include "game/ecs/battle/CreatureComponent.h"
 #include "game/ecs/battle/DashComponent.h"
+#include "game/ecs/battle/ExperienceComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
 #include "game/events/GameEvents.h"
@@ -435,6 +436,28 @@ TEST_SUITE("GameSession")
         // The service still works against the same registry with the new id.
         CHECK(grant(session->player(), "potion", 1));
         CHECK(session->inventory().count(session->player(), "potion") == 4);
+    }
+
+    TEST_CASE("a map change keeps the player's level, exp and stats")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        registry.add<CreatureComponent>(session->player(), f.loaded.assets.handle<Species>("bulbasaur"), 8);
+        registry.add<ExperienceComponent>(session->player(), 600);
+        registry.add<StatsComponent>(session->player(), 11, 12, 13, 14, 15);
+
+        session->requestMapChange(kSecond);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+
+        const auto *creature = registry.get<CreatureComponent>(session->player());
+        REQUIRE(creature != nullptr);
+        CHECK(creature->species == f.loaded.assets.handle<Species>("bulbasaur"));
+        CHECK(creature->level == 8);
+        REQUIRE(registry.has<ExperienceComponent>(session->player()));
+        CHECK(registry.get<ExperienceComponent>(session->player())->exp == 600);
+        REQUIRE(registry.has<StatsComponent>(session->player()));
+        CHECK(registry.get<StatsComponent>(session->player())->speed == 15);
     }
 
     TEST_CASE("an unconsumed interact press is dropped by a map change")

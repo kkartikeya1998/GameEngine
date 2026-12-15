@@ -19,6 +19,8 @@
 #include "game/content/metadata/TypeInfo.h"
 #include "game/ecs/GameComponents.h"
 #include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/Experience.h"
+#include "game/ecs/battle/ExperienceComponent.h"
 #include "game/ecs/battle/HealthBarAnchorComponent.h"
 #include "game/ecs/battle/MovesetComponent.h"
 #include "game/ecs/battle/StatsComponent.h"
@@ -157,6 +159,16 @@ TEST_SUITE("GameComponents")
 
         const EntityID byDefault = f.spawn(R"({"creature": {"species": "bulbasaur"}})");
         CHECK(f.registry.get<CreatureComponent>(byDefault)->level == 5);
+    }
+
+    TEST_CASE("creature starts with the exp of the start of its level on its species' curve")
+    {
+        Fixture f;
+        const EntityID id = f.spawn(R"({"creature": {"species": "bulbasaur", "level": [7, 7]}})");
+        const auto *experience = f.registry.get<ExperienceComponent>(id);
+        REQUIRE(experience != nullptr);
+        CHECK(experience->exp == Experience::at(Growth::MediumFast, 7)); // the fixture's bulbasaur
+        CHECK(experience->exp == 343);
     }
 
     TEST_CASE("creature adds its stats at the level, and full health with the max HP of those stats")

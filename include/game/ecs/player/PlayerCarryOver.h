@@ -1,21 +1,31 @@
 #pragma once
 
+#include <optional>
 #include "engine/ecs/EntityID.h"
-#include "game/ecs/inventory/InventoryComponent.h"
+#include "game/ecs/battle/CreatureComponent.h"
+#include "game/ecs/battle/ExperienceComponent.h"
+#include "game/ecs/battle/StatsComponent.h"
 #include "game/ecs/health/HealthComponent.h"
+#include "game/ecs/inventory/InventoryComponent.h"
 
 class Registry;
 
 // The player state that survives a map change (D23): taken from the old
 // player before the registry is cleared, given to the new one once it spawned.
+// The creature, its exp and its stats come along (E05): the new player is
+// spawned from the prefab at its starting level.
 struct PlayerCarryOver
 {
     InventoryComponent inventory;
     HealthComponent health;
+    std::optional<CreatureComponent> creature;     // none if the old player had none
+    std::optional<ExperienceComponent> experience;
+    std::optional<StatsComponent> stats;
 };
 
-// Copies the carried state of `player`. Components it lacks stay default.
+// Copies the carried state of `player`. Components it lacks stay default (or empty).
 PlayerCarryOver takePlayerCarryOver(Registry &registry, EntityID player);
 
-// Replaces the inventory and health of `player` with the carried ones.
+// Replaces the inventory and health of `player` with the carried ones, and its
+// creature, exp and stats with those carried.
 void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarryOver &carried);

@@ -3,7 +3,8 @@
 // fixtures/broken/manifest/ (wrong type, missing and unknown keys, a path out
 // of the root), fixtures/broken/missing_font/, fixtures/health_bar/ and
 // fixtures/broken/health_bar/ (the optional "healthBar" look), and
-// fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker").
+// fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker"), fixtures/experience/ and
+// fixtures/broken/experience/ (the optional "experience").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -136,6 +137,24 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "aimMarker.size: width and height must be > 0" +
               "\n  " + at + "aimMarker.color: expected [r, g, b] or [r, g, b, a]" +
               "\n  " + at + "aimMarker.border: unknown key");
+    }
+
+    TEST_CASE("without an experience section the pace is 1, and experience.scale sets it")
+    {
+        CHECK(ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).experience.scale ==
+              1.f);
+        CHECK(ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("experience"))).experience.scale ==
+              2.5f);
+    }
+
+    TEST_CASE("a broken experience section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/experience").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 2 errors:"
+              "\n  " + at + "experience.scale: must be > 0" +
+              "\n  " + at + "experience.level: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

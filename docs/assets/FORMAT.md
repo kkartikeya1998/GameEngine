@@ -88,6 +88,7 @@ the battle health bars and the aim marker, which is optional:
     "colors": { "border": [16, 16, 16], "background": [64, 64, 64, 220],
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
+  "experience": { "scale": 1 },
   "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] }
 }
 ```
@@ -100,6 +101,8 @@ the battle health bars and the aim marker, which is optional:
 - `aimMarker` (B10): the rect drawn at the mouse while the player is in a battle. Both keys are optional, with the
   values above as built-in ones. `size` is its width and height in world pixels (> 0), centred on the aim; `color` is
   a colour as above.
+- `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a won wild battle gives
+  (the opponent's `baseExp · level / 7`, rounded down, at least 1).
 
 ## 3. Common rules
 

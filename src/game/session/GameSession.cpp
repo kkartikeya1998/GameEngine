@@ -37,6 +37,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       health_(world_.registry()),
       inventory_(world_.registry(), health_, deps.assets, deps.events, deps.config.tileSize),
       battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config),
+      progression_(world_.registry(), health_, deps.assets, deps.events, deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, battles_, deps.presenter,
                     interactionFlags_),
       animation_(deps.assets),

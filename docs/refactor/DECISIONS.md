@@ -1112,8 +1112,10 @@ The owner took the recommended answer of Q1–Q4, and changed Q5.
 ### D65: Experience follows the classic formulas · **Proposed** · E03, E05
 Total exp per level from four growth curves (fast, medium fast, medium slow, slow); a win gives
 `baseExp · level / 7` of the opponent, times `GameConfig::experience.scale`. Only wins against wild Pokemon count.
-The opponent is recorded at `BattleStarted`, because `BattleDirector::finish` destroys a defeated wild opponent before
-it publishes `BattleEnded`; the director doesn't change.
+`BattleEnded` carries the opponent's species, level and wildness, read by `BattleDirector::finish` before it destroys
+a defeated wild opponent (changed in E05: recording them at `BattleStarted` would miss a battle that starts and ends
+before the queued event is delivered). The curves are in `ecs/battle/Experience.h`, beside `CreatureStats`, because
+the `creature` spawn (ecs) needs them and ecs can't include domain.
 
 ### D66: `HealthService` is the one writer of HP · **Proposed** · E04
 Progression is the third writer of `HealthComponent` (after item heals and battle damage), the threshold the battle

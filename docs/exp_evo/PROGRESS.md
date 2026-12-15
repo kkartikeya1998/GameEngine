@@ -7,7 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E05: Experience and levels**, once the owner reports E04's tests.
+**E06: The player HUD**, once the owner reports E05's tests.
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -19,8 +19,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
 | E02 | The player is a starter | done | 00fb3bb | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
 | E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
-| E04 | `HealthService`: one writer of HP | done, tests pending | 58f8a49 | 2026-12-16 | D66. Debug built; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
-| E05 | Experience and levels | todo | | | |
+| E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
+| E05 | Experience and levels | done, tests pending | (this commit) | 2026-12-16 | D65, D68. Debug built; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
 | E06 | The player HUD | todo | | | |
 | E07 | Sprite flash (engine) ⚑ | todo | | | |
 | E08 | Evolution: the domain ⚑ | todo | | | |
@@ -33,7 +33,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon | E10, later content |
 | planning | An evolved form's collider may be larger than the old one and overlap a wall where it stands. `MovementSystem` then blocks moves into the wall only; check that the player can still walk out | E08 |
-| planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone; `ProgressionService` records it at `BattleStarted` instead of changing the director | E05 (by design) |
+| planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone | done in E05: `BattleEnded` carries the opponent's species, level and wildness |
 
 ## Session log
 
@@ -47,6 +47,28 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E05 Experience and levels — done, tests pending
+- Changed: `ExperienceComponent` (added by the `creature` spawn at the start of its level); `ProgressionService`
+  (domain/progression, owned by `GameSession`): a `BattleEnded` `Won` against a wild opponent grants the yield ×
+  `experience.scale`; `grant` raises levels, stats and max HP (`HealthService::setMax`), publishes `ExperienceGained`
+  and `LeveledUp`. `BattleEnded` carries the opponent's species, level and wildness ⚑ (instead of recording them at
+  `BattleStarted`, which could miss a short battle: D65 updated). `Experience.h` moved from domain/progression to
+  ecs/battle (the spawn needs it; ecs can't include domain). `PlayerCarryOver` carries creature, exp and stats.
+  `game.json` `experience.scale` (`GameConfig::experience`). `GameplayState`: "+N Exp" and "Lv. N!" popups; Debug F7
+  grants the exp to the next level. FORMAT §2, DECISIONS D65, module pages game-domain and game-ecs.
+- Behaviour change: winning a wild battle gives exp; levels raise stats and max HP (the damage taken is kept); level
+  and exp survive a warp.
+- Tests: `build-debug\tests\game_tests.exe -ts=ProgressionService,BattleDirector,GameComponents,GameSession,ContentManifestLoader` and `build-debug\tests\game_tests.exe -tc="GameplayBindings*"`.
+  New: ProgressionService (8 cases); BattleDirector "BattleEnded says what the opponent was..."; GameComponents
+  "creature starts with the exp of the start of its level..."; GameSession "a map change keeps the player's level, exp
+  and stats"; ContentManifestLoader (2: the scale, a broken section); GameplayBindings "F7 levels the player up only in
+  Debug builds". Changed: BattleDirector "a non-wild opponent at 0 HP is kept..." (not wild in the event). Test
+  manifests got the new `experience` field.
+- Not verified: ctest and the game (the owner runs them). In the game: beat the route_1 Bulbasaur: "+N Exp" over
+  Squirtle after the battle (about 26–45 at level 3–5); a few wins give "Lv. 6!"; F7 (Debug) gives a level at once;
+  warp and come back: the level stays (the HUD is E06; the log has "ProgressionService: entity N reached level L").
+- Next: E06.
 
 ### 2026-12-16 — E04 `HealthService`: one writer of HP (58f8a49) — done, tests pending
 - Changed: new `domain/health/HealthService` (`damage`, `heal`, `restore`, `setMax`), owned by `GameSession` before
