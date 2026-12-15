@@ -1133,12 +1133,13 @@ After a grant, the player's Pokemon is marked if its level is at or past its spe
 starts in the stage `EvolutionCheck` when no battle and no interaction script runs, so the `won` line shows first. A
 Pokemon past two stages' levels evolves again after its next win, as in the games (evolution is checked after a battle).
 
-### D70: Open questions for the experience and evolution plan · **Open** · E01, E02, E03, E09
-- **Q1 (E02) Which starter is the player?** *Recommended:* Squirtle (Water like Politoed, so the type matchups against
-  the shipped wild Bulbasaur and Charmander stay as they are). Politoed stays as content nobody places.
-- **Q2 (E03) Evolution levels.** The real ones (16, then 32 for Ivysaur and 36 for the others) need about 70 wins
-  against the shipped level 3–5 Pokemon to reach the first evolution. *Recommended:* levels 7 and 10 for now (about 3
-  and 9 more wins), a data change once there are more wild Pokemon; F7 (Debug) for testing either way.
-- **Q3 (E09) Can the player cancel an evolution?** *Recommended:* no, for now (ARCHITECTURE §11 shows how it would plug in).
-- **Q4 (E01) The stray `assets/textures/pokemon/AnimData.xml`** matches none of the sprite folders and nothing reads
-  it. *Recommended:* delete it.
+### D70: Open questions for the experience and evolution plan · **Accepted** (owner, 2026-12-16) · E01, E02, E03, E09
+The owner took the recommended answers of Q1, Q2 and Q4, and changed Q3.
+- **Q1 (E02) The player is Squirtle** at level 5. Politoed stays as content nobody places.
+- **Q2 (E03) Evolution levels 7 and 10** for now (the real 16 and 32/36 need about 70 wins against the shipped
+  wild Pokemon); a data change once there are more. F7 (Debug) for testing.
+- **Q3 (E09) The player can cancel an evolution** with Esc or C (rebindable commands, D55) while the animation runs:
+  the old form fades back in, "Huh? <Name> stopped evolving!", no commit. The pending mark comes back after the next
+  win (D69).
+- **Q4 (E01) The stray `assets/textures/pokemon/AnimData.xml`** is deleted: it matches none of the sprite folders and
+  nothing reads it.

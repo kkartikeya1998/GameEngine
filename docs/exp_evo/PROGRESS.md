@@ -7,8 +7,7 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E01: The starters' art: forms from the importer.** Needs D70 Q4 (the stray `AnimData.xml`) from the owner; E02 needs
-Q1, E03 Q2, E09 Q3.
+**E01: The starters' art: forms from the importer.** D70 is answered (2026-12-16).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -32,7 +31,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. Real evolution levels (16, 32/36) are out of reach without many more wild Pokemon (D70 Q2) | E10 |
+| planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon | E10, later content |
 | planning | An evolved form's collider may be larger than the old one and overlap a wall where it stands. `MovementSystem` then blocks moves into the wall only; check that the player can still walk out | E08 |
 | planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone; `ProgressionService` records it at `BattleStarted` instead of changing the director | E05 (by design) |
 

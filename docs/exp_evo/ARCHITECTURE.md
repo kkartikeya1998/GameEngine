@@ -7,18 +7,19 @@ Plan: [PLAN.md](PLAN.md). Decisions: D64–D70 in [DECISIONS.md](../refactor/DEC
 ## 1. What the feature does
 
 - The nine Gen 1 starters are content. Each is its PMD sprite folder plus a species file (D63); nothing else is hand
-  written. The player is a starter (D70 Q1, recommended Squirtle) at level 5.
+  written. The player is Squirtle (D70 Q1) at level 5.
 - Winning a battle against a **wild** Pokemon gives the player's Pokemon experience (lost, fled and aborted battles
   give none). Enough experience raises its level, one or more levels at a time; each level recomputes its stats and
   raises its current HP by as much as its max HP rose.
 - A species may name what it evolves into and at which level. When the player's Pokemon is at or past that level after
   a win, it evolves once the battle's script has ended: a line ("What? Squirtle is evolving!"), the animation, a line
   ("Congratulations! Your Squirtle evolved into Wartortle!"). The evolved Pokemon has the new species, its stats at the
-  same level, and the new species' look: sprite set, collider, draw depth and health bar anchor.
+  same level, and the new species' look: sprite set, collider, draw depth and health bar anchor. Esc or C during the
+  animation cancels it ("Huh? Squirtle stopped evolving!"); the next win tries again (D70 Q3).
 - A small HUD shows the player's Pokemon: name, level, an experience bar.
 - Level, experience and species survive a map change, as health and inventory do (D23).
 
-**Not in scope** (§11): new moves at a level, cancelling an evolution, trainer battles, experience for anything but the
+**Not in scope** (§11): new moves at a level, trainer battles, experience for anything but the
 player, saving.
 
 ## 2. Where the pieces go (layers)
@@ -49,29 +50,29 @@ No new layer edge: domain reaches the session's component registry only through 
   "moves": ["tackle"],
   "baseExp": 63,
   "growth": "mediumSlow",
-  "evolution": { "into": "wartortle", "level": 16 }
+  "evolution": { "into": "wartortle", "level": 7 }
 }
 ```
 
 - `baseExp` (required, 1–1000): the experience yield base.
 - `growth` (required): `fast` | `mediumFast` | `mediumSlow` | `slow`.
 - `evolution` (optional): `into` names another species (not itself, no cycle through the chain), `level` 2–100.
-  The levels shipped depend on D70 Q2.
+  The shipped chains evolve at levels 7 and 10 (D70 Q2; the real 16 and 32/36 once the maps have more wild Pokemon).
 - `SessionContent::load` also checks that every species with an `evolution`, and its `into`, has a form
   (`prefabs/forms/<id>`): the evolution swaps forms, so a missing one would only show at runtime.
 
 The shipped data (base stats and yields of the modern games; all nine and Politoed are `mediumSlow`):
 
-| Species | Types | HP/Atk/Def/SpA/SpD/Spe | baseExp | Evolves |
+| Species | Types | HP/Atk/Def/SpA/SpD/Spe | baseExp | Evolves (level) |
 |---|---|---|---|---|
-| bulbasaur | grass, poison | 45/49/49/65/65/45 | 64 | ivysaur |
-| ivysaur | grass, poison | 60/62/63/80/80/60 | 142 | venusaur |
+| bulbasaur | grass, poison | 45/49/49/65/65/45 | 64 | ivysaur (7) |
+| ivysaur | grass, poison | 60/62/63/80/80/60 | 142 | venusaur (10) |
 | venusaur | grass, poison | 80/82/83/100/100/80 | 236 | |
-| charmander | fire | 39/52/43/60/50/65 | 62 | charmeleon |
-| charmeleon | fire | 58/64/58/80/65/80 | 142 | charizard |
+| charmander | fire | 39/52/43/60/50/65 | 62 | charmeleon (7) |
+| charmeleon | fire | 58/64/58/80/65/80 | 142 | charizard (10) |
 | charizard | fire, flying | 78/84/78/109/85/100 | 240 | |
-| squirtle | water | 44/48/65/50/64/43 | 63 | wartortle |
-| wartortle | water | 59/63/80/65/80/58 | 142 | blastoise |
+| squirtle | water | 44/48/65/50/64/43 | 63 | wartortle (7) |
+| wartortle | water | 59/63/80/65/80/58 | 142 | blastoise (10) |
 | blastoise | water | 79/83/100/85/105/78 | 239 | |
 | politoed | water | 90/75/75/90/100/70 | 225 | |
 
@@ -150,6 +151,7 @@ public:
     void setWhite(EntityID entity, float white);          // SpriteFlashComponent
     void showForm(EntityID entity, bool evolved);         // applies the old or new form (FormApplyFn)
     void commit(EntityID entity);                         // species, stats, HP, form; publishes Evolved; removes the flash
+    void cancel(EntityID entity);                         // old form, flash removed; marks pending again for the next win
 };
 ```
 
@@ -216,7 +218,11 @@ sequenceDiagram
     loop each frame
         ES->>EV: setWhite(t), showForm(evolved)
     end
-    ES->>EV: commit
+    alt Esc / C pressed
+        ES->>EV: cancel (old form)
+    else timeline done
+        ES->>EV: commit
+    end
     EV-->>EV: Evolved
     ES->>SP: done → dialogue "Congratulations! ..."
 ```
@@ -247,7 +253,10 @@ happen; if the session is destroyed anyway, `commit` is skipped (liveness token,
   (`mix(texel.rgb, vec3(1), flash)`, alpha kept). Without shader support it logs one WARN and draws flashed sprites
   unflashed (the forms still swap). `GameplayState` copies `SpriteFlashComponent::white` into `ResolvedSprite::flash`.
 - **EvolutionState**: blocks the state below and lets it render; advances `t`, calls `setWhite`/`showForm` from the
-  timeline, `commit` once when done, then pops itself and calls its `onDone`. No input (D70 Q3).
+  timeline, `commit` once when done, then pops itself and calls its `onDone(evolved)`. Cancel (D70 Q3):
+  `CancelEvolutionCommand` on Esc and C (Press); before the commit it switches to a cancel ramp (old form, white from
+  its current value to 0 over `fadeOut`), then `cancel` instead of `commit`, and the closing line is
+  "Huh? <Name> stopped evolving!". The overlay consumes Esc, so the pause menu doesn't open.
 - **PlayerHudRenderer**: bottom left, screen space: "Squirtle  Lv. 6" and a thin exp bar (fraction of the way from
   `at(level)` to `at(level + 1)`); look in `game.json` `playerHud`.
 - **Popups**: "+36 Exp" and "Lv. 6!" over the player, through `FloatingText` as damage numbers are.
@@ -268,7 +277,6 @@ happen; if the session is destroyed anyway, `commit` is skipped (liveness token,
 | Future feature | How it plugs in |
 |---|---|
 | Moves learned at a level | `Species.learnset: [{level, move}]`; `ProgressionService` on `LeveledUp` fills an empty slot (or asks) |
-| Cancelling an evolution | A key in `EvolutionState` that ends the timeline without `commit`; the pending mark comes back at the next win |
 | Experience for a party | `ProgressionService` awards each participant; the HUD shows the lead |
 | Stone or trade evolutions | `evolution.method` (`level` default, `item`); an item effect calls `ProgressionService` to mark pending |
 | Saving | `PlayerCarryOver` is already the state to write |

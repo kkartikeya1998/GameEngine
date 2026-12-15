@@ -10,7 +10,7 @@ in the game, and the player is one of them instead of Politoed.
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The **target** design: content format, components, services, events, frame schedule, the evolution timeline, diagrams |
 | [PLAN.md](PLAN.md) | Steps E01–E10: goal, *Do* list and *Done when* of each, the smoke test |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log, **next step** |
-| [DECISIONS.md](../refactor/DECISIONS.md) | D64–D70 (shared log). D70 holds the owner's open questions |
+| [DECISIONS.md](../refactor/DECISIONS.md) | D64–D70 (shared log). D70 holds the owner's answers |
 
 Branch: `exp_evo` (from `feature/battle-system` at `61c5501`). Before this: the [battle plan](../battle/PROGRESS.md)
 (B01–B12), finished.
