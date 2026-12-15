@@ -97,6 +97,9 @@ Newest first. One entry per session.
   §5.1; refactor PROGRESS S19 issue (`trainerId` gone).
 - In the game: plays as before; no shipped script starts a battle. The log should have no ERROR/FATAL.
 - Not verified: ctest and the game were not run (owner); Release not built.
+- *Owner:* InteractionDirector "it subscribes on construction and unsubscribes when destroyed" failed: the fixture
+  now holds a BattleDirector, which also subscribes to `MapLoaded` (2, then 1 after the reset, not 1 then 0). A test
+  I didn't read when adding the battle director to that fixture. Fixed; the rest (136 cases) passed.
 - Next: B07.
 
 ### 2026-12-15 — B05 The `proximity` trigger — done, tests pending

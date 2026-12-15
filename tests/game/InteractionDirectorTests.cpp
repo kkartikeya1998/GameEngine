@@ -96,12 +96,12 @@ TEST_SUITE("InteractionDirector")
     {
         Fixture f;
         CHECK(f.events.subscriberCount<InteractionRequested>() == 1);
-        CHECK(f.events.subscriberCount<MapLoaded>() == 1);
+        CHECK(f.events.subscriberCount<MapLoaded>() == 2); // this director's and the fixture's BattleDirector
 
         f.director.reset(); // GameSession destroyed
 
         CHECK(f.events.subscriberCount<InteractionRequested>() == 0);
-        CHECK(f.events.subscriberCount<MapLoaded>() == 0);
+        CHECK(f.events.subscriberCount<MapLoaded>() == 1); // only the BattleDirector's is left
         f.request("giftPotion"); // nobody left to run it
         CHECK(f.potions() == 0);
     }
