@@ -54,13 +54,24 @@ public:
 
     std::size_t size() const { return entries_.size(); }
 
+    // Calls fn(id, metadata) for every entry, in id order. For checks that
+    // need every entry of a kind at once (validators see only their own).
+    template <typename Fn>
+    void forEach(Fn &&fn) const
+    {
+        for (std::size_t i = 0; i < entries_.size(); ++i)
+            fn(static_cast<const std::string &>(ids_[i]), static_cast<const TMetadata &>(entries_[i]));
+    }
+
 private:
     void add(const std::string &id, TMetadata meta)
     {
         index_.emplace(id, static_cast<std::uint32_t>(entries_.size()));
         entries_.push_back(std::move(meta));
+        ids_.push_back(id);
     }
 
     std::vector<TMetadata> entries_;
+    std::vector<std::string> ids_; // ids_[i] is the id of entries_[i]
     std::unordered_map<std::string, std::uint32_t> index_;
 };

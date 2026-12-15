@@ -1,0 +1,1 @@
+{ "types": ["normal"], "base": { "hp": 40, "attack": 40, "defense": 40, "spAttack": 40, "spDefense": 40, "speed": 40 }, "moves": ["tackle"], "baseExp": 60, "growth": "mediumSlow", "evolution": { "into": "cycle_b", "level": 5 } }

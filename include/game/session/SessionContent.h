@@ -1,5 +1,8 @@
 #pragma once
 #include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
 #include "engine/ecs/PrefabLibrary.h"
 #include "engine/ecs/SpawnContext.h"
 #include "game/session/SceneLibrary.h"
@@ -20,13 +23,24 @@ struct SessionContent
     PrefabLibrary prefabs;
     SceneLibrary scenes;
     ComponentDefs player; // the prefab game.json names
+    // Every species' form (prefabs/forms/<id>, D64) by species id: the look an
+    // evolution swaps in. A species without a form prefab isn't listed.
+    std::map<std::string, ComponentDefs, std::less<>> forms;
 
     // Loads prefabs/ and scenes/ under `assetRoot` and resolves what `manifest`
     // names. Throws AssetLoadException listing every problem of one stage:
-    // first the prefabs, then the scenes and the manifest, because a scene
-    // can't be checked against a broken prefab. `components` and `assets`
+    // first the prefabs, then the evolution chains (checkEvolutions), then the
+    // forms, then the scenes and the manifest, because a scene can't be
+    // checked against a broken prefab. `components` and `assets`
     // (finalized) must outlive the result.
     static SessionContent load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
                                const IMetadataSource &source, const ComponentRegistry &components,
                                const AssetDatabase &assets);
+
+    // What a species' own check can't see, because it needs every species and
+    // the prefabs: an evolution chain that comes back to where it started, and
+    // a species with an evolution, or its "into", that has no form. Each
+    // problem reads "<assetRoot>/species/<id>.species.json: evolution...: ...".
+    static std::vector<std::string> checkEvolutions(const AssetDatabase &assets, const PrefabLibrary &prefabs,
+                                                    const std::filesystem::path &assetRoot);
 };
