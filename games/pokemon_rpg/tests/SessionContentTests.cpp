@@ -142,7 +142,7 @@ TEST_SUITE("SessionContent")
                             "content/species/cycle_b.species.json: evolution.into: the chain cycle_b -> cycle_a -> "
                             "cycle_b comes back to 'cycle_b'",
                             "content/species/lonely.species.json: evolution.into: 'orphan' has no form "
-                            "prefabs/forms/orphan to evolve into (run scripts/import_pokemon.py)"});
+                            "prefabs/forms/orphan to evolve into (run games/pokemon_rpg/scripts/import_pokemon.py)"});
 
         TempFolder bare("session_content_evolutions_bare");
         bare.write("prefabs/forms/sprout.prefab.json", R"({"components": {}})");
@@ -150,10 +150,10 @@ TEST_SUITE("SessionContent")
         REQUIRE(few.ok());
         const std::vector<std::string> missing = SessionContent::checkEvolutions(*assets, few.value(), assetRoot);
         CHECK(std::ranges::find(missing, "content/species/seed.species.json: evolution: 'seed' has no form "
-                                         "prefabs/forms/seed to evolve from (run scripts/import_pokemon.py)") !=
+                                         "prefabs/forms/seed to evolve from (run games/pokemon_rpg/scripts/import_pokemon.py)") !=
               missing.end());
         CHECK(std::ranges::find(missing, "content/species/sprout.species.json: evolution.into: 'bloom' has no form "
-                                         "prefabs/forms/bloom to evolve into (run scripts/import_pokemon.py)") !=
+                                         "prefabs/forms/bloom to evolve into (run games/pokemon_rpg/scripts/import_pokemon.py)") !=
               missing.end());
     }
 }

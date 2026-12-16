@@ -97,7 +97,7 @@ FlappyGame::FlappyGame(FlappyConfig config, std::filesystem::path assetRoot, std
                          config_.seed, score_.best()));
 }
 
-EngineConfig FlappyGame::Config() const
+EngineConfig FlappyGame::config() const
 {
     EngineConfig config;
     config.windowTitle = config_.windowTitle;
@@ -109,7 +109,7 @@ EngineConfig FlappyGame::Config() const
     return config;
 }
 
-void FlappyGame::RegisterAssets(AssetDatabase &assets)
+void FlappyGame::registerAssets(AssetDatabase &assets)
 {
     assets.registerSection<FlappyTuning>(FlappyTuning::Section, &FlappyTuning::fromJson, &FlappyTuning::validate);
     JsonMetadataSource json;
@@ -117,7 +117,7 @@ void FlappyGame::RegisterAssets(AssetDatabase &assets)
     // Application calls assets.finalize() after this returns.
 }
 
-std::unique_ptr<IGameState> FlappyGame::CreateInitialState(EngineServices engine)
+std::unique_ptr<IGameState> FlappyGame::createInitialState(EngineServices engine)
 {
     const FlappyTuning *tuning = engine.assets.find<FlappyTuning>(FlappyTuning::DefaultId);
     if (!tuning)
@@ -127,7 +127,7 @@ std::unique_ptr<IGameState> FlappyGame::CreateInitialState(EngineServices engine
     return FlappyStates::makePlay(FlappyContext{engine, config_, *tuning, random_, events_, score_, font});
 }
 
-void FlappyGame::OnFrameEnd(const FrameTime &)
+void FlappyGame::onFrameEnd(const FrameTime &)
 {
     events_.dispatch();
 }

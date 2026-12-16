@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R06** (Names, ⚑), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R07** (Headers: bodies out, events split), on the branch `restructure`, after the owner has run R06's tests. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -24,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R05 | Namespaces ⚑ | split → R05a/R05b, done | | | |
 | R05a | … `namespace engine`; the games build against it | done | 3445851 | 2026-12-16 | `engine::detail` (assert `Fail`, event-bus channels); game headers qualify, `.cpp` files `using engine::X;`; `check_engine_boundary` checks the namespace and `using namespace` |
 | R05b | … `namespace pokemon_rpg`, `namespace flappy` | done | f916d5e | 2026-12-16 | `check_layers` gets the same two rules; `pokemon_rpg::Random`, `flappy::Random` |
-| R06 | Names ⚑ | todo | | | skipped if D73 is declined |
+| R06 | Names ⚑ | done, tests pending | (this commit) | 2026-12-16 | D73 in full (`Result::Ok`/`Err` excepted); `CollisionQuery`, `InventoryRules`, `ItemPickup` (files and test suites too); `PokemonGame::gameConfig()`; 28 test names follow |
 | R07 | Headers: bodies out, events split | todo | | | |
 | R08 | `engine::System` concept ⚑ | todo | | | |
 | R09 | The schedules use descriptors | todo | | | |
@@ -47,8 +47,6 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary. From R05b they are `pokemon_rpg::Random` and `flappy::Random` | R11 (merged) |
 | planning | Conditions inside kernels that could be `shouldRun` (battle-only systems, Flappy's alive checks) | after R09, one per system |
 | R01 | The libraries (`engine`, `pokemon_rpg`, `flappy`) and the two game executables build without `-Wall -Wextra`; only the test executables have it. `project_warnings` on them may show new warnings | owner (a step of its own, after R04) |
-| R03b | Two content errors say `(run scripts/import_pokemon.py)` (`SessionContent.cpp` lines 83, 87, asserted in `SessionContentTests.cpp`); the path is now relative to `games/pokemon_rpg/`. Changing the text changes assertions, so not in a move step | R06 (names) |
-| R03a | `games/pokemon_rpg/app/main.cpp` still prints `PokemonProject: <error>` for a bad command line; renaming it is a visible change, so not done in a move step | R06 (names) |
 
 ## Session log
 
@@ -70,3 +68,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R05a | Tests passed (owner) |
 | 2026-12-16 | R05b | By script (in the commit body): every file in `games/<game>/{include,src,tests}` (pokemon_rpg and flappy) wrapped in `namespace pokemon_rpg` / `namespace flappy` after its includes, not re-indented; a `.cpp` file's `using engine::X;` lines are now inside it; the forward declarations of engine types (`namespace engine { class X; }`) move ahead of it. Both `main()`s stay global and add `using <game>::X;` for what they name. The two `Random` classes are `pokemon_rpg::Random` and `flappy::Random`. `check_layers`: every header in `include/<game>` and `src` opens `namespace <game>` and has no `using namespace`; checked on a broken copy of Flappy that it reports both (and not a `.cpp`). Type names in two assert messages (`AssetDatabase`, `ValidationContext`: no repository/section) and in `Registry`'s TRACE lines now carry the namespace (`typeid(T).name()`); no test asserts them. Debug and Release build with no warnings; `ctest -N` identical (761 / 760); no line of a test removed. Tests pending (owner) |
 | 2026-12-16 | R05b | Tests passed (owner) |
+| 2026-12-16 | R06 | Plan of the public changes shown to and approved by the owner (D73 in full, `Result::Ok`/`Err` kept, test names follow, both R06 issues fixed). By script (`r06.py` and `r06_fixups.py`, in the commit body): about 75 functions and methods → camelCase in code, `#define`s and test names (`Stage::Update`, `Operation::Push/Pop/Replace`, `VerticalAnchor::Top` and every other string literal untouched); comments and the current docs follow (generic words only as `X::Name` or `Name(`, then by hand where a bare word is the method; ARCHITECTURE §9's old column kept). `git mv` `CollisionSystem` → `CollisionQuery`, `InventorySystem` → `InventoryRules`, `ItemPickupSystem` → `ItemPickup` (`.h`, `.cpp`, tests, `TEST_SUITE`). Clashes found by the build, renamed with the owner: `PokemonGame::config()` (GameConfig) → `gameConfig()`; the StateMachine test double's four hooks → `…Hook`. The R03a/R03b issues: the bad-command-line prefix is `PokemonRPG: `, and the two content errors say `(run games/pokemon_rpg/scripts/import_pokemon.py)`; this changes 3 expected strings in `SessionContentTests.cpp` (owner approved), no other assertion. Debug and Release build with no warnings; `ctest -N` 761 / 760, equal to the baseline with the same renames applied (28 names changed). Re-running both scripts on HEAD reproduces the tree. Tests pending (owner) |

@@ -31,16 +31,16 @@ int main(int argc, char **argv)
         LaunchOptions::parse(args, envAssets ? std::optional<std::string>(envAssets) : std::nullopt, executableDir());
     if (!options)
     {
-        std::cerr << "PokemonProject: " << options.error() << '\n';
+        std::cerr << "PokemonRPG: " << options.error() << '\n';
         return 2;
     }
 
-    // Logger::AddSink(std::make_unique<ConsoleSink>());
-    Logger::AddSink(std::make_unique<FileSink>(options.value().logFile));
+    // Logger::addSink(std::make_unique<ConsoleSink>());
+    Logger::addSink(std::make_unique<FileSink>(options.value().logFile));
     try
     {
         Application app(std::make_unique<PokemonGame>(options.value().assetRoot));
-        return app.Run();
+        return app.run();
     }
     catch (const std::exception &e)
     {

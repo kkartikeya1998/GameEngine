@@ -15,7 +15,7 @@ struct Species; // content/metadata/Species.h; a handle only needs the name
 
 // ---------------------------------------------------------------------------
 // The game's events, published on PokemonGame's EventBus and delivered in
-// PokemonGame::OnFrameEnd, every frame, whichever state is on top (D5).
+// PokemonGame::onFrameEnd, every frame, whichever state is on top (D5).
 //
 // Facts (past tense) report a change that already happened; handlers never
 // repeat it (D1). InteractionRequested is a request from interaction

@@ -19,14 +19,14 @@ public:
     // onDone runs once, when the dialogue is confirmed or dismissed (may be empty).
     DialogueState(GameContext ctx, std::string text, std::function<void()> onDone = {},
                   std::filesystem::path fontPath = {});
-    void OnEnter() override;
-    void OnExit() override;
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
-    bool BlocksRenderBelow() const override { return false; }
+    void onEnter() override;
+    void onExit() override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    bool blocksRenderBelow() const override { return false; }
 
     // What confirm and cancel do: pop this state (applied at the end of the
-    // stack's Update), then run onDone. Later calls do nothing.
+    // stack's update), then run onDone. Later calls do nothing.
     void finish();
 
     const std::string &text() const { return text_; }
@@ -37,7 +37,7 @@ private:
     DialogueBoxData box_;
     std::string text_;
     std::filesystem::path fontPath_;
-    engine::FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first render
     std::function<void()> onDone_;
     bool finished_ = false;
 };

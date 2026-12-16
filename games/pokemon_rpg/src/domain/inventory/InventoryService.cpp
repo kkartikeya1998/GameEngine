@@ -9,7 +9,7 @@
 #include "engine/ecs/Registry.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
-#include "pokemon_rpg/ecs/inventory/InventorySystem.h"
+#include "pokemon_rpg/ecs/inventory/InventoryRules.h"
 
 namespace pokemon_rpg
 {
@@ -42,7 +42,7 @@ Result<int, InventoryError> InventoryService::grant(EntityID owner, const std::s
         return R::Err({InventoryErrorCode::NoInventory, owner, itemId});
 
     // addItem has no capacity limit today, so the overflow is always 0.
-    const int overflow = InventorySystem::addItem(*inv, assets_, itemId, quantity);
+    const int overflow = InventoryRules::addItem(*inv, assets_, itemId, quantity);
     const int added = quantity - overflow;
 
     events_.publish(ItemGranted{owner, itemId, added});
@@ -58,10 +58,10 @@ Result<int, InventoryError> InventoryService::take(EntityID owner, const std::st
     auto *inv = registry_.get<InventoryComponent>(owner);
     if (!inv)
         return R::Err({InventoryErrorCode::NoInventory, owner, itemId});
-    if (InventorySystem::countItem(*inv, itemId) < quantity)
+    if (InventoryRules::countItem(*inv, itemId) < quantity)
         return R::Err({InventoryErrorCode::NotEnough, owner, itemId});
 
-    return R::Ok(InventorySystem::removeItem(*inv, itemId, quantity));
+    return R::Ok(InventoryRules::removeItem(*inv, itemId, quantity));
 }
 
 Result<UseOutcome, InventoryError> InventoryService::use(EntityID owner, const std::string &itemId)
@@ -72,7 +72,7 @@ Result<UseOutcome, InventoryError> InventoryService::use(EntityID owner, const s
         return R::Err({InventoryErrorCode::NoInventory, owner, itemId});
 
     // Remove first: nothing below runs unless an item was actually spent.
-    if (InventorySystem::removeItem(*inv, itemId, 1) == 0)
+    if (InventoryRules::removeItem(*inv, itemId, 1) == 0)
         return R::Err({InventoryErrorCode::NotInInventory, owner, itemId});
 
     ItemUseContext ctx{owner, itemId, registry_, health_, events_, tileSize_, 0};
@@ -101,7 +101,7 @@ std::vector<ItemStack> InventoryService::stacks(EntityID owner) const
 int InventoryService::count(EntityID owner, const std::string &itemId) const
 {
     const auto *inv = registry_.get<InventoryComponent>(owner);
-    return inv ? InventorySystem::countItem(*inv, itemId) : 0;
+    return inv ? InventoryRules::countItem(*inv, itemId) : 0;
 }
 
 } // namespace pokemon_rpg

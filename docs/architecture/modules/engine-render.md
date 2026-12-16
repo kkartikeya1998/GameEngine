@@ -5,7 +5,7 @@ Folders: `engine/include/engine/render` (with `atlases/`), `engine/include/engin
 
 ## 1. Overview
 
-States submit draw requests to `RenderSystem` during `Render`. It turns each into a plain draw command with a 64-bit
+States submit draw requests to `RenderSystem` during `render`. It turns each into a plain draw command with a 64-bit
 sort key, culls world sprites outside the camera, sorts once in `endFrame` and hands the commands to an `IRenderer`
 backend. The only backend is `SFMLRenderer`, which is engine-private (`engine/src`) and also owns the window.
 Textures and fonts are owned by `ResourceCache` and referred to by small value handles everywhere else. The public
@@ -15,7 +15,7 @@ render API has no SFML types.
 
 | Type | Role |
 |---|---|
-| `RenderSystem` | `beginFrame`, `SetCameraView`, `submit` (sprite, with its `flash`), `submitTile`, `submitRect`, `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`, `viewportSize`, `textWidth(font, text, size)` (the cache's measurement). |
+| `RenderSystem` | `beginFrame`, `setCameraView`, `submit` (sprite, with its `flash`), `submitTile`, `submitRect`, `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`, `viewportSize`, `textWidth(font, text, size)` (the cache's measurement). |
 | `IRenderer` | Backend interface: `clear`, `beginWorldView`, `setDefaultView`, `drawSprite`, `drawRect`, `drawDebugRect`, `drawText`, `present`, `isOpen`, `viewportSize`, `pollEvent`. |
 | `SFMLRenderer` | The SFML backend. Opens the window, translates SFML events to `WindowEvent`, draws with textures and fonts from the cache's storage. Builds a flash fragment shader from a string after the window opens (D67): a sprite with `flash > 0` is drawn with it (texel rgb mixed towards white, alpha kept). Without shader support, or if it doesn't compile, one WARN and flashed sprites are drawn plain. |
 | `ResourceCache` | `texture(reference)` / `font(reference)` → handle. Loads each file once (keyed by reference and by resolved path); a failed load is a placeholder + one ERROR. `textWidth(font, text, size)`: how wide one line is drawn (the farthest glyph advance; 0 for an invalid handle or the placeholder font), also through `RenderSystem::textWidth`, for UI that wraps text. |
@@ -34,7 +34,7 @@ render API has no SFML types.
 classDiagram
     class RenderSystem {
         +beginFrame()
-        +SetCameraView(CameraView)
+        +setCameraView(CameraView)
         +submit(RenderLayer, float, ResolvedSprite, RenderAnchor)
         +submitTile(int, int, TileDrawInfo)
         +submitRect(...)
@@ -89,7 +89,7 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    A["StateMachine::Render calls RenderSystem::beginFrame (clears the queues and frame stats)"] --> B["state Render: SetCameraView, submitTile per visible tile, submit per sprite, submitText, submitRect"]
+    A["StateMachine::render calls RenderSystem::beginFrame (clears the queues and frame stats)"] --> B["state Render: setCameraView, submitTile per visible tile, submit per sprite, submitText, submitRect"]
     B --> C{"submit: sprite has a TextureHandle?"}
     C -- "no" --> D["ResourceCache::texture(texturePath): cached handle, or load once"]
     C -- "yes" --> E["SpriteDraw"]

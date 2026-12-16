@@ -1,4 +1,4 @@
-#include "pokemon_rpg/ecs/collision/CollisionSystem.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -11,7 +11,7 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
 
-namespace CollisionSystem {
+namespace CollisionQuery {
 
 bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const AABB& box, EntityID self)
 {

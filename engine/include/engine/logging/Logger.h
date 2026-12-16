@@ -17,9 +17,9 @@ namespace engine
 class Logger
 {
 public:
-    static void SetLevel(LogLevel level);
-    static void AddSink(std::unique_ptr<ILogSink> sink);
-    static void SetFrameNumber(uint64_t frame);
+    static void setLevel(LogLevel level);
+    static void addSink(std::unique_ptr<ILogSink> sink);
+    static void setFrameNumber(uint64_t frame);
 
     /**
      * @brief Core logging function.
@@ -27,13 +27,13 @@ public:
      * @param message The log message.
      * @param location Captured source location (file, line, function).
      */
-    static void Log(LogLevel level, std::string_view message,
+    static void log(LogLevel level, std::string_view message,
                     std::source_location location = std::source_location::current());
 
     /**
      * @brief Flushes all registered sinks.
      */
-    static void Flush();
+    static void flush();
 
 private:
     static LogLevel minLevel_;
@@ -43,16 +43,16 @@ private:
 };
 
 #ifdef ENGINE_DEBUG
-#define LOG_TRACE(msg) ::engine::Logger::Log(::engine::LogLevel::Trace, msg)
-#define LOG_DEBUG(msg) ::engine::Logger::Log(::engine::LogLevel::Debug, msg)
+#define LOG_TRACE(msg) ::engine::Logger::log(::engine::LogLevel::Trace, msg)
+#define LOG_DEBUG(msg) ::engine::Logger::log(::engine::LogLevel::Debug, msg)
 #else
 #define LOG_TRACE(msg) ((void)0)
 #define LOG_DEBUG(msg) ((void)0)
 #endif
 
-#define LOG_INFO(msg) ::engine::Logger::Log(::engine::LogLevel::Info, msg)
-#define LOG_WARNING(msg) ::engine::Logger::Log(::engine::LogLevel::Warning, msg)
-#define LOG_ERROR(msg) ::engine::Logger::Log(::engine::LogLevel::Error, msg)
-#define LOG_FATAL(msg) ::engine::Logger::Log(::engine::LogLevel::Fatal, msg)
+#define LOG_INFO(msg) ::engine::Logger::log(::engine::LogLevel::Info, msg)
+#define LOG_WARNING(msg) ::engine::Logger::log(::engine::LogLevel::Warning, msg)
+#define LOG_ERROR(msg) ::engine::Logger::log(::engine::LogLevel::Error, msg)
+#define LOG_FATAL(msg) ::engine::Logger::log(::engine::LogLevel::Fatal, msg)
 
 } // namespace engine

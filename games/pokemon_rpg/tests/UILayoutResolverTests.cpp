@@ -30,7 +30,7 @@ TEST_SUITE("UILayoutResolver")
     TEST_CASE("centre anchors centre a fixed-size rect in the bounds")
     {
         // The inventory panel's layout.
-        const UIRect r = UILayoutResolver::Resolve(
+        const UIRect r = UILayoutResolver::resolve(
             fixed(HorizontalAnchor::Center, VerticalAnchor::Center, 400.f, 300.f), kViewport);
         CHECK(r.x == doctest::Approx(312.f));
         CHECK(r.y == doctest::Approx(138.f));
@@ -41,7 +41,7 @@ TEST_SUITE("UILayoutResolver")
     TEST_CASE("bottom anchor plus a negative offset leaves a margin above the bottom edge")
     {
         // The dialogue box's layout: 20 px above the bottom.
-        const UIRect r = UILayoutResolver::Resolve(
+        const UIRect r = UILayoutResolver::resolve(
             fixed(HorizontalAnchor::Center, VerticalAnchor::Bottom, 600.f, 150.f, 0.f, -20.f), kViewport);
         CHECK(r.x == doctest::Approx(212.f));
         CHECK(r.y == doctest::Approx(576.f - 150.f - 20.f));
@@ -49,12 +49,12 @@ TEST_SUITE("UILayoutResolver")
 
     TEST_CASE("left/top and right/bottom anchors hug the edges")
     {
-        const UIRect topLeft = UILayoutResolver::Resolve(
+        const UIRect topLeft = UILayoutResolver::resolve(
             fixed(HorizontalAnchor::Left, VerticalAnchor::Top, 10.f, 20.f), kViewport);
         CHECK(topLeft.x == 0.f);
         CHECK(topLeft.y == 0.f);
 
-        const UIRect bottomRight = UILayoutResolver::Resolve(
+        const UIRect bottomRight = UILayoutResolver::resolve(
             fixed(HorizontalAnchor::Right, VerticalAnchor::Bottom, 10.f, 20.f), kViewport);
         CHECK(bottomRight.x == doctest::Approx(1014.f));
         CHECK(bottomRight.y == doctest::Approx(556.f));
@@ -63,14 +63,14 @@ TEST_SUITE("UILayoutResolver")
     TEST_CASE("percent sizes are fractions of the bounds")
     {
         UILayout layout{HorizontalAnchor::Left, VerticalAnchor::Top, {.mode = UISizeMode::Percent, .value = {0.5f, 0.25f}}, {}};
-        const UIRect r = UILayoutResolver::Resolve(layout, kViewport);
+        const UIRect r = UILayoutResolver::resolve(layout, kViewport);
         CHECK(r.width == doctest::Approx(512.f));
         CHECK(r.height == doctest::Approx(144.f));
     }
 
     TEST_CASE("bounds with an origin offset the result")
     {
-        const UIRect r = UILayoutResolver::Resolve(
+        const UIRect r = UILayoutResolver::resolve(
             fixed(HorizontalAnchor::Left, VerticalAnchor::Top, 10.f, 10.f), UIRect{100.f, 50.f, 200.f, 100.f});
         CHECK(r.x == 100.f);
         CHECK(r.y == 50.f);

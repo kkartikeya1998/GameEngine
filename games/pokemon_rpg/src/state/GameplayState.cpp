@@ -85,7 +85,7 @@ GameplayState::GameplayState(GameContext ctx,
     LOG_INFO("Creating state");
 }
 
-void GameplayState::OnEnter()
+void GameplayState::onEnter()
 {
     LOG_INFO("Entering State");
     // The session starts on entering gameplay, not at app boot. Its constructor
@@ -123,14 +123,14 @@ void GameplayState::OnEnter()
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
 }
 
-void GameplayState::OnExit()
+void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
     subs_.clear();
     session_.reset();
 }
 
-void GameplayState::Update(const FrameTime &frameTime)
+void GameplayState::update(const FrameTime &frameTime)
 {
     LOG_TRACE("Updating State");
     if (!session_)
@@ -139,15 +139,15 @@ void GameplayState::Update(const FrameTime &frameTime)
     GameplayIntent intent = bindings_.poll(ctx_.engine.input);
     // The mouse in the world, through the last frame's camera view (B10).
     const InputManager &input = ctx_.engine.input;
-    intent.control.aim = windowToWorld(input.MousePosition(), input.WindowSize(), lastView_);
+    intent.control.aim = windowToWorld(input.mousePosition(), input.windowSize(), lastView_);
     if (intent.openPause)
     {
-        ctx_.engine.states.Push(StateFactory::MakePause(ctx_));
+        ctx_.engine.states.push(StateFactory::makePause(ctx_));
         return;
     }
     if (intent.openInventory)
     {
-        ctx_.engine.states.Push(StateFactory::MakeInventory(ctx_, session_->inventory(), session_->player()));
+        ctx_.engine.states.push(StateFactory::makeInventory(ctx_, session_->inventory(), session_->player()));
         return;
     }
 
@@ -164,7 +164,7 @@ void GameplayState::Update(const FrameTime &frameTime)
     session_->tick(frameTime, intent.control);
 }
 
-void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
+void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     if (!session_)
         return;
@@ -175,7 +175,7 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
     if (const auto *cam = registry.get<CameraComponent>(session_->camera()))
     {
         view = CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
-        renderSystem.SetCameraView(view);
+        renderSystem.setCameraView(view);
     }
     lastView_ = view; // for the next Update's aim
 
@@ -211,11 +211,11 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
     // After the sprites, on a layer above them (B07).
     HealthBarRenderer::submit(renderSystem, registry, ctx_.config.battle.healthBar);
     // The aim marker, during a battle only. Through this frame's view, so it
-    // sits under the mouse even while the camera moves; Update's aim lags by
+    // sits under the mouse even while the camera moves; update's aim lags by
     // that frame (D59).
     const InputManager &input = ctx_.engine.input;
     AimMarkerRenderer::submit(renderSystem, registry, session_->player(),
-                              windowToWorld(input.MousePosition(), input.WindowSize(), view),
+                              windowToWorld(input.mousePosition(), input.windowSize(), view),
                               ctx_.config.battle.aimMarker);
 
     if (font_.valid())

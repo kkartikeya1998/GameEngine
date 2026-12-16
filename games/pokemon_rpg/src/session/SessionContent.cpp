@@ -89,11 +89,11 @@ std::vector<std::string> SessionContent::checkEvolutions(const AssetDatabase &as
 
         if (!prefabs.contains("forms/" + id))
             errors.push_back(std::format("{}: evolution: '{}' has no form prefabs/forms/{} to evolve from "
-                                         "(run scripts/import_pokemon.py)",
+                                         "(run games/pokemon_rpg/scripts/import_pokemon.py)",
                                          file, id, id));
         if (species.find(into) && !prefabs.contains("forms/" + into))
             errors.push_back(std::format("{}: evolution.into: '{}' has no form prefabs/forms/{} to evolve into "
-                                         "(run scripts/import_pokemon.py)",
+                                         "(run games/pokemon_rpg/scripts/import_pokemon.py)",
                                          file, into, into));
     });
     return errors;

@@ -20,7 +20,7 @@ namespace flappy
 // Owns Flappy's services (config, random, event bus, best-score store, score
 // service), which states reach through FlappyContext. Application owns this
 // object and destroys it last, after every state. The bus is dispatched in
-// OnFrameEnd, after the states update and before they render.
+// onFrameEnd, after the states update and before they render.
 // ---------------------------------------------------------------------------
 class FlappyGame final : public engine::IGame
 {
@@ -28,11 +28,11 @@ public:
     // config.seed is used as given; the app picks a random one.
     FlappyGame(FlappyConfig config, std::filesystem::path assetRoot, std::filesystem::path bestScoreFile);
 
-    engine::EngineConfig Config() const override;
-    void RegisterAssets(engine::AssetDatabase &assets) override;
+    engine::EngineConfig config() const override;
+    void registerAssets(engine::AssetDatabase &assets) override;
     // Throws AssetLoadException if the tuning has no "default" entry.
-    std::unique_ptr<engine::IGameState> CreateInitialState(engine::EngineServices engine) override;
-    void OnFrameEnd(const engine::FrameTime &frameTime) override;
+    std::unique_ptr<engine::IGameState> createInitialState(engine::EngineServices engine) override;
+    void onFrameEnd(const engine::FrameTime &frameTime) override;
 
     const ScoreService &score() const { return score_; }
     engine::EventBus &events() { return events_; }

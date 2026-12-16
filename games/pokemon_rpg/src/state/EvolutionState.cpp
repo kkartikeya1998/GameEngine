@@ -30,13 +30,13 @@ KeyBindings<EvolutionIntent> EvolutionState::defaultBindings()
     return bindings;
 }
 
-void EvolutionState::OnEnter()
+void EvolutionState::onEnter()
 {
     LOG_INFO("Entering state");
     animation_.start();
 }
 
-void EvolutionState::Update(const FrameTime &frameTime)
+void EvolutionState::update(const FrameTime &frameTime)
 {
     LOG_TRACE("Updating state");
     if (bindings_.poll(ctx_.engine.input).cancel)
@@ -52,7 +52,7 @@ void EvolutionState::advance(float dt)
     if (!animation_.finished())
         return;
     done_ = true;
-    ctx_.engine.states.Pop();
+    ctx_.engine.states.pop();
     // May push the closing dialogue: applied after the pop, in this same Update.
     if (onDone_)
         onDone_(animation_.evolved());

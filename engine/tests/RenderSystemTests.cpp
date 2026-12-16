@@ -240,7 +240,7 @@ TEST_SUITE("RenderSystem")
 
         // View: x and y in [0, 100). Visible with margin: [-16, 116).
         drawn = Drawn{};
-        renderSystem.SetCameraView(CameraView{50.f, 50.f, 100.f, 100.f});
+        renderSystem.setCameraView(CameraView{50.f, 50.f, 100.f, 100.f});
         renderSystem.beginFrame();
         renderSystem.submit(RenderLayer::Characters, 0.f, sprite(10.f, 10.f), RenderAnchor::TopLeft);    // inside
         renderSystem.submit(RenderLayer::Characters, 0.f, sprite(110.f, 10.f), RenderAnchor::TopLeft);   // in the margin

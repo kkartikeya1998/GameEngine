@@ -10,7 +10,7 @@ namespace engine
 // Single authoritative source of timing information for the engine.
 // Nothing else should touch the OS clock directly.
 //
-// Each frame, BeginFrame turns the raw wall-clock delta into a FrameTime:
+// Each frame, beginFrame turns the raw wall-clock delta into a FrameTime:
 // the delta is clamped to [0, kMaxFrameTime] and scaled, then added to the
 // fixed-step accumulator. Whole fixed steps are taken out of the accumulator,
 // at most maxFixedSteps per frame. If more were due, the extra whole steps
@@ -30,12 +30,12 @@ public:
         frame_.fixedDt = 1.0 / fixedHz;
     }
 
-    // Called once per frame by Application::Run with the raw wall-clock delta.
-    const FrameTime &BeginFrame(double rawDeltaSeconds)
+    // Called once per frame by Application::run with the raw wall-clock delta.
+    const FrameTime &beginFrame(double rawDeltaSeconds)
     {
         ++frame_.frame;
 
-        unscaledDeltaTime_ = ClampSpike(rawDeltaSeconds);
+        unscaledDeltaTime_ = clampSpike(rawDeltaSeconds);
         frame_.dt = unscaledDeltaTime_ * timeScale_;
         frame_.total += frame_.dt;
 
@@ -66,23 +66,23 @@ public:
 
     const FrameTime &Frame() const    { return frame_; }
 
-    uint64_t FrameNumber() const       { return frame_.frame; }
-    uint64_t FixedFrameNumber() const  { return fixedFrameNumber_; }
-    uint64_t DroppedFixedSteps() const { return droppedFixedSteps_; }
-    double DeltaTime() const           { return frame_.dt; }
-    double UnscaledDeltaTime() const   { return unscaledDeltaTime_; }
-    double TotalTime() const           { return frame_.total; }
-    double FixedDeltaTime() const      { return frame_.fixedDt; }
-    int MaxFixedSteps() const          { return maxFixedSteps_; }
-    double TimeScale() const           { return timeScale_; }
-    double InterpolationAlpha() const  { return frame_.alpha; }
-    double Accumulator() const         { return accumulator_; }
+    uint64_t frameNumber() const       { return frame_.frame; }
+    uint64_t fixedFrameNumber() const  { return fixedFrameNumber_; }
+    uint64_t droppedFixedSteps() const { return droppedFixedSteps_; }
+    double deltaTime() const           { return frame_.dt; }
+    double unscaledDeltaTime() const   { return unscaledDeltaTime_; }
+    double totalTime() const           { return frame_.total; }
+    double fixedDeltaTime() const      { return frame_.fixedDt; }
+    int maxFixedSteps() const          { return maxFixedSteps_; }
+    double timeScale() const           { return timeScale_; }
+    double interpolationAlpha() const  { return frame_.alpha; }
+    double accumulator() const         { return accumulator_; }
 
-    void SetTimeScale(double scale) { timeScale_ = scale; }
+    void setTimeScale(double scale) { timeScale_ = scale; }
 
 private:
     // Negative and NaN deltas become 0; spikes are capped at kMaxFrameTime.
-    static double ClampSpike(double raw)
+    static double clampSpike(double raw)
     {
         if (!(raw > 0.0))
             return 0.0;

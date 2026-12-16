@@ -30,7 +30,7 @@
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
-#include "pokemon_rpg/ecs/interaction/ItemPickupSystem.h"
+#include "pokemon_rpg/ecs/interaction/ItemPickup.h"
 #include "pokemon_rpg/ecs/interaction/WarpSystem.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -119,7 +119,7 @@ namespace
         });
         for (EntityID id : hits)
         {
-            ItemPickupSystem::pickup(registry, ctx.grantItem, ctx.player, id);
+            ItemPickup::pickup(registry, ctx.grantItem, ctx.player, id);
             if (!registry.alive(id))
                 ctx.spatial.remove(id);
         }
@@ -211,14 +211,14 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "Warp", [](SessionContext &ctx, float)
           { WarpSystem::update(ctx.registry, ctx.player, ctx.interactions.isRunning(), ctx.changeMap); });
     s.add(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
-          { InteractionSystem::Update(ctx.registry, ctx.spatial, ctx.player, ctx.events, ctx.intent); });
+          { InteractionSystem::update(ctx.registry, ctx.spatial, ctx.player, ctx.events, ctx.intent); });
     // After the press: of a press and an entry in one step, the press is
     // published first and starts its script.
     s.add(Stage::FixedUpdate, "TouchDetect",
-          [](SessionContext &ctx, float) { InteractionSystem::UpdateTouch(ctx.registry, ctx.player, ctx.events); });
+          [](SessionContext &ctx, float) { InteractionSystem::updateTouch(ctx.registry, ctx.player, ctx.events); });
     // After touch: of entries into both in one step, the touch request is published first.
     s.add(Stage::FixedUpdate, "ProximityDetect", [](SessionContext &ctx, float)
-          { InteractionSystem::UpdateProximity(ctx.registry, ctx.player, ctx.events); });
+          { InteractionSystem::updateProximity(ctx.registry, ctx.player, ctx.events); });
     s.add(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
     // however many steps the frame runs (a frame with none keeps it).

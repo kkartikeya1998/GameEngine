@@ -73,12 +73,12 @@ held by value (it is only references), so a context built from a temporary `Engi
 
 ```mermaid
 flowchart LR
-    A["PokemonGame ctor: config_, ContentManifestLoader::load, random_(config_.seed)"] --> B["CreateInitialState(EngineServices)"]
+    A["PokemonGame ctor: config_, ContentManifestLoader::load, random_(config_.seed)"] --> B["createInitialState(EngineServices)"]
     B --> S["SessionContent::load (prefabs, scenes)"]
     S --> C["GameContext{engine, events_, config_, random_, content_, sessionContent_}"]
-    C --> D["StateFactory::MakeGameplay(ctx)"]
+    C --> D["StateFactory::makeGameplay(ctx)"]
     D --> E["GameplayState copies ctx"]
-    E --> F["StateFactory::MakePause / MakeInventory / MakeDialogue(ctx, ...)"]
+    E --> F["StateFactory::makePause / makeInventory / makeDialogue(ctx, ...)"]
     E --> G["SessionDeps{assets, events, config, random, presenter, sessionContent}"]
 ```
 

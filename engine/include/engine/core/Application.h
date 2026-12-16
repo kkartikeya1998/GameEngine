@@ -23,19 +23,19 @@ namespace engine
 // game sections/files, then finalize), ResourceCache (on the database's
 // resolver), RenderSystem (opens the window), then the game's initial state.
 //
-// Run() returns the process exit code. On exit it drains the state stack
-// (OnExit top to bottom), then calls IGame::OnShutdown. Members are destroyed
+// run() returns the process exit code. On exit it drains the state stack
+// (onExit top to bottom), then calls IGame::onShutdown. Members are destroyed
 // in reverse order: the state stack and the renderer go before the assets and
 // resources they read (queued text borrows its font until endFrame), and the
 // game, declared first, goes last, so services the game owns outlive every
-// state. If Run() exits by exception, states are destroyed without OnExit.
+// state. If run() exits by exception, states are destroyed without onExit.
 // ---------------------------------------------------------------------------
 class Application
 {
 public:
     explicit Application(std::unique_ptr<IGame> game); // throws EngineException if null
 
-    int Run();
+    int run();
 
 private:
     std::unique_ptr<IGame> game_; // first member: outlives every subsystem and state below
@@ -51,8 +51,8 @@ private:
     sf::Clock wallClock_;
     GameClock clock_; // built from config_ (declared above)
 
-    EngineServices Services();
-    void Shutdown();
+    EngineServices services();
+    void shutdown();
 };
 
 } // namespace engine

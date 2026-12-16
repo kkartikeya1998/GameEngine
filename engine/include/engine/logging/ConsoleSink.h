@@ -5,8 +5,8 @@ namespace engine
 {
 class ConsoleSink : public ILogSink {
 public:
-    void Write(const LogRecord& record) override;
-    void Flush() override;
+    void write(const LogRecord& record) override;
+    void flush() override;
 };
 
 } // namespace engine

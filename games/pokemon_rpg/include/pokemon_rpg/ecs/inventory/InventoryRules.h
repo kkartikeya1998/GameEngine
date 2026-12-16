@@ -7,7 +7,7 @@ namespace pokemon_rpg
 // Stacking/capacity rules over a single InventoryComponent. Only
 // InventoryService calls the mutating functions (D1); everything else goes
 // through the service. Item use is InventoryService::use (effects: ItemEffectHandlers).
-namespace InventorySystem {
+namespace InventoryRules {
     // Adds `quantity` of itemId, filling existing stacks up to
     // ItemMetadata::maxStack before opening a new stack. Returns the amount
     // that didn't fit: always 0, as the inventory has no capacity limit.

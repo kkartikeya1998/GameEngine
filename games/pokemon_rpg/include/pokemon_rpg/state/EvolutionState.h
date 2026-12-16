@@ -45,10 +45,10 @@ public:
 
     EvolutionState(GameContext ctx, EvolutionService &evolution, EvolutionView view, DoneFn onDone);
 
-    void OnEnter() override;
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &, const engine::FrameTime &) override {}
-    bool BlocksRenderBelow() const override { return false; }
+    void onEnter() override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &, const engine::FrameTime &) override {}
+    bool blocksRenderBelow() const override { return false; }
 
     // Escape and C: CancelEvolutionCommand, Press. Rebinding = bind() on the result.
     static engine::KeyBindings<EvolutionIntent> defaultBindings();
@@ -56,7 +56,7 @@ public:
     // What a cancel press does (tests call it directly, as the key would).
     void cancel() { animation_.requestCancel(); }
     // Advances the animation by `dt` seconds and ends the state when it is
-    // done. Update polls the keys, then calls this with the frame's dt.
+    // done. update polls the keys, then calls this with the frame's dt.
     void advance(float dt);
 
     const EvolutionAnimation &animation() const { return animation_; }

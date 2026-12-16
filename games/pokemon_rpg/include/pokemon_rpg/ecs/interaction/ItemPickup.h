@@ -4,7 +4,7 @@
 
 namespace pokemon_rpg
 {
-namespace ItemPickupSystem {
+namespace ItemPickup {
     // Grants the world item's contents to `player` (through `grant`, i.e.
     // InventoryService::grant, which publishes ItemGranted), then destroys
     // `worldItem`. If the grant is refused, nothing changes. The caller

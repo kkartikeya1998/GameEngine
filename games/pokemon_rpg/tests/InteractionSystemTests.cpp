@@ -98,7 +98,7 @@ namespace
         std::vector<InteractionRequested> approach()
         {
             requests.clear();
-            InteractionSystem::UpdateProximity(registry, player, events);
+            InteractionSystem::updateProximity(registry, player, events);
             events.dispatch();
             return requests;
         }
@@ -107,7 +107,7 @@ namespace
         std::vector<InteractionRequested> touch()
         {
             requests.clear();
-            InteractionSystem::UpdateTouch(registry, player, events);
+            InteractionSystem::updateTouch(registry, player, events);
             events.dispatch();
             return requests;
         }
@@ -117,7 +117,7 @@ namespace
         {
             SessionSpatial::rebuild(index, registry, map);
             requests.clear();
-            InteractionSystem::Update(registry, index, player, events, control);
+            InteractionSystem::update(registry, index, player, events, control);
             events.dispatch();
             return requests;
         }

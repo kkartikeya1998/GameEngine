@@ -117,7 +117,7 @@ sequenceDiagram
         IS->>ID: InteractionRequested (Battle and Talk candidates)
         ID->>ID: showChoice("Bulbasaur: Battle", "Bulbasaur: Talk", "Cancel")
     else "walk within 1.5 tiles of the Charmander"
-        IS->>ID: InteractionRequested (UpdateProximity, wild_ambush)
+        IS->>ID: InteractionRequested (updateProximity, wild_ambush)
         ID->>ID: dialogue "A wild Pokemon attacks!"
     end
     ID->>BS: run the battle step

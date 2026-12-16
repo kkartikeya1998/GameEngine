@@ -15,7 +15,7 @@ class StepRegistry;
 // GameAssets — the game's side of asset loading. The engine's AssetDatabase
 // knows only the engine's kinds (Sheet, AnimationSet); this registers the RPG's
 // and loads the game's asset files.
-// The caller (Application, via PokemonGame::RegisterAssets) finalizes.
+// The caller (Application, via PokemonGame::registerAssets) finalizes.
 // ---------------------------------------------------------------------------
 namespace GameAssets
 {

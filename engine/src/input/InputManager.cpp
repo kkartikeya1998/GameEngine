@@ -68,12 +68,12 @@ void InputManager::releaseAll()
     pressedFrame_.fill(false);
 }
 
-bool InputManager::IsKeyDown(Key key) const
+bool InputManager::isKeyDown(Key key) const
 {
     return hasSlot(key) && (held_[slot(key)] || pressedFrame_[slot(key)]);
 }
 
-bool InputManager::WasKeyPressed(Key key) const
+bool InputManager::wasKeyPressed(Key key) const
 {
     return hasSlot(key) && pressedFrame_[slot(key)];
 }

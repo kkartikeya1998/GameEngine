@@ -27,15 +27,15 @@ public:
     ChoiceState(GameContext ctx, std::string text, std::vector<std::string> labels,
                 std::function<void(std::size_t)> onChosen, std::filesystem::path fontPath = {});
 
-    void OnEnter() override;
-    void OnExit() override;
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
-    bool BlocksRenderBelow() const override { return false; }
+    void onEnter() override;
+    void onExit() override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    bool blocksRenderBelow() const override { return false; }
 
-    // What one frame's menu input does (Update polls the keyboard for it).
+    // What one frame's menu input does (update polls the keyboard for it).
     void handle(const MenuContext &nav);
-    // Pops this state (applied at the end of the stack's Update), then runs
+    // Pops this state (applied at the end of the stack's update), then runs
     // onChosen with `index`. Later calls do nothing.
     void choose(std::size_t index);
 
@@ -51,7 +51,7 @@ private:
     DialogueBoxData box_;
     Panel<NoAction> panel_;
     std::filesystem::path fontPath_;
-    engine::FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first render
     std::function<void(std::size_t)> onChosen_;
     bool chosen_ = false;
 };

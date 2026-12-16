@@ -10,7 +10,7 @@ namespace engine
 enum class TriggerMode { Hold, Press };
 
 // Owned by a single state. Rebinding controls = calling bind() again,
-// e.g. loading a saved keymap profile — the state's Update() logic
+// e.g. loading a saved keymap profile — the state's update() logic
 // never changes.
 template <typename Context>
 class KeyBindings {
@@ -27,7 +27,7 @@ public:
     {
         Context ctx{};
         for (const auto& b : bindings_) {
-            bool trigger = (b.mode == TriggerMode::Hold) ? input.IsKeyDown(b.key) : input.WasKeyPressed(b.key);
+            bool trigger = (b.mode == TriggerMode::Hold) ? input.isKeyDown(b.key) : input.wasKeyPressed(b.key);
             if (trigger)
                 b.command->execute(ctx);
         }

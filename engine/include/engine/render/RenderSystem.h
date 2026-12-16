@@ -24,7 +24,7 @@ class ResourceCache;
 // ---------------------------------------------------------------------------
 // RenderSystem.h — owns the frame's draw commands and their sort.
 // Does NOT know about the world, the gameplay session or states; callers (GameplayState,
-// PauseState, ...) submit fully-formed draw requests during their Render().
+// PauseState, ...) submit fully-formed draw requests during their render().
 //
 // Each submission becomes a small POD command {sort key, kind, payload index}
 // (D36). endFrame sorts the commands by (SortKey, submission order) and draws
@@ -39,9 +39,9 @@ public:
     // tileSize: world pixels per grid cell, for submitTile and the cull margin.
     RenderSystem(std::unique_ptr<IRenderer> renderer, ResourceCache &resources, int tileSize);
 
-    // Call once per real frame, before any state's Render() runs.
+    // Call once per real frame, before any state's render() runs.
     void beginFrame();
-    void SetCameraView(const CameraView &view);
+    void setCameraView(const CameraView &view);
 
     // Queue a world-space sprite draw. Sorted by (layer, z) at endFrame(). A
     // sprite without a texture handle has its texturePath looked up in the

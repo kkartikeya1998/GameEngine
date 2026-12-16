@@ -1,4 +1,4 @@
-// Tests for ItemPickupSystem (pokemon_rpg/ecs/interaction/ItemPickupSystem.h) and the
+// Tests for ItemPickup (pokemon_rpg/ecs/interaction/ItemPickup.h) and the
 // two grant paths (world pickup, interaction GrantItem step) through
 // InventoryService and the EventBus.
 #include <doctest/doctest.h>
@@ -16,7 +16,7 @@
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
-#include "pokemon_rpg/ecs/interaction/ItemPickupSystem.h"
+#include "pokemon_rpg/ecs/interaction/ItemPickup.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 
@@ -71,12 +71,12 @@ namespace
     };
 }
 
-TEST_SUITE("ItemPickupSystem")
+TEST_SUITE("ItemPickup")
 {
     TEST_CASE("pickup grants the item, publishes ItemGranted and destroys the world item")
     {
         PickupFixture f;
-        ItemPickupSystem::pickup(f.registry, f.grant, f.player, f.worldItem);
+        ItemPickup::pickup(f.registry, f.grant, f.player, f.worldItem);
 
         CHECK(f.potions() == 2);
         CHECK_FALSE(f.registry.alive(f.worldItem));
@@ -92,7 +92,7 @@ TEST_SUITE("ItemPickupSystem")
     {
         PickupFixture f;
         EntityID noInventory = f.registry.create();
-        ItemPickupSystem::pickup(f.registry, f.grant, noInventory, f.worldItem);
+        ItemPickup::pickup(f.registry, f.grant, noInventory, f.worldItem);
 
         CHECK(f.registry.alive(f.worldItem));
         CHECK(f.drainPickups().empty());
@@ -102,7 +102,7 @@ TEST_SUITE("ItemPickupSystem")
     {
         PickupFixture f;
         EntityID notAnItem = f.registry.create();
-        ItemPickupSystem::pickup(f.registry, f.grant, f.player, notAnItem);
+        ItemPickup::pickup(f.registry, f.grant, f.player, notAnItem);
 
         CHECK(f.registry.alive(notAnItem));
         CHECK(f.potions() == 0);
@@ -115,7 +115,7 @@ TEST_SUITE("ItemPickupSystem")
         PickupFixture f;
         Session session(f);
 
-        ItemPickupSystem::pickup(f.registry, f.grant, f.player, f.worldItem);
+        ItemPickup::pickup(f.registry, f.grant, f.player, f.worldItem);
         f.events.dispatch();
 
         CHECK(f.potions() == 2);

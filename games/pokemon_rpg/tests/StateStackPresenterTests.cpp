@@ -68,8 +68,8 @@ namespace
                         session.content};
         StateStackPresenter presenter{ctx};
 
-        DialogueState *topDialogue() const { return dynamic_cast<DialogueState *>(states.Top()); }
-        ChoiceState *topChoice() const { return dynamic_cast<ChoiceState *>(states.Top()); }
+        DialogueState *topDialogue() const { return dynamic_cast<DialogueState *>(states.top()); }
+        ChoiceState *topChoice() const { return dynamic_cast<ChoiceState *>(states.top()); }
 
         // Pushes a Yes / Maybe / No choice; picked options go to `chosen`.
         ChoiceState *showChoice(std::vector<std::size_t> &chosen)
@@ -80,10 +80,10 @@ namespace
             return topChoice();
         }
 
-        // Applies queued stack operations, as the end of a frame's Update does.
-        void applyStack() { states.Update(FrameTime{}); }
+        // Applies queued stack operations, as the end of a frame's update does.
+        void applyStack() { states.update(FrameTime{}); }
 
-        EvolutionState *topEvolution() const { return dynamic_cast<EvolutionState *>(states.Top()); }
+        EvolutionState *topEvolution() const { return dynamic_cast<EvolutionState *>(states.top()); }
     };
 
     // A level 7 larva in its own registry, with an EvolutionService over it.
@@ -130,7 +130,7 @@ TEST_SUITE("StateStackPresenter")
         Fixture f;
         int done = 0;
         f.presenter.showDialogue("Hello.", [&] { ++done; });
-        CHECK(f.states.Empty()); // pushes are deferred to the end of Update
+        CHECK(f.states.empty()); // pushes are deferred to the end of update
         f.applyStack();
         DialogueState *dialogue = f.topDialogue();
         REQUIRE(dialogue != nullptr);
@@ -141,10 +141,10 @@ TEST_SUITE("StateStackPresenter")
         CHECK(done == 1);
 
         f.applyStack();
-        CHECK(f.states.Empty());
+        CHECK(f.states.empty());
     }
 
-    TEST_CASE("a dialogue pushed from onDone replaces the finished one in the same Update")
+    TEST_CASE("a dialogue pushed from onDone replaces the finished one in the same update")
     {
         Fixture f;
         f.presenter.showDialogue("First.", [&] { f.presenter.showDialogue("Second.", {}); });
@@ -152,13 +152,13 @@ TEST_SUITE("StateStackPresenter")
         DialogueState *first = f.topDialogue();
         REQUIRE(first != nullptr);
 
-        first->finish(); // queues Pop, then onDone queues Push
+        first->finish(); // queues pop, then onDone queues push
         f.applyStack();
 
         REQUIRE(f.topDialogue() != nullptr); // the second dialogue, with no frame in between
-        f.states.Pop();
+        f.states.pop();
         f.applyStack();
-        CHECK(f.states.Empty()); // only one dialogue was on the stack
+        CHECK(f.states.empty()); // only one dialogue was on the stack
     }
 
     TEST_CASE("showChoice pushes a choice that starts on the first option and reports the picked one once")
@@ -177,7 +177,7 @@ TEST_SUITE("StateStackPresenter")
         CHECK(chosen == std::vector<std::size_t>{1});
 
         f.applyStack();
-        CHECK(f.states.Empty());
+        CHECK(f.states.empty());
     }
 
     TEST_CASE("the cursor wraps both ways")
@@ -205,7 +205,7 @@ TEST_SUITE("StateStackPresenter")
     {
         EvolvingFixture f;
         EvolutionState *screen = f.startEvolution();
-        CHECK(f.registry.has<SpriteFlashComponent>(f.larva)); // OnEnter: the old form at white 0
+        CHECK(f.registry.has<SpriteFlashComponent>(f.larva)); // onEnter: the old form at white 0
         CHECK(f.done.empty());
 
         const float duration = EvolutionTimeline::duration(f.config.evolution);
@@ -227,7 +227,7 @@ TEST_SUITE("StateStackPresenter")
         f.topDialogue()->finish();
         CHECK(f.done == std::vector<bool>{true});
         f.applyStack();
-        CHECK(f.states.Empty());
+        CHECK(f.states.empty());
     }
 
     TEST_CASE("showEvolution: a cancel ends with the old species and \"Huh? Larva stopped evolving!\"")
@@ -247,7 +247,7 @@ TEST_SUITE("StateStackPresenter")
         f.topDialogue()->finish();
         CHECK(f.done == std::vector<bool>{false});
         f.applyStack();
-        CHECK(f.states.Empty());
+        CHECK(f.states.empty());
     }
 
     TEST_CASE("the evolution screen cancels on Escape and C, and on nothing else")

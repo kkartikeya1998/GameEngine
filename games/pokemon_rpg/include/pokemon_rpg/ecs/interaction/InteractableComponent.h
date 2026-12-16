@@ -8,14 +8,14 @@ namespace pokemon_rpg
 {
 // What the entity offers the player: one or more interactions, each with its
 // own trigger (docs/assets/FORMAT.md §8.2, D53). Press options in reach are
-// offered together (InteractionSystem::Update); with two or more the director
+// offered together (InteractionSystem::update); with two or more the director
 // lets the player pick.
 struct InteractableComponent {
     enum class Trigger
     {
-        Press, // the interact key, in reach (InteractionSystem::Update)
-        Touch,    // the player walks into the box (InteractionSystem::UpdateTouch)
-        Proximity // the player comes within `radius` of the box (InteractionSystem::UpdateProximity)
+        Press, // the interact key, in reach (InteractionSystem::update)
+        Touch,    // the player walks into the box (InteractionSystem::updateTouch)
+        Proximity // the player comes within `radius` of the box (InteractionSystem::updateProximity)
     };
 
     struct Option

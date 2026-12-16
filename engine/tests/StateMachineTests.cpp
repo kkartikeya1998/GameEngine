@@ -1,6 +1,6 @@
 // Characterization tests for StateMachine (engine/state/StateMachine.h).
 //
-// Render() needs a real RenderSystem. It is built over a recording fake
+// render() needs a real RenderSystem. It is built over a recording fake
 // IRenderer, so these tests open no window.
 #include <doctest/doctest.h>
 
@@ -30,44 +30,44 @@ namespace
 
         ~FakeState() override
         {
-            if (onDestroy)
-                onDestroy();
+            if (onDestroyHook)
+                onDestroyHook();
         }
 
-        void OnEnter() override
+        void onEnter() override
         {
             log_.push_back(name_ + ":enter");
-            if (onEnter)
-                onEnter();
+            if (onEnterHook)
+                onEnterHook();
         }
-        void OnExit() override
+        void onExit() override
         {
             log_.push_back(name_ + ":exit");
-            if (onExit)
-                onExit();
+            if (onExitHook)
+                onExitHook();
         }
-        void Update(const FrameTime &frameTime) override
+        void update(const FrameTime &frameTime) override
         {
             lastUpdate = &frameTime;
             log_.push_back(name_ + ":update");
-            if (onUpdate)
-                onUpdate();
+            if (onUpdateHook)
+                onUpdateHook();
         }
-        void Render(RenderSystem &, const FrameTime &frameTime) override
+        void render(RenderSystem &, const FrameTime &frameTime) override
         {
             lastRender = &frameTime;
             log_.push_back(name_ + ":render");
         }
 
-        bool BlocksUpdateBelow() const override { return blocksUpdate_; }
-        bool BlocksRenderBelow() const override { return blocksRender_; }
+        bool blocksUpdateBelow() const override { return blocksUpdate_; }
+        bool blocksRenderBelow() const override { return blocksRender_; }
 
         const std::string &name() const { return name_; }
 
-        std::function<void()> onUpdate;
-        std::function<void()> onEnter;
-        std::function<void()> onExit;
-        std::function<void()> onDestroy;
+        std::function<void()> onUpdateHook;
+        std::function<void()> onEnterHook;
+        std::function<void()> onExitHook;
+        std::function<void()> onDestroyHook;
         const FrameTime *lastUpdate = nullptr; // only compared by address, never read after the call
         const FrameTime *lastRender = nullptr;
 
@@ -85,7 +85,7 @@ namespace
 
     std::string topName(const StateMachine<IGameState> &machine)
     {
-        auto *top = dynamic_cast<FakeState *>(machine.Top());
+        auto *top = dynamic_cast<FakeState *>(machine.top());
         return top ? top->name() : std::string{};
     }
 
@@ -129,107 +129,107 @@ TEST_SUITE("StateMachine")
     TEST_CASE("a new machine is empty")
     {
         StateMachine<IGameState> machine;
-        CHECK(machine.Empty());
-        CHECK(machine.Top() == nullptr);
+        CHECK(machine.empty());
+        CHECK(machine.top() == nullptr);
     }
 
-    TEST_CASE("Push is deferred until the end of Update, and the pushed state is not updated that frame")
+    TEST_CASE("push is deferred until the end of update, and the pushed state is not updated that frame")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("A", log));
+        machine.push(makeState("A", log));
 
-        CHECK(machine.Empty());
+        CHECK(machine.empty());
         CHECK(log.empty());
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(topName(machine) == "A");
         CHECK(log == Log{"A:enter"});
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(log == Log{"A:enter", "A:update"});
     }
 
-    TEST_CASE("Pop is deferred: the top state updates, then exits at the end of Update")
+    TEST_CASE("pop is deferred: the top state updates, then exits at the end of update")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("A", log));
-        machine.Push(makeState("B", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("A", log));
+        machine.push(makeState("B", log));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Pop();
+        machine.pop();
         CHECK(topName(machine) == "B");
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(log == Log{"B:update", "B:exit"});
         CHECK(topName(machine) == "A");
     }
 
-    TEST_CASE("Replace exits the top state, then enters the new one")
+    TEST_CASE("replace exits the top state, then enters the new one")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("A", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("A", log));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Replace(makeState("B", log));
-        machine.Update(FrameTime{});
+        machine.replace(makeState("B", log));
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"A:update", "A:exit", "B:enter"});
         CHECK(topName(machine) == "B");
 
-        machine.Pop();
-        machine.Update(FrameTime{});
-        CHECK(machine.Empty());
+        machine.pop();
+        machine.update(FrameTime{});
+        CHECK(machine.empty());
     }
 
-    TEST_CASE("Replace on an empty machine just pushes")
+    TEST_CASE("replace on an empty machine just pushes")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Replace(makeState("A", log));
-        machine.Update(FrameTime{});
+        machine.replace(makeState("A", log));
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"A:enter"});
         CHECK(topName(machine) == "A");
     }
 
-    TEST_CASE("Pop on an empty machine is a no-op")
+    TEST_CASE("pop on an empty machine is a no-op")
     {
         StateMachine<IGameState> machine;
-        machine.Pop();
-        machine.Update(FrameTime{});
-        CHECK(machine.Empty());
+        machine.pop();
+        machine.update(FrameTime{});
+        CHECK(machine.empty());
     }
 
     TEST_CASE("several pending operations apply in the order they were queued")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("A", log));
-        machine.Push(makeState("B", log));
-        machine.Pop();
-        machine.Push(makeState("C", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("A", log));
+        machine.push(makeState("B", log));
+        machine.pop();
+        machine.push(makeState("C", log));
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"A:enter", "B:enter", "B:exit", "C:enter"});
         CHECK(topName(machine) == "C");
     }
 
-    TEST_CASE("Update runs top-down and stops at the first state that blocks updates below")
+    TEST_CASE("update runs top-down and stops at the first state that blocks updates below")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("bottom", log, /*blocksUpdate=*/false));
-        machine.Push(makeState("middle", log, /*blocksUpdate=*/true));
-        machine.Push(makeState("top", log, /*blocksUpdate=*/false));
-        machine.Update(FrameTime{});
+        machine.push(makeState("bottom", log, /*blocksUpdate=*/false));
+        machine.push(makeState("middle", log, /*blocksUpdate=*/true));
+        machine.push(makeState("top", log, /*blocksUpdate=*/false));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(log == Log{"top:update", "middle:update"});
     }
 
@@ -237,102 +237,102 @@ TEST_SUITE("StateMachine")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("bottom", log, false));
-        machine.Push(makeState("top", log, false));
-        machine.Update(FrameTime{});
+        machine.push(makeState("bottom", log, false));
+        machine.push(makeState("top", log, false));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(log == Log{"top:update", "bottom:update"});
     }
 
-    TEST_CASE("an operation queued from inside a state's Update applies after every state has updated")
+    TEST_CASE("an operation queued from inside a state's update applies after every state has updated")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("bottom", log, false));
+        machine.push(makeState("bottom", log, false));
         auto top = makeState("top", log, false);
         FakeState *topRaw = top.get();
-        machine.Push(std::move(top));
-        machine.Update(FrameTime{});
+        machine.push(std::move(top));
+        machine.update(FrameTime{});
         log.clear();
 
-        topRaw->onUpdate = [&]
+        topRaw->onUpdateHook = [&]
         {
-            machine.Push(makeState("overlay", log));
-            topRaw->onUpdate = nullptr;
+            machine.push(makeState("overlay", log));
+            topRaw->onUpdateHook = nullptr;
         };
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"top:update", "bottom:update", "overlay:enter"});
         CHECK(topName(machine) == "overlay");
     }
 
-    TEST_CASE("FindFirst searches from the top and returns the first non-empty result")
+    TEST_CASE("findFirst searches from the top and returns the first non-empty result")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("A", log));
-        machine.Push(makeState("B", log));
-        machine.Push(makeState("A", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("A", log));
+        machine.push(makeState("B", log));
+        machine.push(makeState("A", log));
+        machine.update(FrameTime{});
 
-        auto *found = machine.FindFirst([](IGameState *s) -> FakeState *
+        auto *found = machine.findFirst([](IGameState *s) -> FakeState *
                                         {
             auto *f = dynamic_cast<FakeState *>(s);
             return (f && f->name() == "A") ? f : nullptr; });
-        CHECK(found == machine.Top());
+        CHECK(found == machine.top());
 
-        auto *missing = machine.FindFirst([](IGameState *s) -> FakeState *
+        auto *missing = machine.findFirst([](IGameState *s) -> FakeState *
                                           {
             auto *f = dynamic_cast<FakeState *>(s);
             return (f && f->name() == "Z") ? f : nullptr; });
         CHECK(missing == nullptr);
     }
 
-    TEST_CASE("Render draws bottom-up inside one beginFrame/endFrame")
+    TEST_CASE("render draws bottom-up inside one beginFrame/endFrame")
     {
         Log log;
         RenderFixture fixture(log);
         StateMachine<IGameState> machine;
-        machine.Push(makeState("bottom", log));
-        machine.Push(makeState("top", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("bottom", log));
+        machine.push(makeState("top", log));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Render(fixture.renderSystem, FrameTime{});
+        machine.render(fixture.renderSystem, FrameTime{});
 
         CHECK(log == Log{"bottom:render", "top:render", "renderer:clear", "renderer:present"});
     }
 
-    TEST_CASE("Render skips states below the topmost state that blocks render")
+    TEST_CASE("render skips states below the topmost state that blocks render")
     {
         Log log;
         RenderFixture fixture(log);
         StateMachine<IGameState> machine;
-        machine.Push(makeState("bottom", log));
-        machine.Push(makeState("middle", log, true, /*blocksRender=*/true));
-        machine.Push(makeState("top", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("bottom", log));
+        machine.push(makeState("middle", log, true, /*blocksRender=*/true));
+        machine.push(makeState("top", log));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Render(fixture.renderSystem, FrameTime{});
+        machine.render(fixture.renderSystem, FrameTime{});
 
         CHECK(log == Log{"middle:render", "top:render", "renderer:clear", "renderer:present"});
     }
 
-    TEST_CASE("Render on an empty machine still clears and presents")
+    TEST_CASE("render on an empty machine still clears and presents")
     {
         Log log;
         RenderFixture fixture(log);
         StateMachine<IGameState> machine;
 
-        machine.Render(fixture.renderSystem, FrameTime{});
+        machine.render(fixture.renderSystem, FrameTime{});
 
         CHECK(log == Log{"renderer:clear", "renderer:present"});
     }
 
-    TEST_CASE("Update and Render hand every visited state the caller's FrameTime")
+    TEST_CASE("update and render hand every visited state the caller's FrameTime")
     {
         Log log;
         RenderFixture fixture(log);
@@ -341,15 +341,15 @@ TEST_SUITE("StateMachine")
         auto top = makeState("top", log, /*blocksUpdate=*/false);
         FakeState *bottomPtr = bottom.get();
         FakeState *topPtr = top.get();
-        machine.Push(std::move(bottom));
-        machine.Push(std::move(top));
-        machine.Update(FrameTime{});
+        machine.push(std::move(bottom));
+        machine.push(std::move(top));
+        machine.update(FrameTime{});
 
         FrameTime frameTime{};
         frameTime.dt = 0.02;
         frameTime.fixedSteps = 1;
-        machine.Update(frameTime);
-        machine.Render(fixture.renderSystem, frameTime);
+        machine.update(frameTime);
+        machine.render(fixture.renderSystem, frameTime);
 
         CHECK(bottomPtr->lastUpdate == &frameTime);
         CHECK(topPtr->lastUpdate == &frameTime);
@@ -357,7 +357,7 @@ TEST_SUITE("StateMachine")
         CHECK(topPtr->lastRender == &frameTime);
     }
 
-    TEST_CASE("Clear calls OnExit from the top down and destroys each state after its OnExit")
+    TEST_CASE("clear calls onExit from the top down and destroys each state after its onExit")
     {
         Log log;
         StateMachine<IGameState> machine;
@@ -365,113 +365,113 @@ TEST_SUITE("StateMachine")
         {
             auto state = makeState(name, log);
             const std::string tag = std::string(name) + ":destroyed";
-            state->onDestroy = [&log, tag] { log.push_back(tag); };
-            machine.Push(std::move(state));
+            state->onDestroyHook = [&log, tag] { log.push_back(tag); };
+            machine.push(std::move(state));
         }
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Clear();
+        machine.clear();
 
-        CHECK(machine.Empty());
-        CHECK(machine.Top() == nullptr);
+        CHECK(machine.empty());
+        CHECK(machine.top() == nullptr);
         CHECK(log == Log{"top:exit", "top:destroyed", "middle:exit", "middle:destroyed",
                          "bottom:exit", "bottom:destroyed"});
     }
 
-    TEST_CASE("Clear discards queued states without entering or exiting them")
+    TEST_CASE("clear discards queued states without entering or exiting them")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("A", log));
-        machine.Update(FrameTime{});
+        machine.push(makeState("A", log));
+        machine.update(FrameTime{});
         auto queued = makeState("queued", log);
         bool queuedDestroyed = false;
-        queued->onDestroy = [&] { queuedDestroyed = true; };
-        machine.Push(std::move(queued));
+        queued->onDestroyHook = [&] { queuedDestroyed = true; };
+        machine.push(std::move(queued));
         log.clear();
 
-        machine.Clear();
+        machine.clear();
 
         CHECK(log == Log{"A:exit"});
         CHECK(queuedDestroyed);
-        machine.Update(FrameTime{});
-        CHECK(machine.Empty());
+        machine.update(FrameTime{});
+        CHECK(machine.empty());
     }
 
-    TEST_CASE("an operation queued from OnExit during Clear is dropped")
+    TEST_CASE("an operation queued from onExit during clear is dropped")
     {
         Log log;
         StateMachine<IGameState> machine;
         auto state = makeState("A", log);
-        state->onExit = [&] { machine.Push(makeState("late", log)); };
-        machine.Push(std::move(state));
-        machine.Update(FrameTime{});
+        state->onExitHook = [&] { machine.push(makeState("late", log)); };
+        machine.push(std::move(state));
+        machine.update(FrameTime{});
 
-        machine.Clear();
-        machine.Update(FrameTime{});
+        machine.clear();
+        machine.update(FrameTime{});
 
-        CHECK(machine.Empty());
+        CHECK(machine.empty());
         CHECK(log == Log{"A:enter", "A:exit"});
     }
 
-    TEST_CASE("Clear on an empty machine is a no-op")
+    TEST_CASE("clear on an empty machine is a no-op")
     {
         StateMachine<IGameState> machine;
-        machine.Clear();
-        CHECK(machine.Empty());
+        machine.clear();
+        CHECK(machine.empty());
     }
 
-    TEST_CASE("a state that pushes from OnEnter: the pushed state is entered in the same Update")
+    TEST_CASE("a state that pushes from onEnter: the pushed state is entered in the same update")
     {
         Log log;
         StateMachine<IGameState> machine;
         auto first = makeState("A", log);
-        first->onEnter = [&] { machine.Push(makeState("B", log)); };
-        machine.Push(std::move(first));
+        first->onEnterHook = [&] { machine.push(makeState("B", log)); };
+        machine.push(std::move(first));
         // More queued operations after the push, so the queue would grow while applied.
-        machine.Push(makeState("C", log));
+        machine.push(makeState("C", log));
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"A:enter", "C:enter", "B:enter"});
         CHECK(topName(machine) == "B");
     }
 
-    TEST_CASE("a state that pops itself from OnEnter is exited in the same Update")
+    TEST_CASE("a state that pops itself from onEnter is exited in the same update")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("base", log));
+        machine.push(makeState("base", log));
         auto transient = makeState("transient", log);
-        transient->onEnter = [&] { machine.Pop(); };
-        machine.Push(std::move(transient));
+        transient->onEnterHook = [&] { machine.pop(); };
+        machine.push(std::move(transient));
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"base:enter", "transient:enter", "transient:exit"});
         CHECK(topName(machine) == "base");
     }
 
-    TEST_CASE("a state that pushes from OnExit during a Pop is handled in the same Update")
+    TEST_CASE("a state that pushes from onExit during a pop is handled in the same update")
     {
         Log log;
         StateMachine<IGameState> machine;
-        machine.Push(makeState("base", log));
+        machine.push(makeState("base", log));
         auto overlay = makeState("overlay", log);
-        overlay->onExit = [&] { machine.Push(makeState("next", log)); };
-        machine.Push(std::move(overlay));
-        machine.Update(FrameTime{});
+        overlay->onExitHook = [&] { machine.push(makeState("next", log)); };
+        machine.push(std::move(overlay));
+        machine.update(FrameTime{});
         log.clear();
 
-        machine.Pop();
-        machine.Update(FrameTime{});
+        machine.pop();
+        machine.update(FrameTime{});
 
         CHECK(log == Log{"overlay:update", "overlay:exit", "next:enter"});
         CHECK(topName(machine) == "next");
     }
 
-    TEST_CASE("endless pushes from OnEnter stop after kMaxPendingRounds rounds and resume next Update")
+    TEST_CASE("endless pushes from onEnter stop after kMaxPendingRounds rounds and resume next update")
     {
         Log log;
         StateMachine<IGameState> machine;
@@ -479,19 +479,19 @@ TEST_SUITE("StateMachine")
         std::function<std::unique_ptr<FakeState>()> makeChain = [&]
         {
             auto state = makeState("chain", log, /*blocksUpdate=*/true);
-            state->onEnter = [&] { ++entered; machine.Push(makeChain()); };
+            state->onEnterHook = [&] { ++entered; machine.push(makeChain()); };
             return state;
         };
-        machine.Push(makeChain());
+        machine.push(makeChain());
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(entered == StateMachine<IGameState>::kMaxPendingRounds);
 
-        machine.Update(FrameTime{});
+        machine.update(FrameTime{});
         CHECK(entered == 2 * StateMachine<IGameState>::kMaxPendingRounds);
 
-        machine.Clear(); // drops the still-queued state; stops the chain
-        CHECK(machine.Empty());
+        machine.clear(); // drops the still-queued state; stops the chain
+        CHECK(machine.empty());
     }
 }
 

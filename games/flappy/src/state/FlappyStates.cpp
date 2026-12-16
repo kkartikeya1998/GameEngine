@@ -82,18 +82,18 @@ PlayState::PlayState(FlappyContext ctx)
 {
 }
 
-void PlayState::OnEnter()
+void PlayState::onEnter()
 {
     LOG_INFO("PlayState: OnEnter");
-    ctx_.engine.states.Push(FlappyStates::makeReady(ctx_, *this));
+    ctx_.engine.states.push(FlappyStates::makeReady(ctx_, *this));
 }
 
-void PlayState::Update(const FrameTime &frameTime)
+void PlayState::update(const FrameTime &frameTime)
 {
     const FlappyIntent intent = input_.poll(ctx_.engine.input);
     if (intent.back)
     {
-        ctx_.engine.states.Push(FlappyStates::makePause(ctx_));
+        ctx_.engine.states.push(FlappyStates::makePause(ctx_));
         return;
     }
 
@@ -103,15 +103,15 @@ void PlayState::Update(const FrameTime &frameTime)
     if (session_.isOver() && !overShown_)
     {
         overShown_ = true;
-        ctx_.engine.states.Push(FlappyStates::makeGameOver(ctx_, *this));
+        ctx_.engine.states.push(FlappyStates::makeGameOver(ctx_, *this));
     }
 }
 
-void PlayState::Render(RenderSystem &renderSystem, const FrameTime &)
+void PlayState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     // World space is the playfield; the view never moves.
     const Playfield &field = session_.playfield();
-    renderSystem.SetCameraView(CameraView{field.width * 0.5f, field.height * 0.5f, field.width, field.height});
+    renderSystem.setCameraView(CameraView{field.width * 0.5f, field.height * 0.5f, field.width, field.height});
     session_.render(renderSystem);
     centredText(renderSystem, ctx_, std::to_string(ctx_.score.score()), 40.f, 56);
 }
@@ -134,22 +134,22 @@ ReadyState::ReadyState(FlappyContext ctx, PlayState &play) : ctx_(ctx), play_(pl
 {
 }
 
-void ReadyState::Update(const FrameTime &)
+void ReadyState::update(const FrameTime &)
 {
     const FlappyIntent intent = input_.poll(ctx_.engine.input);
     if (intent.back)
     {
-        ctx_.engine.input.RequestQuit();
+        ctx_.engine.input.requestQuit();
         return;
     }
     if (intent.flap)
     {
-        ctx_.engine.states.Pop();
+        ctx_.engine.states.pop();
         play_.start();
     }
 }
 
-void ReadyState::Render(RenderSystem &rs, const FrameTime &)
+void ReadyState::render(RenderSystem &rs, const FrameTime &)
 {
     centredText(rs, ctx_, ctx_.config.windowTitle, 180.f, 64);
     centredText(rs, ctx_, "Space to flap", 420.f, 28);
@@ -162,13 +162,13 @@ PauseState::PauseState(FlappyContext ctx) : ctx_(ctx), input_(defaultInput())
 {
 }
 
-void PauseState::Update(const FrameTime &)
+void PauseState::update(const FrameTime &)
 {
     if (input_.poll(ctx_.engine.input).back)
-        ctx_.engine.states.Pop();
+        ctx_.engine.states.pop();
 }
 
-void PauseState::Render(RenderSystem &rs, const FrameTime &)
+void PauseState::render(RenderSystem &rs, const FrameTime &)
 {
     dim(rs, Color{0, 0, 0, 120});
     centredText(rs, ctx_, "Paused", 300.f, 56, 1.f);
@@ -181,7 +181,7 @@ GameOverState::GameOverState(FlappyContext ctx, PlayState &play) : ctx_(ctx), pl
 {
 }
 
-void GameOverState::Update(const FrameTime &frameTime)
+void GameOverState::update(const FrameTime &frameTime)
 {
     shownFor_ += frameTime.dt;
     if (shownFor_ < kInputDelay)
@@ -190,20 +190,20 @@ void GameOverState::Update(const FrameTime &frameTime)
     const FlappyIntent intent = input_.poll(ctx_.engine.input);
     if (intent.back)
     {
-        ctx_.engine.input.RequestQuit();
+        ctx_.engine.input.requestQuit();
         return;
     }
     if (intent.flap)
     {
         play_.restart();
-        ctx_.engine.states.Replace(FlappyStates::makeReady(ctx_, play_));
+        ctx_.engine.states.replace(FlappyStates::makeReady(ctx_, play_));
     }
 }
 
-void GameOverState::Render(RenderSystem &rs, const FrameTime &)
+void GameOverState::render(RenderSystem &rs, const FrameTime &)
 {
     // The score is final here: BirdCrashed was dispatched at the end of the
-    // frame that pushed this state, before its first Render.
+    // frame that pushed this state, before its first render.
     const ScoreService &score = ctx_.score;
     dim(rs, Color{0, 0, 0, 100});
     centredText(rs, ctx_, "Game over", 200.f, 56, 1.f);

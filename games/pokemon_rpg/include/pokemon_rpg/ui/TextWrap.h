@@ -8,7 +8,7 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // TextWrap — splits text into lines no wider than a width (the dialogue box,
-// UISystem::Render). Pure: the width of a piece of text comes from `measure`
+// UISystem::render). Pure: the width of a piece of text comes from `measure`
 // (RenderSystem::textWidth in the game, a fake in tests).
 //
 // Greedy by words: each line takes as many space-separated words as fit. A

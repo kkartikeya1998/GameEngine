@@ -31,13 +31,13 @@ public:
                    engine::EntityID player,
                    std::filesystem::path fontPath = {});
 
-    void OnEnter() override;
-    void OnExit() override;
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    void onEnter() override;
+    void onExit() override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
-    void RefreshOptions();
+    void refreshOptions();
 
     GameContext ctx_;
     InventoryService &inventory_;
@@ -47,7 +47,7 @@ private:
     Panel<InventoryActionContext> panel_;
 
     std::filesystem::path fontPath_;
-    engine::FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first render
 };
 
 } // namespace pokemon_rpg

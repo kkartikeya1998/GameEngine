@@ -27,7 +27,7 @@ complete: the engine is a separate static library, and the build fails if the en
 1. **The engine owns mechanisms. The game owns policy.** The engine never names a game concept. *(Already enforced.)*
 2. **Lifetimes follow from ownership, not from declaration order.** If A holds a reference to B, then A's owner
    also owns B, or B's owner is strictly longer-lived *by type* (for example `Application` owns the game).
-3. **An object that exists is usable.** No two-phase "construct, then `OnEnter` makes it valid". Nullable session
+3. **An object that exists is usable.** No two-phase "construct, then `onEnter` makes it valid". Nullable session
    members are replaced by objects that are complete once constructed (RAII).
 4. **Dependencies point one way.** Each game layer may include only the layers below it (§3). Include
    cycles fail the build.
@@ -139,17 +139,17 @@ struct FrameTime {                 // engine/time/FrameTime.h  (S06)
 class IGame {                      // engine/core/IGame.h
 public:
     virtual ~IGame() = default;
-    virtual EngineConfig Config() const = 0;
-    virtual void RegisterAssets(AssetDatabase&) = 0;
-    virtual std::unique_ptr<IGameState> CreateInitialState(EngineServices) = 0;
-    virtual void OnFrameEnd(const FrameTime&) {}   // S07: after states update, before render
-    virtual void OnShutdown() {}                    // S07: after the stack is drained
+    virtual EngineConfig config() const = 0;
+    virtual void registerAssets(AssetDatabase&) = 0;
+    virtual std::unique_ptr<IGameState> createInitialState(EngineServices) = 0;
+    virtual void onFrameEnd(const FrameTime&) {}   // S07: after states update, before render
+    virtual void onShutdown() {}                    // S07: after the stack is drained
 };
 
 class Application {
 public:
     explicit Application(std::unique_ptr<IGame> game);   // S07: owns the game
-    int Run();                                            // returns exit code; orderly shutdown
+    int run();                                            // returns exit code; orderly shutdown
 };
 ```
 
@@ -157,13 +157,13 @@ Frame loop:
 
 ```mermaid
 flowchart LR
-    A["clock.BeginFrame → FrameTime"] --> B["pump platform events → Input"]
+    A["clock.beginFrame → FrameTime"] --> B["pump platform events → Input"]
     B --> C{quit?}
-    C -->|no| D["states.Update(ft)<br/>top-down until BlocksUpdateBelow;<br/>apply pending ops"]
-    D --> E["game.OnFrameEnd(ft)<br/>(game dispatches its EventBus)"]
-    E --> F["states.Render(render, ft)"]
+    C -->|no| D["states.update(ft)<br/>top-down until blocksUpdateBelow;<br/>apply pending ops"]
+    D --> E["game.onFrameEnd(ft)<br/>(game dispatches its EventBus)"]
+    E --> F["states.render(render, ft)"]
     F --> A
-    C -->|yes| S["Shutdown: states.Clear() → OnExit on each (top→bottom)<br/>→ game.OnShutdown() → subsystems destroyed"]
+    C -->|yes| S["Shutdown: states.clear() → onExit on each (top→bottom)<br/>→ game.onShutdown() → subsystems destroyed"]
 ```
 
 Ownership: `Application` owns, in declaration order: `game_` (`unique_ptr<IGame>`), `config_`, `assets_`,
@@ -280,7 +280,7 @@ struct ValidationContext {                     // passed to validators
 
 ### 4.8 Unchanged engine pieces
 
-`StateMachine` (deferred ops; S07 adds `Clear()` and fixes re-entrant `ApplyPendingOperations`), `Logger` and sinks,
+`StateMachine` (deferred ops; S07 adds `clear()` and fixes re-entrant `applyPendingOperations`), `Logger` and sinks,
 `Result<T,E>` (`[[nodiscard]]` from S03), `ENGINE_ASSERT` (active in release), `EngineException` hierarchy.
 
 ---
@@ -302,7 +302,7 @@ struct GameContext {
 ```
 
 `PokemonGame` (`pokemon_rpg/app/`) owns `GameConfig`, `Random`, `EventBus`, the `ContentManifest` and the `SessionContent`. `Application` owns `PokemonGame`. The
-game dispatches its bus in `OnFrameEnd`, so events are delivered **every frame, even while an overlay is open**.
+game dispatches its bus in `onFrameEnd`, so events are delivered **every frame, even while an overlay is open**.
 
 ### 5.2 Gameplay session
 
@@ -335,7 +335,7 @@ flowchart TD
   `GameplayIntent`).
 - `requestMapChange(sceneId, spawn = "default")` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{sceneId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
-- `GameplayState` owns `unique_ptr<GameSession>`, creates it in `OnEnter` and destroys it in `OnExit`. Overlays get
+- `GameplayState` owns `unique_ptr<GameSession>`, creates it in `onEnter` and destroys it in `onExit`. Overlays get
   **services** (`InventoryService&`, `EvolutionService&`), never `Registry&`.
 - The session also owns `HealthService`, `BattleDirector`, `EvolutionService` and `ProgressionService` (battle and
   exp_evo plans), and binds the evolution's `FormApplyFn` to its forms (`SessionContent::forms`). A map change carries
@@ -353,7 +353,7 @@ Registered in `buildSessionSchedule` (`session/SessionSchedule.cpp`), the only p
 | PostUpdate | `EvolutionCheck` (exp_evo E08: `ProgressionService::update`, a pending evolution is shown when no battle and no script runs, D69) → `MovementAnimation` (state → clip) → `HealthBar` (battle B07: eases `HealthBarComponent::shown` towards `currentHP / maxHP` at `battle.healthBar.easeRate`, frame `dt`) → `FloatingText` |
 | Presentation | `Animation` [E] (playback) → `Camera` [E] |
 
-Then `PokemonGame::OnFrameEnd` dispatches the event bus. All simulation uses `fixedDt`. Presentation uses the
+Then `PokemonGame::onFrameEnd` dispatches the event bus. All simulation uses `fixedDt`. Presentation uses the
 frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 
 ### 5.4 Domain services and ports
@@ -401,7 +401,7 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 | | Event (fact) | Command (request) |
 |---|---|---|
 | Naming | Past tense: `ItemUsed`, `ItemGranted`, `MapLoaded` | Imperative method on a service: `inventory.use(...)`, `session.requestMapChange(...)` |
-| Delivery | `EventBus::publish`, dispatched in `OnFrameEnd` | Synchronous call that returns `Result` |
+| Delivery | `EventBus::publish`, dispatched in `onFrameEnd` | Synchronous call that returns `Result` |
 | Handlers | 0..n subscribers, **must not repeat the state change** the fact reports | Exactly one owner |
 | Example rule | `ItemGranted` drives popups and sounds. It never adds to the inventory | `InventoryService::grant` adds, then publishes `ItemGranted` |
 
@@ -447,10 +447,10 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) ✔ (S04) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext` ✔; UI uses viewport ✔ (S05) | S05 |
 | `std::rand()` | `Random` (seeded, injected) ✔ (S05) | S05 |
-| `IGameState::Update(float)` | `Update(const FrameTime&)` ✔, fixed step consumed ✔ (S06) | S06 |
-| `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)` ✔, `OnFrameEnd` ✔, `OnShutdown` ✔, `OnExit` at shutdown ✔ (S07) | S07 |
+| `IGameState::Update(float)` | `update(const FrameTime&)` ✔, fixed step consumed ✔ (S06) | S06 |
+| `Application(IGame&)`, `main` declaration order | `Application(unique_ptr<IGame>)` ✔, `onFrameEnd` ✔, `onShutdown` ✔, `onExit` at shutdown ✔ (S07) | S07 |
 | system order split across `GameController::update` + `GameplayState::Update` | `SystemScheduler` ✔ (S08), stages in `GameSession` ✔ (S11) | S08, S11 |
-| `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` ✔ (S12; `InteractionManager` holds the subscriptions until S14) | S09, S12 |
+| `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `onFrameEnd` ✔ (S12; `InteractionManager` holds the subscriptions until S14) | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
 | `pokemon_rpg/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
@@ -477,7 +477,7 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 
 ## 10. Non-goals (for this plan)
 
-- Multithreading, hot reload, save/load format (the `OnExit`/`OnShutdown` hooks make room for them).
+- Multithreading, hot reload, save/load format (the `onExit`/`onShutdown` hooks make room for them).
 - Replacing SFML or the custom ECS with a third-party library.
 - A general tilemap module in the engine (only one game uses it).
 - Gameplay features beyond battles (surfing, trainer battles, saving). Stubs stay stubs, but they plug in through the

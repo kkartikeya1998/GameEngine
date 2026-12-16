@@ -31,14 +31,14 @@ int main(int argc, char **argv)
         return 2;
     }
 
-    Logger::AddSink(std::make_unique<FileSink>(launch.value().logFile));
+    Logger::addSink(std::make_unique<FileSink>(launch.value().logFile));
     try
     {
         FlappyConfig config;
         config.seed = std::random_device{}();
         Application app(std::make_unique<FlappyGame>(config, launch.value().assetRoot,
                                                      launch.value().exeDir / config.bestScoreFile));
-        return app.Run();
+        return app.run();
     }
     catch (const std::exception &e)
     {

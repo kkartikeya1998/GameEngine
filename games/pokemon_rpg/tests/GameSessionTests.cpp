@@ -635,7 +635,7 @@ TEST_SUITE("GameSession")
         PlayerControlComponent press;
         press.interactRequested = true;
         session->tick(frame(1.0 / 60.0), press);
-        f.events.dispatch(); // OnFrameEnd: the director starts the script
+        f.events.dispatch(); // onFrameEnd: the director starts the script
         REQUIRE(session->interactions().isRunning());
 
         session->tick(frame(0.3, 0), PlayerControlComponent{}); // the Update stage runs without a fixed step
@@ -731,7 +731,7 @@ TEST_SUITE("GameSession")
         f.events.dispatch();
 
         REQUIRE(session->inventory().use(player, "giftBox").ok());
-        f.events.dispatch(); // OnFrameEnd: the director runs the requested script
+        f.events.dispatch(); // onFrameEnd: the director runs the requested script
 
         CHECK(session->inventory().count(player, "giftBox") == 0);
         CHECK(session->inventory().count(player, "potion") == 1);
@@ -829,9 +829,9 @@ TEST_SUITE("GameSession")
         auto first = f.makeSession();
         REQUIRE(first->itemGrant()(first->player(), "potion", 5));
         first->tick(frame(1.0 / 60.0), PlayerControlComponent{});
-        first.reset(); // GameplayState::OnExit
+        first.reset(); // GameplayState::onExit
 
-        auto second = f.makeSession(); // GameplayState::OnEnter again
+        auto second = f.makeSession(); // GameplayState::onEnter again
         Registry &registry = second->world().registry();
         CHECK(registry.alive(second->player()));
         CHECK(second->inventory().count(second->player(), "potion") == 0);

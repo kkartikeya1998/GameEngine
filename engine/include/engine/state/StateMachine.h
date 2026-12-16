@@ -11,13 +11,13 @@
 namespace engine
 {
 // ---------------------------------------------------------------------------
-// StateMachine — a stack of states with deferred Push/Pop/Replace.
+// StateMachine — a stack of states with deferred push/pop/replace.
 //
-// Stack operations are queued and applied at the end of Update. A state may
-// queue more operations from OnEnter/OnExit: they apply in the next round of
-// the same Update, up to kMaxPendingRounds rounds; anything still queued then
-// waits for the next Update (logged once as an error, it means a state keeps
-// pushing from OnEnter). Clear() exits every state, top to bottom.
+// Stack operations are queued and applied at the end of update. A state may
+// queue more operations from onEnter/onExit: they apply in the next round of
+// the same update, up to kMaxPendingRounds rounds; anything still queued then
+// waits for the next update (logged once as an error, it means a state keeps
+// pushing from onEnter). clear() exits every state, top to bottom.
 // ---------------------------------------------------------------------------
 template <typename State>
 class StateMachine
@@ -25,50 +25,50 @@ class StateMachine
 public:
     static constexpr int kMaxPendingRounds = 8;
 
-    void Push(std::unique_ptr<State> state)
+    void push(std::unique_ptr<State> state)
     {
         pending_.push_back(
             {Operation::Push, std::move(state)});
     }
 
-    void Pop()
+    void pop()
     {
         pending_.push_back(
             {Operation::Pop, nullptr});
     }
 
-    void Replace(std::unique_ptr<State> state)
+    void replace(std::unique_ptr<State> state)
     {
         pending_.push_back(
             {Operation::Replace, std::move(state)});
     }
 
-    void Update(const FrameTime &frameTime)
+    void update(const FrameTime &frameTime)
     {
         for (auto it = states_.rbegin(); it != states_.rend(); ++it)
         {
-            (*it)->Update(frameTime);
+            (*it)->update(frameTime);
 
-            if ((*it)->BlocksUpdateBelow())
+            if ((*it)->blocksUpdateBelow())
                 break;
         }
 
-        ApplyPendingOperations();
+        applyPendingOperations();
     }
 
-    State *Top() const
+    State *top() const
     {
         return states_.empty() ? nullptr : states_.back().get();
     }
 
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime)
+    void render(RenderSystem &renderSystem, const FrameTime &frameTime)
     {
         std::vector<State *> toRender;
 
         for (auto it = states_.rbegin(); it != states_.rend(); ++it)
         {
             toRender.push_back(it->get());
-            if ((*it)->BlocksRenderBelow())
+            if ((*it)->blocksRenderBelow())
                 break;
         }
 
@@ -76,14 +76,14 @@ public:
 
         for (auto it = toRender.rbegin(); it != toRender.rend(); ++it)
         {
-            (*it)->Render(renderSystem, frameTime);
+            (*it)->render(renderSystem, frameTime);
         }
 
         renderSystem.endFrame();
     }
 
     template <typename Getter>
-    auto FindFirst(Getter &&getter) const -> decltype(getter(std::declval<State *>()))
+    auto findFirst(Getter &&getter) const -> decltype(getter(std::declval<State *>()))
     {
         for (auto it = states_.rbegin(); it != states_.rend(); ++it)
         {
@@ -93,22 +93,22 @@ public:
         return decltype(getter(std::declval<State *>())){};
     }
 
-    bool Empty() const
+    bool empty() const
     {
         return states_.empty();
     }
 
-    // Shutdown: OnExit on each state from the top down, each destroyed right
-    // after its OnExit, so a state's OnExit can still rely on the states below
+    // Shutdown: onExit on each state from the top down, each destroyed right
+    // after its onExit, so a state's onExit can still rely on the states below
     // it. Queued operations are discarded: a queued state was never entered,
-    // so it gets neither OnEnter nor OnExit. Operations queued from OnExit
-    // during Clear are discarded too.
-    void Clear()
+    // so it gets neither onEnter nor onExit. Operations queued from onExit
+    // during clear are discarded too.
+    void clear()
     {
         pending_.clear();
         while (!states_.empty())
         {
-            states_.back()->OnExit();
+            states_.back()->onExit();
             states_.pop_back();
         }
         if (!pending_.empty())
@@ -132,16 +132,16 @@ private:
         std::unique_ptr<State> state;
     };
 
-    void ApplyPendingOperations()
+    void applyPendingOperations()
     {
-        // Swap the queue out before applying it: OnEnter/OnExit may queue more
+        // Swap the queue out before applying it: onEnter/onExit may queue more
         // operations, which must not grow the vector being iterated.
         for (int round = 0; round < kMaxPendingRounds && !pending_.empty(); ++round)
         {
             std::vector<PendingOperation> ops;
             ops.swap(pending_);
             for (auto &op : ops)
-                Apply(op);
+                apply(op);
         }
 
         if (!pending_.empty() && !roundCapWarned_)
@@ -153,19 +153,19 @@ private:
         }
     }
 
-    void Apply(PendingOperation &op)
+    void apply(PendingOperation &op)
     {
         switch (op.operation)
         {
         case Operation::Push:
             states_.push_back(std::move(op.state));
-            states_.back()->OnEnter();
+            states_.back()->onEnter();
             break;
 
         case Operation::Pop:
             if (!states_.empty())
             {
-                states_.back()->OnExit();
+                states_.back()->onExit();
                 states_.pop_back();
             }
             break;
@@ -173,11 +173,11 @@ private:
         case Operation::Replace:
             if (!states_.empty())
             {
-                states_.back()->OnExit();
+                states_.back()->onExit();
                 states_.pop_back();
             }
             states_.push_back(std::move(op.state));
-            states_.back()->OnEnter();
+            states_.back()->onEnter();
             break;
         }
     }

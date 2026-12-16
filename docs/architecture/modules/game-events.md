@@ -11,7 +11,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 
 | Event | Fields | Published by | Subscribed by |
 |---|---|---|---|
-| `InteractionRequested` | `actor`, `candidates` (each `InteractionCandidate`: `target`, `interactionId`, `targetKey`, `label`), nearest first; `one(...)` makes a request of one | `InteractionSystem::Update` (player pressed interact near interactables), `UpdateTouch` (walked into one); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script, or offers a pick menu) |
+| `InteractionRequested` | `actor`, `candidates` (each `InteractionCandidate`: `target`, `interactionId`, `targetKey`, `label`), nearest first; `one(...)` makes a request of one | `InteractionSystem::update` (player pressed interact near interactables), `updateTouch` (walked into one); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script, or offers a pick menu) |
 | `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
@@ -121,7 +121,7 @@ classDiagram
 sequenceDiagram
     participant Sys as "InteractionSystem (FixedUpdate)"
     participant Bus as "EventBus"
-    participant Game as "PokemonGame::OnFrameEnd"
+    participant Game as "PokemonGame::onFrameEnd"
     participant Dir as "InteractionDirector"
 
     Sys->>Bus: publish(InteractionRequested)

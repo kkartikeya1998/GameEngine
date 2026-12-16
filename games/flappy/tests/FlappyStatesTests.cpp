@@ -1,5 +1,5 @@
 // Flappy's state flow (flappy/state) on the engine's StateMachine, driven by
-// InputManager key events. Update only: no window, no RenderSystem.
+// InputManager key events. update only: no window, no RenderSystem.
 #include <doctest/doctest.h>
 
 #include <vector>
@@ -51,7 +51,7 @@ namespace
         Harness() : assets(EngineConfig{}), resources(assets.resolver())
         {
             assets.finalize();
-            states.Push(FlappyStates::makePlay(context()));
+            states.push(FlappyStates::makePlay(context()));
         }
 
         FlappyContext context()
@@ -61,7 +61,7 @@ namespace
         }
 
         // One frame: the keys pressed this frame, one fixed step, then the
-        // end-of-frame bus dispatch (FlappyGame::OnFrameEnd).
+        // end-of-frame bus dispatch (FlappyGame::onFrameEnd).
         void frame(std::vector<Key> pressed = {})
         {
             input.beginFrame();
@@ -74,17 +74,17 @@ namespace
             ft.dt = 1.0 / 120.0;
             ft.fixedDt = 1.0 / 120.0;
             ft.fixedSteps = 1;
-            states.Update(ft);
+            states.update(ft);
             events.dispatch();
         }
 
         template <class S>
-        S *top() { return dynamic_cast<S *>(states.Top()); }
+        S *top() { return dynamic_cast<S *>(states.top()); }
 
         PlayState &play()
         {
-            // The bottom state: Top() is it only when no overlay is up.
-            PlayState *found = states.FindFirst([](IGameState *s) { return dynamic_cast<PlayState *>(s); });
+            // The bottom state: top() is it only when no overlay is up.
+            PlayState *found = states.findFirst([](IGameState *s) { return dynamic_cast<PlayState *>(s); });
             REQUIRE(found != nullptr);
             return *found;
         }
@@ -177,7 +177,7 @@ TEST_SUITE("Flappy states")
         Harness h;
         h.frame();
         h.frame({Key::Escape});
-        CHECK(h.input.ShouldQuit());
+        CHECK(h.input.shouldQuit());
     }
 }
 

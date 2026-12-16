@@ -9,13 +9,13 @@ class IGameState
 {
 public:
     virtual ~IGameState() = default;
-    virtual void OnEnter() {}
-    virtual void OnExit() {}
-    virtual void Update(const FrameTime &frameTime) = 0;
-    virtual void Render(RenderSystem &renderSystem, const FrameTime &frameTime) = 0;
+    virtual void onEnter() {}
+    virtual void onExit() {}
+    virtual void update(const FrameTime &frameTime) = 0;
+    virtual void render(RenderSystem &renderSystem, const FrameTime &frameTime) = 0;
 
-    virtual bool BlocksUpdateBelow() const { return true; }
-    virtual bool BlocksRenderBelow() const { return false; }
+    virtual bool blocksUpdateBelow() const { return true; }
+    virtual bool blocksRenderBelow() const { return false; }
 };
 
 } // namespace engine

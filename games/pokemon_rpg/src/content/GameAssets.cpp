@@ -31,7 +31,7 @@ namespace GameAssets
             motions = std::make_shared<const MotionRegistry>(MotionRegistry::withBuiltinMotions());
 
         // Each parser and validator share their registry; the database may be
-        // moved (Application::LoadAssets returns it), so they hold it, not `this`.
+        // moved (Application::loadAssets returns it), so they hold it, not `this`.
         assets.registerFiles<InteractionAssetMetadata>(
             "Interaction", "interactions", ".interaction.json",
             [steps](JsonReader &in, const std::string &id) { return InteractionAssetMetadata::read(in, id, *steps); },

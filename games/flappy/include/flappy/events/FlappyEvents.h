@@ -3,7 +3,7 @@
 namespace flappy
 {
 // Facts published by Flappy's systems on the app's EventBus. Delivered when
-// the bus is dispatched (FlappyGame::OnFrameEnd), not when published.
+// the bus is dispatched (FlappyGame::onFrameEnd), not when published.
 
 // The bird flapped (FlapSystem).
 struct Flapped

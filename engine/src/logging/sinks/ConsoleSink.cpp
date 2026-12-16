@@ -7,7 +7,7 @@ namespace engine
 {
 namespace
 {
-    std::string_view LevelName(LogLevel level)
+    std::string_view levelName(LogLevel level)
     {
         switch (level)
         {
@@ -28,7 +28,7 @@ namespace
     }
 }
 
-void ConsoleSink::Write(const LogRecord &record)
+void ConsoleSink::write(const LogRecord &record)
 {
     std::ostream &out = (record.level >= LogLevel::Error) ? std::cerr : std::cout;
 
@@ -39,7 +39,7 @@ void ConsoleSink::Write(const LogRecord &record)
     out << std::format("[{:%H:%M:%S}] [Frame#{}] [{}] [{}:{}] ({}) - {}\n",
                        time,
                        record.frameNumber,
-                       LevelName(record.level),
+                       levelName(record.level),
                        filename,
                        record.location.line(),
                        record.location.function_name(),
@@ -51,7 +51,7 @@ void ConsoleSink::Write(const LogRecord &record)
     }
 }
 
-void ConsoleSink::Flush()
+void ConsoleSink::flush()
 {
     std::cout.flush();
     std::cerr.flush();

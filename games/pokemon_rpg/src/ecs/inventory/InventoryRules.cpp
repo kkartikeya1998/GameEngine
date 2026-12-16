@@ -1,4 +1,4 @@
-#include "pokemon_rpg/ecs/inventory/InventorySystem.h"
+#include "pokemon_rpg/ecs/inventory/InventoryRules.h"
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "engine/logging/Logger.h"
 #include <algorithm>
@@ -7,7 +7,7 @@ namespace pokemon_rpg
 {
 using engine::AssetDatabase;
 
-int InventorySystem::addItem(InventoryComponent& inv, const AssetDatabase& assets,
+int InventoryRules::addItem(InventoryComponent& inv, const AssetDatabase& assets,
                              const std::string& itemId, int quantity)
 {
     LOG_INFO("Attempting to add item: " + itemId);
@@ -39,7 +39,7 @@ int InventorySystem::addItem(InventoryComponent& inv, const AssetDatabase& asset
     return 0;
 }
 
-int InventorySystem::removeItem(InventoryComponent& inv, const std::string& itemId, int quantity) {
+int InventoryRules::removeItem(InventoryComponent& inv, const std::string& itemId, int quantity) {
     int removed = 0;
     LOG_INFO("Attempting to remove item: " + itemId + ", quantity: " + std::to_string(quantity));
     for (auto it = inv.items.begin(); it != inv.items.end() && quantity > 0; ) {
@@ -53,11 +53,11 @@ int InventorySystem::removeItem(InventoryComponent& inv, const std::string& item
     return removed;
 }
 
-bool InventorySystem::hasItem(const InventoryComponent& inv, const std::string& itemId) {
+bool InventoryRules::hasItem(const InventoryComponent& inv, const std::string& itemId) {
     return countItem(inv, itemId) > 0;
 }
 
-int InventorySystem::countItem(const InventoryComponent& inv, const std::string& itemId) {
+int InventoryRules::countItem(const InventoryComponent& inv, const std::string& itemId) {
     int total = 0;
     for (const auto& s : inv.items)
         if (s.itemId == itemId) total += s.quantity;
