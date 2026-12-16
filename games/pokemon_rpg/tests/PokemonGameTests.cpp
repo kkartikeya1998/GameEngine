@@ -1,0 +1,128 @@
+// Tests for PokemonGame (pokemon_rpg/app/PokemonGame.h): the engine config is
+// derived from GameConfig (S05), the first state needs the prefabs and scenes,
+// and OnFrameEnd dispatches the game's EventBus (S12, D5). None opens a window.
+// The game runs on the asset root fixtures/content/.
+#include <doctest/doctest.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "engine/assets/AssetDatabase.h"
+#include "engine/events/EventBus.h"
+#include "engine/input/InputManager.h"
+#include "engine/resources/ResourceCache.h"
+#include "engine/services/EngineServices.h"
+#include "engine/state/IGameState.h"
+#include "engine/state/StateMachine.h"
+#include "engine/time/FrameTime.h"
+#include "engine/time/GameClock.h"
+#include "TestAssets.h"
+#include "pokemon_rpg/app/PokemonGame.h"
+#include "pokemon_rpg/events/GameEvents.h"
+
+namespace
+{
+    // Records its updates; optionally publishes ItemUsed on each one (as InventoryState does via the service).
+    class RecordingState : public IGameState
+    {
+    public:
+        RecordingState(std::string name, std::vector<std::string> &log, EventBus *publishTo = nullptr)
+            : name_(std::move(name)), log_(log), publishTo_(publishTo) {}
+
+        void Update(const FrameTime &) override
+        {
+            log_.push_back(name_ + ".Update");
+            if (publishTo_)
+                publishTo_->publish(ItemUsed{EntityID{}, "potion"});
+        }
+        void Render(RenderSystem &, const FrameTime &) override {}
+
+    private:
+        std::string name_;
+        std::vector<std::string> &log_;
+        EventBus *publishTo_;
+    };
+}
+
+TEST_SUITE("PokemonGame")
+{
+    TEST_CASE("Config derives the engine config from GameConfig")
+    {
+        PokemonGame game(TestAssets::fixture("content"));
+        const GameConfig &config = game.config();
+        const EngineConfig engine = game.Config();
+
+        CHECK(engine.windowTitle == config.windowTitle);
+        CHECK(engine.windowWidth == config.resolutionWidth);
+        CHECK(engine.windowHeight == config.resolutionHeight);
+        CHECK(engine.frameRateLimit == config.frameRateLimit);
+        CHECK(engine.tileSize == static_cast<int>(config.tileSize));
+        CHECK(engine.windowWidth == 1024u);
+        CHECK(engine.windowHeight == 576u);
+    }
+
+    TEST_CASE("Config takes the asset root, and game.json names the start scene and the player")
+    {
+        const std::filesystem::path root = TestAssets::fixture("content");
+        PokemonGame game(root);
+        const EngineConfig engine = game.Config();
+
+        CHECK(engine.assetRoot == root);
+        CHECK(game.content().startScene == "start");
+        CHECK(game.content().player == "player");
+    }
+
+    TEST_CASE("a prefab may use the engine's and the game's components")
+    {
+        PokemonGame game(TestAssets::fixture("content"));
+        for (const char *name : {"sprite", "animation", "collider", "movement", "traversal", "wander", "creature",
+                                 "wild", "health", "inventory", "playerControl", "interactable", "worldItem"})
+        {
+            CAPTURE(name);
+            CHECK(game.components().contains(name));
+        }
+    }
+
+    // The start as Application does it, without a window.
+    TEST_CASE("the first state starts a session in the start scene")
+    {
+        PokemonGame game(TestAssets::fixture("content"));
+        AssetDatabase assets(game.Config());
+        game.RegisterAssets(assets);
+        assets.finalize();
+        InputManager input;
+        GameClock clock;
+        ResourceCache resources{assets.resolver()};
+        StateMachine<IGameState> states;
+
+        states.Push(game.CreateInitialState(EngineServices{input, assets, states, clock, resources}));
+        CHECK_NOTHROW(states.Update(FrameTime{})); // OnEnter: throws if the scene can't be entered
+        CHECK_FALSE(states.Empty());
+        states.Clear();
+    }
+
+    TEST_CASE("an event published under a blocking overlay is delivered in the same frame's OnFrameEnd")
+    {
+        PokemonGame game(TestAssets::fixture("content"));
+        std::vector<std::string> log;
+        int delivered = 0;
+        Subscription sub = game.events().subscribe<ItemUsed>([&](const ItemUsed &)
+                                                             { log.push_back("delivered"); ++delivered; });
+
+        StateMachine<IGameState> states;
+        states.Push(std::make_unique<RecordingState>("gameplay", log));
+        states.Push(std::make_unique<RecordingState>("overlay", log, &game.events())); // blocks updates below
+        states.Update(FrameTime{}); // applies the pushes
+        log.clear();
+
+        // One frame as Application::Run drives it.
+        const FrameTime frame{};
+        states.Update(frame);
+        game.OnFrameEnd(frame);
+
+        CHECK(log == std::vector<std::string>{"overlay.Update", "delivered"}); // gameplay frozen, event still delivered
+        CHECK(delivered == 1);
+        CHECK(game.events().pendingCount() == 0);
+    }
+}

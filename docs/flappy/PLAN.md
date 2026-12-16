@@ -1,5 +1,10 @@
 # Flappy — a second game on the engine
 
+> **Paths before R03.** This is a record: paths and names here are from before restructure R03, which moved the RPG
+> to `games/pokemon_rpg/` (`include/game/` → `games/pokemon_rpg/include/pokemon_rpg/`, `src/game/` → `games/pokemon_rpg/src/`,
+> `tests/game/` → `games/pokemon_rpg/tests/`, `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`; targets `game`,
+> `PokemonProject`, `game_tests` → `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`). See [the restructure](../restructure/PROGRESS.md).
+
 **Branch:** `flappy` (from `refactor/target-architecture` @ 5caf804).
 **Goal:** An original one-button "flap through the gaps" game, built on the same `engine` target as the RPG, drawn
 only with flat-coloured rectangles. It shows which parts of the engine a non-RPG 2D game can reuse as they are,

@@ -1,6 +1,6 @@
 # game-core
 
-Folder: `include/game/core` (header-only). Layer `core`: may include no other game layer.
+Folder: `games/pokemon_rpg/include/pokemon_rpg/core` (header-only). Layer `core`: may include no other game layer.
 
 ## 1. Overview
 
@@ -89,7 +89,7 @@ from `GameConfig::seed`; there is no `std::rand`.
 
 | Topic | File |
 |---|---|
-| Tuning values | `include/game/core/GameConfig.h` |
-| Deterministic draws | `include/game/core/Random.h` |
-| game.json | `include/game/core/ContentManifest.h` |
-| State bundle | `include/game/core/GameContext.h` |
+| Tuning values | `games/pokemon_rpg/include/pokemon_rpg/core/GameConfig.h` |
+| Deterministic draws | `games/pokemon_rpg/include/pokemon_rpg/core/Random.h` |
+| game.json | `games/pokemon_rpg/include/pokemon_rpg/core/ContentManifest.h` |
+| State bundle | `games/pokemon_rpg/include/pokemon_rpg/core/GameContext.h` |

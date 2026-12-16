@@ -1,6 +1,6 @@
 # game-world
 
-Folders: `include/game/world`, `src/game/world`. Layer `world`: may include `core` and `content` (of which it
+Folders: `games/pokemon_rpg/include/pokemon_rpg/world`, `games/pokemon_rpg/src/world`. Layer `world`: may include `core` and `content` (of which it
 uses `Tileset`).
 
 ## 1. Overview
@@ -117,6 +117,6 @@ querying from inside `fn` asserts, so callers gather hits first and act after th
 
 | Topic | File |
 |---|---|
-| Registry + map | `include/game/world/World.h` |
-| Grid and passability | `include/game/world/Map.h`, `src/game/world/Map.cpp` |
-| Broad phase | `include/game/world/SpatialIndex.h`, `src/game/world/SpatialIndex.cpp` |
+| Registry + map | `games/pokemon_rpg/include/pokemon_rpg/world/World.h` |
+| Grid and passability | `games/pokemon_rpg/include/pokemon_rpg/world/Map.h`, `games/pokemon_rpg/src/world/Map.cpp` |
+| Broad phase | `games/pokemon_rpg/include/pokemon_rpg/world/SpatialIndex.h`, `games/pokemon_rpg/src/world/SpatialIndex.cpp` |

@@ -63,7 +63,7 @@ classDiagram
     MoveCommand ..> GameplayIntent : sets control.move
 ```
 
-`MoveCommand` and `GameplayIntent` are game types (`game/state/`), shown to make the generic `Context` concrete.
+`MoveCommand` and `GameplayIntent` are game types (`pokemon_rpg/state/`), shown to make the generic `Context` concrete.
 
 The game's battle reads the mouse but binds no mouse button: keys 1–4 attack (`AttackCommand(slot)`, D55), and
 `GameplayState` turns `MousePosition()` into the aim with `windowToWorld(pixel, WindowSize(), view)`
@@ -107,4 +107,4 @@ sequenceDiagram
 | Key state rules | `engine/include/engine/input/InputManager.h`, `engine/src/input/InputManager.cpp` |
 | Bindings | `engine/include/engine/input/KeyBindings.h` |
 | SFML translation | `engine/src/input/SfmlInput.h`, `engine/src/input/SfmlInput.cpp` |
-| The game's keymap | `src/game/state/GameplayBindings.cpp` |
+| The game's keymap | `games/pokemon_rpg/src/state/GameplayBindings.cpp` |

@@ -1,7 +1,7 @@
 # game-ecs
 
-Folders: `include/game/ecs/{animation,battle,collision,graphics,health,interaction,inventory,lifetime,movement,npc,player}`,
-`src/game/ecs/...`. Layer `ecs`: may include `core`, `content`, `world`, `events`.
+Folders: `games/pokemon_rpg/include/pokemon_rpg/ecs/{animation,battle,collision,graphics,health,interaction,inventory,lifetime,movement,npc,player}`,
+`games/pokemon_rpg/src/ecs/...`. Layer `ecs`: may include `core`, `content`, `world`, `events`.
 
 ## 1. Overview
 
@@ -138,12 +138,12 @@ one request; the director picks from its candidates. What happens next is in [ga
 
 | Topic | File |
 |---|---|
-| Nearest interactable, touch | `include/game/ecs/interaction/InteractionSystem.h` |
-| Warps and the enter rule | `include/game/ecs/interaction/WarpSystem.h`, `src/game/ecs/interaction/WarpSystem.cpp`, `include/game/ecs/interaction/TriggerContact.h` |
-| Movement and navigation | `include/game/ecs/movement/MovementSystem.h`, `src/game/ecs/movement/MovementSystem.cpp` |
-| Wander AI | `include/game/ecs/npc/CreatureAISystem.h` |
-| Health bar easing | `include/game/ecs/battle/HealthBarSystem.h` |
-| The dash | `src/game/ecs/battle/MoveMotionSystem.cpp` |
-| The battle AI | `include/game/ecs/battle/BattleAISystem.h`, `src/game/ecs/battle/BattleAISystem.cpp` |
-| Components in content | `include/game/ecs/GameComponents.h`, `src/game/ecs/GameComponents.cpp` |
-| What the player keeps on a scene change | `include/game/ecs/player/PlayerCarryOver.h`, `src/game/ecs/player/PlayerCarryOver.cpp` |
+| Nearest interactable, touch | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h` |
+| Warps and the enter rule | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/WarpSystem.h`, `games/pokemon_rpg/src/ecs/interaction/WarpSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h` |
+| Movement and navigation | `games/pokemon_rpg/include/pokemon_rpg/ecs/movement/MovementSystem.h`, `games/pokemon_rpg/src/ecs/movement/MovementSystem.cpp` |
+| Wander AI | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/CreatureAISystem.h` |
+| Health bar easing | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |
+| The dash | `games/pokemon_rpg/src/ecs/battle/MoveMotionSystem.cpp` |
+| The battle AI | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/BattleAISystem.h`, `games/pokemon_rpg/src/ecs/battle/BattleAISystem.cpp` |
+| Components in content | `games/pokemon_rpg/include/pokemon_rpg/ecs/GameComponents.h`, `games/pokemon_rpg/src/ecs/GameComponents.cpp` |
+| What the player keeps on a scene change | `games/pokemon_rpg/include/pokemon_rpg/ecs/player/PlayerCarryOver.h`, `games/pokemon_rpg/src/ecs/player/PlayerCarryOver.cpp` |

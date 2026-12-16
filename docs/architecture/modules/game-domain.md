@@ -1,6 +1,6 @@
 # game-domain
 
-Folders: `include/game/domain/{battle,health,interaction,inventory,items,progression}`, `src/game/domain/...`. Layer `domain`: may include
+Folders: `games/pokemon_rpg/include/pokemon_rpg/domain/{battle,health,interaction,inventory,items,progression}`, `games/pokemon_rpg/src/domain/...`. Layer `domain`: may include
 `core`, `content`, `world`, `ecs`, `events`.
 
 ## 1. Overview
@@ -256,12 +256,12 @@ its layers, is described in [game-battle](game-battle.md).
 
 | Topic | File |
 |---|---|
-| Script runner | `src/game/domain/interaction/InteractionDirector.cpp` |
-| Battle | `src/game/domain/battle/BattleDirector.cpp` |
-| Damage formula | `src/game/domain/battle/DamageCalc.cpp` |
-| Move motions | `src/game/domain/battle/MoveRunner.cpp` |
-| Step handlers | `src/game/domain/interaction/StepHandlers.cpp` |
-| Inventory rules | `src/game/domain/inventory/InventoryService.cpp` |
-| Effects | `src/game/domain/items/ItemEffectHandlers.cpp` |
-| HP | `src/game/domain/health/HealthService.cpp` |
-| Exp, levels, evolution | `src/game/domain/progression/*.cpp` ([game-progression](game-progression.md)) |
+| Script runner | `games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp` |
+| Battle | `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
+| Damage formula | `games/pokemon_rpg/src/domain/battle/DamageCalc.cpp` |
+| Move motions | `games/pokemon_rpg/src/domain/battle/MoveRunner.cpp` |
+| Step handlers | `games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp` |
+| Inventory rules | `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp` |
+| Effects | `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp` |
+| HP | `games/pokemon_rpg/src/domain/health/HealthService.cpp` |
+| Exp, levels, evolution | `games/pokemon_rpg/src/domain/progression/*.cpp` ([game-progression](game-progression.md)) |

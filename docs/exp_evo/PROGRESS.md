@@ -1,5 +1,10 @@
 # Experience and evolution progress
 
+> **Paths before R03.** This is a record: paths and names here are from before restructure R03, which moved the RPG
+> to `games/pokemon_rpg/` (`include/game/` → `games/pokemon_rpg/include/pokemon_rpg/`, `src/game/` → `games/pokemon_rpg/src/`,
+> `tests/game/` → `games/pokemon_rpg/tests/`, `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`; targets `game`,
+> `PokemonProject`, `game_tests` → `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`). See [the restructure](../restructure/PROGRESS.md).
+
 Shared state across sessions. **Read this first** in every session, and **update it last**.
 Plan: [PLAN.md](PLAN.md) · Target: [ARCHITECTURE.md](ARCHITECTURE.md) ·
 Decisions: [DECISIONS.md](../refactor/DECISIONS.md) (D64 onwards), shared with the refactor, asset and battle plans.

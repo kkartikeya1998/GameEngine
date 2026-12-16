@@ -5,7 +5,7 @@
 #   cmake -DENGINE_DIR=<dir> -P tools/check_engine_boundary.cmake
 #
 # Runs on every build via the `check_engine_boundary` target (root
-# CMakeLists). The compiler already rejects "game/..." and "flappy/..."
+# CMakeLists). The compiler already rejects "pokemon_rpg/..." and "flappy/..."
 # includes, because the engine's include path doesn't contain them. This also
 # catches the includes themselves, and:
 #   - relative includes ("../...") that could reach outside engine/
@@ -27,7 +27,7 @@ if(NOT IS_DIRECTORY "${ENGINE_DIR}")
     message(FATAL_ERROR "check_engine_boundary: ENGINE_DIR '${ENGINE_DIR}' is not a directory")
 endif()
 
-set(forbidden "#include[ \t]*\"(game/|flappy/|\\.\\./)|GameConstants|AssetPaths")
+set(forbidden "#include[ \t]*\"(game/|pokemon_rpg/|flappy/|\\.\\./)|GameConstants|AssetPaths")
 
 file(GLOB_RECURSE sources
     "${ENGINE_DIR}/include/*.h" "${ENGINE_DIR}/include/*.hpp" "${ENGINE_DIR}/include/*.inl"

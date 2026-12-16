@@ -1,6 +1,6 @@
 # game-app
 
-Folders: `include/game/app`, `src/game/app`, plus `src/main.cpp`. Layer `app`: may include every game layer.
+Folders: `games/pokemon_rpg/include/pokemon_rpg/app`, `games/pokemon_rpg/src/app`, plus `games/pokemon_rpg/app/main.cpp`. Layer `app`: may include every game layer.
 
 ## 1. Overview
 
@@ -119,7 +119,7 @@ During `Run`, each frame calls `states_.Update`, then `PokemonGame::OnFrameEnd` 
 
 | Topic | File |
 |---|---|
-| Entry point | `src/main.cpp` |
-| Arguments | `src/game/app/LaunchOptions.cpp` |
-| IGame hooks | `src/game/app/PokemonGame.cpp` |
+| Entry point | `games/pokemon_rpg/app/main.cpp` |
+| Arguments | `games/pokemon_rpg/src/app/LaunchOptions.cpp` |
+| IGame hooks | `games/pokemon_rpg/src/app/PokemonGame.cpp` |
 | Engine side | `engine/src/core/Application.cpp` |

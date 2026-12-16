@@ -20,13 +20,13 @@ Use `build-release` and `-DCMAKE_BUILD_TYPE=Release` for an optimised build. Deb
 TRACE logging, collision boxes drawn, F5 to cycle maps, F6 to start a battle with the nearest creature (until battle B12), and extra ECS checks. Asserts are active in both.
 
 Every build also runs two checks that fail it on a broken rule: `tools/check_engine_boundary.cmake` (the engine never
-refers to the game) and `tools/check_layers.cmake` (game layers include only the layers below them).
+refers to the game) and `tools/check_layers.cmake` (a game's layers include only the layers below them; each game's table is its `layers.cmake`).
 
 ## Run
 
 ```powershell
-build-debug\PokemonProject.exe
-build-debug\PokemonProject.exe --assets assets --log my.log
+build-debug\PokemonRPG.exe
+build-debug\PokemonRPG.exe --assets assets --log my.log
 ```
 
 The game reads assets from `<exe dir>/assets` (the build copies `assets/` there), or from `--assets <dir>` or the
@@ -50,12 +50,11 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 | Path | What |
 |---|---|
 | `engine/` | The engine (static library `engine`): application loop, ECS, rendering, assets, events, input |
-| `include/game`, `src/game` | The game (static library `game`), one folder per layer |
-| `src/main.cpp` | The executable's entry point |
+| `games/pokemon_rpg/` | The RPG: static library `pokemon_rpg` (`include/pokemon_rpg/<layer>`, `src/<layer>`), executable `PokemonRPG` (`app/main.cpp`), tests `pokemon_rpg_tests` with fixtures (`tests/`), layer table (`layers.cmake`) |
 | `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
 | `maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
 | `docs/archive/` | Old content and metadata that the game doesn't read or ship |
-| `tests/` | doctest suites `game_tests` and `flappy_tests`, with fixtures (the engine's `engine_tests` are in `engine/tests/`) |
+| `tests/` | doctest suite `flappy_tests` (the engine's `engine_tests` are in `engine/tests/`, the RPG's in `games/pokemon_rpg/tests/`) |
 | `tools/` | Build-time architecture checks |
 | `cmake/` | CMake helpers the targets share (warnings, test executables, asset copies) |
 | `scripts/` | Offline Python content tools (not part of the build) |

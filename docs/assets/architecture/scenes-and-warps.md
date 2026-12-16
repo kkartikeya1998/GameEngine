@@ -12,11 +12,11 @@ themselves are generated from **Tiled** maps (A12).
 
 ## 2. Build structure
 
-- All C++ here is in the `game` library: `include/game/session` (`Scene`, `SceneParser`, `SceneLibrary`,
-  `SceneSpawner`, `SessionContent`, `GameSession`) and `include/game/ecs/interaction` (`WarpComponent`, `WarpSystem`,
+- All C++ here is in the `pokemon_rpg` library: `games/pokemon_rpg/include/pokemon_rpg/session` (`Scene`, `SceneParser`, `SceneLibrary`,
+  `SceneSpawner`, `SessionContent`, `GameSession`) and `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction` (`WarpComponent`, `WarpSystem`,
   `TriggerContact`, `InteractableComponent`, `InteractionSystem`, `MapChange`).
 - It depends on `engine` for `PrefabLibrary`, `ComponentDefs`, `Registry` and `AssetDatabase`. The tilesets are game
-  kinds (`Tileset`, in `game/content`).
+  kinds (`Tileset`, in `pokemon_rpg/content`).
 - `scripts/import_tiled.py` is a standalone Python tool, not built or run by CMake. `maps/` is not copied into the build.
 
 ## 3. Important classes
@@ -42,7 +42,7 @@ classDiagram
         class ComponentDefs
         class Registry
     }
-    namespace game {
+    namespace pokemon_rpg {
         class SessionContent {
             +PrefabLibrary prefabs
             +SceneLibrary scenes
@@ -127,7 +127,7 @@ classDiagram
 ```
 
 A scene has at least one layer, which the parser enforces
-([SceneParser.cpp:168-175](../../../src/game/session/SceneParser.cpp#L168-L175)). At least one scene must exist,
+([SceneParser.cpp:168-175](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L168-L175)). At least one scene must exist,
 because `game.json`'s `startScene` has to name one.
 
 ## 5. Ownership model
@@ -155,14 +155,14 @@ flowchart TD
 
 - **The session plays on a copy of the map.** `World::replaceMap(scene->map)` copies the authored map into the
   `World`'s map, which is assigned in place. So `SessionContext::map` stays valid across scene changes
-  ([World.h:21-28](../../../include/game/world/World.h#L21-L28), [Scene.h:28](../../../include/game/session/Scene.h#L28)).
+  ([World.h:21-28](../../../games/pokemon_rpg/include/pokemon_rpg/world/World.h#L21-L28), [Scene.h:28](../../../games/pokemon_rpg/include/pokemon_rpg/session/Scene.h#L28)).
 - **A tile layer carries its own copy of its `Tileset`.** The map doesn't depend on the asset database after it is built.
 - **Every entity dies on a scene change**: `replaceMap` calls `registry_.clear()`. Only `PlayerCarryOver` (inventory,
   health) survives, and it is taken from the old player before the clear and applied to the new one
-  ([GameSession.cpp:121-133](../../../src/game/session/GameSession.cpp#L121-L133)). `InteractionFlags` is a session
+  ([GameSession.cpp:121-133](../../../games/pokemon_rpg/src/session/GameSession.cpp#L121-L133)). `InteractionFlags` is a session
   member and isn't cleared, so completed one-shots stay completed.
 - **Warps can't include session code.** The ECS layer calls `MapChangeFn` (a `std::function` from
-  [MapChange.h](../../../include/game/ecs/interaction/MapChange.h)), which `GameSession` binds to its own
+  [MapChange.h](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/MapChange.h)), which `GameSession` binds to its own
   `requestMapChange`.
 
 ## 6. Lifecycle
@@ -193,19 +193,19 @@ flowchart TD
 ```
 
 - **Deferred on purpose**: a change requested mid-step doesn't invalidate the ids and services that the systems still
-  running in that tick hold ([GameSession.h:90-98](../../../include/game/session/GameSession.h#L90-L98)).
+  running in that tick hold ([GameSession.h:90-98](../../../games/pokemon_rpg/include/pokemon_rpg/session/GameSession.h#L90-L98)).
 - **Arriving on a trigger doesn't fire it.** Every trigger component is new after a scene entry, and `TriggerContact`
   starts unarmed. It only arms on a step where the player is outside it
-  ([TriggerContact.h:8-38](../../../include/game/ecs/interaction/TriggerContact.h#L8-L38)).
+  ([TriggerContact.h:8-38](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h#L8-L38)).
 - **One warp per step**: of several entered warps, the lowest entity id wins
-  ([TriggerContact.h:55-76](../../../include/game/ecs/interaction/TriggerContact.h#L55-L76)).
+  ([TriggerContact.h:55-76](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h#L55-L76)).
 - The constructor also enters a scene (`GameSession(deps, startScene)`). It goes through the same `enterScene`, without
-  carry-over and without `MapLoaded` ([GameSession.cpp:32-47](../../../src/game/session/GameSession.cpp#L32-L47)).
+  carry-over and without `MapLoaded` ([GameSession.cpp:32-47](../../../games/pokemon_rpg/src/session/GameSession.cpp#L32-L47)).
 
 ### 6.2 Fixed-step order
 
 The order in which the schedule runs these systems is part of the behaviour
-([SessionSchedule.cpp:122-132](../../../src/game/session/SessionSchedule.cpp#L122-L132)):
+([SessionSchedule.cpp:122-132](../../../games/pokemon_rpg/src/session/SessionSchedule.cpp#L122-L132)):
 
 ```mermaid
 flowchart LR
@@ -218,7 +218,7 @@ flowchart LR
 - *Inferred from the code*: when an entity is both a warp and a touch interactable, the warp's map change is applied
   at the end of the tick. The touch's `InteractionRequested` is dispatched later, in `OnFrameEnd`. By then its actor
   (the old player) is dead, and `InteractionDirector::handleRequested` ignores requests from dead actors
-  ([InteractionDirector.cpp:24-33](../../../src/game/domain/interaction/InteractionDirector.cpp#L24-L33)). This
+  ([InteractionDirector.cpp:24-33](../../../games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp#L24-L33)). This
   matches FORMAT §8.2: "An entity that is also a warp takes the player away instead".
 
 ### 6.3 Authoring: Tiled → scene file
@@ -242,10 +242,10 @@ only reported by the game's loader or by `ShippedContentTests`
 - **Stable target keys** (D44): `SceneSpawner` writes `"<scene id>/<entity id>"` into every interactable. Because of
   this, a one-shot interaction stays done after the player leaves the scene and comes back. `SceneParser` requires
   the `id` whenever the merged entity has an `interactable`
-  ([SceneParser.cpp:145-146](../../../src/game/session/SceneParser.cpp#L145-L146)).
+  ([SceneParser.cpp:145-146](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L145-L146)).
 - **Warp targets are a cross-file rule**. The `warp` component check can't see other scenes, so `SessionContent`
   checks every placed warp after all scenes are loaded. A warp prefab that is never placed isn't checked
-  ([SessionContent.cpp:23-45](../../../src/game/session/SessionContent.cpp#L23-L45)).
+  ([SessionContent.cpp:23-45](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L23-L45)).
 - **Fail-fast at runtime too**: an unknown scene or spawn in `enterScene` throws `EngineException`. Content can't cause
   it after the load checks. Only code passing a bad id can. `pendingMapChange_` is reset before applying, so a
   throwing change isn't retried every frame.
@@ -257,15 +257,15 @@ only reported by the game's loader or by `ShippedContentTests`
 
 | What | Where |
 |---|---|
-| `Scene` | [Scene.h](../../../include/game/session/Scene.h) |
-| Parser | [SceneParser.cpp:152-185](../../../src/game/session/SceneParser.cpp#L152-L185) |
-| Library | [SceneLibrary.h](../../../include/game/session/SceneLibrary.h), [SceneLibrary.cpp](../../../src/game/session/SceneLibrary.cpp) |
-| Spawner, target keys | [SceneSpawner.cpp:7-15](../../../src/game/session/SceneSpawner.cpp#L7-L15) |
-| Scene entry, map change | [GameSession.cpp:49-133](../../../src/game/session/GameSession.cpp#L49-L133) |
-| Session members, deps | [GameSession.h:27-139](../../../include/game/session/GameSession.h#L27-L139) |
-| Enter rule | [TriggerContact.h](../../../include/game/ecs/interaction/TriggerContact.h) |
-| Warps | [WarpComponent.h](../../../include/game/ecs/interaction/WarpComponent.h), [WarpSystem.cpp](../../../src/game/ecs/interaction/WarpSystem.cpp) |
-| Touch triggers | [InteractionSystem.h:93-103](../../../include/game/ecs/interaction/InteractionSystem.h#L93-L103) |
+| `Scene` | [Scene.h](../../../games/pokemon_rpg/include/pokemon_rpg/session/Scene.h) |
+| Parser | [SceneParser.cpp:152-185](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L152-L185) |
+| Library | [SceneLibrary.h](../../../games/pokemon_rpg/include/pokemon_rpg/session/SceneLibrary.h), [SceneLibrary.cpp](../../../games/pokemon_rpg/src/session/SceneLibrary.cpp) |
+| Spawner, target keys | [SceneSpawner.cpp:7-15](../../../games/pokemon_rpg/src/session/SceneSpawner.cpp#L7-L15) |
+| Scene entry, map change | [GameSession.cpp:49-133](../../../games/pokemon_rpg/src/session/GameSession.cpp#L49-L133) |
+| Session members, deps | [GameSession.h:27-139](../../../games/pokemon_rpg/include/pokemon_rpg/session/GameSession.h#L27-L139) |
+| Enter rule | [TriggerContact.h](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h) |
+| Warps | [WarpComponent.h](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/WarpComponent.h), [WarpSystem.cpp](../../../games/pokemon_rpg/src/ecs/interaction/WarpSystem.cpp) |
+| Touch triggers | [InteractionSystem.h:93-103](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h#L93-L103) |
 | Tiled importer | [scripts/import_tiled.py](../../../scripts/import_tiled.py) |
 
 ## 9. Unknowns and limitations

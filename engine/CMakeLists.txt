@@ -5,7 +5,7 @@
 #   include/               → "engine/..."
 #   third_party/include/   → "external/json.hpp" (vendored nlohmann::json;
 #                            engine headers expose it, so it is PUBLIC)
-# Nothing else is visible, so an engine file including "game/..." fails to
+# Nothing else is visible, so an engine file including "pokemon_rpg/..." fails to
 # compile. tools/check_engine_boundary.cmake additionally catches relative
 # includes and game names (see the root CMakeLists).
 # ---------------------------------------------------------------------------

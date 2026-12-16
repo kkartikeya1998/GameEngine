@@ -1,7 +1,7 @@
 # Architecture documentation
 
 How **PokemonProject** works today: a C++20 / SFML 3.1 2D engine (`engine/`), a creature-collecting RPG built on it
-(`include/game`, `src/game`), and on the `flappy` branch a second, unrelated game on the same engine (`include/flappy`,
+(`games/pokemon_rpg/`), and on the `flappy` branch a second, unrelated game on the same engine (`include/flappy`,
 `src/flappy`). These pages describe the current code and were checked against it in refactor step
 S30. Where the target design in [ARCHITECTURE.md](../../ARCHITECTURE.md) and these pages differ, these pages describe
 what the code does.
@@ -21,9 +21,9 @@ startup.
 | [engine-input](modules/engine-input.md) | `InputManager`, `KeyBindings`, `ICommand` |
 | [engine-support](modules/engine-support.md) | Logging, `Result`, asserts, exceptions, math |
 
-## Game modules (`include/game`, `src/game`)
+## Game modules (`games/pokemon_rpg/include/pokemon_rpg`, `games/pokemon_rpg/src`)
 
-Listed in layer order: each may include only the layers above it in this table (checked by `tools/check_layers.cmake`).
+Listed in layer order: each may include only the layers above it in this table (checked by `tools/check_layers.cmake` against `games/pokemon_rpg/layers.cmake`).
 
 | Page | Layer | Scope |
 |---|---|---|

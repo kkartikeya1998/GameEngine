@@ -1,6 +1,6 @@
 # game-events
 
-Folder: `include/game/events` (header-only). Layer `events`: may include `core` (and engine headers).
+Folder: `games/pokemon_rpg/include/pokemon_rpg/events` (header-only). Layer `events`: may include `core` (and engine headers).
 
 ## 1. Overview
 
@@ -139,6 +139,6 @@ director ignores it because its actor is no longer alive.
 
 | Topic | File |
 |---|---|
-| Event structs | `include/game/events/GameEvents.h` |
-| Producers | `include/game/ecs/interaction/InteractionSystem.h`, `src/game/domain/inventory/InventoryService.cpp`, `src/game/domain/items/ItemEffectHandlers.cpp`, `src/game/session/GameSession.cpp`, `src/game/domain/battle/BattleDirector.cpp` |
-| Subscribers | `src/game/domain/interaction/InteractionDirector.cpp`, `src/game/domain/battle/BattleDirector.cpp` |
+| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/GameEvents.h` |
+| Producers | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
+| Subscribers | `games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |

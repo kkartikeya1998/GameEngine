@@ -1,7 +1,7 @@
 # Architecture
 
 C++20 / SFML 3.1 2D engine (`engine/`, static library) plus an open-world creature-collecting RPG built on it
-(`include/game`, `src/game`).
+(`games/pokemon_rpg/`).
 
 This document describes the architecture that the refactor plan (S01–S30) worked toward. The plan is complete and the
 code now follows this design, except where a line is marked *Not implemented*. Signatures shown are the current
@@ -47,12 +47,12 @@ complete: the engine is a separate static library, and the build fails if the en
 | Target | Kind | Contents |
 |---|---|---|
 | `engine` | static lib | `engine/src/**`. PUBLIC `engine/include`, `engine/third_party/include`, SFML, `ENGINE_DEBUG` (Debug) |
-| `game` | static lib *(S02)* | `src/game/**`. PUBLIC `include/` (`"game/..."`); no `PROJECT_ROOT` from S20 (D30) |
-| `PokemonProject` | executable | `src/main.cpp` only. Links `game` |
+| `pokemon_rpg` | static lib *(S02; `game` until R03)* | `games/pokemon_rpg/src/**`. PUBLIC `games/pokemon_rpg/include/` (`"pokemon_rpg/..."`); no `PROJECT_ROOT` from S20 (D30) |
+| `PokemonRPG` | executable *(`PokemonProject` until R03)* | `games/pokemon_rpg/app/main.cpp` only. Links `pokemon_rpg` |
 | `engine_tests` | executable + CTest *(S01)* | `engine/tests/**` (R02), doctest |
-| `game_tests` | executable + CTest *(S02)* | `tests/game/**`, doctest, fixture JSON under `tests/game/fixtures/` |
+| `pokemon_rpg_tests` | executable + CTest *(S02)* | `games/pokemon_rpg/tests/**`, doctest, fixture JSON under `games/pokemon_rpg/tests/fixtures/` |
 | `check_engine_boundary` | custom, `ALL` | Engine must not reference the game (exists) |
-| `check_layers` | custom, `ALL` *(S17)* | Game layer include rules (§3.2) |
+| `check_layers` | custom, `ALL` *(S17)* | Game layer include rules (§3.2; table in `games/pokemon_rpg/layers.cmake` from R03) |
 
 Build dirs: `build-debug/`, `build-release/` (Ninja). Source files are listed explicitly in CMake (no globbing).
 
@@ -64,7 +64,7 @@ Build dirs: `build-debug/`, `build-release/` (Ninja). Source files are listed ex
 
 ```mermaid
 flowchart TB
-    subgraph EXE["PokemonProject (exe)"]
+    subgraph EXE["PokemonRPG (exe)"]
         MAIN["main.cpp: log sinks, exception boundary,<br/>Application(make_unique&lt;PokemonGame&gt;(assetRoot))"]
     end
     subgraph GAME["game (static lib)"]
@@ -96,7 +96,7 @@ flowchart TB
 A directory may include **only** the listed game directories, plus `engine/**`, SFML, `external/**` and the
 standard library.
 
-| Layer (`include/game/<dir>`, `src/game/<dir>`) | May include |
+| Layer (`games/pokemon_rpg/include/pokemon_rpg/<dir>`, `games/pokemon_rpg/src/<dir>`) | May include |
 |---|---|
 | `core` | none |
 | `events` | `core` |
@@ -290,7 +290,7 @@ struct ValidationContext {                     // passed to validators
 ### 5.1 Bootstrap and context
 
 ```cpp
-// game/core/GameContext.h
+// pokemon_rpg/core/GameContext.h
 struct GameContext {
     EngineServices     engine;     // input, const assets, states, clock, resources (S23)
     EventBus&          events;     // owned by PokemonGame (S12)
@@ -301,7 +301,7 @@ struct GameContext {
 };
 ```
 
-`PokemonGame` (`game/app/`) owns `GameConfig`, `Random`, `EventBus`, the `ContentManifest` and the `SessionContent`. `Application` owns `PokemonGame`. The
+`PokemonGame` (`pokemon_rpg/app/`) owns `GameConfig`, `Random`, `EventBus`, the `ContentManifest` and the `SessionContent`. `Application` owns `PokemonGame`. The
 game dispatches its bus in `OnFrameEnd`, so events are delivered **every frame, even while an overlay is open**.
 
 ### 5.2 Gameplay session
@@ -442,7 +442,7 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 
 | Old code | Now | Step |
 |---|---|---|
-| no tests | `engine_tests` ✔ (S01), `game_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
+| no tests | `engine_tests` ✔ (S01), `pokemon_rpg_tests` ✔ (S02) (doctest + CTest) | S01, S02 |
 | `ItemPickupSystem` + `GameplayEventHandler` both add items | `InventoryService::grant` ✔ (S04), fact `ItemGranted` ✔ (S12) | S04 |
 | `InventoryState` pushes `ItemConsumed` | `InventoryService::use` (sync) ✔ (S04) | S04 |
 | `GameConstants::TILE_SIZE`, `GAME_RESOLUTION_*` read everywhere | `GameConfig` in `GameContext` ✔; UI uses viewport ✔ (S05) | S05 |
@@ -453,7 +453,7 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 | `EventQueue<GameEvent>` drained only in `GameplayState::Update` | `EventBus` ✔ (S09) dispatched in `OnFrameEnd` ✔ (S12; `InteractionManager` holds the subscriptions until S14) | S09, S12 |
 | `GameController`, nullable `controller_`/`eventHandler_` | `GameSession` ✔ (S10; `interactions_`/`eventHandler_` stay in `GameplayState` until S14/S12) | S10 |
 | `changeMap` (no caller, desyncs camera/interaction) | `requestMapChange` + `MapLoaded` ✔ (S13; `InteractionManager` aborts on `MapLoaded`, Debug F5 cycles maps 1 ⇄ 2) | S13 |
-| `game/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
+| `pokemon_rpg/ecs/interaction/InteractionManager` pushes states | `domain/interaction/InteractionDirector` + `IInteractionPresenter` ✔ (S14; owned by `GameSession`, `StateStackPresenter` in `state/`) | S14 |
 | `MovementSystem` → `Map`, `Tile` → `MovementMode` | `INavigationQuery` ✔ (S15; `SessionNavigation` in `session/`, D25), `world/Traversal.h` ✔ (S15) | S15 |
 | `MapLoader` parses and spawns | parsing and spawning split ✔ (S16, D26), links checked at startup ✔ (S30b, D40); now `SceneParser`, `SceneLibrary` and `SceneSpawner` ✔ (A08, D44) | S16, S30b, A08 |
 | include cycles allowed | `check_layers` ✔ (S17; `assets/` → `content/`, `PokemonGame` in `app/`, header-only factories moved to `.cpp`) | S17 |

@@ -1,0 +1,33 @@
+#pragma once
+#include "pokemon_rpg/core/ContentManifest.h"
+
+class IAssetResolver;
+
+// ---------------------------------------------------------------------------
+// Reads assets/game.json (docs/assets/FORMAT.md §2):
+//   { "startScene": "route_1", "player": "characters/player",
+//     "fonts": { "ui": "assets://fonts/x.otf" },
+//     "healthBar": { "size": [64, 4], "border": 1, "margin": 2, "easeRate": 1,
+//                    "highAbove": 0.5, "midAbove": 0.2,
+//                    "colors": { "border": [r, g, b], "background": [r, g, b, a],
+//                                "high": ..., "mid": ..., "low": ... } },
+//     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] },
+//     "experience": { "scale": 1 },
+//     "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8,
+//                    "hold": 0.5, "fadeOut": 0.6 },
+//     "playerHud": { "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4],
+//                    "border": 1, "colors": { "text": ..., "border": ..., "background": ...,
+//                                             "fill": ... } } }
+// The first three are required; "healthBar", "aimMarker", "experience",
+// "evolution", "playerHud" and each of their keys are optional (the built-in values of
+// their GameConfig.h structs otherwise). Nothing else is allowed. The font is
+// resolved with `resolver`; the two ids are checked once prefabs and scenes
+// are loaded.
+// ---------------------------------------------------------------------------
+namespace ContentManifestLoader
+{
+    // Loads ContentManifest::kFile under the resolver's root. Throws
+    // AssetLoadException if it can't be read, or listing every problem as
+    // "<file>: <path>: <message>".
+    ContentManifest load(const IAssetResolver &resolver);
+}

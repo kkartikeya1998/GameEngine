@@ -1,0 +1,357 @@
+#include "pokemon_rpg/ecs/GameComponents.h"
+#include <format>
+#include <unordered_set>
+#include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
+#include "pokemon_rpg/content/metadata/ItemMetadata.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/Species.h"
+#include "pokemon_rpg/content/metadata/TypeInfo.h"
+#include "pokemon_rpg/core/Random.h"
+#include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/Experience.h"
+#include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureStats.h"
+#include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
+#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/interaction/WarpComponent.h"
+#include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
+#include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
+#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
+#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+
+namespace
+{
+    // A box the player walks into needs a collider that lets them in.
+    void checkTriggerBox(ComponentCheck &check)
+    {
+        check.requireComponent("collider", "needs a \"collider\" for the player to walk into");
+        if (const ColliderDef *collider = check.def<ColliderDef>(); collider && collider->solid)
+            check.error("needs a collider with \"solid\": false, or the player can't walk into it");
+    }
+
+    // What every moving entity has, whoever decides where it goes.
+    void addMotion(SpawnContext &ctx)
+    {
+        ctx.ensure<VelocityComponent>();
+        ctx.ensure<MovementStateComponent>();
+        ctx.add<DirectionComponent>(Direction::DOWN);
+    }
+
+    MovementDef parseMovement(JsonReader &in)
+    {
+        MovementDef def;
+        def.speed = in.required<float>("speed");
+        def.sprintMultiplier = in.optional("sprintMultiplier", def.sprintMultiplier);
+        return def;
+    }
+
+    void checkMovement(const MovementDef &def, ComponentCheck &check)
+    {
+        if (!(def.speed > 0.f))
+            check.errorAt("speed", "must be > 0");
+        if (!(def.sprintMultiplier > 0.f))
+            check.errorAt("sprintMultiplier", "must be > 0");
+    }
+
+    void spawnMovement(const MovementDef &def, SpawnContext &ctx)
+    {
+        addMotion(ctx);
+        ctx.add<FreeMovementComponent>(def.speed, def.sprintMultiplier);
+    }
+
+    TraversalDef parseTraversal(JsonReader &in)
+    {
+        TraversalDef def;
+        const auto modes = in.required<std::vector<std::string>>("modes");
+        const bool readable = in.ok(); // else an element may stand for one already reported
+        for (std::size_t i = 0; i < modes.size(); ++i)
+        {
+            if (modes[i] == "walking")
+                def.modes = def.modes | Traversal::Walking;
+            else if (modes[i] == "surfing")
+                def.modes = def.modes | Traversal::Surfing;
+            else if (modes[i] == "flying")
+                def.modes = def.modes | Traversal::Flying;
+            else if (readable)
+                in.error(std::format("modes[{}]", i),
+                         std::format("expected one of \"walking\", \"surfing\", \"flying\", got \"{}\"", modes[i]));
+        }
+        return def;
+    }
+
+    void checkTraversal(const TraversalDef &def, ComponentCheck &check)
+    {
+        if (!any(def.modes))
+            check.errorAt("modes", "needs at least one mode");
+    }
+
+    void spawnTraversal(const TraversalDef &def, SpawnContext &ctx)
+    {
+        ctx.add<MovementCapabilityComponent>(def.modes);
+    }
+
+    WanderDef parseWander(JsonReader &in)
+    {
+        WanderDef def;
+        def.speed = in.required<float>("speed");
+        def.allowedTiles = in.optional("allowedTiles", def.allowedTiles);
+        return def;
+    }
+
+    void checkWander(const WanderDef &def, ComponentCheck &check)
+    {
+        if (!(def.speed > 0.f))
+            check.errorAt("speed", "must be > 0");
+        for (std::size_t i = 0; i < def.allowedTiles.size(); ++i)
+            if (def.allowedTiles[i].x < 0 || def.allowedTiles[i].y < 0)
+                check.errorAt(std::format("allowedTiles[{}]", i), "a tile can't be negative");
+    }
+
+    void spawnWander(const WanderDef &def, SpawnContext &ctx)
+    {
+        addMotion(ctx);
+        ctx.add<WanderAIComponent>().wanderSpeed = def.speed;
+        if (def.allowedTiles.empty())
+            return;
+        std::unordered_set<TileCoord, TileCoordHash> tiles;
+        for (const Vec2i tile : def.allowedTiles)
+            tiles.insert(TileCoord{tile.x, tile.y});
+        ctx.add<TileRestrictionComponent>(std::move(tiles));
+    }
+
+    CreatureDef parseCreature(JsonReader &in)
+    {
+        CreatureDef def;
+        def.species = in.required<std::string>("species");
+        def.level = in.range("level", def.level);
+        if (in.contains("moves"))
+            def.moves = in.required<std::vector<std::string>>("moves");
+        return def;
+    }
+
+    void checkCreature(const CreatureDef &def, ComponentCheck &check)
+    {
+        (void)check.require<Species>("species", def.species); // reported there if unknown
+        if (def.level.min < 1)
+            check.errorAt("level", "must be >= 1");
+        if (!def.moves)
+            return; // the species' moves, checked with the species
+        if (def.moves->empty() || def.moves->size() > kMaxMoves)
+            check.errorAt("moves", std::format("needs 1 to {} moves (got {})", kMaxMoves, def.moves->size()));
+        for (std::size_t i = 0; i < def.moves->size(); ++i)
+            (void)check.require<MoveMetadata>(std::format("moves[{}]", i), (*def.moves)[i]); // reported there if unknown
+    }
+
+    void spawnCreature(const CreatureDef &def, SpawnContext &ctx, Random &random)
+    {
+        // The check found the species, and the database is immutable since.
+        const AssetHandle<Species> handle = ctx.assets().handle<Species>(def.species);
+        const Species &species = ctx.assets().get(handle);
+        const int level = random.range(def.level.min, def.level.max);
+        const CreatureStatValues stats = CreatureStats::at(species.base, level);
+
+        ctx.add<CreatureComponent>(handle, level);
+        ctx.add<ExperienceComponent>(Experience::at(species.growth, level));
+        StatsComponent &battleStats =
+            ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);
+        for (std::size_t i = 0; i < species.types.size() && i < battleStats.types.size(); ++i)
+            battleStats.types[i] = ctx.assets().handle<TypeInfo>(species.types[i]);
+        MovesetComponent &moveset = ctx.add<MovesetComponent>();
+        // Both lists were checked: 1–4 moves that exist.
+        for (const std::string &move : def.moves ? *def.moves : species.moves)
+            if (moveset.count < moveset.slots.size())
+                moveset.slots[moveset.count++] = ctx.assets().handle<MoveMetadata>(move);
+
+        if (!ctx.def<HealthDef>()) // else "health" sets the max
+            ctx.add<HealthComponent>(stats.maxHP, stats.maxHP);
+    }
+
+    HealthDef parseHealth(JsonReader &in)
+    {
+        return HealthDef{in.required<int>("max")};
+    }
+
+    void checkHealth(const HealthDef &def, ComponentCheck &check)
+    {
+        if (def.max < 1)
+            check.errorAt("max", "must be >= 1");
+    }
+
+    void spawnHealth(const HealthDef &def, SpawnContext &ctx)
+    {
+        ctx.add<HealthComponent>(def.max, def.max);
+    }
+
+    HealthBarDef parseHealthBar(JsonReader &in)
+    {
+        return HealthBarDef{in.required<float>("offset")};
+    }
+
+    void checkHealthBar(const HealthBarDef &def, ComponentCheck &check)
+    {
+        if (def.offset < 0.f)
+            check.errorAt("offset", "must be >= 0");
+        check.requireComponent("sprite", "needs a \"sprite\": the offset is in its image pixels");
+    }
+
+    void spawnHealthBar(const HealthBarDef &def, SpawnContext &ctx)
+    {
+        ctx.add<HealthBarAnchorComponent>(def.offset);
+    }
+
+    // "interaction", "trigger" and "radius" of one option, or of the shorthand.
+    InteractableDef::Option parseInteractableOption(JsonReader &in)
+    {
+        InteractableDef::Option option;
+        option.interaction = in.required<std::string>("interaction");
+        option.trigger = in.oneOf<InteractableDef::Trigger>("trigger",
+                                                            {{"press", InteractableDef::Trigger::Press},
+                                                             {"touch", InteractableDef::Trigger::Touch},
+                                                             {"proximity", InteractableDef::Trigger::Proximity}},
+                                                            option.trigger);
+        if (option.trigger == InteractableDef::Trigger::Proximity)
+            option.radius = in.required<float>("radius");
+        else if (in.contains("radius"))
+        {
+            (void)in.optional("radius", 0.f); // marks it as known: one error for it, not two
+            in.error("radius", "is only for a \"proximity\" trigger");
+        }
+        return option;
+    }
+
+    InteractableDef parseInteractable(JsonReader &in)
+    {
+        InteractableDef def;
+        def.name = in.optional("name", std::string());
+        if (!in.contains("options"))
+        {
+            def.options.push_back(parseInteractableOption(in));
+            return def;
+        }
+        def.shorthand = false;
+        for (const char *key : {"interaction", "trigger"})
+            if (in.contains(key))
+            {
+                (void)in.optional(key, std::string()); // marks it as known: one error for it, not two
+                in.error(key, "belongs in an option when there are \"options\"");
+            }
+        in.forEachObject("options",
+                         [&](JsonReader &entry)
+                         {
+                             InteractableDef::Option option = parseInteractableOption(entry);
+                             option.label = entry.optional("label", std::string());
+                             entry.finish();
+                             def.options.push_back(std::move(option));
+                         });
+        if (in.ok() && def.options.empty())
+            in.error("options", "needs at least one option");
+        return def;
+    }
+
+    void checkInteractable(const InteractableDef &def, ComponentCheck &check)
+    {
+        bool touch = false;
+        bool reached = false; // press or proximity: any collider
+        for (std::size_t i = 0; i < def.options.size(); ++i)
+        {
+            const InteractableDef::Option &option = def.options[i];
+            const std::string prefix = def.shorthand ? "" : std::format("options[{}].", i);
+            (void)check.require<InteractionAssetMetadata>(prefix + "interaction",
+                                                          option.interaction); // reported there if unknown
+            if (option.trigger == InteractableDef::Trigger::Proximity && !(option.radius > 0.f))
+                check.errorAt(prefix + "radius", std::format("must be > 0 (got {})", option.radius));
+            (option.trigger == InteractableDef::Trigger::Touch ? touch : reached) = true;
+        }
+        // InteractionSystem finds its target by the collider.
+        if (touch)
+            checkTriggerBox(check);
+        else if (reached)
+            check.requireComponent("collider", "needs a \"collider\" for the player to reach");
+    }
+
+    void spawnInteractable(const InteractableDef &def, SpawnContext &ctx)
+    {
+        InteractableComponent &interactable = ctx.add<InteractableComponent>();
+        interactable.name = def.name;
+        const float tile = static_cast<float>(ctx.assets().tileSize());
+        for (const InteractableDef::Option &option : def.options)
+            interactable.options.push_back({option.interaction, option.label, option.trigger, {}, option.radius * tile});
+    }
+
+    WorldItemDef parseWorldItem(JsonReader &in)
+    {
+        WorldItemDef def;
+        def.item = in.required<std::string>("item");
+        def.quantity = in.optional("quantity", def.quantity);
+        return def;
+    }
+
+    void checkWorldItem(const WorldItemDef &def, ComponentCheck &check)
+    {
+        check.require<ItemMetadata>("item", def.item);
+        if (def.quantity < 1)
+            check.errorAt("quantity", "must be >= 1");
+    }
+
+    WarpDef parseWarp(JsonReader &in)
+    {
+        WarpDef def;
+        def.scene = in.required<std::string>("scene");
+        def.spawn = in.optional("spawn", def.spawn);
+        return def;
+    }
+
+    void checkWarp(const WarpDef &def, ComponentCheck &check)
+    {
+        if (def.scene.empty())
+            check.errorAt("scene", "must not be empty");
+        if (def.spawn.empty())
+            check.errorAt("spawn", "must not be empty");
+        checkTriggerBox(check);
+    }
+
+    void spawnWarp(const WarpDef &def, SpawnContext &ctx)
+    {
+        ctx.add<WarpComponent>(def.scene, def.spawn);
+    }
+
+    void spawnWorldItem(const WorldItemDef &def, SpawnContext &ctx)
+    {
+        ctx.add<WorldItemComponent>(def.item, def.quantity);
+    }
+}
+
+void registerGameComponents(ComponentRegistry &components, Random &random)
+{
+    components.add<MovementDef>("movement", parseMovement, checkMovement, spawnMovement);
+    components.add<TraversalDef>("traversal", parseTraversal, checkTraversal, spawnTraversal);
+    components.add<WanderDef>("wander", parseWander, checkWander, spawnWander);
+    components.add<CreatureDef>("creature", parseCreature, checkCreature,
+                                [&random](const CreatureDef &def, SpawnContext &ctx) { spawnCreature(def, ctx, random); });
+    components.add<WildDef>(
+        "wild", [](JsonReader &) { return WildDef{}; }, [](const WildDef &, ComponentCheck &) {},
+        [](const WildDef &, SpawnContext &ctx) { ctx.add<WildComponent>(); });
+    components.add<HealthDef>("health", parseHealth, checkHealth, spawnHealth);
+    components.add<HealthBarDef>("healthBar", parseHealthBar, checkHealthBar, spawnHealthBar);
+    components.add<InventoryDef>(
+        "inventory", [](JsonReader &) { return InventoryDef{}; }, [](const InventoryDef &, ComponentCheck &) {},
+        [](const InventoryDef &, SpawnContext &ctx) { ctx.add<InventoryComponent>(); });
+    components.add<PlayerControlDef>(
+        "playerControl", [](JsonReader &) { return PlayerControlDef{}; },
+        [](const PlayerControlDef &, ComponentCheck &) {},
+        [](const PlayerControlDef &, SpawnContext &ctx) { ctx.add<PlayerControlComponent>(); });
+    components.add<InteractableDef>("interactable", parseInteractable, checkInteractable, spawnInteractable);
+    components.add<WorldItemDef>("worldItem", parseWorldItem, checkWorldItem, spawnWorldItem);
+    components.add<WarpDef>("warp", parseWarp, checkWarp, spawnWarp);
+}

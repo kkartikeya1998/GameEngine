@@ -1,6 +1,6 @@
 # game-state-ui
 
-Folders: `include/game/state`, `src/game/state`, `include/game/ui` (header-only). Layers `state` and `ui`: may include
+Folders: `games/pokemon_rpg/include/pokemon_rpg/state`, `games/pokemon_rpg/src/state`, `games/pokemon_rpg/include/pokemon_rpg/ui` (header-only). Layers `state` and `ui`: may include
 every layer up to `session`, and each other.
 
 ## 1. Overview
@@ -189,12 +189,12 @@ so `InventoryState` rebuilds its options in the same frame.
 
 | Topic | File |
 |---|---|
-| Gameplay update and render | `src/game/state/GameplayState.cpp` |
-| Tile layers | `src/game/state/MapRenderer.cpp` |
-| Health bars | `src/game/state/HealthBarRenderer.cpp` |
-| Aim marker | `src/game/state/AimMarkerRenderer.cpp` |
-| Player HUD | `src/game/state/PlayerHudRenderer.cpp` |
-| Key map | `src/game/state/GameplayBindings.cpp` |
-| Overlays | `src/game/state/PauseState.cpp`, `src/game/state/InventoryState.cpp`, `src/game/state/DialogueState.cpp` |
-| Presenter | `src/game/state/StateStackPresenter.cpp` |
-| Menu helpers | `include/game/ui/UISystem.h`, `include/game/ui/UILayoutResolver.h` |
+| Gameplay update and render | `games/pokemon_rpg/src/state/GameplayState.cpp` |
+| Tile layers | `games/pokemon_rpg/src/state/MapRenderer.cpp` |
+| Health bars | `games/pokemon_rpg/src/state/HealthBarRenderer.cpp` |
+| Aim marker | `games/pokemon_rpg/src/state/AimMarkerRenderer.cpp` |
+| Player HUD | `games/pokemon_rpg/src/state/PlayerHudRenderer.cpp` |
+| Key map | `games/pokemon_rpg/src/state/GameplayBindings.cpp` |
+| Overlays | `games/pokemon_rpg/src/state/PauseState.cpp`, `games/pokemon_rpg/src/state/InventoryState.cpp`, `games/pokemon_rpg/src/state/DialogueState.cpp` |
+| Presenter | `games/pokemon_rpg/src/state/StateStackPresenter.cpp` |
+| Menu helpers | `games/pokemon_rpg/include/pokemon_rpg/ui/UISystem.h`, `games/pokemon_rpg/include/pokemon_rpg/ui/UILayoutResolver.h` |

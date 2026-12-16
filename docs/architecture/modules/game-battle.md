@@ -162,12 +162,12 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 
 | Topic | Files |
 |---|---|
-| The director | `include/game/domain/battle/BattleDirector.h`, `src/game/domain/battle/BattleDirector.cpp` |
-| Motions, damage | `include/game/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
-| The battle step | `src/game/domain/interaction/StepHandlers.cpp` (`BattleStep`), `include/game/content/metadata/InteractionSteps.h` |
-| AI, dash, bars | `src/game/ecs/battle/BattleAISystem.cpp`, `MoveMotionSystem.cpp`, `include/game/ecs/battle/HealthBarSystem.h` |
-| Components | `include/game/ecs/battle/` |
-| Content kinds | `include/game/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
-| Schedule | `src/game/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
-| Presentation | `src/game/state/GameplayState.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `game/state/` |
+| The director | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/BattleDirector.h`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
+| Motions, damage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
+| The battle step | `games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp` (`BattleStep`), `games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h` |
+| AI, dash, bars | `games/pokemon_rpg/src/ecs/battle/BattleAISystem.cpp`, `MoveMotionSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |
+| Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
+| Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
+| Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
+| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
 | Shipped content | `assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `maps/route_1.tmj`, `maps/viridian_forest.tmj` |
