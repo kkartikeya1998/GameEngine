@@ -22,7 +22,7 @@ changed).
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` |
-| assets | `interactions/wild_battle`, `interactions/wild_ambush`; the Bulbasaur of `route_1` (press: Battle or Talk), the Charmander of `viridian_forest` (proximity, 1.5 tiles) |
+| assets | `interactions/wild_battle`, `interactions/wild_ambush`; on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10) |
 
 ## 2. Important types
 
@@ -153,7 +153,8 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
   exists; a new motion adds its reach in `BattleDirector::start` and its handler to `MoveRunner`.
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
   ends it as `Fled` beyond 6 tiles.
-- `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect and, from E05, level-ups.
+- `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect, level-ups and evolutions (`setMax`).
+- A `Won` battle against a wild opponent gives the player exp: `BattleEnded` carries the opponent's species, level and wildness, and `ProgressionService` grants the yield. Exp, levels and evolution: [game-progression](game-progression.md).
 - One battle at a time, 1 vs 1. Trainer battles, switching creatures and special moves are later work
   ([docs/battle/ARCHITECTURE.md](../../battle/ARCHITECTURE.md) §11).
 

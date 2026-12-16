@@ -336,7 +336,10 @@ flowchart TD
 - `requestMapChange(sceneId, spawn = "default")` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{sceneId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
 - `GameplayState` owns `unique_ptr<GameSession>`, creates it in `OnEnter` and destroys it in `OnExit`. Overlays get
-  **services** (`InventoryService&`), never `Registry&`.
+  **services** (`InventoryService&`, `EvolutionService&`), never `Registry&`.
+- The session also owns `HealthService`, `BattleDirector`, `EvolutionService` and `ProgressionService` (battle and
+  exp_evo plans), and binds the evolution's `FormApplyFn` to its forms (`SessionContent::forms`). A map change carries
+  the player's inventory, health, creature, exp and stats over (`PlayerCarryOver`).
 
 ### 5.3 Frame schedule (S11) ✔
 
@@ -362,6 +365,10 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 | `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain) keyed by type (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6). *A11:* `choice` and `if` hold step lists; the director runs a stack of them (D46) |
 | `BattleDirector` (battle B06–B11) | domain | The only code that starts or ends a battle and that changes HP in one (D50, D51): `start(setup, onDone)`, `useMove(user, slot, aim)`, `update(dt)` (cooldowns, the end checks, then each combatant's `CombatIntent`), `resolveHits(hits)` (`DamageCalc`). Publishes `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`. Owned by `GameSession`; started only by a script's `battle` step. Moves start through `MoveRunner` (motion handlers keyed by C++ type, D52). See [game-battle](docs/architecture/modules/game-battle.md) |
 | `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen)` (A11; also the pick menu when several interactions are in reach, battle B04, D53); `startBattle` was removed in battle B06 (a battle is not UI and has no port method). Implemented by `StateStackPresenter` in `state/` |
+| `HealthService` (exp_evo E04) | domain | The only code that changes `HealthComponent` after spawn (D66): `damage`, `heal`, `restore`, `setMax` (keeps the damage). Held by `BattleDirector`, `InventoryService` (heal effect), `ProgressionService` and `EvolutionService` |
+| `ProgressionService` (exp_evo E05, E08) | domain | The only code that changes exp and level (D65): exp for a `Won` against a wild opponent (`BattleEnded`), `grant(entity, n)` (levels, stats, max HP), publishes `ExperienceGained`, `LeveledUp`; marks a creature that can evolve and shows it through `IEvolutionPresenter` from `update(busy)` (stage `EvolutionCheck`), one at a time (D69). See [game-progression](docs/architecture/modules/game-progression.md) |
+| `EvolutionService` (exp_evo E08) | domain | The only code that changes a creature's species: `prepare`, `setWhite`, `showForm`, `commit` (species, stats, max HP, the form, publishes `Evolved`), `cancel`. Forms (`prefabs/forms/<id>`, D64) through `FormApplyFn`, bound by `GameSession` (apply, then `FreeSpot::settle`) |
+| `IEvolutionPresenter` (exp_evo E08) | domain (port) | `showEvolution(evolution, view, onDone(evolved))`. Implemented by `StateStackPresenter`: two dialogue lines around `EvolutionState` (E09) |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement; AI takes it when it first needs the map |
 
 ### 5.5 World
@@ -380,7 +387,10 @@ frame `dt`. `MovementSystem`'s private 1/20 s clamp is removed.
 - States: `GameplayState` (bottom), overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState`, created
   through `StateFactory`. In a battle `GameplayState` also draws the health bars (`HealthBarRenderer`), the aim marker
   (`AimMarkerRenderer`) and damage numbers (`DamagePopup`, from `CombatantDamaged`), and keys 1–4 attack towards the
-  mouse (`AttackCommand`, D55).
+  mouse (`AttackCommand`, D55). Always: the player HUD (`PlayerHudRenderer`: name, level, exp bar), the "+N Exp" and
+  "Lv. N!" popups, and a sprite's white flash during an evolution (`SpriteFlashComponent` → `SpriteDraw::flash`, a
+  shader in `SFMLRenderer`, D67). `EvolutionState` is the evolution screen (exp_evo E09); dialogue text wraps to its
+  box (`TextWrap`, `RenderSystem::textWidth`).
 - UI lays out against the **current viewport** (`RenderSystem::viewportSize()`), not compile-time constants.
 - `InventoryState` calls `InventoryService::use` synchronously and refreshes from the result.
 
@@ -462,6 +472,8 @@ Every row is done. The *Not implemented* items elsewhere in this file are: inter
 | O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable ✔ (S29, D39; `world/SpatialIndex` broad phase, `session/SessionSpatial` rebuild per fixed step + re-index after each move, `isBlocked`/pickups/interaction query it, nearest by centre distance, ties to the lower id) | S29 |
 | `BattleStep` stub, `IInteractionPresenter::startBattle`, `WildSpawnComponent` | real-time battles in the world ✔ (battle B01–B12, D50–D62; types, species and moves as content, `CreatureComponent` + stats, `BattleDirector`, the dash, `BattleAISystem`, health bars; shipped in `route_1` and `viridian_forest`) | B01–B12 |
 | one interaction per entity | `InteractableComponent::options` and the pick menu ✔ (battle B04, D53), the `proximity` trigger ✔ (B05) | B04, B05 |
+| `HealthComponent::Heal`/`Damage` called from anywhere | `HealthService`, the one writer ✔ (exp_evo E04, D66) | E04 |
+| fixed level, no exp, a sheet sprite for the player | the player is a level 5 Squirtle (forms from `import_pokemon.py`, D64) ✔, exp and levels (`ProgressionService`, `Experience` curves, D65, D68) ✔, the HUD ✔, evolution with its screen (`EvolutionService`, `EvolutionState`, D67, D69) ✔, wild Pokemon for it on both maps ✔ (exp_evo E01–E10) | E01–E10 |
 
 ## 10. Non-goals (for this plan)
 

@@ -48,7 +48,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | `HealthBarSystem::update(registry, rate, dt)` | Moves each `HealthBarComponent::shown` towards `currentHP / maxHP` by at most `rate · dt` (`ease`, `targetOf`), never past it. A bar without a `HealthComponent` is left alone. Scheduled in PostUpdate with `battle.healthBar.easeRate` (B07). |
 | `FloatingTextSystem::spawn`, `FloatingTextSystem::update`, `LifetimeSystem::update` | `spawn` makes a popup (text, colour, offset from its owner; 1.2 s, 16 px), used by the heal effect and `GameSession::popUp`. Popups follow their owner, or its last position once it is gone, rise and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
 | `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `wild`, `health`, `healthBar` (needs a sprite), `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn and adds stats, a moveset (its own `moves`, or else the species') and, without `health`, full health. |
-| `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and give them to the new player after a scene change. |
+| `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and (E05) its `CreatureComponent`, `ExperienceComponent` and `StatsComponent` when it has them, and give them to the new player after a scene change. |
 
 ## 4. Class relationships
 
@@ -57,6 +57,9 @@ classDiagram
     class PlayerCarryOver {
         +inventory InventoryComponent
         +health HealthComponent
+        +creature optional~CreatureComponent~
+        +experience optional~ExperienceComponent~
+        +stats optional~StatsComponent~
     }
     class InventoryComponent {
         +items vector~ItemStack~

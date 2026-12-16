@@ -1,14 +1,16 @@
 # game-domain
 
-Folders: `include/game/domain/{battle,interaction,inventory,items}`, `src/game/domain/...`. Layer `domain`: may include
+Folders: `include/game/domain/{battle,health,interaction,inventory,items,progression}`, `src/game/domain/...`. Layer `domain`: may include
 `core`, `content`, `world`, `ecs`, `events`.
 
 ## 1. Overview
 
 Gameplay services with rules: running interaction scripts (`InteractionDirector`), running a battle
 (`BattleDirector`, the only code that starts or ends one) and owning the inventory (`InventoryService`, the only
-code that mutates `InventoryComponent`). Domain code needs UI, so it declares a port,
-`IInteractionPresenter`, which the `state` layer implements. Step types and item effects are applied through handler
+code that mutates `InventoryComponent`), owning HP (`HealthService`), and exp, levels and evolution
+(`ProgressionService`, `EvolutionService`, described across layers in [game-progression](game-progression.md)).
+Domain code needs UI, so it declares ports, `IInteractionPresenter` and `IEvolutionPresenter`, which the `state` layer
+implements. Step types and item effects are applied through handler
 tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the content registries
 ([game-content](game-content.md)).
 
@@ -118,8 +120,10 @@ classDiagram
 
 ## 4. Ownership and lifetime
 
-- `GameSession` owns `InventoryService`, `InteractionFlags`, `BattleDirector` and `InteractionDirector` by value and
-  declares them after the `World` (the battle director before the interaction director, which holds a reference to it), so the `Registry&` they hold outlives them. The presenter is `GameplayState::presenter_`, declared
+- `GameSession` owns `HealthService`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `EvolutionService`,
+  `ProgressionService` and `InteractionDirector` by value and declares them after the `World`, each after the services
+  it holds a reference to (health first; the battle director before the interaction director), so the `Registry&` they
+  hold outlives them. The presenter is `GameplayState::presenter_`, declared
   before the session in `GameplayState`.
 - The director's handlers capture `this`. Its `Subscription`s are its last member, released first. Callbacks handed
   to the presenter (`done()`) hold a `weak_ptr` to a token the director owns, so a dialogue that closes after the
@@ -190,7 +194,7 @@ sequenceDiagram
     else "removed"
         loop "each effect in ItemMetadata::effects"
             Inv->>FX: find(effect), apply(effect, ItemUseContext)
-            Note over FX: heal: HealthComponent + "+N HP" popup; interaction: publish InteractionRequested
+            Note over FX: heal: HealthService::heal + "+N HP" popup; interaction: publish InteractionRequested
         end
         Inv->>Bus: publish(ItemUsed)
         Inv-->>UI: Ok(UseOutcome{itemId, healed})
@@ -237,8 +241,9 @@ the player's keys reach `useMove` through the intent (B10), the opponent's throu
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
 `GameplayState` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
-Only a script's `battle` step starts a battle in the game: `wild_battle` (the Bulbasaur's "Battle" option on
-`route_1`) and `wild_ambush` (the Charmander's proximity trigger in `viridian_forest`). The whole battle system, across
+Only a script's `battle` step starts a battle in the game: `wild_battle` (the "Battle" option of `route_1`'s
+Bulbasaur, and a press on `viridian_forest`'s Bulbasaur) and `wild_ambush` (the proximity trigger of both Charmanders,
+E10). A `Won` battle against a wild opponent gives exp (`ProgressionService`, through `BattleEnded`). The whole battle system, across
 its layers, is described in [game-battle](game-battle.md).
 
 ## 6. Notes and risks
@@ -258,3 +263,5 @@ its layers, is described in [game-battle](game-battle.md).
 | Step handlers | `src/game/domain/interaction/StepHandlers.cpp` |
 | Inventory rules | `src/game/domain/inventory/InventoryService.cpp` |
 | Effects | `src/game/domain/items/ItemEffectHandlers.cpp` |
+| HP | `src/game/domain/health/HealthService.cpp` |
+| Exp, levels, evolution | `src/game/domain/progression/*.cpp` ([game-progression](game-progression.md)) |
