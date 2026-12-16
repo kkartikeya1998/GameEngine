@@ -37,7 +37,7 @@ Related documents:
 | A09 | fcbfeb1 | The old path deleted: archetypes, `EntityFactory`, `Atlas`, `MapParser`, `MapSpawner`, the old metadata files |
 | A10 | cf9bfd3 | `warp` (`WarpComponent`, `WarpSystem`), `interactable.trigger: "touch"`, the `TriggerContact` enter rule, warp target checks |
 | A11 | 87c4b78 | Branching steps `choice` and `if`, `take_item`, `TypeRegistry::addNested`, the director's step stack, `ChoiceState` |
-| A12 | 0cffe1d | `scripts/import_tiled.py`: Tiled maps (`maps/*.tmj`) generate the scene files |
+| A12 | 0cffe1d | `games/pokemon_rpg/scripts/import_tiled.py`: Tiled maps (`games/pokemon_rpg/maps/*.tmj`) generate the scene files |
 
 ## 2. The big picture
 
@@ -49,7 +49,7 @@ flowchart LR
         Pre["prefabs/*.prefab.json"]
         Sce["scenes/*.scene.json"]
         Man["game.json"]
-        Tmj["maps/*.tmj (Tiled)"]
+        Tmj["games/pokemon_rpg/maps/*.tmj (Tiled)"]
     end
 
     subgraph engine["engine library"]
@@ -92,7 +92,7 @@ entering a scene reads no file and cannot fail on content.
 |---|---|---|
 | `engine` | `engine/include/engine/assets`, `engine/include/engine/ecs` | Generic machinery: `AssetDatabase`, `JsonReader`, `Sheet`, `AnimationSet`, `ComponentRegistry`, `PrefabLibrary`, and the components `sprite`, `animation` and `collider`. Knows nothing of scenes, items or interactions |
 | `pokemon_rpg` | `games/pokemon_rpg/include/pokemon_rpg/content`, `games/pokemon_rpg/include/pokemon_rpg/session`, `games/pokemon_rpg/include/pokemon_rpg/ecs`, `games/pokemon_rpg/include/pokemon_rpg/domain/interaction`, `games/pokemon_rpg/include/pokemon_rpg/state` | Game kinds (`Tileset`, `ItemMetadata`, `InteractionAssetMetadata`), game components, scenes, the session, the interaction runtime and its UI |
-| (tooling) | `scripts/import_tiled.py`, `scripts/import_pokemon.py` | Python. They write content files and are not part of the build |
+| (tooling) | `games/pokemon_rpg/scripts/import_tiled.py`, `games/pokemon_rpg/scripts/import_pokemon.py` | Python. They write content files and are not part of the build |
 
 `flappy` links `engine` and shares `AssetDatabase`, but it loads no prefabs or scenes.
 

@@ -1,8 +1,8 @@
 """Writes scenes (docs/assets/FORMAT.md, section 6) from Tiled maps (section 6.1).
 
-    python scripts/import_tiled.py                     # every maps/**/*.tmj
-    python scripts/import_tiled.py maps/route_1.tmj    # one map
-    python scripts/import_tiled.py --check             # fails if a scene differs from its map
+    python games/pokemon_rpg/scripts/import_tiled.py                                       # every maps/**/*.tmj
+    python games/pokemon_rpg/scripts/import_tiled.py games/pokemon_rpg/maps/route_1.tmj    # one map
+    python games/pokemon_rpg/scripts/import_tiled.py --check                               # fails if a scene differs from its map
 
 The map maps/<id>.tmj becomes assets/scenes/<id>.scene.json. The Tiled file is the source: don't edit a generated
 scene by hand, edit the map and run this again. Every problem of every map is listed, and nothing is written if there
@@ -300,7 +300,7 @@ def main() -> int:
             out.write_text(text, encoding="utf-8", newline="\n")
             print(f"wrote {out.relative_to(ROOT).as_posix()}")
     if stale:
-        print("these scenes differ from their Tiled maps; run scripts/import_tiled.py:", file=sys.stderr)
+        print("these scenes differ from their Tiled maps; run games/pokemon_rpg/scripts/import_tiled.py:", file=sys.stderr)
         for out in stale:
             print("  " + out.relative_to(ROOT).as_posix(), file=sys.stderr)
         return 1

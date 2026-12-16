@@ -23,7 +23,7 @@ other components.
 | session | `GameSession` owns `evolution_` and `progression_` and binds `FormApplyFn` (`applyForm`: the form, `FreeSpot::settle`, re-index); stage `EvolutionCheck` (first in PostUpdate); `SessionContent::forms` and `checkEvolutions` |
 | state, ui | `StateStackPresenter::showEvolution` (the two lines and the screen), `EvolutionState` + `EvolutionAnimation`, `CancelEvolutionCommand`; `PlayerHudRenderer` (name, level, exp bar); the "+N Exp" and "Lv. N!" popups in `GameplayState`; Debug F7 (`toNextLevel`); `TextWrap` (the dialogue box) |
 | engine | `SpriteDraw::flash` and the flash shader (`SFMLRenderer`, E07); `PrefabLibrary::apply`; `AssetDatabase::idOf` |
-| assets | 10 species with forms from `scripts/import_pokemon.py`; chains bulbasaur → ivysaur → venusaur, charmander → charmeleon → charizard, squirtle → wartortle → blastoise at 7 and 10 (D70 Q2); two wild Pokemon per map (E10) |
+| assets | 10 species with forms from `games/pokemon_rpg/scripts/import_pokemon.py`; chains bulbasaur → ivysaur → venusaur, charmander → charmeleon → charizard, squirtle → wartortle → blastoise at 7 and 10 (D70 Q2); two wild Pokemon per map (E10) |
 
 ## 2. Important types
 

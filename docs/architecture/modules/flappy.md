@@ -19,7 +19,7 @@ and no `ui` layer (states draw their own text).
 
 - CMake project: the root `PokemonProject` project (not a separate one).
 - Targets: `flappy` (static library, all of `src/flappy`), `Flappy` (executable, `src/flappy_main.cpp`),
-  `flappy_tests` (doctest), `copy_flappy_assets` (copies `flappy_assets/` and the RPG's `assets/fonts/Pixfay.otf`
+  `flappy_tests` (doctest), `copy_flappy_assets` (copies `flappy_assets/` and the RPG's `games/pokemon_rpg/assets/fonts/Pixfay.otf`
   next to `Flappy.exe`), `check_flappy_layers` (layer check).
 - Dependencies: `engine` (public). SFML comes only through the engine.
 - Layers (checked by `tools/check_layers.cmake -DGAME=flappy` with the table `tools/flappy_layers.cmake`; a layer includes only layers to its left):

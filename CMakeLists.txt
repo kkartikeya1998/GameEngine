@@ -131,6 +131,7 @@ target_link_libraries(Flappy PRIVATE flappy)
 # flappy_assets/ next to the exe (default asset root, see FlappyLaunch), plus
 # the RPG's UI font, so the repo holds one copy of it (docs/flappy/PLAN.md F3).
 copy_assets_next_to(Flappy ${CMAKE_SOURCE_DIR}/flappy_assets TARGET copy_flappy_assets
-    EXTRA_FILES ${CMAKE_SOURCE_DIR}/assets/fonts/Pixfay.otf ${CMAKE_SOURCE_DIR}/assets/fonts/Readme-1.txt
+    EXTRA_FILES ${CMAKE_SOURCE_DIR}/games/pokemon_rpg/assets/fonts/Pixfay.otf
+                ${CMAKE_SOURCE_DIR}/games/pokemon_rpg/assets/fonts/Readme-1.txt
     EXTRA_DEST fonts
 )

@@ -180,7 +180,7 @@ collision today, so the migrated file has no entries.
   without a strip plays `down`.
 - A `copy` has no other keys: it takes everything else, `loop` included, from the clip it names. That clip can't be a
   copy itself.
-- `scripts/import_pokemon.py` writes the set of every Pokemon sprite folder ([§5.1](#51-adding-a-pokemon)); don't
+- `games/pokemon_rpg/scripts/import_pokemon.py` writes the set of every Pokemon sprite folder ([§5.1](#51-adding-a-pokemon)); don't
   edit those sets by hand.
 
 **Item**: every key is optional. `displayName` defaults to the id, `maxStack` to 99 and `category` to `misc`. The
@@ -276,9 +276,9 @@ knows these moves unless its `creature` lists its own (§7, `creature`).
 A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ and no hand-tuned prefab (D63).
 
 1. Download its sprite folder from the PMD sprite collection (AnimData.xml and the `<Name>-Anim.png`,
-   `-Shadow.png` and `-Offsets.png` sheets) into `assets/textures/pokemon/<id>/`, unchanged. The folder name is the id:
+   `-Shadow.png` and `-Offsets.png` sheets) into `games/pokemon_rpg/assets/textures/pokemon/<id>/`, unchanged. The folder name is the id:
    lower case, `_` for spaces (`mr_mime`).
-2. Run `python scripts/import_pokemon.py`. For every folder it writes:
+2. Run `python games/pokemon_rpg/scripts/import_pokemon.py`. For every folder it writes:
    - `animations/<id>.anim.json`: the clips `idle`, `walk`, `attack`, `sleep`, `hurt`, `faint` (those the folder has;
      `Idle` and `Walk` are required) and `run` (walk at double speed);
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
@@ -293,8 +293,8 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
 3. Fill in the species: `name`, `types` (1–2), `base` stats, `baseExp`, `growth` and any `evolution`
    ([§4](#4-resources)). The script never changes an
    existing species file.
-4. Place `pokemon/<id>` in a map (`maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
-   (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python scripts/import_tiled.py`.
+4. Place `pokemon/<id>` in a map (`games/pokemon_rpg/maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
+   (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python games/pokemon_rpg/scripts/import_tiled.py`.
 
 The animation sets, `prefabs/forms/` and `prefabs/pokemon/` belong to the script: an edit there is lost at the next
 run, and `import_pokemon.py --check` reports it (with every folder whose files are missing or out of date, and every
@@ -329,22 +329,22 @@ map. The player is a Pokemon too: its prefab (`characters/player`, written by ha
 
 ### 6.1 Painting a scene in Tiled
 
-The shipped scenes are generated from [Tiled](https://www.mapeditor.org/) maps (A12, D49): `maps/<id>.tmj` becomes
-`assets/scenes/<id>.scene.json`. **Edit the map, not the scene file**, then run:
+The shipped scenes are generated from [Tiled](https://www.mapeditor.org/) maps (A12, D49): `games/pokemon_rpg/maps/<id>.tmj` becomes
+`games/pokemon_rpg/assets/scenes/<id>.scene.json`. **Edit the map, not the scene file**, then run:
 
 ```
-python scripts/import_tiled.py            # every map; or name one: maps/route_1.tmj
-python scripts/import_tiled.py --check    # fails if a scene file differs from its map
+python games/pokemon_rpg/scripts/import_tiled.py            # every map; or name one: games/pokemon_rpg/maps/route_1.tmj
+python games/pokemon_rpg/scripts/import_tiled.py --check    # fails if a scene file differs from its map
 ```
 
-`maps/` isn't copied into the build; only the generated scenes ship. The importer lists every problem of every map and
+`games/pokemon_rpg/maps/` isn't copied into the build; only the generated scenes ship. The importer lists every problem of every map and
 writes nothing if there is one.
 
 | In Tiled | In the scene |
 |---|---|
 | The map's string property `name` (the only map property) | `name` |
 | The map's width and height | `size` |
-| A tile layer | A layer. It may use one tileset, whose file name is the scene tileset's id (`maps/tilesets/summer.tsj` is `summer`). An empty cell is `-1` |
+| A tile layer | A layer. It may use one tileset, whose file name is the scene tileset's id (`games/pokemon_rpg/maps/tilesets/summer.tsj` is `summer`). An empty cell is `-1` |
 | A point in the object layer `spawns` | A spawn, named by the point's name. `default` is required |
 | A point in any other object layer | An entity, in layer and object order: class → `prefab`, name → `id` (optional), position → `at` |
 | A custom property of such a point | An override: `warp.scene` = `"route_1"` is `"components": {"warp": {"scene": "route_1"}}` |

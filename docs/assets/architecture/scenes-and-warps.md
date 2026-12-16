@@ -17,7 +17,7 @@ themselves are generated from **Tiled** maps (A12).
   `TriggerContact`, `InteractableComponent`, `InteractionSystem`, `MapChange`).
 - It depends on `engine` for `PrefabLibrary`, `ComponentDefs`, `Registry` and `AssetDatabase`. The tilesets are game
   kinds (`Tileset`, in `pokemon_rpg/content`).
-- `scripts/import_tiled.py` is a standalone Python tool, not built or run by CMake. `maps/` is not copied into the build.
+- `games/pokemon_rpg/scripts/import_tiled.py` is a standalone Python tool, not built or run by CMake. `games/pokemon_rpg/maps/` is not copied into the build.
 
 ## 3. Important classes
 
@@ -225,9 +225,9 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    T["maps/&lt;id&gt;.tmj<br/>+ maps/tilesets/*.tsj"] -->|"python scripts/import_tiled.py"| P{"every map valid?"}
+    T["games/pokemon_rpg/maps/&lt;id&gt;.tmj<br/>+ games/pokemon_rpg/maps/tilesets/*.tsj"] -->|"python games/pokemon_rpg/scripts/import_tiled.py"| P{"every map valid?"}
     P -->|"no: list every problem, write nothing, exit 1"| X["fix the map"]
-    P -->|"yes"| S["assets/scenes/&lt;id&gt;.scene.json"]
+    P -->|"yes"| S["games/pokemon_rpg/assets/scenes/&lt;id&gt;.scene.json"]
     S -->|"--check: fails if a file differs"| CI["consistency check"]
     S -->|"at game start"| L["SceneLibrary::load (prefab ids, keys)"]
     S -->|"ctest"| ST["ShippedContentTests"]
@@ -266,7 +266,7 @@ only reported by the game's loader or by `ShippedContentTests`
 | Enter rule | [TriggerContact.h](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h) |
 | Warps | [WarpComponent.h](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/WarpComponent.h), [WarpSystem.cpp](../../../games/pokemon_rpg/src/ecs/interaction/WarpSystem.cpp) |
 | Touch triggers | [InteractionSystem.h:93-103](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h#L93-L103) |
-| Tiled importer | [scripts/import_tiled.py](../../../scripts/import_tiled.py) |
+| Tiled importer | [games/pokemon_rpg/scripts/import_tiled.py](../../../games/pokemon_rpg/scripts/import_tiled.py) |
 
 ## 9. Unknowns and limitations
 

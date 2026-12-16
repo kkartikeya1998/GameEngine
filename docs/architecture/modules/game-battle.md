@@ -170,4 +170,4 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
 | Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
-| Shipped content | `assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `maps/route_1.tmj`, `maps/viridian_forest.tmj` |
+| Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |

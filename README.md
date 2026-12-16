@@ -26,10 +26,10 @@ refers to the game) and `tools/check_layers.cmake` (a game's layers include only
 
 ```powershell
 build-debug\PokemonRPG.exe
-build-debug\PokemonRPG.exe --assets assets --log my.log
+build-debug\PokemonRPG.exe --assets games\pokemon_rpg\assets --log my.log
 ```
 
-The game reads assets from `<exe dir>/assets` (the build copies `assets/` there), or from `--assets <dir>` or the
+The game reads assets from `<exe dir>/assets` (the build copies `games/pokemon_rpg/assets/` there), or from `--assets <dir>` or the
 `POKEMON_ASSETS` environment variable. It logs to `<exe dir>/game.log`, or to `--log <path>`. Content errors stop
 startup with one FATAL line in the log listing every problem.
 
@@ -41,8 +41,8 @@ Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to inte
 
 ## Maps
 
-The scene files in `assets/scenes/` are generated: **edit the Tiled map in `maps/`, not the scene file**, then run
-`python scripts/import_tiled.py` (Python 3.9 or later). `python scripts/import_tiled.py --check` fails if a scene
+The scene files in `games/pokemon_rpg/assets/scenes/` are generated: **edit the Tiled map in `games/pokemon_rpg/maps/`, not the scene file**, then run
+`python games/pokemon_rpg/scripts/import_tiled.py` (Python 3.9 or later). `python games/pokemon_rpg/scripts/import_tiled.py --check` fails if a scene
 differs from its map. What a map may contain is in the [format, §6.1](docs/assets/FORMAT.md#61-painting-a-scene-in-tiled).
 
 ## Layout
@@ -51,13 +51,13 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 |---|---|
 | `engine/` | The engine (static library `engine`): application loop, ECS, rendering, assets, events, input |
 | `games/pokemon_rpg/` | The RPG: static library `pokemon_rpg` (`include/pokemon_rpg/<layer>`, `src/<layer>`), executable `PokemonRPG` (`app/main.cpp`), tests `pokemon_rpg_tests` with fixtures (`tests/`), layer table (`layers.cmake`) |
-| `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
-| `maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
+| `games/pokemon_rpg/assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
+| `games/pokemon_rpg/maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
 | `docs/archive/` | Old content and metadata that the game doesn't read or ship |
 | `tests/` | doctest suite `flappy_tests` (the engine's `engine_tests` are in `engine/tests/`, the RPG's in `games/pokemon_rpg/tests/`) |
 | `tools/` | Build-time architecture checks |
 | `cmake/` | CMake helpers the targets share (warnings, test executables, asset copies) |
-| `scripts/` | Offline Python content tools (not part of the build) |
+| `games/pokemon_rpg/scripts/` | Offline Python content tools (not part of the build) |
 
 ## Documentation
 
