@@ -61,3 +61,11 @@ target_compile_definitions(engine PUBLIC
 )
 
 target_link_libraries(engine PUBLIC SFML::Graphics SFML::Window SFML::System)
+
+# The engine's tests (engine/tests/CMakeLists.txt). They need doctest and
+# doctest.cmake, and the helpers of cmake/ProjectHelpers.cmake, from the
+# including project.
+option(ENGINE_BUILD_TESTS "Build the engine's tests and register them with CTest" ON)
+if(ENGINE_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

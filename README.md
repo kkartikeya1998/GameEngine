@@ -55,7 +55,7 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 | `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
 | `maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
 | `docs/archive/` | Old content and metadata that the game doesn't read or ship |
-| `tests/` | doctest suites `engine_tests` and `game_tests`, with fixtures |
+| `tests/` | doctest suites `game_tests` and `flappy_tests`, with fixtures (the engine's `engine_tests` are in `engine/tests/`) |
 | `tools/` | Build-time architecture checks |
 | `cmake/` | CMake helpers the targets share (warnings, test executables, asset copies) |
 | `scripts/` | Offline Python content tools (not part of the build) |

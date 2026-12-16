@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "../engine/TempFolder.h"
+#include "TempFolder.h"
 #include "TestScenes.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
