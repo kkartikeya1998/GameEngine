@@ -3,7 +3,7 @@
 A creature-collecting 2D RPG in C++20, built on its own small engine over SFML 3.1. The player walks a tile map,
 meets wandering creatures, picks up and uses items, and talks to objects that run scripted interactions.
 
-<img src="./pokemon_docs/GameDemoItemPickupAndConsume.gif">
+<img src="./docs/pokemon_rpg/design/GameDemoItemPickupAndConsume.gif">
 
 ## Build
 
@@ -54,9 +54,10 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 | `src/main.cpp` | The executable's entry point |
 | `assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
 | `maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
-| `archive/` | Old content and metadata that the game doesn't read or ship |
+| `docs/archive/` | Old content and metadata that the game doesn't read or ship |
 | `tests/` | doctest suites `engine_tests` and `game_tests`, with fixtures |
 | `tools/` | Build-time architecture checks |
+| `cmake/` | CMake helpers the targets share (warnings, test executables, asset copies) |
 | `scripts/` | Offline Python content tools (not part of the build) |
 
 ## Documentation
@@ -66,4 +67,4 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 - [ARCHITECTURE.md](ARCHITECTURE.md): the target design and the rules behind it.
 - [docs/refactor/](docs/refactor/): the architecture refactor's plan, progress log and decisions.
 - [docs/assets/](docs/assets/PLAN.md): the plan for the asset format, and the [format](docs/assets/FORMAT.md) itself.
-- [pokemon_docs/](pokemon_docs/): early design notes.
+- [docs/pokemon_rpg/design/](docs/pokemon_rpg/design/): early design notes.

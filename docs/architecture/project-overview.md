@@ -24,6 +24,11 @@ One CMake project (`project(PokemonProject)` in the root `CMakeLists.txt`). `eng
 
 Every source file is listed explicitly in CMake; nothing is globbed.
 
+`cmake/ProjectHelpers.cmake` (included by the root) holds what the targets share: `project_warnings` (`-Wall -Wextra`,
+used by the test, death-test and benchmark executables only), `project_static_runtime` (MinGW static C++ runtime, D11),
+`add_project_tests` (a doctest executable registered with CTest as `<target>: <case>`) and `copy_assets_next_to`
+(the two copy steps above; the RPG's removes the old copy first).
+
 ## 2. Layers and dependencies
 
 ### 2.1 Engine
