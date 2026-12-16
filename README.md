@@ -54,7 +54,7 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 | `games/pokemon_rpg/assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
 | `games/pokemon_rpg/maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
 | `docs/archive/` | Old content and metadata that the game doesn't read or ship |
-| `tests/` | doctest suite `flappy_tests` (the engine's `engine_tests` are in `engine/tests/`, the RPG's in `games/pokemon_rpg/tests/`) |
+| `games/flappy/` | A second game on the same engine: static library `flappy`, executable `Flappy`, tests `flappy_tests`, content `assets/` (copied next to the exe as `flappy_assets/`), the same shape as the RPG |
 | `tools/` | Build-time architecture checks |
 | `cmake/` | CMake helpers the targets share (warnings, test executables, asset copies) |
 | `games/pokemon_rpg/scripts/` | Offline Python content tools (not part of the build) |

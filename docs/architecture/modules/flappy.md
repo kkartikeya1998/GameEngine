@@ -1,6 +1,6 @@
 # flappy
 
-Folders: `include/flappy`, `src/flappy`, plus `src/flappy_main.cpp`, `flappy_assets/` and `tests/flappy`. A second
+Folders: `games/flappy/include/flappy`, `games/flappy/src`, plus `games/flappy/app/main.cpp`, `games/flappy/assets/` and `games/flappy/tests`. A second
 game on the same `engine` library: a one-button flapper ("Blockwing") drawn only with flat-coloured rects. It depends
 on `engine` alone. It never includes `pokemon_rpg/`, and `pokemon_rpg/` never includes it. Plan and log: [docs/flappy/](../../flappy/).
 How it reuses the engine: [ENGINE-REUSE.md](../../flappy/ENGINE-REUSE.md).
@@ -18,11 +18,11 @@ and no `ui` layer (states draw their own text).
 ## 2. Build structure
 
 - CMake project: the root `PokemonProject` project (not a separate one).
-- Targets: `flappy` (static library, all of `src/flappy`), `Flappy` (executable, `src/flappy_main.cpp`),
-  `flappy_tests` (doctest), `copy_flappy_assets` (copies `flappy_assets/` and the RPG's `games/pokemon_rpg/assets/fonts/Pixfay.otf`
+- Targets: `flappy` (static library, all of `games/flappy/src`), `Flappy` (executable, `games/flappy/app/main.cpp`),
+  `flappy_tests` (doctest), `copy_flappy_assets` (copies `games/flappy/assets/` as `flappy_assets/` and the RPG's `games/pokemon_rpg/assets/fonts/Pixfay.otf`
   next to `Flappy.exe`), `check_flappy_layers` (layer check).
 - Dependencies: `engine` (public). SFML comes only through the engine.
-- Layers (checked by `tools/check_layers.cmake -DGAME=flappy` with the table `tools/flappy_layers.cmake`; a layer includes only layers to its left):
+- Layers (checked by `tools/check_layers.cmake -DGAME=flappy` with the table `games/flappy/layers.cmake`; a layer includes only layers to its left):
   `core ← events ← content ← ecs ← domain ← session ← state ← app`. The includes that actually exist:
 
 | Layer | Includes Flappy layers | Includes engine folders |
@@ -283,16 +283,16 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 
 | Topic | File |
 |---|---|
-| Bootstrap, config, bus dispatch | `src/flappy/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 118) |
-| Service ownership order | `include/flappy/app/FlappyGame.h` (lines 39–44) |
+| Bootstrap, config, bus dispatch | `games/flappy/src/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 118) |
+| Service ownership order | `games/flappy/include/flappy/app/FlappyGame.h` (lines 39–44) |
 | `game_` declared first, `OnFrameEnd` before `Render` (engine) | `engine/include/engine/core/Application.h` (line 75), `engine/src/core/Application.cpp` (lines 82–84) |
-| Session members and their order | `include/flappy/session/FlappySession.h` (lines 69–74) |
-| Schedule, subscriptions, reset | `src/flappy/session/FlappySession.cpp` (`buildFlappySchedule` line 19, subscriptions lines 60–61, `reset` line 70) |
-| Systems | `src/flappy/ecs/Systems.cpp` |
-| States and stack operations | `include/flappy/state/FlappyStates.h`, `src/flappy/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
-| Tuning parse and validation | `src/flappy/content/FlappyTuning.cpp`, `flappy_assets/tuning.json` |
-| Layer check | `tools/check_layers.cmake`, table `tools/flappy_layers.cmake` |
-| Entry point | `src/flappy_main.cpp` |
+| Session members and their order | `games/flappy/include/flappy/session/FlappySession.h` (lines 69–74) |
+| Schedule, subscriptions, reset | `games/flappy/src/session/FlappySession.cpp` (`buildFlappySchedule` line 19, subscriptions lines 60–61, `reset` line 70) |
+| Systems | `games/flappy/src/ecs/Systems.cpp` |
+| States and stack operations | `games/flappy/include/flappy/state/FlappyStates.h`, `games/flappy/src/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
+| Tuning parse and validation | `games/flappy/src/content/FlappyTuning.cpp`, `games/flappy/assets/tuning.json` |
+| Layer check | `tools/check_layers.cmake`, table `games/flappy/layers.cmake` |
+| Entry point | `games/flappy/app/main.cpp` |
 
 ## 9. Unknowns and limitations
 
@@ -302,5 +302,5 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 - `FlappyContext` is copied into each state. It holds only references and a handle, so the copies can't diverge.
 - That a zero-size world view draws nothing is recorded from a Session 2 run (`docs/flappy/PROGRESS.md`); the code
   shows the zero-size view, but it was not re-run for these docs.
-- The code comment in `include/flappy/session/FlappySession.h` names a `FlappySchedule.cpp`; the schedule is in
-  `src/flappy/session/FlappySession.cpp` (`buildFlappySchedule`). The comment is stale; the code is not changed here.
+- The code comment in `games/flappy/include/flappy/session/FlappySession.h` names a `FlappySchedule.cpp`; the schedule is in
+  `games/flappy/src/session/FlappySession.cpp` (`buildFlappySchedule`). The comment is stale; the code is not changed here.

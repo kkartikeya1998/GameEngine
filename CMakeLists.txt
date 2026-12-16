@@ -39,7 +39,8 @@ if(TARGET freetype AND TARGET harfbuzz)
 endif()
 
 # Tests: doctest, fetched at a pinned tag (D3). The engine's are in
-# engine/tests, the RPG's in games/pokemon_rpg/tests, Flappy's in tests/. Run with: ctest --test-dir <build-dir>
+# engine/tests, each game's in games/<game>/tests. Run with:
+# ctest --test-dir <build-dir>
 option(POKEMON_BUILD_TESTS "Build the test executables and register them with CTest" ON)
 if(POKEMON_BUILD_TESTS)
     enable_testing()
@@ -59,10 +60,6 @@ endif()
 set(ENGINE_BUILD_TESTS ${POKEMON_BUILD_TESTS})
 add_subdirectory(engine)
 
-if(POKEMON_BUILD_TESTS)
-    add_subdirectory(tests)
-endif()
-
 # Fails the build if engine/ references the game (see the script header).
 add_custom_target(check_engine_boundary ALL
     COMMAND ${CMAKE_COMMAND} -DENGINE_DIR=${CMAKE_SOURCE_DIR}/engine
@@ -74,22 +71,15 @@ add_custom_target(check_engine_boundary ALL
 # Fails the build if an RPG layer includes one it may not (ARCHITECTURE.md
 # section 3.2; see the script header), or includes the other game.
 add_custom_target(check_layers ALL
-    COMMAND ${CMAKE_COMMAND} -DGAME=pokemon_rpg
-            -DINCLUDE_DIR=${CMAKE_SOURCE_DIR}/games/pokemon_rpg/include/pokemon_rpg
-            -DSRC_DIR=${CMAKE_SOURCE_DIR}/games/pokemon_rpg/src
-            -DLAYERS=${CMAKE_SOURCE_DIR}/games/pokemon_rpg/layers.cmake
+    COMMAND ${CMAKE_COMMAND} -DGAME=pokemon_rpg -DGAME_DIR=${CMAKE_SOURCE_DIR}/games/pokemon_rpg
             -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
     COMMENT "Checking pokemon_rpg layer includes"
     VERBATIM
 )
 
 # The same check for Flappy's layers (docs/flappy/PLAN.md).
-# Its table is in tools/ until Flappy moves to games/flappy (R04).
 add_custom_target(check_flappy_layers ALL
-    COMMAND ${CMAKE_COMMAND} -DGAME=flappy
-            -DINCLUDE_DIR=${CMAKE_SOURCE_DIR}/include/flappy
-            -DSRC_DIR=${CMAKE_SOURCE_DIR}/src/flappy
-            -DLAYERS=${CMAKE_SOURCE_DIR}/tools/flappy_layers.cmake
+    COMMAND ${CMAKE_COMMAND} -DGAME=flappy -DGAME_DIR=${CMAKE_SOURCE_DIR}/games/flappy
             -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
     COMMENT "Checking flappy layer includes"
     VERBATIM
@@ -102,36 +92,7 @@ add_custom_target(check_flappy_layers ALL
 add_subdirectory(games/pokemon_rpg)
 
 # ---------------------------------------------------------------------------
-# flappy — a second game on the same engine (docs/flappy/PLAN.md): a
-# one-button flapper drawn with flat rects. Depends on engine only; it never
-# includes pokemon_rpg/, and pokemon_rpg/ never includes it (check_layers).
+# flappy — the second game: the library, Flappy and flappy_tests
+# (games/flappy/CMakeLists.txt). After the RPG, whose UI font it copies.
 # ---------------------------------------------------------------------------
-add_library(flappy STATIC
-    src/flappy/content/FlappyTuning.cpp
-    src/flappy/ecs/Systems.cpp
-    src/flappy/domain/Domain.cpp
-    src/flappy/session/FlappySession.cpp
-    src/flappy/state/FlappyStates.cpp
-    src/flappy/app/FlappyApp.cpp
-    )
-
-target_include_directories(flappy PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
-)
-
-target_link_libraries(flappy PUBLIC engine)
-add_dependencies(flappy check_engine_boundary check_flappy_layers)
-
-add_executable(Flappy
-    src/flappy_main.cpp
-)
-
-target_link_libraries(Flappy PRIVATE flappy)
-
-# flappy_assets/ next to the exe (default asset root, see FlappyLaunch), plus
-# the RPG's UI font, so the repo holds one copy of it (docs/flappy/PLAN.md F3).
-copy_assets_next_to(Flappy ${CMAKE_SOURCE_DIR}/flappy_assets TARGET copy_flappy_assets
-    EXTRA_FILES ${CMAKE_SOURCE_DIR}/games/pokemon_rpg/assets/fonts/Pixfay.otf
-                ${CMAKE_SOURCE_DIR}/games/pokemon_rpg/assets/fonts/Readme-1.txt
-    EXTRA_DEST fonts
-)
+add_subdirectory(games/flappy)

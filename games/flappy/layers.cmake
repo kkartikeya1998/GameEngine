@@ -1,9 +1,8 @@
 # ---------------------------------------------------------------------------
 # Flappy's layer table, read by tools/check_layers.cmake (docs/flappy/PLAN.md):
 # core <- events <- content <- ecs <- domain <- session <- state <- app.
-# allowed_<layer> lists the other layers it may include. Here until Flappy
-# moves to games/flappy (restructure R04), which moves it to
-# games/flappy/layers.cmake.
+# allowed_<layer> lists the other layers it may include. A new layer folder
+# must be added here first.
 # ---------------------------------------------------------------------------
 set(allowed_core    "")
 set(allowed_events  "core")

@@ -1,17 +1,19 @@
 # ---------------------------------------------------------------------------
 # check_layers.cmake — fails if a game layer includes a layer it may not.
 #
-#   cmake -DGAME=<name> -DINCLUDE_DIR=<dir> -DSRC_DIR=<dir> -DLAYERS=<file>
-#         -P tools/check_layers.cmake
-#   cmake -P tools/check_layers.cmake        (the RPG, from the repo root)
+#   cmake -P tools/check_layers.cmake                 (the RPG, from the repo root)
+#   cmake -DGAME=flappy -P tools/check_layers.cmake   (Flappy)
+#   cmake -DGAME=<name> [-DGAME_DIR=<dir>] [-DINCLUDE_DIR=<dir>] [-DSRC_DIR=<dir>]
+#         [-DLAYERS=<file>] -P tools/check_layers.cmake
 #
 # Runs on every build via the `check_layers` (the RPG) and
 # `check_flappy_layers` targets (root CMakeLists). GAME is the game's include
-# prefix ("pokemon_rpg" or "flappy"); INCLUDE_DIR holds its headers
-# (include/<GAME>), SRC_DIR its sources; LAYERS is its layer table
-# (games/<g>/layers.cmake: `layers`, `allowed_<layer>`, `table_doc`). The
-# default is the RPG. The layer of a file is its first directory under
-# INCLUDE_DIR or SRC_DIR; the layer of an include is the <dir> in
+# prefix: "pokemon_rpg" (the default) or "flappy". Every game has the same
+# shape (D71), so the rest defaults from GAME_DIR (games/<GAME>): its headers
+# INCLUDE_DIR = <GAME_DIR>/include/<GAME>, its sources SRC_DIR = <GAME_DIR>/src,
+# its layer table LAYERS = <GAME_DIR>/layers.cmake (`layers`,
+# `allowed_<layer>`, `table_doc`). The layer of a file is its first directory
+# under INCLUDE_DIR or SRC_DIR; the layer of an include is the <dir> in
 # #include "<GAME>/<dir>/...". A layer may include itself and the layers
 # listed for it. Also reported:
 #   - a file whose directory is not a known layer (add it to the table first)
@@ -30,22 +32,18 @@ endif()
 if(NOT GAME IN_LIST games)
     message(FATAL_ERROR "check_layers: unknown GAME '${GAME}' (one of: ${games})")
 endif()
-if(GAME STREQUAL "pokemon_rpg")
-    if(NOT DEFINED INCLUDE_DIR)
-        set(INCLUDE_DIR "${repo_root}/games/pokemon_rpg/include/pokemon_rpg")
-    endif()
-    if(NOT DEFINED SRC_DIR)
-        set(SRC_DIR "${repo_root}/games/pokemon_rpg/src")
-    endif()
-    if(NOT DEFINED LAYERS)
-        set(LAYERS "${repo_root}/games/pokemon_rpg/layers.cmake")
-    endif()
+if(NOT DEFINED GAME_DIR)
+    set(GAME_DIR "${repo_root}/games/${GAME}")
 endif()
-foreach(var INCLUDE_DIR SRC_DIR LAYERS)
-    if(NOT DEFINED ${var})
-        message(FATAL_ERROR "check_layers: ${var} is required for GAME '${GAME}'")
-    endif()
-endforeach()
+if(NOT DEFINED INCLUDE_DIR)
+    set(INCLUDE_DIR "${GAME_DIR}/include/${GAME}")
+endif()
+if(NOT DEFINED SRC_DIR)
+    set(SRC_DIR "${GAME_DIR}/src")
+endif()
+if(NOT DEFINED LAYERS)
+    set(LAYERS "${GAME_DIR}/layers.cmake")
+endif()
 # Absolute, "/"-separated and without a trailing slash, like the globbed files.
 foreach(var INCLUDE_DIR SRC_DIR LAYERS)
     file(TO_CMAKE_PATH "${${var}}" ${var})
