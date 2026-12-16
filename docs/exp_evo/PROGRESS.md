@@ -26,7 +26,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
 | E09 | Evolution: the screen | done | c6c3404, 8dbbc61, f00b475, 0bccc85 | 2026-12-16 | D67, D70 Q3. Tests pass (after 0bccc85, a test bug: collider boxes as `resolve` builds them); the owner saw the evolution and the wrapped text in play. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
-| E10 | Content, and the docs refresh | done, tests pending | 0f4423b, DOCS_COMMIT | 2026-12-16 | D70 Q2. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
+| E10 | Content, and the docs refresh | done, tests pending | 0f4423b, 72029de | 2026-12-16 | D70 Q2. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -49,7 +49,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E10 Content, and the docs refresh (0f4423b, DOCS_COMMIT) — done, tests pending
+### 2026-12-16 — E10 Content, and the docs refresh (0f4423b, 72029de) — done, tests pending
 - First: E09 marked `done` (18babb8; the owner ran the tests and played the evolution).
 - Changed (content, 0f4423b): `maps/route_1.tmj` gets `charmander_2` (`pokemon/charmander`, level [3, 4],
   `wild_ambush` within 1.5 tiles, open ground north-east); `maps/viridian_forest.tmj` gets `bulbasaur_2`
