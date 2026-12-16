@@ -25,23 +25,30 @@ namespace
         return assets;
     }
 
-    // Opens the window. window is set to the backend, which the returned
-    // RenderSystem owns.
+    // The backend from makeRenderer. window is set to it; the returned
+    // RenderSystem owns it.
     std::unique_ptr<RenderSystem> makeRenderSystem(const EngineConfig &config, ResourceCache &resources,
-                                                   IRenderer *&window)
+                                                   IRenderer *&window, const RendererFactory &makeRenderer)
     {
-        auto backend = std::make_unique<SFMLRenderer>(config, resources);
+        std::unique_ptr<IRenderer> backend = makeRenderer ? makeRenderer(config, resources) : nullptr;
+        if (!backend)
+            throw EngineException("Application: the renderer factory made no backend");
         window = backend.get();
         return std::make_unique<RenderSystem>(std::move(backend), resources, config.tileSize);
     }
 }
 
-Application::Application(std::unique_ptr<IGame> game)
+std::unique_ptr<IRenderer> makeSfmlRenderer(const EngineConfig &config, ResourceCache &resources)
+{
+    return std::make_unique<SFMLRenderer>(config, resources);
+}
+
+Application::Application(std::unique_ptr<IGame> game, RendererFactory makeRenderer)
     : game_(std::move(game)),
       config_(requireGame(game_).config()),
       assets_(loadAssets(config_, *game_)),
       resources_(assets_.resolver()),
-      renderSystem_(makeRenderSystem(config_, resources_, window_)),
+      renderSystem_(makeRenderSystem(config_, resources_, window_, makeRenderer)),
       clock_(config_.fixedHz, config_.maxFixedSteps)
 {
     // The size the backend created the window with; Resized events update it.

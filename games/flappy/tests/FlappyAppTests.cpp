@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <fstream>
 
+#include "HeadlessRenderer.h"
+#include "engine/core/Application.h"
 #include "engine/assets/AssetDatabase.h"
 #include "flappy/app/FileBestScoreStore.h"
 #include "flappy/app/FlappyGame.h"
@@ -13,9 +15,14 @@
 
 namespace flappy
 {
+using engine::Application;
 using engine::AssetDatabase;
 using engine::EngineConfig;
+using engine::HeadlessRun;
+using engine::Key;
 using engine::Result;
+using engine::WindowEvent;
+using engine::headless;
 
 namespace
 {
@@ -92,6 +99,30 @@ TEST_SUITE("Flappy app")
         const FlappyTuning *tuning = assets.find<FlappyTuning>(FlappyTuning::DefaultId);
         REQUIRE(tuning != nullptr);
         CHECK(tuning->gravity == doctest::Approx(1234.f));
+    }
+
+    // The whole game through Application's loop, on a backend without a window (R15).
+    TEST_CASE("FlappyGame runs headless: it draws every frame, takes a flap, and quits cleanly")
+    {
+        const auto dir = tempDir("flappy_tests_game_headless");
+        std::ofstream(dir / "tuning.json") << R"({"components": {"FlappyTuning": {"default": {}}}})";
+        HeadlessRun run;
+        run.frames = 4;
+        run.events[1] = {WindowEvent{WindowEvent::KeyPressed{Key::Space}}};
+        run.events[2] = {WindowEvent{WindowEvent::KeyReleased{Key::Space}}};
+        FlappyConfig config;
+        {
+            Application app(std::make_unique<FlappyGame>(config, dir, dir / "best.txt"), headless(run));
+            CHECK(app.run() == 0); // the states' onExit and onShutdown ran without throwing
+        }
+
+        REQUIRE(run.presented == 4);
+        CHECK(run.viewport == engine::Vec2f{config.playfield.width, config.playfield.height});
+        for (std::size_t frame = 0; frame < 4; ++frame)
+        {
+            CAPTURE(frame);
+            CHECK(run.rects[frame] + run.screenRects[frame] > 0); // the playfield's shapes
+        }
     }
 }
 

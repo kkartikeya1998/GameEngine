@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <SFML/System/Clock.hpp>
 
@@ -16,12 +17,28 @@
 
 namespace engine
 {
+/// Makes the backend that RenderSystem draws to and Application pumps window
+/// events from: called once, in Application's constructor, after the
+/// ResourceCache exists. The backend may hold `resources`: the cache outlives it,
+/// because the RenderSystem that owns the backend is destroyed first. Must not return null.
+using RendererFactory = std::function<std::unique_ptr<IRenderer>(const EngineConfig &config, ResourceCache &resources)>;
+
+/// The window backend: an SFMLRenderer, which opens the window `config` describes.
+/// Application's default.
+std::unique_ptr<IRenderer> makeSfmlRenderer(const EngineConfig &config, ResourceCache &resources);
+
 // ---------------------------------------------------------------------------
 // Application — owns the engine subsystems and runs the main loop.
 //
 // Construction: config from the game, AssetDatabase (engine sections, then
 // game sections/files, then finalize), ResourceCache (on the database's
-// resolver), RenderSystem (opens the window), then the game's initial state.
+// resolver), RenderSystem (on the backend the RendererFactory makes: by
+// default makeSfmlRenderer, which opens the window), then the game's initial
+// state.
+//
+// run() loops while the backend is open: each frame pumps its window events,
+// updates the states, calls IGame::onFrameEnd and renders. A headless backend
+// (tests) ends the loop by reporting itself closed.
 //
 // run() returns the process exit code. On exit it drains the state stack
 // (onExit top to bottom), then calls IGame::onShutdown. Members are destroyed
@@ -33,8 +50,12 @@ namespace engine
 class Application
 {
 public:
-    explicit Application(std::unique_ptr<IGame> game); // throws EngineException if null
+    /// Throws EngineException if `game` is null or `makeRenderer` returns null.
+    explicit Application(std::unique_ptr<IGame> game, RendererFactory makeRenderer = makeSfmlRenderer);
 
+    /// Runs frames until the backend reports itself closed or the input asks to quit
+    /// (a Closed event, InputManager::requestQuit), then drains the state stack and
+    /// calls IGame::onShutdown. Returns the process exit code, 0.
     int run();
 
 private:

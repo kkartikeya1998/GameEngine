@@ -15,5 +15,5 @@ add_project_tests(flappy_tests SOURCES
     FlappySessionTests.cpp
     FlappyStatesTests.cpp
     FlappyAppTests.cpp
-    LIBS flappy
+    LIBS flappy engine_test_support
 )

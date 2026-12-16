@@ -7,7 +7,8 @@ Folders: `engine/include/engine/render` (with `atlases/`), `engine/include/engin
 
 States submit draw requests to `RenderSystem` during `render`. It turns each into a plain draw command with a 64-bit
 sort key, culls world sprites outside the camera, sorts once in `endFrame` and hands the commands to an `IRenderer`
-backend. The only backend is `SFMLRenderer`, which is engine-private (`engine/src`) and also owns the window.
+backend. The game's backend is `SFMLRenderer`, which is engine-private (`engine/src`) and also owns the window;
+`Application` gets it from `makeSfmlRenderer` (R15). Tests run `Application` on `HeadlessRenderer` (engine test support).
 Textures and fonts are owned by `ResourceCache` and referred to by small value handles everywhere else. The public
 render API has no SFML types.
 

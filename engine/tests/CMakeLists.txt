@@ -9,8 +9,9 @@
 # run time with TempFolder (support/TempFolder.h).
 # ---------------------------------------------------------------------------
 
-# Helpers for tests of the engine and of the games built on it: TempFolder.
-# Included as "TempFolder.h".
+# Helpers for tests of the engine and of the games built on it: TempFolder and
+# HeadlessRenderer (a backend without a window, for Application). Included as
+# "TempFolder.h", "HeadlessRenderer.h".
 add_library(engine_test_support INTERFACE)
 target_include_directories(engine_test_support INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/support)
 
@@ -46,6 +47,7 @@ add_project_tests(engine_tests SOURCES
     SubscriptionSetTests.cpp
     RandomTests.cpp
     TypeDispatcherTests.cpp
+    ApplicationTests.cpp
     LIBS engine engine_test_support
 )
 # White-box: SfmlInputTests checks the engine-private SFML key/event mapping (D35).
