@@ -9,7 +9,7 @@ documentation for the public APIs.
 | File | Contents |
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The discussion and the target design, with old and new class diagrams |
-| [PLAN.md](PLAN.md) | Steps R01–R20; after R07: R11, R10, R12, R13, R14, R15, R19 (*Scope*) |
+| [PLAN.md](PLAN.md) | Steps R01–R20; after R07: R11, R10, R12, R13, R15, R19 (*Scope*; R14 rejected) |
 | [PROGRESS.md](PROGRESS.md) | Status, discovered issues, session log |
 
 Status: **running**, on the branch `restructure`. Decisions D71–D77 are accepted ([DECISIONS.md](../refactor/DECISIONS.md)).

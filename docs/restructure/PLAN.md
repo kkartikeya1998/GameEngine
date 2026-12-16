@@ -11,13 +11,17 @@ way the owner should look at.
 
 After R07 the plan is cut to seven steps, for small code changes and a better design. Order: **R11, R10, R12, R13,
 R14, R15, R19**. R12, R13 and R19 are reduced (their sections say how; the original text is kept below each, as the
-record). R08, R09, R16, R17, R18 are rejected, and R20 is folded into R19. Not done:
+record). R08, R09, R16, R17, R18 are rejected, and R20 is folded into R19. R14 was rejected later (owner,
+2026-12-17), so six steps are carried out. Not done:
 
 - No `engine::System` concept or schedule descriptors (D74): the scheduler already runs every system the same way;
   systems stay registered through lambdas.
 - No engine `IRenderPass`/`RenderPipeline`: Flappy would be its only other user, with one pass. The gameplay
   renderer is a game class over the renderers that exist (R12).
 - `GameplayState` loses its rendering (R12) and its event popups (R13), not its input and debug keys.
+- No `GameSession` split (R14, §5.2): `SessionServices`, `SessionWorldIndex` and `SessionState` would each have one
+  user, and the construction order would still rest on member order. The member list already writes it in one
+  place; what doesn't check it is the library's missing `-Wall` (`-Wreorder`), a Discovered issue of R01.
 - No reference-documentation pass and no `docs`/Doxygen target (D75): only headers that a step rewrites get `///`
   comments (*Leave it documented*).
 
@@ -144,12 +148,13 @@ record). R08, R09, R16, R17, R18 are rejected, and R20 is folded into R19. Not d
 - `GameplayInput`, `IGameplayCommands` (implemented by `GameplayState`), `DebugCommands` (Debug only), and
   `FeedbackPopups` (event reactor). `GameplayState` becomes lifecycle and wiring. New tests for each part.
 
-### R14 `GameSession` composition · M ⚑
+### R14 `GameSession` composition · M ⚑ — **rejected** (owner, 2026-12-17)
+*Not carried out: see Scope. The original text is the record.*
 - `SessionServices`, `SessionWorldIndex`, `SessionState` (§5.2). `SessionDeps` built from `GameContext` plus the
   presenters. The public accessors on `GameSession` stay (or forward), so tests and states change only where they
   build a session.
 
-### R15 Headless platform · M ⚑ (after R14)
+### R15 Headless platform · M ⚑ (after R13; R14 rejected)
 - `Application(unique_ptr<IGame>, PlatformFactory = makeSfmlPlatform)`; `HeadlessRenderer` in the engine's test
   support. `Application::runFrames(n)` (or a quit after N frames in the headless backend).
 - New tests: the RPG and Flappy start, run frames, quit, and every state's `onExit` runs.
@@ -188,12 +193,12 @@ record). R08, R09, R16, R17, R18 are rejected, and R20 is folded into R19. Not d
 ```mermaid
 flowchart LR
     R01 --> R02 --> R03 --> R04 --> R05 --> R06 --> R07
-    R07 --> R11 --> R10 --> R12 --> R13 --> R14 --> R15 --> R19
+    R07 --> R11 --> R10 --> R12 --> R13 --> R15 --> R19
     R11 --> R13
 ```
 
 Scope of (owner, 2026-12-17). Only R13 has a real dependency (R11's `SubscriptionSet`, R12's renderer out of the same class);
-the rest is the planned order. The rejected R08, R09, R16, R17 and R18 had `R07 → R08 → R09` and
+the rest is the planned order. The rejected R14 sat between R13 and R15. The rejected R08, R09, R16, R17 and R18 had `R07 → R08 → R09` and
 `R09 & … → R16 → R17 → R18 → R19`.
 
 Phase 1 goes first because every later diff is smaller and easier to review on the final paths and names.

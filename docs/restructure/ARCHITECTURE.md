@@ -2,7 +2,7 @@
 
 Status: **accepted** (owner, 2026-12-16): decisions D71–D77 in [DECISIONS.md](../refactor/DECISIONS.md).
 Scope (owner, 2026-12-17): §2 (systems, D74) is not carried out; §3.2 only as a game `GameplayRenderer` (no engine pass
-interface); §5.1 only `FeedbackPopups` (with §3.2's renderer); §7 only the comment format. The rest is. Plan: [PLAN.md](PLAN.md) · Progress: [PROGRESS.md](PROGRESS.md).
+interface); §5.1 only `FeedbackPopups` (with §3.2's renderer); §5.2 not carried out (R14 rejected); §7 only the comment format. The rest is. Plan: [PLAN.md](PLAN.md) · Progress: [PROGRESS.md](PROGRESS.md).
 
 The codebase is already in good shape after S01–S30, A01–A12, B01–B12 and E01–E10. It has layers that the build
 enforces, ports for UI, a staged scheduler, a typed event bus and registries for content types. This plan doesn't
@@ -473,6 +473,9 @@ Each part can be tested without a window: `GameplayInput` with a fed `InputManag
 and a `TestSession`, `GameplayRenderer` with the existing recording renderer in the render tests.
 
 ### 5.2 `GameSession`
+
+*Not carried out (owner, 2026-12-17): R14 is rejected. Each proposed struct would have one user and the order would
+still rest on member order; see *Scope* in the plan. The design below is the record.*
 
 The session builds ten services whose construction order is guarded only by comments ("after world_ and health_:
 holds references to them"). Proposed: one aggregate, `SessionServices`, owns the services in dependency order and
