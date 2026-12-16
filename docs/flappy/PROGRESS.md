@@ -15,9 +15,9 @@ After that the owner decides on the engine gaps below (promote any of them, or l
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| P0 | Plan | done | 9e48677 | 2026-12-08 | Owner decisions F1–F4 |
-| 1 | Engine blocker, wiring, simulation | done | 22354d5 | 2026-12-08 | 408 ctest cases in Debug (383 + 25 flappy), 407 in Release. Not split |
-| 2 | States, app, persistence, docs | done (smoke test: owner) | 150ea28, docs: this commit | 2026-12-08 | 418 ctest cases in Debug (383 + 35 flappy), 417 in Release |
+| P0 | Plan | done | 4c35b4e | 2026-12-08 | Owner decisions F1–F4 |
+| 1 | Engine blocker, wiring, simulation | done | 86cc722 | 2026-12-08 | 408 ctest cases in Debug (383 + 25 flappy), 407 in Release. Not split |
+| 2 | States, app, persistence, docs | done (smoke test: owner) | f961d5e, docs: this commit | 2026-12-08 | 418 ctest cases in Debug (383 + 35 flappy), 417 in Release |
 
 ## As built in Session 1 (differences from the plan)
 
@@ -61,7 +61,7 @@ After that the owner decides on the engine gaps below (promote any of them, or l
 
 ## Session log
 
-- 2026-12-08 — Planned. Branch `flappy` created from 768c2a6.
+- 2026-12-08 — Planned. Branch `flappy` created from 5caf804.
 - 2026-12-08 — Session 1. Engine: optional tile sheet + test. Build: `flappy` library, `flappy_tests`,
   `check_flappy_layers`, both boundary scripts know about the second game. Flappy: core (config, Random), events,
   `FlappyTuning` section, components, 8 systems, `difficultyFor`, `ScoreService` + `IBestScoreStore` port,

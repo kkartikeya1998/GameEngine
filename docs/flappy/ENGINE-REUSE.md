@@ -10,7 +10,7 @@ RPG: a one-button flapper drawn only with flat-coloured rectangles. This page an
 §6 compares how the RPG and Flappy plug into the same seams. The architecture of Flappy itself (class, ownership and
 lifecycle diagrams, one frame) is on the module page [modules/flappy.md](../architecture/modules/flappy.md).
 
-Everything here was checked against the code on the `flappy` branch at 83ff6ec. Items marked **observed** describe the
+Everything here was checked against the code on the `flappy` branch at 84892f2. Items marked **observed** describe the
 code. Items marked **recommendation** are suggestions for the owner, not decisions.
 
 ## 1. In short
@@ -29,7 +29,7 @@ code. Items marked **recommendation** are suggestions for the owner, not decisio
 
 | | Files | Lines | Notes |
 |---|---|---|---|
-| Engine change (commit 22354d5) | 3 source + 1 test | +26 / −7 in source, +21 in the test | `EngineConfig.h`, `RenderSystem.h`, `RenderSystem.cpp`; 1 test case in `RenderSystemTests.cpp` |
+| Engine change (commit 86cc722) | 3 source + 1 test | +26 / −7 in source, +21 in the test | `EngineConfig.h`, `RenderSystem.h`, `RenderSystem.cpp`; 1 test case in `RenderSystemTests.cpp` |
 | Flappy game code: `include/flappy` (16 headers), `src/flappy` (6 sources), `src/flappy_main.cpp` | 23 | 1,495 (1,105 without blank and comment-only lines) | |
 | Flappy tests: `tests/flappy` | 7 | 847 | 35 test cases |
 | Flappy content: `flappy_assets/tuning.json` | 1 | 32 | The UI font is copied from the RPG's `assets/fonts/` at build time |
@@ -45,7 +45,7 @@ How each engine piece is used:
 - **Configured**: Flappy only hands it data (a config struct, a file, a parser function).
 - **Extended**: Flappy implements an engine interface, or instantiates an engine template with its own type.
 
-Line numbers are for the `flappy` branch at 83ff6ec.
+Line numbers are for the `flappy` branch at 84892f2.
 
 ### 3.1 Application, states and time
 
@@ -238,7 +238,7 @@ session ← state ← app`, checked by `tools/check_layers.cmake -DGAME=flappy`)
 
 ## 7. What the engine had to change
 
-**Observed.** One change, commit 22354d5. It was the only blocker under decision F2 (fix blockers only).
+**Observed.** One change, commit 86cc722. It was the only blocker under decision F2 (fix blockers only).
 
 **Since then (A05 of the [asset plan](../assets/PLAN.md)):** the engine has no tile sheet at all. `tileSheetPath` and the
 optional atlas described here and in §1 to §6 are gone, and Flappy no longer clears the path.

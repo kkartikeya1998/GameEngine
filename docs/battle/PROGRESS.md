@@ -17,20 +17,20 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| B01 | Window size and window → world | done | 7d4dead | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
-| B02 | Types and species; `creature` names a species ⚑ | done | 7774bf3 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
-| B03 | Moves and the motion registry | done | c3a9827 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
-| B04 | Several interactions in reach: the pick menu ⚑ | done | b70a033 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
-| B05 | The `proximity` trigger | done | 4fbd16f | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
+| B01 | Window size and window → world | done | ca3b0e4 | 2026-12-15 | D55. Debug built; 6 new engine tests. Mouse buttons dropped (keys 1–4 attack) |
+| B02 | Types and species; `creature` names a species ⚑ | done | dbdccd0 | 2026-12-15 | D55, D56 Q3. Debug built; 8 new game tests, 5 changed. The player has 24 HP (Politoed L5), wild Bulbasaur 19 |
+| B03 | Moves and the motion registry | done | 15e05b9 | 2026-12-15 | D52. Debug built; 6 new game tests (5 Moves, 1 ShippedContent), 2 new and 1 changed GameComponents. Every creature and the player know Tackle in slot 1 |
+| B04 | Several interactions in reach: the pick menu ⚑ | done | 6cb49b2 | 2026-12-15 | D53, D56 Q4. Debug built; 12 new game tests, others updated for the new fields. Label fallback: a missing label is the interaction id, a missing name is left out |
+| B05 | The `proximity` trigger | done | d5b221e | 2026-12-15 | D53, D48. Debug built; 6 new game tests, 2 changed |
 | B06 | `BattleDirector` and the real `battle` step ⚑ | done (split → B06a/B06b) | | 2026-12-15 | D50, D51, D54, D56 Q1–Q2. Split at the plan's split point; both done in one session |
-| B06a | The director, its components and events | done | ffc5be7 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
-| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 22e2104 | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
-| B07 | Health bars | done | 99eac72 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
-| B08 | Damage | done | 16cbeea | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
-| B09 | Tackle: the dash | done | dde83ec | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
-| B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 2121092 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
-| B11 | The opponent fights back | done | 8473ed5 | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
-| B12 | Content, and the docs refresh | done | 7fffb85 | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
+| B06a | The director, its components and events | done | 5f05a16 | 2026-12-15 | Debug built. `BattleDirector`, `GameSession` ownership, `BattleCommands`, `CreatureAI` skips combatants |
+| B06b | The `battle` step: won/lost/fled, `StepContext::battles()`, no `startBattle` ⚑ | done | 721a71a | 2026-12-15 | Debug built. `oak_intro` lost its battle step (it would not load) |
+| B07 | Health bars | done | b848098 | 2026-12-15 | D50, D57. Debug built; 8 new game tests, 1 changed. F6 (Debug) starts a battle with the nearest creature until B12 |
+| B08 | Damage | done | dab9e73 | 2026-12-15 | D51. Debug built; 15 new game tests, 1 changed. No hit happens in play until B09 |
+| B09 | Tackle: the dash | done | df52b2a | 2026-12-15 | D52. Debug built; 14 new game tests, 1 changed. Nothing uses a move in play until B10 |
+| B10 | The player attacks: keys 1–4, aimed at the mouse | done, tests pending | 0e25f10 | 2026-12-15 | D55, D56 Q5, D59. Debug built; 17 new game tests, 1 changed. The press goes through `CombatIntent`; aim marker look in `game.json` |
+| B11 | The opponent fights back | done | a1560ae | 2026-12-16 | D54, D61. Debug built; 16 new game tests, 1 changed. The opponent closes to its slot-0 dash's reach and tackles on cooldown + 0–0.5 s |
+| B12 | Content, and the docs refresh | done | c1bc43b | 2026-12-16 | D57, D62. Debug built; 4 new game tests, 4 changed, 1 removed. F6 gone; new `game-battle.md` |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -54,7 +54,7 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — B12 Content, and the docs refresh (7fffb85) — done, tests pending
+### 2026-12-16 — B12 Content, and the docs refresh (c1bc43b) — done, tests pending
 - Content: `interactions/wild_battle` (repeatable: the battle with a line for `won`, `lost`, `fled`) and
   `interactions/wild_ambush` (repeatable: "A wild Pokemon attacks!", then the battle). `maps/route_1.tmj`: the
   Bulbasaur is `name: "Bulbasaur"` with the options `Battle` (`wild_battle`) and `Talk` (`route1/wild_gift`).
@@ -88,7 +88,7 @@ Newest first. One entry per session.
 - *Owner:* tests pass; both battles play fine.
 - Next: none (the plan ends with B12).
 
-### 2026-12-16 — B11 The opponent fights back (8473ed5) — done, tests pending
+### 2026-12-16 — B11 The opponent fights back (a1560ae) — done, tests pending
 - Changed: `ecs/battle/BattleAISystem` (new, pure): per entity with `BattleAIComponent` + `CombatantComponent`, while
   the player is a combatant: walks towards the player's box centre until a sweep of 0.9 × its reach along the aim
   touches the player's box (`MoveMotionSystem::sweepEntry`), then stops and, off cooldown and with its `thinkTimer`
@@ -123,7 +123,7 @@ Newest first. One entry per session.
 - *Owner:* tests pass; in the game the opponent fights back.
 - Next: B12.
 
-### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse (2121092) — done, tests pending
+### 2026-12-15 — B10 The player attacks: keys 1–4, aimed at the mouse (0e25f10) — done, tests pending
 - Changed: `PlayerControlComponent` `attackRequested`/`attackSlot`/`aim`; `AttackCommand(slot)` bound `Num1`–`Num4`
   (Press); `GameplayState` keeps `lastView_` and fills the aim with `windowToWorld`; `GameSession::tick` takes slot and
   aim with a press, `applyMapChange` and `ConsumeInputPresses` clear it. `BattleCommands` copies the press into the
@@ -156,7 +156,7 @@ Newest first. One entry per session.
   dashes". Changed: ShippedContent's Tackle range.
 - Next: B11.
 
-### 2026-12-15 — B09 Tackle: the dash (dde83ec) — done, tests pending
+### 2026-12-15 — B09 Tackle: the dash (df52b2a) — done, tests pending
 - Changed: `ecs/battle/DashComponent.h`, `ecs/battle/MoveMotionSystem` (swept out leg with sub-steps ≤ half the box's
   smallest side, exact contact via `sweepEntry`, one hit, wall/edge/solid stop, range, exact return, snap back when no
   longer a combatant, re-index, facing velocity); `domain/battle/MoveRunner` (`dash` handler); `BattleDirector::useMove`
@@ -181,7 +181,7 @@ Newest first. One entry per session.
 - *Owner:* tests pass.
 - Next: B10.
 
-### 2026-12-15 — B08 Damage (16cbeea) — done, tests pending
+### 2026-12-15 — B08 Damage (dab9e73) — done, tests pending
 - Changed: `domain/battle/DamageCalc` (pure: `damage`, `effectiveness`, `stabFor`, `roll`); `ecs/battle/MoveHit.h`;
   `GameSession::hits_` and `SessionContext::hits`; `BattleDirector(registry, assets, events, random, config)` and
   `resolveHits(hits)`, scheduled as `BattleResolve` right after `BattleCommands` (21 entries; `MoveMotion` goes between
@@ -209,7 +209,7 @@ Newest first. One entry per session.
 - *Owner:* tests pass.
 - Next: B09.
 
-### 2026-12-15 — B07 Health bars (99eac72) — done, tests pending
+### 2026-12-15 — B07 Health bars (b848098) — done, tests pending
 - Changed: `ecs/battle/HealthBarSystem.h` (pure: `targetOf`, `ease`, `update(registry, rate, dt)`), scheduled in
   PostUpdate between `MovementAnimation` and `FloatingText` (20 entries); `state/HealthBarRenderer` (`fillColor`,
   `barRects`, `submit`), called from `GameplayState::Render` after the sprites, on `ForegroundEffects`;
@@ -247,11 +247,11 @@ Newest first. One entry per session.
   healthBar anchor gets its bar above the anchor, not the frame"; ShippedContent "game.json sets the health bars'
   look, and the player and the Bulbasaur anchor their bars at their heads". Fixtures `health_bar/`,
   `broken/health_bar/`. `TestSession` and `SessionContentTests` initialise the new manifest field. FORMAT §2, §7.
-- *Owner:* "looks perfect" in the game after 01e8045; B07 marked done.
+- *Owner:* "looks perfect" in the game after 10399a6; B07 marked done.
 - Next: B08.
 
 ### 2026-12-15 — B06 `BattleDirector` and the real `battle` step (B06a + B06b) — done, tests pending
-- Changed (B06a, ffc5be7): `domain/battle/BattleDirector` (`start` → `Result<void, BattleError>`, `isRunning`,
+- Changed (B06a, 5f05a16): `domain/battle/BattleDirector` (`start` → `Result<void, BattleError>`, `isRunning`,
   `update(dt)`: cooldowns, then a side gone → Aborted, opponent 0 HP → Won, player 0 HP → Lost, player > 6 tiles →
   Fled; private `finish`: components removed, a wild loser destroyed, a loser player's HP to max, `BattleEnded`, then
   `onDone` once and last, guarded by token + serial; MapLoaded → `BattleEnded{Aborted}`, no `onDone`).
@@ -295,7 +295,7 @@ Newest first. One entry per session.
 - Not verified: ctest and the game were not run (owner); Release not built.
 - *Owner:* InteractionDirector "it subscribes on construction and unsubscribes when destroyed" failed: the fixture
   now holds a BattleDirector, which also subscribes to `MapLoaded` (2, then 1 after the reset, not 1 then 0). A test
-  I didn't read when adding the battle director to that fixture. Fixed (3e03fbb); the rest (136 cases) passed.
+  I didn't read when adding the battle director to that fixture. Fixed (762d40e); the rest (136 cases) passed.
   *Owner:* tests pass after the fix (Debug).
 - Next: B07.
 

@@ -17,23 +17,23 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| E01 | The starters' art: forms from the importer ⚑ | done | 6d5d725, b4f11e2, 640eea4 | 2026-12-16 | D64, D70 Q4. Tests pass (after b4f11e2, a test bug); 1 new game test, 2 changed. 640eea4: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
-| E02 | The player is a starter | done | 00fb3bb | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
-| E03 | Species: growth, yield, evolution; the curves ⚑ | done | 7885ebe | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
-| E04 | `HealthService`: one writer of HP | done | 58f8a49 | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
-| E05 | Experience and levels | done | 871c413 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
-| E06 | The player HUD | done | 9c9b436 | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
-| E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
-| E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
-| E09 | Evolution: the screen | done | c6c3404, 8dbbc61, f00b475, 0bccc85 | 2026-12-16 | D67, D70 Q3. Tests pass (after 0bccc85, a test bug: collider boxes as `resolve` builds them); the owner saw the evolution and the wrapped text in play. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
-| E10 | Content, and the docs refresh | done | 0f4423b, 72029de | 2026-12-16 | D70 Q2. Tests pass. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
+| E01 | The starters' art: forms from the importer ⚑ | done | 9471ba6, 5fa3373, 268e251 | 2026-12-16 | D64, D70 Q4. Tests pass (after 5fa3373, a test bug); 1 new game test, 2 changed. 268e251: the Charmander had started inside the red banner. 10 forms; the forest Charmander is `pokemon/charmander`; sheet `pokemon` and `pokemon.jpeg` removed |
+| E02 | The player is a starter | done | 7a5ae23 | 2026-12-16 | D64, D70 Q1. Tests pass; 1 new game test, 3 changed. Squirtle L5, 19 HP; collider, depth, bar from `forms/squirtle` |
+| E03 | Species: growth, yield, evolution; the curves ⚑ | done | 1f3414b | 2026-12-16 | D65, D69, D70 Q2. Tests pass; 10 new game tests, 1 new engine test, 2 changed. Chains at 7 and 10; `SessionContent::forms`; `ComponentAssetRepository::forEach` |
+| E04 | `HealthService`: one writer of HP | done | fc247be | 2026-12-16 | D66. Tests pass; 7 new game tests, 6 test files adapted to the constructors. `HealthComponent` lost `Heal`/`Damage` |
+| E05 | Experience and levels | done | 9f5e582 | 2026-12-16 | D65, D68. Tests pass; 13 new game tests, 1 changed. `BattleEnded` carries the opponent ⚑; `Experience.h` moved to ecs/battle; F7 (Debug) |
+| E06 | The player HUD | done | fe1a11d | 2026-12-16 | Tests pass; 7 new game tests, 0 changed. `PlayerHudRenderer`; `game.json` `playerHud` (`GameConfig::playerHud`); test manifests got the new field |
+| E07 | Sprite flash (engine) ⚑ | done | a132e9a | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
+| E08 | Evolution: the domain ⚑ | done | 4737e9a, 19bd90b | 2026-12-16 | D64, D69. Tests pass (after 19bd90b, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
+| E09 | Evolution: the screen | done | eab4ad2, 6bc925c, 8ee3e58, 627c0ee | 2026-12-16 | D67, D70 Q3. Tests pass (after 627c0ee, a test bug: collider boxes as `resolve` builds them); the owner saw the evolution and the wrapped text in play. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
+| E10 | Content, and the docs refresh | done | 1d9741c, d438363 | 2026-12-16 | D70 Q2. Tests pass. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
 
 ## Discovered issues (not yet assigned to a step)
 
 | Found in | Issue | Proposed step |
 |---|---|---|
 | planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon, or wild ones that come back | partly done in E10 (two per map, 3–4 wins to level 7); the rest is later content |
-| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | done in E09 (c6c3404): `FreeSpot::settle` moves the creature to the nearest free spot within a tile after a form change |
+| planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | done in E09 (eab4ad2): `FreeSpot::settle` moves the creature to the nearest free spot within a tile after a form change |
 | planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone | done in E05: `BattleEnded` carries the opponent's species, level and wildness |
 
 ## Session log
@@ -49,13 +49,13 @@ Newest first. One entry per session.
 - Next: <step>
 ```
 
-### 2026-12-16 — E10 Content, and the docs refresh (0f4423b, 72029de) — done, tests pending
-- First: E09 marked `done` (18babb8; the owner ran the tests and played the evolution).
-- Changed (content, 0f4423b): `maps/route_1.tmj` gets `charmander_2` (`pokemon/charmander`, level [3, 4],
+### 2026-12-16 — E10 Content, and the docs refresh (1d9741c, d438363) — done, tests pending
+- First: E09 marked `done` (406e9f1; the owner ran the tests and played the evolution).
+- Changed (content, 1d9741c): `maps/route_1.tmj` gets `charmander_2` (`pokemon/charmander`, level [3, 4],
   `wild_ambush` within 1.5 tiles, open ground north-east); `maps/viridian_forest.tmj` gets `bulbasaur_2`
   (`pokemon/bulbasaur`, level [3, 4], `wild_battle` on a press, open ground north-west); scenes regenerated with
   `import_tiled.py` (`--check` matches). From level 5 (135 exp) to 7 (236) takes 101 exp: a win at level 4 gives
-  35–36, at level 3 26–27, at level 5 44–45, so 3–4 wins (the four of one round trip give 106–160; 0f4423b's message says 170, a slip).
+  35–36, at level 3 26–27, at level 5 44–45, so 3–4 wins (the four of one round trip give 106–160; 1d9741c's message says 170, a slip).
 - Changed (docs): new `docs/architecture/modules/game-progression.md` (the curves, both services, the port, the
   timeline, forms and `FreeSpot`, the carry over, the screen flow, the events); docs/architecture README; module pages
   game-battle, game-domain, game-ecs, game-events, game-session, game-state-ui, engine-render; ARCHITECTURE.md §5.2,
@@ -80,8 +80,8 @@ Newest first. One entry per session.
   ERROR or FATAL.
 - Next: none, the plan is finished.
 
-### 2026-12-16 — E09 Evolution: the screen (c6c3404, 8dbbc61) — done, tests pending
-- Changed: first (c6c3404, the owner's request) the stuck evolved collider: `ecs/movement/FreeSpot` (`nearest`,
+### 2026-12-16 — E09 Evolution: the screen (eab4ad2, 6bc925c) — done, tests pending
+- Changed: first (eab4ad2, the owner's request) the stuck evolved collider: `ecs/movement/FreeSpot` (`nearest`,
   `settle`); `GameSession::applyForm` settles the creature within a tile after a form, then re-indexes it, and
   `enterScene` applies a carried evolved form after the spatial rebuild. Then the screen: `state/EvolutionAnimation`
   (the timeline through a `Driver`: fade, swaps, hold, fade back, `commit` once; a cancel before the commit shows the
@@ -116,7 +116,7 @@ Newest first. One entry per session.
   boxes (moth x 608–640, y 320–352 at (640, 384)) with a rock at x 600–616, y 330–346: the moth moves 8 px right.
 - Next: E10.
 
-### 2026-12-16 — E08 Evolution: the domain (b3213f1) — done, tests pending
+### 2026-12-16 — E08 Evolution: the domain (4737e9a) — done, tests pending
 - Changed: `domain/progression`: `EvolutionService` (`prepare`, `setWhite`, `showForm`, `commit`, `cancel`; the only
   writer of a creature's species), the port `IEvolutionPresenter` ⚑, `EvolutionTimeline` (pure, `at`, `duration`).
   `ProgressionService` takes the service and the port ⚑, marks a creature that can evolve after a grant, and
@@ -145,11 +145,11 @@ Newest first. One entry per session.
   bar height); the HUD says "Wartortle  Lv. 7"; warp and come back: still Wartortle. `game.log`:
   "EvolutionService: Squirtle evolved into Wartortle". Known risk: see *Discovered issues* (stuck if the new
   collider overlaps something).
-- Follow-up (294c87d): the owner's run failed SessionContent "the prefabs, the scenes and the player are loaded from
+- Follow-up (19bd90b): the owner's run failed SessionContent "the prefabs, the scenes and the player are loaded from
   the asset root" (5 prefabs, expected 3): the two forms added to fixtures/session. Test bug; the count is 5 now.
 - Next: E09.
 
-### 2026-12-16 — E07 Sprite flash (engine) (762b3f3) — done, tests pending
+### 2026-12-16 — E07 Sprite flash (engine) (a132e9a) — done, tests pending
 - Changed: engine `ResolvedSprite::flash` and `SpriteDraw::flash` (0–1, default 0) ⚑; `RenderSystem::submit` clamps
   and copies it; `SFMLRenderer` builds a fragment shader from a string after the window opens (texel × vertex colour,
   rgb mixed towards white by `flash`, alpha kept) and draws a sprite with `flash > 0` with it; without shader support,
@@ -164,7 +164,7 @@ Newest first. One entry per session.
   through SFML). In the game: everything draws as before, and `game.log` has no shader WARN.
 - Next: E08.
 
-### 2026-12-16 — E06 The player HUD (9c9b436) — done, tests pending
+### 2026-12-16 — E06 The player HUD (fe1a11d) — done, tests pending
 - Changed: `state/PlayerHudRenderer` (`expFraction`, `label`, `layout` pure; `submit` called at the end of
   `GameplayState::Render`): screen space, bottom left, on `ScreenOverlay`: "<species name>  Lv. N" and an exp bar (the
   way from `Experience::at(level)` to `at(level + 1)`, full at 100). `PlayerHudConfig` in `GameConfig.h`;
@@ -180,7 +180,7 @@ Newest first. One entry per session.
   again from empty.
 - Next: E07.
 
-### 2026-12-16 — E05 Experience and levels (871c413) — done, tests pending
+### 2026-12-16 — E05 Experience and levels (9f5e582) — done, tests pending
 - Changed: `ExperienceComponent` (added by the `creature` spawn at the start of its level); `ProgressionService`
   (domain/progression, owned by `GameSession`): a `BattleEnded` `Won` against a wild opponent grants the yield ×
   `experience.scale`; `grant` raises levels, stats and max HP (`HealthService::setMax`), publishes `ExperienceGained`
@@ -202,7 +202,7 @@ Newest first. One entry per session.
   warp and come back: the level stays (the HUD is E06; the log has "ProgressionService: entity N reached level L").
 - Next: E06.
 
-### 2026-12-16 — E04 `HealthService`: one writer of HP (58f8a49) — done, tests pending
+### 2026-12-16 — E04 `HealthService`: one writer of HP (fc247be) — done, tests pending
 - Changed: new `domain/health/HealthService` (`damage`, `heal`, `restore`, `setMax`), owned by `GameSession` before
   `inventory_` and `battles_`; `BattleDirector` (damage, the loss restore) and the heal effect (through
   `ItemUseContext::health`) use it; `InventoryService` and `BattleDirector` take it in their constructors ⚑.
@@ -215,7 +215,7 @@ Newest first. One entry per session.
   damage still drains the bars, a loss still restores the player's HP.
 - Next: E05.
 
-### 2026-12-16 — E03 Species: growth, yield, evolution; the curves (7885ebe) — done, tests pending
+### 2026-12-16 — E03 Species: growth, yield, evolution; the curves (1f3414b) — done, tests pending
 - Changed: `Species` reads `baseExp`, `growth` (enum `Growth`), optional `evolution {into, level}` and checks them;
   `domain/progression/Experience.h` (`at`, `levelFor`, `yield`, header only); `SessionContent::checkEvolutions` (a
   chain that comes back, a missing form on either end: stage "Evolutions") and `SessionContent::forms` (stage
@@ -235,9 +235,9 @@ Newest first. One entry per session.
   "SessionContent: ... prefabs, 2 scenes, 10 forms".
 - Next: E04.
 
-### 2026-12-16 — E02 The player is a starter (00fb3bb) — done, tests pending
+### 2026-12-16 — E02 The player is a starter (7a5ae23) — done, tests pending
 - Changed: `characters/player` extends `forms/squirtle` and keeps only movement, control, inventory and
-  `creature: squirtle, level 5`. FORMAT §5.1. E01 follow-up (640eea4): the forest Charmander moved to (8.5, 2.5) tiles;
+  `creature: squirtle, level 5`. FORMAT §5.1. E01 follow-up (268e251): the forest Charmander moved to (8.5, 2.5) tiles;
   at its old spot its new collider overlapped the red banner's, so it could never move.
 - Behaviour change: the player is Squirtle (19 HP at level 5, was Politoed with 24). Its collider (28×12 world px,
   was 20×16), draw depth and health bar anchor (32, was 60) come from Squirtle's art.
@@ -249,7 +249,7 @@ Newest first. One entry per session.
   Squirtle; it fits through the same gaps as before; the bar sits above its head; the forest Charmander wanders.
 - Next: E03.
 
-### 2026-12-16 — E01 The starters' art: forms from the importer (6d5d725) — done, tests pending
+### 2026-12-16 — E01 The starters' art: forms from the importer (9471ba6) — done, tests pending
 - Changed: `import_pokemon.py` writes `prefabs/forms/<id>` (and reports orphaned forms); the seven new sprite folders,
   their sets, forms, Pokemon prefabs and filled species; `types/flying`, `grass` weak against `flying`;
   `maps/viridian_forest.tmj` places `pokemon/charmander`. Removed: the stray `textures/pokemon/AnimData.xml`,

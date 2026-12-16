@@ -1,6 +1,6 @@
 # Flappy — a second game on the engine
 
-**Branch:** `flappy` (from `refactor/target-architecture` @ 768c2a6).
+**Branch:** `flappy` (from `refactor/target-architecture` @ 5caf804).
 **Goal:** An original one-button "flap through the gaps" game, built on the same `engine` target as the RPG, drawn
 only with flat-coloured rectangles. It shows which parts of the engine a non-RPG 2D game can reuse as they are,
 and which it can't.

@@ -10,39 +10,39 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → SN
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| S01 | Engine test harness | done | 29acc43 | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
-| S02 | Game library + game tests | done | d0b9ad3 | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
-| S03 | Hardening: nodiscard, hangs, JSON UB | done | 29c766d | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
-| S04 | InventoryService ⚑ | done | dc4f0ad | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
-| S05 | GameConfig + Random | done | 5f265ce | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27) |
-| S06 | FrameTime + fixed step ⚑ | done | dd21b9c | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
-| S07 | Application owns game, hooks, shutdown ⚑ | done | b1bc296 | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
-| S08 | SystemScheduler | done | 044d4ae | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
-| S09 | EventBus | done | 816f39d | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
-| S10 | GameSession | done | a5a05d4 | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
-| S11 | Session schedule + fixed step | done | 99ce05c | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
-| S12 | Events → EventBus ⚑ | done | 4e64d33 | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
-| S13 | Map change flow | done | 5a7739e | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
-| S14 | Interaction port + director | done | 0ab4998 | 2026-12-08 | D24. 211 ctest cases, 1 `should_fail` (S27). Director owned by `GameSession`; Wait counts session time |
-| S15 | Navigation port + Traversal | done | 8631438 | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
-| S16 | MapParser / MapSpawner | done | 4faf4b4 | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
-| S17 | check_layers + header diet | done | b71a521 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
-| S18 | Asset validation phase | done | 75a9bee | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
-| S19 | AssetHandle + link phase | done | a7f1d95 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
-| S20 | Manifest + asset resolver ⚑ | done | 52067c8 | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
-| S21 | Interaction steps as types | done | 27bb98b | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
-| S22 | Item effects registry | done | 7b0551d | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
-| S23 | ResourceCache | done | 7ec7ece | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
-| S24 | Engine render value types ⚑ | done | c495f1c | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
-| S25 | Event-driven input ⚑ | done | 9a12f20 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
-| S26 | Sort keys + culling | done | e48ff67 | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
-| S27 | ECS API cleanup | done | a4f084d | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
-| S28 | Sparse-set storage | done | 54e1905 | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
-| S29 | Spatial index | done | 7203bd8 | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
+| S01 | Engine test harness | done | 3d0d4a8 | 2026-12-07 | doctest v2.5.3, 45 ctest cases, 1 `should_fail` |
+| S02 | Game library + game tests | done | 2630ad4 | 2026-12-07 | D12. 33 game ctest cases, 2 `should_fail` (S04) |
+| S03 | Hardening: nodiscard, hangs, JSON UB | done | a0c7e69 | 2026-12-07 | D13. 103 ctest cases (25 new), `EntityID{}` = `NullEntity` |
+| S04 | InventoryService ⚑ | done | 89304ec | 2026-12-07 | D1 implemented, D14. 108 ctest cases, 1 `should_fail` (S27) |
+| S05 | GameConfig + Random | done | 8ef02df | 2026-12-07 | D2 implemented, D15. 134 ctest cases, 1 `should_fail` (S27) |
+| S06 | FrameTime + fixed step ⚑ | done | 8951027 | 2026-12-07 | D4 implemented, D16. 140 ctest cases, 1 `should_fail` (S27) |
+| S07 | Application owns game, hooks, shutdown ⚑ | done | 5352a5e | 2026-12-07 | D9 implemented, D5 hook added (used from S12), D17. 148 ctest cases, 1 `should_fail` (S27) |
+| S08 | SystemScheduler | done | db9124b | 2026-12-07 | D18. 157 ctest cases, 1 `should_fail` (S27). Unused until S11 |
+| S09 | EventBus | done | 6e5ab61 | 2026-12-07 | D19. 175 ctest cases, 1 `should_fail` (S27). Unused until S12 |
+| S10 | GameSession | done | 40b206e | 2026-12-07 | D20. 183 ctest cases, 1 `should_fail` (S27). Not split. `InteractionManager`/`GameplayEventHandler` stay in `GameplayState` (S14/S12) |
+| S11 | Session schedule + fixed step | done | d2d4ce2 | 2026-12-07 | D21. 190 ctest cases, 1 `should_fail` (S27). Order per ARCHITECTURE §5.3 |
+| S12 | Events → EventBus ⚑ | done | bd3b479 | 2026-12-08 | D1, D5 implemented, D22. 192 ctest cases, 1 `should_fail` (S27). `InteractionManager` holds the subscriptions (D20) |
+| S13 | Map change flow | done | 76a3a8c | 2026-12-08 | D23. 201 ctest cases, 1 `should_fail` (S27). Inventory and health carried over (owner) |
+| S14 | Interaction port + director | done | 1b27ca0 | 2026-12-08 | D24. 211 ctest cases, 1 `should_fail` (S27). Director owned by `GameSession`; Wait counts session time |
+| S15 | Navigation port + Traversal | done | c78cc79 | 2026-12-08 | D25. 223 ctest cases, 1 `should_fail` (S27). Port implemented by `SessionNavigation` in `session/` (owner); AI signature unchanged |
+| S16 | MapParser / MapSpawner | done | 16997d3 | 2026-12-08 | D26. 233 ctest cases, 1 `should_fail` (S27). Not split. Banner interaction honoured |
+| S17 | check_layers + header diet | done | ccde397 | 2026-12-08 | D27. 233 ctest cases, 1 `should_fail` (S27). `assets/` → `content/`, `PokemonGame` → `app/` |
+| S18 | Asset validation phase | done | c5e0835 | 2026-12-08 | D28 (D13 decided: guards stay). 243 ctest cases, 1 `should_fail` (S27) |
+| S19 | AssetHandle + link phase | done | aaf20a3 | 2026-12-08 | D29. 251 ctest cases, 1 `should_fail` (S27). Not split |
+| S20 | Manifest + asset resolver ⚑ | done | 4fe3c0a | 2026-12-08 | D10 accepted, D12 superseded, D30. 264 ctest cases, 1 `should_fail` (S27). `/assets/` tracked and restructured |
+| S21 | Interaction steps as types | done | 2397de6 | 2026-12-08 | D6 implemented, D8 superseded, D31. 281 ctest cases, 1 `should_fail` (S27). No content change |
+| S22 | Item effects registry | done | 3eab045 | 2026-12-08 | D32. 291 ctest cases, 1 `should_fail` (S27). Potion migrated to `effects` (owner) |
+| S23 | ResourceCache | done | f8e379f | 2026-12-08 | D33. 299 ctest cases, 1 `should_fail` (S27). Each texture/font file loaded once |
+| S24 | Engine render value types ⚑ | done | 3e5ad27 | 2026-12-08 | D34 (owner chose the API). 308 ctest cases, 1 `should_fail` (S27). Not split; no SFML in game code |
+| S25 | Event-driven input ⚑ | done | 88c1f62 | 2026-12-08 | D35 (owner chose the API). 324 ctest cases, 1 `should_fail` (S27). Not split |
+| S26 | Sort keys + culling | done | be05d1f | 2026-12-08 | D36. 332 ctest cases, 1 `should_fail` (S27). steam_caves checked by a unit test (not loadable) |
+| S27 | ECS API cleanup | done | b9c616c | 2026-12-08 | D37 (owner chose the test and API). 338 ctest cases = 153 + 184 doctest + 1 death test, no `should_fail`. Not split |
+| S28 | Sparse-set storage | done | 224ab48 | 2026-12-08 | D38 (owner chose the guard and page layout). 350 ctest cases in Debug = 164 + 184 doctest + 2 death tests, 349 in Release (+1). Not split (owner) |
+| S29 | Spatial index | done | 7396eac | 2026-12-08 | D39 (owner chose freshness and "nearest"). 374 ctest cases in Debug = 164 + 208 doctest + 2 death tests, 373 in Release |
 | S30 | Docs refresh + cleanup | done (S30a/S30b/S30c) | | 2026-12-08 | Owner: code first, then docs |
-| S30a | Cleanup | done | 9efbbaf | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
-| S30b | Content validation | done | 231b51d | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
-| S30c | Docs | done | 3370eed | 2026-12-08 | D40. Docs review in the session log. 382 ctest cases in Debug, 381 in Release (unchanged) |
+| S30a | Cleanup | done | 15ef179 | 2026-12-08 | D40. 373 ctest cases in Debug = 164 + 207 doctest + 2 death tests, 372 in Release |
+| S30b | Content validation | done | 5a072c2 | 2026-12-08 | D40. 382 ctest cases in Debug = 168 + 212 doctest + 2 death tests, 381 in Release |
+| S30c | Docs | done | 06847c2 | 2026-12-08 | D40. Docs review in the session log. 382 ctest cases in Debug, 381 in Release (unchanged) |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -121,7 +121,7 @@ Newest first. One entry per session.
   doesn't hold subscriptions (the director does), no `IInventoryView`, `InventoryError` (not `UseError`), no
   `InteractionStarted` event, `FrameTime::alpha` unused.
 - Follow-ups: S01 Git Bash row now documented. The local `rpg-engine-dev` skill (gitignored) still says
-  `docs/architecture` is "as of 8c8e9d2 plus Changed in SNN notes"; updated on this machine.
+  `docs/architecture` is "as of 1c2d215 plus Changed in SNN notes"; updated on this machine.
 
 ### 2026-12-08 — S30b Content validation — done
 - Changed: `IAssetResolver::check` (+ `resolveChecked`): a content reference must stay inside the asset root and name
@@ -918,5 +918,5 @@ Newest first. One entry per session.
 - Changed: rewrote `ARCHITECTURE.md` as the target architecture. Added `docs/refactor/{PLAN,PROGRESS,DECISIONS}.md` and the
   `rpg-engine-dev` skill (`.claude/skills/`, local only).
 - Decisions: D2 accepted (16:9, 1024×576), D6 accepted (once by default, `repeatable` opt-in). The rest are Proposed.
-- Baseline: `build-debug` and `build-release` build cleanly at `8c8e9d2`, and the boundary check passes. No tests exist yet.
+- Baseline: `build-debug` and `build-release` build cleanly at `1c2d215`, and the boundary check passes. No tests exist yet.
 - Follow-ups: start S01.

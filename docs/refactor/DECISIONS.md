@@ -853,7 +853,7 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
   - The trade of FORMAT §8.5 is `trades/potion_for_pokeball`, on the fox `trader_fox` in `viridian_forest`.
 
 ### D47: `flappy` is merged before A01 · **Accepted** (owner, 2026-12-15) · A01, A05
-- Merged into `refactor/target-architecture` after the plan commit (8a49eb9), so every step builds a second game on the
+- Merged into `refactor/target-architecture` after the plan commit (369a0f0), so every step builds a second game on the
   engine. Flappy uses `AssetDatabase` sections and clears `EngineConfig::tileSheetPath`, which A05 removes.
 - *Alternative:* merge after A09. Rejected: A05 and A06 would conflict with Flappy's engine change and have to be adapted later.
 

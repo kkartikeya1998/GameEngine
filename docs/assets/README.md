@@ -25,19 +25,19 @@ Related documents:
 
 | Step | Commit | What the code gained |
 |---|---|---|
-| A01 | 5a48871 | `JsonReader` (strict, collects every error), `ComponentRegistry` with `ComponentCheck`, `ComponentDefs`, `SpawnContext` |
-| A02 | 924fb98 | `PrefabLibrary` (`extends`, `template`, JSON Merge Patch), `findAssetFiles` (id = path, `_` skips) |
-| A03 | c6eef92 | `Sheet`, `AssetDatabase::registerFiles` and `loadFolder`, the engine components `sprite` and `collider` |
-| A04 | 80873a0 | `AnimationSet` (`rows8`, `strips`, `copy`), the `animation` component |
-| A05 | 91dbb55 | `Tileset`, several tile layers per map, `MapRenderer` |
-| A06 | 88cfbd1 | Items and interactions as one file each (`registerFiles`) |
-| A07 | 2461598 | The game's components (`registerGameComponents`), owned by `PokemonGame` |
-| A08a | c7ef118, 64bc349 | `Scene`, `SceneParser`, `SceneLibrary`, `SceneSpawner` |
-| A08b | 03c106c | `SessionContent`. The game plays prefabs and scenes. `GameSession` enters scenes by id and spawn name |
-| A09 | 00872cc | The old path deleted: archetypes, `EntityFactory`, `Atlas`, `MapParser`, `MapSpawner`, the old metadata files |
-| A10 | 31572a3 | `warp` (`WarpComponent`, `WarpSystem`), `interactable.trigger: "touch"`, the `TriggerContact` enter rule, warp target checks |
-| A11 | ebb9205 | Branching steps `choice` and `if`, `take_item`, `TypeRegistry::addNested`, the director's step stack, `ChoiceState` |
-| A12 | 1d12e9a | `scripts/import_tiled.py`: Tiled maps (`maps/*.tmj`) generate the scene files |
+| A01 | 8eedd89 | `JsonReader` (strict, collects every error), `ComponentRegistry` with `ComponentCheck`, `ComponentDefs`, `SpawnContext` |
+| A02 | 91689b1 | `PrefabLibrary` (`extends`, `template`, JSON Merge Patch), `findAssetFiles` (id = path, `_` skips) |
+| A03 | 85cc590 | `Sheet`, `AssetDatabase::registerFiles` and `loadFolder`, the engine components `sprite` and `collider` |
+| A04 | fa64e75 | `AnimationSet` (`rows8`, `strips`, `copy`), the `animation` component |
+| A05 | 77e2a76 | `Tileset`, several tile layers per map, `MapRenderer` |
+| A06 | 2dd9109 | Items and interactions as one file each (`registerFiles`) |
+| A07 | 7369447 | The game's components (`registerGameComponents`), owned by `PokemonGame` |
+| A08a | f471c45, 7717dec | `Scene`, `SceneParser`, `SceneLibrary`, `SceneSpawner` |
+| A08b | 8b59a97 | `SessionContent`. The game plays prefabs and scenes. `GameSession` enters scenes by id and spawn name |
+| A09 | fcbfeb1 | The old path deleted: archetypes, `EntityFactory`, `Atlas`, `MapParser`, `MapSpawner`, the old metadata files |
+| A10 | cf9bfd3 | `warp` (`WarpComponent`, `WarpSystem`), `interactable.trigger: "touch"`, the `TriggerContact` enter rule, warp target checks |
+| A11 | 87c4b78 | Branching steps `choice` and `if`, `take_item`, `TypeRegistry::addNested`, the director's step stack, `ChoiceState` |
+| A12 | 0cffe1d | `scripts/import_tiled.py`: Tiled maps (`maps/*.tmj`) generate the scene files |
 
 ## 2. The big picture
 
@@ -115,4 +115,4 @@ entering a scene reads no file and cannot fail on content.
 - `Registry`'s storage (component pools) is treated as the owner of every ECS component. Its internals are in
   [engine-ecs](../architecture/modules/engine-ecs.md).
 - Nothing in these pages was confirmed by running the game or the tests. They were written from the source at commit
-  `5b3888c`.
+  `8595712`.
