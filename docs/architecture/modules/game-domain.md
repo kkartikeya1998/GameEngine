@@ -11,8 +11,9 @@ code that mutates `InventoryComponent`), owning HP (`HealthService`), and exp, l
 (`ProgressionService`, `EvolutionService`, described across layers in [game-progression](game-progression.md)).
 Domain code needs UI, so it declares ports, `IInteractionPresenter` and `IEvolutionPresenter`, which the `state` layer
 implements. Step types and item effects are applied through handler
-tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the content registries
-([game-content](game-content.md)).
+tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`, and `MoveRunner` for move motions), each an
+`engine::TypeDispatcher` (R10), matching the content registries ([game-content](game-content.md)): a test per table
+checks that `missing(registry.types())` is empty for the built-ins.
 
 ## 2. Important types
 
@@ -20,7 +21,7 @@ tables keyed by C++ type (`StepHandlers`, `ItemEffectHandlers`), matching the co
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
 | `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end, then each combatant's intent → `useMove` (§5.3, B10); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `Busy`, `OnCooldown`, `NoSuchMove`, `NoMotion`), starts the motion through `MoveRunner`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
-| `MoveRunner` | Starts a move's motion by its C++ type (D52), as `StepHandlers` runs steps: `add<TMotion>(handler)`, `begin(move, MoveStart{user, move, aim, tileSize, clip}, registry)`. Built in: `dash` adds a `DashComponent` along `normalize(aim − box centre)` (the facing if the aim is on the centre), range and speed in world px. Owned by `BattleDirector` (optional constructor argument). |
+| `MoveRunner` | Starts a move's motion by its C++ type (D52), as `StepHandlers` runs steps (both `engine::TypeDispatcher`s): `add<TMotion>(handler)`, `begin(move, MoveStart{user, move, aim, tileSize, clip}, registry)`. Built in: `dash` adds a `DashComponent` along `normalize(aim − box centre)` (the facing if the aim is on the centre), range and speed in world px. Owned by `BattleDirector` (optional constructor argument). |
 | `DamageCalc` | Pure (B08): `damage(DamageInput)` = ((2·L/5 + 2)·power·A/D/50 + 2) in integer steps, × STAB × effectiveness × roll, rounded down, ≥ 1 unless immune; `effectiveness(moveType, targetTypes)` (product of `TypeInfo::multiplierAgainst`), `stabFor` (×1.5), `roll(random)` (0.85–1.00). |
 | `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
@@ -66,9 +67,13 @@ classDiagram
         +done() DoneFn*
         +finishAfter(float)*
     }
+    class TypeDispatcher~TBase, R, Args~ {
+        <<engine>>
+        +add~T~(Handler)
+        +find(TBase) AnyHandler_ptr
+        +missing(types) vector~string~
+    }
     class StepHandlers {
-        +add~TStep~(Handler)
-        +find(InteractionStep) AnyHandler_ptr
         +withBuiltinSteps()$ StepHandlers
     }
     class IInteractionPresenter {
@@ -86,10 +91,10 @@ classDiagram
         -effects_ ItemEffectHandlers
     }
     class ItemEffectHandlers {
-        +add~TEffect~(Handler)
-        +find(ItemEffect) AnyHandler_ptr
         +withBuiltinEffects()$ ItemEffectHandlers
     }
+    TypeDispatcher~TBase, R, Args~ <|-- StepHandlers
+    TypeDispatcher~TBase, R, Args~ <|-- ItemEffectHandlers
     class BattleDirector {
         +start(BattleSetup, DoneFn) Result
         +update(float)

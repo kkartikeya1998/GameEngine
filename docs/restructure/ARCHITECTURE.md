@@ -369,6 +369,10 @@ classDiagram
 `missing(registry)` lets a test assert that every type the content `TypeRegistry` can parse has a handler (today each class has its own
 check, or none).
 
+Done in R10, smaller: `add<T>`, `find(value)` (kept: every user must tell a missing handler from a result, so there is
+no `dispatch`) and `missing(types)`, which takes the (name, `type_index`) pairs of the content registry's new
+`TypeRegistry::types()`. No `handles<T>` (no user). The three classes derive from it and keep their factories.
+
 ### 4.2 Lifetime tokens and subscriptions
 
 | Repeated now | Becomes (engine) |

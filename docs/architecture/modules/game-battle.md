@@ -50,6 +50,7 @@ classDiagram
         +isRunning() bool
     }
     class MoveRunner {
+        <<engine TypeDispatcher>>
         +begin(MoveMetadata, MoveStart, Registry) bool
     }
     class DamageCalc {

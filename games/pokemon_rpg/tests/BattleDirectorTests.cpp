@@ -21,10 +21,12 @@
 #include "engine/events/EventBus.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
+#include "pokemon_rpg/domain/battle/MoveRunner.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -782,6 +784,13 @@ TEST_SUITE("BattleDirector")
         CHECK(f.registry.get<VelocityComponent>(f.wild)->vx == 0.f);
         CHECK(f.registry.get<MovementStateComponent>(f.wild)->current == MovementState::Idle);
         CHECK(f.registry.get<VelocityComponent>(f.player)->vx == 20.f);
+    }
+
+    TEST_CASE("every built-in move motion type has a built-in handler")
+    {
+        const auto types = MotionRegistry::withBuiltinMotions().types();
+        REQUIRE_FALSE(types.empty());
+        CHECK(MoveRunner::withBuiltinMotions().missing(types) == std::vector<std::string>{});
     }
 }
 

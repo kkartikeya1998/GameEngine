@@ -10,8 +10,10 @@
 #include "TestEvents.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "pokemon_rpg/content/metadata/ItemEffects.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
+#include "pokemon_rpg/domain/items/ItemEffectHandlers.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
@@ -312,6 +314,13 @@ TEST_SUITE("InventoryService")
             CHECK(used.value().healed == 2); // the heal after the shout still applies
         }
         CHECK(shouts == std::vector<std::string>{"Hey!"}); // only the run with the handler
+    }
+
+    TEST_CASE("every built-in item effect type has a built-in handler")
+    {
+        const auto types = ItemEffectRegistry::withBuiltinEffects().types();
+        REQUIRE_FALSE(types.empty());
+        CHECK(ItemEffectHandlers::withBuiltinEffects().missing(types) == std::vector<std::string>{});
     }
 }
 

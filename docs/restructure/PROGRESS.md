@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R10** (`TypeDispatcher`), on the branch `restructure`.
+**R12** (Gameplay renderer, reduced), on the branch `restructure`, after the owner has run R10's tests.
 Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R14, R15, R19 (reduced, with R20), in that order; R08, R09,
 R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
 
@@ -30,9 +30,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R07 | Headers: bodies out, events split | done | 75b1d37, e3b536c | 2026-12-16 | 5 systems' bodies in `.cpp` files (`src/ui/` is new); `GameEvents.h` removed, 5 area headers; rewritten headers have `///` comments (second commit) |
 | R08 | `engine::System` concept ⚑ | rejected (owner, 2026-12-17) | | | |
 | R09 | The schedules use descriptors | rejected (owner, 2026-12-17) | | | |
-| R10 | `TypeDispatcher` | todo | | | next |
+| R10 | `TypeDispatcher` | done, tests pending | (this commit) | 2026-12-17 | `StepHandlers`, `ItemEffectHandlers`, `MoveRunner` derive from it; `TypeRegistry::types()`; 5 engine and 4 game tests |
 | R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | done | 79a9d52 | 2026-12-17 | 4 token sites (plus `LifetimeToken::Watch` for `EvolutionService::token()`), 5 subscription sets, both `Random`s deleted; 18 new engine tests |
-| R12 | Gameplay renderer (reduced) | todo | | | no engine pass interface; no split |
+| R12 | Gameplay renderer (reduced) | todo | | | next; no engine pass interface; no split |
 | R13 | `FeedbackPopups` out of `GameplayState` (reduced) | todo | | | |
 | R14 | `GameSession` composition ⚑ | todo | | | |
 | R15 | Headless platform ⚑ | todo | | | |
@@ -79,3 +79,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-17 | — | Scope (owner, 2026-12-17): R11, R10, R12 (a game `GameplayRenderer`, no engine pass interface), R13 (only `FeedbackPopups`), R14, R15, R19 (narrative docs, takes in R20). Rejected: R08, R09 (D74 not carried out), R16, R17, R18 (D75: the format only). PLAN, ARCHITECTURE, README, DECISIONS updated. Next: R11 |
 | 2026-12-17 | R11 | APIs and sites shown to the owner first. New engine headers with `///` comments: `utility/LifetimeToken.h` (`guard(fn)`, and `watch()` → a copyable `Watch` with `expired()`, needed because `EvolutionService::token()` is checked by `EvolutionState`'s driver and `StateStackPresenter`, which do something when it has expired), `events/SubscriptionSet.h` (`add`, `clear`; the "declare it last" rule is in its comment), `utility/Random.h` (`range`, `chance`, `uniform`; the same `std::mt19937` and distributions). By script (`r11.py`, in the commit body; re-run on a worktree of f674deb gives the same files): `BattleDirector`, `InteractionDirector` (pick menu, `done()`, `enterOnDone()`), `ProgressionService` use `token_.guard`; `EvolutionService` keeps a `LifetimeToken`; five `subs_` are `SubscriptionSet`s (`push_back` → `add`); the game `Random.h` files are deleted, headers write `engine::Random` and forward-declare it, `.cpp` files `using engine::Random;`. Tests: only `#include` lines, one added `using` line per file and `engine::Random` in `TestScenes.h`/`TestSession.h`; no assertion changed. Both token/set types are non-copyable and non-movable (no owner is moved). Engine tests: `LifetimeTokenTests`, `SubscriptionSetTests`, `RandomTests` (a test name with `[` broke doctest's CMake discovery; renamed). Debug and Release build with no warnings, both checks pass; `ctest -N` 779 / 778 = the baseline plus 18 engine_tests entries, nothing removed. Tests pending (owner) |
 | 2026-12-17 | R11 | Tests passed (owner); marked done |
+| 2026-12-17 | R10 | API and sites shown to the owner first. `engine/utility/TypeDispatcher.h` (`///`): `add<T>`, `find`, `missing(types)`; no `dispatch` (every user must tell a missing handler from a result, so they keep `find`) and no `handles<T>` (no user). `StepHandlers`, `ItemEffectHandlers`, `MoveRunner` derive from it and keep their factories (`MoveRunner::begin` over `find`); their headers are rewritten with `///` comments; no caller changed (`AnyHandler`, `add`, `find` are inherited). `TypeRegistry` records each entry's C++ type and lists them with `types()`. No script: there were no mechanical replacements. Tests: no existing line changed; new engine `TypeDispatcherTests` (5) and, in the game (the plan's test per table), one `missing(types()).empty()` test each in `InteractionDirectorTests`, `InventoryServiceTests`, `BattleDirectorTests`, and `types()` in `StepRegistryTests`. Debug and Release build with no warnings, both checks pass; `ctest -N` 788 / 787 = the baseline plus those 9, nothing removed. Tests pending (owner) |

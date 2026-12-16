@@ -27,7 +27,7 @@ so a new step, effect or motion doesn't touch a `switch`.
 | `MoveMotion` and subtypes | `DashMotion` (range in tiles, speed in tiles/s). |
 | `MotionRegistry` | `TypeRegistry<MoveMotion>` with `withBuiltinMotions()`: `dash`. |
 | `Species` | `species/<id>.species.json`: name, 1–2 type ids, `BaseStats` and 1–4 move ids. |
-| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `parseEntry(reader, key)` and `validateEntry(entry, ctx, path)` for a single typed object (a move's `motion`); `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. `addNested<T>` for an entry that holds lists of entries (`choice`, `if`): its parser and validator get the registry, read lists with `parseList(reader, key)` and check them with `validateList(list, check.at(key))`, so errors read `steps[0].options[1].steps[0].item`. |
+| `TypeRegistry<TBase>`, `TypeCheck` | `add<T>(type, parser, validator)`, `parseList(reader)` by each entry's `"type"`, `validateList(list, ctx)`; `parseEntry(reader, key)` and `validateEntry(entry, ctx, path)` for a single typed object (a move's `motion`); `TypeCheck` (`expect`, `require<T>`) reports at `steps[i].field`. `types()` lists each type's name and C++ type (R10), for the domain's handler tables (`TypeDispatcher::missing`). `addNested<T>` for an entry that holds lists of entries (`choice`, `if`): its parser and validator get the registry, read lists with `parseList(reader, key)` and check them with `validateList(list, check.at(key))`, so errors read `steps[0].options[1].steps[0].item`. |
 | `Tileset` | `tilesets/<id>.tileset.json`: one image cut into a grid, its scale, and the rectangle and terrain of each tile. Each layer of a scene names one. |
 
 ## 3. Class relationships
@@ -38,6 +38,7 @@ classDiagram
         +add~T~(string, Parser, Validator)
         +parseList(JsonReader) List
         +validateList(List, ValidationContext)
+        +types() vector~pair~string, type_index~~
     }
     class StepRegistry {
         +withBuiltinSteps()$ StepRegistry

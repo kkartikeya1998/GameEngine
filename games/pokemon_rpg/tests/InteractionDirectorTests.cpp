@@ -19,6 +19,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/utility/Random.h"
+#include "pokemon_rpg/content/metadata/StepRegistry.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
@@ -694,6 +695,13 @@ TEST_SUITE("InteractionDirector")
         f.offer({{f.npc, "repeatableGift", "route/npc", "Gift"}, {sign, "dialogueThenGift", "route/sign", "Read"}});
         REQUIRE(f.presenter.choose(1));
         CHECK(targets == std::vector<EntityID>{sign, sign});
+    }
+
+    TEST_CASE("every built-in step type has a built-in handler")
+    {
+        const auto types = StepRegistry::withBuiltinSteps().types();
+        REQUIRE_FALSE(types.empty());
+        CHECK(StepHandlers::withBuiltinSteps().missing(types) == std::vector<std::string>{});
     }
 }
 
