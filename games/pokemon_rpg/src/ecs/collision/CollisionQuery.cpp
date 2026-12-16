@@ -13,16 +13,34 @@ using engine::Registry;
 
 namespace CollisionQuery {
 
-bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const AABB& box, EntityID self)
+ZSpan spanOf(const CollisionComponent* collider, float z)
 {
-    return index.query(box, [&](EntityID id) {
+    if (!collider)
+        return ZSpan{z, kUnbounded};
+    const float bottom = z + collider->offsetZ;
+    return ZSpan{bottom, bottom + collider->sizeZ};
+}
+
+Volume volumeOf(const CollisionComponent& collider, float x, float y, float z)
+{
+    return Volume{collider.resolve(x, y), spanOf(&collider, z)};
+}
+
+Volume volumeOf(const CollisionComponent* collider, float x, float y, float z)
+{
+    return collider ? volumeOf(*collider, x, y, z) : Volume{AABB{x, y, 0.f, 0.f}, spanOf(nullptr, z)};
+}
+
+bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Volume& volume, EntityID self)
+{
+    return index.query(volume.footprint, [&](EntityID id) {
         if (id == self)
             return false;
         const auto* collision = registry.get<CollisionComponent>(id);
         const auto* position = registry.get<PositionComponent>(id);
         if (!collision || !position || !collision->solid)
             return false; // destroyed since the rebuild, or a trigger (ground items, warps): never blocks
-        return box.intersects(collision->resolve(position->x, position->y));
+        return volume.intersects(volumeOf(*collision, position->x, position->y));
     });
 }
 

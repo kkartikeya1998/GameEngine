@@ -2,10 +2,10 @@
 #include <cmath>
 
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::CollisionComponent;
 using engine::DirectionComponent;
 using engine::EntityID;
@@ -64,10 +64,9 @@ namespace MovementSystem
         if (velocity->vx != 0.f)
         {
             float dx = velocity->vx * dt;
-            AABB testX = collision ? collision->resolve(position->x + dx, position->y)
-                                   : AABB{position->x + dx, position->y, 0.f, 0.f};
-            if (!navigation.isBlocked(testX, id) && navigation.inBounds(testX) &&
-                navigation.isPassable(testX, allowedModes))
+            const Volume testX = CollisionQuery::volumeOf(collision, position->x + dx, position->y);
+            if (!navigation.isBlocked(testX, id) && navigation.inBounds(testX.footprint) &&
+                navigation.isPassable(testX.footprint, allowedModes))
             {
                 position->x += dx;
                 moved = true;
@@ -79,10 +78,9 @@ namespace MovementSystem
         if (velocity->vy != 0.f)
         {
             float dy = velocity->vy * dt;
-            AABB testY = collision ? collision->resolve(position->x, position->y + dy)
-                                   : AABB{position->x, position->y + dy, 0.f, 0.f};
-            if (!navigation.isBlocked(testY, id) && navigation.inBounds(testY) &&
-                navigation.isPassable(testY, allowedModes))
+            const Volume testY = CollisionQuery::volumeOf(collision, position->x, position->y + dy);
+            if (!navigation.isBlocked(testY, id) && navigation.inBounds(testY.footprint) &&
+                navigation.isPassable(testY.footprint, allowedModes))
             {
                 position->y += dy;
                 moved = true;

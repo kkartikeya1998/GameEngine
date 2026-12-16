@@ -1207,3 +1207,51 @@ the world: the new `alert` step publishes `Alerted` (a fact, through `StepContex
 "!" over the target's head (`GameSession::mark`, a non-fading `FloatingTextSystem` marker), and the script waits its
 `seconds` (1) on gameplay time, with no overlay. A presenter method was not used: the marker is a world entity, which
 the session makes, not a screen.
+
+### D79: z is a game `ElevationComponent`, absolute, with a floor under it · **Accepted** (owner, 2026-12-17) · height H03
+z is world px above the map's ground, not above "the ground under the entity" (the first draft), which breaks once there
+is a top to stand on. `ElevationComponent` (game, runtime only) holds z, the `Floor` under it, the mode
+(`std::variant<Grounded, Airborne, Flying>`), the jump buffer and the recovery. The engine and Flappy stay 2D.
+[docs/height/PLAN.md](../height/PLAN.md), *The model* 3.
+
+### D80: A box's height is the third number of the engine collider's `offset` and `size` · **Accepted** (owner, 2026-12-17) · height H01
+`"collider": {"offset": [x, y, z], "size": [width, depth, height]}`, the third numbers optional; without a height the
+box has no top and blocks at every height (today's behaviour). The engine owns the `collider` key, so
+`CollisionComponent` gets `offsetZ = 0` and `sizeZ = +inf`, parsed (`JsonReader::numbers`), scaled and stored, never
+interpreted. One box stays one component, so no collision site can forget its height. The game's `Volume` (footprint +
+`ZSpan`) is built only by `CollisionQuery::volumeOf`, and `INavigationQuery::isBlocked` takes it (the `Volume` constructor
+from an `AABB` is explicit, so 2D call sites don't compile unchanged). "height" in docs now means the vertical size;
+the footprint's y size is its depth (the message is "width and depth must be > 0").
+
+### D81: The art follows the arc: clip offsets, frame offsets, driven clips · **Accepted** (owner, 2026-12-17) · height H02, H05
+An `AnimationSet` clip may give `offset` (the whole clip; the importer sets it from each clip's `-Shadow.png` so every
+clip stands where Idle stands) and `frameOffsets` (one per frame; the importer cancels the rise drawn into Hop). A clip
+can be driven by a 0..1 progress instead of the clock; the jump clip is driven by the arc. z is the only truth about
+the height.
+
+### D82: Jump values are design values in `game.json`, one for every form · **Accepted** (owner, 2026-12-17) · height H03, H06
+`"jump": {"height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15}` (tiles, seconds). The ten PMD
+Hops are one template (24 ticks, a rise of 21–28 px), so measuring them gives noise, and an evolution could lock the
+player in. ShippedContent checks every finite solid top is ≤ `low` or ≥ `height`.
+
+### D83: The player and the AI hop jump; `ElevationComponent` comes with `creature` · **Accepted** (owner, 2026-12-17) · height H03, H07
+
+### D84: Full steering in the air, with a jump buffer and a landing recovery · **Accepted** (owner, 2026-12-17) · height H03
+A press in the air is kept for `jump.buffer` and jumps on landing; `jump.recovery` after a landing blocks the next
+take-off.
+
+### D85: The dodge comes from a move's `reach` and `windup` · **Accepted** (owner, 2026-12-17) · height H08
+A dash hits with its footprint × `[0, reach]` (tiles; absent = unbounded, today's behaviour), after `windup` seconds in
+place (the tell). Tackle: `reach: 0.25`, `windup: 0.35`. An airborne user can't start a move (`BattleError::Airborne`,
+dropped like a press on cooldown); a jump press while dashing is dropped; the opponent doesn't jump.
+
+### D86: Every solid box with a finite top can be stood on; creatures stay unbounded · **Accepted** (owner, 2026-12-17) · height H03
+`MovementSystem` resolves x, y, then z: coming down over a box lands on its top, walking off a top falls. No `FreeSpot`
+on landing. Creatures keep colliders without a height, so a jump never clears one and nobody lands on one.
+
+### D87: Shadows are always drawn for entities with an elevation · **Accepted** (owner, 2026-12-17) · height H04
+At the floor under the entity, as wide as its footprint, smaller the higher it is: nothing pops in at take-off, and the
+shadow shows where the jump lands. This changes the look of every creature.
+
+### D88: Pickups, warps and triggers stay 2D · **Accepted** (owner, 2026-12-17) · height
+They fire in the air, as today. A script that starts mid-jump freezes the player in the air while its dialogue is up.

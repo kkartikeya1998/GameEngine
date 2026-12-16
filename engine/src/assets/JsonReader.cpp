@@ -139,6 +139,15 @@ bool JsonReader::wrongType(const nlohmann::json &value, const std::string &path,
     return false;
 }
 
+std::string JsonReader::countOfNumbers(std::size_t minCount, std::size_t maxCount)
+{
+    if (minCount == maxCount)
+        return std::format("{} numbers", minCount);
+    if (maxCount == minCount + 1)
+        return std::format("{} or {} numbers", minCount, maxCount);
+    return std::format("{} to {} numbers", minCount, maxCount);
+}
+
 bool JsonReader::outOfRange(const nlohmann::json &value, const std::string &path)
 {
     report(path, std::format("{} is out of range", describe(value)));

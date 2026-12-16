@@ -12,6 +12,7 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
@@ -127,9 +128,13 @@ namespace
         return best;
     }
 
-    bool isFree(const INavigationQuery &navigation, const AABB &box, EntityID self, Traversal modes)
+    // Whether the dasher's footprint `box`, with its collider's span, is on the map, on passable tiles and
+    // in nobody's way.
+    bool isFree(const INavigationQuery &navigation, const AABB &box, const CollisionComponent *collision,
+                EntityID self, Traversal modes)
     {
-        return navigation.inBounds(box) && navigation.isPassable(box, modes) && !navigation.isBlocked(box, self);
+        return navigation.inBounds(box) && navigation.isPassable(box, modes) &&
+               !navigation.isBlocked(Volume{box, CollisionQuery::spanOf(collision)}, self);
     }
 
     void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
@@ -159,12 +164,13 @@ namespace
             {
                 Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
                 // Already touching (t = 0) is a hit even though the boxes overlap.
-                bool reached = contact->t == 0.f || isFree(navigation, boxAt(collision, at.x, at.y), id, modes);
+                bool reached =
+                    contact->t == 0.f || isFree(navigation, boxAt(collision, at.x, at.y), collision, id, modes);
                 if (!reached)
                 {
                     // A solid target blocks a box that rounding left overlapping it by a hair: stop a hair short.
                     const Vec2f shortOf{at.x - dash.dir.x * kContactSlack, at.y - dash.dir.y * kContactSlack};
-                    if (isFree(navigation, boxAt(collision, shortOf.x, shortOf.y), id, modes))
+                    if (isFree(navigation, boxAt(collision, shortOf.x, shortOf.y), collision, id, modes))
                     {
                         at = shortOf;
                         reached = true;
@@ -180,7 +186,7 @@ namespace
                 }
                 turn = true;
             }
-            else if (!isFree(navigation, moved(from, delta), id, modes))
+            else if (!isFree(navigation, moved(from, delta), collision, id, modes))
                 turn = true; // a wall: stop just before it
             else
             {

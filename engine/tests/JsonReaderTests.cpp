@@ -142,6 +142,26 @@ TEST_SUITE("JsonReader")
                                "p.frame: expected [x, y, w, h], got an array of 3"});
     }
 
+    TEST_CASE("numbers reads an array of a given number of numbers")
+    {
+        const json value = json::parse(R"({"two": [1, 2], "three": [1, 2.5, 3], "four": [1, 2, 3, 4],
+                                           "one": [1], "bad": [1, "a"], "object": {}})");
+        Errors errors;
+        JsonReader in(value, "p", errors);
+        CHECK(in.numbers("two", 2, 3) == std::vector<float>{1.f, 2.f});
+        CHECK(in.numbers("three", 2, 3) == std::vector<float>{1.f, 2.5f, 3.f});
+        CHECK(in.numbers<int>("four", 4, 4) == std::vector<int>{1, 2, 3, 4});
+        CHECK(in.numbers("one", 2, 3).empty());
+        CHECK(in.numbers("bad", 2, 3).empty());
+        CHECK(in.numbers("object", 2, 5).empty());
+        CHECK(in.numbers("absent", 2, 3, std::vector<float>{7.f, 8.f}) == std::vector<float>{7.f, 8.f});
+        CHECK(in.numbers("missing", 2, 2).empty());
+        CHECK(errors == Errors{"p.one: expected 2 or 3 numbers, got an array of 1",
+                               "p.bad[1]: expected a number, got \"a\"",
+                               "p.object: expected 2 to 5 numbers, got an object",
+                               "p.missing: required key is missing"});
+    }
+
     TEST_CASE("a range is [min, max], with both ends included")
     {
         const json value = json::parse(R"({"level": [3, 7], "one": [4, 4], "float": [0.5, 2]})");

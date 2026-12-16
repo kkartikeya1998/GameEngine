@@ -5,12 +5,12 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -22,8 +22,9 @@ namespace
     bool isFree(const INavigationQuery &navigation, const CollisionComponent &collider, Vec2f at, EntityID self,
                 Traversal traversal)
     {
-        const AABB box = collider.resolve(at.x, at.y);
-        return navigation.inBounds(box) && navigation.isPassable(box, traversal) && !navigation.isBlocked(box, self);
+        const Volume volume = CollisionQuery::volumeOf(collider, at.x, at.y);
+        return navigation.inBounds(volume.footprint) && navigation.isPassable(volume.footprint, traversal) &&
+               !navigation.isBlocked(volume, self);
     }
 }
 

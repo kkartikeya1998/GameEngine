@@ -19,9 +19,9 @@ bool SessionNavigation::isPassable(const AABB &box, Traversal traversal) const
     return map_.inBounds(box) && map_.isPassable(box, traversal);
 }
 
-bool SessionNavigation::isBlocked(const AABB &box, EntityID self) const
+bool SessionNavigation::isBlocked(const Volume &volume, EntityID self) const
 {
-    return CollisionQuery::isAreaBlocked(registry_, index_, box, self);
+    return CollisionQuery::isAreaBlocked(registry_, index_, volume, self);
 }
 
 } // namespace pokemon_rpg

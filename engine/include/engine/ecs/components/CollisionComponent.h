@@ -1,15 +1,23 @@
 #pragma once
 
+#include <limits>
+
 #include "engine/math/AABB.h"
 
 namespace engine
 {
+// A box on the ground plane (the footprint: width along x, `height` its depth
+// along y), and an optional vertical extent the engine only stores: its bottom
+// is offsetZ above the entity's elevation and it is sizeZ tall, unbounded by
+// default. Games that have no elevation ignore it.
 struct CollisionComponent {
     float offsetX = 0.f;
     float offsetY = 0.f;
     float width = 0.f;
     float height = 0.f;
     bool solid = true; // false = trigger-only (pickups, warps) — never blocks movement
+    float offsetZ = 0.f;
+    float sizeZ = std::numeric_limits<float>::infinity();
 
     CollisionComponent() = default;
     CollisionComponent(float offsetX, float offsetY, float width, float height, bool solid = true)
