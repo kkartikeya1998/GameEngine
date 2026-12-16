@@ -1,0 +1,75 @@
+# ---------------------------------------------------------------------------
+# The RPG's tests. Added by games/pokemon_rpg/CMakeLists.txt when
+# POKEMON_BUILD_TESTS is on; doctest is fetched by the root CMakeLists (D3).
+#
+# Adding a test: create games/pokemon_rpg/tests/<Unit>Tests.cpp and list it in
+# pokemon_rpg_tests below. doctest_discover_tests registers every TEST_CASE
+# with CTest, so no other CMake change is needed.
+#
+# Generate what a test needs at run time (TempFolder.h, from
+# engine_test_support) or use checked-in fixtures under fixtures/
+# (GAME_TEST_FIXTURES_DIR). Only ShippedContentTests.cpp reads the shipped
+# assets (GAME_ASSETS_DIR), so a content change can't break any other test.
+# ---------------------------------------------------------------------------
+
+add_project_tests(pokemon_rpg_tests SOURCES
+    InventorySystemTests.cpp
+    InventoryServiceTests.cpp
+    ItemPickupSystemTests.cpp
+    MapTests.cpp
+    TilesetTests.cpp
+    MapRendererTests.cpp
+    HealthBarTests.cpp
+    AimMarkerTests.cpp
+    PlayerHudTests.cpp
+    EvolutionAnimationTests.cpp
+    TextWrapTests.cpp
+    MovementSystemTests.cpp
+    FreeSpotTests.cpp
+    SessionNavigationTests.cpp
+    SpatialIndexTests.cpp
+    SessionSpatialTests.cpp
+    CollisionSystemTests.cpp
+    InteractionSystemTests.cpp
+    WarpSystemTests.cpp
+    CreatureAISystemTests.cpp
+    SceneParserTests.cpp
+    SceneLibraryTests.cpp
+    SessionContentTests.cpp
+    ShippedContentTests.cpp
+    RandomTests.cpp
+    GameConfigTests.cpp
+    PokemonGameTests.cpp
+    UILayoutResolverTests.cpp
+    GameSessionTests.cpp
+    SessionScheduleTests.cpp
+    BattleAISystemTests.cpp
+    BattleDirectorTests.cpp
+    DamageCalcTests.cpp
+    ExperienceTests.cpp
+    HealthServiceTests.cpp
+    ProgressionServiceTests.cpp
+    EvolutionServiceTests.cpp
+    EvolutionTimelineTests.cpp
+    MoveMotionSystemTests.cpp
+    DamagePopupTests.cpp
+    InteractionDirectorTests.cpp
+    InteractionAssetMetadataTests.cpp
+    StepRegistryTests.cpp
+    ItemEffectRegistryTests.cpp
+    ItemMetadataTests.cpp
+    SpeciesTests.cpp
+    MoveTests.cpp
+    StateStackPresenterTests.cpp
+    GameAssetsTests.cpp
+    ContentManifestLoaderTests.cpp
+    LaunchOptionsTests.cpp
+    GameComponentsTests.cpp
+    SpriteDepthTests.cpp
+    GameplayBindingsTests.cpp
+    LIBS pokemon_rpg engine_test_support
+)
+target_compile_definitions(pokemon_rpg_tests PRIVATE
+    GAME_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"
+    GAME_ASSETS_DIR=\"${CMAKE_SOURCE_DIR}/assets\"
+)

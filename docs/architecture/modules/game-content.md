@@ -1,6 +1,6 @@
 # game-content
 
-Folders: `include/game/content` (with `metadata/`), `src/game/content`. Layer `content`: may include `core`.
+Folders: `games/pokemon_rpg/include/pokemon_rpg/content` (with `metadata/`), `games/pokemon_rpg/src/content`. Layer `content`: may include `core`.
 
 ## 1. Overview
 
@@ -143,9 +143,9 @@ key of an item is optional, but an unknown key or category is an error.
 
 | Topic | File |
 |---|---|
-| Registration | `src/game/content/GameAssets.cpp` |
-| Manifest | `src/game/content/ContentManifestLoader.cpp` |
-| Registry template | `include/game/content/metadata/TypeRegistry.h` |
-| Built-in steps and effects | `src/game/content/metadata/StepRegistry.cpp`, `src/game/content/metadata/ItemEffects.cpp` |
-| Tilesets | `src/game/content/metadata/Tileset.cpp` |
-| Item parsing | `src/game/content/metadata/ItemMetadata.cpp` |
+| Registration | `games/pokemon_rpg/src/content/GameAssets.cpp` |
+| Manifest | `games/pokemon_rpg/src/content/ContentManifestLoader.cpp` |
+| Registry template | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeRegistry.h` |
+| Built-in steps and effects | `games/pokemon_rpg/src/content/metadata/StepRegistry.cpp`, `games/pokemon_rpg/src/content/metadata/ItemEffects.cpp` |
+| Tilesets | `games/pokemon_rpg/src/content/metadata/Tileset.cpp` |
+| Item parsing | `games/pokemon_rpg/src/content/metadata/ItemMetadata.cpp` |

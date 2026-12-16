@@ -1,0 +1,540 @@
+// Tests for the game's components (pokemon_rpg/ecs/GameComponents.h): what each one
+// adds, its defaults and what its check rejects. Items and interactions come
+// from fixtures/scripts/, types, moves and species from fixtures/creatures/.
+#include <doctest/doctest.h>
+
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "TestAssets.h"
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "pokemon_rpg/core/Random.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/Species.h"
+#include "pokemon_rpg/content/metadata/TypeInfo.h"
+#include "pokemon_rpg/ecs/GameComponents.h"
+#include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/Experience.h"
+#include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
+#include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
+#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/interaction/WarpComponent.h"
+#include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
+#include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
+#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
+#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+
+namespace
+{
+    using Errors = std::vector<std::string>;
+    using nlohmann::json;
+
+    struct Fixture
+    {
+        Fixture() : assets(TestAssets::makeAssets({"scripts", "creatures"}))
+        {
+            registerEngineComponents(components);
+            registerGameComponents(components, random);
+        }
+
+        ComponentDefs parse(const char *text) const
+        {
+            auto defs = components.parse(json::parse(text), "components", *assets);
+            const std::string first = defs.ok() ? "" : defs.error().front();
+            REQUIRE_MESSAGE(defs.ok(), first);
+            return std::move(defs.value());
+        }
+
+        EntityID spawn(const ComponentDefs &defs)
+        {
+            const EntityID entity = registry.create();
+            components.spawn(defs, registry, entity, *assets);
+            return entity;
+        }
+
+        EntityID spawn(const char *text) { return spawn(parse(text)); }
+
+        Errors errors(const char *text) const
+        {
+            const auto defs = components.parse(json::parse(text), "components", *assets);
+            return defs.ok() ? Errors{} : defs.error();
+        }
+
+        void checkAtRest(EntityID e) const
+        {
+            const auto *velocity = registry.get<VelocityComponent>(e);
+            REQUIRE(velocity != nullptr);
+            CHECK(velocity->vx == 0.f);
+            CHECK(velocity->vy == 0.f);
+            const auto *direction = registry.get<DirectionComponent>(e);
+            REQUIRE(direction != nullptr);
+            CHECK(direction->facing == Direction::DOWN);
+            const auto *state = registry.get<MovementStateComponent>(e);
+            REQUIRE(state != nullptr);
+            CHECK(state->current == MovementState::Idle);
+        }
+
+        std::unique_ptr<AssetDatabase> assets;
+        Random random{7};
+        ComponentRegistry components;
+        Registry registry;
+    };
+}
+
+TEST_SUITE("GameComponents")
+{
+    TEST_CASE("movement adds free movement and what moving needs")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({"movement": {"speed": 90, "sprintMultiplier": 2}})");
+        const auto *movement = f.registry.get<FreeMovementComponent>(e);
+        REQUIRE(movement != nullptr);
+        CHECK(movement->speed == 90.f);
+        CHECK(movement->sprintMultiplier == 2.f);
+        f.checkAtRest(e);
+
+        const EntityID byDefault = f.spawn(R"({"movement": {"speed": 90}})");
+        CHECK(f.registry.get<FreeMovementComponent>(byDefault)->sprintMultiplier == 1.5f);
+    }
+
+    TEST_CASE("traversal combines its modes")
+    {
+        Fixture f;
+        const EntityID swimmer = f.spawn(R"({"traversal": {"modes": ["walking", "surfing"]}})");
+        REQUIRE(f.registry.has<MovementCapabilityComponent>(swimmer));
+        CHECK((f.registry.get<MovementCapabilityComponent>(swimmer)->flags ==
+               (Traversal::Walking | Traversal::Surfing)));
+        const EntityID bird = f.spawn(R"({"traversal": {"modes": ["flying"]}})");
+        CHECK((f.registry.get<MovementCapabilityComponent>(bird)->flags == Traversal::Flying));
+    }
+
+    TEST_CASE("wander adds the AI, and a tile restriction only when tiles are given")
+    {
+        Fixture f;
+        const EntityID anywhere = f.spawn(R"({"wander": {"speed": 60}})");
+        REQUIRE(f.registry.has<WanderAIComponent>(anywhere));
+        CHECK(f.registry.get<WanderAIComponent>(anywhere)->wanderSpeed == 60.f);
+        CHECK_FALSE(f.registry.has<TileRestrictionComponent>(anywhere));
+        f.checkAtRest(anywhere);
+
+        const EntityID fenced = f.spawn(R"({"wander": {"speed": 60, "allowedTiles": [[2, 3], [3, 3]]}})");
+        const auto *restriction = f.registry.get<TileRestrictionComponent>(fenced);
+        REQUIRE(restriction != nullptr);
+        CHECK(restriction->allowedTiles.size() == 2);
+        CHECK(restriction->isAllowed(2, 3));
+        CHECK(restriction->isAllowed(3, 3));
+        CHECK_FALSE(restriction->isAllowed(3, 2));
+    }
+
+    TEST_CASE("creature rolls a level in its range at every spawn")
+    {
+        Fixture f;
+        const ComponentDefs defs = f.parse(R"({"creature": {"species": "charmander", "level": [3, 5]}})");
+        const AssetHandle<Species> charmander = f.assets->handle<Species>("charmander");
+        std::vector<int> seen(6, 0);
+        for (int i = 0; i < 200; ++i)
+        {
+            const CreatureComponent creature = *f.registry.get<CreatureComponent>(f.spawn(defs));
+            CHECK(creature.species == charmander);
+            REQUIRE(creature.level >= 3);
+            REQUIRE(creature.level <= 5);
+            ++seen[static_cast<std::size_t>(creature.level)];
+        }
+        CHECK(seen[3] > 0);
+        CHECK(seen[4] > 0);
+        CHECK(seen[5] > 0);
+
+        const EntityID byDefault = f.spawn(R"({"creature": {"species": "bulbasaur"}})");
+        CHECK(f.registry.get<CreatureComponent>(byDefault)->level == 5);
+    }
+
+    TEST_CASE("creature starts with the exp of the start of its level on its species' curve")
+    {
+        Fixture f;
+        const EntityID id = f.spawn(R"({"creature": {"species": "bulbasaur", "level": [7, 7]}})");
+        const auto *experience = f.registry.get<ExperienceComponent>(id);
+        REQUIRE(experience != nullptr);
+        CHECK(experience->exp == Experience::at(Growth::MediumFast, 7)); // the fixture's bulbasaur
+        CHECK(experience->exp == 343);
+    }
+
+    TEST_CASE("creature adds its stats at the level, and full health with the max HP of those stats")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({"creature": {"species": "bulbasaur", "level": [10, 10]}})");
+        const auto *stats = f.registry.get<StatsComponent>(e);
+        REQUIRE(stats != nullptr);
+        CHECK(stats->attack == 14); // base 49 at level 10: 2*49*10/100 + 5
+        CHECK(stats->defense == 14);
+        CHECK(stats->spAttack == 18);
+        CHECK(stats->spDefense == 18);
+        CHECK(stats->speed == 14);
+        CHECK(stats->types[0] == f.assets->handle<TypeInfo>("grass"));
+        CHECK_FALSE(stats->types[1].valid());
+        const auto *health = f.registry.get<HealthComponent>(e);
+        REQUIRE(health != nullptr);
+        CHECK(health->maxHP == 29); // base 45 at level 10: 2*45*10/100 + 10 + 10
+        CHECK(health->currentHP == 29);
+        CHECK_FALSE(f.registry.has<WildComponent>(e));
+
+        const EntityID twoTypes = f.spawn(R"({"creature": {"species": "charmander"}})");
+        CHECK(f.registry.get<StatsComponent>(twoTypes)->types[1] == f.assets->handle<TypeInfo>("normal"));
+    }
+
+    TEST_CASE("health on a creature replaces the max HP of its stats, in any order")
+    {
+        Fixture f;
+        const EntityID after = f.spawn(R"({"creature": {"species": "bulbasaur"}, "health": {"max": 100}})");
+        CHECK(f.registry.get<HealthComponent>(after)->maxHP == 100);
+        CHECK(f.registry.get<HealthComponent>(after)->currentHP == 100);
+        const EntityID before = f.spawn(R"({"health": {"max": 7}, "creature": {"species": "bulbasaur"}})");
+        CHECK(f.registry.get<HealthComponent>(before)->maxHP == 7);
+    }
+
+    TEST_CASE("creature knows its species' moves, in slot order, and the rest of the slots are empty")
+    {
+        Fixture f;
+        const auto tackle = f.assets->handle<MoveMetadata>("tackle");
+        const auto ember = f.assets->handle<MoveMetadata>("ember");
+
+        const auto *one = f.registry.get<MovesetComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}})"));
+        REQUIRE(one != nullptr);
+        CHECK(one->count == 1);
+        CHECK(one->slots[0] == tackle);
+        CHECK_FALSE(one->slots[1].valid());
+        CHECK_FALSE(one->slots[3].valid());
+
+        const auto *two = f.registry.get<MovesetComponent>(f.spawn(R"({"creature": {"species": "charmander"}})"));
+        REQUIRE(two != nullptr);
+        CHECK(two->count == 2);
+        CHECK(two->slots[0] == tackle);
+        CHECK(two->slots[1] == ember);
+        CHECK_FALSE(two->slots[2].valid());
+    }
+
+    TEST_CASE("creature.moves replaces the species' moves")
+    {
+        Fixture f;
+        const auto tackle = f.assets->handle<MoveMetadata>("tackle");
+        const auto ember = f.assets->handle<MoveMetadata>("ember");
+
+        const auto *swapped = f.registry.get<MovesetComponent>(
+            f.spawn(R"({"creature": {"species": "charmander", "moves": ["ember"]}})"));
+        REQUIRE(swapped != nullptr);
+        CHECK(swapped->count == 1);
+        CHECK(swapped->slots[0] == ember);
+        CHECK_FALSE(swapped->slots[1].valid());
+
+        const auto *four = f.registry.get<MovesetComponent>(
+            f.spawn(R"({"creature": {"species": "bulbasaur", "moves": ["ember", "tackle", "ember", "tackle"]}})"));
+        REQUIRE(four != nullptr);
+        CHECK(four->count == 4);
+        CHECK(four->slots[0] == ember);
+        CHECK(four->slots[3] == tackle);
+    }
+
+    TEST_CASE("wild marks a wild creature")
+    {
+        Fixture f;
+        CHECK(f.registry.has<WildComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}, "wild": {}})")));
+        CHECK(f.errors(R"({"wild": {"tame": false}})") == Errors{"components.wild.tame: unknown key"});
+    }
+
+    TEST_CASE("healthBar anchors the bar its offset in image px above the position, and needs a sprite")
+    {
+        Fixture f;
+        f.assets = TestAssets::makeAssets({"scenes"}); // its "props" sheet
+        const EntityID e = f.spawn(R"({"sprite": {"sheet": "props", "frame": "sign"}, "healthBar": {"offset": 36}})");
+        const auto *anchor = f.registry.get<HealthBarAnchorComponent>(e);
+        REQUIRE(anchor != nullptr);
+        CHECK(anchor->offset == 36.f); // image px: HealthBarRenderer applies the sprite's scale
+
+        CHECK(f.errors(R"({"healthBar": {"offset": 36}})") ==
+              Errors{"components.healthBar: needs a \"sprite\": the offset is in its image pixels"});
+        CHECK(f.errors(R"({"sprite": {"sheet": "props", "frame": "sign"}, "healthBar": {"offset": -1}})") ==
+              Errors{"components.healthBar.offset: must be >= 0"});
+        CHECK(f.errors(R"({"sprite": {"sheet": "props", "frame": "sign"}, "healthBar": {}})") ==
+              Errors{"components.healthBar.offset: required key is missing"});
+    }
+
+    TEST_CASE("health starts full, inventory empty, playerControl idle")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({"health": {"max": 35}, "inventory": {}, "playerControl": {}})");
+        const auto *health = f.registry.get<HealthComponent>(e);
+        REQUIRE(health != nullptr);
+        CHECK(health->currentHP == 35);
+        CHECK(health->maxHP == 35);
+        REQUIRE(f.registry.has<InventoryComponent>(e));
+        CHECK(f.registry.get<InventoryComponent>(e)->items.empty());
+        REQUIRE(f.registry.has<PlayerControlComponent>(e));
+        CHECK_FALSE(f.registry.get<PlayerControlComponent>(e)->interactRequested);
+    }
+
+    TEST_CASE("interactable names an interaction and leaves the target key to the placement")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"interaction": "giftPotion", "trigger": "press"}
+        })");
+        const auto *interactable = f.registry.get<InteractableComponent>(e);
+        REQUIRE(interactable != nullptr);
+        REQUIRE(interactable->options.size() == 1);
+        CHECK(interactable->options[0].interactionId == "giftPotion");
+        CHECK(interactable->options[0].label.empty());
+        CHECK(interactable->name.empty());
+        CHECK(interactable->targetKey.empty());
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Press);
+    }
+
+    TEST_CASE("interactable options keep their order, labels and triggers, under one name")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "interactable": {"name": "Bulbasaur", "options": [
+                {"label": "Battle", "interaction": "battleThenGift"},
+                {"interaction": "giftPotion", "trigger": "press"},
+                {"label": "Ambush", "interaction": "dialogueThenGift", "trigger": "touch"}]}
+        })");
+        const auto *interactable = f.registry.get<InteractableComponent>(e);
+        REQUIRE(interactable != nullptr);
+        CHECK(interactable->name == "Bulbasaur");
+        REQUIRE(interactable->options.size() == 3);
+        CHECK(interactable->options[0].interactionId == "battleThenGift");
+        CHECK(interactable->options[0].label == "Battle");
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Press);
+        CHECK(interactable->options[1].interactionId == "giftPotion");
+        CHECK(interactable->options[1].label.empty());
+        CHECK(interactable->options[2].trigger == InteractableComponent::Trigger::Touch);
+        CHECK_FALSE(interactable->options[2].contact.armed);
+
+        const auto *named = f.registry.get<InteractableComponent>(f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"name": "Sign", "interaction": "giftPotion"}
+        })"));
+        REQUIRE(named != nullptr);
+        CHECK(named->name == "Sign"); // the shorthand may have a name too
+        REQUIRE(named->options.size() == 1);
+    }
+
+    TEST_CASE("a touch interactable starts unarmed, so a player already inside it must leave first")
+    {
+        Fixture f;
+        const EntityID e = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "interactable": {"interaction": "giftPotion", "trigger": "touch"}
+        })");
+        const auto *interactable = f.registry.get<InteractableComponent>(e);
+        REQUIRE(interactable != nullptr);
+        REQUIRE(interactable->options.size() == 1);
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Touch);
+        CHECK_FALSE(interactable->options[0].contact.armed);
+    }
+
+    TEST_CASE("warp holds its scene and spawn, \"default\" unless one is given")
+    {
+        Fixture f;
+        const EntityID named = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "warp": {"scene": "forest", "spawn": "gate"}
+        })");
+        const auto *warp = f.registry.get<WarpComponent>(named);
+        REQUIRE(warp != nullptr);
+        CHECK(warp->sceneId == "forest");
+        CHECK(warp->spawn == "gate");
+        CHECK_FALSE(warp->contact.armed);
+
+        const EntityID unnamed = f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+            "warp": {"scene": "forest"}
+        })");
+        CHECK(f.registry.get<WarpComponent>(unnamed)->spawn == "default");
+    }
+
+    TEST_CASE("a warp needs a scene and a collider that isn't solid")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles", "solid": false}, "warp": {}})") ==
+              Errors{"components.warp.scene: required key is missing"});
+        CHECK(f.errors(R"({"warp": {"scene": "forest"}})") ==
+              Errors{"components.warp: needs a \"collider\" for the player to walk into"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"}, "warp": {"scene": "forest"}})") ==
+              Errors{"components.warp: needs a collider with \"solid\": false, or the player can't walk into it"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles", "solid": false},
+                           "warp": {"scene": "", "spawn": ""}})") ==
+              Errors{"components.warp.scene: must not be empty", "components.warp.spawn: must not be empty"});
+    }
+
+    TEST_CASE("a touch interactable needs a collider that isn't solid, a press one may block")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "touch"}})") ==
+              Errors{"components.interactable: needs a collider with \"solid\": false, or the player can't walk into it"});
+        CHECK(f.errors(R"({"interactable": {"interaction": "giftPotion", "trigger": "touch"}})") ==
+              Errors{"components.interactable: needs a \"collider\" for the player to walk into"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion"}})")
+                  .empty());
+    }
+
+    TEST_CASE("worldItem holds one of its item unless a quantity is given")
+    {
+        Fixture f;
+        const EntityID one = f.spawn(R"({"worldItem": {"item": "potion"}})");
+        const auto *item = f.registry.get<WorldItemComponent>(one);
+        REQUIRE(item != nullptr);
+        CHECK(item->itemId == "potion");
+        CHECK(item->quantity == 1);
+        const EntityID three = f.spawn(R"({"worldItem": {"item": "ball", "quantity": 3}})");
+        CHECK(f.registry.get<WorldItemComponent>(three)->quantity == 3);
+    }
+
+    TEST_CASE("bad values are reported at their key")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"movement": {"speed": 0, "sprintMultiplier": -1}})") ==
+              Errors{"components.movement.speed: must be > 0",
+                     "components.movement.sprintMultiplier: must be > 0"});
+        CHECK(f.errors(R"({"wander": {"speed": -5, "allowedTiles": [[0, 0], [1, -1]]}})") ==
+              Errors{"components.wander.speed: must be > 0",
+                     "components.wander.allowedTiles[1]: a tile can't be negative"});
+        CHECK(f.errors(R"({"creature": {"species": "missingno", "level": [0, 3]}})") ==
+              Errors{"components.creature.species: unknown Species 'missingno'",
+                     "components.creature.level: must be >= 1"});
+        CHECK(f.errors(R"({"creature": {"species": 1}})") ==
+              Errors{"components.creature.species: expected a string, got 1"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "level": [7, 3]}})") ==
+              Errors{"components.creature.level: min is above max"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": []}})") ==
+              Errors{"components.creature.moves: needs 1 to 4 moves (got 0)"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur",
+                                        "moves": ["tackle", "ember", "tackle", "ember", "tackle"]}})") ==
+              Errors{"components.creature.moves: needs 1 to 4 moves (got 5)"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": ["tackle", "splash"]}})") ==
+              Errors{"components.creature.moves[1]: unknown Move 'splash'"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": "tackle"}})") ==
+              Errors{"components.creature.moves: expected an array, got \"tackle\""});
+        CHECK(f.errors(R"({"health": {"max": 0}})") == Errors{"components.health.max: must be >= 1"});
+        CHECK(f.errors(R"({"worldItem": {"item": "potion", "quantity": 0}})") ==
+              Errors{"components.worldItem.quantity: must be >= 1"});
+        CHECK(f.errors(R"({"inventory": {"items": []}})") == Errors{"components.inventory.items: unknown key"});
+    }
+
+    TEST_CASE("traversal lists every unknown mode, and needs at least one")
+    {
+        Fixture f;
+        const std::string expected = "expected one of \"walking\", \"surfing\", \"flying\", got ";
+        CHECK(f.errors(R"({"traversal": {"modes": ["swimming", "walking", "digging"]}})") ==
+              Errors{"components.traversal.modes[0]: " + expected + "\"swimming\"",
+                     "components.traversal.modes[2]: " + expected + "\"digging\""});
+        CHECK(f.errors(R"({"traversal": {"modes": []}})") ==
+              Errors{"components.traversal.modes: needs at least one mode"});
+        CHECK(f.errors(R"({"traversal": {"modes": [1]}})") ==
+              Errors{"components.traversal.modes[0]: expected a string, got 1"});
+    }
+
+    TEST_CASE("an interactable needs a known interaction, a known trigger and a collider")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"interactable": {"interaction": "giftPotion"}})") ==
+              Errors{"components.interactable: needs a \"collider\" for the player to reach"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "nope"}})") ==
+              Errors{"components.interactable.interaction: unknown Interaction 'nope'"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "hover"}})") ==
+              Errors{"components.interactable.trigger: expected one of \"press\", \"touch\", \"proximity\", got \"hover\""});
+    }
+
+    TEST_CASE("interactable options: at least one, each with a known interaction, and not mixed with the shorthand")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": []}})") ==
+              Errors{"components.interactable.options: needs at least one option"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion"}, {"interaction": "nope"}]}})") ==
+              Errors{"components.interactable.options[1].interaction: unknown Interaction 'nope'"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "options": [{"interaction": "giftPotion"}]}})") ==
+              Errors{"components.interactable.interaction: belongs in an option when there are \"options\""});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion", "text": "Hi"}, {"label": "Pet"}]}})") ==
+              Errors{"components.interactable.options[0].text: unknown key",
+                     "components.interactable.options[1].interaction: required key is missing"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "label": "Talk"}})") ==
+              Errors{"components.interactable.label: unknown key"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion"},
+                                                        {"interaction": "giftPotion", "trigger": "touch"}]}})") ==
+              Errors{"components.interactable: needs a collider with \"solid\": false, or the player can't walk into it"});
+    }
+
+    TEST_CASE("a proximity option has its radius in tiles, as world px, and may have a solid collider")
+    {
+        Fixture f;
+        const auto *interactable = f.registry.get<InteractableComponent>(f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"name": "Bulbasaur", "options": [
+                {"label": "Battle", "interaction": "battleThenGift"},
+                {"interaction": "battleThenGift", "trigger": "proximity", "radius": 1.5}]}
+        })"));
+        REQUIRE(interactable != nullptr);
+        REQUIRE(interactable->options.size() == 2);
+        CHECK(interactable->options[0].radius == 0.f);
+        CHECK(interactable->options[1].trigger == InteractableComponent::Trigger::Proximity);
+        CHECK(interactable->options[1].radius == 1.5f * static_cast<float>(f.assets->tileSize()));
+        CHECK_FALSE(interactable->options[1].contact.armed);
+
+        const auto *shorthand = f.registry.get<InteractableComponent>(f.spawn(R"({
+            "collider": {"size": [1, 1], "unit": "tiles"},
+            "interactable": {"interaction": "giftPotion", "trigger": "proximity", "radius": 2}
+        })"));
+        REQUIRE(shorthand != nullptr);
+        CHECK(shorthand->options[0].radius == 2.f * static_cast<float>(f.assets->tileSize()));
+    }
+
+    TEST_CASE("radius is required and > 0 for proximity, and only for proximity")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "proximity"}})") ==
+              Errors{"components.interactable.radius: required key is missing"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "trigger": "proximity", "radius": 0}})") ==
+              Errors{"components.interactable.radius: must be > 0 (got 0)"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"options": [{"interaction": "giftPotion"},
+                               {"interaction": "giftPotion", "trigger": "proximity", "radius": -1}]}})") ==
+              Errors{"components.interactable.options[1].radius: must be > 0 (got -1)"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1], "unit": "tiles"},
+                           "interactable": {"interaction": "giftPotion", "radius": 2}})") ==
+              Errors{"components.interactable.radius: is only for a \"proximity\" trigger"});
+        CHECK(f.errors(R"({"interactable": {"interaction": "giftPotion", "trigger": "proximity", "radius": 2}})") ==
+              Errors{"components.interactable: needs a \"collider\" for the player to reach"});
+    }
+
+    TEST_CASE("a world item needs a known item")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"worldItem": {"item": "nope"}})") ==
+              Errors{"components.worldItem.item: unknown Item 'nope'"});
+    }
+}

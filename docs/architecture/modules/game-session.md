@@ -1,6 +1,6 @@
 # game-session
 
-Folders: `include/game/session`, `src/game/session`. Layer `session`: may include every layer up to `domain`.
+Folders: `games/pokemon_rpg/include/pokemon_rpg/session`, `games/pokemon_rpg/src/session`. Layer `session`: may include every layer up to `domain`.
 
 ## 1. Overview
 
@@ -200,8 +200,8 @@ placed warps are checked.
 
 | Topic | File |
 |---|---|
-| Members and their order | `include/game/session/GameSession.h` |
-| Tick, scene change | `src/game/session/GameSession.cpp` |
-| The schedule table | `src/game/session/SessionSchedule.cpp` |
-| Index refresh | `src/game/session/SessionSpatial.cpp` |
-| Scenes | `src/game/session/SessionContent.cpp`, `src/game/session/SceneParser.cpp`, `src/game/session/SceneLibrary.cpp`, `src/game/session/SceneSpawner.cpp` |
+| Members and their order | `games/pokemon_rpg/include/pokemon_rpg/session/GameSession.h` |
+| Tick, scene change | `games/pokemon_rpg/src/session/GameSession.cpp` |
+| The schedule table | `games/pokemon_rpg/src/session/SessionSchedule.cpp` |
+| Index refresh | `games/pokemon_rpg/src/session/SessionSpatial.cpp` |
+| Scenes | `games/pokemon_rpg/src/session/SessionContent.cpp`, `games/pokemon_rpg/src/session/SceneParser.cpp`, `games/pokemon_rpg/src/session/SceneLibrary.cpp`, `games/pokemon_rpg/src/session/SceneSpawner.cpp` |

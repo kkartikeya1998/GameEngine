@@ -1,0 +1,42 @@
+#include "pokemon_rpg/state/StateFactory.h"
+#include "pokemon_rpg/state/PauseState.h"
+#include "pokemon_rpg/state/InventoryState.h"
+#include "pokemon_rpg/state/ChoiceState.h"
+#include "pokemon_rpg/state/DialogueState.h"
+#include "pokemon_rpg/state/EvolutionState.h"
+#include "pokemon_rpg/state/GameplayState.h"
+
+namespace StateFactory
+{
+    std::unique_ptr<IGameState> MakeGameplay(GameContext ctx)
+    {
+        return std::make_unique<GameplayState>(ctx);
+    }
+
+    std::unique_ptr<IGameState> MakePause(GameContext ctx)
+    {
+        return std::make_unique<PauseState>(ctx);
+    }
+
+    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, InventoryService &inventory, EntityID player)
+    {
+        return std::make_unique<InventoryState>(ctx, inventory, player);
+    }
+
+    std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone)
+    {
+        return std::make_unique<DialogueState>(ctx, std::move(text), std::move(onDone));
+    }
+
+    std::unique_ptr<IGameState> MakeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
+                                           std::function<void(std::size_t)> onChosen)
+    {
+        return std::make_unique<ChoiceState>(ctx, std::move(text), std::move(labels), std::move(onChosen));
+    }
+
+    std::unique_ptr<IGameState> MakeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
+                                              std::function<void(bool evolved)> onDone)
+    {
+        return std::make_unique<EvolutionState>(ctx, evolution, view, std::move(onDone));
+    }
+}

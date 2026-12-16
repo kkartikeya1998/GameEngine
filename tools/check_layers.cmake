@@ -1,16 +1,19 @@
 # ---------------------------------------------------------------------------
 # check_layers.cmake — fails if a game layer includes a layer it may not.
 #
-#   cmake -P tools/check_layers.cmake                 (the RPG, from the repo root)
-#   cmake -DGAME=flappy -P tools/check_layers.cmake   (Flappy)
-#   cmake -DGAME_ROOT=<repo root> [-DGAME=<name>] -P tools/check_layers.cmake
+#   cmake -DGAME=<name> -DINCLUDE_DIR=<dir> -DSRC_DIR=<dir> -DLAYERS=<file>
+#         -P tools/check_layers.cmake
+#   cmake -P tools/check_layers.cmake        (the RPG, from the repo root)
 #
-# Runs on every build via the `check_layers` and `check_flappy_layers` targets
-# (root CMakeLists). GAME is the game's folder name: "game" (the RPG,
-# ARCHITECTURE.md §3.2, the default) or "flappy" (docs/flappy/PLAN.md). The
-# layer of a file is its first directory under include/<GAME> or src/<GAME>;
-# the layer of an include is the <dir> in #include "<GAME>/<dir>/...". A layer
-# may include itself and the layers listed for it below. Also reported:
+# Runs on every build via the `check_layers` (the RPG) and
+# `check_flappy_layers` targets (root CMakeLists). GAME is the game's include
+# prefix ("pokemon_rpg" or "flappy"); INCLUDE_DIR holds its headers
+# (include/<GAME>), SRC_DIR its sources; LAYERS is its layer table
+# (games/<g>/layers.cmake: `layers`, `allowed_<layer>`, `table_doc`). The
+# default is the RPG. The layer of a file is its first directory under
+# INCLUDE_DIR or SRC_DIR; the layer of an include is the <dir> in
+# #include "<GAME>/<dir>/...". A layer may include itself and the layers
+# listed for it. Also reported:
 #   - a file whose directory is not a known layer (add it to the table first)
 #   - an include of another game's folder (the games share only the engine)
 #   - relative includes ("../...") that could hide a dependency
@@ -19,63 +22,63 @@
 # ---------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.20)
 
-if(NOT DEFINED GAME_ROOT)
-    get_filename_component(GAME_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-endif()
+get_filename_component(repo_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(games pokemon_rpg flappy)
 if(NOT DEFINED GAME)
-    set(GAME game)
+    set(GAME pokemon_rpg)
 endif()
-set(games game flappy)
 if(NOT GAME IN_LIST games)
     message(FATAL_ERROR "check_layers: unknown GAME '${GAME}' (one of: ${games})")
 endif()
-if(NOT IS_DIRECTORY "${GAME_ROOT}/include/${GAME}" OR NOT IS_DIRECTORY "${GAME_ROOT}/src/${GAME}")
-    message(FATAL_ERROR "check_layers: '${GAME_ROOT}' has no include/${GAME} and src/${GAME}")
+if(GAME STREQUAL "pokemon_rpg")
+    if(NOT DEFINED INCLUDE_DIR)
+        set(INCLUDE_DIR "${repo_root}/games/pokemon_rpg/include/pokemon_rpg")
+    endif()
+    if(NOT DEFINED SRC_DIR)
+        set(SRC_DIR "${repo_root}/games/pokemon_rpg/src")
+    endif()
+    if(NOT DEFINED LAYERS)
+        set(LAYERS "${repo_root}/games/pokemon_rpg/layers.cmake")
+    endif()
+endif()
+foreach(var INCLUDE_DIR SRC_DIR LAYERS)
+    if(NOT DEFINED ${var})
+        message(FATAL_ERROR "check_layers: ${var} is required for GAME '${GAME}'")
+    endif()
+endforeach()
+# Absolute, "/"-separated and without a trailing slash, like the globbed files.
+foreach(var INCLUDE_DIR SRC_DIR LAYERS)
+    file(TO_CMAKE_PATH "${${var}}" ${var})
+    get_filename_component(${var} "${${var}}" ABSOLUTE)
+endforeach()
+if(NOT IS_DIRECTORY "${INCLUDE_DIR}" OR NOT IS_DIRECTORY "${SRC_DIR}")
+    message(FATAL_ERROR "check_layers: '${INCLUDE_DIR}' or '${SRC_DIR}' is not a directory")
+endif()
+if(NOT EXISTS "${LAYERS}")
+    message(FATAL_ERROR "check_layers: no layer table '${LAYERS}'")
 endif()
 
-if(GAME STREQUAL "game")
-    # ARCHITECTURE.md §3.2: layer -> the other layers it may include.
-    set(allowed_core    "")
-    set(allowed_events  "core")
-    set(allowed_content "core")
-    set(allowed_world   "core;content")
-    set(allowed_ecs     "core;content;world;events")
-    set(allowed_domain  "core;content;world;ecs;events")
-    set(allowed_session "core;content;world;ecs;events;domain")
-    set(allowed_state   "core;content;world;ecs;events;domain;session;ui")
-    set(allowed_ui      "core;content;world;ecs;events;domain;session;state")
-    set(allowed_app     "core;content;world;ecs;events;domain;session;state;ui")
-    set(layers core events content world ecs domain session state ui app)
-    set(table_doc "ARCHITECTURE.md §3.2")
-else()
-    # docs/flappy/PLAN.md: core <- events <- content <- ecs <- domain <- session <- state <- app.
-    set(allowed_core    "")
-    set(allowed_events  "core")
-    set(allowed_content "core")
-    set(allowed_ecs     "core;content;events")
-    set(allowed_domain  "core;content;ecs;events")
-    set(allowed_session "core;content;ecs;events;domain")
-    set(allowed_state   "core;content;ecs;events;domain;session")
-    set(allowed_app     "core;content;ecs;events;domain;session;state")
-    set(layers core events content ecs domain session state app)
-    set(table_doc "docs/flappy/PLAN.md")
-endif()
+include("${LAYERS}")
 
-set(include_regex "#include[ \t]*\"(game/|flappy/|\.\./)")
+set(include_regex "#include[ \t]*\"(pokemon_rpg/|flappy/|\.\./)")
 
 set(sources "")
-foreach(root IN ITEMS include/${GAME} src/${GAME})
+foreach(root IN ITEMS "${INCLUDE_DIR}" "${SRC_DIR}")
     file(GLOB_RECURSE found
-        "${GAME_ROOT}/${root}/*.h" "${GAME_ROOT}/${root}/*.hpp" "${GAME_ROOT}/${root}/*.inl"
-        "${GAME_ROOT}/${root}/*.cpp")
+        "${root}/*.h" "${root}/*.hpp" "${root}/*.inl" "${root}/*.cpp")
     list(APPEND sources ${found})
 endforeach()
 
 set(violations "")
 foreach(file IN LISTS sources)
-    file(RELATIVE_PATH rel "${GAME_ROOT}" "${file}")
-    # include/<GAME>/<layer>/... or src/<GAME>/<layer>/...
-    string(REGEX REPLACE "^(include|src)/${GAME}/" "" in_game "${rel}")
+    file(RELATIVE_PATH rel "${repo_root}" "${file}")
+    # <INCLUDE_DIR>/<layer>/... or <SRC_DIR>/<layer>/...
+    string(FIND "${file}" "${INCLUDE_DIR}/" in_include)
+    if(in_include EQUAL 0)
+        file(RELATIVE_PATH in_game "${INCLUDE_DIR}" "${file}")
+    else()
+        file(RELATIVE_PATH in_game "${SRC_DIR}" "${file}")
+    endif()
     string(FIND "${in_game}" "/" slash)
     if(slash EQUAL -1)
         string(APPEND violations "  ${rel}: not inside a layer directory\n")
@@ -96,7 +99,7 @@ foreach(file IN LISTS sources)
         set(reason "")
         if(hit MATCHES "#include[ \t]*\"\.\./")
             set(reason "relative include")
-        elseif(hit MATCHES "#include[ \t]*\"(game|flappy)/" AND NOT CMAKE_MATCH_1 STREQUAL GAME)
+        elseif(hit MATCHES "#include[ \t]*\"(pokemon_rpg|flappy)/" AND NOT CMAKE_MATCH_1 STREQUAL GAME)
             set(reason "${GAME} may not include another game (${CMAKE_MATCH_1}/)")
         elseif(hit MATCHES "#include[ \t]*\"${GAME}/([^/\"]+)/")
             set(target "${CMAKE_MATCH_1}")

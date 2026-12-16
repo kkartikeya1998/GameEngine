@@ -1,0 +1,11 @@
+#pragma once
+#include "engine/ecs/Registry.h"
+#include "pokemon_rpg/ecs/inventory/ItemGrant.h"
+
+namespace ItemPickupSystem {
+    // Grants the world item's contents to `player` (through `grant`, i.e.
+    // InventoryService::grant, which publishes ItemGranted), then destroys
+    // `worldItem`. If the grant is refused, nothing changes. The caller
+    // decides *when* this fires (overlap, interact key, etc).
+    void pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem);
+}

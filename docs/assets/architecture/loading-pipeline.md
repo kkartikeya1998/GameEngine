@@ -18,9 +18,9 @@ database, and a scene compiles its placements from the prefab library. After sta
 
 ## 2. Build structure
 
-- CMake project: `PokemonProject` (one project; `engine/` is added as a subdirectory).
+- CMake project: `PokemonProject` (one project; `engine/` and `games/pokemon_rpg/` are added as subdirectories).
 - Targets: `engine` (`AssetDatabase`, `JsonReader`, `Sheet`, `AnimationSet`, `ComponentRegistry`, `PrefabLibrary`),
-  `game` (`GameAssets`, `Tileset`, `SessionContent`, `SceneLibrary`, `PokemonGame`), `PokemonProject` (the
+  `pokemon_rpg` (`GameAssets`, `Tileset`, `SessionContent`, `SceneLibrary`, `PokemonGame`), `PokemonRPG` (the
   executable).
 - The engine registers its own kinds (`Sheet`, `AnimationSet`) and calls the game through `IGame::RegisterAssets` and
   `IGame::CreateInitialState`, so the engine never includes a game header.
@@ -65,7 +65,7 @@ classDiagram
         class ComponentRegistry
         class PrefabLibrary
     }
-    namespace game {
+    namespace pokemon_rpg {
         class PokemonGame
         class GameAssets {
             <<namespace>>
@@ -133,7 +133,7 @@ Key points, with evidence:
   database by value (a move) ([AssetDatabase.h:296-297](../../../engine/include/engine/assets/AssetDatabase.h#L296-L297),
   [AssetDatabase.cpp:33-44](../../../engine/src/assets/AssetDatabase.cpp#L33-L44)). For the same reason
   `GameAssets` hands each closure a `shared_ptr<const StepRegistry>` and not a pointer to anything on the stack
-  ([GameAssets.cpp:12-36](../../../src/game/content/GameAssets.cpp#L12-L36)).
+  ([GameAssets.cpp:12-36](../../../games/pokemon_rpg/src/content/GameAssets.cpp#L12-L36)).
 - **`finalize()` drops the raw JSON**: each section's `entries` and `files` are cleared once the repositories are
   built ([AssetDatabase.cpp:212-219](../../../engine/src/assets/AssetDatabase.cpp#L212-L219)). The closures stay,
   and with them the shared step and effect registries.
@@ -145,7 +145,7 @@ Key points, with evidence:
   briefly dangle. *Inference from member order; not exercised by a test.*
 - **`PokemonGame` member order is deliberate**: `random_` before `components_` (spawn closures capture `Random&`),
   `components_` before `sessionContent_` (the libraries reference it)
-  ([PokemonGame.h:45-53](../../../include/game/app/PokemonGame.h#L45-L53)).
+  ([PokemonGame.h:45-53](../../../games/pokemon_rpg/include/pokemon_rpg/app/PokemonGame.h#L45-L53)).
 
 ## 6. Lifecycle
 
@@ -179,12 +179,12 @@ flowchart TD
 
 - `PokemonGame` registers the components in its constructor, **before** the database exists. Component checks only
   look up assets when called (`ComponentCheck::require`), and the first call comes in stage 2
-  ([PokemonGame.cpp:16-24](../../../src/game/app/PokemonGame.cpp#L16-L24)).
+  ([PokemonGame.cpp:16-24](../../../games/pokemon_rpg/src/app/PokemonGame.cpp#L16-L24)).
 - `SessionContent` is loaded in `CreateInitialState` because it is the first hook that receives the **finalized**
-  database ([PokemonGame.cpp:48-54](../../../src/game/app/PokemonGame.cpp#L48-L54)).
+  database ([PokemonGame.cpp:48-54](../../../games/pokemon_rpg/src/app/PokemonGame.cpp#L48-L54)).
 - Stage 3 collects scene errors, unknown warp targets, an unknown `startScene` and a broken `player` prefab into
   **one** list. The player is compiled with `compile()` rather than looked up, so a template named as the player is
-  reported too ([SessionContent.cpp:48-78](../../../src/game/session/SessionContent.cpp#L48-L78)).
+  reported too ([SessionContent.cpp:48-78](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L48-L78)).
 
 ## 7. Other architectural considerations
 
@@ -209,9 +209,9 @@ flowchart TD
 | `registerFiles`, file parser | [AssetDatabase.h:93-115, 267-288](../../../engine/include/engine/assets/AssetDatabase.h#L93-L115) |
 | `finalize` | [AssetDatabase.cpp:174-220](../../../engine/src/assets/AssetDatabase.cpp#L174-L220) |
 | `LoadAssets`, `Application` ctor | [Application.cpp:18-47](../../../engine/src/core/Application.cpp#L18-L47) |
-| Game kinds | [GameAssets.cpp](../../../src/game/content/GameAssets.cpp) |
-| `PokemonGame` members, hooks | [PokemonGame.h](../../../include/game/app/PokemonGame.h), [PokemonGame.cpp](../../../src/game/app/PokemonGame.cpp) |
-| Stages 2 and 3, warp checks | [SessionContent.cpp](../../../src/game/session/SessionContent.cpp) |
+| Game kinds | [GameAssets.cpp](../../../games/pokemon_rpg/src/content/GameAssets.cpp) |
+| `PokemonGame` members, hooks | [PokemonGame.h](../../../games/pokemon_rpg/include/pokemon_rpg/app/PokemonGame.h), [PokemonGame.cpp](../../../games/pokemon_rpg/src/app/PokemonGame.cpp) |
+| Stages 2 and 3, warp checks | [SessionContent.cpp](../../../games/pokemon_rpg/src/session/SessionContent.cpp) |
 
 ## 9. Unknowns and limitations
 

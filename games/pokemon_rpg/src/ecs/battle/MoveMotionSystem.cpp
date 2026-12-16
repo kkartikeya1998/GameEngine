@@ -1,0 +1,245 @@
+#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <optional>
+
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/MoveHit.h"
+#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/world/INavigationQuery.h"
+#include "pokemon_rpg/world/SpatialIndex.h"
+
+namespace
+{
+    constexpr float kInf = std::numeric_limits<float>::infinity();
+    // How far short of a contact a dash stops when the exact contact point overlaps a solid target (world px).
+    constexpr float kContactSlack = 0.01f;
+
+    // Entry and exit times on one axis: [a, a + aSize] moving by d against [b, b + bSize].
+    bool axisTimes(float a, float aSize, float d, float b, float bSize, float &enter, float &exit)
+    {
+        if (d > 0.f)
+        {
+            enter = (b - (a + aSize)) / d;
+            exit = (b + bSize - a) / d;
+        }
+        else if (d < 0.f)
+        {
+            enter = (b + bSize - a) / d;
+            exit = (b - (a + aSize)) / d;
+        }
+        else
+        {
+            if (!(a < b + bSize && a + aSize > b))
+                return false; // never overlaps on this axis
+            enter = -kInf;
+            exit = kInf;
+        }
+        return true;
+    }
+
+    AABB moved(const AABB &box, Vec2f delta) { return AABB{box.x + delta.x, box.y + delta.y, box.width, box.height}; }
+
+    // The box covering `box` and `box` moved by delta.
+    AABB swept(const AABB &box, Vec2f delta)
+    {
+        return AABB{std::min(box.x, box.x + delta.x), std::min(box.y, box.y + delta.y), box.width + std::abs(delta.x),
+                    box.height + std::abs(delta.y)};
+    }
+
+    // The entity's box at (x, y): its collider, or a point without one.
+    AABB boxAt(const CollisionComponent *collision, float x, float y)
+    {
+        return collision ? collision->resolve(x, y) : AABB{x, y, 0.f, 0.f};
+    }
+
+    void reindex(SpatialIndex &spatial, const CollisionComponent *collision, EntityID id, const PositionComponent &pos)
+    {
+        if (collision)
+            spatial.insert(id, collision->resolve(pos.x, pos.y));
+    }
+
+    // Faces along the dash. Only entities MovementSystem moves: VelocityIntegration moves the others by velocity.
+    void face(Registry &registry, EntityID id, Vec2f velocity)
+    {
+        if (!registry.has<MovementStateComponent>(id))
+            return;
+        if (auto *v = registry.get<VelocityComponent>(id))
+        {
+            v->vx = velocity.x;
+            v->vy = velocity.y;
+        }
+    }
+
+    // The dash is over: at the origin, stopped, the component gone.
+    void endDash(Registry &registry, SpatialIndex &spatial, EntityID id, PositionComponent &pos, Vec2f origin)
+    {
+        pos.x = origin.x;
+        pos.y = origin.y;
+        reindex(spatial, registry.get<CollisionComponent>(id), id, pos);
+        face(registry, id, {0.f, 0.f});
+        registry.remove<DashComponent>(id); // pos stays valid: another pool
+    }
+
+    struct Contact
+    {
+        EntityID target;
+        float t = kInf;
+    };
+
+    // The first opposing combatant `box` meets while moving by delta.
+    std::optional<Contact> firstContact(const Registry &registry, const SpatialIndex &spatial, EntityID self,
+                                        BattleSide side, const AABB &box, Vec2f delta)
+    {
+        std::optional<Contact> best;
+        spatial.query(swept(box, delta), [&](EntityID other)
+        {
+            if (other == self)
+                return false;
+            const auto *combatant = registry.get<CombatantComponent>(other);
+            const auto *otherPos = registry.get<PositionComponent>(other);
+            const auto *otherBox = registry.get<CollisionComponent>(other);
+            if (!combatant || combatant->side == side || !otherPos || !otherBox)
+                return false;
+            const float t = MoveMotionSystem::sweepEntry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
+            if (t >= 0.f && (!best || t < best->t)) // ids come in ascending order: a tie keeps the lower
+                best = Contact{other, t};
+            return false;
+        });
+        return best;
+    }
+
+    bool isFree(const INavigationQuery &navigation, const AABB &box, EntityID self, Traversal modes)
+    {
+        return navigation.inBounds(box) && navigation.isPassable(box, modes) && !navigation.isBlocked(box, self);
+    }
+
+    void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
+                    std::vector<MoveHit> &hits, EntityID id, PositionComponent &pos, DashComponent &dash,
+                    BattleSide side, float dt)
+    {
+        const auto *collision = registry.get<CollisionComponent>(id);
+        const auto *capability = registry.get<MovementCapabilityComponent>(id);
+        const Traversal modes = capability ? capability->flags : Traversal::Walking;
+
+        const float step = std::min(dash.speed * dt, dash.maxDistance - dash.travelled);
+        // Half the smallest side, so a fast dash can't pass through a collider as thin as its own.
+        const float subStep = collision ? std::max(0.5f, 0.5f * std::min(collision->width, collision->height)) : step;
+
+        float done = 0.f;
+        bool turn = false;
+        while (done < step && !turn)
+        {
+            const float d = std::min(subStep, step - done);
+            const Vec2f delta{dash.dir.x * d, dash.dir.y * d};
+            const AABB from = boxAt(collision, pos.x, pos.y);
+
+            std::optional<Contact> contact;
+            if (collision)
+                contact = firstContact(registry, spatial, id, side, from, delta);
+            if (contact)
+            {
+                Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
+                // Already touching (t = 0) is a hit even though the boxes overlap.
+                bool reached = contact->t == 0.f || isFree(navigation, boxAt(collision, at.x, at.y), id, modes);
+                if (!reached)
+                {
+                    // A solid target blocks a box that rounding left overlapping it by a hair: stop a hair short.
+                    const Vec2f shortOf{at.x - dash.dir.x * kContactSlack, at.y - dash.dir.y * kContactSlack};
+                    if (isFree(navigation, boxAt(collision, shortOf.x, shortOf.y), id, modes))
+                    {
+                        at = shortOf;
+                        reached = true;
+                    }
+                }
+                if (reached)
+                {
+                    pos.x = at.x;
+                    pos.y = at.y;
+                    dash.travelled += d * contact->t;
+                    dash.hit = true;
+                    hits.push_back(MoveHit{id, contact->target, dash.move});
+                }
+                turn = true;
+            }
+            else if (!isFree(navigation, moved(from, delta), id, modes))
+                turn = true; // a wall: stop just before it
+            else
+            {
+                pos.x += delta.x;
+                pos.y += delta.y;
+                done += d;
+                dash.travelled += d;
+            }
+        }
+        if (turn || dash.travelled >= dash.maxDistance - 1e-3f)
+            dash.phase = DashPhase::Back;
+        reindex(spatial, collision, id, pos);
+    }
+}
+
+float MoveMotionSystem::sweepEntry(const AABB &a, Vec2f delta, const AABB &b)
+{
+    if (a.intersects(b))
+        return 0.f;
+    float enterX = 0.f, exitX = 0.f, enterY = 0.f, exitY = 0.f;
+    if (!axisTimes(a.x, a.width, delta.x, b.x, b.width, enterX, exitX) ||
+        !axisTimes(a.y, a.height, delta.y, b.y, b.height, enterY, exitY))
+        return -1.f;
+    const float enter = std::max(enterX, enterY);
+    const float exit = std::min(exitX, exitY);
+    if (enter < exit && enter >= 0.f && enter <= 1.f)
+        return enter;
+    return -1.f;
+}
+
+void MoveMotionSystem::update(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
+                              std::vector<MoveHit> &hits, float dt)
+{
+    // collect: a finished dash removes its component.
+    for (EntityID id : registry.collect<DashComponent>())
+    {
+        auto *pos = registry.get<PositionComponent>(id);
+        auto *dash = registry.get<DashComponent>(id);
+        if (!pos)
+        {
+            registry.remove<DashComponent>(id);
+            continue;
+        }
+        const auto *combatant = registry.get<CombatantComponent>(id);
+        if (!combatant)
+        {
+            endDash(registry, spatial, id, *pos, dash->origin); // the battle ended mid-dash
+            continue;
+        }
+        const Vec2f facing{dash->dir.x * dash->speed, dash->dir.y * dash->speed}; // on both legs: it backs off
+
+        if (dash->phase == DashPhase::Out)
+        {
+            advanceOut(registry, navigation, spatial, hits, id, *pos, *dash, combatant->side, dt);
+            face(registry, id, facing);
+            continue;
+        }
+
+        const Vec2f toOrigin{dash->origin.x - pos->x, dash->origin.y - pos->y};
+        const float distance = std::sqrt(toOrigin.x * toOrigin.x + toOrigin.y * toOrigin.y);
+        const float step = dash->speed * dt;
+        if (distance <= step)
+        {
+            endDash(registry, spatial, id, *pos, dash->origin);
+            continue;
+        }
+        pos->x += toOrigin.x / distance * step;
+        pos->y += toOrigin.y / distance * step;
+        reindex(spatial, registry.get<CollisionComponent>(id), id, *pos);
+        face(registry, id, facing);
+    }
+}

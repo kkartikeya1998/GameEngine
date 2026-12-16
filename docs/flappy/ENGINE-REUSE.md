@@ -1,5 +1,10 @@
 # How Flappy reuses the engine
 
+> **Paths before R03.** This is a record: paths and names here are from before restructure R03, which moved the RPG
+> to `games/pokemon_rpg/` (`include/game/` → `games/pokemon_rpg/include/pokemon_rpg/`, `src/game/` → `games/pokemon_rpg/src/`,
+> `tests/game/` → `games/pokemon_rpg/tests/`, `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`; targets `game`,
+> `PokemonProject`, `game_tests` → `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`). See [the restructure](../restructure/PROGRESS.md).
+
 Flappy (window title "Blockwing") is a second, unrelated 2D game built on the same `engine` static library as the
 RPG: a one-button flapper drawn only with flat-coloured rectangles. This page answers two questions:
 

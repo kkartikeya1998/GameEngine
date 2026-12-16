@@ -24,7 +24,7 @@ Introduced in A01 (`JsonReader`, `ComponentRegistry`), A02 (`PrefabLibrary`), A0
 
 - `engine`: `JsonReader`, `ComponentRegistry`, `ComponentCheck`, `ComponentDefs`, `SpawnContext`, `PrefabLibrary`,
   and `registerEngineComponents` (`sprite`, `animation`, `collider`).
-- `game`: `registerGameComponents` (`movement`, `traversal`, `wander`, `creature`, `health`, `inventory`,
+- `pokemon_rpg`: `registerGameComponents` (`movement`, `traversal`, `wander`, `creature`, `health`, `inventory`,
   `playerControl`, `interactable`, `worldItem`, `warp`).
 
 ## 3. Important classes
@@ -235,7 +235,7 @@ nonsense errors ([ComponentRegistry.cpp:41-92](../../../engine/src/ecs/Component
 | Loader: read, resolve, compile | [PrefabLibrary.cpp:30-166](../../../engine/src/ecs/PrefabLibrary.cpp#L30-L166) |
 | `compile`, `spawn` | [PrefabLibrary.cpp:182-227](../../../engine/src/ecs/PrefabLibrary.cpp#L182-L227) |
 | Engine components | [EngineComponents.h](../../../engine/include/engine/ecs/EngineComponents.h) |
-| Game components | [GameComponents.h](../../../include/game/ecs/GameComponents.h), [GameComponents.cpp:223](../../../src/game/ecs/GameComponents.cpp#L223) |
+| Game components | [GameComponents.h](../../../games/pokemon_rpg/include/pokemon_rpg/ecs/GameComponents.h), [GameComponents.cpp:223](../../../games/pokemon_rpg/src/ecs/GameComponents.cpp#L223) |
 
 ## 9. Unknowns and limitations
 

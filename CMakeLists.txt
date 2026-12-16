@@ -39,7 +39,7 @@ if(TARGET freetype AND TARGET harfbuzz)
 endif()
 
 # Tests: doctest, fetched at a pinned tag (D3). The engine's are in
-# engine/tests, the games' in tests/. Run with: ctest --test-dir <build-dir>
+# engine/tests, the RPG's in games/pokemon_rpg/tests, Flappy's in tests/. Run with: ctest --test-dir <build-dir>
 option(POKEMON_BUILD_TESTS "Build the test executables and register them with CTest" ON)
 if(POKEMON_BUILD_TESTS)
     enable_testing()
@@ -71,117 +71,40 @@ add_custom_target(check_engine_boundary ALL
     VERBATIM
 )
 
-# Fails the build if a game layer includes one it may not (ARCHITECTURE.md
+# Fails the build if an RPG layer includes one it may not (ARCHITECTURE.md
 # section 3.2; see the script header), or includes the other game.
 add_custom_target(check_layers ALL
-    COMMAND ${CMAKE_COMMAND} -DGAME_ROOT=${CMAKE_SOURCE_DIR}
+    COMMAND ${CMAKE_COMMAND} -DGAME=pokemon_rpg
+            -DINCLUDE_DIR=${CMAKE_SOURCE_DIR}/games/pokemon_rpg/include/pokemon_rpg
+            -DSRC_DIR=${CMAKE_SOURCE_DIR}/games/pokemon_rpg/src
+            -DLAYERS=${CMAKE_SOURCE_DIR}/games/pokemon_rpg/layers.cmake
             -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
-    COMMENT "Checking game layer includes"
+    COMMENT "Checking pokemon_rpg layer includes"
     VERBATIM
 )
 
 # The same check for Flappy's layers (docs/flappy/PLAN.md).
+# Its table is in tools/ until Flappy moves to games/flappy (R04).
 add_custom_target(check_flappy_layers ALL
-    COMMAND ${CMAKE_COMMAND} -DGAME_ROOT=${CMAKE_SOURCE_DIR} -DGAME=flappy
+    COMMAND ${CMAKE_COMMAND} -DGAME=flappy
+            -DINCLUDE_DIR=${CMAKE_SOURCE_DIR}/include/flappy
+            -DSRC_DIR=${CMAKE_SOURCE_DIR}/src/flappy
+            -DLAYERS=${CMAKE_SOURCE_DIR}/tools/flappy_layers.cmake
             -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake
     COMMENT "Checking flappy layer includes"
     VERBATIM
 )
 
 # ---------------------------------------------------------------------------
-# game — the RPG built on the engine (static library), so tests can link it.
-# Content comes from the asset root (LaunchOptions, D10): game.json and
-# the files found by folder (D42); nothing at runtime depends on the source tree.
+# pokemon_rpg — the RPG: the library, PokemonRPG and pokemon_rpg_tests
+# (games/pokemon_rpg/CMakeLists.txt).
 # ---------------------------------------------------------------------------
-add_library(game STATIC
-    src/game/world/Map.cpp
-    src/game/world/SpatialIndex.cpp
-
-    src/game/ecs/GameComponents.cpp
-    src/game/ecs/movement/MovementSystem.cpp
-    src/game/ecs/movement/FreeSpot.cpp
-    src/game/ecs/battle/BattleAISystem.cpp
-    src/game/ecs/battle/MoveMotionSystem.cpp
-    src/game/session/GameSession.cpp
-    src/game/session/SceneLibrary.cpp
-    src/game/session/SceneParser.cpp
-    src/game/session/SceneSpawner.cpp
-    src/game/session/SessionContent.cpp
-    src/game/session/SessionNavigation.cpp
-    src/game/session/SessionSpatial.cpp
-    src/game/session/SessionSchedule.cpp
-    src/game/ecs/player/PlayerCarryOver.cpp
-    src/game/ecs/collision/CollisionSystem.cpp
-    src/game/ecs/inventory/InventorySystem.cpp
-    src/game/ecs/interaction/ItemPickupSystem.cpp
-    src/game/ecs/interaction/WarpSystem.cpp
-    src/game/domain/inventory/InventoryService.cpp
-    src/game/domain/battle/BattleDirector.cpp
-    src/game/domain/battle/DamageCalc.cpp
-    src/game/domain/health/HealthService.cpp
-    src/game/domain/progression/EvolutionService.cpp
-    src/game/domain/progression/EvolutionTimeline.cpp
-    src/game/domain/progression/ProgressionService.cpp
-    src/game/domain/battle/MoveRunner.cpp
-    src/game/domain/interaction/InteractionDirector.cpp
-    src/game/domain/interaction/StepHandlers.cpp
-    src/game/domain/items/ItemEffectHandlers.cpp
-
-    src/game/state/GameplayState.cpp
-    src/game/state/GameplayBindings.cpp
-    src/game/state/MapRenderer.cpp
-    src/game/state/HealthBarRenderer.cpp
-    src/game/state/AimMarkerRenderer.cpp
-    src/game/state/PlayerHudRenderer.cpp
-    src/game/state/EvolutionAnimation.cpp
-    src/game/state/EvolutionState.cpp
-    src/game/state/DamagePopup.cpp
-    src/game/state/PauseState.cpp
-    src/game/state/InventoryState.cpp
-    src/game/state/ChoiceState.cpp
-    src/game/state/DialogueState.cpp
-    src/game/state/StateFactory.cpp
-    src/game/state/StateStackPresenter.cpp
-
-    src/game/content/metadata/InteractionAssetMetadata.cpp
-    src/game/content/metadata/StepRegistry.cpp
-    src/game/content/metadata/Tileset.cpp
-    src/game/content/metadata/ItemEffects.cpp
-    src/game/content/metadata/ItemMetadata.cpp
-    src/game/content/metadata/MoveMetadata.cpp
-    src/game/content/metadata/MoveMotions.cpp
-    src/game/content/metadata/Species.cpp
-    src/game/content/metadata/TypeInfo.cpp
-    src/game/content/GameAssets.cpp
-    src/game/content/ContentManifestLoader.cpp
-
-    src/game/app/PokemonGame.cpp
-    src/game/app/LaunchOptions.cpp
-    )
-
-target_include_directories(game PUBLIC
-    ${CMAKE_SOURCE_DIR}/include
-)
-
-target_link_libraries(game PUBLIC engine SFML::Graphics SFML::Window SFML::System)
-add_dependencies(game check_engine_boundary check_layers)
-
-add_executable(PokemonProject
-    src/main.cpp
-)
-
-target_link_libraries(PokemonProject PRIVATE game)
-
-# assets/ is copied next to the exe on every build (about 9 MB), so content
-# edits need no reconfigure. The exe reads <exe dir>/assets by default (D10).
-# CLEAN: files are found by folder (D42), so one that was deleted or renamed
-# in assets/ would otherwise still be loaded.
-copy_assets_next_to(PokemonProject ${CMAKE_SOURCE_DIR}/assets TARGET copy_assets CLEAN)
+add_subdirectory(games/pokemon_rpg)
 
 # ---------------------------------------------------------------------------
 # flappy — a second game on the same engine (docs/flappy/PLAN.md): a
 # one-button flapper drawn with flat rects. Depends on engine only; it never
-# includes game/, and game/ never includes it (check_layers).
+# includes pokemon_rpg/, and pokemon_rpg/ never includes it (check_layers).
 # ---------------------------------------------------------------------------
 add_library(flappy STATIC
     src/flappy/content/FlappyTuning.cpp

@@ -1,0 +1,739 @@
+// The content the game ships, assets/ itself: all of it must load, as it does
+// when the game starts, and a few facts about it must hold. A change to the
+// content that breaks one of these on purpose updates the test.
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <tuple>
+#include <utility>
+#include <vector>
+
+#include "engine/assets/AssetDatabase.h"
+#include "engine/assets/FileSystemAssetResolver.h"
+#include "engine/assets/source/JsonMetadataSource.h"
+#include "engine/resources/ResourceCache.h"
+#include "engine/core/EngineConfig.h"
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/ecs/EngineComponents.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "engine/ecs/systems/AnimationSystem.h"
+#include "pokemon_rpg/content/ContentManifestLoader.h"
+#include "pokemon_rpg/content/GameAssets.h"
+#include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
+#include "pokemon_rpg/content/metadata/InteractionSteps.h"
+#include "pokemon_rpg/core/ContentManifest.h"
+#include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/core/Random.h"
+#include "pokemon_rpg/ecs/GameComponents.h"
+#include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/interaction/TriggerContact.h"
+#include "pokemon_rpg/ecs/interaction/WarpComponent.h"
+#include "pokemon_rpg/ui/TextWrap.h"
+#include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
+#include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
+#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/MoveMotions.h"
+#include "pokemon_rpg/content/metadata/Species.h"
+#include "pokemon_rpg/content/metadata/TypeInfo.h"
+#include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/Experience.h"
+#include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
+#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+#include "pokemon_rpg/session/Scene.h"
+#include "pokemon_rpg/session/SceneSpawner.h"
+#include "pokemon_rpg/session/SessionContent.h"
+
+namespace
+{
+    constexpr Vec2f kPosition{250.f, 280.f};
+
+    // Loads assets/ like PokemonGame does. Throws AssetLoadException, which
+    // lists every problem, if any file is broken.
+    struct Fixture
+    {
+        Fixture()
+            : manifest(ContentManifestLoader::load(FileSystemAssetResolver(GAME_ASSETS_DIR))), assets(config()),
+              content(load())
+        {
+        }
+
+        static EngineConfig config()
+        {
+            EngineConfig config;
+            config.tileSize = static_cast<int>(GameConfig{}.tileSize);
+            config.assetRoot = GAME_ASSETS_DIR;
+            return config;
+        }
+
+        SessionContent load()
+        {
+            GameAssets::registerAndLoad(assets, GAME_ASSETS_DIR);
+            assets.finalize();
+            registerEngineComponents(components);
+            registerGameComponents(components, random);
+            return SessionContent::load(GAME_ASSETS_DIR, manifest, JsonMetadataSource{}, components, assets);
+        }
+
+        const Scene &scene(const std::string &id) const
+        {
+            const Scene *scene = content.scenes.find(id);
+            REQUIRE(scene != nullptr);
+            return *scene;
+        }
+
+        EntityID spawn(const std::string &prefab)
+        {
+            const auto entity = content.prefabs.spawn(registry, prefab, kPosition);
+            REQUIRE(entity.ok());
+            return entity.value();
+        }
+
+        // Like a scene's entity with these "components".
+        EntityID place(const std::string &prefab, const char *overrides)
+        {
+            const auto defs = content.prefabs.compile(prefab, nlohmann::json::parse(overrides), "entities[0]");
+            const std::string first = defs.ok() ? "" : defs.error().front();
+            REQUIRE_MESSAGE(defs.ok(), first);
+            return content.prefabs.spawn(registry, defs.value(), kPosition);
+        }
+
+        void checkCollider(EntityID entity, const CollisionComponent &expected)
+        {
+            const auto *box = registry.get<CollisionComponent>(entity);
+            REQUIRE(box != nullptr);
+            CHECK(box->offsetX == expected.offsetX);
+            CHECK(box->offsetY == expected.offsetY);
+            CHECK(box->width == expected.width);
+            CHECK(box->height == expected.height);
+            CHECK(box->solid == expected.solid);
+        }
+
+        float depth(EntityID entity)
+        {
+            return spriteDepth(*registry.get<SpriteAssetComponent>(entity), *registry.get<PositionComponent>(entity));
+        }
+
+        ContentManifest manifest;
+        AssetDatabase assets;
+        Random random{1};
+        ComponentRegistry components;
+        SessionContent content; // after the members load() fills and it refers to
+        Registry registry;
+    };
+}
+
+TEST_SUITE("ShippedContent")
+{
+    TEST_CASE("everything in assets/ loads, and both scenes spawn all their entities")
+    {
+        const Fixture f;
+        CHECK(f.manifest.startScene == "route_1");
+        CHECK(f.content.scenes.size() == 2);
+
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 8}};
+        for (const auto &[id, count] : entityCounts)
+        {
+            CAPTURE(id);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            CHECK(world.collect<PositionComponent>().size() == count);
+            const SpawnPoint spawn = f.scene(id).spawns.at(Scene::kDefaultSpawn);
+            CHECK(spawn.x == 200.f);
+            CHECK(spawn.y == 800.f);
+        }
+    }
+
+    TEST_CASE("the banner and the Bulbasaur of route_1 have keys of their own for the gift")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("route_1"), world, f.content.prefabs);
+        std::vector<std::string> keys;
+        world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+        {
+            for (const InteractableComponent::Option &option : interactable.options)
+                if (option.interactionId == "route1/wild_gift")
+                    keys.push_back(interactable.targetKey);
+        });
+        std::ranges::sort(keys);
+        CHECK(keys == std::vector<std::string>{"route_1/blue_banner_1", "route_1/bulbasaur_1"});
+    }
+
+    TEST_CASE("the Bulbasaur of route_1 offers Battle, then Talk, under its name, both on a press")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("route_1"), world, f.content.prefabs);
+        int found = 0;
+        world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+        {
+            if (interactable.targetKey != "route_1/bulbasaur_1")
+                return;
+            ++found;
+            CHECK(interactable.name == "Bulbasaur");
+            REQUIRE(interactable.options.size() == 2);
+            CHECK(interactable.options[0].label == "Battle");
+            CHECK(interactable.options[0].interactionId == "wild_battle");
+            CHECK(interactable.options[1].label == "Talk");
+            CHECK(interactable.options[1].interactionId == "route1/wild_gift");
+            for (const InteractableComponent::Option &option : interactable.options)
+                CHECK(option.trigger == InteractableComponent::Trigger::Press);
+        });
+        CHECK(found == 1);
+    }
+
+    TEST_CASE("the Charmander of viridian_forest ambushes a player who comes within 1.5 tiles")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
+        int found = 0;
+        world.each<InteractableComponent>([&](EntityID id, const InteractableComponent &interactable)
+        {
+            if (interactable.targetKey != "viridian_forest/charmander_1")
+                return;
+            ++found;
+            REQUIRE(interactable.options.size() == 1);
+            CHECK(interactable.options[0].interactionId == "wild_ambush");
+            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Proximity);
+            CHECK(interactable.options[0].radius == doctest::Approx(1.5f * GameConfig{}.tileSize));
+            CHECK(world.has<CreatureComponent>(id));
+            CHECK(world.has<WildComponent>(id));
+            CHECK(world.has<CollisionComponent>(id));
+        });
+        CHECK(found == 1);
+    }
+
+    TEST_CASE("wild_battle and wild_ambush are repeatable battles with a line for each outcome, the ambush after a line")
+    {
+        const Fixture f;
+        auto checkBattle = [](const InteractionStep &step)
+        {
+            CHECK(step.type == "battle");
+            const auto *battle = dynamic_cast<const BattleStep *>(&step);
+            REQUIRE(battle != nullptr);
+            for (const StepList *list : {&battle->won, &battle->lost, &battle->fled})
+            {
+                REQUIRE(list->size() == 1);
+                CHECK((*list)[0]->type == "dialogue");
+            }
+        };
+
+        const auto *battle = f.assets.find<InteractionAssetMetadata>("wild_battle");
+        REQUIRE(battle != nullptr);
+        CHECK(battle->repeatable); // fled or lost: the player may try again
+        REQUIRE(battle->steps.size() == 1);
+        checkBattle(*battle->steps[0]);
+
+        const auto *ambush = f.assets.find<InteractionAssetMetadata>("wild_ambush");
+        REQUIRE(ambush != nullptr);
+        CHECK(ambush->repeatable);
+        REQUIRE(ambush->steps.size() == 2);
+        CHECK(ambush->steps[0]->type == "dialogue");
+        checkBattle(*ambush->steps[1]);
+    }
+
+    TEST_CASE("the player is a level 5 Squirtle, with its HP from the species and its look from its form")
+    {
+        Fixture f;
+        const EntityID player = f.spawn(f.manifest.player);
+        CHECK(f.registry.has<PlayerControlComponent>(player));
+        const auto *movement = f.registry.get<FreeMovementComponent>(player);
+        REQUIRE(movement != nullptr);
+        CHECK(movement->speed == 128.f);
+        CHECK(movement->sprintMultiplier == 1.5f);
+        const auto *creature = f.registry.get<CreatureComponent>(player);
+        REQUIRE(creature != nullptr);
+        CHECK(f.assets.get(creature->species).name == "Squirtle");
+        CHECK(creature->level == 5);
+        CHECK_FALSE(f.registry.has<WildComponent>(player));
+        const auto *health = f.registry.get<HealthComponent>(player);
+        REQUIRE(health != nullptr);
+        CHECK(health->currentHP == 19); // base 44 at level 5: 2*44*5/100 + 5 + 10
+        CHECK(health->maxHP == 19);
+        const auto *stats = f.registry.get<StatsComponent>(player);
+        REQUIRE(stats != nullptr);
+        CHECK(stats->types[0] == f.assets.handle<TypeInfo>("water"));
+        CHECK_FALSE(stats->types[1].valid());
+        REQUIRE(f.registry.has<InventoryComponent>(player));
+        CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
+        f.checkCollider(player, {0.f, -18.f, 28.f, 12.f}); // forms/squirtle: its shadow (D64)
+        CHECK(f.depth(player) == 258.f);                    // the shadow's centre: 11 image px above the frame's bottom
+        const auto *animation = f.registry.get<AnimationComponent>(player);
+        REQUIRE(animation != nullptr);
+        CHECK(animation->clipSet == "squirtle");
+    }
+
+    TEST_CASE("game.json sets the health bars' look, and the player and the Bulbasaur anchor their bars at their heads")
+    {
+        Fixture f;
+        const HealthBarConfig &bar = f.manifest.healthBar;
+        CHECK(bar.width == 64.f);
+        CHECK(bar.height == 4.f);
+        CHECK(bar.border == 1.f);
+        CHECK(bar.margin == 2.f);
+        CHECK(bar.high == Color{64, 200, 72, 255});
+
+        const std::vector<std::pair<std::string, float>> anchors{{f.manifest.player, 32.f}, {"pokemon/bulbasaur", 38.f}};
+        for (const auto &[prefab, offset] : anchors)
+        {
+            CAPTURE(prefab);
+            const auto *anchor = f.registry.get<HealthBarAnchorComponent>(f.spawn(prefab));
+            REQUIRE(anchor != nullptr);
+            CHECK(anchor->offset == offset);
+        }
+    }
+
+    TEST_CASE("Tackle is a normal physical dash, and every creature of both scenes and the player know it in slot 1")
+    {
+        Fixture f;
+        const MoveMetadata *tackle = f.assets.find<MoveMetadata>("tackle");
+        REQUIRE(tackle != nullptr);
+        CHECK(tackle->name == "Tackle");
+        CHECK(tackle->type == "normal");
+        CHECK(tackle->category == MoveCategory::Physical);
+        CHECK(tackle->power == 40);
+        CHECK(tackle->cooldown == doctest::Approx(0.8f));
+        const auto *dash = dynamic_cast<const DashMotion *>(tackle->motion.get());
+        REQUIRE(dash != nullptr);
+        CHECK(dash->range == 1.f); // tiles (D60)
+        CHECK(dash->speed == 14.f);
+
+        const auto tackleHandle = f.assets.handle<MoveMetadata>("tackle");
+        const auto knowsTackle = [&](const Registry &registry, EntityID entity)
+        {
+            const auto *moveset = registry.get<MovesetComponent>(entity);
+            REQUIRE(moveset != nullptr);
+            CHECK(moveset->count >= 1);
+            CHECK(moveset->slots[0] == tackleHandle);
+        };
+
+        std::size_t creatures = 0;
+        for (const char *id : {"route_1", "viridian_forest"})
+        {
+            CAPTURE(id);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            for (const EntityID entity : world.collect<CreatureComponent>())
+            {
+                knowsTackle(world, entity);
+                ++creatures;
+            }
+        }
+        CHECK(creatures > 0);
+        knowsTackle(f.registry, f.spawn(f.manifest.player));
+    }
+
+    TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")
+    {
+        Fixture f;
+        const EntityID wild = f.spawn("pokemon/bulbasaur");
+        REQUIRE(f.registry.has<WanderAIComponent>(wild));
+        CHECK(f.registry.get<WanderAIComponent>(wild)->wanderSpeed == 60.f);
+        CHECK(f.registry.has<WildComponent>(wild));
+        const auto *creature = f.registry.get<CreatureComponent>(wild);
+        REQUIRE(creature != nullptr);
+        CHECK(creature->species == f.assets.handle<Species>("bulbasaur"));
+        CHECK(creature->level == 5);
+        CHECK(f.registry.get<HealthComponent>(wild)->maxHP == 19); // base 45 at level 5
+        const auto *stats = f.registry.get<StatsComponent>(wild);
+        REQUIRE(stats != nullptr);
+        CHECK(stats->types[0] == f.assets.handle<TypeInfo>("grass"));
+        CHECK(stats->types[1] == f.assets.handle<TypeInfo>("poison"));
+        f.checkCollider(wild, {0.f, -26.f, 28.f, 12.f}); // its shadow, from scripts/import_pokemon.py
+        CHECK(f.depth(wild) == 250.f);                    // the shadow's centre: 15 image px above the frame's bottom
+
+        const EntityID placed = f.place(
+            "pokemon/bulbasaur", R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
+        CHECK(f.registry.get<CreatureComponent>(placed)->species == f.assets.handle<Species>("bulbasaur"));
+        CHECK(f.registry.get<CreatureComponent>(placed)->level == 8);
+        CHECK(f.registry.get<HealthComponent>(placed)->maxHP == 25); // base 45 at level 8
+        const auto *tiles = f.registry.get<TileRestrictionComponent>(placed);
+        REQUIRE(tiles != nullptr);
+        CHECK(tiles->allowedTiles.size() == 2);
+        CHECK(tiles->isAllowed(1, 2));
+        CHECK_FALSE(tiles->isAllowed(3, 3));
+    }
+
+    // scripts/import_pokemon.py makes them: a folder without them means the script wasn't run.
+    TEST_CASE("every Pokemon sprite folder has its animation set, a wild prefab pokemon/<id>, a form forms/<id> and a species")
+    {
+        Fixture f;
+        std::vector<std::string> ids;
+        for (const auto &entry : std::filesystem::directory_iterator(std::filesystem::path(GAME_ASSETS_DIR) / "textures" / "pokemon"))
+            if (entry.is_directory() && std::filesystem::exists(entry.path() / "AnimData.xml"))
+                ids.push_back(entry.path().filename().string());
+        std::ranges::sort(ids);
+        CHECK(ids.size() >= 10); // the nine Gen 1 starters, politoed
+
+        for (const std::string &id : ids)
+        {
+            CAPTURE(id);
+            const AnimationSet *set = f.assets.find<AnimationSet>(id);
+            REQUIRE(set != nullptr);
+            CHECK(set->clips.contains("idle"));
+            CHECK(set->clips.contains("walk"));
+            CHECK(set->clips.contains("run"));
+            REQUIRE(f.assets.find<Species>(id) != nullptr);
+
+            const EntityID wild = f.spawn("pokemon/" + id);
+            const auto *creature = f.registry.get<CreatureComponent>(wild);
+            REQUIRE(creature != nullptr);
+            CHECK(creature->species == f.assets.handle<Species>(id));
+            CHECK(f.registry.has<WildComponent>(wild));
+            CHECK(f.registry.has<WanderAIComponent>(wild));
+            CHECK(f.registry.has<HealthBarAnchorComponent>(wild));
+            const auto *animation = f.registry.get<AnimationComponent>(wild);
+            REQUIRE(animation != nullptr);
+            const auto *sprite = f.registry.get<SpriteAssetComponent>(wild);
+            const std::string setId = !animation->clipSet.empty() ? animation->clipSet : (sprite ? sprite->assetId : "");
+            CHECK(setId == id);
+            const auto *box = f.registry.get<CollisionComponent>(wild);
+            REQUIRE(box != nullptr);
+            CHECK(box->width > 0.f);
+            CHECK(box->height > 0.f);
+
+            // The form is the wild prefab's look without its wildness (D64). Copies: spawning the form adds to
+            // the same pools, which invalidates the pointers above.
+            const std::string wildSet = animation->clipSet;
+            const CollisionComponent wildBox = *box;
+            const float wildBar = f.registry.get<HealthBarAnchorComponent>(wild)->offset;
+            const EntityID form = f.spawn("forms/" + id);
+            CHECK_FALSE(f.registry.has<CreatureComponent>(form));
+            CHECK_FALSE(f.registry.has<WildComponent>(form));
+            CHECK_FALSE(f.registry.has<WanderAIComponent>(form));
+            CHECK(f.registry.get<AnimationComponent>(form)->clipSet == wildSet);
+            const auto *formBox = f.registry.get<CollisionComponent>(form);
+            REQUIRE(formBox != nullptr);
+            f.checkCollider(form, wildBox);
+            CHECK(f.depth(form) == f.depth(wild));
+            REQUIRE(f.registry.has<HealthBarAnchorComponent>(form));
+            CHECK(f.registry.get<HealthBarAnchorComponent>(form)->offset == wildBar);
+        }
+    }
+
+    TEST_CASE("the starters evolve at 7 and 10, level on the medium slow curve, and every species has a form")
+    {
+        const Fixture f;
+        const std::vector<std::pair<std::string, int>> yields{
+            {"bulbasaur", 64},  {"ivysaur", 142},   {"venusaur", 236},  {"charmander", 62}, {"charmeleon", 142},
+            {"charizard", 240}, {"squirtle", 63},   {"wartortle", 142}, {"blastoise", 239}, {"politoed", 225}};
+        for (const auto &[id, baseExp] : yields)
+        {
+            CAPTURE(id);
+            const Species *species = f.assets.find<Species>(id);
+            REQUIRE(species != nullptr);
+            CHECK(species->baseExp == baseExp);
+            CHECK(species->growth == Growth::MediumSlow);
+            CHECK(f.content.forms.contains(id));
+        }
+
+        const std::vector<std::tuple<std::string, std::string, int>> chains{
+            {"bulbasaur", "ivysaur", 7},  {"ivysaur", "venusaur", 10},   {"charmander", "charmeleon", 7},
+            {"charmeleon", "charizard", 10}, {"squirtle", "wartortle", 7}, {"wartortle", "blastoise", 10}};
+        for (const auto &[from, into, level] : chains)
+        {
+            CAPTURE(from);
+            const auto &evolution = f.assets.find<Species>(from)->evolution;
+            REQUIRE(evolution.has_value());
+            CHECK(evolution->into == into);
+            CHECK(evolution->level == level);
+        }
+        for (const char *last : {"venusaur", "charizard", "blastoise", "politoed"})
+            CHECK_FALSE(f.assets.find<Species>(last)->evolution.has_value());
+    }
+
+    TEST_CASE("the nine starters have their types, and Charizard flies")
+    {
+        const Fixture f;
+        const std::vector<std::pair<std::string, std::vector<std::string>>> expected{
+            {"bulbasaur", {"grass", "poison"}}, {"ivysaur", {"grass", "poison"}}, {"venusaur", {"grass", "poison"}},
+            {"charmander", {"fire"}},           {"charmeleon", {"fire"}},         {"charizard", {"fire", "flying"}},
+            {"squirtle", {"water"}},            {"wartortle", {"water"}},         {"blastoise", {"water"}}};
+        for (const auto &[id, types] : expected)
+        {
+            CAPTURE(id);
+            const Species *species = f.assets.find<Species>(id);
+            REQUIRE(species != nullptr);
+            CHECK(species->types == types);
+            CHECK(species->moves == std::vector<std::string>{"tackle"});
+            CHECK(species->base.hp != 50); // filled in, not the importer's stub
+        }
+        CHECK(f.assets.find<Species>("charizard")->base.spAttack == 109);
+
+        const TypeInfo *grass = f.assets.find<TypeInfo>("grass");
+        const TypeInfo *flying = f.assets.find<TypeInfo>("flying");
+        REQUIRE(grass != nullptr);
+        REQUIRE(flying != nullptr);
+        CHECK(grass->multiplierAgainst("flying") == 0.5f);
+        CHECK(flying->multiplierAgainst("grass") == 2.f);
+        CHECK(flying->multiplierAgainst("fire") == 1.f);
+    }
+
+    // MovementAnimationSystem plays these by name; without one the picture freezes.
+    TEST_CASE("the sets of things that move have the clips movement plays")
+    {
+        const Fixture f;
+        for (const char *id : {"squirtle", "bulbasaur"})
+        {
+            CAPTURE(id);
+            const AnimationSet *set = f.assets.find<AnimationSet>(id);
+            REQUIRE(set != nullptr);
+            CHECK(set->clips.contains("idle"));
+            CHECK(set->clips.contains("walk"));
+        }
+        CHECK(f.assets.find<AnimationSet>("squirtle")->clips.contains("run")); // the player runs while sprinting
+    }
+
+    TEST_CASE("the fox stands still and is animated without a direction")
+    {
+        Fixture f;
+        const EntityID fox = f.spawn("characters/fox");
+        CHECK_FALSE(f.registry.has<DirectionComponent>(fox));
+        CHECK_FALSE(f.registry.has<VelocityComponent>(fox));
+        AnimationSystem system(f.assets);
+        system.update(f.registry, 0.15f); // a frame lasts 0.1 s
+        CHECK(f.registry.get<AnimationComponent>(fox)->currentFrame == 1);
+    }
+
+    TEST_CASE("a tree blocks at its trunk, and a bush doesn't block")
+    {
+        Fixture f;
+        const EntityID tree = f.spawn("props/tree_medium");
+        f.checkCollider(tree, {-5.f, -20.f, 40.f, 25.f});
+        CHECK(f.depth(tree) == 260.f); // 40 image pixels above its position, at half size
+
+        const EntityID bush = f.spawn("props/bushes_large");
+        CHECK_FALSE(f.registry.has<CollisionComponent>(bush));
+        CHECK(f.depth(bush) == 267.5f);
+    }
+
+    TEST_CASE("the pickup is a template that needs an item and doesn't block")
+    {
+        Fixture f;
+        CHECK_FALSE(f.content.prefabs.spawn(f.registry, "items/pickup", kPosition).ok());
+
+        const EntityID pickup =
+            f.place("items/pickup",
+                    R"({"sprite": {"sheet": "summer_objects", "frame": "campfire"}, "worldItem": {"item": "potion"}})");
+        const auto &item = *f.registry.get<WorldItemComponent>(pickup);
+        CHECK(item.itemId == "potion");
+        CHECK(item.quantity == 1);
+        f.checkCollider(pickup, {0.f, 0.f, 64.f, 64.f, false}); // solid, the player could never touch it
+
+        const auto missing = f.content.prefabs.compile("items/pickup", nlohmann::json::object(), "entities[0]");
+        REQUIRE_FALSE(missing.ok());
+        REQUIRE(missing.error().size() == 1);
+        CHECK(missing.error().front() == "entities[0].components.worldItem.item: required key is missing");
+    }
+
+    TEST_CASE("route_1 and viridian_forest lead to each other, and the player arrives next to a warp, not on it")
+    {
+        Fixture f;
+        struct Warp
+        {
+            std::string scene;
+            std::string spawn;
+            AABB box;
+        };
+        const auto warpsOf = [&f](const std::string &id)
+        {
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            std::vector<Warp> warps;
+            world.each<WarpComponent>([&](EntityID e, const WarpComponent &warp)
+            {
+                const auto box = TriggerContacts::boxOf(world, e);
+                REQUIRE(box.has_value());
+                warps.push_back({warp.sceneId, warp.spawn, *box});
+            });
+            return warps;
+        };
+        const auto playerBoxAt = [&f](const std::string &scene, const std::string &spawn)
+        {
+            const SpawnPoint at = f.scene(scene).spawns.at(spawn);
+            const EntityID player = f.content.prefabs.spawn(f.registry, f.content.player, Vec2f{at.x, at.y});
+            const auto box = TriggerContacts::boxOf(f.registry, player);
+            REQUIRE(box.has_value());
+            return *box;
+        };
+
+        const auto route = warpsOf("route_1");
+        const auto forest = warpsOf("viridian_forest");
+        REQUIRE(route.size() == 1);
+        REQUIRE(forest.size() == 1);
+        CHECK(route[0].scene == "viridian_forest");
+        CHECK(route[0].spawn == "from_route_1");
+        CHECK(forest[0].scene == "route_1");
+        CHECK(forest[0].spawn == "from_viridian_forest");
+
+        CHECK_FALSE(playerBoxAt("viridian_forest", "from_route_1").intersects(forest[0].box));
+        CHECK_FALSE(playerBoxAt("route_1", "from_viridian_forest").intersects(route[0].box));
+        CHECK_FALSE(playerBoxAt("route_1", "default").intersects(route[0].box)); // the start
+    }
+
+    // A creature placed inside a solid prop can never walk out of it (found with the forest Charmander in E01).
+    TEST_CASE("no wild Pokemon starts inside another solid collider")
+    {
+        const Fixture f;
+        for (const char *sceneId : {"route_1", "viridian_forest"})
+        {
+            CAPTURE(sceneId);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(sceneId), world, f.content.prefabs);
+            const auto solids = world.collect<CollisionComponent>();
+            int wilds = 0;
+            for (const EntityID wild : world.collect<WildComponent>())
+            {
+                ++wilds;
+                const auto box = TriggerContacts::boxOf(world, wild);
+                REQUIRE(box.has_value());
+                for (const EntityID other : solids)
+                {
+                    if (other == wild || !world.get<CollisionComponent>(other)->solid)
+                        continue;
+                    const auto otherBox = TriggerContacts::boxOf(world, other);
+                    REQUIRE(otherBox.has_value());
+                    CAPTURE(other.index);
+                    CHECK_FALSE(box->intersects(*otherBox));
+                }
+            }
+            CHECK(wilds > 0);
+        }
+    }
+
+    // E10: the wild Pokemon of a scene, as placed: id, species, level range.
+    TEST_CASE("each map has a wild Bulbasaur and a wild Charmander, the starters the player isn't")
+    {
+        const Fixture f;
+        using Wild = std::tuple<std::string, std::string, int, int>;
+        const std::vector<std::pair<std::string, std::vector<Wild>>> expected{
+            {"route_1", {{"bulbasaur_1", "bulbasaur", 3, 5}, {"charmander_2", "charmander", 3, 4}}},
+            {"viridian_forest", {{"charmander_1", "charmander", 3, 5}, {"bulbasaur_2", "bulbasaur", 3, 4}}}};
+        for (const auto &[sceneId, wilds] : expected)
+        {
+            CAPTURE(sceneId);
+            std::vector<Wild> found;
+            for (const Scene::Entity &entity : f.scene(sceneId).entities)
+            {
+                const auto *creature = entity.components.find<CreatureDef>();
+                if (entity.components.find<WildDef>() && creature)
+                    found.emplace_back(entity.id, creature->species, creature->level.min, creature->level.max);
+            }
+            CHECK(found == wilds);
+        }
+    }
+
+    // E10: from a fresh start the first evolution takes a handful of wins: at
+    // their lowest levels the four wild Pokemon of one round trip are enough,
+    // and no two are, even at their highest.
+    TEST_CASE("the wins of one round trip take the starting Squirtle to its first evolution")
+    {
+        const Fixture f;
+        const Species &squirtle = *f.assets.find<Species>("squirtle");
+        REQUIRE(squirtle.evolution.has_value());
+        const int needed = Experience::at(squirtle.growth, squirtle.evolution->level) - Experience::at(squirtle.growth, 5);
+        CHECK(needed == 101);
+
+        std::vector<std::pair<int, int>> yields; // lowest, highest level
+        for (const char *sceneId : {"route_1", "viridian_forest"})
+            for (const Scene::Entity &entity : f.scene(sceneId).entities)
+            {
+                const auto *creature = entity.components.find<CreatureDef>();
+                if (!entity.components.find<WildDef>() || !creature)
+                    continue;
+                const int baseExp = f.assets.find<Species>(creature->species)->baseExp;
+                const auto scaled = [&](int level)
+                {
+                    return std::max(1, static_cast<int>(static_cast<float>(Experience::yield(baseExp, level)) *
+                                                        f.manifest.experience.scale));
+                };
+                yields.emplace_back(scaled(creature->level.min), scaled(creature->level.max));
+            }
+        REQUIRE(yields.size() == 4);
+        int lowest = 0;
+        std::vector<int> highest;
+        for (const auto &[low, high] : yields)
+        {
+            lowest += low;
+            highest.push_back(high);
+        }
+        std::ranges::sort(highest, std::greater<>{});
+        CHECK(lowest >= needed);
+        CHECK(highest[0] + highest[1] < needed);
+    }
+
+    TEST_CASE("the warp prefab is a template that needs a scene and doesn't block")
+    {
+        Fixture f;
+        CHECK_FALSE(f.content.prefabs.spawn(f.registry, "triggers/warp", kPosition).ok());
+        const EntityID warp = f.place("triggers/warp", R"({"warp": {"scene": "route_1"}})");
+        CHECK(f.registry.get<WarpComponent>(warp)->spawn == "default");
+        f.checkCollider(warp, {0.f, 0.f, 128.f, 128.f, false});
+    }
+
+    TEST_CASE("the fox in viridian_forest trades, as often as the player likes")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
+        std::vector<std::string> traders;
+        world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+        {
+            REQUIRE(interactable.options.size() == 1);
+            if (interactable.options[0].interactionId != "trades/potion_for_pokeball")
+                return; // the Charmander's ambush
+            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Press);
+            traders.push_back(interactable.targetKey);
+        });
+        CHECK(traders == std::vector<std::string>{"viridian_forest/trader_fox"});
+
+        const auto *trade = f.assets.find<InteractionAssetMetadata>("trades/potion_for_pokeball");
+        REQUIRE(trade != nullptr);
+        CHECK(trade->repeatable);
+        REQUIRE(trade->steps.size() == 1);
+        CHECK(trade->steps[0]->type == "choice");
+    }
+
+    TEST_CASE("the UI font measures text, and the longest evolution line wraps inside the dialogue box")
+    {
+        Fixture f;
+        FileSystemAssetResolver resolver(GAME_ASSETS_DIR);
+        ResourceCache cache(resolver);
+        const FontHandle font = cache.font(f.manifest.uiFont.generic_string());
+        REQUIRE_FALSE(cache.isPlaceholder(font));
+        constexpr unsigned int kSize = 24; // UISystem's dialogue text
+        CHECK(cache.textWidth(font, "Hello", kSize) > 0.f);
+        CHECK(cache.textWidth(font, "Hello there", kSize) > cache.textWidth(font, "Hello", kSize));
+
+        // DialogueState's box is 600 px wide, with 12 px of padding on each side.
+        const std::string line = "Congratulations! Your Squirtle evolved into Wartortle!";
+        const auto measure = [&](const std::string &text) { return cache.textWidth(font, text, kSize); };
+        const std::vector<std::string> lines = TextWrap::lines(line, 576.f, measure);
+        CHECK(lines.size() >= 2); // it didn't fit on one line before E09's fix
+        CHECK(lines.size() <= 4); // the box has room for four
+        for (const std::string &wrapped : lines)
+        {
+            CAPTURE(wrapped);
+            CHECK(measure(wrapped) <= 576.f);
+        }
+    }
+}

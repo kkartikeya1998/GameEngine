@@ -201,13 +201,13 @@ against the new scene.
 
 | Topic | File |
 |---|---|
-| Curves and yield | `include/game/ecs/battle/Experience.h` |
-| Exp, levels, the pending mark | `src/game/domain/progression/ProgressionService.cpp` |
-| Evolution rules | `src/game/domain/progression/EvolutionService.cpp` |
-| Timeline | `src/game/domain/progression/EvolutionTimeline.cpp` |
-| Form application, carry over | `src/game/session/GameSession.cpp` (`applyForm`, `enterScene`) |
-| Free spot | `src/game/ecs/movement/FreeSpot.cpp` |
-| Chain checks, forms | `src/game/session/SessionContent.cpp` (`checkEvolutions`) |
-| Screen | `src/game/state/EvolutionState.cpp`, `src/game/state/EvolutionAnimation.cpp`, `src/game/state/StateStackPresenter.cpp` |
-| HUD | `src/game/state/PlayerHudRenderer.cpp` |
-| Tests | `tests/game/{Experience,ProgressionService,EvolutionService,EvolutionTimeline,EvolutionAnimation,FreeSpot,PlayerHud}Tests.cpp` |
+| Curves and yield | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/Experience.h` |
+| Exp, levels, the pending mark | `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp` |
+| Evolution rules | `games/pokemon_rpg/src/domain/progression/EvolutionService.cpp` |
+| Timeline | `games/pokemon_rpg/src/domain/progression/EvolutionTimeline.cpp` |
+| Form application, carry over | `games/pokemon_rpg/src/session/GameSession.cpp` (`applyForm`, `enterScene`) |
+| Free spot | `games/pokemon_rpg/src/ecs/movement/FreeSpot.cpp` |
+| Chain checks, forms | `games/pokemon_rpg/src/session/SessionContent.cpp` (`checkEvolutions`) |
+| Screen | `games/pokemon_rpg/src/state/EvolutionState.cpp`, `games/pokemon_rpg/src/state/EvolutionAnimation.cpp`, `games/pokemon_rpg/src/state/StateStackPresenter.cpp` |
+| HUD | `games/pokemon_rpg/src/state/PlayerHudRenderer.cpp` |
+| Tests | `games/pokemon_rpg/tests/{Experience,ProgressionService,EvolutionService,EvolutionTimeline,EvolutionAnimation,FreeSpot,PlayerHud}Tests.cpp` |

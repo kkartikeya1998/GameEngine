@@ -210,7 +210,7 @@ id, the lists to empty. A move of this type does ×2 against the types in `stron
 and an error for now. `power` is 1–250, `cooldown` the seconds (> 0) before the user's next move. `motion` is how the
 move moves, a typed object like a step: `dash` rushes up to `range` tiles towards the aim at `speed` tiles/s and comes
 back (both > 0). An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
-(`game/content/metadata/MoveMotions.h`).
+(`pokemon_rpg/content/metadata/MoveMotions.h`).
 
 ```json
 {

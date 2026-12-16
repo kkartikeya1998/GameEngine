@@ -59,7 +59,7 @@ flowchart LR
         PL["PrefabLibrary"]
     end
 
-    subgraph game["game library"]
+    subgraph game["pokemon_rpg library"]
         direction TB
         SL["SceneLibrary"]
         SC["SessionContent"]
@@ -91,7 +91,7 @@ entering a scene reads no file and cannot fail on content.
 | Library | Asset-related folders | What lives there |
 |---|---|---|
 | `engine` | `engine/include/engine/assets`, `engine/include/engine/ecs` | Generic machinery: `AssetDatabase`, `JsonReader`, `Sheet`, `AnimationSet`, `ComponentRegistry`, `PrefabLibrary`, and the components `sprite`, `animation` and `collider`. Knows nothing of scenes, items or interactions |
-| `game` | `include/game/content`, `include/game/session`, `include/game/ecs`, `include/game/domain/interaction`, `include/game/state` | Game kinds (`Tileset`, `ItemMetadata`, `InteractionAssetMetadata`), game components, scenes, the session, the interaction runtime and its UI |
+| `pokemon_rpg` | `games/pokemon_rpg/include/pokemon_rpg/content`, `games/pokemon_rpg/include/pokemon_rpg/session`, `games/pokemon_rpg/include/pokemon_rpg/ecs`, `games/pokemon_rpg/include/pokemon_rpg/domain/interaction`, `games/pokemon_rpg/include/pokemon_rpg/state` | Game kinds (`Tileset`, `ItemMetadata`, `InteractionAssetMetadata`), game components, scenes, the session, the interaction runtime and its UI |
 | (tooling) | `scripts/import_tiled.py`, `scripts/import_pokemon.py` | Python. They write content files and are not part of the build |
 
 `flappy` links `engine` and shares `AssetDatabase`, but it loads no prefabs or scenes.
@@ -105,7 +105,7 @@ entering a scene reads no file and cannot fail on content.
 - **Ownership diagrams** (`flowchart`): solid arrows own, and dotted arrows don't. Each label names the C++ mechanism
   (`value member`, `unique_ptr`, `shared_ptr`, `reference`, `raw pointer`, `weak_ptr`).
 - **Lifecycle diagrams** (`flowchart`): only transitions found in the code.
-- Namespaces in class diagrams are the CMake libraries (`engine`, `game`), not C++ namespaces.
+- Namespaces in class diagrams are the CMake libraries (`engine`, `pokemon_rpg`), not C++ namespaces.
 
 ## 5. Limitations
 

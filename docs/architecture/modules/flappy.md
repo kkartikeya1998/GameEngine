@@ -2,7 +2,7 @@
 
 Folders: `include/flappy`, `src/flappy`, plus `src/flappy_main.cpp`, `flappy_assets/` and `tests/flappy`. A second
 game on the same `engine` library: a one-button flapper ("Blockwing") drawn only with flat-coloured rects. It depends
-on `engine` alone. It never includes `game/`, and `game/` never includes it. Plan and log: [docs/flappy/](../../flappy/).
+on `engine` alone. It never includes `pokemon_rpg/`, and `pokemon_rpg/` never includes it. Plan and log: [docs/flappy/](../../flappy/).
 How it reuses the engine: [ENGINE-REUSE.md](../../flappy/ENGINE-REUSE.md).
 
 ## 1. Overview
@@ -22,7 +22,7 @@ and no `ui` layer (states draw their own text).
   `flappy_tests` (doctest), `copy_flappy_assets` (copies `flappy_assets/` and the RPG's `assets/fonts/Pixfay.otf`
   next to `Flappy.exe`), `check_flappy_layers` (layer check).
 - Dependencies: `engine` (public). SFML comes only through the engine.
-- Layers (checked by `tools/check_layers.cmake -DGAME=flappy`; a layer includes only layers to its left):
+- Layers (checked by `tools/check_layers.cmake -DGAME=flappy` with the table `tools/flappy_layers.cmake`; a layer includes only layers to its left):
   `core ← events ← content ← ecs ← domain ← session ← state ← app`. The includes that actually exist:
 
 | Layer | Includes Flappy layers | Includes engine folders |
@@ -291,7 +291,7 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 | Systems | `src/flappy/ecs/Systems.cpp` |
 | States and stack operations | `include/flappy/state/FlappyStates.h`, `src/flappy/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
 | Tuning parse and validation | `src/flappy/content/FlappyTuning.cpp`, `flappy_assets/tuning.json` |
-| Layer check | `tools/check_layers.cmake` |
+| Layer check | `tools/check_layers.cmake`, table `tools/flappy_layers.cmake` |
 | Entry point | `src/flappy_main.cpp` |
 
 ## 9. Unknowns and limitations

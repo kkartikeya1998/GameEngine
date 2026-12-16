@@ -9,16 +9,16 @@ parts, which keeps data and behaviour apart (D31):
 
 | Part | Layer | Keyed by | Classes |
 |---|---|---|---|
-| **Data**: read and check a step | `game/content` | the `"type"` string | `TypeRegistry<TBase>`, `StepRegistry`, step structs in `InteractionSteps.h` |
-| **Behaviour**: run a step | `game/domain` | the C++ type (`typeid`) | `StepHandlers`, `StepContext` |
-| **Control**: run a script | `game/domain` | – | `InteractionDirector`, `InteractionFlags`, `IInteractionPresenter` |
+| **Data**: read and check a step | `pokemon_rpg/content` | the `"type"` string | `TypeRegistry<TBase>`, `StepRegistry`, step structs in `InteractionSteps.h` |
+| **Behaviour**: run a step | `pokemon_rpg/domain` | the C++ type (`typeid`) | `StepHandlers`, `StepContext` |
+| **Control**: run a script | `pokemon_rpg/domain` | – | `InteractionDirector`, `InteractionFlags`, `IInteractionPresenter` |
 
 A06 moved scripts to one file each. A11 added `take_item` and the branching steps `choice` and `if`. With the branches,
 a step can hold step lists, so the director runs a **stack of lists** instead of one index (D46).
 
 ## 2. Build structure
 
-- All in the `game` library. `content/metadata` (parsing) doesn't include `domain`. `domain/interaction` doesn't
+- All in the `pokemon_rpg` library. `content/metadata` (parsing) doesn't include `domain`. `domain/interaction` doesn't
   include `state` or UI: it talks to them through the `IInteractionPresenter` port, which `state/StateStackPresenter`
   implements.
 - `TypeRegistry` reads through the engine's `JsonReader` and reports through `ValidationContext`.
@@ -158,18 +158,18 @@ flowchart TD
 ```
 
 - **Steps are shared only while loading.** `StepList` uses `shared_ptr<const InteractionStep>` because metadata is
-  copied while the database is built ([InteractionSteps.h:21-24](../../../include/game/content/metadata/InteractionSteps.h#L21-L24)).
+  copied while the database is built ([InteractionSteps.h:21-24](../../../games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h#L21-L24)).
   After `finalize()`, the repository is the only owner in practice, and every step is immutable.
 - **The director borrows its lists.** `Frame::steps` is a raw `const StepList *`, either the script's own list or a
   branch inside one of its steps. This is safe because the asset database is immutable and outlives every session
-  ([InteractionDirector.h:76-81](../../../include/game/domain/interaction/InteractionDirector.h#L76-L81)).
+  ([InteractionDirector.h:76-81](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/InteractionDirector.h#L76-L81)).
 - **Callbacks outlive what they point to**: a `ChoiceState` may still be on the stack when the session ends, or when a
   map change aborts the script. Each callback carries a `weak_ptr` to `alive_` and the `serial_` of its step.
   `stepDone` ignores a callback whose director is gone, whose serial is stale, or that has already been called
-  ([InteractionDirector.cpp:159-190](../../../src/game/domain/interaction/InteractionDirector.cpp#L159-L190)).
+  ([InteractionDirector.cpp:159-190](../../../games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp#L159-L190)).
 - **Destruction order**: `GameplayState` declares `presenter_` before `session_`, so the session (and its director,
   which references the presenter) is destroyed first
-  ([GameplayState.h:34-37](../../../include/game/state/GameplayState.h#L34-L37)). Inside the director, `subs_` is
+  ([GameplayState.h:34-37](../../../games/pokemon_rpg/include/pokemon_rpg/state/GameplayState.h#L34-L37)). Inside the director, `subs_` is
   declared last, so the event subscriptions are released before the members they reach.
 
 ## 6. Lifecycle
@@ -188,7 +188,7 @@ flowchart LR
 ```
 
 A nested error names its full path, for example `steps[0].options[1].steps[0].item`
-([TypeRegistry.h:130-158](../../../include/game/content/metadata/TypeRegistry.h#L130-L158)). A copy of the registry
+([TypeRegistry.h:130-158](../../../games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeRegistry.h#L130-L158)). A copy of the registry
 with extra types also reads them inside nested lists, because a nested parser receives the registry that is parsing.
 
 ### 6.2 Running a script
@@ -224,10 +224,10 @@ flowchart TD
 - **`if`** decides at once: its handler calls `ctx.enter(thenSteps or elseSteps)` and returns `Done`. **`choice`**
   waits: it calls `presenter.showChoice(..., onChosen)`, and `onChosen(index)` calls the `EnterFn` from
   `enterOnDone()`, which enters the option's list and finishes the step
-  ([StepHandlers.cpp:50-73](../../../src/game/domain/interaction/StepHandlers.cpp#L50-L73)).
+  ([StepHandlers.cpp:50-73](../../../games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp#L50-L73)).
 - **No recursion**: a `done()` that fires inside its own handler (the battle stub) only clears `waiting_`, and the
   `runSteps` loop already on the stack moves on (`inRunSteps_`)
-  ([InteractionDirector.cpp:82-111](../../../src/game/domain/interaction/InteractionDirector.cpp#L82-L111)).
+  ([InteractionDirector.cpp:82-111](../../../games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp#L82-L111)).
 - **Timers use gameplay time**: `update(dt)` runs in the session's Update stage, so a `wait` doesn't advance while an
   overlay freezes the session.
 - **Completion** is per `(targetKey, interactionId)`, and a script that branched still counts as completed. Requests
@@ -251,14 +251,14 @@ flowchart TD
 
 | What | Where |
 |---|---|
-| `TypeRegistry`, `TypeCheck` | [TypeRegistry.h](../../../include/game/content/metadata/TypeRegistry.h) |
-| Step structs | [InteractionSteps.h](../../../include/game/content/metadata/InteractionSteps.h) |
-| Built-in step parsers (`choice` at 82, `if` at 111) | [StepRegistry.cpp](../../../src/game/content/metadata/StepRegistry.cpp#L82) |
-| Handlers, `StepContext` | [StepHandlers.h](../../../include/game/domain/interaction/StepHandlers.h), [StepHandlers.cpp](../../../src/game/domain/interaction/StepHandlers.cpp) |
-| Director | [InteractionDirector.h:22-125](../../../include/game/domain/interaction/InteractionDirector.h#L22-L125), [InteractionDirector.cpp](../../../src/game/domain/interaction/InteractionDirector.cpp) |
-| Presenter port | [IInteractionPresenter.h](../../../include/game/domain/interaction/IInteractionPresenter.h) |
-| Choice UI | [ChoiceState.h](../../../include/game/state/ChoiceState.h), [StateStackPresenter.cpp:12-15](../../../src/game/state/StateStackPresenter.cpp#L12-L15) |
-| Registration in the database | [GameAssets.cpp:12-36](../../../src/game/content/GameAssets.cpp#L12-L36) |
+| `TypeRegistry`, `TypeCheck` | [TypeRegistry.h](../../../games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeRegistry.h) |
+| Step structs | [InteractionSteps.h](../../../games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h) |
+| Built-in step parsers (`choice` at 82, `if` at 111) | [StepRegistry.cpp](../../../games/pokemon_rpg/src/content/metadata/StepRegistry.cpp#L82) |
+| Handlers, `StepContext` | [StepHandlers.h](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/StepHandlers.h), [StepHandlers.cpp](../../../games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp) |
+| Director | [InteractionDirector.h:22-125](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/InteractionDirector.h#L22-L125), [InteractionDirector.cpp](../../../games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp) |
+| Presenter port | [IInteractionPresenter.h](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/IInteractionPresenter.h) |
+| Choice UI | [ChoiceState.h](../../../games/pokemon_rpg/include/pokemon_rpg/state/ChoiceState.h), [StateStackPresenter.cpp:12-15](../../../games/pokemon_rpg/src/state/StateStackPresenter.cpp#L12-L15) |
+| Registration in the database | [GameAssets.cpp:12-36](../../../games/pokemon_rpg/src/content/GameAssets.cpp#L12-L36) |
 
 ## 9. Unknowns and limitations
 

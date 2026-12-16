@@ -1,5 +1,10 @@
 # Battle system
 
+> **Paths before R03.** This is a record: paths and names here are from before restructure R03, which moved the RPG
+> to `games/pokemon_rpg/` (`include/game/` → `games/pokemon_rpg/include/pokemon_rpg/`, `src/game/` → `games/pokemon_rpg/src/`,
+> `tests/game/` → `games/pokemon_rpg/tests/`, `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`; targets `game`,
+> `PokemonProject`, `game_tests` → `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`). See [the restructure](../restructure/PROGRESS.md).
+
 Real-time battles in the world: a creature can be fought when the player presses E next to it (choosing from a menu when
 several interactions are in reach) or walks into its proximity radius. Combatants show health bars, the player attacks
 with the keys 1–4 (one per move slot, Tackle on 1) towards the mouse, and damage comes from stats, move category (physical/special) and types.

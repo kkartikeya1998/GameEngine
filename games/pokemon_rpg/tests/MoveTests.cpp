@@ -1,0 +1,159 @@
+// Tests for moves (B03): the Move kind (pokemon_rpg/content/metadata/MoveMetadata.h),
+// the motion registry (MoveMotions.h) and a species' moves (Species.h).
+// Fixtures: tests/game/fixtures/creatures/ (types, moves "tackle" and "ember",
+// species), tests/game/fixtures/broken/moves/ and custom_motion/ (a "blink"
+// move), each loaded on top of creatures/.
+#include <doctest/doctest.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "TestAssets.h"
+#include "engine/utility/EngineExceptions.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/MoveMotions.h"
+#include "pokemon_rpg/content/metadata/Species.h"
+
+namespace
+{
+    using Errors = std::vector<std::string>;
+
+    std::string loadError(std::initializer_list<const char *> folders,
+                          MotionRegistry motions = MotionRegistry::withBuiltinMotions())
+    {
+        try
+        {
+            (void)TestAssets::makeAssets(folders, StepRegistry::withBuiltinSteps(),
+                                         ItemEffectRegistry::withBuiltinEffects(), std::move(motions));
+        }
+        catch (const AssetLoadException &e)
+        {
+            return e.what();
+        }
+        return "";
+    }
+
+    // "\n  <file>: " for a file of fixtures/broken/moves/.
+    std::string in(const std::string &file)
+    {
+        return "\n  " + TestAssets::fixture(("broken/moves/" + file).c_str()).generic_string() + ": ";
+    }
+
+    template <typename T>
+    const T &as(const std::shared_ptr<const MoveMotion> &motion)
+    {
+        const T *typed = dynamic_cast<const T *>(motion.get());
+        REQUIRE(typed != nullptr);
+        return *typed;
+    }
+
+    // A motion only a test has.
+    struct BlinkMotion : MoveMotion
+    {
+        float distance = 0.f;
+    };
+}
+
+TEST_SUITE("Moves")
+{
+    TEST_CASE("a move loads with its type, category, power, cooldown and motion, and its name defaults to the id")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures"});
+        const MoveMetadata *tackle = assets->find<MoveMetadata>("tackle");
+        REQUIRE(tackle != nullptr);
+        CHECK(tackle->name == "Tackle");
+        CHECK(tackle->type == "normal");
+        CHECK(tackle->category == MoveCategory::Physical);
+        CHECK(tackle->power == 40);
+        CHECK(tackle->cooldown == doctest::Approx(0.8f));
+        REQUIRE(tackle->motion != nullptr);
+        CHECK(tackle->motion->type == "dash");
+        CHECK(as<DashMotion>(tackle->motion).range == 3.f);
+        CHECK(as<DashMotion>(tackle->motion).speed == 14.f);
+
+        const MoveMetadata *ember = assets->find<MoveMetadata>("ember");
+        REQUIRE(ember != nullptr);
+        CHECK(ember->name == "ember");
+        CHECK(ember->category == MoveCategory::Special);
+    }
+
+    TEST_CASE("a species lists its moves in slot order")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures"});
+        CHECK(assets->find<Species>("bulbasaur")->moves == std::vector<std::string>{"tackle"});
+        CHECK(assets->find<Species>("charmander")->moves == std::vector<std::string>{"tackle", "ember"});
+    }
+
+    TEST_CASE("the motion is read alone: an unknown type, a missing or unknown key are reported at motion")
+    {
+        const MotionRegistry motions = MotionRegistry::withBuiltinMotions();
+        const auto parse = [&](const char *text, Errors &errors)
+        {
+            const nlohmann::json json = nlohmann::json::parse(text);
+            JsonReader reader(json, "", errors);
+            auto motion = motions.parseEntry(reader, "motion");
+            reader.finish();
+            return motion;
+        };
+
+        Errors errors;
+        CHECK(parse(R"({"motion": {"type": "dash", "range": 2, "speed": 5}})", errors) != nullptr);
+        CHECK(errors == Errors{});
+        CHECK(parse(R"({"motion": {"type": "teleport", "to": 1}})", errors) == nullptr);
+        CHECK(parse(R"({"motion": {"type": "dash", "range": 2}})", errors) == nullptr);
+        CHECK(parse(R"({"motion": 5})", errors) == nullptr);
+        CHECK(parse(R"({})", errors) == nullptr);
+        CHECK(errors == Errors{"motion.type: unknown motion type 'teleport'", "motion.speed: required key is missing",
+                               "motion: expected an object, got 5", "motion: required key is missing"});
+    }
+
+    TEST_CASE("broken moves and species moves stop the load with every problem")
+    {
+        const std::string error = loadError({"creatures", "broken/moves"});
+        const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
+        CAPTURE(error);
+
+        CHECK(error.starts_with("AssetDatabase: 14 content errors:"));
+        CHECK(lists(in("moves/badValues.move.json") + "type: unknown Type 'dragon'"));
+        CHECK(lists(in("moves/badValues.move.json") + "power: must be between 1 and 250 (got 251)"));
+        CHECK(lists(in("moves/badValues.move.json") + "cooldown: must be > 0 (got 0)"));
+        CHECK(lists(in("moves/badValues.move.json") + "motion.range: must be > 0 (got 0)"));
+        CHECK(lists(in("moves/badValues.move.json") + "motion.speed: must be > 0 (got -1)"));
+        CHECK(lists(in("moves/unknownMotion.move.json") + "motion.type: unknown motion type 'teleport'"));
+        CHECK(lists(in("moves/statusMove.move.json") + "category: status moves aren't supported yet"));
+        CHECK(lists(in("moves/parseErrors.move.json") +
+                    "category: expected one of \"physical\", \"special\", \"status\", got \"magic\""));
+        CHECK(lists(in("moves/parseErrors.move.json") + "motion.spin: unknown key"));
+        CHECK(lists(in("moves/parseErrors.move.json") + "pp: unknown key"));
+        CHECK(lists(in("moves/noMotion.move.json") + "motion: required key is missing"));
+        CHECK(lists(in("species/missingMove.species.json") + "moves[1]: unknown Move 'splash'"));
+        CHECK(lists(in("species/fiveMoves.species.json") + "moves: needs 1 to 4 moves (got 5)"));
+        CHECK(lists(in("species/noMoves.species.json") + "moves: required key is missing"));
+    }
+
+    TEST_CASE("a registry the caller passes reads motions the built-in one doesn't know")
+    {
+        MotionRegistry motions = MotionRegistry::withBuiltinMotions();
+        motions.add<BlinkMotion>(
+            "blink",
+            [](JsonReader &in)
+            {
+                BlinkMotion m;
+                m.distance = in.required<float>("distance");
+                return m;
+            },
+            [](const BlinkMotion &m, MotionCheck &check) { check.expect(m.distance > 0.f, "distance", "must be > 0"); });
+
+        const auto assets = TestAssets::makeAssets({"creatures", "custom_motion"}, StepRegistry::withBuiltinSteps(),
+                                                   ItemEffectRegistry::withBuiltinEffects(), motions);
+        const MoveMetadata *blink = assets->find<MoveMetadata>("blink_strike");
+        REQUIRE(blink != nullptr);
+        CHECK(blink->motion->type == "blink");
+        CHECK(as<BlinkMotion>(blink->motion).distance == 4.f);
+        CHECK(as<DashMotion>(assets->find<MoveMetadata>("tackle")->motion).range == 3.f); // the built-ins stay
+
+        CHECK(loadError({"creatures", "custom_motion"}).find("motion.type: unknown motion type 'blink'") !=
+              std::string::npos);
+    }
+}

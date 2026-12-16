@@ -1,0 +1,133 @@
+#pragma once
+#include <optional>
+#include <string>
+#include <vector>
+#include "engine/ecs/ComponentRegistry.h"
+#include "engine/math/Range.h"
+#include "engine/math/Vec2.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/world/Traversal.h"
+
+class Random;
+
+// What a prefab can say about a game entity (docs/assets/FORMAT.md §7). Each
+// struct is the authored data of one component. The ECS components it adds
+// also hold runtime state, which a file can't set.
+
+// "movement": moves freely, driven by input. Adds FreeMovementComponent and
+// what moving needs: velocity, direction (down) and movement state.
+struct MovementDef
+{
+    float speed = 0.f; // world px/s
+    float sprintMultiplier = 1.5f;
+};
+
+// "traversal": the terrain the entity can cross. Without it, walking only.
+// Adds MovementCapabilityComponent.
+struct TraversalDef
+{
+    Traversal modes = Traversal::None;
+};
+
+// "wander": walks around by itself. Adds WanderAIComponent, what moving needs
+// (see "movement") and, if tiles are given, TileRestrictionComponent.
+struct WanderDef
+{
+    float speed = 0.f;               // world px/s
+    std::vector<Vec2i> allowedTiles; // grid cells; empty = anywhere
+};
+
+// "creature": a creature of a species (a species id) at a level rolled in the
+// range at every spawn. Adds CreatureComponent, ExperienceComponent (the
+// start of that level on the species' curve, Experience::at), StatsComponent
+// (from the species' base stats at that level, CreatureStats::at), MovesetComponent
+// (from "moves", or else the species' moves) and, unless the entity also has
+// "health", a full HealthComponent with the max HP of those stats.
+struct CreatureDef
+{
+    std::string species;
+    Range<int> level{5, 5};
+    std::optional<std::vector<std::string>> moves; // 1–4 move ids replacing the species' moves
+};
+
+// "wild": marks a wild creature. Adds WildComponent.
+struct WildDef
+{
+};
+
+// "health": starts full. Adds HealthComponent. On a creature it replaces the
+// max HP from its stats.
+struct HealthDef
+{
+    int max = 0;
+};
+
+// "healthBar": where the entity's health bar sits in a battle: "offset" image
+// px above its position (the top of the head, so frames with empty space
+// above the creature don't push the bar up). Needs a "sprite", whose scale
+// turns it into world px. Adds HealthBarAnchorComponent.
+struct HealthBarDef
+{
+    float offset = 0.f;
+};
+
+// "inventory": starts empty. Adds InventoryComponent.
+struct InventoryDef
+{
+};
+
+// "playerControl": receives the player's input. Adds PlayerControlComponent.
+struct PlayerControlDef
+{
+};
+
+// "interactable": offers interactions (D53). Each option starts one, when the
+// player presses the interact key next to the entity's collider ("press", the
+// default), walks into it ("touch": once per entry, see TriggerContact), or
+// comes within "radius" tiles of it ("proximity": once per entry; the
+// collider may be solid).
+// Either the shorthand {interaction, trigger} (one option) or {options: [...]},
+// each option {interaction, label, trigger, radius}; both may have a "name". Adds
+// InteractableComponent. Its targetKey belongs to one placement, so it stays
+// empty here. A touch option needs a collider that isn't solid, or the player
+// can't walk into it; a press or proximity option needs a collider.
+struct InteractableDef
+{
+    using Trigger = InteractableComponent::Trigger;
+
+    struct Option
+    {
+        std::string interaction;
+        std::string label;
+        Trigger trigger = Trigger::Press;
+        float radius = 0.f; // tiles, proximity only
+    };
+
+    std::string name;
+    std::vector<Option> options;
+    bool shorthand = true; // read from the shorthand: errors are at "interaction", not "options[0].interaction"
+};
+
+// "worldItem": picked up by the player on contact. A collider must not be
+// solid, or there is no contact; without one the box is one tile. Adds
+// WorldItemComponent.
+struct WorldItemDef
+{
+    std::string item;
+    int quantity = 1;
+};
+
+// "warp": takes the player to a spawn of another scene when they walk into the
+// entity's collider (WarpSystem), which must not be solid. Adds WarpComponent.
+// Whether the scene and its spawn exist is checked once every scene is loaded
+// (SessionContent::load), not here.
+struct WarpDef
+{
+    std::string scene;
+    std::string spawn = "default"; // Scene::kDefaultSpawn, which every scene has
+};
+
+// Registers the components above. `random` rolls levels at spawn and must
+// outlive `components`. Checks look items and interactions up in the asset
+// database, so it needs those sections (GameAssets::registerSections).
+void registerGameComponents(ComponentRegistry &components, Random &random);
