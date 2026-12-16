@@ -113,8 +113,16 @@ namespace
     ColliderDef parseCollider(JsonReader &in)
     {
         ColliderDef def;
-        def.offset = in.vec2("offset", def.offset);
-        def.size = in.vec2("size");
+        const std::vector<float> offset = in.numbers("offset", 2, 3, std::vector<float>{0.f, 0.f});
+        const std::vector<float> size = in.numbers("size", 2, 3);
+        if (offset.size() >= 2)
+            def.offset = {offset[0], offset[1]};
+        if (offset.size() == 3)
+            def.offsetZ = offset[2];
+        if (size.size() >= 2)
+            def.size = {size[0], size[1]};
+        if (size.size() == 3)
+            def.sizeZ = size[2];
         def.solid = in.optional("solid", def.solid);
         def.unit = in.oneOf<ColliderDef::Unit>(
             "unit", {{"pixels", ColliderDef::Unit::Pixels}, {"tiles", ColliderDef::Unit::Tiles}}, def.unit);
@@ -125,7 +133,9 @@ namespace
     {
         // A zero-size solid box blocks at one point. Leave the collider out instead.
         if (!(def.size.x > 0.f && def.size.y > 0.f))
-            check.errorAt("size", "width and height must be > 0");
+            check.errorAt("size", "width and depth must be > 0");
+        if (!(def.sizeZ > 0.f))
+            check.errorAt("size", "height must be > 0; leave it out for a box with no top");
         if (def.unit == ColliderDef::Unit::Pixels)
             check.requireComponent("sprite", "a size in pixels needs a sprite; use \"unit\": \"tiles\" without one");
     }
@@ -139,8 +149,10 @@ namespace
             ENGINE_ASSERT_MSG(sprite != nullptr, "checkCollider requires a sprite for pixel sizes");
             scale = scaleOf(*sprite, ctx);
         }
-        ctx.add<CollisionComponent>(def.offset.x * scale, def.offset.y * scale, def.size.x * scale,
-                                    def.size.y * scale, def.solid);
+        auto &box = ctx.add<CollisionComponent>(def.offset.x * scale, def.offset.y * scale, def.size.x * scale,
+                                                def.size.y * scale, def.solid);
+        box.offsetZ = def.offsetZ * scale;
+        box.sizeZ = def.sizeZ * scale; // unbounded stays unbounded
     }
 }
 

@@ -1,9 +1,9 @@
 # Height and jumping plan (draft 2)
 
-Status: **draft, for the owner to review.** It is written from [REVIEW.md](REVIEW.md), which reviewed the first draft
-(`f9e79e8`) and explains why the model changed. The open questions are D79–D88 below. Once they are answered, they go
-into [DECISIONS.md](../refactor/DECISIONS.md), the steps are fixed, and a `PROGRESS.md` is started. Proposed branch:
-`height`. Commits: `[Height HNN] <summary>`. ⚑ marks a public API or content format change.
+Status: **accepted** (owner, 2026-12-17: D79–D88 as recommended). Progress: [PROGRESS.md](PROGRESS.md). It is written
+from [REVIEW.md](REVIEW.md), which reviewed the first draft (`f9e79e8`) and explains why the model changed. Decisions:
+[DECISIONS.md](../refactor/DECISIONS.md) D79–D88. Branch: `height`. Commits: `[Height HNN] <summary>`. ⚑ marks a public
+API or content format change.
 
 ## Goal
 
@@ -89,12 +89,12 @@ fences of route_1 included, behaves as it does today until it is given a height.
    doesn't use body heights: a dash hits with its footprint × `[0, reach]` (D85), so a jumper whose feet are above the
    reach is missed. Its body still blocks the dash, which turns back without a hit.
 
-## Open questions (to be answered before H01)
+## Decisions (accepted, 2026-12-17)
 
 The review's recommendations, changed in two places: D85 (an attack press in the air is refused, not buffered, as a
 press on cooldown is today) and D86 (no rule for landing on a creature is needed, because creatures stay unbounded).
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | D79 | Where z lives, and what it means | A game `ElevationComponent` with an **absolute** z above the map's ground and the `Floor` under it. The draft's "above the ground under the entity" breaks as soon as there is a top to stand on |
 | D80 | The vertical extent of a box | `offsetZ`/`sizeZ` on the engine `CollisionComponent`; content gives the third number of `offset`/`size`. The engine owns the `collider` key, and one box stays one component. The alternative is a separate game key (`"volume": {...}`), with two keys for one box and every collision site reading two components |
@@ -107,7 +107,7 @@ press on cooldown is today) and D86 (no rule for landing on a creature is needed
 | D87 | Shadows | Drawn always, for every entity with an elevation (every creature), so nothing pops in at take-off. This changes the look of every creature |
 | D88 | Pickups, warps, touch and proximity triggers | Stay 2D: they fire in the air, as today. A script that starts mid-jump freezes the player in the air while its dialogue is up; this is accepted |
 
-Also to confirm: the art for the low fence (H06), and which other props, if any, get a height.
+Still open (owner, before H06): the art for the low fence, and which other props, if any, get a height.
 
 ## Steps
 

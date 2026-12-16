@@ -18,7 +18,8 @@ are one layer up, in [game-session](game-session.md).
 | `TileLayer` | One layer of art: a name, its `Tileset` and one tile number per cell, row by row (`kEmpty` = -1 shows nothing). |
 | `Tile` | What movement needs to know about a cell: its terrain and movement flags. |
 | `Traversal` | Bit flags `Walking`, `Surfing`, `Flying`. |
-| `INavigationQuery` | `inBounds(box)`, `isPassable(box, traversal)`, `isBlocked(box, self)`: what `MovementSystem` asks. Implemented by `SessionNavigation`. |
+| `INavigationQuery` | `inBounds(box)`, `isPassable(box, traversal)` (footprints), `isBlocked(volume, self)`: what `MovementSystem` asks. Implemented by `SessionNavigation`. |
+| `Volume`, `ZSpan` (`Volume.h`) | A footprint `AABB` and a vertical span in world px above the map's ground (`kUnbounded` top by default). Two volumes collide when both overlap. The constructor from an `AABB` is explicit. |
 | `SpatialIndex` | Uniform grid of `(EntityID, AABB)` entries: `reset`, `clear`, `insert`, `remove`, `query(box, fn)`. |
 | `SpawnPoint` | Player spawn in world pixels. |
 
@@ -57,7 +58,7 @@ classDiagram
         <<interface>>
         +inBounds(AABB) bool*
         +isPassable(AABB, Traversal) bool*
-        +isBlocked(AABB, EntityID) bool*
+        +isBlocked(Volume, EntityID) bool*
     }
     class SpatialIndex {
         +reset(int, int, float)

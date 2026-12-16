@@ -394,7 +394,11 @@ The registered names, the data an author writes and the ECS components they prod
 - `sprite.layer` is `background`, `terrain`, `groundDecoration`, `characters` (default), `projectiles` or
   `foregroundEffects`.
 - `collider` sizes are art pixels of the prefab's sprite (`"unit": "pixels"`, the default). `"unit": "tiles"` is for
-  prefabs without one. Both sizes must be above 0; leave the collider out of things that don't block or trigger.
+  prefabs without one. `size` is `[width, depth]` (the footprint on the ground) or `[width, depth, height]`, and
+  `offset` is `[x, y]` or `[x, y, z]` (z lifts the box's bottom off the ground; default 0). Width and depth must be
+  above 0; leave the collider out of things that don't block or trigger. A height, if given, must be above 0. Without
+  one, the box has no top: it blocks at every height, as every box did before heights (docs/height, D80). Nothing in
+  the shipped content gives a height yet, and movement doesn't leave the ground yet.
 - `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
   defaults to 1.5.
 - `traversal.modes` lists at least one of `walking`, `surfing`, `flying`. Without the component an entity only walks.

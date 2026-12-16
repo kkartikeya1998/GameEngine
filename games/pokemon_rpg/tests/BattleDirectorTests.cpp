@@ -78,7 +78,7 @@ namespace
     {
         bool inBounds(const AABB &) const override { return true; }
         bool isPassable(const AABB &, Traversal) const override { return true; }
-        bool isBlocked(const AABB &, EntityID) const override { return false; }
+        bool isBlocked(const Volume &, EntityID) const override { return false; }
     };
 
     struct Fixture

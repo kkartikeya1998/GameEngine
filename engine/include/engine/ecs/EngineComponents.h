@@ -1,4 +1,5 @@
 #pragma once
+#include <limits>
 #include <string>
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/math/Vec2.h"
@@ -28,7 +29,8 @@ struct AnimationDef
 };
 
 // "collider": a box whose bottom centre is the entity's position plus offset.
-// Adds CollisionComponent.
+// `offset` is [x, y] or [x, y, z] and `size` [width, depth] or [width, depth,
+// height]: without a height the box is unbounded upwards. Adds CollisionComponent.
 struct ColliderDef
 {
     enum class Unit
@@ -39,6 +41,8 @@ struct ColliderDef
 
     Vec2f offset;
     Vec2f size;
+    float offsetZ = 0.f;
+    float sizeZ = std::numeric_limits<float>::infinity(); // the height
     bool solid = true;
     Unit unit = Unit::Pixels;
 };

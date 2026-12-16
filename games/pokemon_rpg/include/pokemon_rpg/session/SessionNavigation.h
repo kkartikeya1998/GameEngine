@@ -22,7 +22,7 @@ public:
 
     bool inBounds(const engine::AABB &box) const override;
     bool isPassable(const engine::AABB &box, Traversal traversal) const override;
-    bool isBlocked(const engine::AABB &box, engine::EntityID self) const override;
+    bool isBlocked(const Volume &volume, engine::EntityID self) const override;
 
 private:
     // World's active map: World::replaceMap assigns it in place, so the

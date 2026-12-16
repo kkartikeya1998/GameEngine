@@ -36,7 +36,7 @@ namespace
         {
             return !wallLeft || box.x >= 80.f || any(traversal & Traversal::Flying);
         }
-        bool isBlocked(const AABB &box, EntityID) const override { return box.intersects(solid); }
+        bool isBlocked(const Volume &volume, EntityID) const override { return volume.footprint.intersects(solid); }
     };
 
     // A 20 x 10 box whose bottom centre is the position (resolve centres the box

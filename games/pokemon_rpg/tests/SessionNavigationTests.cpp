@@ -104,11 +104,11 @@ TEST_SUITE("SessionNavigation")
         addTileBox(registry, 3, 1, /*solid=*/false);
         SessionSpatial::rebuild(index, registry, map); // what the first fixed-step system does
 
-        CHECK_FALSE(nav.isBlocked(tileBox(0, 1), self)); // only itself there
-        CHECK(nav.isBlocked(tileBox(0, 1), other));
-        CHECK(nav.isBlocked(tileBox(2, 1), self));
-        CHECK_FALSE(nav.isBlocked(tileBox(3, 1), self)); // non-solid trigger
-        CHECK_FALSE(nav.isBlocked(tileBox(1, 0), self)); // empty
+        CHECK_FALSE(nav.isBlocked(Volume{tileBox(0, 1)}, self)); // only itself there
+        CHECK(nav.isBlocked(Volume{tileBox(0, 1)}, other));
+        CHECK(nav.isBlocked(Volume{tileBox(2, 1)}, self));
+        CHECK_FALSE(nav.isBlocked(Volume{tileBox(3, 1)}, self)); // non-solid trigger
+        CHECK_FALSE(nav.isBlocked(Volume{tileBox(1, 0)}, self)); // empty
     }
 
     TEST_CASE("queries see the map's new contents after it is replaced in place")

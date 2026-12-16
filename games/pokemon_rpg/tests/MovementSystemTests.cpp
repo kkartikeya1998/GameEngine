@@ -35,7 +35,7 @@ namespace
             passableAsked.push_back(t);
             return passable;
         }
-        bool isBlocked(const AABB &, EntityID self) const override
+        bool isBlocked(const Volume &, EntityID self) const override
         {
             blockedSelf.push_back(self);
             return blocked;

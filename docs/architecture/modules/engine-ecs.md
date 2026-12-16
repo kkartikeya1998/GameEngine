@@ -23,7 +23,7 @@ from prefab files, whose components a `ComponentRegistry` knows by name.
 | `ComponentDefs` | The parsed definitions of one entity kind, at most one per `TDef`. Immutable and reusable for any number of spawns. |
 | `SpawnContext` | Given to spawn functions: the entity, its registry, the asset database, `add<T>`, `ensure<T>` (adds only if absent), `def<TDef>` (another component's definition). |
 | `ComponentCheck` | Given to check functions: `error`, `errorAt(key, message)`, `expect(condition, message)`, `require<T>(key, id)` (a reference to an asset), `requireComponent(name, message)`, `def<TDef>` (another component's parsed definition, e.g. whether the collider is solid). |
-| `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`, or what the animation plays), `animation` (clips of an `AnimationSet`) and `collider`. |
+| `registerEngineComponents` | Registers `sprite` (a frame of a `Sheet`, or what the animation plays), `animation` (clips of an `AnimationSet`) and `collider` (a footprint, and an optional height as a third number of `offset`/`size`: `CollisionComponent::offsetZ`/`sizeZ`, `sizeZ` unbounded by default; the engine only stores them). |
 | `SystemScheduler<Ctx>` | Named systems per `Stage`: `Input`, `FixedUpdate`, `Update`, `PostUpdate`, `Presentation`. |
 | Engine components | `PositionComponent`, `VelocityComponent`, `DirectionComponent`, `CollisionComponent`, `SpriteAssetComponent`, `SpriteFrameComponent`, `AnimationComponent`, `CameraComponent`. |
 | Engine systems | `VelocityIntegrationSystem`, `DirectionSystem`, `CameraSystem`, `AnimationSystem`. |

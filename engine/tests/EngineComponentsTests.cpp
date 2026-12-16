@@ -2,6 +2,7 @@
 // "sprite", "animation" and "collider", parsed, checked and spawned through a registry.
 #include <doctest/doctest.h>
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -108,6 +109,29 @@ TEST_SUITE("EngineComponents")
         CHECK(box->width == 6.f);
         CHECK(box->height == 8.f);
         CHECK_FALSE(box->solid);
+        CHECK(box->offsetZ == 0.f);
+        CHECK(box->sizeZ == std::numeric_limits<float>::infinity()); // no height: unbounded upwards
+    }
+
+    TEST_CASE("a collider's third offset and size are its vertical extent, scaled like the others")
+    {
+        Fixture f("collider_height");
+        const EntityID e = f.spawn(R"({
+            "sprite": {"sheet": "props", "frame": "tree", "scale": 4},
+            "collider": {"offset": [1, -2, 3], "size": [3, 4, 5]}
+        })");
+        const auto *box = f.registry.get<CollisionComponent>(e);
+        REQUIRE(box != nullptr);
+        CHECK(box->offsetX == 2.f);
+        CHECK(box->offsetY == -4.f);
+        CHECK(box->offsetZ == 6.f);
+        CHECK(box->width == 6.f);
+        CHECK(box->height == 8.f);
+        CHECK(box->sizeZ == 10.f);
+
+        const EntityID tiles = f.spawn(R"({"collider": {"size": [1, 0.5, 0.25], "unit": "tiles"}})");
+        CHECK(f.registry.get<CollisionComponent>(tiles)->sizeZ == 32.f);
+        CHECK(f.registry.get<CollisionComponent>(tiles)->offsetZ == 0.f);
     }
 
     TEST_CASE("a collider in tiles needs no sprite and is solid by default")
@@ -120,6 +144,17 @@ TEST_SUITE("EngineComponents")
         CHECK(box->height == 64.f);
         CHECK(box->solid);
         CHECK_FALSE(f.registry.has<SpriteAssetComponent>(e));
+    }
+
+    TEST_CASE("a collider's offset and size have two or three numbers, and a given height is above 0")
+    {
+        Fixture f("collider_height_errors");
+        CHECK(f.errors(R"({"collider": {"size": [1, 1, 0], "unit": "tiles"}})") ==
+              Errors{"components.collider.size: height must be > 0; leave it out for a box with no top"});
+        CHECK(f.errors(R"({"collider": {"size": [1, 1, 1, 1], "unit": "tiles"}})").front() ==
+              "components.collider.size: expected 2 or 3 numbers, got an array of 4");
+        CHECK(f.errors(R"({"collider": {"offset": [1], "size": [1, 1], "unit": "tiles"}})") ==
+              Errors{"components.collider.offset: expected 2 or 3 numbers, got an array of 1"});
     }
 
     TEST_CASE("a sprite's sheet and frame must exist and its values make sense")
@@ -136,7 +171,7 @@ TEST_SUITE("EngineComponents")
     {
         Fixture f("collider_errors");
         CHECK(f.errors(R"({"collider": {"size": [0, 5]}})") ==
-              Errors{"components.collider.size: width and height must be > 0",
+              Errors{"components.collider.size: width and depth must be > 0",
                      "components.collider: a size in pixels needs a sprite; use \"unit\": \"tiles\" without one"});
         // A sprite that is there but broken is reported once, not as missing too.
         CHECK(f.errors(R"({"collider": {"size": [5, 5]}, "sprite": {"sheet": "props"}})") ==

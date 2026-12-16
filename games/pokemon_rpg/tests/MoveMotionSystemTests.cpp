@@ -52,8 +52,9 @@ namespace
         {
             return std::ranges::none_of(walls, [&](const AABB &wall) { return wall.intersects(box); });
         }
-        bool isBlocked(const AABB &box, EntityID) const override
+        bool isBlocked(const Volume &volume, EntityID) const override
         {
+            const AABB &box = volume.footprint;
             return std::ranges::any_of(touchBlocks, [&](const AABB &b)
             {
                 return box.x <= b.x + b.width && box.x + box.width >= b.x && box.y <= b.y + b.height &&

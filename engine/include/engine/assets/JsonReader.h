@@ -30,7 +30,8 @@ namespace engine
 //
 // Types are exact: 1.5 is not an integer and true is not a number, but an
 // integer is accepted where a float is wanted. Supported: bool, integers,
-// floats, std::string, Vec2 ([x, y]) and std::vector of these.
+// floats, std::string, Vec2 ([x, y]) and std::vector of these, and arrays of
+// a given number of numbers (numbers()).
 // ---------------------------------------------------------------------------
 class JsonReader
 {
@@ -109,6 +110,26 @@ public:
         Vec2<T> out;
         const nlohmann::json *value = find(key);
         return value && readVec2(*value, pathOf(key), out) ? out : defaultValue;
+    }
+
+    // An array of minCount to maxCount numbers, e.g. [x, y] or [x, y, z].
+    // Empty after an error.
+    template <typename T = float>
+    std::vector<T> numbers(std::string_view key, std::size_t minCount, std::size_t maxCount)
+    {
+        std::vector<T> out;
+        if (const nlohmann::json *value = findRequired(key))
+            readNumbers(*value, pathOf(key), minCount, maxCount, out);
+        return out;
+    }
+
+    template <typename T = float>
+    std::vector<T> numbers(std::string_view key, std::size_t minCount, std::size_t maxCount,
+                           std::vector<T> defaultValue)
+    {
+        std::vector<T> out;
+        const nlohmann::json *value = find(key);
+        return value && readNumbers(*value, pathOf(key), minCount, maxCount, out) ? out : defaultValue;
     }
 
     // [min, max], where min isn't above max.
@@ -297,6 +318,22 @@ private:
             return false;
         out = {parts[0], parts[1]};
         return true;
+    }
+
+    // "2 numbers", "2 or 3 numbers", "2 to 4 numbers".
+    static std::string countOfNumbers(std::size_t minCount, std::size_t maxCount);
+
+    template <typename T>
+    bool readNumbers(const nlohmann::json &value, const std::string &path, std::size_t minCount,
+                     std::size_t maxCount, std::vector<T> &out)
+    {
+        static_assert(std::is_arithmetic_v<T> && !std::same_as<T, bool>, "JsonReader::numbers reads numbers");
+        if (!value.is_array() || value.size() < minCount || value.size() > maxCount)
+            return wrongType(value, path, countOfNumbers(minCount, maxCount));
+        if (readArray(value, path, out))
+            return true;
+        out.clear();
+        return false;
     }
 
     template <typename T>
