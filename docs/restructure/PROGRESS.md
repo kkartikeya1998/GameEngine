@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R19** (Narrative docs and close-out, reduced, takes in R20), on the branch `restructure`. R15's tests are pending (owner).
+**R19** (Narrative docs and close-out, reduced, takes in R20), on the branch `restructure`.
 Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R15, R19 (reduced, with R20), in that order; R08, R09,
 R14, R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
 
@@ -35,7 +35,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R12 | Gameplay renderer (reduced) | done | 11fbcc0, a7e7673 | 2026-12-17 | `pokemon_rpg::GameplayRenderer` (four references, no state); `render` returns the camera view, `GameplayState` keeps it in `lastView_`; 2 new tests pin the backend order |
 | R13 | `FeedbackPopups` out of `GameplayState` (reduced) | done | 2f41ebc | 2026-12-17 | `pokemon_rpg::FeedbackPopups` (3 subscriptions in a `SubscriptionSet`); `GameplayState` holds `optional<FeedbackPopups>` in place of `subs_`; 2 new tests |
 | R14 | `GameSession` composition ⚑ | rejected (owner, 2026-12-17) | | | each struct would have one user; the order would still rest on member order |
-| R15 | Headless platform ⚑ | done, tests pending | (this commit) | 2026-12-17 | `RendererFactory` + `makeSfmlRenderer` (default); `HeadlessRenderer` in `engine_test_support`; no `runFrames`; 4 engine tests, 1 RPG, 1 Flappy |
+| R15 | Headless platform ⚑ | done | ae7c862 | 2026-12-17 | `RendererFactory` + `makeSfmlRenderer` (default); `HeadlessRenderer` in `engine_test_support`; no `runFrames`; 4 engine tests, 1 RPG, 1 Flappy |
 | R16 | The comment standard | rejected (owner, 2026-12-17) | | | |
 | R17 | Engine reference | rejected (owner, 2026-12-17) | | |  |
 | R18 | `pokemon_rpg` reference | rejected (owner, 2026-12-17) | | |  |
@@ -88,3 +88,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-17 | R13 | Tests passed (owner); marked done |
 | 2026-12-17 | R14 | Rejected (owner), after the reasons were shown: `SessionServices`, `SessionWorldIndex` and `SessionState` would each have one user (`GameSession`), the construction order would still rest on member order and comments, and the diff (every member access, the `SessionContext` initializer, forwarding accessors) buys no simpler class; `SessionDeps` from `GameContext` would have one user too. The unchecked order is the library's missing `-Wall` (R01 issue). PLAN *Scope*, R14, the order graph, ARCHITECTURE §5.2 and README updated. Next: R15 |
 | 2026-12-17 | R15 | API, sites and impact shown to the owner first. `engine/core/Application.h` (`///` on the new parts): `using RendererFactory = std::function<unique_ptr<IRenderer>(const EngineConfig&, ResourceCache&)>` (not the plan's `PlatformFactory`: it makes a renderer), `makeSfmlRenderer` (the SFMLRenderer, defined in `Application.cpp`), `Application(unique_ptr<IGame>, RendererFactory = makeSfmlRenderer)`; a null backend throws `EngineException`. Neither game's `main` changed. No `runFrames(n)` (one user, tests): `engine/tests/support/HeadlessRenderer.h` (header-only, `engine_test_support`; `HeadlessRun` with `frames`, `events` by frame, per-frame draw counts, `viewport`; `headless(run)` gives the factory) reports itself closed after N presents, so `run()` ends as with a closed window. No script: no mechanical change. Tests: no existing line changed; new `ApplicationTests` (engine, 4: frames and draws per present with the deferred pushes, `onExit` top to bottom then `onShutdown`; a Closed event ends the loop before that frame's update; a frame's events reach the input first; a null backend is a startup error), `PokemonGameTests` (the game headless on fixtures/content: tiles every frame, Escape opens the pause menu, `run()` returns 0) and `FlappyAppTests` (headless with a flap, shapes every frame, `run()` returns 0); `flappy_tests` links `engine_test_support`. Docs: engine-core, engine-render, ARCHITECTURE §6, the skill (§3). Debug and Release build with no warnings, both checks pass; `ctest -N` 798 / 797 = the baseline plus those 6, nothing removed. Tests pending (owner) |
+| 2026-12-17 | R15 | Tests passed (owner); marked done. The SFML lines "Failed to load font" / "Failed to load image" in `PokemonGameTests` come from the fixture's empty `fonts/ui.otf` and `textures/tiles.png` (0 bytes since before R03a): the cache uses its placeholders, as intended |
