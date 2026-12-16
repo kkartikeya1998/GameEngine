@@ -408,6 +408,12 @@ its seed policy (`GameConfig::seed`). Two files are deleted.
 *Reduced (owner, 2026-12-17): the renderer leaves in R12 and `FeedbackPopups` in R13; `GameplayInput`,
 `IGameplayCommands` and `DebugCommands` are not made.*
 
+*Done in R13:* `pokemon_rpg::FeedbackPopups` (`state/FeedbackPopups.h`) subscribes in its constructor
+`(EventBus&, GameSession&, const GameConfig&)` to `CombatantDamaged`, `ExperienceGained` and `LeveledUp`, in an
+`engine::SubscriptionSet`. `GameplayState` holds it as `std::optional<FeedbackPopups> popups_` (its last member, in
+place of `subs_`), made in `onEnter` after the session and reset in `onExit` before it. The handlers lost their
+`if (session_)` guards: the popups never outlive the session. Input and the debug keys stay in `GameplayState`.
+
 ```mermaid
 classDiagram
     direction LR

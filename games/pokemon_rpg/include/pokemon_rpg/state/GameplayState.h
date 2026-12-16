@@ -2,15 +2,16 @@
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 
 #include <vector>
 
 #include "engine/events/EventBus.h"
-#include "engine/events/SubscriptionSet.h"
 #include "engine/input/KeyBindings.h"
 #include "engine/render/CameraView.h"
 #include "engine/state/IGameState.h"
 #include "pokemon_rpg/core/GameContext.h"
+#include "pokemon_rpg/state/FeedbackPopups.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
@@ -47,8 +48,9 @@ private:
     StateStackPresenter presenter_;
     // Created in onEnter, reset in onExit.
     std::unique_ptr<GameSession> session_;
-    // Cleared in onExit before the session is reset. CombatantDamaged → a damage popup (B08).
-    engine::SubscriptionSet subs_;
+    // Made in onEnter after session_ and reset in onExit before it: it holds a
+    // reference to the session. Last, so it also goes first on destruction.
+    std::optional<FeedbackPopups> popups_;
 };
 
 } // namespace pokemon_rpg

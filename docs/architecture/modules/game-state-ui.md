@@ -16,8 +16,9 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, a `GameplayRenderer`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `onEnter`, reset in `onExit`). Opens Pause and Inventory, ticks the session, and renders by `renderer_.render(renderSystem, session, font_)`, keeping the camera view it returns in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `onEnter`, released in `onExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08); to `ExperienceGained` ("+N Exp", light blue) and `LeveledUp` ("Lv. N!", gold, a quarter tile higher) (E05). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>` and `optional<FeedbackPopups>` (both made in `onEnter`, the popups after the session; reset in `onExit`, the popups first). Opens Pause and Inventory, ticks the session, and renders by `renderer_.render(renderSystem, session, font_)`, keeping the camera view it returns in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
 | `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), every sprite (with its `SpriteFlashComponent::white` as `flash`, E07; Debug: its collider box), `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's view), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). |
+| `FeedbackPopups` | The popups of gameplay facts (R13). Its constructor `(EventBus&, GameSession&, const GameConfig&)` subscribes, in an `engine::SubscriptionSet` (its last member), to `CombatantDamaged` → `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08), `ExperienceGained` → "+N Exp", light blue, and `LeveledUp` → "Lv. N!", gold, a quarter tile higher (E05). Holds the session and config by reference; `GameplayState` makes it after the session and destroys it before. Not copyable or movable. |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
@@ -59,6 +60,7 @@ classDiagram
     class GameplayState {
         -bindings_ KeyBindings~GameplayIntent~
         -renderer_ GameplayRenderer
+        -popups_ optional~FeedbackPopups~
         -lastView_ CameraView
         -presenter_ StateStackPresenter
         -session_ unique_ptr~GameSession~
@@ -79,6 +81,9 @@ classDiagram
         <<interface>>
     }
     class StateStackPresenter
+    class FeedbackPopups {
+        -subs_ SubscriptionSet
+    }
     class GameplayRenderer {
         +render(RenderSystem, const GameSession, FontHandle) CameraView
     }
@@ -106,6 +111,8 @@ classDiagram
     GameplayState "1" *-- "1" StateStackPresenter
     GameplayState "1" *-- "0..1" GameSession
     GameplayState "1" *-- "1" GameplayRenderer
+    GameplayState "1" *-- "0..1" FeedbackPopups
+    FeedbackPopups --> GameSession : reference, popUp
     GameplayRenderer ..> GameSession : reads, per render
     GameSession "1" *-- "1" InventoryService
     InventoryState --> InventoryService : reference, owned by the session below
@@ -124,6 +131,8 @@ event bus, config, random, content manifest and session content. Every state kee
 
 - The engine's `StateMachine` owns the states. `GameplayState` is the bottom of the stack.
 - `presenter_` is declared before `session_`: the session's `InteractionDirector` holds a reference to it.
+- `popups_` is declared last and holds `GameSession&`: it is made after `session_` and reset before it (in `onExit`,
+  and first on destruction), so a handler never reaches a destroyed session.
 - `renderer_` holds references to the engine's `ResourceCache`, `AssetDatabase`, `InputManager` and the game's
   `GameConfig`, owned by `Application` and `PokemonGame`, which outlive every state. It gets the session per call.
 - `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
@@ -200,6 +209,7 @@ so `InventoryState` rebuilds its options in the same frame.
 |---|---|
 | Gameplay update | `games/pokemon_rpg/src/state/GameplayState.cpp` |
 | Gameplay frame | `games/pokemon_rpg/src/state/GameplayRenderer.cpp` |
+| Popups of hits, exp and level ups | `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |
 | Tile layers | `games/pokemon_rpg/src/state/MapRenderer.cpp` |
 | Health bars | `games/pokemon_rpg/src/state/HealthBarRenderer.cpp` |
 | Aim marker | `games/pokemon_rpg/src/state/AimMarkerRenderer.cpp` |
