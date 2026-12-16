@@ -14,6 +14,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | Event | Fields | Published by | Subscribed by |
 |---|---|---|---|
 | `InteractionRequested` | `actor`, `candidates` (each `InteractionCandidate`: `target`, `interactionId`, `targetKey`, `label`), nearest first; `one(...)` makes a request of one | `InteractionSystem::update` (player pressed interact near interactables), `updateTouch` (walked into one); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script, or offers a pick menu) |
+| `Alerted` | `entity` (the interaction's target), `seconds` | the `alert` step's handler (`StepHandlers`), through `StepContext::events()` | `FeedbackPopups`: the "!" marker over the entity for `seconds` |
 | `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
@@ -22,7 +23,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `BattleEnded` of the same hit | no game subscriber today (tests observe it) |
 | `BattleEnded` | `player`, `opponent` (dead after `Won` against a wild one), `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`), and the opponent's `opponentSpecies`, `opponentLevel`, `opponentWild`, read before a wild loser is destroyed (E05) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | `ProgressionService`: exp for a `Won` against a wild opponent (E05) |
 | `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "+N Exp" popup |
-| `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "Lv. N!" popup |
+| `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `LevelUpNotice`: the HUD's "Lv. N!", for the player only (`position` is unused) |
 | `Evolved` | `entity`, `from`, `into` (species handles); species, stats, max HP and form already the new ones | `EvolutionService::commit` (E08) | no game subscriber today (tests observe it) |
 
 `targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene
@@ -141,6 +142,6 @@ director ignores it because its actor is no longer alive.
 
 | Topic | File |
 |---|---|
-| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
+| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`, `Alerted`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
 | Producers | `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/domain/progression/EvolutionService.cpp` |
 | Subscribers | `games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |

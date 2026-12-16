@@ -14,6 +14,7 @@
 #include "pokemon_rpg/state/FeedbackPopups.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
+#include "pokemon_rpg/state/LevelUpNotice.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
 
 namespace pokemon_rpg
@@ -49,8 +50,10 @@ private:
     // Created in onEnter, reset in onExit.
     std::unique_ptr<GameSession> session_;
     // Made in onEnter after session_ and reset in onExit before it: it holds a
-    // reference to the session. Last, so it also goes first on destruction.
+    // reference to the session. After it, so it also goes before it on destruction.
     std::optional<FeedbackPopups> popups_;
+    // The HUD's level-up notice; made and reset with popups_, for the same reason.
+    std::optional<LevelUpNotice> levelUp_;
 };
 
 } // namespace pokemon_rpg

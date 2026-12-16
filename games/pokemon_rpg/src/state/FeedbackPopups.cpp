@@ -3,19 +3,34 @@
 #include <format>
 #include <utility>
 
-#include "pokemon_rpg/core/GameConfig.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
+#include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
+#include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/DamagePopup.h"
+#include "pokemon_rpg/state/HealthBarRenderer.h"
 
 namespace pokemon_rpg
 {
 using engine::Color;
 using engine::EventBus;
+using engine::Registry;
+using engine::SpriteAssetComponent;
+using engine::SpriteFrameComponent;
+using engine::Vec2f;
 
-FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const GameConfig &config)
-    : session_(session), config_(config)
+namespace
+{
+    // The marker's gap above the head, in px.
+    constexpr float kMarkerMargin = 4.f;
+}
+
+FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session) : session_(session)
 {
     // Damage numbers: a fact from the session's battle, shown by presentation.
     subs_.add(events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
@@ -24,16 +39,24 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Gam
         session_.popUp(hit.target, hit.position, std::move(popup.text), popup.color);
     }));
 
-    // Exp and level ups (E05): the level line sits above the exp line.
+    // Exp (E05). The level up is LevelUpNotice's, in the HUD.
     subs_.add(events.subscribe<ExperienceGained>([this](const ExperienceGained &gained)
     {
         session_.popUp(gained.entity, gained.position, std::format("+{} Exp", gained.amount),
                        Color{120, 200, 255, 255});
     }));
-    subs_.add(events.subscribe<LeveledUp>([this](const LeveledUp &up)
+
+    // An alert (the "alert" step): "!" over the head, roughly centred (a "!"
+    // is about 0.3 of its character size wide). Its text's top left is the offset.
+    subs_.add(events.subscribe<Alerted>([this](const Alerted &alert)
     {
-        session_.popUp(up.entity, {up.position.x, up.position.y - config_.tileSize * 0.25f},
-                       std::format("Lv. {}!", up.level), Color{255, 215, 64, 255});
+        const Registry &registry = session_.world().registry();
+        const float head = HealthBarRenderer::anchorHeight(registry.get<SpriteFrameComponent>(alert.entity),
+                                                           registry.get<SpriteAssetComponent>(alert.entity),
+                                                           registry.get<HealthBarAnchorComponent>(alert.entity));
+        constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
+        session_.mark(alert.entity, Vec2f{-0.15f * size, -(head + kMarkerMargin + size)}, "!",
+                      Color{255, 230, 64, 255}, alert.seconds);
     }));
 }
 

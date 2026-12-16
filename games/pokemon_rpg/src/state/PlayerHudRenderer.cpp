@@ -16,6 +16,7 @@
 namespace pokemon_rpg
 {
 using engine::AssetDatabase;
+using engine::Color;
 using engine::EntityID;
 using engine::FloatRect;
 using engine::FontHandle;
@@ -40,6 +41,24 @@ std::string PlayerHudRenderer::label(const std::string &name, int level)
     return std::format("{}  Lv. {}", name, level);
 }
 
+std::string PlayerHudRenderer::noticeText(int level)
+{
+    return std::format("Lv. {}!", level);
+}
+
+Vec2f PlayerHudRenderer::noticePosition(const HudLayout &hud, float progress, const PlayerHudConfig &config)
+{
+    const float rise = std::clamp(progress, 0.f, 1.f) * kNoticeRise;
+    return {hud.text.x, hud.text.y - config.gap - static_cast<float>(config.textSize) - rise};
+}
+
+Color PlayerHudRenderer::noticeColor(float progress)
+{
+    // Opaque for the first half, then a linear fade.
+    const float alpha = std::clamp(2.f * (1.f - progress), 0.f, 1.f);
+    return Color{255, 215, 64, static_cast<std::uint8_t>(255.f * alpha)};
+}
+
 PlayerHudRenderer::HudLayout PlayerHudRenderer::layout(Vec2f viewport, float fraction, const PlayerHudConfig &config)
 {
     const Vec2f barTopLeft{config.marginX + config.border,
@@ -53,7 +72,8 @@ PlayerHudRenderer::HudLayout PlayerHudRenderer::layout(Vec2f viewport, float fra
 }
 
 void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &registry, const AssetDatabase &assets,
-                               EntityID player, FontHandle font, const PlayerHudConfig &config)
+                               EntityID player, FontHandle font, const PlayerHudConfig &config,
+                               std::optional<Notice> notice)
 {
     if (!registry.alive(player))
         return;
@@ -79,6 +99,12 @@ void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &regis
     if (font.valid())
         renderSystem.submitText(layer, 0.f, font, label(species.name, creature->level), hud.text.x, hud.text.y,
                                 config.textSize, config.text, /*screenSpace=*/true);
+    if (font.valid() && notice)
+    {
+        const Vec2f at = noticePosition(hud, notice->progress, config);
+        renderSystem.submitText(layer, 0.f, font, noticeText(notice->level), at.x, at.y, config.textSize,
+                                noticeColor(notice->progress), /*screenSpace=*/true);
+    }
 }
 
 } // namespace pokemon_rpg

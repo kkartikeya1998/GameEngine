@@ -10,7 +10,7 @@ namespace pokemon_rpg
 {
 /// @file
 /// Interaction events: requests to start an interaction script
-/// (InteractionSystem, InteractionEffect). Published on PokemonGame's EventBus
+/// (InteractionSystem, InteractionEffect), and what a script shows (StepHandlers). Published on PokemonGame's EventBus
 /// and delivered in PokemonGame::onFrameEnd, every frame, whichever state is on
 /// top (D5). InteractionRequested is a request from interaction detection to
 /// the interaction runner, not a fact. Facts (past tense) report a change that
@@ -38,6 +38,15 @@ struct InteractionRequested
     {
         return {actor, {InteractionCandidate{target, std::move(interactionId), std::move(targetKey), std::move(label)}}};
     }
+};
+
+/// StepHandlers' "alert" step: `entity` (the interaction's target) noticed the
+/// actor, and the script waits `seconds` before its next step. FeedbackPopups
+/// shows the "!" above it for that long.
+struct Alerted
+{
+    engine::EntityID entity;
+    float seconds = 0.f;
 };
 
 } // namespace pokemon_rpg

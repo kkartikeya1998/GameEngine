@@ -64,8 +64,10 @@ void GameplayState::onEnter()
                     ctx_.sessionContent},
         ctx_.content.startScene);
 
-    // Damage numbers, exp and level ups: facts shown as popups over the session.
-    popups_.emplace(ctx_.events, *session_, ctx_.config);
+    // Damage numbers and exp: facts shown as popups over the session.
+    popups_.emplace(ctx_.events, *session_);
+    // The level up of the player: a notice beside the HUD's exp bar.
+    levelUp_.emplace(ctx_.events, *session_);
 
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
@@ -75,7 +77,8 @@ void GameplayState::onEnter()
 void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
-    popups_.reset(); // before the session it holds
+    levelUp_.reset(); // before the session they hold
+    popups_.reset();
     session_.reset();
 }
 
@@ -110,6 +113,7 @@ void GameplayState::update(const FrameTime &frameTime)
     }
 #endif
 
+    levelUp_->update(static_cast<float>(frameTime.dt));
     session_->tick(frameTime, intent.control);
 }
 
@@ -118,7 +122,8 @@ void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
     if (!session_)
         return;
 
-    lastView_ = renderer_.render(renderSystem, *session_, font_); // for the next update's aim
+    const auto levelUp = levelUp_ ? levelUp_->shown() : std::nullopt;
+    lastView_ = renderer_.render(renderSystem, *session_, font_, levelUp); // for the next update's aim
 }
 
 } // namespace pokemon_rpg

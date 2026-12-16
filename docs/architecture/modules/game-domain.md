@@ -37,7 +37,7 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | `UseOutcome`, `InventoryError` | What a use did; why a grant or use was refused (`NoInventory`, `NotInInventory`, `InvalidQuantity`, `NotEnough`). |
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
-`finishAfter(seconds)`, `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
+`finishAfter(seconds)`, `AlertStep` → `events().publish(Alerted{target, seconds})`, then `finishAfter(seconds)` (no overlay: gameplay goes on), `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
 refusal is a warning), `BattleStep` → `battles().start({actor, target}, …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
 `IfStep` → `enter(then or else)` by `inventory().count` (Done), `ChoiceStep` → `presenter().showChoice` with
 `enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (through `HealthService`) and

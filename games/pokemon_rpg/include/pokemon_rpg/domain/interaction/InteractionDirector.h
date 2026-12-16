@@ -38,7 +38,7 @@ struct InteractionAssetMetadata;
 // and is then Done (the next step begins at once) or Running until its done()
 // callback runs (Dialogue and Choice through IInteractionPresenter, Battle
 // through BattleDirector) or its
-// finishAfter() time has passed (Wait). A branch (If, Choice) enters a step
+// finishAfter() time has passed (Wait, Alert). A branch (If, Choice) enters a step
 // list: the director runs a stack of lists, and when a list ends the one below
 // it goes on after the step that entered it (D46). Timers count the frame time passed to
 // update(), which the session runs in its Update stage, so waits don't advance
@@ -121,6 +121,7 @@ private:
     InventoryService &inventory() override { return inventory_; }
     BattleDirector &battles() override { return battles_; }
     IInteractionPresenter &presenter() override { return presenter_; }
+    engine::EventBus &events() override { return events_; }
     IInteractionPresenter::DoneFn done() override;
     void finishAfter(float seconds) override;
     void enter(const StepList &steps) override;
@@ -131,6 +132,7 @@ private:
 
     engine::Registry &registry_;
     const engine::AssetDatabase &assets_;
+    engine::EventBus &events_; // outlives every state (see above)
     InventoryService &inventory_;
     BattleDirector &battles_;
     IInteractionPresenter &presenter_;

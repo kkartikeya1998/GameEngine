@@ -1,7 +1,7 @@
 {
   "repeatable": true,
   "steps": [
-    { "type": "dialogue", "text": "A wild Pokemon attacks!" },
+    { "type": "alert", "seconds": 1 },
     { "type": "battle",
       "won":  [ { "type": "dialogue", "text": "The wild Pokemon fainted!" } ],
       "lost": [ { "type": "dialogue", "text": "You ran back to safety..." } ],

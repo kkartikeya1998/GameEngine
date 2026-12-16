@@ -61,6 +61,15 @@ StepRegistry StepRegistry::withBuiltinSteps()
             return s;
         },
         [](const WaitStep &s, StepCheck &check) { check.expect(s.seconds > 0.f, "seconds", "must be > 0"); });
+    steps.add<AlertStep>(
+        "alert",
+        [](JsonReader &in)
+        {
+            AlertStep s;
+            s.seconds = in.optional("seconds", 1.f);
+            return s;
+        },
+        [](const AlertStep &s, StepCheck &check) { check.expect(s.seconds > 0.f, "seconds", "must be > 0"); });
     steps.add<GrantItemStep>(
         "grant_item",
         [](JsonReader &in)

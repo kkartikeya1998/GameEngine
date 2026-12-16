@@ -16,6 +16,7 @@ struct FloatingTextComponent {
     float riseSpeed = 20.f;    // pixels/second drifted upward over totalSeconds
     float totalSeconds = 1.f;  // must match the LifetimeComponent this entity was given
     engine::Vec2f ownerPosition{0.f, 0.f}; // the owner's last known position, kept once the owner is gone
+    bool fades = true;         // false: fully opaque until LifetimeSystem destroys it (a marker)
 
     FloatingTextComponent() = default;
     FloatingTextComponent(engine::EntityID owner, engine::Vec2f baseOffset, float riseSpeed, float totalSeconds)

@@ -26,6 +26,20 @@ engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engin
     return popup;
 }
 
+engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition,
+                             engine::Vec2f offset, std::string text, engine::Color color, float seconds)
+{
+    const engine::EntityID marker = registry.create();
+    registry.add<engine::PositionComponent>(marker, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
+    registry.add<TextRenderComponent>(marker, std::move(text), color, kMarkerCharacterSize,
+                                      engine::RenderLayer::ForegroundEffects);
+    registry.add<LifetimeComponent>(marker, seconds);
+    FloatingTextComponent &floating = registry.add<FloatingTextComponent>(marker, owner, offset, 0.f, seconds);
+    floating.ownerPosition = ownerPosition;
+    floating.fades = false;
+    return marker;
+}
+
 void update(engine::Registry &registry)
 {
     registry.each<FloatingTextComponent, engine::PositionComponent, TextRenderComponent, LifetimeComponent>(
@@ -41,6 +55,8 @@ void update(engine::Registry &registry)
         pos.x = floating.ownerPosition.x + floating.baseOffset.x;
         pos.y = floating.ownerPosition.y + floating.baseOffset.y - (elapsed * floating.riseSpeed);
 
+        if (!floating.fades)
+            return;
         float fadeFraction = std::clamp(lifetime.remainingSeconds / floating.totalSeconds, 0.f, 1.f);
         text.color.a = static_cast<std::uint8_t>(255.f * fadeFraction);
     });

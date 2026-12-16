@@ -254,6 +254,26 @@ TEST_SUITE("InteractionDirector")
         CHECK_FALSE(f.director->isRunning());
     }
 
+    TEST_CASE("an Alert step publishes Alerted for the target, shows no dialogue and waits its seconds")
+    {
+        Fixture f;
+        std::vector<Alerted> alerts;
+        engine::Subscription seen = f.events.subscribe<Alerted>([&](const Alerted &a) { alerts.push_back(a); });
+        f.request("alertThenGift"); // alerts for 0.5 s
+        f.events.dispatch();
+        REQUIRE(alerts.size() == 1);
+        CHECK(alerts[0].entity == f.npc);
+        CHECK(alerts[0].seconds == 0.5f);
+        CHECK(f.presenter.dialogues.empty()); // nothing pushed over gameplay
+        CHECK(f.director->isRunning());
+
+        f.director->update(0.3f);
+        CHECK(f.potions() == 0);
+        f.director->update(0.3f);
+        CHECK(f.potions() == 1);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
     TEST_CASE("a request while a script runs is ignored")
     {
         Fixture f;

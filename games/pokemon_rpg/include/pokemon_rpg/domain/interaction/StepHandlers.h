@@ -7,6 +7,8 @@
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 
+namespace engine { class EventBus; }
+
 namespace pokemon_rpg
 {
 class BattleDirector;
@@ -40,6 +42,8 @@ public:
     virtual InventoryService &inventory() = 0;
     virtual BattleDirector &battles() = 0;
     virtual IInteractionPresenter &presenter() = 0;
+    /// The bus, for the facts a step reports (Alerted).
+    virtual engine::EventBus &events() = 0;
     /// A callback that finishes this step. It may run before the handler
     /// returns, later, or never (an aborted script's callback does nothing).
     virtual IInteractionPresenter::DoneFn done() = 0;
@@ -69,7 +73,8 @@ protected:
 class StepHandlers : public engine::TypeDispatcher<InteractionStep, StepStatus, StepContext &>
 {
 public:
-    /// Dialogue through the presenter, Battle through BattleDirector and then
+    /// Dialogue through the presenter, Alert by publishing Alerted and then
+    /// finishAfter, Battle through BattleDirector and then
     /// entering the outcome's branch, Wait on finishAfter, GrantItem and
     /// TakeItem through InventoryService, Animation a logged no-op, If by
     /// entering a branch, Choice through the presenter and then entering the

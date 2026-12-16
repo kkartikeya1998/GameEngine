@@ -1,5 +1,6 @@
 // Tests for FeedbackPopups (pokemon_rpg/state/FeedbackPopups.h, R13): the
-// popups a hit, an exp gain and a level up make, on a bus and a session on the
+// popups a hit and an exp gain make (a level up makes none: LevelUpNotice),
+// and the marker of an alert, on a bus and a session on the
 // scene "start" of fixtures/session/ (see TestSession.h; 64 px tiles).
 #include <doctest/doctest.h>
 
@@ -11,6 +12,13 @@
 #include "TestPresenter.h"
 #include "TestSession.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
+#include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
+#include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -26,6 +34,9 @@ using engine::Color;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
+using engine::Registry;
+using engine::SpriteAssetComponent;
+using engine::SpriteFrameComponent;
 using engine::Vec2f;
 
 namespace
@@ -53,7 +64,7 @@ namespace
             session = std::make_unique<GameSession>(
                 SessionDeps{loaded.assets, events, config, loaded.random, presenter, presenter, loaded.content},
                 "start");
-            popups.emplace(events, *session, config);
+            popups.emplace(events, *session);
         }
 
         // Every floating text in the session, in the order it was made.
@@ -73,7 +84,7 @@ namespace
 
 TEST_SUITE("FeedbackPopups")
 {
-    TEST_CASE("a hit, an exp gain and a level up each pop up half a tile above the position they carry")
+    TEST_CASE("a hit and an exp gain each pop up half a tile above the position they carry, a level up not at all")
     {
         Fixture fixture;
         const EntityID player = fixture.session->player();
@@ -90,7 +101,7 @@ TEST_SUITE("FeedbackPopups")
         fixture.events.dispatch();
 
         const std::vector<Popup> popups = fixture.shown();
-        REQUIRE(popups.size() == 3);
+        REQUIRE(popups.size() == 2); // the level is the HUD's (LevelUpNotice)
         const DamagePopup::Text damage = DamagePopup::of(12, 2.f);
         CHECK(popups[0].owner == player);
         CHECK(popups[0].text == damage.text);
@@ -100,10 +111,38 @@ TEST_SUITE("FeedbackPopups")
         CHECK(popups[1].text == "+30 Exp");
         CHECK(popups[1].color == Color{120, 200, 255, 255});
         CHECK(popups[1].position == Vec2f{100.f, 168.f});
-        CHECK(popups[2].owner == player);
-        CHECK(popups[2].text == "Lv. 6!");
-        CHECK(popups[2].color == Color{255, 215, 64, 255});
-        CHECK(popups[2].position == Vec2f{100.f, 152.f}); // and a quarter tile (16 px) higher
+    }
+
+    TEST_CASE("an alert holds a yellow \"!\" over the entity's head for its seconds, without rising or fading")
+    {
+        Fixture fixture;
+        const EntityID player = fixture.session->player();
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent at = *registry.get<PositionComponent>(player);
+        const float head = HealthBarRenderer::anchorHeight(registry.get<SpriteFrameComponent>(player),
+                                                           registry.get<SpriteAssetComponent>(player),
+                                                           registry.get<HealthBarAnchorComponent>(player));
+        constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
+        const Vec2f expected{at.x - 0.15f * size, at.y - head - 4.f - size};
+
+        fixture.events.publish(Alerted{player, 1.f});
+        fixture.events.dispatch();
+        std::vector<Popup> shown = fixture.shown();
+        REQUIRE(shown.size() == 1);
+        CHECK(shown[0].owner == player);
+        CHECK(shown[0].text == "!");
+        CHECK(shown[0].color == Color{255, 230, 64, 255});
+        CHECK(shown[0].position == expected);
+
+        LifetimeSystem::update(registry, 0.9f);
+        FloatingTextSystem::update(registry);
+        shown = fixture.shown();
+        REQUIRE(shown.size() == 1);
+        CHECK(shown[0].color.a == 255); // no fade
+        CHECK(shown[0].position == expected); // no rise
+
+        LifetimeSystem::update(registry, 0.2f);
+        CHECK(fixture.shown().empty());
     }
 
     TEST_CASE("popups appear when the bus dispatches, and no longer once FeedbackPopups is gone")
