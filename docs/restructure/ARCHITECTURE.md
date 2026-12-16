@@ -276,6 +276,12 @@ classDiagram
 *Reduced (owner, 2026-12-17) (R12): `GameplayRenderer` is a game class that calls the existing renderers in today's order.
 There is no `IRenderPass`/`RenderPipeline`, no class per pass, and Flappy is unchanged. The design below is the record.*
 
+*Done in R12:* `pokemon_rpg::GameplayRenderer` (`state/GameplayRenderer.h`) holds four references (`ResourceCache&`,
+`const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`) and no state.
+`render(RenderSystem&, const GameSession&, FontHandle) const` submits the frame and **returns** the camera view;
+`GameplayState` keeps it in `lastView_` for the next update's aim. No `WorldView`: the session is the only input.
+`GameplayRendererTests` pins the order that reaches the backend.
+
 ```mermaid
 classDiagram
     direction LR

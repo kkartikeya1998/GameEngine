@@ -246,7 +246,7 @@ target's HP and publishes `CombatantDamaged`. A target left with no HP publishes
 the player's keys reach `useMove` through the intent (B10), the opponent's through `BattleAISystem` (B11).
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
-`GameplayState` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
+`GameplayRenderer` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
 Only a script's `battle` step starts a battle in the game: `wild_battle` (the "Battle" option of `route_1`'s
 Bulbasaur, and a press on `viridian_forest`'s Bulbasaur) and `wild_ambush` (the proximity trigger of both Charmanders,
 E10). A `Won` battle against a wild opponent gives exp (`ProgressionService`, through `BattleEnded`). The whole battle system, across

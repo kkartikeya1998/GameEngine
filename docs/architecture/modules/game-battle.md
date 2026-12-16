@@ -136,7 +136,7 @@ flowchart TD
     C --> D["BattleCommands: the player's press → its intent; BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each intent → useMove → MoveRunner adds DashComponent"]
     D --> E["MoveMotion: dashes out (swept; first opposing box → MoveHit) and back"]
     E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end"]
-    F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayState draws bars, the aim marker, damage popups"]
+    F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayRenderer draws bars and the aim marker, GameplayState makes the damage popups"]
 ```
 
 ### 5.3 The end
@@ -170,5 +170,5 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 | Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
-| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
+| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
 | Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |

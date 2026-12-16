@@ -107,7 +107,7 @@ flowchart TD
   Within one pass, layer and z, untextured draws come first, then draws grouped by texture. Gameplay uses an
   entity's y plus its sprite's sort offset as z, so lower entities draw over higher ones.
 - **Culling.** `RenderSystem::submit` drops world sprites whose bounds miss the camera view grown by one tile.
-  `GameplayState` additionally submits only the tiles `Culling::visibleTiles` returns. Text and rects are not culled.
+  `GameplayRenderer` additionally submits only the tiles `Culling::visibleTiles` returns. Text and rects are not culled.
 - **Stats.** Each frame counts submitted and culled draws; the stats are logged at DEBUG at most every 5 s
   (`RenderSystem: N draws submitted, M culled`).
 - **Missing resources.** A texture or font that fails to load becomes a placeholder handle, with one ERROR at the

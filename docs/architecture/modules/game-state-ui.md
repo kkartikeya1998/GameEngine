@@ -6,7 +6,7 @@ every layer up to `session`, and each other.
 ## 1. Overview
 
 The screens on the engine's state stack and the menu helpers they draw with. `GameplayState` owns the
-`GameSession`, turns keys into a `GameplayIntent`, ticks the session and renders the world. Overlays (`PauseState`,
+`GameSession`, turns keys into a `GameplayIntent`, ticks the session and has its `GameplayRenderer` draw the world. Overlays (`PauseState`,
 `InventoryState`, `DialogueState`) are pushed on top of it; they get services (`InventoryService&`, the state
 machine), never the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
 domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutionPresenter` by pushing the dialogues and
@@ -16,14 +16,15 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `onEnter`, reset in `onExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars, the aim marker, popup text and the player HUD. `render` keeps its camera view in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `onEnter`, released in `onExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08); to `ExperienceGained` ("+N Exp", light blue) and `LeveledUp` ("Lv. N!", gold, a quarter tile higher) (E05). Draws an entity's `SpriteFlashComponent::white` as the sprite's `flash` (E07). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, a `GameplayRenderer`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `onEnter`, reset in `onExit`). Opens Pause and Inventory, ticks the session, and renders by `renderer_.render(renderSystem, session, font_)`, keeping the camera view it returns in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `onEnter`, released in `onExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08); to `ExperienceGained` ("+N Exp", light blue) and `LeveledUp` ("Lv. N!", gold, a quarter tile higher) (E05). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
+| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), every sprite (with its `SpriteFlashComponent::white` as `flash`, E07; Debug: its collider box), `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's view), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
 | `EvolutionState` | The evolution screen (E09): an overlay that blocks updates and lets the world render. `onEnter` starts an `EvolutionAnimation`; each `update` polls `defaultBindings()` (Escape and C → `CancelEvolutionCommand`, Press, rebindable; it consumes Escape, so the pause menu doesn't open) and `advance(dt)`; when the animation ends it pops itself and calls `onDone(evolved)` once. Holds the session's `EvolutionService&` through a driver that checks `EvolutionService::token()` before every call. |
 | `EvolutionAnimation` | The screen's logic without input: `start` (the old form, facing down, white 0), `update(dt)` follows `EvolutionTimeline` (`setWhite`, `showForm` on each change, `commit` once when done), `requestCancel` before the commit shows the old form and fades the white from its value to 0 over `fadeOut`, then `cancel`. Talks to an `EvolutionAnimation::Driver` (tests use a fake). |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap`, `debugLevelUp` (Debug only). |
-| `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayState` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The look comes from `game.json` through `GameConfig`. |
+| `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayRenderer` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The look comes from `game.json` through `GameConfig`. |
 | `PlayerHudRenderer` | `submit(renderSystem, registry, assets, player, font, playerHud)`: while the player has a `CreatureComponent`, at the bottom left in screen space on `ScreenOverlay` (z 0, so an overlay's dim covers it): the exp bar's outline, background and fill, and, if the font is valid, `label(species name, level)` ("Squirtle  Lv. 5") `gap` above the bar. Pure parts: `expFraction(growth, level, exp)` (the way from `Experience::at(level)` to `at(level + 1)`, 0..1, 1 at level 100), `label` and `layout(viewport, fraction, config)` (E06). The look comes from `game.json` `playerHud` through `GameConfig`. |
 | `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` and F7 levels the player up (`DebugLevelUpCommand`) (Debug). The F6 debug battle (B07) was removed in B12: content starts battles. |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `AttackCommand(slot)` (sets `attackRequested` and `attackSlot`), `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugLevelUpCommand` | `ICommand<GameplayIntent>`: each sets one field. |
@@ -57,6 +58,8 @@ classDiagram
     }
     class GameplayState {
         -bindings_ KeyBindings~GameplayIntent~
+        -renderer_ GameplayRenderer
+        -lastView_ CameraView
         -presenter_ StateStackPresenter
         -session_ unique_ptr~GameSession~
     }
@@ -76,6 +79,9 @@ classDiagram
         <<interface>>
     }
     class StateStackPresenter
+    class GameplayRenderer {
+        +render(RenderSystem, const GameSession, FontHandle) CameraView
+    }
     class StateFactory {
         <<namespace>>
     }
@@ -99,6 +105,8 @@ classDiagram
     IInteractionPresenter <|.. StateStackPresenter
     GameplayState "1" *-- "1" StateStackPresenter
     GameplayState "1" *-- "0..1" GameSession
+    GameplayState "1" *-- "1" GameplayRenderer
+    GameplayRenderer ..> GameSession : reads, per render
     GameSession "1" *-- "1" InventoryService
     InventoryState --> InventoryService : reference, owned by the session below
     GameplayState ..> StateFactory : makePause, makeInventory
@@ -116,6 +124,8 @@ event bus, config, random, content manifest and session content. Every state kee
 
 - The engine's `StateMachine` owns the states. `GameplayState` is the bottom of the stack.
 - `presenter_` is declared before `session_`: the session's `InteractionDirector` holds a reference to it.
+- `renderer_` holds references to the engine's `ResourceCache`, `AssetDatabase`, `InputManager` and the game's
+  `GameConfig`, owned by `Application` and `PokemonGame`, which outlive every state. It gets the session per call.
 - `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
   it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
 - Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or at first `render`
@@ -156,20 +166,19 @@ that opened it can't also close it.
 
 ```mermaid
 flowchart TD
-    A["StateMachine::render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::render"]
-    B --> C["CameraComponent of session.camera(): setCameraView(view)"]
+    A["StateMachine::render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::render: lastView_ = renderer_.render(renderSystem, *session_, font_)"]
+    B --> C["GameplayRenderer::render: CameraComponent of session.camera(): setCameraView(view)"]
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
-    E --> F["each Sprite + Frame + Position: z = spriteDepth (y plus the sprite's sort offset), flash = SpriteFlashComponent::white if any, submit(layer, z, sprite, CenterBottom)"]
-    F --> G["Debug: submitDebugRect for each collision box"]
-    G --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
+    E --> F["each Sprite + Frame + Position: Debug: submitDebugRect for its collision box; z = spriteDepth (y plus the sprite's sort offset), flash = SpriteFlashComponent::white if any, submit(layer, z, sprite, CenterBottom)"]
+    F --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
     HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
     AM --> H["each TextRenderComponent + Position: submitText (world space)"]
-    H --> HUD["PlayerHudRenderer::submit: name, level and exp bar, ScreenOverlay, screen space"]
+    H --> HUD["PlayerHudRenderer::submit: name, level and exp bar, ScreenOverlay, screen space; return view"]
     HUD --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
 ```
 
-Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws
+`GameplayRendererTests` pins the order that reaches the backend. Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws
 everything in `RenderSystem::endFrame` ([engine-render](engine-render.md)).
 
 ### 5.3 Menus
@@ -189,7 +198,8 @@ so `InventoryState` rebuilds its options in the same frame.
 
 | Topic | File |
 |---|---|
-| Gameplay update and render | `games/pokemon_rpg/src/state/GameplayState.cpp` |
+| Gameplay update | `games/pokemon_rpg/src/state/GameplayState.cpp` |
+| Gameplay frame | `games/pokemon_rpg/src/state/GameplayRenderer.cpp` |
 | Tile layers | `games/pokemon_rpg/src/state/MapRenderer.cpp` |
 | Health bars | `games/pokemon_rpg/src/state/HealthBarRenderer.cpp` |
 | Aim marker | `games/pokemon_rpg/src/state/AimMarkerRenderer.cpp` |
