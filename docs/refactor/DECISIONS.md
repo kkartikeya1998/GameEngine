@@ -1184,11 +1184,14 @@ Proposed: a C++20 concept `engine::System<S, Ctx>` (`kName`, `kStage`, static `r
 stateful owners register a member tick. Alternative: a virtual `ISystem<Ctx>` base owned by the scheduler as
 `unique_ptr` (runtime registration, a vtable and a heap object per system). Render passes are a separate,
 virtual `IRenderPass<View>` in both cases. The owner took the concept.
+**Not carried out** (owner, 2026-12-17): R08 and R09 were rejected. Systems stay registered through lambdas.
 
 ### D75: API documentation format and tooling · **Accepted** (owner, 2026-12-16) · R16–R19
 Proposed: `///` Doxygen-compatible comments on public headers only, stating contracts (preconditions, ownership,
 invalidation, error channel); a `docs` target only when `find_package(Doxygen)` finds it, never in `ALL`. Doxygen
 is a tool, not a library dependency, but it is new.
+**Only the format is carried out** (owner, 2026-12-17): R16–R18 were rejected, so there is no `docs` target; the
+`///` format applies to the headers that the restructure steps rewrite.
 
 ### D76: The RPG's content moves with it · **Accepted** (owner, 2026-12-16) · R03b
 Proposed: `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`. The exe still reads `<exe dir>/assets`, so

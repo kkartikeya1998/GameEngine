@@ -7,6 +7,20 @@ Steps are `R01`–`R20`, one session each, committed as `[Restructure RNN] <summ
 (D77). Sizes: S (under an hour of diff), M, L (has a split point). ⚑ marks a step that changes a public API in a
 way the owner should look at.
 
+## Scope (owner, 2026-12-17)
+
+After R07 the plan is cut to seven steps, for small code changes and a better design. Order: **R11, R10, R12, R13,
+R14, R15, R19**. R12, R13 and R19 are reduced (their sections say how; the original text is kept below each, as the
+record). R08, R09, R16, R17, R18 are rejected, and R20 is folded into R19. Not done:
+
+- No `engine::System` concept or schedule descriptors (D74): the scheduler already runs every system the same way;
+  systems stay registered through lambdas.
+- No engine `IRenderPass`/`RenderPipeline`: Flappy would be its only other user, with one pass. The gameplay
+  renderer is a game class over the renderers that exist (R12).
+- `GameplayState` loses its rendering (R12) and its event popups (R13), not its input and debug keys.
+- No reference-documentation pass and no `docs`/Doxygen target (D75): only headers that a step rewrites get `///`
+  comments (*Leave it documented*).
+
 ## How to use this plan
 
 - The general step rules of [docs/refactor/PLAN.md](../refactor/PLAN.md) apply (one step per session, green build
@@ -16,8 +30,8 @@ way the owner should look at.
   finding to report.
 - **The owner runs the tests.** Each session builds Debug and Release and hands over the test commands. Test names
   change in R03 (`game_tests` → `pokemon_rpg_tests`); check with `ctest -N` first.
-- **Leave it documented.** A public header that a step rewrites gets its `///` comments in that step (format: R16),
-  so R17–R19 only cover what nothing else touched.
+- **Leave it documented.** A public header that a step rewrites gets its `///` comments in that step (format:
+  ARCHITECTURE.md §7). R16–R18 are rejected, so nothing else documents the rest.
 - Mechanical steps (moves, renames) are done by script, and the script goes in the commit body, so the diff can be
   checked by re-running it.
 
@@ -86,13 +100,13 @@ way the owner should look at.
 
 ## Phase 2 — Abstractions
 
-### R08 `engine::System` concept and scheduler registration · M ⚑
+### R08 `engine::System` concept and scheduler registration · M ⚑ — **rejected** (owner, 2026-12-17)
 - `System<S, Ctx>`, `ConditionalSystem<S, Ctx>` (D74). `SystemScheduler::add<S>()`, `add(stage, name, owner, &T::tick)`;
   the lambda overload stays. Optional `kOrder` (`First`/`Last` in a stage), asserted at `add`.
 - Engine tests: concept satisfaction (static_assert), `shouldRun` false skips the run, `order()` unchanged,
   `First`/`Last` violations assert (death test).
 
-### R09 The schedules use descriptors · M
+### R09 The schedules use descriptors · M — **rejected** (owner, 2026-12-17)
 - `pokemon_rpg/session/systems/*.h`: one descriptor per schedule entry, grouped by area (movement, battle,
   interaction, presentation). `buildSessionSchedule` becomes a list of `s.add<X>()` lines, in today's order.
   `SessionScheduleTests` pins the same order. Same for `buildFlappySchedule`.
@@ -100,7 +114,7 @@ way the owner should look at.
   `shouldRun` is listed per system in *Discovered issues* for a later step.
 - ARCHITECTURE.md §5.3 table: names unchanged.
 
-### R10 `TypeDispatcher` · M
+### R10 `TypeDispatcher` · M (second, after R11)
 - `engine/utility/TypeDispatcher.h` (§4.1 of the target). `StepHandlers`, `ItemEffectHandlers`, `MoveRunner`
   become thin wrappers or aliases with their `withBuiltin…()` factories unchanged. A test per wrapper that
   `missing()` is empty for the built-ins.
@@ -109,13 +123,24 @@ way the owner should look at.
 - `engine::LifetimeToken` (four sites), `engine::SubscriptionSet` (five sites), `engine::Random` (both games'
   copies deleted; merged API, same `std::mt19937` sequence, so seeded tests don't change).
 
-### R12 Render passes · L
+### R12 Gameplay renderer · M (reduced, owner 2026-12-17)
+- `pokemon_rpg::GameplayRenderer` (layer `state`) draws a gameplay frame: what `GameplayState::render` does today
+  (culling, tiles, sprites, debug boxes, health bars, aim marker, text, HUD), in today's order, by calling the
+  existing `MapRenderer`, `HealthBarRenderer`, `AimMarkerRenderer` and `PlayerHudRenderer`. `GameplayState::render`
+  calls it. No engine pass interface, no class per pass, Flappy unchanged. A recording-renderer test pins the order.
+
+*Original (L, split a/b), not carried out:*
 - **a:** `engine::IRenderPass<View>`, `engine::RenderPipeline<View>` and their tests. Flappy's `ShapePass`.
   *Split point.*
 - **b:** `pokemon_rpg::WorldView`, the seven passes (§3.2), `GameplayRenderer`. `GameplayState::render` calls it.
   The draw order is today's; `RenderSystemTests`-style recording checks pin it.
 
-### R13 `GameplayState` split · M
+### R13 `FeedbackPopups` out of `GameplayState` · S (reduced, owner 2026-12-17)
+- `FeedbackPopups` (layer `state`): the subscriptions to `CombatantDamaged`, `ExperienceGained` and `LeveledUp`
+  and the popups they make, held in an `engine::SubscriptionSet` (R11). `GameplayState` owns one. A test with a bus
+  and a session. Input and the debug keys stay in `GameplayState`.
+
+*Original, not carried out:*
 - `GameplayInput`, `IGameplayCommands` (implemented by `GameplayState`), `DebugCommands` (Debug only), and
   `FeedbackPopups` (event reactor). `GameplayState` becomes lifecycle and wiring. New tests for each part.
 
@@ -124,29 +149,35 @@ way the owner should look at.
   presenters. The public accessors on `GameSession` stay (or forward), so tests and states change only where they
   build a session.
 
-### R15 Headless platform · M ⚑
+### R15 Headless platform · M ⚑ (after R14)
 - `Application(unique_ptr<IGame>, PlatformFactory = makeSfmlPlatform)`; `HeadlessRenderer` in the engine's test
   support. `Application::runFrames(n)` (or a quit after N frames in the headless backend).
 - New tests: the RPG and Flappy start, run frames, quit, and every state's `onExit` runs.
 
 ## Phase 3 — Documentation
 
-### R16 The comment standard · S
+### R16 The comment standard · S — **rejected** (owner, 2026-12-17)
 - The format (§7 of the target) written down in `docs/CONTRIBUTING.md` and the skill; an example header converted
   (`SystemScheduler.h`). The optional `docs` target and a `Doxyfile` (D75).
 
-### R17 Engine reference · L
+### R17 Engine reference · L — **rejected** (owner, 2026-12-17)
 - `///` on every public engine header, by module: **a** core, state, time, ecs, events; **b** assets, render,
   resources, input, logging, math, utility.
 
-### R18 `pokemon_rpg` reference · L
+### R18 `pokemon_rpg` reference · L — **rejected** (owner, 2026-12-17)
 - By layer: **a** core, events, content, world; **b** ecs; **c** domain, session; **d** state, ui, app.
 
-### R19 Flappy reference, and the narrative docs · M
+### R19 Narrative docs and close-out · M (reduced, owner 2026-12-17; takes in R20)
+- Root `ARCHITECTURE.md` rewritten for the new layout and abstractions; every `docs/architecture/modules/*.md`
+  checked against the code; ARCHITECTURE §9 gets rows for R03–R15. No Flappy reference comments.
+- Close-out: `PROGRESS.md` finished, README status, the skill's sources-of-truth table points at the next plan (or
+  none); `main` merge prepared for the owner.
+
+*Original, not carried out as written:*
 - Flappy headers. `ARCHITECTURE.md` (root) rewritten for the new layout and the new abstractions; every
   `docs/architecture/modules/*.md` checked against the code; ARCHITECTURE §9 gets rows for R03–R15.
 
-### R20 Close-out · S
+### R20 Close-out · S — **folded into R19** (owner, 2026-12-17)
 - `docs/restructure/PROGRESS.md` finished; the skill's sources-of-truth table points at the next plan (or none);
   `main` merge prepared for the owner.
 
@@ -157,15 +188,13 @@ way the owner should look at.
 ```mermaid
 flowchart LR
     R01 --> R02 --> R03 --> R04 --> R05 --> R06 --> R07
-    R07 --> R08 --> R09
-    R07 --> R10
-    R07 --> R11
-    R07 --> R12 --> R13
+    R07 --> R11 --> R10 --> R12 --> R13 --> R14 --> R15 --> R19
     R11 --> R13
-    R07 --> R14
-    R07 --> R15
-    R09 & R10 & R13 & R14 & R15 --> R16 --> R17 --> R18 --> R19 --> R20
 ```
 
+Scope of (owner, 2026-12-17). Only R13 has a real dependency (R11's `SubscriptionSet`, R12's renderer out of the same class);
+the rest is the planned order. The rejected R08, R09, R16, R17 and R18 had `R07 → R08 → R09` and
+`R09 & … → R16 → R17 → R18 → R19`.
+
 Phase 1 goes first because every later diff is smaller and easier to review on the final paths and names.
-Phase 2 steps are independent of each other after R07, so their order can follow what the owner wants first.
+Phase 2 steps were independent of each other after R07, except R13 (above).
