@@ -26,7 +26,7 @@ struct InteractionAssetMetadata;
 // ---------------------------------------------------------------------------
 // InteractionDirector — runs one interaction script at a time (domain).
 //
-// Starts a script on InteractionRequested (delivered in PokemonGame::OnFrameEnd)
+// Starts a script on InteractionRequested (delivered in PokemonGame::onFrameEnd)
 // and steps through it. A request carries candidates (D53): those whose
 // script is missing, empty or a completed one-shot are dropped. One left runs
 // at once; two or more are offered with IInteractionPresenter::showChoice (the

@@ -98,7 +98,7 @@ classDiagram
     EvolutionService ..> GameSession : FormApplyFn (applyForm)
     GameSession ..> FreeSpot : after a form
     IEvolutionPresenter <|.. StateStackPresenter : state layer
-    StateStackPresenter ..> EvolutionState : pushes (StateFactory::MakeEvolution)
+    StateStackPresenter ..> EvolutionState : pushes (StateFactory::makeEvolution)
     EvolutionState "1" *-- "1" EvolutionAnimation
     EvolutionState --> EvolutionService : reference, checked by token
     EvolutionAnimation ..> EvolutionTimeline
@@ -131,7 +131,7 @@ sequenceDiagram
     participant GS as "GameplayState"
 
     BD->>Bus: publish(BattleEnded{Won, opponent species, level, wild})
-    Note over Bus: delivered in PokemonGame::OnFrameEnd
+    Note over Bus: delivered in PokemonGame::onFrameEnd
     Bus->>PS: yield(baseExp, level) x experience.scale
     PS->>PS: grant: exp += n; while exp reaches the next level: level++, stats from the species
     PS->>HS: setMax(new max HP), damage kept

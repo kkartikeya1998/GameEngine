@@ -15,7 +15,7 @@ state. It also owns the game-wide services that every state reaches through `Gam
 |---|---|
 | `LaunchOptions` | `parse(args, envAssets, exeDir)` → `Result<LaunchOptions, std::string>`. Asset root: `--assets <dir>`, else `POKEMON_ASSETS`, else `<exe dir>/assets`. Log: `--log <path>`, else `<exe dir>/game.log`. Both made absolute. |
 | `PokemonGame` | `IGame`. Owns `GameConfig`, the asset root, the `ContentManifest`, `Random` (seeded from `GameConfig::seed`), the `ComponentRegistry` with the engine's and the game's components, the `SessionContent` (prefabs, scenes, player) and the `EventBus`. |
-| `IGame` (engine) | `Config`, `RegisterAssets`, `CreateInitialState`, `OnFrameEnd`, `OnShutdown`. |
+| `IGame` (engine) | `config`, `registerAssets`, `createInitialState`, `onFrameEnd`, `onShutdown`. |
 | `GameConfig` (core) | Window title and size, frame-rate limit, tile size, seed. |
 
 ## 3. Class relationships
@@ -24,11 +24,11 @@ state. It also owns the game-wide services that every state reaches through `Gam
 classDiagram
     class IGame {
         <<interface>>
-        +Config() EngineConfig*
-        +RegisterAssets(AssetDatabase)*
-        +CreateInitialState(EngineServices) IGameState_ptr*
-        +OnFrameEnd(FrameTime)
-        +OnShutdown()
+        +config() EngineConfig*
+        +registerAssets(AssetDatabase)*
+        +createInitialState(EngineServices) IGameState_ptr*
+        +onFrameEnd(FrameTime)
+        +onShutdown()
     }
     class PokemonGame {
         -config_ GameConfig
@@ -40,7 +40,7 @@ classDiagram
         -events_ EventBus
     }
     class Application {
-        +Run() int
+        +run() int
         -game_ unique_ptr~IGame~
         -assets_ AssetDatabase
         -states_ StateMachine~IGameState~
@@ -63,18 +63,18 @@ classDiagram
     IGame <|.. PokemonGame
     Application "1" *-- "1" IGame : first member
     PokemonGame ..> GameContext : builds, references its own members
-    PokemonGame ..> GameplayState : CreateInitialState, through StateFactory
+    PokemonGame ..> GameplayState : createInitialState, through StateFactory
     LaunchOptions ..> PokemonGame : asset root
 ```
 
 ## 4. Ownership and lifetime
 
 - `Application::game_` is its first member, so `PokemonGame` is destroyed last, after the states (cleared in
-  `Shutdown`) and every engine subsystem. That is what makes the references in `GameContext` safe.
+  `shutdown`) and every engine subsystem. That is what makes the references in `GameContext` safe.
 - Inside `PokemonGame`, `content_` is declared after `assetRoot_` (loaded from it) and `random_` after `config_`
   (seeded from it). `components_` comes after `random_`, which its spawn functions refer to, and
   `sessionContent_` after `components_`, which its prefabs refer to. The prefabs also refer to the `AssetDatabase`, which
-  is destroyed before the game, but nothing uses them after `Shutdown` has cleared the states.
+  is destroyed before the game, but nothing uses them after `shutdown` has cleared the states.
 
 ## 5. Runtime flow: startup and asset load
 
@@ -93,27 +93,27 @@ sequenceDiagram
     alt "bad argument"
         LO-->>M: Err: message on stderr, exit 2
     end
-    M->>M: Logger::AddSink(FileSink(logFile))
+    M->>M: Logger::addSink(FileSink(logFile))
     M->>PG: PokemonGame(assetRoot)
     PG->>CML: load(FileSystemAssetResolver(root)) (game.json; throws on any problem)
     M->>App: Application(game)
-    App->>PG: Config()
+    App->>PG: config()
     App->>DB: AssetDatabase(config)
-    App->>PG: RegisterAssets(db): GameAssets::registerAndLoad (asset files by folder)
+    App->>PG: registerAssets(db): GameAssets::registerAndLoad (asset files by folder)
     App->>DB: finalize() (parse, validate and link, build repositories)
     App->>App: ResourceCache, RenderSystem (opens the window)
-    App->>PG: CreateInitialState(services)
+    App->>PG: createInitialState(services)
     PG->>SC: load(assetRoot, manifest, components, db) (prefabs, then scenes)
-    PG-->>App: StateFactory::MakeGameplay(GameContext)
-    App->>SM: Push(gameplay)
-    M->>App: Run()
+    PG-->>App: StateFactory::makeGameplay(GameContext)
+    App->>SM: push(gameplay)
+    M->>App: run()
 ```
 
-Any exception before `Run` returns (`AssetLoadException`, `EngineException`) is caught in `main`, logged as FATAL,
+Any exception before `run` returns (`AssetLoadException`, `EngineException`) is caught in `main`, logged as FATAL,
 and the process exits with 1.
 
-During `Run`, each frame calls `states_.Update`, then `PokemonGame::OnFrameEnd` (which dispatches the event bus), then
-`states_.Render` ([engine-core](engine-core.md)).
+During `run`, each frame calls `states_.update`, then `PokemonGame::onFrameEnd` (which dispatches the event bus), then
+`states_.render` ([engine-core](engine-core.md)).
 
 ## 6. Source references
 

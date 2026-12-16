@@ -6,7 +6,7 @@
 namespace engine
 {
 namespace {
-    std::string_view LevelName(LogLevel level) {
+    std::string_view levelName(LogLevel level) {
         switch (level) {
             case LogLevel::Trace:   return "TRACE";
             case LogLevel::Debug:   return "DEBUG";
@@ -23,7 +23,7 @@ FileSink::FileSink(const std::filesystem::path& path)
     : file_(path, std::ios::out | std::ios::trunc) {
 }
 
-void FileSink::Write(const LogRecord& record) {
+void FileSink::write(const LogRecord& record) {
     if (!file_.is_open()) return;
 
     auto time = std::chrono::current_zone()->to_local(record.timestamp);
@@ -33,7 +33,7 @@ void FileSink::Write(const LogRecord& record) {
     file_ << std::format("[{:%H:%M:%S}] [Frame#{}] [{}] [{}:{}] ({}) - {}\n",
                          time,
                          record.frameNumber,
-                         LevelName(record.level),
+                         levelName(record.level),
                          filename,
                          record.location.line(),
                          record.location.function_name(),
@@ -44,7 +44,7 @@ void FileSink::Write(const LogRecord& record) {
     }
 }
 
-void FileSink::Flush() {
+void FileSink::flush() {
     file_.flush();
 }
 

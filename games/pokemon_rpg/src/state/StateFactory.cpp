@@ -13,33 +13,33 @@ using engine::IGameState;
 
 namespace StateFactory
 {
-    std::unique_ptr<IGameState> MakeGameplay(GameContext ctx)
+    std::unique_ptr<IGameState> makeGameplay(GameContext ctx)
     {
         return std::make_unique<GameplayState>(ctx);
     }
 
-    std::unique_ptr<IGameState> MakePause(GameContext ctx)
+    std::unique_ptr<IGameState> makePause(GameContext ctx)
     {
         return std::make_unique<PauseState>(ctx);
     }
 
-    std::unique_ptr<IGameState> MakeInventory(GameContext ctx, InventoryService &inventory, EntityID player)
+    std::unique_ptr<IGameState> makeInventory(GameContext ctx, InventoryService &inventory, EntityID player)
     {
         return std::make_unique<InventoryState>(ctx, inventory, player);
     }
 
-    std::unique_ptr<IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone)
+    std::unique_ptr<IGameState> makeDialogue(GameContext ctx, std::string text, std::function<void()> onDone)
     {
         return std::make_unique<DialogueState>(ctx, std::move(text), std::move(onDone));
     }
 
-    std::unique_ptr<IGameState> MakeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
+    std::unique_ptr<IGameState> makeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
                                            std::function<void(std::size_t)> onChosen)
     {
         return std::make_unique<ChoiceState>(ctx, std::move(text), std::move(labels), std::move(onChosen));
     }
 
-    std::unique_ptr<IGameState> MakeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
+    std::unique_ptr<IGameState> makeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
                                               std::function<void(bool evolved)> onDone)
     {
         return std::make_unique<EvolutionState>(ctx, evolution, view, std::move(onDone));

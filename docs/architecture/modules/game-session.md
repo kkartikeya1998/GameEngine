@@ -19,7 +19,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs` and every species' form (`forms`, by species id). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
-| `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionSystem::isAreaBlocked`. |
+| `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked` via `CollisionQuery::isAreaBlocked`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
 | `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. |
@@ -190,7 +190,7 @@ flowchart TD
     G --> R["SessionContent"]
 ```
 
-`PokemonGame::CreateInitialState` calls this once, with the finalized asset database. The stages are separate because a
+`PokemonGame::createInitialState` calls this once, with the finalized asset database. The stages are separate because a
 scene can't be checked against a broken prefab. After it, entering a scene reads no file and can't find bad content. A
 `Scene` holds definitions that only the `PrefabLibrary` it was parsed with can spawn, so `SessionContent` keeps both.
 A warp's target is checked here, not by the `warp` component, because a component check doesn't see the scenes. Only

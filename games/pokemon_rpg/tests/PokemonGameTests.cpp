@@ -1,6 +1,6 @@
 // Tests for PokemonGame (pokemon_rpg/app/PokemonGame.h): the engine config is
 // derived from GameConfig (S05), the first state needs the prefabs and scenes,
-// and OnFrameEnd dispatches the game's EventBus (S12, D5). None opens a window.
+// and onFrameEnd dispatches the game's EventBus (S12, D5). None opens a window.
 // The game runs on the asset root fixtures/content/.
 #include <doctest/doctest.h>
 
@@ -46,13 +46,13 @@ namespace
         RecordingState(std::string name, std::vector<std::string> &log, EventBus *publishTo = nullptr)
             : name_(std::move(name)), log_(log), publishTo_(publishTo) {}
 
-        void Update(const FrameTime &) override
+        void update(const FrameTime &) override
         {
             log_.push_back(name_ + ".Update");
             if (publishTo_)
                 publishTo_->publish(ItemUsed{EntityID{}, "potion"});
         }
-        void Render(RenderSystem &, const FrameTime &) override {}
+        void render(RenderSystem &, const FrameTime &) override {}
 
     private:
         std::string name_;
@@ -63,11 +63,11 @@ namespace
 
 TEST_SUITE("PokemonGame")
 {
-    TEST_CASE("Config derives the engine config from GameConfig")
+    TEST_CASE("config derives the engine config from GameConfig")
     {
         PokemonGame game(TestAssets::fixture("content"));
-        const GameConfig &config = game.config();
-        const EngineConfig engine = game.Config();
+        const GameConfig &config = game.gameConfig();
+        const EngineConfig engine = game.config();
 
         CHECK(engine.windowTitle == config.windowTitle);
         CHECK(engine.windowWidth == config.resolutionWidth);
@@ -78,11 +78,11 @@ TEST_SUITE("PokemonGame")
         CHECK(engine.windowHeight == 576u);
     }
 
-    TEST_CASE("Config takes the asset root, and game.json names the start scene and the player")
+    TEST_CASE("config takes the asset root, and game.json names the start scene and the player")
     {
         const std::filesystem::path root = TestAssets::fixture("content");
         PokemonGame game(root);
-        const EngineConfig engine = game.Config();
+        const EngineConfig engine = game.config();
 
         CHECK(engine.assetRoot == root);
         CHECK(game.content().startScene == "start");
@@ -104,21 +104,21 @@ TEST_SUITE("PokemonGame")
     TEST_CASE("the first state starts a session in the start scene")
     {
         PokemonGame game(TestAssets::fixture("content"));
-        AssetDatabase assets(game.Config());
-        game.RegisterAssets(assets);
+        AssetDatabase assets(game.config());
+        game.registerAssets(assets);
         assets.finalize();
         InputManager input;
         GameClock clock;
         ResourceCache resources{assets.resolver()};
         StateMachine<IGameState> states;
 
-        states.Push(game.CreateInitialState(EngineServices{input, assets, states, clock, resources}));
-        CHECK_NOTHROW(states.Update(FrameTime{})); // OnEnter: throws if the scene can't be entered
-        CHECK_FALSE(states.Empty());
-        states.Clear();
+        states.push(game.createInitialState(EngineServices{input, assets, states, clock, resources}));
+        CHECK_NOTHROW(states.update(FrameTime{})); // onEnter: throws if the scene can't be entered
+        CHECK_FALSE(states.empty());
+        states.clear();
     }
 
-    TEST_CASE("an event published under a blocking overlay is delivered in the same frame's OnFrameEnd")
+    TEST_CASE("an event published under a blocking overlay is delivered in the same frame's onFrameEnd")
     {
         PokemonGame game(TestAssets::fixture("content"));
         std::vector<std::string> log;
@@ -127,15 +127,15 @@ TEST_SUITE("PokemonGame")
                                                              { log.push_back("delivered"); ++delivered; });
 
         StateMachine<IGameState> states;
-        states.Push(std::make_unique<RecordingState>("gameplay", log));
-        states.Push(std::make_unique<RecordingState>("overlay", log, &game.events())); // blocks updates below
-        states.Update(FrameTime{}); // applies the pushes
+        states.push(std::make_unique<RecordingState>("gameplay", log));
+        states.push(std::make_unique<RecordingState>("overlay", log, &game.events())); // blocks updates below
+        states.update(FrameTime{}); // applies the pushes
         log.clear();
 
-        // One frame as Application::Run drives it.
+        // One frame as Application::run drives it.
         const FrameTime frame{};
-        states.Update(frame);
-        game.OnFrameEnd(frame);
+        states.update(frame);
+        game.onFrameEnd(frame);
 
         CHECK(log == std::vector<std::string>{"overlay.Update", "delivered"}); // gameplay frozen, event still delivered
         CHECK(delivered == 1);

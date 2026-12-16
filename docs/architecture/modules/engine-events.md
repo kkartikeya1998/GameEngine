@@ -71,7 +71,7 @@ classDiagram
 sequenceDiagram
     participant P as "producer (system, service)"
     participant Bus as "EventBus"
-    participant Owner as "PokemonGame::OnFrameEnd"
+    participant Owner as "PokemonGame::onFrameEnd"
     participant H as "subscriber"
 
     P->>Bus: publish(ItemGranted)

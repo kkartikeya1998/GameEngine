@@ -56,7 +56,7 @@ struct SessionDeps
 // and camera entities, the health, inventory, evolution and progression services, the
 // battle and interaction directors and the system schedule.
 // Constructed ⇒ playable: the constructor enters a scene and spawns the player
-// and camera. Owned by GameplayState (created in OnEnter, reset in OnExit).
+// and camera. Owned by GameplayState (created in onEnter, reset in onExit).
 // The interaction director shows dialogue through SessionDeps::presenter; both
 // directors own their event subscriptions; the session itself subscribes to nothing.
 //

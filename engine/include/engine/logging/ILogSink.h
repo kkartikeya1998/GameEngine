@@ -16,12 +16,12 @@ public:
      * @brief Writes a log record to the sink.
      * @param record The log record containing level, message, and metadata.
      */
-    virtual void Write(const LogRecord& record) = 0;
+    virtual void write(const LogRecord& record) = 0;
 
     /**
      * @brief Flushes any buffered output in the sink.
      */
-    virtual void Flush() {}
+    virtual void flush() {}
 };
 
 } // namespace engine

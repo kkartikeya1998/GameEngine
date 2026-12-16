@@ -13,9 +13,9 @@
 # ---------------------------------------------------------------------------
 
 add_project_tests(pokemon_rpg_tests SOURCES
-    InventorySystemTests.cpp
+    InventoryRulesTests.cpp
     InventoryServiceTests.cpp
-    ItemPickupSystemTests.cpp
+    ItemPickupTests.cpp
     MapTests.cpp
     TilesetTests.cpp
     MapRendererTests.cpp
@@ -29,7 +29,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     SessionNavigationTests.cpp
     SpatialIndexTests.cpp
     SessionSpatialTests.cpp
-    CollisionSystemTests.cpp
+    CollisionQueryTests.cpp
     InteractionSystemTests.cpp
     WarpSystemTests.cpp
     CreatureAISystemTests.cpp

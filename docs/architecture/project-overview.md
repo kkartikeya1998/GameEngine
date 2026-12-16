@@ -41,7 +41,7 @@ as `<target>: <case>`) and `copy_assets_next_to`
 
 The engine never includes game code. `check_engine_boundary` fails the build on a `pokemon_rpg/` (or old `game/`) or `flappy/` include, a `../` include
 or a game name, even in a comment. Every engine name is in `namespace engine` (R05, D72); the helpers that public
-headers have to show (`ENGINE_ASSERT`'s `Fail`, the event bus's channels) are in `engine::detail`. The check also fails
+headers have to show (`ENGINE_ASSERT`'s `fail`, the event bus's channels) are in `engine::detail`. The check also fails
 an engine header that doesn't open `namespace engine` or has a `using namespace`. Each game's names are in its own namespace
 (`pokemon_rpg`, `flappy`), and `check_layers` applies the same two rules to its headers. The games qualify engine names in
 their headers (`engine::Registry&`) and name the ones a `.cpp` file uses in `using engine::X;` lines after its
@@ -166,7 +166,7 @@ flowchart LR
 
 Both executables follow the same pattern: `main` parses launch options, adds a file log sink and runs
 `Application(std::make_unique<XGame>(...))`. Both games then plug into the same seams: an `IGame` that owns the game's
-services and dispatches its `EventBus` in `OnFrameEnd`, a session that owns a `Registry` and a `SystemScheduler`, states
+services and dispatches its `EventBus` in `onFrameEnd`, a session that owns a `Registry` and a `SystemScheduler`, states
 on the engine's `StateMachine`, and their own asset sections. Flappy works around a few gaps
 (no engine random source, launch options, coloured shapes, text measuring or mouse buttons). See
 [modules/flappy.md](modules/flappy.md) and
@@ -243,9 +243,9 @@ hold references to them.
 ```mermaid
 flowchart TD
     A["main: LaunchOptions::parse (--assets, POKEMON_ASSETS, exe dir)"] --> B["PokemonGame ctor: ContentManifestLoader::load(game.json)"]
-    B --> C["Application ctor: IGame::Config"]
+    B --> C["Application ctor: IGame::config"]
     C --> D["AssetDatabase ctor: engine kinds Sheet, AnimationSet"]
-    D --> E["PokemonGame::RegisterAssets: GameAssets::registerAndLoad"]
+    D --> E["PokemonGame::registerAssets: GameAssets::registerAndLoad"]
     E --> F["registerSections: Interaction, Item, Tileset"]
     F --> G["loadFolder: every sheet, tileset, animation set, item and interaction file"]
     G --> H["finalize: parse every entry (images resolved and checked)"]
@@ -254,10 +254,10 @@ flowchart TD
     J -- "yes" --> X["AssetLoadException: main logs FATAL, exit 1"]
     J -- "no" --> K["build one ComponentAssetRepository per kind"]
     K --> L["ResourceCache, RenderSystem (opens the window)"]
-    L --> M["CreateInitialState: SessionContent::load: every prefab, then every scene"]
+    L --> M["createInitialState: SessionContent::load: every prefab, then every scene"]
     M -- "bad prefab or scene" --> X
-    M --> N["Push GameplayState (applied at the end of the first StateMachine::Update)"]
-    N --> O["GameplayState::OnEnter: GameSession enters the start scene"]
+    M --> N["Push GameplayState (applied at the end of the first StateMachine::update)"]
+    N --> O["GameplayState::onEnter: GameSession enters the start scene"]
 ```
 
 `game.json` names the start scene, the player prefab and the UI font. Every other asset has one file and is found by
@@ -271,7 +271,7 @@ file fails the load. The database is immutable after `finalize`, which is what m
 
 ```mermaid
 sequenceDiagram
-    participant App as "Application::Run"
+    participant App as "Application::run"
     participant Clock as "GameClock"
     participant Input as "InputManager"
     participant SM as "StateMachine"
@@ -282,25 +282,25 @@ sequenceDiagram
     participant Bus as "EventBus"
     participant RS as "RenderSystem"
 
-    App->>Clock: BeginFrame(wall dt) returns FrameTime
+    App->>Clock: beginFrame(wall dt) returns FrameTime
     App->>Input: beginFrame, handleEvent per WindowEvent
-    App->>SM: Update(frameTime)
-    SM->>GS: Update (top state first, stops at BlocksUpdateBelow)
+    App->>SM: update(frameTime)
+    SM->>GS: Update (top state first, stops at blocksUpdateBelow)
     GS->>GS: bindings_.poll(input) returns GameplayIntent
     GS->>Sess: tick(frameTime, intent.control)
     Sess->>Sched: runFrame(ctx)
     Note over Sched: Input, FixedUpdate x fixedSteps, Update, PostUpdate, Presentation
     Sess->>Sess: apply a pending map change (publishes MapLoaded)
-    SM->>SM: apply queued Push/Pop/Replace
-    App->>Game: OnFrameEnd(frameTime)
+    SM->>SM: apply queued push/pop/replace
+    App->>Game: onFrameEnd(frameTime)
     Game->>Bus: dispatch()
     Bus->>Bus: deliver queued events in rounds (handlers may publish)
-    App->>SM: Render(renderSystem)
+    App->>SM: render(renderSystem)
     SM->>RS: beginFrame, each visible state's Render, endFrame
 ```
 
 Facts published during the update (`InteractionRequested`, `ItemGranted`, `ItemUsed`, `MapLoaded`) are delivered
-once per frame in `OnFrameEnd`, never re-entrantly. Commands are plain method calls (`InventoryService::use`,
+once per frame in `onFrameEnd`, never re-entrantly. Commands are plain method calls (`InventoryService::use`,
 `GameSession::requestMapChange`). The fixed-step systems run `fixedSteps` times with `fixedDt` (60 Hz, at most 5 a
 frame, `GameClock`).
 

@@ -11,7 +11,7 @@ Infrastructure every other folder uses: a static `Logger` with pluggable sinks, 
 
 | Type | Role |
 |---|---|
-| `Logger` | Static: `SetLevel`, `AddSink`, `SetFrameNumber`, `Log`, `Flush`. Guarded by a mutex; each record carries the frame number `Application` sets. |
+| `Logger` | Static: `setLevel`, `addSink`, `setFrameNumber`, `log`, `flush`. Guarded by a mutex; each record carries the frame number `Application` sets. |
 | `ILogSink`, `FileSink`, `ConsoleSink` | Where records go. The game adds one `FileSink` (`game.log` next to the executable by default). |
 | `LogLevel`, `LogRecord` | `Trace`, `Debug`, `Info`, `Warning`, `Error`, `Fatal`; one formatted record. |
 | `Result<T, E>` | `[[nodiscard]]` value-or-error for expected failures: `Ok`, `Err`, `ok()`, `value()`, `error()`. Reading the wrong side asserts. |
@@ -27,11 +27,11 @@ Infrastructure every other folder uses: a static `Logger` with pluggable sinks, 
 classDiagram
     class Logger {
         <<static>>
-        +SetLevel(LogLevel)
-        +AddSink(unique_ptr~ILogSink~)
-        +SetFrameNumber(uint64_t)
-        +Log(LogLevel, string_view)
-        +Flush()
+        +setLevel(LogLevel)
+        +addSink(unique_ptr~ILogSink~)
+        +setFrameNumber(uint64_t)
+        +log(LogLevel, string_view)
+        +flush()
         -sinks_ vector~unique_ptr~ILogSink~~
         -minLevel_ LogLevel
     }

@@ -15,7 +15,7 @@ namespace UILayoutResolver
         return UIRect{0.f, 0.f, viewportSize.x, viewportSize.y};
     }
 
-    inline UIRect Resolve(const UILayout &layout, UIRect screenBounds)
+    inline UIRect resolve(const UILayout &layout, UIRect screenBounds)
     {
         UIRect rect;
 

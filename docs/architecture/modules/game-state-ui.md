@@ -16,27 +16,27 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `OnEnter`, reset in `OnExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars, the aim marker, popup text and the player HUD. `Render` keeps its camera view in `lastView_`; `Update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `OnEnter`, released in `OnExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08); to `ExperienceGained` ("+N Exp", light blue) and `LeveledUp` ("Lv. N!", gold, a quarter tile higher) (E05). Draws an entity's `SpriteFlashComponent::white` as the sprite's `flash` (E07). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, `StateStackPresenter` and `unique_ptr<GameSession>` (created in `onEnter`, reset in `onExit`). Opens Pause and Inventory, ticks the session, renders tiles, sprites, health bars, the aim marker, popup text and the player HUD. `render` keeps its camera view in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Subscribes to `CombatantDamaged` (from `onEnter`, released in `onExit` before the session) and shows the hit as `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08); to `ExperienceGained` ("+N Exp", light blue) and `LeveledUp` ("Lv. N!", gold, a quarter tile higher) (E05). Draws an entity's `SpriteFlashComponent::white` as the sprite's `flash` (E07). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
-| `EvolutionState` | The evolution screen (E09): an overlay that blocks updates and lets the world render. `OnEnter` starts an `EvolutionAnimation`; each `Update` polls `defaultBindings()` (Escape and C → `CancelEvolutionCommand`, Press, rebindable; it consumes Escape, so the pause menu doesn't open) and `advance(dt)`; when the animation ends it pops itself and calls `onDone(evolved)` once. Holds the session's `EvolutionService&` through a driver that checks `EvolutionService::token()` before every call. |
+| `EvolutionState` | The evolution screen (E09): an overlay that blocks updates and lets the world render. `onEnter` starts an `EvolutionAnimation`; each `update` polls `defaultBindings()` (Escape and C → `CancelEvolutionCommand`, Press, rebindable; it consumes Escape, so the pause menu doesn't open) and `advance(dt)`; when the animation ends it pops itself and calls `onDone(evolved)` once. Holds the session's `EvolutionService&` through a driver that checks `EvolutionService::token()` before every call. |
 | `EvolutionAnimation` | The screen's logic without input: `start` (the old form, facing down, white 0), `update(dt)` follows `EvolutionTimeline` (`setWhite`, `showForm` on each change, `commit` once when done), `requestCancel` before the commit shows the old form and fades the white from its value to 0 over `fadeOut`, then `cancel`. Talks to an `EvolutionAnimation::Driver` (tests use a fake). |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap`, `debugLevelUp` (Debug only). |
 | `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayState` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The look comes from `game.json` through `GameConfig`. |
 | `PlayerHudRenderer` | `submit(renderSystem, registry, assets, player, font, playerHud)`: while the player has a `CreatureComponent`, at the bottom left in screen space on `ScreenOverlay` (z 0, so an overlay's dim covers it): the exp bar's outline, background and fill, and, if the font is valid, `label(species name, level)` ("Squirtle  Lv. 5") `gap` above the bar. Pure parts: `expFraction(growth, level, exp)` (the way from `Experience::at(level)` to `at(level + 1)`, 0..1, 1 at level 100), `label` and `layout(viewport, fraction, config)` (E06). The look comes from `game.json` `playerHud` through `GameConfig`. |
 | `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` and F7 levels the player up (`DebugLevelUpCommand`) (Debug). The F6 debug battle (B07) was removed in B12: content starts battles. |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `AttackCommand(slot)` (sets `attackRequested` and `attackSlot`), `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugLevelUpCommand` | `ICommand<GameplayIntent>`: each sets one field. |
-| `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::RequestQuit`. |
+| `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::requestQuit`. |
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
 | `DialogueState` | One text box at the bottom of the screen (its text wrapped to the box, `UISystem`). Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. `text()` (tests). |
 | `ChoiceState` | The question in the dialogue box, the options in a list above its right end. Up/Down move the cursor (wrapping), Enter or E picks, Escape picks the last option. `handle(MenuContext)` is one frame's input; `choose(index)` pops itself, then runs `onChosen` once. |
-| `StateStackPresenter` | `showDialogue` → `Push(MakeDialogue(text, onDone))`; `showChoice` → `Push(MakeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: a battle plays in the world (`BattleDirector`, D50), and `startBattle` was removed in B06. |
-| `StateFactory` | `MakeGameplay`, `MakePause`, `MakeInventory(ctx, inventory, player)`, `MakeDialogue(ctx, text, onDone)`, `MakeChoice(ctx, text, labels, onChosen)`, `MakeEvolution(ctx, evolution, view, onDone)` (E09). |
-| `MenuInput` | `BindDefaults` (Up/Down/Enter/Escape) and `BindBackKey` for `KeyBindings<MenuContext>`. |
+| `StateStackPresenter` | `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: a battle plays in the world (`BattleDirector`, D50), and `startBattle` was removed in B06. |
+| `StateFactory` | `makeGameplay`, `makePause`, `makeInventory(ctx, inventory, player)`, `makeDialogue(ctx, text, onDone)`, `makeChoice(ctx, text, labels, onChosen)`, `makeEvolution(ctx, evolution, view, onDone)` (E09). |
+| `MenuInput` | `bindDefaults` (Up/Down/Enter/Escape) and `bindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
 | `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
-| `UISystem` | `HandleNavigation` (wrapping cursor, run the selected command on confirm), `HandleDefaultBack` (cancel pops), `Render` for a `Panel` and for a `DialogueBoxData` (its text wrapped by words to the box's width, `TextWrap::lines` measured with `RenderSystem::textWidth`). |
+| `UISystem` | `handleNavigation` (wrapping cursor, run the selected command on confirm), `handleDefaultBack` (cancel pops), `render` for a `Panel` and for a `DialogueBoxData` (its text wrapped by words to the box's width, `TextWrap::lines` measured with `RenderSystem::textWidth`). |
 | `TextWrap::lines(text, maxWidth, measure)` | Pure, greedy word wrap: as many words per line as fit, `\n` starts a line, a word wider than the line gets its own. |
 | `UILayout`, `UILayoutResolver` | Anchor + size (fixed pixels or a fraction of the viewport) + offset, resolved against `RenderSystem::viewportSize()`. |
 | `DialogueBoxData` | Speaker (unused today), text and layout. |
@@ -48,12 +48,12 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 classDiagram
     class IGameState {
         <<interface>>
-        +OnEnter()*
-        +OnExit()*
-        +Update(FrameTime)*
-        +Render(RenderSystem, FrameTime)*
-        +BlocksUpdateBelow() bool
-        +BlocksRenderBelow() bool
+        +onEnter()*
+        +onExit()*
+        +update(FrameTime)*
+        +render(RenderSystem, FrameTime)*
+        +blocksUpdateBelow() bool
+        +blocksRenderBelow() bool
     }
     class GameplayState {
         -bindings_ KeyBindings~GameplayIntent~
@@ -101,8 +101,8 @@ classDiagram
     GameplayState "1" *-- "0..1" GameSession
     GameSession "1" *-- "1" InventoryService
     InventoryState --> InventoryService : reference, owned by the session below
-    GameplayState ..> StateFactory : MakePause, MakeInventory
-    StateStackPresenter ..> StateFactory : MakeDialogue
+    GameplayState ..> StateFactory : makePause, makeInventory
+    StateStackPresenter ..> StateFactory : makeDialogue
     PauseState "1" *-- "1" Panel~Ctx~
     InventoryState "1" *-- "1" Panel~Ctx~
     UISystem ..> Panel~Ctx~ : navigates, renders
@@ -117,11 +117,11 @@ event bus, config, random, content manifest and session content. Every state kee
 - The engine's `StateMachine` owns the states. `GameplayState` is the bottom of the stack.
 - `presenter_` is declared before `session_`: the session's `InteractionDirector` holds a reference to it.
 - `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
-  it on the stack, so it is popped (or, at shutdown, exited by `Clear`, top to bottom) first.
-- Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `OnEnter` (gameplay) or at first `Render`
+  it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
+- Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or at first `render`
   (overlays). The cache owns the font.
-- Blocking: every state keeps the default `BlocksUpdateBelow() == true` (the session doesn't tick under an overlay)
-  and `BlocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
+- Blocking: every state keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay)
+  and `blocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
 
 ## 5. Runtime flow
 
@@ -135,29 +135,29 @@ sequenceDiagram
     participant IM as "InputManager"
     participant S as "GameSession"
 
-    SM->>G: Update(frameTime) (top of the stack)
+    SM->>G: update(frameTime) (top of the stack)
     G->>KB: poll(input)
-    KB->>IM: IsKeyDown / WasKeyPressed per binding
+    KB->>IM: isKeyDown / wasKeyPressed per binding
     KB-->>G: GameplayIntent (each bound command executed on it)
     alt "openPause"
-        G->>SM: Push(MakePause(ctx)), return
+        G->>SM: push(makePause(ctx)), return
     else "openInventory"
-        G->>SM: Push(MakeInventory(ctx, session.inventory(), session.player())), return
+        G->>SM: push(makeInventory(ctx, session.inventory(), session.player())), return
     else "otherwise"
         G->>S: requestMapChange(next) (cycleDebugMap, Debug only)
         G->>S: tick(frameTime, intent.control)
     end
 ```
 
-Pushes apply at the end of `StateMachine::Update`, so the new overlay updates first on the next frame and the key
+Pushes apply at the end of `StateMachine::update`, so the new overlay updates first on the next frame and the key
 that opened it can't also close it.
 
 ### 5.2 Render
 
 ```mermaid
 flowchart TD
-    A["StateMachine::Render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::Render"]
-    B --> C["CameraComponent of session.camera(): SetCameraView(view)"]
+    A["StateMachine::render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::render"]
+    B --> C["CameraComponent of session.camera(): setCameraView(view)"]
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
     E --> F["each Sprite + Frame + Position: z = spriteDepth (y plus the sprite's sort offset), flash = SpriteFlashComponent::white if any, submit(layer, z, sprite, CenterBottom)"]
@@ -174,8 +174,8 @@ everything in `RenderSystem::endFrame` ([engine-render](engine-render.md)).
 
 ### 5.3 Menus
 
-`PauseState` and `InventoryState` poll a `KeyBindings<MenuContext>`, call `UISystem::HandleDefaultBack` (cancel pops
-the state), then `UISystem::HandleNavigation`, which moves the cursor and on confirm executes the selected option's
+`PauseState` and `InventoryState` poll a `KeyBindings<MenuContext>`, call `UISystem::handleDefaultBack` (cancel pops
+the state), then `UISystem::handleNavigation`, which moves the cursor and on confirm executes the selected option's
 command with the state's action context (`PauseActionContext`, `InventoryActionContext`). Item use runs synchronously,
 so `InventoryState` rebuilds its options in the same frame.
 

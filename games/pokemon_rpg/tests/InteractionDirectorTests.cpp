@@ -84,7 +84,7 @@ namespace
 
         void give(const char *item, int quantity) { (void)inventory.grant(player, item, quantity); } // can't fail here
 
-        // InteractionSystem's request, delivered as in PokemonGame::OnFrameEnd.
+        // InteractionSystem's request, delivered as in PokemonGame::onFrameEnd.
         // targetKey: the npc's placement (MapSpawner); "" = not tracked.
         void request(const std::string &interactionId, const std::string &targetKey = "1/map_objects/0")
         {

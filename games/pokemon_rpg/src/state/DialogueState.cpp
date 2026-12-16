@@ -10,12 +10,12 @@ using engine::Key;
 using engine::RenderSystem;
 using engine::TriggerMode;
 
-void DialogueState::OnEnter()
+void DialogueState::onEnter()
 {
     LOG_INFO("Entering state: " + text_);
 }
 
-void DialogueState::OnExit()
+void DialogueState::onExit()
 {
     LOG_INFO("Exiting state");
 }
@@ -29,7 +29,7 @@ DialogueState::DialogueState(GameContext ctx, std::string text, std::function<vo
 
     navInput_.bind(Key::Enter, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
     navInput_.bind(Key::E, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
-    MenuInput::BindBackKey(navInput_, Key::Escape);
+    MenuInput::bindBackKey(navInput_, Key::Escape);
 
     box_.text = text_;
     box_.layout = {
@@ -40,7 +40,7 @@ DialogueState::DialogueState(GameContext ctx, std::string text, std::function<vo
     };
 }
 
-void DialogueState::Update(const FrameTime &)
+void DialogueState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
     MenuContext nav = navInput_.poll(ctx_.engine.input);
@@ -54,21 +54,21 @@ void DialogueState::finish()
     if (finished_)
         return;
     finished_ = true;
-    ctx_.engine.states.Pop();
+    ctx_.engine.states.pop();
     // May push the script's next dialogue: applied after the pop, in this
     // same Update, so it shows without a gap frame.
     if (onDone_)
         onDone_();
 }
 
-void DialogueState::Render(RenderSystem &renderSystem, const FrameTime &)
+void DialogueState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
     // Fetched at first render (tests that never render load nothing); the
     // cache loads the font once and owns it.
     if (!font_.valid())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::Render(box_, renderSystem, font_);
+    UISystem::render(box_, renderSystem, font_);
 }
 
 } // namespace pokemon_rpg

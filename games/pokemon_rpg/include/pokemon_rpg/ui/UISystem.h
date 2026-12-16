@@ -16,7 +16,7 @@ namespace UISystem
 {
     // Moves selectedIndex and fires the selected option's command on confirm
     template <typename ActionContext>
-    void HandleNavigation(Panel<ActionContext> &panel, const MenuContext &nav, ActionContext &actionCtx)
+    void handleNavigation(Panel<ActionContext> &panel, const MenuContext &nav, ActionContext &actionCtx)
     {
         const int optionCount = static_cast<int>(panel.options.size());
         if (optionCount == 0)
@@ -34,9 +34,9 @@ namespace UISystem
 
     // Draws panel background and each option, highlighting the current selection
     template <typename ActionContext>
-    void Render(const Panel<ActionContext> &panel, engine::RenderSystem &renderSystem, engine::FontHandle font)
+    void render(const Panel<ActionContext> &panel, engine::RenderSystem &renderSystem, engine::FontHandle font)
     {
-        const UIRect rect = UILayoutResolver::Resolve(
+        const UIRect rect = UILayoutResolver::resolve(
             panel.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize())); // layout math ends here — everything below is pure drawing
 
         renderSystem.submitRect(
@@ -74,7 +74,7 @@ namespace UISystem
 
     // Draws dialogue box background, optional speaker line, and body text,
     // wrapped by words to the box's width inside its padding.
-    inline void Render(const DialogueBoxData &box, engine::RenderSystem &renderSystem, engine::FontHandle font)
+    inline void render(const DialogueBoxData &box, engine::RenderSystem &renderSystem, engine::FontHandle font)
     {
         constexpr float kPadding = 12.f;
         constexpr unsigned int kTextSize = 24u;
@@ -83,7 +83,7 @@ namespace UISystem
         constexpr float kUiZ = 0.f;
 
         const UIRect rect =
-            UILayoutResolver::Resolve(box.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize()));
+            UILayoutResolver::resolve(box.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize()));
 
         renderSystem.submitRect(
             kUiLayer, kUiZ,
@@ -116,15 +116,15 @@ namespace UISystem
     }
 
     // Default "back = pop this state" behavior. Returns true if it fired, so the
-    // caller's Update() can return early. A state that
+    // caller's update() can return early. A state that
     // needs different back behavior (e.g. closing a submenu instead of popping
     // the whole state) just skips this and handles nav.cancel itself.
     template <typename State>
-    bool HandleDefaultBack(const MenuContext &nav, engine::StateMachine<State> &stateMachine)
+    bool handleDefaultBack(const MenuContext &nav, engine::StateMachine<State> &stateMachine)
     {
         if (nav.cancel)
         {
-            stateMachine.Pop();
+            stateMachine.pop();
             return true;
         }
         return false;

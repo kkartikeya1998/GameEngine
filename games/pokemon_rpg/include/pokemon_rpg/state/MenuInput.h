@@ -8,10 +8,10 @@ namespace pokemon_rpg
 // wiring in one place instead of copy-pasted into every state constructor.
 namespace MenuInput
 {
-    // Binds navigation (Up/Down) and one Select key. Call BindBackKey separately —
+    // Binds navigation (Up/Down) and one Select key. Call bindBackKey separately —
     // states differ on how many/which back keys they want (Pause: Escape only;
     // Inventory: Escape + I), so it's not folded into this one call.
-    inline void BindDefaults(engine::KeyBindings<MenuContext> &bindings, engine::Key selectKey = engine::Key::Enter, engine::Key escapeKey = engine::Key::Escape)
+    inline void bindDefaults(engine::KeyBindings<MenuContext> &bindings, engine::Key selectKey = engine::Key::Enter, engine::Key escapeKey = engine::Key::Escape)
     {
         bindings.bind(engine::Key::Up, std::make_shared<NavigateUpCommand>(), engine::TriggerMode::Press);
         bindings.bind(engine::Key::Down, std::make_shared<NavigateDownCommand>(), engine::TriggerMode::Press);
@@ -19,7 +19,7 @@ namespace MenuInput
         bindings.bind(escapeKey, std::make_shared<CancelCommand>(), engine::TriggerMode::Press);
     }
 
-    inline void BindBackKey(engine::KeyBindings<MenuContext> &bindings, engine::Key backKey)
+    inline void bindBackKey(engine::KeyBindings<MenuContext> &bindings, engine::Key backKey)
     {
         bindings.bind(backKey, std::make_shared<CancelCommand>(), engine::TriggerMode::Press);
     }

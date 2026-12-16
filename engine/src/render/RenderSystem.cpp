@@ -31,7 +31,7 @@ void RenderSystem::beginFrame()
     stats_ = FrameStats{};
 }
 
-void RenderSystem::SetCameraView(const CameraView &view)
+void RenderSystem::setCameraView(const CameraView &view)
 {
     currentCamera_ = view;
 }

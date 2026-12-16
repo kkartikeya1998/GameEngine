@@ -21,8 +21,8 @@ struct PauseActionContext
 
 // ---------------------------------------------------------------------------
 // PauseState — sits on top of GameplayState. Doesn't touch
-// GameSession at all; BlocksUpdateBelow (default true) freezes
-// gameplay logic, BlocksRenderBelow=false lets the frozen world still
+// GameSession at all; blocksUpdateBelow (default true) freezes
+// gameplay logic, blocksRenderBelow=false lets the frozen world still
 // render behind whatever pause UI this draws.
 // ---------------------------------------------------------------------------
 class PauseState : public engine::IGameState
@@ -31,10 +31,10 @@ public:
     PauseState(GameContext ctx,
                std::filesystem::path fontPath = {});
 
-    void OnEnter() override;
-    void OnExit() override;
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    void onEnter() override;
+    void onExit() override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     static constexpr float kBoxWidth = 600.f;
@@ -46,7 +46,7 @@ private:
     Panel<PauseActionContext> panel_;
 
     std::filesystem::path fontPath_;
-    engine::FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first render
 };
 
 } // namespace pokemon_rpg

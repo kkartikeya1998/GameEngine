@@ -39,7 +39,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));
 }
 
-EngineConfig PokemonGame::Config() const
+EngineConfig PokemonGame::config() const
 {
     EngineConfig config;
     config.windowTitle = config_.windowTitle;
@@ -51,22 +51,22 @@ EngineConfig PokemonGame::Config() const
     return config;
 }
 
-void PokemonGame::RegisterAssets(AssetDatabase &assets)
+void PokemonGame::registerAssets(AssetDatabase &assets)
 {
     GameAssets::registerAndLoad(assets, assetRoot_);
 }
 
-void PokemonGame::OnFrameEnd(const FrameTime &)
+void PokemonGame::onFrameEnd(const FrameTime &)
 {
     events_.dispatch();
 }
 
-std::unique_ptr<IGameState> PokemonGame::CreateInitialState(EngineServices engine)
+std::unique_ptr<IGameState> PokemonGame::createInitialState(EngineServices engine)
 {
     // Every scene now, not when it is entered: a bad one must fail the start.
     sessionContent_.emplace(
         SessionContent::load(assetRoot_, content_, JsonMetadataSource{}, components_, engine.assets));
-    return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_, content_, *sessionContent_});
+    return StateFactory::makeGameplay(GameContext{engine, events_, config_, random_, content_, *sessionContent_});
 }
 
 } // namespace pokemon_rpg

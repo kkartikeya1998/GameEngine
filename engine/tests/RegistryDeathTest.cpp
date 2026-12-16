@@ -27,7 +27,7 @@ namespace
     class StderrSink : public ILogSink
     {
     public:
-        void Write(const LogRecord &record) override
+        void write(const LogRecord &record) override
         {
             std::fprintf(stderr, "%.*s\n", static_cast<int>(record.message.size()), record.message.data());
             std::fflush(stderr);
@@ -41,7 +41,7 @@ int run()
     // No "abnormal program termination" text or Windows Error Reporting dialog.
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
 #endif
-    Logger::AddSink(std::make_unique<StderrSink>());
+    Logger::addSink(std::make_unique<StderrSink>());
 
     Registry registry;
     EntityID e = registry.create();

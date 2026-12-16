@@ -9,8 +9,8 @@ namespace engine
 class FileSink : public ILogSink {
 public:
     explicit FileSink(const std::filesystem::path& path);
-    void Write(const LogRecord& record) override;
-    void Flush() override;
+    void write(const LogRecord& record) override;
+    void flush() override;
 
 private:
     std::ofstream file_;

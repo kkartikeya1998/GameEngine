@@ -26,7 +26,7 @@ namespace engine
     {                                                                           \
         if (!(cond))                                                            \
         {                                                                       \
-            ::engine::detail::Fail(#cond, std::source_location::current());     \
+            ::engine::detail::fail(#cond, std::source_location::current());     \
         }                                                                       \
     } while (0)
 
@@ -35,7 +35,7 @@ namespace engine
     {                                                                           \
         if (!(cond))                                                            \
         {                                                                       \
-            ::engine::detail::Fail(#cond, (msg), std::source_location::current()); \
+            ::engine::detail::fail(#cond, (msg), std::source_location::current()); \
         }                                                                       \
     } while (0)
 
@@ -50,14 +50,14 @@ namespace engine
 
 namespace detail
 {
-    [[noreturn]] inline void Fail(const char *expr, std::source_location loc)
+    [[noreturn]] inline void fail(const char *expr, std::source_location loc)
     {
         LOG_FATAL(std::format("Assertion failed: {} at {}:{} ({})",
                                expr, loc.file_name(), loc.line(), loc.function_name()));
         std::abort();
     }
 
-    [[noreturn]] inline void Fail(const char *expr, const std::string &msg, std::source_location loc)
+    [[noreturn]] inline void fail(const char *expr, const std::string &msg, std::source_location loc)
     {
         LOG_FATAL(std::format("Assertion failed: {} — {} at {}:{} ({})",
                                expr, msg, loc.file_name(), loc.line(), loc.function_name()));

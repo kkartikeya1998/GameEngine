@@ -22,7 +22,7 @@ class ResumeCommand : public ICommand<PauseActionContext>
 public:
     void execute(PauseActionContext &ctx) const override
     {
-        ctx.stateMachine.Pop();
+        ctx.stateMachine.pop();
     }
 };
 
@@ -32,16 +32,16 @@ class QuitCommand : public ICommand<PauseActionContext>
 public:
     void execute(PauseActionContext &ctx) const override
     {
-        ctx.input.RequestQuit();
+        ctx.input.requestQuit();
     }
 };
 
-void PauseState::OnEnter()
+void PauseState::onEnter()
 {
     LOG_INFO("Entering state");
 }
 
-void PauseState::OnExit()
+void PauseState::onExit()
 {
     LOG_INFO("Exiting state");
 }
@@ -53,8 +53,8 @@ PauseState::PauseState(GameContext ctx,
     LOG_INFO("Creating state");
     fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
 
-    MenuInput::BindDefaults(navInput_);
-    MenuInput::BindBackKey(navInput_, Key::Escape);
+    MenuInput::bindDefaults(navInput_);
+    MenuInput::bindBackKey(navInput_, Key::Escape);
 
     panel_.type = UIType::NonDiegetic; // pause menu is pure UI, not in-world
     panel_.layout = {
@@ -66,20 +66,20 @@ PauseState::PauseState(GameContext ctx,
     panel_.options.push_back({"Quit", std::make_shared<QuitCommand>()});       // index 1
 }
 
-void PauseState::Update(const FrameTime &)
+void PauseState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
 
     MenuContext nav = navInput_.poll(ctx_.engine.input); // translate raw keys to menu intent
 
-    if (UISystem::HandleDefaultBack(nav, ctx_.engine.states))
+    if (UISystem::handleDefaultBack(nav, ctx_.engine.states))
         return; // Escape already popped — don't also run navigation this frame
 
     PauseActionContext actionCtx{ctx_.engine.states, ctx_.engine.input}; // what Resume/Quit commands need
-    UISystem::HandleNavigation(panel_, nav, actionCtx);              // move cursor / fire selected command
+    UISystem::handleNavigation(panel_, nav, actionCtx);              // move cursor / fire selected command
 }
 
-void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
+void PauseState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
     const Vec2f viewport = renderSystem.viewportSize();
@@ -98,7 +98,7 @@ void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
     // cache loads the font once and owns it.
     if (!font_.valid())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::Render(panel_, renderSystem, font_); // panel backdrop + options
+    UISystem::render(panel_, renderSystem, font_); // panel backdrop + options
 }
 
 } // namespace pokemon_rpg

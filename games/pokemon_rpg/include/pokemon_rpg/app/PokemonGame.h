@@ -22,7 +22,7 @@ namespace pokemon_rpg
 // Owns the game-side services that states reference through GameContext
 // (config, random, event bus, manifest, prefabs and scenes), and the registry
 // of the components a prefab may use. Application owns it and destroys it last, after every state.
-// The bus is dispatched in OnFrameEnd, after every state has updated, so
+// The bus is dispatched in onFrameEnd, after every state has updated, so
 // events are delivered each frame whichever state is on top (D5).
 // ---------------------------------------------------------------------------
 class PokemonGame final : public engine::IGame
@@ -31,13 +31,13 @@ public:
     // Throws AssetLoadException if assetRoot has no valid game.json.
     explicit PokemonGame(std::filesystem::path assetRoot);
 
-    engine::EngineConfig Config() const override;
-    void RegisterAssets(engine::AssetDatabase &assets) override;
+    engine::EngineConfig config() const override;
+    void registerAssets(engine::AssetDatabase &assets) override;
     // Loads the prefabs and scenes. Throws AssetLoadException if any is broken.
-    std::unique_ptr<engine::IGameState> CreateInitialState(engine::EngineServices engine) override;
-    void OnFrameEnd(const engine::FrameTime &frameTime) override;
+    std::unique_ptr<engine::IGameState> createInitialState(engine::EngineServices engine) override;
+    void onFrameEnd(const engine::FrameTime &frameTime) override;
 
-    const GameConfig &config() const { return config_; }
+    const GameConfig &gameConfig() const { return config_; }
     const ContentManifest &content() const { return content_; }
     // The engine's and the game's components, by name.
     const engine::ComponentRegistry &components() const { return components_; }
@@ -49,7 +49,7 @@ private:
     ContentManifest content_; // after assetRoot_: loaded from it
     Random random_;           // after config_: seeded from it
     engine::ComponentRegistry components_; // after random_: its spawn functions refer to it
-    // After components_, which it refers to. Empty until CreateInitialState, the
+    // After components_, which it refers to. Empty until createInitialState, the
     // first hook with a finalized AssetDatabase.
     std::optional<SessionContent> sessionContent_;
     engine::EventBus events_;

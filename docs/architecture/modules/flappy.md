@@ -169,10 +169,10 @@ flowchart TD
 flowchart TD
     A["main: FlappyLaunch::parse, FileSink, seed from random_device"] --> B["Application(FlappyGame)"]
     B --> C["FlappyGame: ScoreService loads the best (FileBestScoreStore)"]
-    C --> D["Config(): window 480x720"]
-    D --> E["RegisterAssets: FlappyTuning section + tuning.json, then finalize"]
-    E --> F["CreateInitialState: find tuning, load font, PlayState (session reset)"]
-    F --> G["PlayState::OnEnter pushes ReadyState"]
+    C --> D["config(): window 480x720"]
+    D --> E["registerAssets: FlappyTuning section + tuning.json, then finalize"]
+    E --> F["createInitialState: find tuning, load font, PlayState (session reset)"]
+    F --> G["PlayState::onEnter pushes ReadyState"]
     G -->|"Space"| H["Ready pops, PlayState::start: playing"]
     H -->|"Esc"| P["PauseState pushed (Play frozen)"]
     P -->|"Esc"| H
@@ -180,19 +180,19 @@ flowchart TD
     I -->|"Space after 0.4 s"| J["PlayState::restart (session reset), Replace GameOver with Ready"]
     J --> G2["ReadyState"]
     G2 -->|"Space"| H
-    I -->|"Esc"| Q["InputManager::RequestQuit"]
+    I -->|"Esc"| Q["InputManager::requestQuit"]
     G -->|"Esc"| Q
-    Q --> R["Application: StateMachine::Clear (OnExit top to bottom), destroy states, then FlappyGame"]
+    Q --> R["Application: StateMachine::clear (onExit top to bottom), destroy states, then FlappyGame"]
 ```
 
 **One frame while playing.** The diagram separates engine calls from Flappy calls. Before it, `Application` pumps
-window events into `InputManager` (not shown). With an overlay on top, `StateMachine::Update` stops at the overlay, so
+window events into `InputManager` (not shown). With an overlay on top, `StateMachine::update` stops at the overlay, so
 `PlayState` and its session are frozen while it still renders.
 
 ```mermaid
 sequenceDiagram
     box engine
-        participant App as "Application::Run"
+        participant App as "Application::run"
         participant SM as "StateMachine"
         participant Sched as "SystemScheduler"
         participant VI as "VelocityIntegrationSystem"
@@ -207,8 +207,8 @@ sequenceDiagram
         participant Score as "ScoreService"
     end
 
-    App->>SM: Update(frameTime)
-    SM->>Play: Update(frameTime)
+    App->>SM: update(frameTime)
+    SM->>Play: update(frameTime)
     Play->>Play: input_.poll(input) returns FlappyIntent
     Play->>Sess: tick(frameTime, flap)
     Sess->>Score: score() for difficultyFor
@@ -219,16 +219,16 @@ sequenceDiagram
         Sched->>Sys: Score, Crash, PipeCleanup
         Sys->>Bus: publish Flapped, PipePassed or BirdCrashed (queued)
     end
-    Play->>SM: Push(GameOverState) once the bird is dead (queued)
+    Play->>SM: push(GameOverState) once the bird is dead (queued)
     SM->>SM: apply queued stack operations
-    App->>Game: OnFrameEnd(frameTime)
+    App->>Game: onFrameEnd(frameTime)
     Game->>Bus: dispatch()
     Bus->>Sess: PipePassed and BirdCrashed handlers
     Sess->>Score: addPoint() or finishRun()
-    App->>SM: Render(renderSystem, frameTime)
+    App->>SM: render(renderSystem, frameTime)
     SM->>RS: beginFrame()
     SM->>Play: Render
-    Play->>RS: SetCameraView(fixed playfield view)
+    Play->>RS: setCameraView(fixed playfield view)
     Play->>RS: submitRect per Position + Shape entity
     Play->>RS: submitText(score)
     SM->>RS: endFrame() sorts and draws
@@ -248,10 +248,10 @@ most `maxFixedSteps` = 5):
 | 7 | `Crash` | Ground, ceiling or pipe overlap: bird dead, publishes `BirdCrashed` once. |
 | 8 | `PipeCleanup` | Destroys pipes fully left of the screen (`collect`, then `destroy`). |
 
-Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions call `ScoreService::addPoint` /
-`finishRun`. Then `StateMachine::Render`: `PlayState` sets the fixed playfield view and submits every
+Then `FlappyGame::onFrameEnd` dispatches the bus: the session's subscriptions call `ScoreService::addPoint` /
+`finishRun`. Then `StateMachine::render`: `PlayState` sets the fixed playfield view and submits every
 `Position + Shape` as a rect, then the score text. Overlays draw their dimming rect and text on top.
-`Application::Run` calls `OnFrameEnd` between `states_.Update` and `states_.Render`
+`Application::run` calls `onFrameEnd` between `states_.update` and `states_.render`
 (`engine/src/core/Application.cpp:82-84`).
 
 ## 7. Other architectural considerations
@@ -271,7 +271,7 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 - **No textures.** Everything is drawn with `submitRect`. Culling applies only to sprites, never to rects, so a pipe pair spawned just right of the
   screen is still submitted and drawn off screen. With at most a few pairs alive, that costs little.
 - **No camera.** The default `CameraView` is all zeros, and the world pass would use a zero-size view, so
-  `PlayState::Render` sets the fixed playfield view every frame.
+  `PlayState::render` sets the fixed playfield view every frame.
 - **Fixed-step cap.** Flappy keeps `maxFixedSteps` = 5, which is 41.7 ms of simulation a frame at 120 Hz. Below about
   24 fps the game slows down rather than skipping ahead.
 - **Positions are centre-bottom**, like `CollisionComponent::resolve`. `ShapeRenderSystem` converts to top-left for
@@ -283,13 +283,13 @@ Then `FlappyGame::OnFrameEnd` dispatches the bus: the session's subscriptions ca
 
 | Topic | File |
 |---|---|
-| Bootstrap, config, bus dispatch | `games/flappy/src/app/FlappyApp.cpp` (`FlappyGame::Config` line 88, `OnFrameEnd` line 118) |
+| Bootstrap, config, bus dispatch | `games/flappy/src/app/FlappyApp.cpp` (`FlappyGame::config` line 88, `onFrameEnd` line 118) |
 | Service ownership order | `games/flappy/include/flappy/app/FlappyGame.h` (lines 39–44) |
-| `game_` declared first, `OnFrameEnd` before `Render` (engine) | `engine/include/engine/core/Application.h` (line 75), `engine/src/core/Application.cpp` (lines 82–84) |
+| `game_` declared first, `onFrameEnd` before `render` (engine) | `engine/include/engine/core/Application.h` (line 75), `engine/src/core/Application.cpp` (lines 82–84) |
 | Session members and their order | `games/flappy/include/flappy/session/FlappySession.h` (lines 69–74) |
 | Schedule, subscriptions, reset | `games/flappy/src/session/FlappySession.cpp` (`buildFlappySchedule` line 19, subscriptions lines 60–61, `reset` line 70) |
 | Systems | `games/flappy/src/ecs/Systems.cpp` |
-| States and stack operations | `games/flappy/include/flappy/state/FlappyStates.h`, `games/flappy/src/state/FlappyStates.cpp` (`PlayState::OnEnter` line 71, fixed view line 100) |
+| States and stack operations | `games/flappy/include/flappy/state/FlappyStates.h`, `games/flappy/src/state/FlappyStates.cpp` (`PlayState::onEnter` line 71, fixed view line 100) |
 | Tuning parse and validation | `games/flappy/src/content/FlappyTuning.cpp`, `games/flappy/assets/tuning.json` |
 | Layer check | `tools/check_layers.cmake`, table `games/flappy/layers.cmake` |
 | Entry point | `games/flappy/app/main.cpp` |

@@ -30,9 +30,9 @@ add_library(pokemon_rpg STATIC
     src/session/SessionSpatial.cpp
     src/session/SessionSchedule.cpp
     src/ecs/player/PlayerCarryOver.cpp
-    src/ecs/collision/CollisionSystem.cpp
-    src/ecs/inventory/InventorySystem.cpp
-    src/ecs/interaction/ItemPickupSystem.cpp
+    src/ecs/collision/CollisionQuery.cpp
+    src/ecs/inventory/InventoryRules.cpp
+    src/ecs/interaction/ItemPickup.cpp
     src/ecs/interaction/WarpSystem.cpp
     src/domain/inventory/InventoryService.cpp
     src/domain/battle/BattleDirector.cpp

@@ -1170,6 +1170,13 @@ Proposed: all functions and methods `camelCase`, engine PascalCase APIs renamed 
 `XSystem` only for what runs each frame, `XQuery`/`XRules` for the rest (`CollisionSystem`, `InventorySystem`,
 `ItemPickupSystem`). Alternative: keep D7 and rename only the game's outliers (`InteractionSystem::Update`, the three
 non-systems). The owner took the full rename.
+In R06 (owner, 2026-12-16): the rule covers every function and method, not only the plan's list (`GameClock`'s
+accessors, `StateMachine::top/empty/findFirst`, `Logger`, the sinks, `Application`'s helpers, `MenuInput`,
+`UISystem`, `UILayoutResolver::resolve`, ...). **One exception: `Result::Ok`/`Err` keep their names**, because
+`Result` already has `bool ok() const` and a static `ok()` couldn't overload it. Two clashes were renamed:
+`PokemonGame::config()` (its `GameConfig`) → `gameConfig()`, so `IGame::config()` keeps the plan's name, and the
+test double's hooks in `StateMachineTests.cpp` → `onEnterHook`, `onExitHook`, `onUpdateHook`, `onDestroyHook`.
+String literals (log text such as `"PlayState: OnEnter"`, the schedule's labels) are unchanged.
 
 ### D74: How systems share an interface · **Accepted** (owner, 2026-12-16) · R08, R09
 Proposed: a C++20 concept `engine::System<S, Ctx>` (`kName`, `kStage`, static `run(Ctx&, float)`) with

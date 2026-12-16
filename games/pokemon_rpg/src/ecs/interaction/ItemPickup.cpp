@@ -1,4 +1,4 @@
-#include "pokemon_rpg/ecs/interaction/ItemPickupSystem.h"
+#include "pokemon_rpg/ecs/interaction/ItemPickup.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 
 namespace pokemon_rpg
@@ -6,7 +6,7 @@ namespace pokemon_rpg
 using engine::EntityID;
 using engine::Registry;
 
-void ItemPickupSystem::pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem) {
+void ItemPickup::pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem) {
     const auto* item = registry.get<WorldItemComponent>(worldItem);
     if (!item) return;
 

@@ -22,13 +22,13 @@ struct EvolutionView;
 // ---------------------------------------------------------------------------
 namespace StateFactory
 {
-    std::unique_ptr<engine::IGameState> MakeGameplay(GameContext ctx);
-    std::unique_ptr<engine::IGameState> MakePause(GameContext ctx);
-    std::unique_ptr<engine::IGameState> MakeInventory(GameContext ctx, InventoryService &inventory, engine::EntityID player);
-    std::unique_ptr<engine::IGameState> MakeDialogue(GameContext ctx, std::string text, std::function<void()> onDone = {});
-    std::unique_ptr<engine::IGameState> MakeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
+    std::unique_ptr<engine::IGameState> makeGameplay(GameContext ctx);
+    std::unique_ptr<engine::IGameState> makePause(GameContext ctx);
+    std::unique_ptr<engine::IGameState> makeInventory(GameContext ctx, InventoryService &inventory, engine::EntityID player);
+    std::unique_ptr<engine::IGameState> makeDialogue(GameContext ctx, std::string text, std::function<void()> onDone = {});
+    std::unique_ptr<engine::IGameState> makeChoice(GameContext ctx, std::string text, std::vector<std::string> labels,
                                            std::function<void(std::size_t)> onChosen);
-    std::unique_ptr<engine::IGameState> MakeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
+    std::unique_ptr<engine::IGameState> makeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
                                               std::function<void(bool evolved)> onDone);
 }
 

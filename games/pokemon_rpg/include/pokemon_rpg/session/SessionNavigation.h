@@ -10,7 +10,7 @@ class SpatialIndex;
 
 // ---------------------------------------------------------------------------
 // SessionNavigation — the session's INavigationQuery (D25). Tile questions go
-// to the active Map; isBlocked goes to CollisionSystem::isAreaBlocked over the
+// to the active Map; isBlocked goes to CollisionQuery::isAreaBlocked over the
 // session's SpatialIndex and the registry (S29). It lives in session/ because world/ knows nothing about entities
 // and may not include ecs/.
 // ---------------------------------------------------------------------------

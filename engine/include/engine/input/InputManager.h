@@ -15,9 +15,9 @@ namespace engine
 // Key state is built from window events (D35), so it is focus-aware and
 // doesn't miss taps. Each frame Application calls beginFrame(), then
 // handleEvent() for every pending window event, then updates the states:
-//   - WasKeyPressed(k): a press of k arrived this frame (key repeats don't
+//   - wasKeyPressed(k): a press of k arrived this frame (key repeats don't
 //     count). True for exactly one frame per press.
-//   - IsKeyDown(k): k is held, or was pressed this frame. A tap pressed and
+//   - isKeyDown(k): k is held, or was pressed this frame. A tap pressed and
 //     released between two frames reads as down for that one frame.
 //   - Losing focus releases every key, so keys typed into another window
 //     never reach the game.
@@ -28,21 +28,21 @@ public:
     void beginFrame();
     void handleEvent(const WindowEvent &event);
 
-    bool ShouldQuit() const { return shouldQuit_; }
-    void RequestQuit() { shouldQuit_ = true; }
+    bool shouldQuit() const { return shouldQuit_; }
+    void requestQuit() { shouldQuit_ = true; }
 
-    bool IsKeyDown(Key key) const;
-    bool WasKeyPressed(Key key) const;
+    bool isKeyDown(Key key) const;
+    bool wasKeyPressed(Key key) const;
 
     // Last mouse position seen in a MouseMoved event, in window pixels.
-    Vec2f MousePosition() const { return mousePosition_; }
+    Vec2f mousePosition() const { return mousePosition_; }
 
     // The window's size in pixels: the last Resized event, else what
     // setWindowSize was given (Application passes the size it created the
     // window with). A zero width or height (a minimized window) is ignored.
-    // With MousePosition and the camera view, windowToWorld (CameraView.h)
+    // With mousePosition and the camera view, windowToWorld (CameraView.h)
     // gives the world point under the mouse.
-    Vec2u WindowSize() const { return windowSize_; }
+    Vec2u windowSize() const { return windowSize_; }
     void setWindowSize(Vec2u size);
 
 private:

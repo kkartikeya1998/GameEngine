@@ -37,7 +37,7 @@ class CloseInventoryCommand : public ICommand<InventoryActionContext>
 public:
     void execute(InventoryActionContext &ctx) const override
     {
-        ctx.stateMachine.Pop();
+        ctx.stateMachine.pop();
     }
 };
 
@@ -50,9 +50,9 @@ InventoryState::InventoryState(GameContext ctx,
     LOG_INFO("Creating state");
 
     fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
-    MenuInput::BindDefaults(navInput_);
-    MenuInput::BindBackKey(navInput_, Key::Escape);
-    MenuInput::BindBackKey(navInput_, Key::I);
+    MenuInput::bindDefaults(navInput_);
+    MenuInput::bindBackKey(navInput_, Key::Escape);
+    MenuInput::bindBackKey(navInput_, Key::I);
 
     panel_.type = UIType::NonDiegetic;
     panel_.title = "Inventory";
@@ -63,18 +63,18 @@ InventoryState::InventoryState(GameContext ctx,
         {.x = 0.f, .y = 0.f}};
 }
 
-void InventoryState::OnEnter()
+void InventoryState::onEnter()
 {
     LOG_INFO("Entering state");
-    RefreshOptions();
+    refreshOptions();
 }
 
-void InventoryState::OnExit()
+void InventoryState::onExit()
 {
     LOG_INFO("Exiting state");
 }
 
-void InventoryState::RefreshOptions()
+void InventoryState::refreshOptions()
 {
     LOG_INFO("Refreshing components");
     panel_.options.clear();
@@ -94,30 +94,30 @@ void InventoryState::RefreshOptions()
         panel_.selectedIndex = 0;
 }
 
-void InventoryState::Update(const FrameTime &)
+void InventoryState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
 
     MenuContext nav = navInput_.poll(ctx_.engine.input);
-    if (UISystem::HandleDefaultBack(nav, ctx_.engine.states))
-        return; // popped: OnExit runs at the end of the stack's Update
+    if (UISystem::handleDefaultBack(nav, ctx_.engine.states))
+        return; // popped: onExit runs at the end of the stack's update
 
     InventoryActionContext actionCtx{inventory_, player_, ctx_.engine.states};
-    UISystem::HandleNavigation(panel_, nav, actionCtx);
+    UISystem::handleNavigation(panel_, nav, actionCtx);
 
     // Item use is synchronous, so the counts can be shown this frame.
     if (nav.confirm)
-        RefreshOptions();
+        refreshOptions();
 }
 
-void InventoryState::Render(RenderSystem &renderSystem, const FrameTime &)
+void InventoryState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
     // Fetched at first render (tests that never render load nothing); the
     // cache loads the font once and owns it.
     if (!font_.valid())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::Render(panel_, renderSystem, font_);
+    UISystem::render(panel_, renderSystem, font_);
 }
 
 } // namespace pokemon_rpg

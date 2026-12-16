@@ -51,7 +51,7 @@ ItemEffectHandlers ItemEffectHandlers::withBuiltinEffects()
     handlers.add<InteractionEffect>(
         [](const InteractionEffect &effect, ItemUseContext &ctx)
         {
-            // A request, delivered in OnFrameEnd like the interaction system's.
+            // A request, delivered in onFrameEnd like the interaction system's.
             // No target key: the item is spent on every use, so its script runs every time.
             ctx.events.publish(InteractionRequested::one(ctx.user, ctx.user, effect.interactionId));
         });

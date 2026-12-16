@@ -1,4 +1,4 @@
-// Tests for CollisionSystem::isAreaBlocked (pokemon_rpg/ecs/collision/CollisionSystem.h)
+// Tests for CollisionQuery::isAreaBlocked (pokemon_rpg/ecs/collision/CollisionQuery.h)
 // over the spatial index: it must give the brute-force answer (S29, D39).
 #include <doctest/doctest.h>
 
@@ -8,7 +8,7 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "pokemon_rpg/ecs/collision/CollisionSystem.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -85,7 +85,7 @@ namespace
             {
                 const AABB box = randomBox();
                 const EntityID self = randomSelf();
-                if (CollisionSystem::isAreaBlocked(registry, index, box, self) != bruteForceBlocked(registry, box, self))
+                if (CollisionQuery::isAreaBlocked(registry, index, box, self) != bruteForceBlocked(registry, box, self))
                     ++bad;
             }
             return bad;
@@ -101,7 +101,7 @@ namespace
     }
 }
 
-TEST_SUITE("CollisionSystem")
+TEST_SUITE("CollisionQuery")
 {
     TEST_CASE("blocked queries match the brute-force scan on seeded random scenes")
     {
@@ -144,9 +144,9 @@ TEST_SUITE("CollisionSystem")
         SessionSpatial::rebuild(index, registry, map);
 
         const AABB box{T, T, T, T};
-        CHECK_FALSE(CollisionSystem::isAreaBlocked(registry, index, box, self));
-        CHECK(CollisionSystem::isAreaBlocked(registry, index, box));
-        CHECK_FALSE(CollisionSystem::isAreaBlocked(registry, index, AABB{2 * T, T, T, T}));
+        CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, box, self));
+        CHECK(CollisionQuery::isAreaBlocked(registry, index, box));
+        CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, AABB{2 * T, T, T, T}));
     }
 
     TEST_CASE("an entity destroyed since the rebuild no longer blocks")
@@ -159,7 +159,7 @@ TEST_SUITE("CollisionSystem")
         registry.destroy(wall);
         const EntityID reused = registry.create(); // same index, new generation, no components
         CHECK(reused.index == wall.index);
-        CHECK_FALSE(CollisionSystem::isAreaBlocked(registry, index, AABB{T, T, T, T}));
+        CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, AABB{T, T, T, T}));
     }
 }
 

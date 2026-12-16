@@ -15,10 +15,10 @@ only. What a key means is decided by the game's bindings and commands.
 |---|---|
 | `Key` | Engine key enum (`Key::W`, `Key::Escape`, ...; `Key::Unknown` for unmapped keys). |
 | `WindowEvent` | A variant of `Closed`, `FocusLost`, `FocusGained`, `KeyPressed`, `KeyReleased`, `MouseMoved`, `Resized`. |
-| `InputManager` | `beginFrame`, `handleEvent`, `IsKeyDown`, `WasKeyPressed`, `MousePosition`, `WindowSize` (the last `Resized` size, seeded by `Application` through `setWindowSize`; a zero side is ignored), `ShouldQuit`, `RequestQuit`. |
+| `InputManager` | `beginFrame`, `handleEvent`, `isKeyDown`, `wasKeyPressed`, `mousePosition`, `windowSize` (the last `Resized` size, seeded by `Application` through `setWindowSize`; a zero side is ignored), `shouldQuit`, `requestQuit`. |
 | `KeyBindings<Context>` | `bind(key, command, TriggerMode)`, `poll(input)` → a fresh `Context` with every triggered command applied. |
 | `ICommand<Context>` | `execute(Context&)`: what one bound key does to the context. |
-| `TriggerMode` | `Hold` (fires while `IsKeyDown`) or `Press` (fires on `WasKeyPressed`). |
+| `TriggerMode` | `Hold` (fires while `isKeyDown`) or `Press` (fires on `wasKeyPressed`). |
 | `SfmlInput` | Engine-private translation `sf::Event` → `WindowEvent`, `sf::Keyboard::Key` → `Key`. |
 
 ## 3. Class relationships
@@ -28,11 +28,11 @@ classDiagram
     class InputManager {
         +beginFrame()
         +handleEvent(WindowEvent)
-        +IsKeyDown(Key) bool
-        +WasKeyPressed(Key) bool
-        +MousePosition() Vec2f
-        +WindowSize() Vec2u
-        +ShouldQuit() bool
+        +isKeyDown(Key) bool
+        +wasKeyPressed(Key) bool
+        +mousePosition() Vec2f
+        +windowSize() Vec2u
+        +shouldQuit() bool
         -held_ array~bool~
         -pressedFrame_ array~bool~
     }
@@ -66,7 +66,7 @@ classDiagram
 `MoveCommand` and `GameplayIntent` are game types (`pokemon_rpg/state/`), shown to make the generic `Context` concrete.
 
 The game's battle reads the mouse but binds no mouse button: keys 1–4 attack (`AttackCommand(slot)`, D55), and
-`GameplayState` turns `MousePosition()` into the aim with `windowToWorld(pixel, WindowSize(), view)`
+`GameplayState` turns `mousePosition()` into the aim with `windowToWorld(pixel, windowSize(), view)`
 ([engine-render](engine-render.md)).
 
 ## 4. Runtime flow
@@ -75,9 +75,9 @@ The game's battle reads the mouse but binds no mouse button: keys 1–4 attack (
 sequenceDiagram
     participant OS as "SFML window"
     participant BE as "SFMLRenderer::pollEvent"
-    participant App as "Application::Run"
+    participant App as "Application::run"
     participant IM as "InputManager"
-    participant GS as "GameplayState::Update"
+    participant GS as "GameplayState::update"
     participant KB as "KeyBindings#lt;GameplayIntent#gt;"
 
     App->>IM: beginFrame() (clears this frame's presses)
@@ -87,18 +87,18 @@ sequenceDiagram
         BE-->>App: WindowEvent
         App->>IM: handleEvent(event)
     end
-    App->>GS: (through StateMachine::Update)
+    App->>GS: (through StateMachine::update)
     GS->>KB: poll(input)
-    KB->>IM: IsKeyDown / WasKeyPressed per binding
+    KB->>IM: isKeyDown / wasKeyPressed per binding
     KB-->>GS: GameplayIntent (move, sprint, jump, interact, openPause, openInventory, cycleDebugMap)
 ```
 
-- `WasKeyPressed(k)` is true for exactly one frame per press (OS key repeats don't count). `IsKeyDown(k)` is true
+- `wasKeyPressed(k)` is true for exactly one frame per press (OS key repeats don't count). `isKeyDown(k)` is true
   while held, and also for a tap pressed and released between two frames.
-- Losing focus releases every key. `Closed` sets `ShouldQuit`, which ends `Application::Run`.
+- Losing focus releases every key. `Closed` sets `shouldQuit`, which ends `Application::run`.
 - `poll` runs bindings in insertion order; if two opposing keys are held, the last matching binding wins.
 - Because presses are per frame, the key that opens an overlay can't also close it in the same frame (the overlay
-  is pushed at the end of `StateMachine::Update` and first updates next frame).
+  is pushed at the end of `StateMachine::update` and first updates next frame).
 
 ## 5. Source references
 

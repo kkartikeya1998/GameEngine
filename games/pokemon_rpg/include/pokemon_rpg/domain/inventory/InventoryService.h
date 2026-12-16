@@ -45,7 +45,7 @@ struct UseOutcome
 // InventoryService — the only code that mutates InventoryComponent (D1).
 // Commands are method calls that take effect immediately; ItemGranted and
 // ItemUsed are published afterwards as facts, and no handler changes the
-// inventory in response to them. InventorySystem holds the stacking rules
+// inventory in response to them. InventoryRules holds the stacking rules
 // this service applies.
 //
 // Owned by GameSession. Registry is the World's, which the same session

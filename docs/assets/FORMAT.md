@@ -643,7 +643,7 @@ doesn't change.
        });
    ```
 
-`InventoryService::take` is a small method over `InventorySystem::removeItem` (A11), and it belongs in the service
+`InventoryService::take` is a small method over `InventoryRules::removeItem` (A11), and it belongs in the service
 because only the service may change an inventory. It is all or nothing: a player with too few loses nothing, and the
 script goes on. This is the usual real cost of a step: the registration is
 fixed, but the service it calls may need a new method. A step that needs a service `StepContext` doesn't offer adds an

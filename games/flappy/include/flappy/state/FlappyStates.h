@@ -15,12 +15,12 @@ namespace flappy
 // Flappy's states, on the engine's StateMachine:
 //
 //   PlayState (bottom, owns the FlappySession)
-//     + ReadyState     overlay until the first flap; pushed by PlayState::OnEnter
+//     + ReadyState     overlay until the first flap; pushed by PlayState::onEnter
 //     + PauseState     overlay on Escape
 //     + GameOverState  overlay when the bird crashes; Space → restart + Ready
 //
-// Overlays keep the defaults: they freeze the state below (BlocksUpdateBelow)
-// and let it render first (!BlocksRenderBelow), so the frozen world stays on
+// Overlays keep the defaults: they freeze the state below (blocksUpdateBelow)
+// and let it render first (!blocksRenderBelow), so the frozen world stays on
 // screen behind them. Build states through FlappyStates::make*.
 // ---------------------------------------------------------------------------
 
@@ -29,9 +29,9 @@ class PlayState : public engine::IGameState
 public:
     explicit PlayState(FlappyContext ctx);
 
-    void OnEnter() override;
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    void onEnter() override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
     // Called by ReadyState: the round starts with a flap on the next update.
     void start();
@@ -52,11 +52,11 @@ class ReadyState : public engine::IGameState
 {
 public:
     // play is below this overlay on the stack, so it outlives it (overlays
-    // are popped, and destroyed on Clear, before the states under them).
+    // are popped, and destroyed on clear, before the states under them).
     ReadyState(FlappyContext ctx, PlayState &play);
 
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     FlappyContext ctx_;
@@ -69,8 +69,8 @@ class PauseState : public engine::IGameState
 public:
     explicit PauseState(FlappyContext ctx);
 
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     FlappyContext ctx_;
@@ -87,8 +87,8 @@ public:
     // play is below this overlay on the stack (see ReadyState).
     GameOverState(FlappyContext ctx, PlayState &play);
 
-    void Update(const engine::FrameTime &frameTime) override;
-    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    void update(const engine::FrameTime &frameTime) override;
+    void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     FlappyContext ctx_;

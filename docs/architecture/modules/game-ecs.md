@@ -35,13 +35,13 @@ are documented in [engine-ecs](engine-ecs.md).
 | `MovementSystem::update(registry, id, navigation, dt, input)` | Leaves a dashing entity (`DashComponent`) alone. Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". A step whose box overlaps a solid entity or crosses a tile it can't is refused, so an entity that already overlaps can't move: see `FreeSpot`. |
 | `FreeSpot::nearest(navigation, collider, position, self, traversal, maxDistance)`, `FreeSpot::settle(registry, entity, navigation, maxDistance)` | The nearest free position (in bounds, passable, unblocked) in whole pixels, ring by ring, and moving an entity there (E09). `GameSession` settles a creature within a tile after its form changes. |
 | `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. Skips combatants (their wander state is kept). |
-| `CollisionSystem::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
-| `InteractionSystem::Update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |
-| `InteractionSystem::UpdateTouch(registry, player, events)`, `UpdateProximity(...)` | Publish `InteractionRequested` with one candidate when the player's box enters the zone of an armed `touch` option (the entity's box) or `proximity` option (the box inflated by the option's `radius`, in px): lowest entity id of several, then its first such option (`requestEntered`). |
+| `CollisionQuery::isAreaBlocked(registry, index, box, self)` | Any solid box overlapping `box`, found through the `SpatialIndex`. |
+| `InteractionSystem::update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |
+| `InteractionSystem::updateTouch(registry, player, events)`, `updateProximity(...)` | Publish `InteractionRequested` with one candidate when the player's box enters the zone of an armed `touch` option (the entity's box) or `proximity` option (the box inflated by the option's `radius`, in px): lowest entity id of several, then its first such option (`requestEntered`). |
 | `WarpSystem::update(registry, player, scriptRunning, changeMap)` | Calls the injected `MapChangeFn` with a warp's scene and spawn when the player's box enters it (lowest id of several). An entry while a script runs is ignored. |
 | `TriggerContacts::update<T>(registry, player, contactOf)` | The enter rule both use: a trigger is armed once the player is seen outside it and fires on the next overlap, so a player who arrives inside one must leave it first. |
-| `ItemPickupSystem::pickup(registry, grant, player, item)` | Grants a world item through the injected `ItemGrantFn` and destroys it if granted. |
-| `InventorySystem` | Stacking rules on one `InventoryComponent` (`addItem`, `removeItem`, `countItem`). Only `InventoryService` calls the mutating ones. |
+| `ItemPickup::pickup(registry, grant, player, item)` | Grants a world item through the injected `ItemGrantFn` and destroys it if granted. |
+| `InventoryRules` | Stacking rules on one `InventoryComponent` (`addItem`, `removeItem`, `countItem`). Only `InventoryService` calls the mutating ones. |
 | `MovementAnimationSystem::update` | Picks the clip name from the movement state; a dashing entity plays its `DashComponent::clip`, once (a finished attack clip isn't restarted). |
 | `MoveMotionSystem::update(registry, navigation, spatial, hits, dt)` | The dash (B09, docs/battle §8.5): the out leg is swept in sub-steps of at most half the box's smallest side; the first opposing combatant touched (`sweepEntry`, lower id on a tie) stops it exactly at contact (0.01 px short if that spot rounds into a solid target, D61) and appends one `MoveHit`; a wall, the map edge or a solid non-combatant stops it just before; at its range it turns. The way back ends exactly at the origin and removes the component. A dasher that is no longer a combatant snaps to its origin. Re-indexes each move; sets velocity along the dash for facing. `collect`, as it removes components. |
 | `BattleAISystem::update(registry, player, random, dt)` | The opponent's side of a battle (B11, D61). For each `BattleAIComponent` + `CombatantComponent` entity while the player is a combatant: a dasher is left alone; with no reach it stands still; out of reach it walks (velocity at `speed`, `Walking`) towards the player's box centre; in reach (its box swept by `REACH_FRACTION` 0.9 of `preferredRange` towards the aim touches the player's box, `MoveMotionSystem::sweepEntry`) it stops (`Idle`) and, off cooldown with `thinkTimer` run out, sets `intent {attack, slot 0, aim = the player's box centre}` and draws `thinkTimer = random.range(0, 500) / 1000`. The timer counts down only while the cooldown is 0. Components only, `each`. |
@@ -73,7 +73,7 @@ classDiagram
     class WorldItemComponent
     class InteractionSystem {
         <<namespace>>
-        +Update(Registry, SpatialIndex, EntityID, EventBus, PlayerControlComponent)
+        +update(Registry, SpatialIndex, EntityID, EventBus, PlayerControlComponent)
     }
     class SpatialIndex
     class INavigationQuery
@@ -81,7 +81,7 @@ classDiagram
         <<namespace>>
         +update(Registry, EntityID, INavigationQuery, float, PlayerControlComponent_ptr)
     }
-    class ItemPickupSystem {
+    class ItemPickup {
         <<namespace>>
         +pickup(Registry, ItemGrantFn, EntityID, EntityID)
     }
@@ -94,7 +94,7 @@ classDiagram
     InteractionSystem ..> InteractableComponent : reads
     InteractionSystem ..> InteractionRequested : publishes
     MovementSystem ..> INavigationQuery : asks
-    ItemPickupSystem ..> WorldItemComponent : reads, destroys the entity
+    ItemPickup ..> WorldItemComponent : reads, destroys the entity
 ```
 
 Systems own nothing between calls. Cross-entity links are `EntityID` values (`FloatingTextComponent::owner`,

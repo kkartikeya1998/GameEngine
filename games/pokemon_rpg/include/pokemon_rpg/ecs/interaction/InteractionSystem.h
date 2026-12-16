@@ -38,7 +38,7 @@ namespace InteractionSystem
     // between box centres, ties to the lower entity id (S29, D39); then each
     // entity's options in order (D53). Entities come from the spatial index;
     // overlap is checked against their current components.
-    inline void Update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events,
+    inline void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events,
                        const PlayerControlComponent &control)
     {
         if (!control.interactRequested)
@@ -152,14 +152,14 @@ namespace InteractionSystem
     }
 
     // Touch options: the player walks into the entity's box.
-    inline void UpdateTouch(engine::Registry &registry, engine::EntityID player, engine::EventBus &events)
+    inline void updateTouch(engine::Registry &registry, engine::EntityID player, engine::EventBus &events)
     {
         requestEntered(registry, player, events, InteractableComponent::Trigger::Touch);
     }
 
     // Proximity options: the player comes within the option's radius of the
     // entity's box, which may be solid (B05, D53).
-    inline void UpdateProximity(engine::Registry &registry, engine::EntityID player, engine::EventBus &events)
+    inline void updateProximity(engine::Registry &registry, engine::EntityID player, engine::EventBus &events)
     {
         requestEntered(registry, player, events, InteractableComponent::Trigger::Proximity);
     }

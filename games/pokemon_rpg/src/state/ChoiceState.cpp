@@ -34,7 +34,7 @@ ChoiceState::ChoiceState(GameContext ctx, std::string text, std::vector<std::str
     ENGINE_ASSERT_MSG(!labels.empty(), "ChoiceState: a choice needs at least one option");
     fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
 
-    MenuInput::BindDefaults(navInput_);
+    MenuInput::bindDefaults(navInput_);
     navInput_.bind(Key::E, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
 
     box_.text = std::move(text);
@@ -53,17 +53,17 @@ ChoiceState::ChoiceState(GameContext ctx, std::string text, std::vector<std::str
                      {.x = (kBoxWidth - kListWidth) / 2.f, .y = -(kBoxMargin + kBoxHeight + kListGap)}};
 }
 
-void ChoiceState::OnEnter()
+void ChoiceState::onEnter()
 {
     LOG_INFO("Entering state: " + box_.text);
 }
 
-void ChoiceState::OnExit()
+void ChoiceState::onExit()
 {
     LOG_INFO("Exiting state");
 }
 
-void ChoiceState::Update(const FrameTime &)
+void ChoiceState::update(const FrameTime &)
 {
     handle(navInput_.poll(ctx_.engine.input));
 }
@@ -86,20 +86,20 @@ void ChoiceState::choose(std::size_t index)
     if (chosen_)
         return;
     chosen_ = true;
-    ctx_.engine.states.Pop();
+    ctx_.engine.states.pop();
     // May push the branch's first dialogue: applied after the pop, in this
-    // same Update, so it shows without a gap frame.
+    // same update, so it shows without a gap frame.
     if (onChosen_)
         onChosen_(index);
 }
 
-void ChoiceState::Render(RenderSystem &renderSystem, const FrameTime &)
+void ChoiceState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     // Fetched at first render (tests that never render load nothing).
     if (!font_.valid())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::Render(box_, renderSystem, font_);
-    UISystem::Render(panel_, renderSystem, font_);
+    UISystem::render(box_, renderSystem, font_);
+    UISystem::render(panel_, renderSystem, font_);
 }
 
 } // namespace pokemon_rpg

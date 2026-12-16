@@ -97,7 +97,7 @@ classDiagram
 
 ## 4. Ownership and lifetime
 
-- `Application` owns the database (`assets_`), declared before every consumer. It is built by `LoadAssets` and moved
+- `Application` owns the database (`assets_`), declared before every consumer. It is built by `loadAssets` and moved
   into place; parsers and validators that need state (the game's step and effect registries) capture `shared_ptr`s,
   not `this`, so the move is safe.
 - The resolver is owned by the database (`unique_ptr`), so its address is stable; `ResourceCache` and the parsers of

@@ -72,7 +72,7 @@ TEST_SUITE("Flappy app")
         const auto dir = tempDir("flappy_tests_game");
         FlappyConfig config;
         FlappyGame game(config, dir, dir / "best.txt");
-        const EngineConfig engine = game.Config();
+        const EngineConfig engine = game.config();
         CHECK(engine.windowWidth == static_cast<unsigned int>(config.playfield.width));
         CHECK(engine.windowHeight == static_cast<unsigned int>(config.playfield.height));
         CHECK(engine.assetRoot == dir);
@@ -86,8 +86,8 @@ TEST_SUITE("Flappy app")
             << R"({"components": {"FlappyTuning": {"default": {"gravity": 1234}}}})";
         FlappyGame game(FlappyConfig{}, dir, dir / "best.txt");
 
-        AssetDatabase assets(game.Config());
-        game.RegisterAssets(assets);
+        AssetDatabase assets(game.config());
+        game.registerAssets(assets);
         assets.finalize();
         const FlappyTuning *tuning = assets.find<FlappyTuning>(FlappyTuning::DefaultId);
         REQUIRE(tuning != nullptr);

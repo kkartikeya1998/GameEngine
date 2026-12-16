@@ -152,7 +152,7 @@ sequenceDiagram
     participant D as "DialogueState"
 
     IS->>Bus: publish(InteractionRequested)
-    Note over Bus: delivered in PokemonGame::OnFrameEnd
+    Note over Bus: delivered in PokemonGame::onFrameEnd
     Bus->>Dir: handleRequested
     Dir->>Dir: ignore if a script runs or the menu is open, or the actor is dead; drop candidates with a missing or empty script or (once) a completed target
     alt two or more left
@@ -161,7 +161,7 @@ sequenceDiagram
     end
     Dir->>H: find(step), handler(step, ctx)
     H->>P: showDialogue(text, ctx.done())
-    P->>D: Push(MakeDialogue(text, onDone))
+    P->>D: push(makeDialogue(text, onDone))
     H-->>Dir: Running (wait for the callback)
     Note over D: player confirms, DialogueState::finish pops itself
     D->>Dir: onDone(): stepDone(serial)
@@ -183,7 +183,7 @@ script is finished when the stack is empty.
 sequenceDiagram
     participant UI as "InventoryState"
     participant Inv as "InventoryService"
-    participant Sys as "InventorySystem"
+    participant Sys as "InventoryRules"
     participant FX as "ItemEffectHandlers"
     participant Bus as "EventBus"
 

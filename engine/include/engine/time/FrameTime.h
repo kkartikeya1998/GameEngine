@@ -6,7 +6,7 @@ namespace engine
 {
 // ---------------------------------------------------------------------------
 // FrameTime — the one time value a frame hands to states (and, from S11, to
-// the system scheduler). Produced by GameClock::BeginFrame once per frame.
+// the system scheduler). Produced by GameClock::beginFrame once per frame.
 //
 //   dt          variable delta: spike-clamped to [0, 0.25] s, then time-scaled.
 //   fixedDt     length of one fixed step (1 / EngineConfig::fixedHz).

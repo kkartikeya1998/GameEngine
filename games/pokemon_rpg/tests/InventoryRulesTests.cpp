@@ -1,4 +1,4 @@
-// Characterization tests for InventorySystem (pokemon_rpg/ecs/inventory/InventorySystem.h),
+// Characterization tests for InventoryRules (pokemon_rpg/ecs/inventory/InventoryRules.h),
 // the stacking rules InventoryService applies. Item use is tested in
 // InventoryServiceTests.cpp.
 #include <doctest/doctest.h>
@@ -6,7 +6,7 @@
 #include "TestAssets.h"
 #include "TestUnvalidatedAssets.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
-#include "pokemon_rpg/ecs/inventory/InventorySystem.h"
+#include "pokemon_rpg/ecs/inventory/InventoryRules.h"
 
 namespace pokemon_rpg
 {
@@ -22,14 +22,14 @@ namespace
     }
 }
 
-TEST_SUITE("InventorySystem")
+TEST_SUITE("InventoryRules")
 {
     TEST_CASE("addItem opens a stack in an empty inventory")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
 
-        CHECK(InventorySystem::addItem(inv, *assets, "potion", 2) == 0);
+        CHECK(InventoryRules::addItem(inv, *assets, "potion", 2) == 0);
         CHECK(quantities(inv, "potion") == std::vector<int>{2});
     }
 
@@ -37,8 +37,8 @@ TEST_SUITE("InventorySystem")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        InventorySystem::addItem(inv, *assets, "ball", 2);
-        InventorySystem::addItem(inv, *assets, "ball", 2);
+        InventoryRules::addItem(inv, *assets, "ball", 2);
+        InventoryRules::addItem(inv, *assets, "ball", 2);
 
         CHECK(quantities(inv, "ball") == std::vector<int>{3, 1});
     }
@@ -48,24 +48,24 @@ TEST_SUITE("InventorySystem")
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
 
-        InventorySystem::addItem(inv, *assets, "ball", 7);
+        InventoryRules::addItem(inv, *assets, "ball", 7);
         CHECK(quantities(inv, "ball") == std::vector<int>{3, 3, 1});
-        CHECK(InventorySystem::countItem(inv, "ball") == 7);
+        CHECK(InventoryRules::countItem(inv, "ball") == 7);
     }
 
     TEST_CASE("addItem has no capacity limit and always returns 0 overflow")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        CHECK(InventorySystem::addItem(inv, *assets, "ball", 300) == 0);
-        CHECK(InventorySystem::countItem(inv, "ball") == 300);
+        CHECK(InventoryRules::addItem(inv, *assets, "ball", 300) == 0);
+        CHECK(InventoryRules::countItem(inv, "ball") == 300);
     }
 
     TEST_CASE("addItem on an item id missing from metadata stacks to 99")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        InventorySystem::addItem(inv, *assets, "unknown", 100);
+        InventoryRules::addItem(inv, *assets, "unknown", 100);
         CHECK(quantities(inv, "unknown") == std::vector<int>{99, 1});
     }
 
@@ -76,7 +76,7 @@ TEST_SUITE("InventorySystem")
     {
         auto assets = TestAssets::makeUnvalidatedAssets({"broken/values"});
         InventoryComponent inv;
-        CHECK(InventorySystem::addItem(inv, *assets, "zeroStack", 3) == 0);
+        CHECK(InventoryRules::addItem(inv, *assets, "zeroStack", 3) == 0);
         CHECK(quantities(inv, "zeroStack") == std::vector<int>{1, 1, 1});
     }
 
@@ -84,8 +84,8 @@ TEST_SUITE("InventorySystem")
     {
         auto assets = TestAssets::makeUnvalidatedAssets({"broken/values"});
         InventoryComponent inv;
-        InventorySystem::addItem(inv, *assets, "negativeStack", 1);
-        InventorySystem::addItem(inv, *assets, "negativeStack", 1);
+        InventoryRules::addItem(inv, *assets, "negativeStack", 1);
+        InventoryRules::addItem(inv, *assets, "negativeStack", 1);
         CHECK(quantities(inv, "negativeStack") == std::vector<int>{1, 1});
     }
 
@@ -93,21 +93,21 @@ TEST_SUITE("InventorySystem")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        InventorySystem::addItem(inv, *assets, "potion", 1);
-        InventorySystem::addItem(inv, *assets, "ball", 1);
+        InventoryRules::addItem(inv, *assets, "potion", 1);
+        InventoryRules::addItem(inv, *assets, "ball", 1);
 
         CHECK(inv.items.size() == 2);
-        CHECK(InventorySystem::countItem(inv, "potion") == 1);
-        CHECK(InventorySystem::countItem(inv, "ball") == 1);
+        CHECK(InventoryRules::countItem(inv, "potion") == 1);
+        CHECK(InventoryRules::countItem(inv, "ball") == 1);
     }
 
     TEST_CASE("removeItem takes across stacks, erases emptied stacks and returns the amount removed")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        InventorySystem::addItem(inv, *assets, "ball", 7); // 3, 3, 1
+        InventoryRules::addItem(inv, *assets, "ball", 7); // 3, 3, 1
 
-        CHECK(InventorySystem::removeItem(inv, "ball", 4) == 4);
+        CHECK(InventoryRules::removeItem(inv, "ball", 4) == 4);
         CHECK(quantities(inv, "ball") == std::vector<int>{2, 1});
     }
 
@@ -115,24 +115,24 @@ TEST_SUITE("InventorySystem")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        InventorySystem::addItem(inv, *assets, "potion", 2);
+        InventoryRules::addItem(inv, *assets, "potion", 2);
 
-        CHECK(InventorySystem::removeItem(inv, "potion", 5) == 2);
+        CHECK(InventoryRules::removeItem(inv, "potion", 5) == 2);
         CHECK(inv.items.empty());
-        CHECK(InventorySystem::removeItem(inv, "potion", 1) == 0);
-        CHECK(InventorySystem::removeItem(inv, "missing", 1) == 0);
+        CHECK(InventoryRules::removeItem(inv, "potion", 1) == 0);
+        CHECK(InventoryRules::removeItem(inv, "missing", 1) == 0);
     }
 
     TEST_CASE("hasItem and countItem")
     {
         auto assets = TestAssets::makeItemAssets();
         InventoryComponent inv;
-        CHECK_FALSE(InventorySystem::hasItem(inv, "potion"));
-        CHECK(InventorySystem::countItem(inv, "potion") == 0);
+        CHECK_FALSE(InventoryRules::hasItem(inv, "potion"));
+        CHECK(InventoryRules::countItem(inv, "potion") == 0);
 
-        InventorySystem::addItem(inv, *assets, "potion", 3);
-        CHECK(InventorySystem::hasItem(inv, "potion"));
-        CHECK(InventorySystem::countItem(inv, "potion") == 3);
+        InventoryRules::addItem(inv, *assets, "potion", 3);
+        CHECK(InventoryRules::hasItem(inv, "potion"));
+        CHECK(InventoryRules::countItem(inv, "potion") == 3);
     }
 }
 
