@@ -41,7 +41,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R16 | The comment standard | rejected (owner, 2026-12-17) | | | |
 | R17 | Engine reference | rejected (owner, 2026-12-17) | | |  |
 | R18 | `pokemon_rpg` reference | rejected (owner, 2026-12-17) | | |  |
-| R19 | Narrative docs and close-out (reduced) | done | (this commit) | 2026-12-17 | Root ARCHITECTURE.md rewritten (layout, targets, namespaces and names, the R10–R15 types, §9 rows R01–R13 and R15, the rejected steps in §10); 7 docs/architecture pages corrected; close-out. No code change |
+| R19 | Narrative docs and close-out (reduced) | done | 387299b | 2026-12-17 | Root ARCHITECTURE.md rewritten (layout, targets, namespaces and names, the R10–R15 types, §9 rows R01–R13 and R15, the rejected steps in §10); 7 docs/architecture pages corrected; close-out. No code change |
 | R20 | Close-out | folded into R19 (owner, 2026-12-17) | | | |
 
 ## Discovered issues (not yet assigned to a step)
