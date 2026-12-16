@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R07** (Headers: bodies out, events split), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R07**: done, tests pending (owner). Then **R08** (`engine::System` concept ⚑), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -25,7 +25,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R05a | … `namespace engine`; the games build against it | done | 3445851 | 2026-12-16 | `engine::detail` (assert `Fail`, event-bus channels); game headers qualify, `.cpp` files `using engine::X;`; `check_engine_boundary` checks the namespace and `using namespace` |
 | R05b | … `namespace pokemon_rpg`, `namespace flappy` | done | f916d5e | 2026-12-16 | `check_layers` gets the same two rules; `pokemon_rpg::Random`, `flappy::Random` |
 | R06 | Names ⚑ | done | 55daa24 | 2026-12-16 | D73 in full (`Result::Ok`/`Err` excepted); `CollisionQuery`, `InventoryRules`, `ItemPickup` (files and test suites too); `PokemonGame::gameConfig()`; 28 test names follow |
-| R07 | Headers: bodies out, events split | todo | | | |
+| R07 | Headers: bodies out, events split | done, tests pending | 75b1d37 | 2026-12-16 | 5 systems' bodies in `.cpp` files (`src/ui/` is new); `GameEvents.h` removed, 5 area headers; rewritten headers have `///` comments (second commit) |
 | R08 | `engine::System` concept ⚑ | todo | | | |
 | R09 | The schedules use descriptors | todo | | | |
 | R10 | `TypeDispatcher` | todo | | | |
@@ -46,6 +46,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary. From R05b they are `pokemon_rpg::Random` and `flappy::Random` | R11 (merged) |
 | planning | Conditions inside kernels that could be `shouldRun` (battle-only systems, Flappy's alive checks) | after R09, one per system |
+| R07 | `ui/TextWrap.h` (`TextWrap::lines`, a 45-line non-template body) and `ui/UILayoutResolver.h` (`resolve`) are inline, but not systems, so R07 left them. Same move if wanted | owner |
 | R01 | The libraries (`engine`, `pokemon_rpg`, `flappy`) and the two game executables build without `-Wall -Wextra`; only the test executables have it. `project_warnings` on them may show new warnings | owner (a step of its own, after R04) |
 
 ## Session log
@@ -70,3 +71,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R05b | Tests passed (owner) |
 | 2026-12-16 | R06 | Plan of the public changes shown to and approved by the owner (D73 in full, `Result::Ok`/`Err` kept, test names follow, both R06 issues fixed). By script (`r06.py` and `r06_fixups.py`, in the commit body): about 75 functions and methods → camelCase in code, `#define`s and test names (`Stage::Update`, `Operation::Push/Pop/Replace`, `VerticalAnchor::Top` and every other string literal untouched); comments and the current docs follow (generic words only as `X::Name` or `Name(`, then by hand where a bare word is the method; ARCHITECTURE §9's old column kept). `git mv` `CollisionSystem` → `CollisionQuery`, `InventorySystem` → `InventoryRules`, `ItemPickupSystem` → `ItemPickup` (`.h`, `.cpp`, tests, `TEST_SUITE`). Clashes found by the build, renamed with the owner: `PokemonGame::config()` (GameConfig) → `gameConfig()`; the StateMachine test double's four hooks → `…Hook`. The R03a/R03b issues: the bad-command-line prefix is `PokemonRPG: `, and the two content errors say `(run games/pokemon_rpg/scripts/import_pokemon.py)`; this changes 3 expected strings in `SessionContentTests.cpp` (owner approved), no other assertion. Debug and Release build with no warnings; `ctest -N` 761 / 760, equal to the baseline with the same renames applied (28 names changed). Re-running both scripts on HEAD reproduces the tree. Tests pending (owner) |
 | 2026-12-16 | R06 | Marked done (owner) |
+| 2026-12-16 | R07 | Plan shown to the owner (the headers to move, the event split, GameEvents.h removed). By script (`r07.py`, in the body of 75b1d37; re-run on a worktree of 5d2dcf1 gives the same tree): the bodies of `CreatureAISystem`, `InteractionSystem`, `FloatingTextSystem`, `MovementAnimationSystem` and `UISystem::render(DialogueBoxData)` moved unchanged (but `inline`) into new `.cpp` files in the CMake list; helpers only they use are file-local; the headers keep the constants and forward-declare the rest. `UISystem.h` now includes `StateMachine.h` (it named it without). Staying in headers: templates (`UISystem`, `TriggerContacts::update`, `TypeRegistry`, `StepHandlers`, `ItemEffectHandlers`, `MoveRunner`, `SpatialIndex`), `constexpr` (`Experience`), small kernels (`TriggerContacts::enter/boxOf`, `HealthBarSystem`, `DirectionSystem`, `LifetimeSystem`); Flappy's `Systems.h` was declarations already. `GameEvents.h` → `BattleEvents.h`, `ProgressionEvents.h`, `InteractionEvents.h`, `InventoryEvents.h`, `WorldEvents.h` (blocks copied); every file that names an event includes its header (22 files), `TestEvents.h` none. Second commit: `///` comments (§7) on the 10 rewritten headers, docs/architecture and the skill. Tests: only `#include` lines changed; no string literal changed. Debug and Release build with no warnings, both checks pass; `ctest -N` identical (761 / 760). Tests pending (owner) |

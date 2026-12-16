@@ -1,6 +1,6 @@
 # game-state-ui
 
-Folders: `games/pokemon_rpg/include/pokemon_rpg/state`, `games/pokemon_rpg/src/state`, `games/pokemon_rpg/include/pokemon_rpg/ui` (header-only). Layers `state` and `ui`: may include
+Folders: `games/pokemon_rpg/include/pokemon_rpg/state`, `games/pokemon_rpg/src/state`, `games/pokemon_rpg/include/pokemon_rpg/ui`, `games/pokemon_rpg/src/ui`. Layers `state` and `ui`: may include
 every layer up to `session`, and each other.
 
 ## 1. Overview
@@ -197,4 +197,4 @@ so `InventoryState` rebuilds its options in the same frame.
 | Key map | `games/pokemon_rpg/src/state/GameplayBindings.cpp` |
 | Overlays | `games/pokemon_rpg/src/state/PauseState.cpp`, `games/pokemon_rpg/src/state/InventoryState.cpp`, `games/pokemon_rpg/src/state/DialogueState.cpp` |
 | Presenter | `games/pokemon_rpg/src/state/StateStackPresenter.cpp` |
-| Menu helpers | `games/pokemon_rpg/include/pokemon_rpg/ui/UISystem.h`, `games/pokemon_rpg/include/pokemon_rpg/ui/UILayoutResolver.h` |
+| Menu helpers | `games/pokemon_rpg/include/pokemon_rpg/ui/UISystem.h`, `games/pokemon_rpg/src/ui/UISystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ui/UILayoutResolver.h` |

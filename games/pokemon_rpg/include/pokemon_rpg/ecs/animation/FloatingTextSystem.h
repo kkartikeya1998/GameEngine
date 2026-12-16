@@ -8,25 +8,32 @@ namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
-// Drives popup text (damage numbers, "+N HP", etc.): follows its owner's
-// current position (its last one once the owner is gone), drifts upward
-// over its lifetime, and fades out as LifetimeComponent::remainingSeconds
-// runs down. Reads LifetimeComponent but never writes it — LifetimeSystem
-// still owns destruction.
+/// @file
+/// Popup text (damage numbers, "+N HP", etc.): it follows its owner's current
+/// position (its last one once the owner is gone), drifts upward over its
+/// lifetime, and fades out as LifetimeComponent::remainingSeconds runs down.
+/// Reads LifetimeComponent but never writes it: LifetimeSystem still owns
+/// destruction.
+
+/// Spawning and animating popups.
 namespace FloatingTextSystem {
 
-// A popup's timing and size: every popup the game shows uses these.
+/// A popup's lifetime, in seconds: every popup the game shows uses it.
 inline constexpr float kPopupSeconds = 1.2f;
-inline constexpr float kPopupRiseSpeed = 30.f; // px/s
+/// How fast a popup rises, in px/s.
+inline constexpr float kPopupRiseSpeed = 30.f;
+/// A popup's character size, in px.
 inline constexpr unsigned int kPopupCharacterSize = 16;
 
-// Spawns a popup `offset` from `ownerPosition` (where `owner` is now; the
-// popup follows it while it lives, and stays put once it is gone), which
-// rises and fades for kPopupSeconds, then LifetimeSystem destroys it. Takes
-// the position by value: the add calls below may move the Position pool.
+/// Spawns a popup `offset` from `ownerPosition` (where `owner` is now; the
+/// popup follows it while it lives, and stays put once it is gone), which
+/// rises and fades for kPopupSeconds, then LifetimeSystem destroys it.
+/// Returns the new entity. Takes the position by value: the components it
+/// adds may move the Position pool, so a reference into it would dangle.
 engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
                       engine::Color color);
 
+/// Moves and fades every popup for this frame. Reads and writes components only.
 void update(engine::Registry &registry);
 
 }

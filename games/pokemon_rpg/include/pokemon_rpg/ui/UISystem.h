@@ -1,4 +1,3 @@
-// UISystem.h
 #pragma once
 #include "pokemon_rpg/ui/Panel.h"
 #include "pokemon_rpg/ui/MenuCommands.h"
@@ -11,10 +10,17 @@
 
 namespace pokemon_rpg
 {
-// Stateless navigation + rendering for UI data structs — mirrors MovementSystem's free-function pattern
+/// @file
+/// Stateless navigation and rendering for the UI data structs (Panel,
+/// DialogueBoxData), as free functions like the ECS systems. Everything is
+/// drawn in screen space; a layout is resolved against the viewport each call.
+
+/// Menu navigation and drawing for panels and dialogue boxes.
 namespace UISystem
 {
-    // Moves selectedIndex and fires the selected option's command on confirm
+    /// Moves `panel.selectedIndex` down or up (wrapping), then on confirm
+    /// executes the selected option's command with `actionCtx`. Does nothing
+    /// for a panel with no options.
     template <typename ActionContext>
     void handleNavigation(Panel<ActionContext> &panel, const MenuContext &nav, ActionContext &actionCtx)
     {
@@ -32,7 +38,9 @@ namespace UISystem
             panel.options[panel.selectedIndex].command->execute(actionCtx); // delegate to bound action
     }
 
-    // Draws panel background and each option, highlighting the current selection
+    /// Submits the panel's backdrop, its title (if any) and one line per
+    /// option, the selected one marked and highlighted, on
+    /// RenderLayer::ScreenOverlay.
     template <typename ActionContext>
     void render(const Panel<ActionContext> &panel, engine::RenderSystem &renderSystem, engine::FontHandle font)
     {
@@ -72,14 +80,17 @@ namespace UISystem
         }
     }
 
-    // Draws dialogue box background, optional speaker line, and body text,
-    // wrapped by words to the box's width inside its padding.
+    /// Submits the dialogue box's backdrop, its speaker line (if any) and its
+    /// text, wrapped by words to the box's width inside its padding
+    /// (TextWrap::lines, measured with RenderSystem::textWidth), on
+    /// RenderLayer::UI.
     void render(const DialogueBoxData &box, engine::RenderSystem &renderSystem, engine::FontHandle font);
 
-    // Default "back = pop this state" behavior. Returns true if it fired, so the
-    // caller's update() can return early. A state that
-    // needs different back behavior (e.g. closing a submenu instead of popping
-    // the whole state) just skips this and handles nav.cancel itself.
+    /// The default "back = pop this state": on `nav.cancel`, pops the top of
+    /// `stateMachine` (deferred to the end of its update) and returns true, so
+    /// the caller's update() can return early. A state that needs a different
+    /// back (e.g. closing a submenu instead of popping the whole state) skips
+    /// this and handles nav.cancel itself.
     template <typename State>
     bool handleDefaultBack(const MenuContext &nav, engine::StateMachine<State> &stateMachine)
     {

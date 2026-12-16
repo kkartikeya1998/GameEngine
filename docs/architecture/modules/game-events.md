@@ -1,6 +1,8 @@
 # game-events
 
 Folder: `games/pokemon_rpg/include/pokemon_rpg/events` (header-only). Layer `events`: may include `core` (and engine headers).
+One header per area (R07): `BattleEvents.h`, `ProgressionEvents.h`, `InteractionEvents.h`, `InventoryEvents.h`,
+`WorldEvents.h`. A file includes the header of every event it names, and no other.
 
 ## 1. Overview
 
@@ -139,6 +141,6 @@ director ignores it because its actor is no longer alive.
 
 | Topic | File |
 |---|---|
-| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/GameEvents.h` |
-| Producers | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
+| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
+| Producers | `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
 | Subscribers | `games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
