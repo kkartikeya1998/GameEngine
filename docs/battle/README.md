@@ -43,15 +43,15 @@ flowchart LR
 
 | Step | Commit | What the code gained |
 |---|---|---|
-| B01 | 7d4dead | `InputManager::WindowSize`, `windowToWorld` (the mouse in the world) |
-| B02 | 7774bf3 | Asset kinds `TypeInfo` and `Species`; `creature` names a species and adds stats and HP; `wild` marker |
-| B03 | c3a9827 | Asset kind `MoveMetadata` with its motion (`MotionRegistry`, `dash`); `MovesetComponent`; Tackle |
-| B04 | b70a033 | Several options per interactable; the pick menu (`"<name>: <label>"`, Cancel) |
-| B05 | 4fbd16f | The `proximity` trigger (`radius` in tiles) |
-| B06 | ffc5be7, 22e2104 | `BattleDirector`, the combatant components, the battle events; the `battle` step runs a real battle (`won`/`lost`/`fled`) |
-| B07 | 99eac72, 01e8045 | Health bars (`HealthBarSystem`, `HealthBarRenderer`, look in `game.json`, per-prefab anchor); the Debug F6 battle |
-| B08 | 16cbeea | Damage (`DamageCalc`, the hit buffer, `resolveHits`), damage numbers |
-| B09 | dde83ec | Tackle's dash (`MoveRunner`, `MoveMotionSystem`, `useMove`) |
-| B10 | 2121092, fcb7a81 | The player attacks: keys 1–4 aimed at the mouse, through `CombatIntent`; the aim marker; the camera ignores the dash; Tackle reaches 1 tile |
-| B11 | 8473ed5 | `BattleAISystem`: the opponent walks into reach and tackles on cooldown + jitter |
-| B12 | 7fffb85 | Shipped battles: `wild_battle` (the Bulbasaur of `route_1`: Battle or Talk), `wild_ambush` (the Charmander of `viridian_forest`, proximity); F6 removed; docs refreshed |
+| B01 | ca3b0e4 | `InputManager::WindowSize`, `windowToWorld` (the mouse in the world) |
+| B02 | dbdccd0 | Asset kinds `TypeInfo` and `Species`; `creature` names a species and adds stats and HP; `wild` marker |
+| B03 | 15e05b9 | Asset kind `MoveMetadata` with its motion (`MotionRegistry`, `dash`); `MovesetComponent`; Tackle |
+| B04 | 6cb49b2 | Several options per interactable; the pick menu (`"<name>: <label>"`, Cancel) |
+| B05 | d5b221e | The `proximity` trigger (`radius` in tiles) |
+| B06 | 5f05a16, 721a71a | `BattleDirector`, the combatant components, the battle events; the `battle` step runs a real battle (`won`/`lost`/`fled`) |
+| B07 | b848098, 10399a6 | Health bars (`HealthBarSystem`, `HealthBarRenderer`, look in `game.json`, per-prefab anchor); the Debug F6 battle |
+| B08 | dab9e73 | Damage (`DamageCalc`, the hit buffer, `resolveHits`), damage numbers |
+| B09 | df52b2a | Tackle's dash (`MoveRunner`, `MoveMotionSystem`, `useMove`) |
+| B10 | 0e25f10, 5f0c4b5 | The player attacks: keys 1–4 aimed at the mouse, through `CombatIntent`; the aim marker; the camera ignores the dash; Tackle reaches 1 tile |
+| B11 | a1560ae | `BattleAISystem`: the opponent walks into reach and tackles on cooldown + jitter |
+| B12 | c1bc43b | Shipped battles: `wild_battle` (the Bulbasaur of `route_1`: Battle or Talk), `wild_ambush` (the Charmander of `viridian_forest`, proximity); F6 removed; docs refreshed |

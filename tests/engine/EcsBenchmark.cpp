@@ -31,7 +31,7 @@ namespace
         float k = 0.5f;
     };
 
-    // The pre-S28 ComponentPool<T> (22d3dfa), reduced to what each needs.
+    // The pre-S28 ComponentPool<T> (d2fba59), reduced to what each needs.
     template <typename T>
     class MapPool
     {

@@ -17,7 +17,7 @@ ones. For how the code works in detail, see [docs/architecture/](docs/architectu
 | [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions, open questions for the owner |
 | [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams (rewritten in S30) |
 
-The previous version of this file (engine/game split, steps 1–8) is in git history at `8c8e9d2`. Those steps are
+The previous version of this file (engine/game split, steps 1–8) is in git history at `1c2d215`. Those steps are
 complete: the engine is a separate static library, and the build fails if the engine depends on the game.
 
 ---

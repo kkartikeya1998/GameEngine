@@ -21,20 +21,20 @@ Legend: `todo` · `in progress` · `done` · `blocked (reason)` · `split → AN
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| A01 | Strict reader and `ComponentRegistry` | done | 5a48871 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
-| A02 | Prefabs: load, extend, merge, spawn | done | 924fb98 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
-| A03 | Sheets, `sprite` and `collider` | done | c6eef92 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
-| A04 | One animation format | done | 80873a0 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
-| A05 | Tilesets and several tile images ⚑ | done | 91dbb55 | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
-| A06 | One file per asset: items and interactions ⚑ | done | 88cfbd1 | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed), 497 in Release. The first shipped content in the new format |
-| A07 | The game's components | done | 2461598 | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
+| A01 | Strict reader and `ComponentRegistry` | done | 8eedd89 | 2026-12-15 | D45. 438 ctest cases in Debug (20 new). Nothing uses them yet |
+| A02 | Prefabs: load, extend, merge, spawn | done | 91689b1 | 2026-12-15 | D41, D45. 457 ctest cases in Debug (19 new). Nothing uses them yet |
+| A03 | Sheets, `sprite` and `collider` | done | 85cc590 | 2026-12-15 | D43. 473 ctest cases in Debug (16 new). Only tests load sheets and prefabs |
+| A04 | One animation format | done | fa64e75 | 2026-12-15 | D43, D45. 487 ctest cases in Debug (14 new). Only tests load animation sets |
+| A05 | Tilesets and several tile images ⚑ | done | 77e2a76 | 2026-12-15 | D43. 494 ctest cases in Debug (10 new, 3 removed). Only tests load tileset files |
+| A06 | One file per asset: items and interactions ⚑ | done | 2dd9109 | 2026-12-15 | D42. 498 ctest cases in Debug (6 new, 2 removed), 497 in Release. The first shipped content in the new format |
+| A07 | The game's components | done | 7369447 | 2026-12-15 | D45. 520 ctest cases in Debug (22 new). Only tests load the prefabs |
 | A08 | Scenes ⚑ | split → A08a/A08b | | | The plan's split point |
-| A08a | The scene loader | done | 64bc349 | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
-| A08b | The content switch ⚑ | done | 03c106c | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
-| A09 | Delete the old path, refresh the docs | done | 00872cc | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
-| A10 | Warps and touch triggers | done | 31572a3 | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
-| A11 | Branching interactions ⚑ | done | ebb9205 | 2026-12-15 | D46. 525 ctest cases in Debug (15 new). The fox in `viridian_forest` trades a Potion for a Pokeball. Release not built |
-| A12 | Tiled importer | done | 1d12e9a | 2026-12-15 | D49. 525 ctest cases in Debug (none new). Both scenes are generated from `maps/*.tmj`, with the same data |
+| A08a | The scene loader | done | 7717dec | 2026-12-15 | D44. 536 ctest cases in Debug (16 new), 535 in Release. Only tests load scenes |
+| A08b | The content switch ⚑ | done | 8b59a97 | 2026-12-15 | D42, D44, D45. 544 ctest cases in Debug (11 new, 3 removed), 543 in Release. The game plays prefabs and scenes |
+| A09 | Delete the old path, refresh the docs | done | fcbfeb1 | 2026-12-15 | D41, D43, D45. 489 ctest cases in Debug (14 new, 69 removed), 488 in Release. Prefabs and scenes are the only way to define an entity |
+| A10 | Warps and touch triggers | done | cf9bfd3 | 2026-12-15 | D48. 510 ctest cases in Debug (21 new). The player walks between `route_1` and `viridian_forest`. Release not built |
+| A11 | Branching interactions ⚑ | done | 87c4b78 | 2026-12-15 | D46. 525 ctest cases in Debug (15 new). The fox in `viridian_forest` trades a Potion for a Pokeball. Release not built |
+| A12 | Tiled importer | done | 0cffe1d | 2026-12-15 | D49. 525 ctest cases in Debug (none new). Both scenes are generated from `maps/*.tmj`, with the same data |
 
 ## Discovered issues (not yet assigned to a step)
 
@@ -92,7 +92,7 @@ Newest first. One entry per session.
   Not run: ctest.
 - Not verified: opening the maps in Tiled (no Tiled here). The owner should check that both look like the game.
 - Build result: Debug, no warnings, boundary and layer checks pass.
-- A11's tests passed and the trade works in the game (owner). A11's commit is ebb9205.
+- A11's tests passed and the trade works in the game (owner). A11's commit is 87c4b78.
 
 ### 2026-12-15 — A11 Branching interactions — done, tests pending
 - Changed: steps `choice`, `if` (condition `hasItem`) and `take_item`; `InventoryService::take` (all or nothing, error
@@ -108,7 +108,7 @@ Newest first. One entry per session.
   `scripts/interactions/` `trade`, `nestedBranches`, `declinableGift`; `broken/branches/`. `TestPresenter` records
   choices. Not run.
 - Build result: Debug, no warnings, boundary and layer checks pass. Release not built.
-- A10's tests passed and the player walks between the maps (owner). A10's commit is 31572a3.
+- A10's tests passed and the player walks between the maps (owner). A10's commit is cf9bfd3.
 
 ### 2026-12-15 — A10 Warps and touch triggers — done, tests pending
 - Changed: component `warp` (`WarpComponent`) and `WarpSystem`; `interactable.trigger: "touch"`, started by

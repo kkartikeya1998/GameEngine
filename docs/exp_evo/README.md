@@ -12,7 +12,7 @@ in the game, and the player is one of them instead of Politoed.
 | [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log, **next step** |
 | [DECISIONS.md](../refactor/DECISIONS.md) | D64–D70 (shared log). D70 holds the owner's answers |
 
-Branch: `exp_evo` (from `feature/battle-system` at `61c5501`). Before this: the [battle plan](../battle/PROGRESS.md)
+Branch: `exp_evo` (from `feature/battle-system` at `dfd757a`). Before this: the [battle plan](../battle/PROGRESS.md)
 (B01–B12), finished.
 
 ## The big picture
@@ -33,13 +33,13 @@ flowchart LR
 
 | Step | Commit | What the code gained |
 |---|---|---|
-| E01 | 6d5d725, b4f11e2, 640eea4 | `prefabs/forms/<id>` from `import_pokemon.py`; the nine starters; `types/flying`; the forest Charmander from its PMD sprite |
-| E02 | 00fb3bb | The player is Squirtle, its look from `forms/squirtle` |
-| E03 | 7885ebe | `Species`: `baseExp`, `growth`, `evolution`; `Experience` curves; chain and form checks; `SessionContent::forms` |
-| E04 | 58f8a49 | `HealthService`: the one writer of HP; `BattleDirector` and `InventoryService` take it |
-| E05 | 871c413 | `ProgressionService`, `ExperienceComponent`; exp from won wild battles, levels, popups; `BattleEnded` carries the opponent; Debug F7 |
-| E06 | 9c9b436 | `PlayerHudRenderer`: name, level and exp bar at the bottom left; `game.json` `playerHud` |
-| E07 | 762b3f3 | Sprite flash: `ResolvedSprite::flash`/`SpriteDraw::flash`, the shader in `SFMLRenderer`; `SpriteFlashComponent` |
-| E08 | b3213f1, 294c87d | `EvolutionService`, `IEvolutionPresenter`, `EvolutionTimeline`; the evolution check after a win; evolved across warps; `game.json` `evolution`; engine `PrefabLibrary::apply`, `AssetDatabase::idOf` |
-| E09 | c6c3404, 8dbbc61, f00b475, 0bccc85 | `EvolutionState`/`EvolutionAnimation`: the evolution screen, cancel with Escape or C; `FreeSpot`: an evolved form moves out of an overlap |
-| E10 | 0f4423b, 72029de | A second wild Pokemon per map (the first evolution takes 3–4 wins); the module page [game-progression](../architecture/modules/game-progression.md); the docs checked against the code |
+| E01 | 9471ba6, 5fa3373, 268e251 | `prefabs/forms/<id>` from `import_pokemon.py`; the nine starters; `types/flying`; the forest Charmander from its PMD sprite |
+| E02 | 7a5ae23 | The player is Squirtle, its look from `forms/squirtle` |
+| E03 | 1f3414b | `Species`: `baseExp`, `growth`, `evolution`; `Experience` curves; chain and form checks; `SessionContent::forms` |
+| E04 | fc247be | `HealthService`: the one writer of HP; `BattleDirector` and `InventoryService` take it |
+| E05 | 9f5e582 | `ProgressionService`, `ExperienceComponent`; exp from won wild battles, levels, popups; `BattleEnded` carries the opponent; Debug F7 |
+| E06 | fe1a11d | `PlayerHudRenderer`: name, level and exp bar at the bottom left; `game.json` `playerHud` |
+| E07 | a132e9a | Sprite flash: `ResolvedSprite::flash`/`SpriteDraw::flash`, the shader in `SFMLRenderer`; `SpriteFlashComponent` |
+| E08 | 4737e9a, 19bd90b | `EvolutionService`, `IEvolutionPresenter`, `EvolutionTimeline`; the evolution check after a win; evolved across warps; `game.json` `evolution`; engine `PrefabLibrary::apply`, `AssetDatabase::idOf` |
+| E09 | eab4ad2, 6bc925c, 8ee3e58, 627c0ee | `EvolutionState`/`EvolutionAnimation`: the evolution screen, cancel with Escape or C; `FreeSpot`: an evolved form moves out of an overlap |
+| E10 | 1d9741c, d438363 | A second wild Pokemon per map (the first evolution takes 3–4 wins); the module page [game-progression](../architecture/modules/game-progression.md); the docs checked against the code |
