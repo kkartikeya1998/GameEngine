@@ -23,7 +23,7 @@ neither is a separate project.
 | `registry_death_test`, `registry_each_guard_death_test` (Debug only) | death tests | `engine` | `engine/tests` |
 | `ecs_benchmark` | executable | `engine` | `engine/tests/EcsBenchmark.cpp` |
 | `check_engine_boundary`, `check_layers`, `check_flappy_layers` | build-time checks | | `tools/*.cmake` |
-| `copy_assets`, `copy_flappy_assets` | build steps | | copy `assets/` next to `PokemonRPG`, and `flappy_assets/` plus the UI font next to `Flappy` |
+| `copy_assets`, `copy_flappy_assets` | build steps | | copy `games/pokemon_rpg/assets/` next to `PokemonRPG`, and `flappy_assets/` plus the UI font next to `Flappy` |
 
 Every source file is listed explicitly in CMake; nothing is globbed.
 

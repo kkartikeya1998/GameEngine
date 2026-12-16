@@ -69,7 +69,9 @@ add_project_tests(pokemon_rpg_tests SOURCES
     GameplayBindingsTests.cpp
     LIBS pokemon_rpg engine_test_support
 )
+# The shipped content, in games/pokemon_rpg/assets.
+get_filename_component(rpg_dir "${CMAKE_CURRENT_SOURCE_DIR}" DIRECTORY)
 target_compile_definitions(pokemon_rpg_tests PRIVATE
     GAME_TEST_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/fixtures\"
-    GAME_ASSETS_DIR=\"${CMAKE_SOURCE_DIR}/assets\"
+    GAME_ASSETS_DIR=\"${rpg_dir}/assets\"
 )

@@ -7,8 +7,10 @@
 #   PokemonRPG         the exe (app/main.cpp), built into the build root
 #   pokemon_rpg_tests  tests/, when POKEMON_BUILD_TESTS is on
 #
-# Content comes from the asset root (LaunchOptions, D10): game.json and the
-# files found by folder (D42); nothing at runtime depends on the source tree.
+# Its content is here too: assets/ (shipped, copied next to the exe), maps/
+# (the Tiled sources of assets/scenes) and scripts/ (the offline importers).
+# At runtime it comes from the asset root (LaunchOptions, D10): game.json and
+# the files found by folder (D42); nothing depends on the source tree.
 # ---------------------------------------------------------------------------
 add_library(pokemon_rpg STATIC
     src/world/Map.cpp
@@ -97,7 +99,7 @@ set_target_properties(PokemonRPG PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BIN
 # edits need no reconfigure. The exe reads <exe dir>/assets by default (D10).
 # CLEAN: files are found by folder (D42), so one that was deleted or renamed
 # in assets/ would otherwise still be loaded.
-copy_assets_next_to(PokemonRPG ${CMAKE_SOURCE_DIR}/assets TARGET copy_assets CLEAN)
+copy_assets_next_to(PokemonRPG ${CMAKE_CURRENT_SOURCE_DIR}/assets TARGET copy_assets CLEAN)
 
 if(POKEMON_BUILD_TESTS)
     add_subdirectory(tests)

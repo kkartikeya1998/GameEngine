@@ -1,7 +1,7 @@
 """Turns every Pokemon sprite folder into game content (docs/assets/FORMAT.md, "Adding a Pokemon").
 
-    python scripts/import_pokemon.py           # write what is missing or out of date
-    python scripts/import_pokemon.py --check   # change nothing; exit 1 if anything would change
+    python games/pokemon_rpg/scripts/import_pokemon.py           # write what is missing or out of date
+    python games/pokemon_rpg/scripts/import_pokemon.py --check   # change nothing; exit 1 if anything would change
 
 A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD sprite collection: AnimData.xml and the
 "<Name>-Anim.png", "<Name>-Shadow.png" (and "-Offsets.png") sheets. The folder name is the Pokemon's id. For each one:

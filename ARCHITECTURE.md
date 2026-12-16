@@ -250,7 +250,7 @@ struct ValidationContext {                     // passed to validators
   `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)`; image paths are resolved when a file
   is parsed, the font when `game.json` is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
   `<exe dir>/game.log` (or `--log`).
-- **Files (D42).** The format is [docs/assets/FORMAT.md](docs/assets/FORMAT.md). `assets/game.json` names the start
+- **Files (D42).** The format is [docs/assets/FORMAT.md](docs/assets/FORMAT.md). `games/pokemon_rpg/assets/game.json` names the start
   scene, the player's prefab and the font (`ContentManifest` in `core/`, read by `content/ContentManifestLoader`). Every
   other file is found by folder and suffix, its path is its id, and names starting with `_` are skipped.
 - **Stages.** `AssetDatabase` loads the resources (sheets, tilesets, animation sets, items, interactions). Prefabs and
