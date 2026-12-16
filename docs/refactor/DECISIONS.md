@@ -45,7 +45,7 @@ default. An interaction marked `"repeatable": true` in content can run again. Co
 flag lives on the interaction asset. A per-placement override can be added later if content needs it.
 After S21, interacting with a completed one-shot target does nothing. Logging it at TRACE is enough; no dialogue is needed.
 
-### D7: Naming for new code · **Proposed** · all
+### D7: Naming for new code · **Superseded by D73** · all
 Types are `PascalCase`. New functions and methods are `camelCase`. Members use a `trailing_` underscore. Files have the same name as their main type.
 Existing PascalCase engine APIs (`Push`, `Update`, `OnEnter`, …) are **not** renamed, except when a ⚑ step already
 changes that signature.
@@ -1145,3 +1145,40 @@ The owner took the recommended answers of Q1, Q2 and Q4, and changed Q3.
   win (D69).
 - **Q4 (E01) The stray `assets/textures/pokemon/AnimData.xml`** is deleted: it matches none of the sprite folders and
   nothing reads it.
+
+## Restructure (plan: docs/restructure/PLAN.md)
+
+### D71: Folder layout and target names · **Accepted** (owner, 2026-12-16) · R01–R04
+Proposed: `engine/`, `games/pokemon_rpg/`, `games/flappy/`, each with `include/<name>/<layer>/`, `src/<layer>/`,
+`tests/`, `CMakeLists.txt` (games also `app/main.cpp` and their content). Targets `pokemon_rpg` (lib), `PokemonRPG`
+(exe), `pokemon_rpg_tests`. `pokemon_docs/` → `docs/pokemon_rpg/design/`, `archive/` → `docs/archive/`.
+The owner took the proposal: `games/`, the exe `PokemonRPG`, and `archive/` kept as `docs/archive/`.
+
+### D72: Namespaces · **Accepted** (owner, 2026-12-16) · R05
+Proposed: `engine::`, `pokemon_rpg::`, `flappy::` and `detail`; no namespace per layer; no `using namespace` in
+headers. The owner took `pokemon_rpg::` (not the shorter `rpg::`).
+
+### D73: Uniform names; supersedes D7's "don't rename" · **Accepted** (owner, 2026-12-16) · R06
+Proposed: all functions and methods `camelCase`, engine PascalCase APIs renamed in one mechanical step;
+`XSystem` only for what runs each frame, `XQuery`/`XRules` for the rest (`CollisionSystem`, `InventorySystem`,
+`ItemPickupSystem`). Alternative: keep D7 and rename only the game's outliers (`InteractionSystem::Update`, the three
+non-systems). The owner took the full rename.
+
+### D74: How systems share an interface · **Accepted** (owner, 2026-12-16) · R08, R09
+Proposed: a C++20 concept `engine::System<S, Ctx>` (`kName`, `kStage`, static `run(Ctx&, float)`) with
+`ConditionalSystem` (`shouldRun`), registered with `scheduler.add<S>()`; kernels stay pure free functions;
+stateful owners register a member tick. Alternative: a virtual `ISystem<Ctx>` base owned by the scheduler as
+`unique_ptr` (runtime registration, a vtable and a heap object per system). Render passes are a separate,
+virtual `IRenderPass<View>` in both cases. The owner took the concept.
+
+### D75: API documentation format and tooling · **Accepted** (owner, 2026-12-16) · R16–R19
+Proposed: `///` Doxygen-compatible comments on public headers only, stating contracts (preconditions, ownership,
+invalidation, error channel); a `docs` target only when `find_package(Doxygen)` finds it, never in `ALL`. Doxygen
+is a tool, not a library dependency, but it is new.
+
+### D76: The RPG's content moves with it · **Accepted** (owner, 2026-12-16) · R03b
+Proposed: `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`. The exe still reads `<exe dir>/assets`, so
+nothing at run time changes; the scripts, the test asset path and the docs follow.
+
+### D77: Branch and commits · **Accepted** (owner, 2026-12-16) · all R steps
+Proposed: branch `restructure` from `main`; one commit per step, `[Restructure RNN] ...`; never pushed; merged by the owner.
