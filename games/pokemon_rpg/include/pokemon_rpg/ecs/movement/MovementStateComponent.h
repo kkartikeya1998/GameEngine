@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 
+namespace pokemon_rpg
+{
 enum class MovementState {
     Idle,
     Walking,
@@ -21,3 +23,5 @@ inline std::string toString(MovementState state) {
     }
     return "walk";
 }
+
+} // namespace pokemon_rpg

@@ -43,6 +43,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CameraComponent;
 using engine::CollisionComponent;
@@ -261,3 +263,5 @@ void logSessionSchedule(const SessionScheduler &scheduler)
         LOG_DEBUG(std::format("Session schedule {}: {}", stageName(stage), names.empty() ? "(none)" : names));
     }
 }
+
+} // namespace pokemon_rpg

@@ -15,6 +15,8 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 
+namespace pokemon_rpg
+{
 namespace TestAssets
 {
     inline std::filesystem::path fixture(const char *name)
@@ -61,3 +63,5 @@ namespace TestAssets
     // amount -5; interaction "badValues"), links/ (references to nothing) and
     // parse_errors/ (missing, unknown and mistyped keys).
 }
+
+} // namespace pokemon_rpg

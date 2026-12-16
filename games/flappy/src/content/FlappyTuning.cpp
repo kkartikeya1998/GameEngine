@@ -3,6 +3,8 @@
 #include <format>
 #include <stdexcept>
 
+namespace flappy
+{
 using engine::Color;
 using engine::ValidationContext;
 
@@ -101,3 +103,5 @@ void FlappyTuning::validate(const FlappyTuning &t, ValidationContext &ctx)
     if (t.gapMin <= t.birdSize)
         ctx.error(std::format("gapMin ({}) must be larger than birdSize ({})", t.gapMin, t.birdSize));
 }
+
+} // namespace flappy

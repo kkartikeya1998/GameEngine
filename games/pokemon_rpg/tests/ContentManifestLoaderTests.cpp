@@ -16,6 +16,8 @@
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/content/ContentManifestLoader.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetLoadException;
 using engine::Color;
 using engine::FileSystemAssetResolver;
@@ -254,3 +256,5 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(error.starts_with("ContentManifest: "));
     }
 }
+
+} // namespace pokemon_rpg

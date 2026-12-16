@@ -9,6 +9,8 @@
 #include "TestScenes.h"
 #include "pokemon_rpg/session/SceneParser.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     using Errors = std::vector<std::string>;
@@ -154,3 +156,5 @@ TEST_SUITE("SceneParser")
                                            "entities[3].id: must not be empty or contain '/'"});
     }
 }
+
+} // namespace pokemon_rpg

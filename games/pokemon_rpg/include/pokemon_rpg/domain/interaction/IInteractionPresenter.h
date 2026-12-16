@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // IInteractionPresenter — the port through which InteractionDirector shows
 // things to the player (ARCHITECTURE 3.2, 5.4). Declared in domain/,
@@ -31,3 +33,5 @@ public:
     // with the index of the one the player picks. Cancelling picks the last.
     virtual void showChoice(const std::string &text, std::vector<std::string> labels, ChosenFn onChosen) = 0;
 };
+
+} // namespace pokemon_rpg

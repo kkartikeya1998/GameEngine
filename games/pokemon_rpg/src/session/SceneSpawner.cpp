@@ -4,6 +4,8 @@
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/session/Scene.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 using engine::PrefabLibrary;
 using engine::Registry;
@@ -17,3 +19,5 @@ void SceneSpawner::spawnEntities(const Scene &scene, Registry &registry, const P
             interactable->targetKey = scene.id + "/" + placed.id; // the parser requires an id here
     }
 }
+
+} // namespace pokemon_rpg

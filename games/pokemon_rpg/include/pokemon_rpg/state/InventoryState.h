@@ -9,6 +9,9 @@
 #include <string>
 
 namespace engine { class InputManager; }
+
+namespace pokemon_rpg
+{
 class InventoryService;
 
 struct InventoryActionContext
@@ -46,3 +49,5 @@ private:
     std::filesystem::path fontPath_;
     engine::FontHandle font_; // from ctx_.engine.resources at first Render
 };
+
+} // namespace pokemon_rpg

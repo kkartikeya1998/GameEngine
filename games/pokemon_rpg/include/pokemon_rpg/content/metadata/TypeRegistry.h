@@ -15,6 +15,8 @@
 #include "engine/assets/JsonReader.h"
 #include "engine/assets/ValidationContext.h"
 
+namespace pokemon_rpg
+{
 // How a TypeRegistry names things: {"step", "steps"} reads the list "steps" and
 // says "steps[2].type: unknown step type 'dance'".
 struct TypeRegistryNames
@@ -219,3 +221,5 @@ private:
     TypeRegistryNames names_;
     std::map<std::string, Entry, std::less<>> entries_;
 };
+
+} // namespace pokemon_rpg

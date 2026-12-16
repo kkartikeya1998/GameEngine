@@ -3,6 +3,8 @@
 #include "pokemon_rpg/ecs/collision/CollisionSystem.h"
 #include "pokemon_rpg/world/Map.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::EntityID;
 
@@ -21,3 +23,5 @@ bool SessionNavigation::isBlocked(const AABB &box, EntityID self) const
 {
     return CollisionSystem::isAreaBlocked(registry_, index_, box, self);
 }
+
+} // namespace pokemon_rpg

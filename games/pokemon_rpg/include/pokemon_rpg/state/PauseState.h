@@ -9,6 +9,9 @@
 
 namespace engine { class InputManager; }
 
+namespace pokemon_rpg
+{
+
 // Context passed to pause menu action commands — only what Resume/Quit need
 struct PauseActionContext
 {
@@ -45,3 +48,5 @@ private:
     std::filesystem::path fontPath_;
     engine::FontHandle font_; // from ctx_.engine.resources at first Render
 };
+
+} // namespace pokemon_rpg

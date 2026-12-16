@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <string>
 
+namespace flappy
+{
 // ---------------------------------------------------------------------------
 // Playfield — the world area in pixels. World space equals screen space: the
 // view is fixed on it (no camera follow). y grows downward; the ground's top
@@ -30,3 +32,5 @@ struct FlappyConfig
     std::string uiFont = "assets://fonts/Pixfay.otf";
     std::string bestScoreFile = "flappy_best.txt"; // next to the executable
 };
+
+} // namespace flappy

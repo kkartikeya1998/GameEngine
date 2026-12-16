@@ -21,6 +21,8 @@
 #include "pokemon_rpg/app/PokemonGame.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EngineConfig;
 using engine::EngineServices;
@@ -140,3 +142,5 @@ TEST_SUITE("PokemonGame")
         CHECK(game.events().pendingCount() == 0);
     }
 }
+
+} // namespace pokemon_rpg

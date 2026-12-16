@@ -6,6 +6,8 @@
 #include "engine/input/ICommand.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
 
+namespace pokemon_rpg
+{
 class MoveCommand : public engine::ICommand<GameplayIntent>
 {
 public:
@@ -108,3 +110,5 @@ public:
         intent.debugLevelUp = true;
     }
 };
+
+} // namespace pokemon_rpg

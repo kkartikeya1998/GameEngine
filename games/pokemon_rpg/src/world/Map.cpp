@@ -5,6 +5,8 @@
 #include <stdexcept>
 #include <utility>
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::Result;
 
@@ -115,3 +117,5 @@ bool Map::isPassable(const AABB& box, Traversal allowedModes) const {
     }
     return true;
 }
+
+} // namespace pokemon_rpg

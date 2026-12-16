@@ -10,6 +10,8 @@
 #include "flappy/core/Random.h"
 #include "flappy/domain/ScoreService.h"
 
+namespace flappy
+{
 // ---------------------------------------------------------------------------
 // FlappyGame — Flappy's bootstrap for the engine's Application.
 //
@@ -43,3 +45,5 @@ private:
     FileBestScoreStore store_;
     ScoreService score_;      // after store_: loads the best from it
 };
+
+} // namespace flappy

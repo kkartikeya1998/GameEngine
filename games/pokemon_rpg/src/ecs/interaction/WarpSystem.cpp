@@ -4,6 +4,8 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 using engine::NullEntity;
 using engine::Registry;
@@ -25,3 +27,5 @@ void WarpSystem::update(Registry &registry, EntityID player, bool scriptRunning,
     LOG_DEBUG(std::format("WarpSystem: warp to {}/{}", warp.sceneId, warp.spawn));
     changeMap(warp.sceneId, warp.spawn);
 }
+
+} // namespace pokemon_rpg

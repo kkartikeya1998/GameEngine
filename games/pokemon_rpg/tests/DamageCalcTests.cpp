@@ -10,6 +10,8 @@
 #include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     // Level 5, power 40, Attack = Defense, no modifiers: (4 · 40 · 1 / 50) + 2 = 5.
@@ -129,3 +131,5 @@ TEST_SUITE("DamageCalc")
         CHECK(high == doctest::Approx(1.f));
     }
 }
+
+} // namespace pokemon_rpg

@@ -5,6 +5,9 @@
 
 namespace engine { class Registry; }
 namespace engine { class RenderSystem; }
+
+namespace pokemon_rpg
+{
 struct AimMarkerConfig;
 
 // Draws the marker at the player's aim (B10, docs/battle/ARCHITECTURE §9):
@@ -21,3 +24,5 @@ namespace AimMarkerRenderer
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, engine::EntityID player, engine::Vec2f aim,
                 const AimMarkerConfig &config);
 }
+
+} // namespace pokemon_rpg

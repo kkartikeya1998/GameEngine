@@ -17,6 +17,8 @@
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -98,3 +100,5 @@ void BattleAISystem::update(Registry &registry, EntityID player, Random &random,
             ai.thinkTimer = static_cast<float>(random.range(0, JITTER_MS)) / 1000.f;
         });
 }
+
+} // namespace pokemon_rpg

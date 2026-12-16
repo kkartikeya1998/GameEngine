@@ -6,6 +6,8 @@
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/core/Random.h"
 
+namespace pokemon_rpg
+{
 int DamageCalc::damage(const DamageInput &in)
 {
     if (in.effectiveness <= 0.f)
@@ -33,3 +35,5 @@ float DamageCalc::roll(Random &random)
 {
     return static_cast<float>(random.range(85, 100)) / 100.f;
 }
+
+} // namespace pokemon_rpg

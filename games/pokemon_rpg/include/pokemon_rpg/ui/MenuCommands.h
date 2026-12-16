@@ -1,6 +1,8 @@
 #pragma once
 #include "engine/input/ICommand.h"
 
+namespace pokemon_rpg
+{
 // Semantic navigation intent, decoupled from raw keys — mirrors gameplay's Direction pattern
 struct MenuContext {
     bool navigateUp = false;
@@ -32,3 +34,5 @@ class CancelCommand : public engine::ICommand<MenuContext> {
 public:
     void execute(MenuContext &ctx) const override { ctx.cancel = true; }
 };
+
+} // namespace pokemon_rpg

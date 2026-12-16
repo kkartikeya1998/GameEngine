@@ -1,5 +1,7 @@
 #pragma once
 
+namespace pokemon_rpg
+{
 struct EvolutionConfig;
 
 // ---------------------------------------------------------------------------
@@ -30,3 +32,5 @@ namespace EvolutionTimeline
     // The frame at `t` seconds (a negative t is 0).
     Frame at(const EvolutionConfig &config, float t);
 }
+
+} // namespace pokemon_rpg

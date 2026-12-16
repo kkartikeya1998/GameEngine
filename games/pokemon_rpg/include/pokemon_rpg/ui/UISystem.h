@@ -9,6 +9,8 @@
 #include "engine/render/RenderSystem.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace pokemon_rpg
+{
 // Stateless navigation + rendering for UI data structs — mirrors MovementSystem's free-function pattern
 namespace UISystem
 {
@@ -128,3 +130,5 @@ namespace UISystem
         return false;
     }
 }
+
+} // namespace pokemon_rpg

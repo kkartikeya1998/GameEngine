@@ -2,8 +2,11 @@
 
 #include "engine/ecs/EntityID.h"
 
-class Random;
 namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class Random;
 
 // ---------------------------------------------------------------------------
 // BattleAISystem — the opponent's side of a battle (B11, D54, D61). For each
@@ -33,3 +36,5 @@ namespace BattleAISystem
 
     void update(engine::Registry &registry, engine::EntityID player, Random &random, float dt);
 }
+
+} // namespace pokemon_rpg

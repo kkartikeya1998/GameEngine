@@ -7,6 +7,8 @@
 #include "engine/assets/ValidationContext.h"
 #include "engine/assets/metadata/AssetMetadataName.h"
 
+namespace pokemon_rpg
+{
 // A species' base stats (docs/battle §3.2). Each is 1–255.
 struct BaseStats
 {
@@ -60,3 +62,5 @@ struct Species : public engine::AssetMetadataName
     // by SessionContent, which sees every species and the prefabs.
     static void validate(const Species &species, engine::ValidationContext &ctx);
 };
+
+} // namespace pokemon_rpg

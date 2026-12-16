@@ -42,6 +42,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/session/GameSession.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::AssetDatabase;
 using engine::CameraComponent;
@@ -1262,3 +1264,5 @@ TEST_SUITE("GameSession")
         CHECK(session->inventory().count(session->player(), "potion") == 0);
     }
 }
+
+} // namespace pokemon_rpg

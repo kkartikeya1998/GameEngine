@@ -5,8 +5,11 @@
 #include "engine/ecs/EntityID.h"
 #include "engine/math/AABB.h"
 
-class Map;
 namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class Map;
 class SpatialIndex;
 
 // ---------------------------------------------------------------------------
@@ -28,3 +31,5 @@ namespace SessionSpatial
     // Re-indexes id at its current box, or drops it if it no longer has one.
     void reindex(SpatialIndex &index, const engine::Registry &registry, engine::EntityID id, float tileSize);
 }
+
+} // namespace pokemon_rpg

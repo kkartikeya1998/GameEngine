@@ -2,6 +2,8 @@
 #include "engine/ecs/Registry.h"
 #include "engine/math/AABB.h"
 
+namespace pokemon_rpg
+{
 class SpatialIndex;
 
 namespace CollisionSystem {
@@ -12,3 +14,5 @@ namespace CollisionSystem {
     bool isAreaBlocked(const engine::Registry& registry, const SpatialIndex& index, const engine::AABB& box,
                        engine::EntityID self = engine::NullEntity);
 }
+
+} // namespace pokemon_rpg

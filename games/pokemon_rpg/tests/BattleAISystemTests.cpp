@@ -21,6 +21,8 @@
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -275,3 +277,5 @@ TEST_SUITE("BattleAISystem")
         CHECK(g.velocity(other).vy == 4.f);
     }
 }
+
+} // namespace pokemon_rpg

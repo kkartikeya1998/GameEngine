@@ -9,6 +9,8 @@
 
 #include "pokemon_rpg/app/LaunchOptions.h"
 
+namespace pokemon_rpg
+{
 using engine::Result;
 
 namespace
@@ -62,3 +64,5 @@ TEST_SUITE("LaunchOptions")
         CHECK(parseError({"--assets"}) == "--assets needs a value");
     }
 }
+
+} // namespace pokemon_rpg

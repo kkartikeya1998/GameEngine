@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/content/metadata/TypeRegistry.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Move motions — how a move moves its user or what it throws, as parsed data
 // (a move's "motion"). Plain, immutable after load. MotionRegistry (content)
@@ -37,3 +39,5 @@ public:
     // dash.
     static MotionRegistry withBuiltinMotions();
 };
+
+} // namespace pokemon_rpg

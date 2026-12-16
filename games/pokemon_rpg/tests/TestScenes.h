@@ -16,6 +16,8 @@
 #include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
+namespace pokemon_rpg
+{
 struct TestScenes
 {
     TestScenes() : assets(config()), prefabs(loadPrefabs()) {}
@@ -47,3 +49,5 @@ private:
         return std::move(library.value());
     }
 };
+
+} // namespace pokemon_rpg

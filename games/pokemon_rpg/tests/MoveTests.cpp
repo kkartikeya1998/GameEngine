@@ -15,6 +15,8 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetLoadException;
 using engine::JsonReader;
 
@@ -160,3 +162,5 @@ TEST_SUITE("Moves")
               std::string::npos);
     }
 }
+
+} // namespace pokemon_rpg

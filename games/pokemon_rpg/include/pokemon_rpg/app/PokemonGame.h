@@ -11,6 +11,8 @@
 #include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/session/SessionContent.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // PokemonGame — the RPG's bootstrap for engine::Application.
 //
@@ -52,3 +54,5 @@ private:
     std::optional<SessionContent> sessionContent_;
     engine::EventBus events_;
 };
+
+} // namespace pokemon_rpg

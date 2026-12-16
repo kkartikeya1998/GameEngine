@@ -6,6 +6,8 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 using engine::FloatRect;
 using engine::Registry;
@@ -28,3 +30,5 @@ void AimMarkerRenderer::submit(RenderSystem &renderSystem, const Registry &regis
     renderSystem.submitRect(RenderLayer::ForegroundEffects, aim.y, rect.position.x, rect.position.y, rect.size.x,
                             rect.size.y, config.color);
 }
+
+} // namespace pokemon_rpg

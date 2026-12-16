@@ -3,6 +3,9 @@
 
 namespace engine { class IAssetResolver; }
 
+namespace pokemon_rpg
+{
+
 // ---------------------------------------------------------------------------
 // Reads assets/game.json (docs/assets/FORMAT.md §2):
 //   { "startScene": "route_1", "player": "characters/player",
@@ -31,3 +34,5 @@ namespace ContentManifestLoader
     // "<file>: <path>: <message>".
     ContentManifest load(const engine::IAssetResolver &resolver);
 }
+
+} // namespace pokemon_rpg

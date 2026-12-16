@@ -20,6 +20,8 @@
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/session/SessionContent.h"
 
+namespace pokemon_rpg
+{
 struct TestSession
 {
     static constexpr int kTileSize = 64;
@@ -64,3 +66,5 @@ private:
         return loadFrom(TestAssets::fixture("session"), manifest);
     }
 };
+
+} // namespace pokemon_rpg

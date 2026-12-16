@@ -15,6 +15,9 @@
 
 namespace engine { class Registry; }
 
+namespace pokemon_rpg
+{
+
 // What a motion handler needs to start a move: who uses which move, aimed
 // where (world px), the tile size (motions are in tiles) and the clip the
 // user plays meanwhile.
@@ -64,3 +67,5 @@ private:
     using AnyHandler = std::function<bool(const MoveMotion &, const MoveStart &, engine::Registry &)>;
     std::unordered_map<std::type_index, AnyHandler> handlers_;
 };
+
+} // namespace pokemon_rpg

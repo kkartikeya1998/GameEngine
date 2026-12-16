@@ -6,6 +6,8 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 using engine::Registry;
 
@@ -113,3 +115,5 @@ TEST_SUITE("HealthService")
         CHECK_FALSE(f.registry.has<HealthComponent>(none));
     }
 }
+
+} // namespace pokemon_rpg

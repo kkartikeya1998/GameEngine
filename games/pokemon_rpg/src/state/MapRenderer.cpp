@@ -4,6 +4,8 @@
 #include "engine/resources/ResourceCache.h"
 #include "pokemon_rpg/world/Map.h"
 
+namespace pokemon_rpg
+{
 using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::ResourceCache;
@@ -26,3 +28,5 @@ void MapRenderer::submitTiles(RenderSystem &renderSystem, ResourceCache &resourc
         z += 1.f;
     }
 }
+
+} // namespace pokemon_rpg

@@ -23,6 +23,8 @@
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::AnimationComponent;
 using engine::CollisionComponent;
@@ -283,3 +285,5 @@ TEST_SUITE("MoveMotion")
         CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{-30.f, 0.f, 10.f, 10.f}) < 0.f); // behind
     }
 }
+
+} // namespace pokemon_rpg

@@ -10,6 +10,9 @@
 namespace engine { class AssetDatabase; }
 namespace engine { class Registry; }
 namespace engine { class RenderSystem; }
+
+namespace pokemon_rpg
+{
 enum class Growth : std::uint8_t;
 struct PlayerHudConfig;
 
@@ -45,3 +48,5 @@ namespace PlayerHudRenderer
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const engine::AssetDatabase &assets, engine::EntityID player,
                 engine::FontHandle font, const PlayerHudConfig &config);
 }
+
+} // namespace pokemon_rpg

@@ -6,6 +6,8 @@
 
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::EntityID;
 
@@ -154,3 +156,5 @@ TEST_SUITE("SpatialIndex")
         CHECK(found(index, AABB{0.f, 0.f, 1.f, 1.f}).size() == 2);
     }
 }
+
+} // namespace pokemon_rpg

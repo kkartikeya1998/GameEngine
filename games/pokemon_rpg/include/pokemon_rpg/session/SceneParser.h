@@ -8,6 +8,9 @@
 namespace engine { class AssetDatabase; }
 namespace engine { class PrefabLibrary; }
 
+namespace pokemon_rpg
+{
+
 // ---------------------------------------------------------------------------
 // SceneParser — turns the JSON of one scene file into a Scene. Strict: unknown
 // keys, unknown prefabs or tilesets, bad overrides, tile rows that don't fit
@@ -21,3 +24,5 @@ namespace SceneParser
     engine::Result<Scene, std::vector<std::string>> parse(const nlohmann::json &document, const std::string &id,
                                                   const engine::PrefabLibrary &prefabs, const engine::AssetDatabase &assets);
 }
+
+} // namespace pokemon_rpg

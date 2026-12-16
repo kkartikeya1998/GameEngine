@@ -10,6 +10,8 @@
 
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 
+namespace pokemon_rpg
+{
 using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -295,3 +297,5 @@ TEST_SUITE("CreatureAISystem")
         }
     }
 }
+
+} // namespace pokemon_rpg

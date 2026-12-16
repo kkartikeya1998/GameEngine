@@ -7,6 +7,8 @@
 #include "engine/assets/ValidationContext.h"
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 
+namespace pokemon_rpg
+{
 class StepRegistry;
 
 // An interaction script (interactions/<id>.interaction.json): steps run in
@@ -22,3 +24,5 @@ struct InteractionAssetMetadata : public engine::AssetMetadataName {
     // "item" of a grant_item must name an Item.
     static void validate(const InteractionAssetMetadata& meta, engine::ValidationContext& ctx, const StepRegistry& steps);
 };
+
+} // namespace pokemon_rpg

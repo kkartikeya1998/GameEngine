@@ -5,6 +5,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // TriggerContact — the enter rule of a box the player walks into (a warp, a
 // touch or proximity option): it fires when the player's box starts to overlap it,
@@ -75,3 +77,5 @@ namespace TriggerContacts
         return first;
     }
 }
+
+} // namespace pokemon_rpg

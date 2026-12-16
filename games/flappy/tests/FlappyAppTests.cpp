@@ -11,6 +11,8 @@
 #include "flappy/app/FlappyLaunch.h"
 #include "flappy/content/FlappyTuning.h"
 
+namespace flappy
+{
 using engine::AssetDatabase;
 using engine::EngineConfig;
 using engine::Result;
@@ -92,3 +94,5 @@ TEST_SUITE("Flappy app")
         CHECK(tuning->gravity == doctest::Approx(1234.f));
     }
 }
+
+} // namespace flappy

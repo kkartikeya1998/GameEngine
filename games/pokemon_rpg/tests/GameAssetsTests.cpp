@@ -15,6 +15,8 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/Tileset.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetLoadException;
 using engine::EngineConfig;
@@ -139,3 +141,5 @@ TEST_SUITE("GameAssets")
               in("broken/links/items/badUse.item.json") + "effects[1].interaction: unknown Interaction 'usePotoin'");
     }
 }
+
+} // namespace pokemon_rpg

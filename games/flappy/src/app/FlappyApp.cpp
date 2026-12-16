@@ -12,6 +12,8 @@
 #include "flappy/content/FlappyTuning.h"
 #include "flappy/state/FlappyStates.h"
 
+namespace flappy
+{
 using engine::AssetDatabase;
 using engine::AssetLoadException;
 using engine::EngineConfig;
@@ -129,3 +131,5 @@ void FlappyGame::OnFrameEnd(const FrameTime &)
 {
     events_.dispatch();
 }
+
+} // namespace flappy

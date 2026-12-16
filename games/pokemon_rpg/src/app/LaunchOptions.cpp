@@ -1,5 +1,7 @@
 #include "pokemon_rpg/app/LaunchOptions.h"
 
+namespace pokemon_rpg
+{
 using engine::Result;
 
 Result<LaunchOptions, std::string> LaunchOptions::parse(const std::vector<std::string> &args,
@@ -34,3 +36,5 @@ Result<LaunchOptions, std::string> LaunchOptions::parse(const std::vector<std::s
     options.logFile = std::filesystem::absolute(options.logFile).lexically_normal();
     return R::Ok(std::move(options));
 }
+
+} // namespace pokemon_rpg

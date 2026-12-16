@@ -9,6 +9,8 @@
 #include "pokemon_rpg/core/GameContext.h"
 #include "engine/state/IGameState.h"
 
+namespace pokemon_rpg
+{
 
 class EvolutionService;
 class InventoryService;
@@ -29,3 +31,5 @@ namespace StateFactory
     std::unique_ptr<engine::IGameState> MakeEvolution(GameContext ctx, EvolutionService &evolution, const EvolutionView &view,
                                               std::function<void(bool evolved)> onDone);
 }
+
+} // namespace pokemon_rpg

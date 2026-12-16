@@ -13,6 +13,8 @@
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EngineConfig;
 using engine::EngineServices;
@@ -66,3 +68,5 @@ std::unique_ptr<IGameState> PokemonGame::CreateInitialState(EngineServices engin
         SessionContent::load(assetRoot_, content_, JsonMetadataSource{}, components_, engine.assets));
     return StateFactory::MakeGameplay(GameContext{engine, events_, config_, random_, content_, *sessionContent_});
 }
+
+} // namespace pokemon_rpg

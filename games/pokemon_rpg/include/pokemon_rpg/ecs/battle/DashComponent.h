@@ -6,6 +6,8 @@
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 
+namespace pokemon_rpg
+{
 // Which leg of a dash an entity is on.
 enum class DashPhase : std::uint8_t
 {
@@ -29,3 +31,5 @@ struct DashComponent
     bool hit = false;          // one hit per dash
     std::string clip = "walk"; // the clip played meanwhile ("attack" if the set has one)
 };
+
+} // namespace pokemon_rpg

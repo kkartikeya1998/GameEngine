@@ -19,6 +19,8 @@
 #   - a file whose directory is not a known layer (add it to the table first)
 #   - an include of another game's folder (the games share only the engine)
 #   - relative includes ("../...") that could hide a dependency
+#   - a header that doesn't open `namespace <GAME>`, or has a `using namespace`
+#     (R05, D72)
 # Engine, SFML, external and standard headers are not checked here.
 # Exit code: 0 = clean, non-zero (FATAL_ERROR) = violations, listed as file:line.
 # ---------------------------------------------------------------------------
@@ -118,6 +120,24 @@ foreach(file IN LISTS sources)
         math(EXPR line "${line} + 1")
         string(STRIP "${hit}" hit)
         string(APPEND violations "  ${rel}:${line}: ${hit}  (${reason})\n")
+    endforeach()
+endforeach()
+
+# Namespaces (R05, D72): every header declares its names in namespace <GAME>,
+# and no header pulls a namespace into the includer's scope.
+foreach(file IN LISTS sources)
+    if(NOT file MATCHES "\\.(h|hpp|inl)$")
+        continue()
+    endif()
+    file(RELATIVE_PATH rel "${repo_root}" "${file}")
+    file(STRINGS "${file}" opens REGEX "^namespace ${GAME}([ \t{:]|$)")
+    if(NOT opens)
+        string(APPEND violations "  ${rel}: no 'namespace ${GAME}'\n")
+    endif()
+    file(STRINGS "${file}" usings REGEX "^[ \t]*using[ \t]+namespace[ \t]")
+    foreach(hit IN LISTS usings)
+        string(STRIP "${hit}" hit)
+        string(APPEND violations "  ${rel}: ${hit}  (no 'using namespace' in a header)\n")
     endforeach()
 endforeach()
 

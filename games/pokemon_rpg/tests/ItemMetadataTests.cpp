@@ -8,6 +8,8 @@
 
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 
 namespace
@@ -48,3 +50,5 @@ TEST_SUITE("ItemMetadata")
         CHECK(potion.effects[1]->type == "interaction");
     }
 }
+
+} // namespace pokemon_rpg

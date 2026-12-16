@@ -1,5 +1,7 @@
 #pragma once
 
+namespace flappy
+{
 class IBestScoreStore;
 
 // ---------------------------------------------------------------------------
@@ -34,3 +36,5 @@ private:
     bool running_ = false;
     bool newBest_ = false;
 };
+
+} // namespace flappy

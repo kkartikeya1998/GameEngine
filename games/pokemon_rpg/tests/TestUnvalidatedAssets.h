@@ -10,6 +10,8 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 
+namespace pokemon_rpg
+{
 namespace TestAssets
 {
     // Like makeAssets, but the game sections are registered without their
@@ -32,3 +34,5 @@ namespace TestAssets
         return assets;
     }
 }
+
+} // namespace pokemon_rpg

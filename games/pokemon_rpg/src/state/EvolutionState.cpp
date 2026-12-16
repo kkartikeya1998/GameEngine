@@ -7,6 +7,8 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
+namespace pokemon_rpg
+{
 using engine::FrameTime;
 using engine::Key;
 using engine::KeyBindings;
@@ -78,3 +80,5 @@ void EvolutionState::ServiceDriver::cancel()
     if (!token_.expired())
         evolution_.cancel(entity_);
 }
+
+} // namespace pokemon_rpg

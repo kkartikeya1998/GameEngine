@@ -3,6 +3,8 @@
 #include "engine/logging/Logger.h"
 #include <algorithm>
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 
 int InventorySystem::addItem(InventoryComponent& inv, const AssetDatabase& assets,
@@ -61,3 +63,5 @@ int InventorySystem::countItem(const InventoryComponent& inv, const std::string&
         if (s.itemId == itemId) total += s.quantity;
     return total;
 }
+
+} // namespace pokemon_rpg

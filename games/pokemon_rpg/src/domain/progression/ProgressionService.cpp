@@ -19,6 +19,8 @@
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
@@ -136,3 +138,5 @@ void ProgressionService::update(bool busy)
         return; // one at a time
     }
 }
+
+} // namespace pokemon_rpg

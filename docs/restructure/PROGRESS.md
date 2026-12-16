@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R05b** (`namespace pokemon_rpg` and `namespace flappy`), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R06** (Names, ⚑), on the branch `restructure`, after the owner has run R05b's tests. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -21,9 +21,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R03a | … code: `games/pokemon_rpg/{include/pokemon_rpg,src,app,tests}`, targets renamed | done | d4dba36 | 2026-12-16 | `pokemon_rpg`, `PokemonRPG` (build root), `pokemon_rpg_tests`; `games/pokemon_rpg/layers.cmake`; Flappy's table in `tools/flappy_layers.cmake` until R04 |
 | R03b | … content: `assets/`, `maps/`, `scripts/` | done | beee1cc | 2026-12-16 | both importers' `--check` pass; Flappy's font copied from `games/pokemon_rpg/assets/fonts/` |
 | R04 | Flappy becomes `games/flappy` | done | b40069f | 2026-12-16 | names unchanged; `Flappy` in the build root, `flappy_tests` in `<build>/games/flappy/tests/`; `check_layers` defaults every path from `-DGAME` |
-| R05 | Namespaces ⚑ | split → R05a/R05b | | | |
+| R05 | Namespaces ⚑ | split → R05a/R05b, done, tests pending | | | |
 | R05a | … `namespace engine`; the games build against it | done | 3445851 | 2026-12-16 | `engine::detail` (assert `Fail`, event-bus channels); game headers qualify, `.cpp` files `using engine::X;`; `check_engine_boundary` checks the namespace and `using namespace` |
-| R05b | … `namespace pokemon_rpg`, `namespace flappy` | todo | | | `check_layers` gets the same two rules |
+| R05b | … `namespace pokemon_rpg`, `namespace flappy` | done, tests pending | (this commit) | 2026-12-16 | `check_layers` gets the same two rules; `pokemon_rpg::Random`, `flappy::Random` |
 | R06 | Names ⚑ | todo | | | skipped if D73 is declined |
 | R07 | Headers: bodies out, events split | todo | | | |
 | R08 | `engine::System` concept ⚑ | todo | | | |
@@ -44,7 +44,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary | R05 (namespaces), R11 (merged) |
+| planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary. From R05b they are `pokemon_rpg::Random` and `flappy::Random` | R11 (merged) |
 | planning | Conditions inside kernels that could be `shouldRun` (battle-only systems, Flappy's alive checks) | after R09, one per system |
 | R01 | The libraries (`engine`, `pokemon_rpg`, `flappy`) and the two game executables build without `-Wall -Wextra`; only the test executables have it. `project_warnings` on them may show new warnings | owner (a step of its own, after R04) |
 | R03b | Two content errors say `(run scripts/import_pokemon.py)` (`SessionContent.cpp` lines 83, 87, asserted in `SessionContentTests.cpp`); the path is now relative to `games/pokemon_rpg/`. Changing the text changes assertions, so not in a move step | R06 (names) |
@@ -68,3 +68,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R04 | Tests passed (owner) |
 | 2026-12-16 | R05a | Plan of the public changes shown to and approved by the owner. By script (in the commit body): every file in `engine/include`, `engine/src` and `engine/tests` (137) wrapped in `namespace engine` after its includes (not re-indented; `namespace sf` forward declarations stay global); the three test programs' `main()` becomes `engine::run()` with a global `main()` calling it. `AssertDetail` and `EventBusDetail` → `engine::detail`; `LOG_*` and `ENGINE_ASSERT*` expand to `::engine::` names. Game headers (100) qualify engine names (`engine::Registry&`), the 53 forward declarations become `namespace engine { class X; }`; game `.cpp` files (111) get `using engine::X;` lines after their includes (655; a namespace alias for `SortKey`, `Culling`, ... ), bodies unchanged. `toString(Direction)` is left to ADL (the RPG has its own `toString`). `TempFolder` is `engine::TempFolder`. `check_engine_boundary`: every header in `engine/include` and `engine/src` opens `namespace engine` and has no `using namespace`; checked that it reports both. The `Random` classes are untouched (global, one per game). Debug and Release build with no warnings; `ctest -N` identical (761 / 760); no assertion line changed. Tests pending (owner) |
 | 2026-12-16 | R05a | Tests passed (owner) |
+| 2026-12-16 | R05b | By script (in the commit body): every file in `games/<game>/{include,src,tests}` (pokemon_rpg and flappy) wrapped in `namespace pokemon_rpg` / `namespace flappy` after its includes, not re-indented; a `.cpp` file's `using engine::X;` lines are now inside it; the forward declarations of engine types (`namespace engine { class X; }`) move ahead of it. Both `main()`s stay global and add `using <game>::X;` for what they name. The two `Random` classes are `pokemon_rpg::Random` and `flappy::Random`. `check_layers`: every header in `include/<game>` and `src` opens `namespace <game>` and has no `using namespace`; checked on a broken copy of Flappy that it reports both (and not a `.cpp`). Type names in two assert messages (`AssetDatabase`, `ValidationContext`: no repository/section) and in `Registry`'s TRACE lines now carry the namespace (`typeid(T).name()`); no test asserts them. Debug and Release build with no warnings; `ctest -N` identical (761 / 760); no line of a test removed. Tests pending (owner) |

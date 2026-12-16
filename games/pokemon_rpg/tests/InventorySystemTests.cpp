@@ -8,6 +8,8 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventorySystem.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     std::vector<int> quantities(const InventoryComponent &inv, const std::string &itemId)
@@ -133,3 +135,5 @@ TEST_SUITE("InventorySystem")
         CHECK(InventorySystem::countItem(inv, "potion") == 3);
     }
 }
+
+} // namespace pokemon_rpg

@@ -5,8 +5,11 @@
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
 
-class INavigationQuery;
 namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class INavigationQuery;
 class SpatialIndex;
 struct MoveHit;
 
@@ -38,3 +41,5 @@ namespace MoveMotionSystem
     // value if it doesn't within delta. At t the boxes touch edge to edge.
     float sweepEntry(const engine::AABB &a, engine::Vec2f delta, const engine::AABB &b);
 }
+
+} // namespace pokemon_rpg

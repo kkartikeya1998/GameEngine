@@ -13,6 +13,8 @@
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::FloatRect;
@@ -78,3 +80,5 @@ void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &regis
         renderSystem.submitText(layer, 0.f, font, label(species.name, creature->level), hud.text.x, hud.text.y,
                                 config.textSize, config.text, /*screenSpace=*/true);
 }
+
+} // namespace pokemon_rpg

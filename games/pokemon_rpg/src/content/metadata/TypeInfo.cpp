@@ -4,6 +4,8 @@
 #include <format>
 #include <unordered_set>
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 using engine::ValidationContext;
 
@@ -52,3 +54,5 @@ void TypeInfo::validate(const TypeInfo &type, ValidationContext &ctx)
         }
     }
 }
+
+} // namespace pokemon_rpg

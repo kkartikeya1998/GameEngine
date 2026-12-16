@@ -2,6 +2,8 @@
 #include <unordered_set>
 #include <cstddef>
 
+namespace pokemon_rpg
+{
 // Grid tile coordinate — x,y in tile units (world_x / TILE_SIZE),
 // matching how Map indexes tiles.
 struct TileCoord {
@@ -32,3 +34,5 @@ struct TileRestrictionComponent {
         return allowedTiles.count(TileCoord{tileX, tileY}) > 0;
     }
 };
+
+} // namespace pokemon_rpg

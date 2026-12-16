@@ -10,6 +10,9 @@
 
 namespace engine { class Registry; }
 
+namespace pokemon_rpg
+{
+
 // The player state that survives a map change (D23): taken from the old
 // player before the registry is cleared, given to the new one once it spawned.
 // The creature, its exp and its stats come along (E05): the new player is
@@ -29,3 +32,5 @@ PlayerCarryOver takePlayerCarryOver(engine::Registry &registry, engine::EntityID
 // Replaces the inventory and health of `player` with the carried ones, and its
 // creature, exp and stats with those carried.
 void applyPlayerCarryOver(engine::Registry &registry, engine::EntityID player, const PlayerCarryOver &carried);
+
+} // namespace pokemon_rpg

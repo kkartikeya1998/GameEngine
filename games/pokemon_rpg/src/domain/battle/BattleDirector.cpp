@@ -32,6 +32,8 @@
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AnimationComponent;
 using engine::AnimationSet;
 using engine::AssetDatabase;
@@ -384,3 +386,5 @@ void BattleDirector::release(EntityID id)
         stop(registry_, id); // the AI's last velocity; its wander AI, if any, takes over
     registry_.remove<BattleAIComponent>(id);
 }
+
+} // namespace pokemon_rpg

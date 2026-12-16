@@ -10,6 +10,8 @@
 #include "pokemon_rpg/state/GameplayBindings.h"
 #include "pokemon_rpg/state/GameplayCommands.h"
 
+namespace pokemon_rpg
+{
 using engine::InputManager;
 using engine::Key;
 using engine::KeyBindings;
@@ -144,3 +146,5 @@ TEST_CASE("GameplayBindings: a move slot can be bound to another key")
     CHECK_FALSE(one.control.attackRequested);
     CHECK(one.control.jumpRequested);
 }
+
+} // namespace pokemon_rpg

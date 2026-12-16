@@ -12,6 +12,8 @@
 #include "TestSteps.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetLoadException;
 using engine::JsonReader;
 
@@ -212,3 +214,5 @@ TEST_SUITE("StepRegistry")
         CHECK(as<TestSteps::CountStep>(as<IfStep>(steps[0]).thenSteps[0]).n == 2);
     }
 }
+
+} // namespace pokemon_rpg

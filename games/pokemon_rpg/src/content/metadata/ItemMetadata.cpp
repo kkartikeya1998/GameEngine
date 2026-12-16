@@ -1,6 +1,8 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include <format>
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 using engine::ValidationContext;
 
@@ -29,3 +31,5 @@ void ItemMetadata::validate(const ItemMetadata& meta, ValidationContext& ctx, co
         ctx.errorAt("maxStack", std::format("must be >= 1 (got {})", meta.maxStack));
     effects.validateList(meta.effects, ctx);
 }
+
+} // namespace pokemon_rpg

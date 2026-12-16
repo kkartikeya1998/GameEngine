@@ -11,6 +11,8 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/ecs/inventory/InventorySystem.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
@@ -101,3 +103,5 @@ int InventoryService::count(EntityID owner, const std::string &itemId) const
     const auto *inv = registry_.get<InventoryComponent>(owner);
     return inv ? InventorySystem::countItem(*inv, itemId) : 0;
 }
+
+} // namespace pokemon_rpg

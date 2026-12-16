@@ -10,6 +10,8 @@
 #include "pokemon_rpg/content/metadata/Tileset.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::JsonMetadataSource;
 using engine::JsonReader;
@@ -60,3 +62,5 @@ namespace GameAssets
         // Application calls assets.finalize() after this returns.
     }
 }
+
+} // namespace pokemon_rpg

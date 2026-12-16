@@ -9,6 +9,8 @@
 #include "flappy/state/FlappyContext.h"
 #include "flappy/state/FlappyInput.h"
 
+namespace flappy
+{
 // ---------------------------------------------------------------------------
 // Flappy's states, on the engine's StateMachine:
 //
@@ -102,3 +104,5 @@ namespace FlappyStates
     std::unique_ptr<engine::IGameState> makePause(FlappyContext ctx);
     std::unique_ptr<engine::IGameState> makeGameOver(FlappyContext ctx, PlayState &play);
 }
+
+} // namespace flappy

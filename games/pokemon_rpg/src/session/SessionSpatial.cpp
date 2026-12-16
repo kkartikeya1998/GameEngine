@@ -7,6 +7,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -51,3 +53,5 @@ namespace SessionSpatial
             index.remove(id);
     }
 }
+
+} // namespace pokemon_rpg

@@ -4,6 +4,8 @@
 #include "engine/assets/AssetHandle.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 
+namespace pokemon_rpg
+{
 // The moves a creature knows, by slot (keys 1–4 use slots 0–3, D55). Added
 // by the "creature" component from its "moves", or its species' moves. The
 // first `count` slots hold a move; the rest are invalid handles.
@@ -12,3 +14,5 @@ struct MovesetComponent
     std::array<engine::AssetHandle<MoveMetadata>, kMaxMoves> slots{};
     std::size_t count = 0;
 };
+
+} // namespace pokemon_rpg

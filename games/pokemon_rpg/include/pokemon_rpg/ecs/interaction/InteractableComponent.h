@@ -4,6 +4,8 @@
 #include <vector>
 #include "pokemon_rpg/ecs/interaction/TriggerContact.h"
 
+namespace pokemon_rpg
+{
 // What the entity offers the player: one or more interactions, each with its
 // own trigger (docs/assets/FORMAT.md §8.2, D53). Press options in reach are
 // offered together (InteractionSystem::Update); with two or more the director
@@ -39,3 +41,5 @@ struct InteractableComponent {
     {
     }
 };
+
+} // namespace pokemon_rpg

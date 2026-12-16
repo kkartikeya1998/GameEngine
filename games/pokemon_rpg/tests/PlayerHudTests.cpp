@@ -21,6 +21,8 @@
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetHandle;
 using engine::CameraView;
@@ -160,3 +162,5 @@ TEST_SUITE("PlayerHud")
         CHECK(rects.empty());
     }
 }
+
+} // namespace pokemon_rpg

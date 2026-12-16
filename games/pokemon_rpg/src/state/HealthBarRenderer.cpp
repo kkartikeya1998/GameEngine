@@ -14,6 +14,8 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::Color;
 using engine::EntityID;
 using engine::FloatRect;
@@ -82,3 +84,5 @@ void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &regis
                                     fillColor(bar.shown, config));
     });
 }
+
+} // namespace pokemon_rpg

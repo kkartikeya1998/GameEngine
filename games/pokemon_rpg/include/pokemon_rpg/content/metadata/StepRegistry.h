@@ -5,6 +5,8 @@
 
 #include <cstddef>
 
+namespace pokemon_rpg
+{
 // A step validator's TypeCheck: "steps[<index>].<field>: <message>".
 using StepCheck = TypeCheck;
 
@@ -28,3 +30,5 @@ public:
     // the registry that reads them.
     static StepRegistry withBuiltinSteps();
 };
+
+} // namespace pokemon_rpg

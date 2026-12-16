@@ -4,6 +4,8 @@
 #include "engine/assets/source/IMetadataSource.h"
 #include "pokemon_rpg/session/SceneParser.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetFile;
 using engine::findAssetFiles;
@@ -52,3 +54,5 @@ const Scene *SceneLibrary::find(std::string_view id) const
     const auto found = scenes_.find(id);
     return found == scenes_.end() ? nullptr : &found->second;
 }
+
+} // namespace pokemon_rpg

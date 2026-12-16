@@ -7,6 +7,8 @@
 
 #include "pokemon_rpg/core/Random.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     std::vector<int> draws(Random &random, int count)
@@ -84,3 +86,5 @@ TEST_SUITE("Random")
         CHECK_FALSE(std::is_copy_assignable_v<Random>);
     }
 }
+
+} // namespace pokemon_rpg

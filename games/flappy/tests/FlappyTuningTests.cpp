@@ -11,6 +11,8 @@
 #include "engine/utility/EngineExceptions.h"
 #include "flappy/content/FlappyTuning.h"
 
+namespace flappy
+{
 using engine::AssetDatabase;
 using engine::AssetLoadException;
 using engine::Color;
@@ -127,3 +129,5 @@ TEST_SUITE("FlappyTuning")
         }
     }
 }
+
+} // namespace flappy

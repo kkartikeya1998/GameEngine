@@ -7,8 +7,11 @@
 #include "flappy/events/FlappyEvents.h"
 
 namespace engine { class EventBus; }
-class Random;
 namespace engine { class RenderSystem; }
+
+namespace flappy
+{
+class Random;
 struct FlappyTuning;
 
 // ---------------------------------------------------------------------------
@@ -81,3 +84,5 @@ namespace ShapeRenderSystem
     // Submits every Position + Shape entity as a world-space rect.
     void submit(const engine::Registry &registry, engine::RenderSystem &renderSystem);
 }
+
+} // namespace flappy

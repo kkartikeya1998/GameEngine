@@ -28,6 +28,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetHandle;
 using engine::EntityID;
@@ -152,3 +154,5 @@ TEST_SUITE("EvolutionService")
         CHECK(TestEvents::drain<Evolved>(f.events).empty());
     }
 }
+
+} // namespace pokemon_rpg

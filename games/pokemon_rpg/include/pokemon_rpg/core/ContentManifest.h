@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/core/GameConfig.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // ContentManifest — what assets/game.json says (content/ContentManifestLoader).
 // Plain data, so any layer can read it. Owned by PokemonGame, which outlives
@@ -33,3 +35,5 @@ struct ContentManifest
     // (copied into GameConfig::evolution).
     EvolutionConfig evolution;
 };
+
+} // namespace pokemon_rpg

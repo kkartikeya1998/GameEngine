@@ -17,6 +17,8 @@
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -251,3 +253,5 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
         face(registry, id, facing);
     }
 }
+
+} // namespace pokemon_rpg

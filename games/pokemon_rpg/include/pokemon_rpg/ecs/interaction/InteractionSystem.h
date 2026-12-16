@@ -15,6 +15,8 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 namespace InteractionSystem
 {
     // The candidate of one option of `target`'s interactable. Its menu label
@@ -162,3 +164,5 @@ namespace InteractionSystem
         requestEntered(registry, player, events, InteractableComponent::Trigger::Proximity);
     }
 }
+
+} // namespace pokemon_rpg

@@ -43,6 +43,8 @@
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::AssetDatabase;
 using engine::CollisionComponent;
@@ -780,3 +782,5 @@ TEST_SUITE("BattleDirector")
         CHECK(f.registry.get<VelocityComponent>(f.player)->vx == 20.f);
     }
 }
+
+} // namespace pokemon_rpg

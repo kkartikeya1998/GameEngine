@@ -6,6 +6,8 @@
 #include "flappy/domain/IBestScoreStore.h"
 #include "flappy/domain/ScoreService.h"
 
+namespace flappy
+{
 namespace
 {
     class FakeStore : public IBestScoreStore
@@ -75,3 +77,5 @@ TEST_SUITE("ScoreService")
         CHECK(ScoreService(store).best() == 0);
     }
 }
+
+} // namespace flappy

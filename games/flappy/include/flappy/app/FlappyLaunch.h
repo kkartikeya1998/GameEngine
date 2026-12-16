@@ -6,6 +6,8 @@
 
 #include "engine/utility/Result.h"
 
+namespace flappy
+{
 // ---------------------------------------------------------------------------
 // FlappyLaunch — where Flappy reads assets and writes its log and best score.
 //
@@ -25,3 +27,5 @@ struct FlappyLaunch
     [[nodiscard]] static engine::Result<FlappyLaunch, std::string> parse(const std::vector<std::string> &args,
                                                                  const std::filesystem::path &exeDir);
 };
+
+} // namespace flappy

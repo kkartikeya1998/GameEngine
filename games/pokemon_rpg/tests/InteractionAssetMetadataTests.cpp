@@ -9,6 +9,8 @@
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 
 namespace
@@ -52,3 +54,5 @@ TEST_SUITE("InteractionAssetMetadata")
         CHECK(errors == Errors{"repeatable: expected true or false, got \"yes\""});
     }
 }
+
+} // namespace pokemon_rpg

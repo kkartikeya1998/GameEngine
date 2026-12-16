@@ -5,10 +5,13 @@
 
 namespace engine { class Registry; }
 namespace engine { class RenderSystem; }
-struct HealthBarAnchorComponent;
-struct HealthBarConfig;
 namespace engine { struct SpriteAssetComponent; }
 namespace engine { struct SpriteFrameComponent; }
+
+namespace pokemon_rpg
+{
+struct HealthBarAnchorComponent;
+struct HealthBarConfig;
 
 // Draws the health bar of every combatant (B07, docs/battle/ARCHITECTURE §9):
 // for each entity with CombatantComponent, HealthComponent, HealthBarComponent
@@ -46,3 +49,5 @@ namespace HealthBarRenderer
     // Submits every combatant's bar, above its anchorHeight.
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const HealthBarConfig &config);
 }
+
+} // namespace pokemon_rpg

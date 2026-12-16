@@ -2,6 +2,8 @@
 
 #include <format>
 
+namespace pokemon_rpg
+{
 using engine::Color;
 
 DamagePopup::Text DamagePopup::of(int amount, float effectiveness)
@@ -18,3 +20,5 @@ DamagePopup::Text DamagePopup::of(int amount, float effectiveness)
         return {std::format("-{} not very effective", amount), kWeak};
     return {std::format("-{}", amount), kPlain};
 }
+
+} // namespace pokemon_rpg

@@ -10,6 +10,9 @@
 
 namespace engine { class InputManager; }
 
+namespace pokemon_rpg
+{
+
 class DialogueState : public engine::IGameState
 {
 public:
@@ -38,3 +41,5 @@ private:
     std::function<void()> onDone_;
     bool finished_ = false;
 };
+
+} // namespace pokemon_rpg

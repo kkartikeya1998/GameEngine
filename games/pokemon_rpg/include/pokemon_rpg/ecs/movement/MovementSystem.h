@@ -11,6 +11,8 @@
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 
+namespace pokemon_rpg
+{
 namespace MovementSystem
 {
     // dt is the session's fixedDt (S11), so a frame hitch can't produce a
@@ -20,3 +22,5 @@ namespace MovementSystem
     void update(engine::Registry &registry, engine::EntityID id, const INavigationQuery &navigation, float dt,
                 const PlayerControlComponent *input = nullptr);
 }
+
+} // namespace pokemon_rpg

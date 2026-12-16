@@ -2,6 +2,8 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 
+namespace pokemon_rpg
+{
 // Ticks down any entity carrying a LifetimeComponent and destroys it at zero.
 // Generic on purpose (second-pressure already met: floating heal-amount
 // popups today, dropped-item despawn / damage numbers are the obvious next
@@ -22,3 +24,5 @@ inline void update(engine::Registry &registry, float dt)
 }
 
 }
+
+} // namespace pokemon_rpg

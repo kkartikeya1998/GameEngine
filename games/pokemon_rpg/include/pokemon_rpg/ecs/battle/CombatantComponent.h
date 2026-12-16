@@ -4,6 +4,8 @@
 
 #include "engine/math/Vec2.h"
 
+namespace pokemon_rpg
+{
 // Which side of a battle a combatant fights on.
 enum class BattleSide : std::uint8_t
 {
@@ -31,3 +33,5 @@ struct CombatantComponent
     float cooldown = 0.f;
     CombatIntent intent;
 };
+
+} // namespace pokemon_rpg

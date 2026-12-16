@@ -31,6 +31,8 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CameraComponent;
 using engine::CameraView;
@@ -227,3 +229,5 @@ void GameplayState::Render(RenderSystem &renderSystem, const FrameTime &)
     PlayerHudRenderer::submit(renderSystem, registry, ctx_.engine.assets, session_->player(), font_,
                               ctx_.config.playerHud);
 }
+
+} // namespace pokemon_rpg

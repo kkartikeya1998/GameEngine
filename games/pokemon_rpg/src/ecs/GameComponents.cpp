@@ -30,6 +30,8 @@
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetHandle;
 using engine::ColliderDef;
 using engine::ComponentCheck;
@@ -366,3 +368,5 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
     components.add<WorldItemDef>("worldItem", parseWorldItem, checkWorldItem, spawnWorldItem);
     components.add<WarpDef>("warp", parseWarp, checkWarp, spawnWarp);
 }
+
+} // namespace pokemon_rpg

@@ -10,6 +10,8 @@
 
 #include "pokemon_rpg/world/Map.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::IntRect;
 
@@ -183,3 +185,5 @@ TEST_SUITE("Map")
         CHECK_FALSE(map.inBounds(AABB{0.f, 60.f, 10.f, 10.f}));
     }
 }
+
+} // namespace pokemon_rpg

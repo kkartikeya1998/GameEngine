@@ -10,6 +10,8 @@
 #include "pokemon_rpg/domain/progression/EvolutionTimeline.h"
 #include "pokemon_rpg/state/EvolutionAnimation.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     struct FakeDriver final : EvolutionAnimation::Driver
@@ -148,3 +150,5 @@ TEST_SUITE("EvolutionAnimation")
         CHECK(animation.evolved());
     }
 }
+
+} // namespace pokemon_rpg

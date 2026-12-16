@@ -2,6 +2,8 @@
 
 #include "pokemon_rpg/domain/progression/EvolutionTimeline.h"
 
+namespace pokemon_rpg
+{
 void EvolutionAnimation::start()
 {
     driver_.showForm(false);
@@ -61,3 +63,5 @@ void EvolutionAnimation::requestCancel()
         shownEvolved_ = false;
     }
 }
+
+} // namespace pokemon_rpg

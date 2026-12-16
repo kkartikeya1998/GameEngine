@@ -18,6 +18,8 @@
 #include "flappy/domain/ScoreService.h"
 #include "flappy/state/FlappyStates.h"
 
+namespace flappy
+{
 using engine::AssetDatabase;
 using engine::EngineConfig;
 using engine::EngineServices;
@@ -178,3 +180,5 @@ TEST_SUITE("Flappy states")
         CHECK(h.input.ShouldQuit());
     }
 }
+
+} // namespace flappy

@@ -13,6 +13,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -160,3 +162,5 @@ TEST_SUITE("CollisionSystem")
         CHECK_FALSE(CollisionSystem::isAreaBlocked(registry, index, AABB{T, T, T, T}));
     }
 }
+
+} // namespace pokemon_rpg

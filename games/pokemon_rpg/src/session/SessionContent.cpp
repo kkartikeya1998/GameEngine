@@ -11,6 +11,8 @@
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetLoadException;
 using engine::ComponentDefs;
@@ -148,3 +150,5 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     return SessionContent{std::move(prefabs).value(), std::move(scenes).value(), std::move(player).value(),
                           std::move(forms)};
 }
+
+} // namespace pokemon_rpg

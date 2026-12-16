@@ -9,8 +9,11 @@
 #include "flappy/core/FlappyConfig.h"
 #include "flappy/domain/Difficulty.h"
 
-class Random;
 namespace engine { class RenderSystem; }
+
+namespace flappy
+{
+class Random;
 class ScoreService;
 struct FlappyTuning;
 
@@ -76,3 +79,5 @@ private:
 
 // Registers Flappy's systems in run order. The only place the order is written.
 void buildFlappySchedule(engine::SystemScheduler<FlappySessionCtx> &schedule);
+
+} // namespace flappy

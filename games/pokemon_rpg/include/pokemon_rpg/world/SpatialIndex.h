@@ -8,6 +8,8 @@
 #include "engine/math/AABB.h"
 #include "engine/utility/Assert.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // SpatialIndex — a uniform grid of entity boxes (S29, D39). A broad phase
 // only: query(box) reports every entity whose indexed box shares a cell with
@@ -85,3 +87,5 @@ private:
     mutable std::vector<engine::EntityID> scratch_;                                    // query results, reused
     mutable bool querying_ = false;
 };
+
+} // namespace pokemon_rpg

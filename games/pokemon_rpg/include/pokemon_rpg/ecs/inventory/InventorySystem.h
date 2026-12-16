@@ -1,6 +1,9 @@
 #pragma once
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "engine/assets/AssetDatabase.h"
+
+namespace pokemon_rpg
+{
 // Stacking/capacity rules over a single InventoryComponent. Only
 // InventoryService calls the mutating functions (D1); everything else goes
 // through the service. Item use is InventoryService::use (effects: ItemEffectHandlers).
@@ -17,3 +20,5 @@ namespace InventorySystem {
     bool hasItem(const InventoryComponent& inv, const std::string& itemId);
     int countItem(const InventoryComponent& inv, const std::string& itemId);
 }
+
+} // namespace pokemon_rpg

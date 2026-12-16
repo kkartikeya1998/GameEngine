@@ -5,6 +5,8 @@
 
 #include "pokemon_rpg/ui/UILayoutResolver.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     const UIRect kViewport = UILayoutResolver::viewportBounds({1024.f, 576.f}); // D2
@@ -74,3 +76,5 @@ TEST_SUITE("UILayoutResolver")
         CHECK(r.y == 50.f);
     }
 }
+
+} // namespace pokemon_rpg

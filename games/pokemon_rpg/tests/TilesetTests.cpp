@@ -11,6 +11,8 @@
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/content/metadata/Tileset.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetLoadException;
 using engine::EngineConfig;
@@ -117,3 +119,5 @@ TEST_SUITE("Tileset")
         }
     }
 }
+
+} // namespace pokemon_rpg

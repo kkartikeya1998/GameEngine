@@ -17,6 +17,8 @@
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
@@ -311,3 +313,5 @@ TEST_SUITE("InventoryService")
         CHECK(shouts == std::vector<std::string>{"Hey!"}); // only the run with the handler
     }
 }
+
+} // namespace pokemon_rpg

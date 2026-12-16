@@ -3,6 +3,8 @@
 #include "engine/render/Color.h"
 #include "engine/render/RenderLayer.h"
 
+namespace flappy
+{
 // Flappy's own components. Plain structs (ComponentPool rejects polymorphic
 // types). Entities also use the engine's PositionComponent (centre-bottom
 // anchor, like CollisionComponent::resolve), VelocityComponent and
@@ -37,3 +39,5 @@ struct ShapeComponent
     engine::RenderLayer layer = engine::RenderLayer::Characters;
     float z = 0.f;
 };
+
+} // namespace flappy

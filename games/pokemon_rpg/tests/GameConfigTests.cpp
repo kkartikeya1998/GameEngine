@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/core/GameConfig.h"
 
+namespace pokemon_rpg
+{
 TEST_SUITE("GameConfig")
 {
     TEST_CASE("defaults are a real 16:9 window of 8 x 4.5 tiles at 128 px")
@@ -39,3 +41,5 @@ TEST_SUITE("GameConfig")
         CHECK(GameConfig{}.frameRateLimit == 60u);
     }
 }
+
+} // namespace pokemon_rpg

@@ -3,6 +3,9 @@
 
 namespace engine { class Registry; }
 
+namespace pokemon_rpg
+{
+
 // ---------------------------------------------------------------------------
 // HealthService — the only code that changes HealthComponent after it is
 // created (D66). Spawn ("creature", "health") and PlayerCarryOver create it;
@@ -36,3 +39,5 @@ public:
 private:
     engine::Registry &registry_;
 };
+
+} // namespace pokemon_rpg

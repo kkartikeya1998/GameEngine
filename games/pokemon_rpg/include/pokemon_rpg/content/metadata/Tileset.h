@@ -6,6 +6,8 @@
 #include "engine/math/Rect.h"
 #include "pokemon_rpg/core/TerrainType.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Tileset — one image cut into a uniform grid ("tilesets/<id>.tileset.json"):
 //   { "image": "assets://...", "pixelsPerTile": 256, "columns": 9, "count": 63,
@@ -28,3 +30,5 @@ struct Tileset
     // tileSize is EngineConfig::tileSize.
     static Tileset read(engine::JsonReader &in, const engine::IAssetResolver &resolver, int tileSize);
 };
+
+} // namespace pokemon_rpg

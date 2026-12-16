@@ -14,9 +14,12 @@
 #include "pokemon_rpg/events/GameEvents.h"
 
 namespace engine { class AssetDatabase; }
+namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
 class HealthService;
 class Random;
-namespace engine { class Registry; }
 struct GameConfig;
 struct MoveHit;
 
@@ -148,3 +151,5 @@ private:
     std::shared_ptr<int> alive_ = std::make_shared<int>(0); // callbacks hold a weak_ptr to it
     std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
 };
+
+} // namespace pokemon_rpg

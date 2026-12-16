@@ -3,6 +3,8 @@
 
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 
+namespace pokemon_rpg
+{
 using engine::RenderLayer;
 using engine::SpriteAssetComponent;
 
@@ -16,3 +18,5 @@ TEST_SUITE("SpriteDepth")
         CHECK(spriteDepth(sprite, {5.f, 100.f}) == 92.f);
     }
 }
+
+} // namespace pokemon_rpg

@@ -21,6 +21,8 @@
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetHandle;
 using engine::CameraComponent;
 using engine::Color;
@@ -200,3 +202,5 @@ void GameSession::applyMapChange(const MapChange &change)
     LOG_DEBUG(std::format("GameSession: scene {} loaded, player {} camera {}", change.sceneId, player_.index,
                           camera_.index));
 }
+
+} // namespace pokemon_rpg

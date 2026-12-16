@@ -3,6 +3,8 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
+namespace pokemon_rpg
+{
 class Map;
 class SpatialIndex;
 
@@ -31,3 +33,5 @@ private:
     // The session's spatial index: a GameSession member declared before this.
     const SpatialIndex &index_;
 };
+
+} // namespace pokemon_rpg

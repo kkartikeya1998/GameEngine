@@ -61,6 +61,8 @@
 #include "pokemon_rpg/session/SceneSpawner.h"
 #include "pokemon_rpg/session/SessionContent.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::AnimationComponent;
 using engine::AnimationSet;
@@ -759,3 +761,5 @@ TEST_SUITE("ShippedContent")
         }
     }
 }
+
+} // namespace pokemon_rpg

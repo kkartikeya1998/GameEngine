@@ -12,8 +12,11 @@
 #include "pokemon_rpg/content/metadata/ItemEffects.h"
 
 namespace engine { class EventBus; }
-class HealthService;
 namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class HealthService;
 
 // What an item effect handler may use while one item is applied. Built by
 // InventoryService::use for one call; the references are its own.
@@ -67,3 +70,5 @@ public:
 private:
     std::unordered_map<std::type_index, AnyHandler> handlers_;
 };
+
+} // namespace pokemon_rpg

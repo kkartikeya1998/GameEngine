@@ -2,6 +2,8 @@
 #include <span>
 #include <string>
 
+namespace pokemon_rpg
+{
 class Random;
 struct TypeInfo;
 
@@ -38,3 +40,5 @@ namespace DamageCalc
     // A uniform roll in 0.85..1.00, in steps of 0.01, from `random`.
     float roll(Random &random);
 }
+
+} // namespace pokemon_rpg

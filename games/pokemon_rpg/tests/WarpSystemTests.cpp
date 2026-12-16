@@ -12,6 +12,8 @@
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WarpSystem.h"
 
+namespace pokemon_rpg
+{
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -140,3 +142,5 @@ TEST_SUITE("WarpSystem")
         CHECK(g.step().empty());
     }
 }
+
+} // namespace pokemon_rpg

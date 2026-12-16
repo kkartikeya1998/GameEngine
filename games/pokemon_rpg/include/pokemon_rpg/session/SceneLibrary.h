@@ -13,6 +13,9 @@ namespace engine { class AssetDatabase; }
 namespace engine { class IMetadataSource; }
 namespace engine { class PrefabLibrary; }
 
+namespace pokemon_rpg
+{
+
 // ---------------------------------------------------------------------------
 // SceneLibrary — every "<id>.scene.json" of the game, compiled once at startup
 // so that a bad scene stops the start and not a later map change. A library
@@ -39,3 +42,5 @@ private:
 
     std::map<std::string, Scene, std::less<>> scenes_;
 };
+
+} // namespace pokemon_rpg

@@ -7,6 +7,8 @@
 #include "engine/assets/metadata/AssetMetadataName.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 
+namespace pokemon_rpg
+{
 // Which stats a move's damage uses (docs/battle §5.3): physical → Attack and
 // Defense, special → Sp. Attack and Sp. Defense. "status" is reserved.
 enum class MoveCategory { Physical, Special };
@@ -36,3 +38,5 @@ struct MoveMetadata : public engine::AssetMetadataName
     // validator (e.g. dash range and speed > 0).
     static void validate(const MoveMetadata &move, engine::ValidationContext &ctx, const MotionRegistry &motions);
 };
+
+} // namespace pokemon_rpg

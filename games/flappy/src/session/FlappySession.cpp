@@ -11,6 +11,8 @@
 #include "flappy/ecs/Systems.h"
 #include "flappy/events/FlappyEvents.h"
 
+namespace flappy
+{
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::EventBus;
@@ -132,3 +134,5 @@ void FlappySession::render(RenderSystem &renderSystem) const
 {
     ShapeRenderSystem::submit(registry_, renderSystem);
 }
+
+} // namespace flappy

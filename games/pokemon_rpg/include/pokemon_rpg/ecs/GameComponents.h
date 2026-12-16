@@ -8,6 +8,8 @@
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/world/Traversal.h"
 
+namespace pokemon_rpg
+{
 class Random;
 
 // What a prefab can say about a game entity (docs/assets/FORMAT.md §7). Each
@@ -131,3 +133,5 @@ struct WarpDef
 // outlive `components`. Checks look items and interactions up in the asset
 // database, so it needs those sections (GameAssets::registerSections).
 void registerGameComponents(engine::ComponentRegistry &components, Random &random);
+
+} // namespace pokemon_rpg

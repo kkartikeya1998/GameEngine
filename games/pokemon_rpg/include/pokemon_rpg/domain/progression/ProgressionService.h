@@ -5,10 +5,13 @@
 #include "engine/events/EventBus.h"
 
 namespace engine { class AssetDatabase; }
+namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
 class EvolutionService;
 class HealthService;
 class IEvolutionPresenter;
-namespace engine { class Registry; }
 struct GameConfig;
 
 // ---------------------------------------------------------------------------
@@ -84,3 +87,5 @@ private:
     std::shared_ptr<int> alive_ = std::make_shared<int>(0); // onDone holds a weak_ptr to it
     std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
 };
+
+} // namespace pokemon_rpg

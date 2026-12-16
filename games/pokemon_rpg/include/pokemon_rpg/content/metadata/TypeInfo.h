@@ -5,6 +5,8 @@
 #include "engine/assets/ValidationContext.h"
 #include "engine/assets/metadata/AssetMetadataName.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // TypeInfo — one creature type (types/<id>.type.json, docs/battle §3.1): how a
 // move of this type does against each defending type. The type chart is the
@@ -26,3 +28,5 @@ struct TypeInfo : public engine::AssetMetadataName
     // across them).
     static void validate(const TypeInfo &type, engine::ValidationContext &ctx);
 };
+
+} // namespace pokemon_rpg

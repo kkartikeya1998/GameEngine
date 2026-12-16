@@ -3,6 +3,8 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/world/Map.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // World — the session's entities and its active map. Knows nothing about map
 // files or spawning: GameSession copies the map of a Scene and spawns its
@@ -31,3 +33,5 @@ private:
     engine::Registry registry_;
     Map active_map_;
 };
+
+} // namespace pokemon_rpg

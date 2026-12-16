@@ -6,6 +6,8 @@
 
 #include "engine/utility/Result.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // LaunchOptions — where the game reads assets and writes its log (D10).
 //
@@ -25,3 +27,5 @@ struct LaunchOptions
                                                                   const std::optional<std::string> &envAssets,
                                                                   const std::filesystem::path &exeDir);
 };
+
+} // namespace pokemon_rpg
