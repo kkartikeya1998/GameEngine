@@ -6,9 +6,9 @@
 
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/events/EventBus.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/session/SessionContent.h"
 
 namespace pokemon_rpg
@@ -47,7 +47,7 @@ private:
     GameConfig config_;
     std::filesystem::path assetRoot_;
     ContentManifest content_; // after assetRoot_: loaded from it
-    Random random_;           // after config_: seeded from it
+    engine::Random random_;   // after config_: seeded from it
     engine::ComponentRegistry components_; // after random_: its spawn functions refer to it
     // After components_, which it refers to. Empty until createInitialState, the
     // first hook with a finalized AssetDatabase.

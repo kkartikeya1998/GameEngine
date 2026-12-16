@@ -42,6 +42,9 @@ add_project_tests(engine_tests SOURCES
     SortKeyTests.cpp
     CullingTests.cpp
     CameraViewTests.cpp
+    LifetimeTokenTests.cpp
+    SubscriptionSetTests.cpp
+    RandomTests.cpp
     LIBS engine engine_test_support
 )
 # White-box: SfmlInputTests checks the engine-private SFML key/event mapping (D35).

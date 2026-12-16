@@ -8,9 +8,9 @@
 #include "TestAssets.h"
 #include "TestEvents.h"
 #include "engine/ecs/Registry.h"
+#include "engine/utility/Random.h"
 #include "TestPresenter.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
@@ -27,6 +27,7 @@ namespace pokemon_rpg
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
+using engine::Random;
 using engine::Registry;
 
 namespace

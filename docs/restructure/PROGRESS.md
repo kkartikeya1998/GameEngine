@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R11** (Small engine helpers: `LifetimeToken`, `SubscriptionSet`, `engine::Random`), on the branch `restructure`.
+**R10** (`TypeDispatcher`), on the branch `restructure`, after the owner has run R11's tests.
 Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R14, R15, R19 (reduced, with R20), in that order; R08, R09,
 R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
 
@@ -30,8 +30,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R07 | Headers: bodies out, events split | done | 75b1d37, e3b536c | 2026-12-16 | 5 systems' bodies in `.cpp` files (`src/ui/` is new); `GameEvents.h` removed, 5 area headers; rewritten headers have `///` comments (second commit) |
 | R08 | `engine::System` concept ⚑ | rejected (owner, 2026-12-17) | | | |
 | R09 | The schedules use descriptors | rejected (owner, 2026-12-17) | | | |
-| R10 | `TypeDispatcher` | todo | | | second, after R11 |
-| R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | todo | | | next |
+| R10 | `TypeDispatcher` | todo | | | next |
+| R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | done, tests pending | (this commit) | 2026-12-17 | 4 token sites (plus `LifetimeToken::Watch` for `EvolutionService::token()`), 5 subscription sets, both `Random`s deleted; 18 new engine tests |
 | R12 | Gameplay renderer (reduced) | todo | | | no engine pass interface; no split |
 | R13 | `FeedbackPopups` out of `GameplayState` (reduced) | todo | | | |
 | R14 | `GameSession` composition ⚑ | todo | | | |
@@ -46,9 +46,10 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary. From R05b they are `pokemon_rpg::Random` and `flappy::Random` | R11 (merged) |
+| planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary. From R05b they are `pokemon_rpg::Random` and `flappy::Random` | done (R11: `engine::Random`) |
 | planning | Conditions inside kernels that could be `shouldRun` (battle-only systems, Flappy's alive checks) | none: needs R08/R09 (rejected) |
 | R07 | `ui/TextWrap.h` (`TextWrap::lines`, a 45-line non-template body) and `ui/UILayoutResolver.h` (`resolve`) are inline, but not systems, so R07 left them. Same move if wanted | owner |
+| R11 | The first line of `games/pokemon_rpg/tests/RandomTests.cpp` still names `pokemon_rpg/core/Random.h` (deleted). Left as it is: R11 changes no test line but includes, constructors and `Random` type names | owner |
 | R01 | The libraries (`engine`, `pokemon_rpg`, `flappy`) and the two game executables build without `-Wall -Wextra`; only the test executables have it. `project_warnings` on them may show new warnings | owner (a step of its own, after R04) |
 
 ## Session log
@@ -76,3 +77,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R07 | Plan shown to the owner (the headers to move, the event split, GameEvents.h removed). By script (`r07.py`, in the body of 75b1d37; re-run on a worktree of 5d2dcf1 gives the same tree): the bodies of `CreatureAISystem`, `InteractionSystem`, `FloatingTextSystem`, `MovementAnimationSystem` and `UISystem::render(DialogueBoxData)` moved unchanged (but `inline`) into new `.cpp` files in the CMake list; helpers only they use are file-local; the headers keep the constants and forward-declare the rest. `UISystem.h` now includes `StateMachine.h` (it named it without). Staying in headers: templates (`UISystem`, `TriggerContacts::update`, `TypeRegistry`, `StepHandlers`, `ItemEffectHandlers`, `MoveRunner`, `SpatialIndex`), `constexpr` (`Experience`), small kernels (`TriggerContacts::enter/boxOf`, `HealthBarSystem`, `DirectionSystem`, `LifetimeSystem`); Flappy's `Systems.h` was declarations already. `GameEvents.h` → `BattleEvents.h`, `ProgressionEvents.h`, `InteractionEvents.h`, `InventoryEvents.h`, `WorldEvents.h` (blocks copied); every file that names an event includes its header (22 files), `TestEvents.h` none. Second commit: `///` comments (§7) on the 10 rewritten headers, docs/architecture and the skill. Tests: only `#include` lines changed; no string literal changed. Debug and Release build with no warnings, both checks pass; `ctest -N` identical (761 / 760). Tests pending (owner) |
 | 2026-12-17 | R07 | Tests passed (owner); marked done |
 | 2026-12-17 | — | Scope (owner, 2026-12-17): R11, R10, R12 (a game `GameplayRenderer`, no engine pass interface), R13 (only `FeedbackPopups`), R14, R15, R19 (narrative docs, takes in R20). Rejected: R08, R09 (D74 not carried out), R16, R17, R18 (D75: the format only). PLAN, ARCHITECTURE, README, DECISIONS updated. Next: R11 |
+| 2026-12-17 | R11 | APIs and sites shown to the owner first. New engine headers with `///` comments: `utility/LifetimeToken.h` (`guard(fn)`, and `watch()` → a copyable `Watch` with `expired()`, needed because `EvolutionService::token()` is checked by `EvolutionState`'s driver and `StateStackPresenter`, which do something when it has expired), `events/SubscriptionSet.h` (`add`, `clear`; the "declare it last" rule is in its comment), `utility/Random.h` (`range`, `chance`, `uniform`; the same `std::mt19937` and distributions). By script (`r11.py`, in the commit body; re-run on a worktree of f674deb gives the same files): `BattleDirector`, `InteractionDirector` (pick menu, `done()`, `enterOnDone()`), `ProgressionService` use `token_.guard`; `EvolutionService` keeps a `LifetimeToken`; five `subs_` are `SubscriptionSet`s (`push_back` → `add`); the game `Random.h` files are deleted, headers write `engine::Random` and forward-declare it, `.cpp` files `using engine::Random;`. Tests: only `#include` lines, one added `using` line per file and `engine::Random` in `TestScenes.h`/`TestSession.h`; no assertion changed. Both token/set types are non-copyable and non-movable (no owner is moved). Engine tests: `LifetimeTokenTests`, `SubscriptionSetTests`, `RandomTests` (a test name with `[` broke doctest's CMake discovery; renamed). Debug and Release build with no warnings, both checks pass; `ctest -N` 779 / 778 = the baseline plus 18 engine_tests entries, nothing removed. Tests pending (owner) |

@@ -4,12 +4,12 @@
 #include "engine/ecs/EngineComponents.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
@@ -39,6 +39,7 @@ using engine::ComponentRegistry;
 using engine::Direction;
 using engine::DirectionComponent;
 using engine::JsonReader;
+using engine::Random;
 using engine::SpawnContext;
 using engine::Vec2i;
 using engine::VelocityComponent;

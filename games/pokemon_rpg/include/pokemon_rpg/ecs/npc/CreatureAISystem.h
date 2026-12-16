@@ -1,11 +1,11 @@
 #pragma once
 
+namespace engine { class Random; }
 namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
 struct GameConfig;
-class Random;
 
 /// @file
 /// Wandering AI for creatures. A pure system: every random choice comes from
@@ -41,7 +41,7 @@ namespace CreatureAISystem
     /// if it has one (after 8 failed tries it stays put). Entities that lack
     /// Position, Velocity, Direction or MovementState, and combatants, are
     /// left as they are. Reads and writes components only.
-    void update(engine::Registry &registry, const GameConfig &config, Random &random, float dt);
+    void update(engine::Registry &registry, const GameConfig &config, engine::Random &random, float dt);
 
 } // namespace CreatureAISystem
 

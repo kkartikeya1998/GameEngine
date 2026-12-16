@@ -9,6 +9,8 @@
 #include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
+#include "engine/events/SubscriptionSet.h"
+#include "engine/utility/LifetimeToken.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 #include "pokemon_rpg/domain/interaction/StepHandlers.h"
@@ -149,8 +151,8 @@ private:
     unsigned serial_ = 0; // incremented per begun step and per abort; stale callbacks compare it
     bool inRunSteps_ = false;
 
-    std::shared_ptr<int> alive_ = std::make_shared<int>(0); // callbacks hold a weak_ptr to it
-    std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
+    engine::LifetimeToken token_; // guards the pick menu and the done() and enterOnDone() callbacks
+    engine::SubscriptionSet subs_;
 };
 
 } // namespace pokemon_rpg

@@ -376,6 +376,9 @@ check, or none).
 | `std::shared_ptr<int> alive_ = make_shared<int>(0)` + `[alive = weak_ptr<int>(alive_), this]` in `BattleDirector`, `InteractionDirector`, `ProgressionService`, `EvolutionService`/`EvolutionState` | `engine::LifetimeToken`: `token_.guard(fn)` returns a callable that does nothing once its owner is gone. A non-copyable member, declared last |
 | `std::vector<Subscription> subs_` in 5 classes, each with the same "declared last" comment | `engine::SubscriptionSet` (`add`, `clear`; RAII). The ordering comment is written once, in the type |
 
+Done in R11. `EvolutionService::token()` is checked by others, who act when it has expired (the driver's `commit`
+returns false, the presenter calls `onDone(false)`), so the token also gives a copyable `LifetimeToken::Watch` (`expired()`).
+
 ### 4.3 One `Random`
 
 `engine::Random` holds the merged API (`range(int,int)`, `uniform(float,float)`, `chance(int)`). Each game keeps

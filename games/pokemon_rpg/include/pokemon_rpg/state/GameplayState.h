@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "engine/events/EventBus.h"
+#include "engine/events/SubscriptionSet.h"
 #include "engine/input/KeyBindings.h"
 #include "engine/render/CameraView.h"
 #include "engine/state/IGameState.h"
@@ -44,9 +45,8 @@ private:
     StateStackPresenter presenter_;
     // Created in onEnter, reset in onExit.
     std::unique_ptr<GameSession> session_;
-    // After session_, so they are released first; cleared in onExit before the
-    // session is reset. CombatantDamaged → a damage popup (B08).
-    std::vector<engine::Subscription> subs_;
+    // Cleared in onExit before the session is reset. CombatantDamaged → a damage popup (B08).
+    engine::SubscriptionSet subs_;
 };
 
 } // namespace pokemon_rpg

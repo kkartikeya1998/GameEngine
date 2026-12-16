@@ -3,11 +3,13 @@
 #include <algorithm>
 #include <cmath>
 
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
-#include "pokemon_rpg/core/Random.h"
 
 namespace pokemon_rpg
 {
+using engine::Random;
+
 int DamageCalc::damage(const DamageInput &in)
 {
     if (in.effectiveness <= 0.f)

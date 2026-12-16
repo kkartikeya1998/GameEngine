@@ -8,10 +8,10 @@
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/world/Traversal.h"
 
+namespace engine { class Random; }
+
 namespace pokemon_rpg
 {
-class Random;
-
 // What a prefab can say about a game entity (docs/assets/FORMAT.md §7). Each
 // struct is the authored data of one component. The ECS components it adds
 // also hold runtime state, which a file can't set.
@@ -132,6 +132,6 @@ struct WarpDef
 // Registers the components above. `random` rolls levels at spawn and must
 // outlive `components`. Checks look items and interactions up in the asset
 // database, so it needs those sections (GameAssets::registerSections).
-void registerGameComponents(engine::ComponentRegistry &components, Random &random);
+void registerGameComponents(engine::ComponentRegistry &components, engine::Random &random);
 
 } // namespace pokemon_rpg

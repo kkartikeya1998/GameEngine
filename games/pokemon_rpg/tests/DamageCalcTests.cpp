@@ -6,12 +6,14 @@
 #include <string>
 #include <vector>
 
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 
 namespace pokemon_rpg
 {
+using engine::Random;
+
 namespace
 {
     // Level 5, power 40, Attack = Defense, no modifiers: (4 · 40 · 1 / 50) + 2 = 5.

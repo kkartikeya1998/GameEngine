@@ -97,7 +97,7 @@ void GameplayState::onEnter()
         ctx_.content.startScene);
 
     // Damage numbers: a fact from the session's battle, shown by presentation.
-    subs_.push_back(ctx_.events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
+    subs_.add(ctx_.events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
     {
         if (!session_)
             return;
@@ -106,13 +106,13 @@ void GameplayState::onEnter()
     }));
 
     // Exp and level ups (E05): the level line sits above the exp line.
-    subs_.push_back(ctx_.events.subscribe<ExperienceGained>([this](const ExperienceGained &gained)
+    subs_.add(ctx_.events.subscribe<ExperienceGained>([this](const ExperienceGained &gained)
     {
         if (session_)
             session_->popUp(gained.entity, gained.position, std::format("+{} Exp", gained.amount),
                             Color{120, 200, 255, 255});
     }));
-    subs_.push_back(ctx_.events.subscribe<LeveledUp>([this](const LeveledUp &up)
+    subs_.add(ctx_.events.subscribe<LeveledUp>([this](const LeveledUp &up)
     {
         if (session_)
             session_->popUp(up.entity, {up.position.x, up.position.y - ctx_.config.tileSize * 0.25f},

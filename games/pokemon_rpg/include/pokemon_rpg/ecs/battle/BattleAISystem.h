@@ -2,12 +2,11 @@
 
 #include "engine/ecs/EntityID.h"
 
+namespace engine { class Random; }
 namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
-class Random;
-
 // ---------------------------------------------------------------------------
 // BattleAISystem — the opponent's side of a battle (B11, D54, D61). For each
 // entity with BattleAIComponent + CombatantComponent, while `player` is a
@@ -34,7 +33,7 @@ namespace BattleAISystem
     // The jitter after the cooldown: 0..JITTER_MS ms, in whole ms (D54).
     constexpr int JITTER_MS = 500;
 
-    void update(engine::Registry &registry, engine::EntityID player, Random &random, float dt);
+    void update(engine::Registry &registry, engine::EntityID player, engine::Random &random, float dt);
 }
 
 } // namespace pokemon_rpg

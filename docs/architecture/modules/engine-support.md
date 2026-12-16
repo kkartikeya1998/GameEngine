@@ -5,7 +5,8 @@ Folders: `engine/include/engine/{logging,utility,math}`, `engine/src/logging`, `
 ## 1. Overview
 
 Infrastructure every other folder uses: a static `Logger` with pluggable sinks, the error-handling trio (`Result`,
-`ENGINE_ASSERT`, `EngineException`), the executable's directory, and small math value types.
+`ENGINE_ASSERT`, `EngineException`), the executable's directory, small math value types, and two helpers the games
+share (R11): a seeded `Random` and a `LifetimeToken` for callbacks that capture `this`.
 
 ## 2. Important types
 
@@ -18,6 +19,8 @@ Infrastructure every other folder uses: a static `Logger` with pluggable sinks, 
 | `ENGINE_ASSERT`, `ENGINE_ASSERT_MSG` | Broken invariants: log and `std::abort()`, in **every** build. |
 | `ENGINE_ASSERT_DEBUG` | Expensive checks: compiled out when `NDEBUG` is set (Release). |
 | `EngineException`, `AssetLoadException`, `RendererInitException` | Unrecoverable startup failures, caught once in `main`. |
+| `Random` | Seeded `std::mt19937`: `range(lo, hi)` (int, inclusive), `chance(in)` (1 in `in`), `uniform(lo, hi)` (float). Not copyable. Each game owns one and seeds it (the RPG from `GameConfig::seed`, Flappy from `FlappyConfig`). The same seed gives the same draws for a given standard library. |
+| `LifetimeToken` | A member of an object whose callbacks capture `this`: `guard(fn)` returns a callable that calls `fn` while the token exists and does nothing after; `watch()` gives a copyable `Watch` (`expired()`) for code outside the owner. Not copyable or movable; declared after what its callbacks reach. |
 | `executableDir()` | The running executable's folder (`ExecutablePath.h`), so paths don't depend on the working directory. |
 | `Vec2<T>` (`Vec2f`, `Vec2i`, `Vec2u`), `Rect<T>` (`FloatRect`, `IntRect`), `Range<T>`, `AABB` | Math value types; `AABB::intersects`. |
 
@@ -78,3 +81,5 @@ flowchart TD
 | Asserts | `engine/include/engine/utility/Assert.h` |
 | `Result` | `engine/include/engine/utility/Result.h` |
 | Exceptions | `engine/include/engine/utility/EngineExceptions.h` |
+| `Random` | `engine/include/engine/utility/Random.h` |
+| `LifetimeToken` | `engine/include/engine/utility/LifetimeToken.h` |

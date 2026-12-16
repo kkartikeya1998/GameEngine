@@ -57,7 +57,7 @@ classDiagram
         +update(bool busy)
         +isPending(EntityID) bool
         -pending_ vector~EntityID~
-        -alive_ shared_ptr~int~
+        -token_ LifetimeToken
     }
     class EvolutionService {
         +prepare(EntityID) optional~EvolutionView~
@@ -65,7 +65,7 @@ classDiagram
         +showForm(EntityID, bool)
         +commit(EntityID) bool
         +cancel(EntityID)
-        +token() weak_ptr
+        +token() LifetimeToken::Watch
         -applyForm_ FormApplyFn
     }
     class IEvolutionPresenter {
@@ -110,7 +110,7 @@ classDiagram
   so the `Registry&` and the services they hold outlive them. The presenter is `GameplayState`'s `StateStackPresenter`,
   declared before the session there; it reaches both ports through `SessionDeps` (`presenter`, `evolutionPresenter`).
 - `FormApplyFn` captures the session's `this`; it lives in `evolution_`, a member of the same session.
-- `ProgressionService`'s `onDone` holds a `weak_ptr` to its own token, so a screen that ends after the session is gone
+- `ProgressionService`'s `onDone` is guarded by its own `LifetimeToken`, so a screen that ends after the session is gone
   does nothing. `EvolutionState` holds `EvolutionService&`: the session outlives it because the overlay blocks
   `GameplayState` (no tick, so no map change), and its driver checks `token()` before every call anyway.
   `StateStackPresenter::showEvolution` checks the token when the first line closes, before pushing the screen.

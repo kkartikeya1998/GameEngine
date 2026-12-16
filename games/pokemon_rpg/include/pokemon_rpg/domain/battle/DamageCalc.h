@@ -2,9 +2,10 @@
 #include <span>
 #include <string>
 
+namespace engine { class Random; }
+
 namespace pokemon_rpg
 {
-class Random;
 struct TypeInfo;
 
 // What one hit's damage depends on (docs/battle/ARCHITECTURE §5.3). attack
@@ -38,7 +39,7 @@ namespace DamageCalc
     float stabFor(const std::string &moveType, std::span<const std::string> attackerTypes);
 
     // A uniform roll in 0.85..1.00, in steps of 0.01, from `random`.
-    float roll(Random &random);
+    float roll(engine::Random &random);
 }
 
 } // namespace pokemon_rpg

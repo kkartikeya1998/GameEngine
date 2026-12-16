@@ -3,6 +3,8 @@
 #include <vector>
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
+#include "engine/events/SubscriptionSet.h"
+#include "engine/utility/LifetimeToken.h"
 
 namespace engine { class AssetDatabase; }
 namespace engine { class Registry; }
@@ -84,8 +86,8 @@ private:
     const GameConfig &config_;
     std::vector<engine::EntityID> pending_; // oldest first, each once
     bool evolving_ = false;
-    std::shared_ptr<int> alive_ = std::make_shared<int>(0); // onDone holds a weak_ptr to it
-    std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
+    engine::LifetimeToken token_; // guards showEvolution's onDone
+    engine::SubscriptionSet subs_;
 };
 
 } // namespace pokemon_rpg

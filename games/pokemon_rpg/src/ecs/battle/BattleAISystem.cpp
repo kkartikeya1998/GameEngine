@@ -10,7 +10,7 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/core/Random.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
@@ -23,6 +23,7 @@ using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;

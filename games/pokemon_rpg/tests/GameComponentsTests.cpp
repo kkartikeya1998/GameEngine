@@ -13,7 +13,7 @@
 #include "engine/ecs/EngineComponents.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
-#include "pokemon_rpg/core/Random.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
@@ -46,6 +46,7 @@ using engine::ComponentRegistry;
 using engine::Direction;
 using engine::DirectionComponent;
 using engine::EntityID;
+using engine::Random;
 using engine::registerEngineComponents;
 using engine::Registry;
 using engine::VelocityComponent;

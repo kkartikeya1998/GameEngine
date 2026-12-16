@@ -7,11 +7,11 @@
 #include "flappy/events/FlappyEvents.h"
 
 namespace engine { class EventBus; }
+namespace engine { class Random; }
 namespace engine { class RenderSystem; }
 
 namespace flappy
 {
-class Random;
 struct FlappyTuning;
 
 // ---------------------------------------------------------------------------
@@ -46,7 +46,7 @@ namespace PipeSpawnSystem
     // + half a pipe whenever the spawner has scrolled pipeSpacing pixels.
     // The gap's centre is random, at least gapMargin from ceiling and ground.
     // Returns the number of pairs spawned.
-    int update(engine::Registry &registry, Random &random, const FlappyTuning &tuning, const Playfield &playfield,
+    int update(engine::Registry &registry, engine::Random &random, const FlappyTuning &tuning, const Playfield &playfield,
                float gap, float speed, float dt);
 
     // Spawns a pair with the gap centred at gapCentre (what update() calls).

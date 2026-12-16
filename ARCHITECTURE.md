@@ -418,7 +418,8 @@ Each event alternative must have at least one producer when it is added (no spec
    overlay blocks updates).
 4. Long-lived references to content use `AssetHandle<T>` (S19). `const T*` from `find` is for transient use.
 5. Entity ids are weak. Code that caches one either subscribes to `MapLoaded` or re-resolves it each frame.
-6. Event subscriptions are `Subscription` members of the object whose `this` they capture.
+6. Event subscriptions are kept in a `SubscriptionSet` member (declared last) of the object whose `this` they capture.
+   Callbacks handed elsewhere that capture `this` are guarded by its `LifetimeToken` (R11).
 7. `Result` is `[[nodiscard]]`. Ignoring one needs an explicit `(void)` with a comment.
 
 ## 8. Error policy (unchanged, now applied consistently)

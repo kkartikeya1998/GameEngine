@@ -27,13 +27,13 @@
 #include "pokemon_rpg/world/SpatialIndex.h"
 #include "pokemon_rpg/world/World.h"
 
+namespace engine { class Random; }
 namespace engine { struct FrameTime; }
 
 namespace pokemon_rpg
 {
 struct GameConfig;
 struct PlayerCarryOver;
-class Random;
 struct SessionContent;
 
 // What a session needs from outside. Everything referenced is owned by
@@ -45,7 +45,7 @@ struct SessionDeps
     const engine::AssetDatabase &assets;
     engine::EventBus &events;
     const GameConfig &config;
-    Random &random;
+    engine::Random &random;
     IInteractionPresenter &presenter; // for the session's InteractionDirector
     IEvolutionPresenter &evolutionPresenter; // for the session's ProgressionService
     const SessionContent &content; // the scenes it can enter, their prefabs and the player
