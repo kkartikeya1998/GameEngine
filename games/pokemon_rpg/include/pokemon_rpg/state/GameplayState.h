@@ -12,6 +12,7 @@
 #include "engine/state/IGameState.h"
 #include "pokemon_rpg/core/GameContext.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
+#include "pokemon_rpg/state/GameplayRenderer.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
 
 namespace pokemon_rpg
@@ -38,8 +39,9 @@ private:
     engine::FontHandle font_; // from the ResourceCache in onEnter; invalid if fontPath_ is empty
 
     engine::KeyBindings<GameplayIntent> bindings_; // GameplayBindings::makeDefault()
-    // The camera view of the last render: update turns the mouse into the
-    // world aim with it (one frame of camera lag, ARCHITECTURE §9).
+    GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
+    // The camera view renderer_ returned last frame: update turns the mouse
+    // into the world aim with it (one frame of camera lag, ARCHITECTURE §9).
     engine::CameraView lastView_;
     // Before session_: the session's InteractionDirector holds a reference to it.
     StateStackPresenter presenter_;

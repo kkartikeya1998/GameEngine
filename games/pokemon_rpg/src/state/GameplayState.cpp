@@ -5,52 +5,25 @@
 
 #include "engine/input/InputManager.h"
 
-#include "engine/render/Culling.h"
-#include "engine/render/RenderSystem.h"
-
 #include "pokemon_rpg/state/GameplayState.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
-#include "pokemon_rpg/state/AimMarkerRenderer.h"
 #include "pokemon_rpg/state/DamagePopup.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
-#include "pokemon_rpg/state/HealthBarRenderer.h"
-#include "pokemon_rpg/state/MapRenderer.h"
-#include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
-#include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/SpriteAssetComponent.h"
-#include "engine/ecs/components/SpriteFrameComponent.h"
-#include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
-#include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
-#include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
-#include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/CameraComponent.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
-using engine::CameraComponent;
-using engine::CameraView;
-using engine::CollisionComponent;
 using engine::Color;
-using engine::EntityID;
 using engine::FrameTime;
 using engine::InputManager;
-using engine::PositionComponent;
-using engine::Registry;
-using engine::RenderAnchor;
 using engine::RenderSystem;
-using engine::ResolvedSprite;
-using engine::SpriteAssetComponent;
-using engine::SpriteFrameComponent;
 using engine::windowToWorld;
-namespace Culling = engine::Culling;
 
 namespace
 {
@@ -81,6 +54,7 @@ GameplayState::GameplayState(GameContext ctx,
     : ctx_(ctx),
       fontPath_(std::move(fontPath)),
       bindings_(GameplayBindings::makeDefault()),
+      renderer_(ctx.engine.resources, ctx.engine.assets, ctx.engine.input, ctx.config),
       presenter_(ctx)
 {
     LOG_INFO("Creating state");
@@ -170,65 +144,7 @@ void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
     if (!session_)
         return;
 
-    const Registry &registry = std::as_const(*session_).world().registry(); // render only reads
-
-    CameraView view; // no camera: every tile is submitted
-    if (const auto *cam = registry.get<CameraComponent>(session_->camera()))
-    {
-        view = CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
-        renderSystem.setCameraView(view);
-    }
-    lastView_ = view; // for the next Update's aim
-
-    const Map &map = session_->activeMap();
-
-    // Only the tiles in the camera view, plus one tile around it (D36).
-    const Culling::TileRange tiles =
-        Culling::visibleTiles(view, ctx_.config.tileSize, map.getWidth(), map.getHeight());
-    MapRenderer::submitTiles(renderSystem, ctx_.engine.resources, map, tiles);
-
-    registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
-        [&]([[maybe_unused]] EntityID id, const SpriteAssetComponent &assetRef, const SpriteFrameComponent &frameRef,
-            const PositionComponent &posRef)
-    {
-        const auto *asset = &assetRef;
-        const auto *frame = &frameRef;
-        const auto *pos = &posRef;
-
-#ifdef ENGINE_DEBUG
-        if (const auto *collision = registry.get<CollisionComponent>(id))
-        {
-            const AABB box = collision->resolve(pos->x, pos->y);
-            renderSystem.submitDebugRect(box.x, box.y, box.width, box.height);
-        }
-#endif
-        const float z = spriteDepth(*asset, *pos);
-        ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
-        if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
-            sprite.flash = flash->white;
-        renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
-    });
-
-    // After the sprites, on a layer above them (B07).
-    HealthBarRenderer::submit(renderSystem, registry, ctx_.config.battle.healthBar);
-    // The aim marker, during a battle only. Through this frame's view, so it
-    // sits under the mouse even while the camera moves; update's aim lags by
-    // that frame (D59).
-    const InputManager &input = ctx_.engine.input;
-    AimMarkerRenderer::submit(renderSystem, registry, session_->player(),
-                              windowToWorld(input.mousePosition(), input.windowSize(), view),
-                              ctx_.config.battle.aimMarker);
-
-    if (font_.valid())
-        registry.each<TextRenderComponent, PositionComponent>(
-            [&](EntityID, const TextRenderComponent &text, const PositionComponent &pos)
-        {
-            renderSystem.submitText(text.layer, pos.y, font_, text.text, pos.x, pos.y, text.characterSize, text.color, false);
-        });
-
-    // The player HUD (E06): screen space, bottom left; the bar without a font.
-    PlayerHudRenderer::submit(renderSystem, registry, ctx_.engine.assets, session_->player(), font_,
-                              ctx_.config.playerHud);
+    lastView_ = renderer_.render(renderSystem, *session_, font_); // for the next update's aim
 }
 
 } // namespace pokemon_rpg

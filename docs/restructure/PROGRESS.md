@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R12** (Gameplay renderer, reduced), on the branch `restructure`.
+**R13** (`FeedbackPopups` out of `GameplayState`, reduced), on the branch `restructure`. R12's tests are pending (owner).
 Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R14, R15, R19 (reduced, with R20), in that order; R08, R09,
 R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
 
@@ -32,8 +32,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R09 | The schedules use descriptors | rejected (owner, 2026-12-17) | | | |
 | R10 | `TypeDispatcher` | done | 33009c0 | 2026-12-17 | `StepHandlers`, `ItemEffectHandlers`, `MoveRunner` derive from it; `TypeRegistry::types()`; 5 engine and 4 game tests |
 | R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | done | 79a9d52 | 2026-12-17 | 4 token sites (plus `LifetimeToken::Watch` for `EvolutionService::token()`), 5 subscription sets, both `Random`s deleted; 18 new engine tests |
-| R12 | Gameplay renderer (reduced) | todo | | | next; no engine pass interface; no split |
-| R13 | `FeedbackPopups` out of `GameplayState` (reduced) | todo | | | |
+| R12 | Gameplay renderer (reduced) | done, tests pending | (this commit) | 2026-12-17 | `pokemon_rpg::GameplayRenderer` (four references, no state); `render` returns the camera view, `GameplayState` keeps it in `lastView_`; 2 new tests pin the backend order |
+| R13 | `FeedbackPopups` out of `GameplayState` (reduced) | todo | | | next |
 | R14 | `GameSession` composition ⚑ | todo | | | |
 | R15 | Headless platform ⚑ | todo | | | |
 | R16 | The comment standard | rejected (owner, 2026-12-17) | | | |
@@ -81,3 +81,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-17 | R11 | Tests passed (owner); marked done |
 | 2026-12-17 | R10 | API and sites shown to the owner first. `engine/utility/TypeDispatcher.h` (`///`): `add<T>`, `find`, `missing(types)`; no `dispatch` (every user must tell a missing handler from a result, so they keep `find`) and no `handles<T>` (no user). `StepHandlers`, `ItemEffectHandlers`, `MoveRunner` derive from it and keep their factories (`MoveRunner::begin` over `find`); their headers are rewritten with `///` comments; no caller changed (`AnyHandler`, `add`, `find` are inherited). `TypeRegistry` records each entry's C++ type and lists them with `types()`. No script: there were no mechanical replacements. Tests: no existing line changed; new engine `TypeDispatcherTests` (5) and, in the game (the plan's test per table), one `missing(types()).empty()` test each in `InteractionDirectorTests`, `InventoryServiceTests`, `BattleDirectorTests`, and `types()` in `StepRegistryTests`. Debug and Release build with no warnings, both checks pass; `ctest -N` 788 / 787 = the baseline plus those 9, nothing removed. Tests pending (owner) |
 | 2026-12-17 | R10 | Tests passed (owner); marked done |
+| 2026-12-17 | R12 | API, holdings and sites shown to the owner first. New `state/GameplayRenderer.h` (`///`): `GameplayRenderer(ResourceCache&, const AssetDatabase&, const InputManager&, const GameConfig&)` (references from `GameContext`, owned by `Application` and `PokemonGame`, which outlive every state) and `CameraView render(RenderSystem&, const GameSession&, FontHandle) const`. The view goes back by **return value**: the renderer has no state, and `lastView_` stays in `GameplayState` beside `update`, its only reader. No `WorldView` (one user), no pass classes, Flappy and the engine unchanged. By script (`r12.py`, in the commit body; re-run on a worktree of 56d6758 gives the same files): the body of `GameplayState::render` moved unchanged into `GameplayRenderer.cpp` but for the names it reaches (`session_->` → `session.`, `ctx_.config` → `config_`, `ctx_.engine.X` → `X_`, `font_` → `font`, `lastView_ = view` → `return view`); `GameplayState::render` is `lastView_ = renderer_.render(renderSystem, *session_, font_)`; `renderer_` is a value member after `bindings_`; the unused includes and `using`s left `GameplayState.cpp`; the `SpriteFlashComponent` comment and both CMake lists follow. Tests: no existing line changed; new `GameplayRendererTests` (2: the frame order tiles → sprite (with its flash) → bars → aim → text → [Debug: collider box] → screen → HUD → HUD text, and the returned view; no text without a font), on a `TestSession` session with a recording `IRenderer`. Docs: game-state-ui, engine-render, game-battle, game-domain, game-ecs, ARCHITECTURE §3.2. Debug and Release build with no warnings, both checks pass; `ctest -N` 790 / 789 = the baseline plus those 2, nothing removed. Tests pending (owner) |

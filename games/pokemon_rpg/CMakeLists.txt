@@ -51,6 +51,7 @@ add_library(pokemon_rpg STATIC
     src/domain/items/ItemEffectHandlers.cpp
 
     src/state/GameplayState.cpp
+    src/state/GameplayRenderer.cpp
     src/state/GameplayBindings.cpp
     src/state/MapRenderer.cpp
     src/state/HealthBarRenderer.cpp

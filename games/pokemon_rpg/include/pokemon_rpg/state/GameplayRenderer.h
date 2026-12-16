@@ -1,0 +1,56 @@
+#pragma once
+
+#include "engine/render/CameraView.h"
+#include "engine/resources/ResourceHandles.h"
+
+namespace engine { class AssetDatabase; }
+namespace engine { class InputManager; }
+namespace engine { class RenderSystem; }
+namespace engine { class ResourceCache; }
+
+namespace pokemon_rpg
+{
+class GameSession;
+struct GameConfig;
+
+/// @file GameplayRenderer.h
+/// Draws one gameplay frame of a GameSession (R12): GameplayState::render calls it.
+
+/// Submits a session's world and HUD to a RenderSystem, through the renderers
+/// that draw each part (MapRenderer, HealthBarRenderer, AimMarkerRenderer,
+/// PlayerHudRenderer). Holds only references, so it has no state of its own and
+/// is cheap to keep as a member.
+class GameplayRenderer
+{
+public:
+    /// Every reference must outlive the renderer. GameplayState passes its
+    /// GameContext's: the ResourceCache, AssetDatabase and InputManager are
+    /// Application's, the GameConfig is PokemonGame's, and both outlive every state.
+    GameplayRenderer(engine::ResourceCache &resources, const engine::AssetDatabase &assets,
+                     const engine::InputManager &input, const GameConfig &config);
+
+    /// Submits one frame of `session`, in this order:
+    /// - the camera view, from the session's camera entity, set on `renderSystem`
+    ///   (no camera: the view is left as it is and every tile is submitted);
+    /// - the map's tiles in that view plus one tile around it;
+    /// - every sprite (SpriteAssetComponent, SpriteFrameComponent, PositionComponent),
+    ///   white by its SpriteFlashComponent if it has one; in Debug builds
+    ///   (ENGINE_DEBUG) each one's collider box as a debug rect first;
+    /// - the combatants' health bars;
+    /// - the aim marker, at the mouse through this frame's view (during a battle);
+    /// - every TextRenderComponent, only if `font` is valid;
+    /// - the player HUD (its text only if `font` is valid).
+    /// Only reads the session. The texture cache may load the images it names.
+    /// @return the camera view used (default-constructed without a camera).
+    ///         GameplayState keeps it to turn the next update's mouse into the aim.
+    engine::CameraView render(engine::RenderSystem &renderSystem, const GameSession &session,
+                              engine::FontHandle font) const;
+
+private:
+    engine::ResourceCache &resources_;     // Application's: textures for the tiles
+    const engine::AssetDatabase &assets_;  // Application's: the HUD's species
+    const engine::InputManager &input_;    // Application's: the mouse, for the aim marker
+    const GameConfig &config_;             // PokemonGame's: tile size, bar, marker and HUD looks
+};
+
+} // namespace pokemon_rpg
