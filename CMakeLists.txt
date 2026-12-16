@@ -12,6 +12,9 @@ endif()
 
 include(FetchContent)
 
+# project_warnings, add_project_tests, copy_assets_next_to (see the file header).
+include(${CMAKE_SOURCE_DIR}/cmake/ProjectHelpers.cmake)
+
 # Fetch SFML 3.1 from GitHub
 FetchContent_Declare(
     SFML
@@ -153,19 +156,11 @@ add_executable(PokemonProject
 
 target_link_libraries(PokemonProject PRIVATE game)
 
-# assets/ is copied next to the exe on every build (about 9 MB; plain
-# copy_directory, since copy_directory_if_different needs CMake 3.26), so
-# content edits need no reconfigure. The exe reads <exe dir>/assets by
-# default (D10). The old copy is removed first: files are found by folder
-# (D42), so one that was deleted or renamed in assets/ would still be loaded.
-add_custom_target(copy_assets ALL
-    COMMAND ${CMAKE_COMMAND} -E rm -rf $<TARGET_FILE_DIR:PokemonProject>/assets
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:PokemonProject>/assets
-    COMMENT "Copying assets next to PokemonProject"
-    VERBATIM
-)
-add_dependencies(PokemonProject copy_assets)
+# assets/ is copied next to the exe on every build (about 9 MB), so content
+# edits need no reconfigure. The exe reads <exe dir>/assets by default (D10).
+# CLEAN: files are found by folder (D42), so one that was deleted or renamed
+# in assets/ would otherwise still be loaded.
+copy_assets_next_to(PokemonProject ${CMAKE_SOURCE_DIR}/assets TARGET copy_assets CLEAN)
 
 # ---------------------------------------------------------------------------
 # flappy — a second game on the same engine (docs/flappy/PLAN.md): a
@@ -196,14 +191,7 @@ target_link_libraries(Flappy PRIVATE flappy)
 
 # flappy_assets/ next to the exe (default asset root, see FlappyLaunch), plus
 # the RPG's UI font, so the repo holds one copy of it (docs/flappy/PLAN.md F3).
-add_custom_target(copy_flappy_assets ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_SOURCE_DIR}/flappy_assets $<TARGET_FILE_DIR:Flappy>/flappy_assets
-    COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:Flappy>/flappy_assets/fonts
-    COMMAND ${CMAKE_COMMAND} -E copy
-            ${CMAKE_SOURCE_DIR}/assets/fonts/Pixfay.otf ${CMAKE_SOURCE_DIR}/assets/fonts/Readme-1.txt
-            $<TARGET_FILE_DIR:Flappy>/flappy_assets/fonts
-    COMMENT "Copying flappy assets next to Flappy"
-    VERBATIM
+copy_assets_next_to(Flappy ${CMAKE_SOURCE_DIR}/flappy_assets TARGET copy_flappy_assets
+    EXTRA_FILES ${CMAKE_SOURCE_DIR}/assets/fonts/Pixfay.otf ${CMAKE_SOURCE_DIR}/assets/fonts/Readme-1.txt
+    EXTRA_DEST fonts
 )
-add_dependencies(Flappy copy_flappy_assets)

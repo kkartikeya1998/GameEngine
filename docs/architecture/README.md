@@ -80,4 +80,4 @@ Source references name files, not lines, unless a line number helps; line number
   old code (§9).
 - [docs/refactor/](../refactor/): the refactor plan, its progress log and decisions.
 - [docs/flappy/](../flappy/): Flappy's plan, progress log and engine-reuse write-up.
-- [pokemon_docs/](../../pokemon_docs/): early design notes and sketches (historical).
+- [docs/pokemon_rpg/design/](../pokemon_rpg/design/): early design notes and sketches (historical).

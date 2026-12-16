@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R01** (Repo hygiene), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R02** (Engine owns its tests), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -15,7 +15,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| R01 | Repo hygiene | todo | | | |
+| R01 | Repo hygiene | done, tests pending | (this commit) | 2026-12-16 | Leftovers deleted; `docs/archive/`, `docs/pokemon_rpg/design/`; `cmake/ProjectHelpers.cmake` (4 helpers: `project_static_runtime` added) |
 | R02 | Engine owns its tests | todo | | | |
 | R03 | The RPG becomes `games/pokemon_rpg` ⚑ | todo | | | split a/b |
 | R04 | Flappy becomes `games/flappy` | todo | | | |
@@ -42,6 +42,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | planning | Both games define a global `class Random` (`include/game/core/Random.h`, `include/flappy/core/Random.h`). It is safe only because they never link into one binary | R05 (namespaces), R11 (merged) |
 | planning | Conditions inside kernels that could be `shouldRun` (battle-only systems, Flappy's alive checks) | after R09, one per system |
+| R01 | The libraries (`engine`, `game`, `flappy`) and the two game executables build without `-Wall -Wextra`; only the test executables have it. `project_warnings` on them may show new warnings | owner (a step of its own, after R04) |
 
 ## Session log
 
@@ -49,3 +50,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | 2026-12-16 | — | Draft plan written (README, ARCHITECTURE, PLAN, PROGRESS), D71–D77 added as Open. Nothing built or changed in code |
 | 2026-12-16 | — | The owner accepted the recommended answers of D71–D77 (D7 superseded by D73). Branch `restructure` from `main` |
+| 2026-12-16 | R01 | Deleted the stale in-source build at the root (`CMakeFiles/`, `build.ninja`, `cmake_install.cmake`, `.ninja_deps`, `.ninja_log`, `game.log`; untracked, ignored). `git mv` `pokemon_docs/` → `docs/pokemon_rpg/design/`, `archive/` → `docs/archive/`; links in README, docs/architecture, the skill. `cmake/ProjectHelpers.cmake`: `project_warnings`, `project_static_runtime`, `add_project_tests`, `copy_assets_next_to`, used by the root and `tests/CMakeLists.txt`. Target names, flags and the CTest list unchanged (no object recompiled or relinked; `ctest -N` identical, 761 Debug / 760 Release). Tests pending (owner) |
