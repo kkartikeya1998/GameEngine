@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R10** (`TypeDispatcher`), on the branch `restructure`, after the owner has run R11's tests.
+**R10** (`TypeDispatcher`), on the branch `restructure`.
 Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R14, R15, R19 (reduced, with R20), in that order; R08, R09,
 R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
 
@@ -31,7 +31,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R08 | `engine::System` concept ⚑ | rejected (owner, 2026-12-17) | | | |
 | R09 | The schedules use descriptors | rejected (owner, 2026-12-17) | | | |
 | R10 | `TypeDispatcher` | todo | | | next |
-| R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | done, tests pending | (this commit) | 2026-12-17 | 4 token sites (plus `LifetimeToken::Watch` for `EvolutionService::token()`), 5 subscription sets, both `Random`s deleted; 18 new engine tests |
+| R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | done | 79a9d52 | 2026-12-17 | 4 token sites (plus `LifetimeToken::Watch` for `EvolutionService::token()`), 5 subscription sets, both `Random`s deleted; 18 new engine tests |
 | R12 | Gameplay renderer (reduced) | todo | | | no engine pass interface; no split |
 | R13 | `FeedbackPopups` out of `GameplayState` (reduced) | todo | | | |
 | R14 | `GameSession` composition ⚑ | todo | | | |
@@ -78,3 +78,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-17 | R07 | Tests passed (owner); marked done |
 | 2026-12-17 | — | Scope (owner, 2026-12-17): R11, R10, R12 (a game `GameplayRenderer`, no engine pass interface), R13 (only `FeedbackPopups`), R14, R15, R19 (narrative docs, takes in R20). Rejected: R08, R09 (D74 not carried out), R16, R17, R18 (D75: the format only). PLAN, ARCHITECTURE, README, DECISIONS updated. Next: R11 |
 | 2026-12-17 | R11 | APIs and sites shown to the owner first. New engine headers with `///` comments: `utility/LifetimeToken.h` (`guard(fn)`, and `watch()` → a copyable `Watch` with `expired()`, needed because `EvolutionService::token()` is checked by `EvolutionState`'s driver and `StateStackPresenter`, which do something when it has expired), `events/SubscriptionSet.h` (`add`, `clear`; the "declare it last" rule is in its comment), `utility/Random.h` (`range`, `chance`, `uniform`; the same `std::mt19937` and distributions). By script (`r11.py`, in the commit body; re-run on a worktree of f674deb gives the same files): `BattleDirector`, `InteractionDirector` (pick menu, `done()`, `enterOnDone()`), `ProgressionService` use `token_.guard`; `EvolutionService` keeps a `LifetimeToken`; five `subs_` are `SubscriptionSet`s (`push_back` → `add`); the game `Random.h` files are deleted, headers write `engine::Random` and forward-declare it, `.cpp` files `using engine::Random;`. Tests: only `#include` lines, one added `using` line per file and `engine::Random` in `TestScenes.h`/`TestSession.h`; no assertion changed. Both token/set types are non-copyable and non-movable (no owner is moved). Engine tests: `LifetimeTokenTests`, `SubscriptionSetTests`, `RandomTests` (a test name with `[` broke doctest's CMake discovery; renamed). Debug and Release build with no warnings, both checks pass; `ctest -N` 779 / 778 = the baseline plus 18 engine_tests entries, nothing removed. Tests pending (owner) |
+| 2026-12-17 | R11 | Tests passed (owner); marked done |
