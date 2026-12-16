@@ -5,15 +5,17 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 
 namespace pokemon_rpg
 {
+using engine::Random;
+
 namespace CreatureAISystem
 {
 namespace

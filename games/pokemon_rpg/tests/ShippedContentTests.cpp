@@ -27,13 +27,13 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/content/ContentManifestLoader.h"
 #include "pokemon_rpg/content/GameAssets.h"
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
@@ -78,6 +78,7 @@ using engine::FileSystemAssetResolver;
 using engine::FontHandle;
 using engine::JsonMetadataSource;
 using engine::PositionComponent;
+using engine::Random;
 using engine::registerEngineComponents;
 using engine::Registry;
 using engine::ResourceCache;

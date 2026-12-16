@@ -41,7 +41,7 @@ and no `ui` layer (states draw their own text).
 | Layer | Type | Role |
 |---|---|---|
 | core | `FlappyConfig`, `Playfield` | Window title, playfield size (= window), fixed rate (120 Hz), seed, content references. |
-| core | `Random` | Seeded `std::mt19937`. Not copyable. |
+| app | `engine::Random` | Seeded `std::mt19937` (`uniform`), owned by `FlappyGame`. Not copyable. The engine's since R11. |
 | events | `Flapped`, `PipePassed`, `BirdCrashed` | Facts published by systems. |
 | content | `FlappyTuning` | Every gameplay number and colour. An `AssetDatabase` section with `fromJson` + `validate`. |
 | ecs | `BirdComponent`, `PipeComponent`, `SpawnerComponent`, `ShapeComponent` | Plain structs. Entities also use the engine's `PositionComponent`, `VelocityComponent` and `CollisionComponent`. |

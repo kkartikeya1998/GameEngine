@@ -19,8 +19,8 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/time/FrameTime.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
@@ -61,6 +61,7 @@ using engine::EntityID;
 using engine::EventBus;
 using engine::FrameTime;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::Stage;
 using engine::Vec2f;

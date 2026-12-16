@@ -15,8 +15,8 @@
 #include "TestAssets.h"
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/ecs/EngineComponents.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/core/ContentManifest.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/session/SessionContent.h"
 
@@ -42,7 +42,7 @@ private:
 public:
     ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}};
     engine::AssetDatabase assets;
-    Random random{1};
+    engine::Random random{1};
     engine::ComponentRegistry components;
     SessionContent content; // after the members load() fills and it refers to
 

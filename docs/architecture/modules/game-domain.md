@@ -53,7 +53,8 @@ classDiagram
         -abort()
         -runSteps()
         -active_ AssetHandle~InteractionAssetMetadata~
-        -subs_ vector~Subscription~
+        -token_ LifetimeToken
+        -subs_ SubscriptionSet
     }
     class StepContext {
         <<interface>>
@@ -94,8 +95,8 @@ classDiagram
         +update(float)
         +isRunning() bool
         -finish(BattleOutcome)
-        -alive_ shared_ptr~int~
-        -subs_ vector~Subscription~
+        -token_ LifetimeToken
+        -subs_ SubscriptionSet
     }
     class StateStackPresenter
     class Registry
@@ -125,8 +126,8 @@ classDiagram
   it holds a reference to (health first; the battle director before the interaction director), so the `Registry&` they
   hold outlives them. The presenter is `GameplayState::presenter_`, declared
   before the session in `GameplayState`.
-- The director's handlers capture `this`. Its `Subscription`s are its last member, released first. Callbacks handed
-  to the presenter (`done()`) hold a `weak_ptr` to a token the director owns, so a dialogue that closes after the
+- The director's handlers capture `this`. Its `SubscriptionSet` is its last member, released first. Callbacks handed
+  to the presenter (`done()`, `enterOnDone()`, the pick menu's) are guarded by the director's `LifetimeToken`, so a dialogue that closes after the
   session is gone does nothing; they also carry the serial number of their step (incremented per begun step and per
   abort), so a callback from an aborted script, or a second call, is ignored.
 - The stack holds `const StepList*`: the script's list or a branch inside one of its steps, all asset data that never
@@ -134,9 +135,9 @@ classDiagram
 - The running script is an `AssetHandle`, valid for the database's life.
 - `BattleDirector` holds the session's `Registry&`, and PokemonGame's `const AssetDatabase&`, `EventBus&`, `Random&`
   and `const GameConfig&`. The
-  combatants are `EntityID`s, checked for `alive` every step. Its `onDone` is wrapped at `start` with a `weak_ptr` to
-  its own token and the battle's serial (incremented per start and per abort), as the interaction director's callbacks
-  are; its `Subscription` is its last member.
+  combatants are `EntityID`s, checked for `alive` every step. Its `onDone` is wrapped at `start` by its own
+  `LifetimeToken` and checks the battle's serial (incremented per start and per abort), as the interaction director's
+  callbacks do; its `SubscriptionSet` is its last member.
 
 ## 5. Runtime flow
 

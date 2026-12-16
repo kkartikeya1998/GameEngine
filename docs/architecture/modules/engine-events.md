@@ -15,6 +15,7 @@ called re-entrantly from `publish`. The engine knows no event types: the game de
 |---|---|
 | `EventBus` | `subscribe<E>(handler)` → `Subscription`, `publish(E)`, `dispatch(maxRounds = 4)`, `pendingCount`, `subscriberCount<E>`. Not copyable. |
 | `Subscription` | Move-only RAII handle. Destroying or `reset()`ting it unsubscribes, at any time, even inside a handler and after the bus is gone. |
+| `SubscriptionSet` | The subscriptions of one object: `add(Subscription)`, `clear()`; destroying it unsubscribes them all. Not copyable or movable. |
 | `detail::Core` | The shared state: one channel per event type, the queue order across types, the dispatching flag. |
 | `detail::Channel<E>` | The subscribers (slots) and queued events of type `E`. |
 
@@ -61,8 +62,9 @@ classDiagram
 
 - The bus is the only strong owner of its `Core`; subscriptions hold a `weak_ptr`, so a subscription outliving the
   bus unsubscribes as a no-op.
-- The rule for handlers that capture `this`: keep the `Subscription` as a member of that object, declared last, so it
-  is released first. `InteractionDirector` does this (`subs_`).
+- The rule for handlers that capture `this`: keep the subscriptions in a `SubscriptionSet` member of that object,
+  declared last, so they are released first. The game's directors and services, `GameplayState` and `FlappySession`
+  do this (`subs_`).
 - In the game, `PokemonGame` owns the bus (`events_`), so it outlives every state and session that subscribes.
 
 ## 5. Runtime flow
@@ -95,4 +97,5 @@ sequenceDiagram
 |---|---|
 | Delivery and subscription rules (header comment), channels | `engine/include/engine/events/EventBus.h` |
 | `dispatch`, `Subscription` | `engine/src/events/EventBus.cpp` |
-| Behaviour tests | `engine/tests/EventBusTests.cpp` |
+| `SubscriptionSet` | `engine/include/engine/events/SubscriptionSet.h` |
+| Behaviour tests | `engine/tests/EventBusTests.cpp`, `engine/tests/SubscriptionSetTests.cpp` |

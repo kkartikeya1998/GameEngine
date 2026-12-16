@@ -35,7 +35,7 @@ ProgressionService::ProgressionService(Registry &registry, HealthService &health
     : registry_(registry), health_(health), evolution_(evolution), presenter_(presenter), assets_(assets),
       events_(events), config_(config)
 {
-    subs_.push_back(events.subscribe<BattleEnded>([this](const BattleEnded &ended)
+    subs_.add(events.subscribe<BattleEnded>([this](const BattleEnded &ended)
     {
         if (ended.outcome != BattleOutcome::Won || !ended.opponentWild || !ended.opponentSpecies.valid())
             return;
@@ -131,11 +131,8 @@ void ProgressionService::update(bool busy)
         if (!view)
             continue; // gone, or no longer able to evolve
         evolving_ = true;
-        presenter_.showEvolution(evolution_, *view, [alive = std::weak_ptr<int>(alive_), this](bool)
-        {
-            if (!alive.expired()) // the session (and this service) may be gone by then
-                evolving_ = false;
-        });
+        // The session (and this service) may be gone by then: the guard does nothing.
+        presenter_.showEvolution(evolution_, *view, token_.guard([this](bool) { evolving_ = false; }));
         return; // one at a time
     }
 }

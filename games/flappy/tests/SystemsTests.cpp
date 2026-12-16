@@ -7,8 +7,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
+#include "engine/utility/Random.h"
 #include "flappy/content/FlappyTuning.h"
-#include "flappy/core/Random.h"
 #include "flappy/ecs/Components.h"
 #include "flappy/ecs/Systems.h"
 
@@ -19,6 +19,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::Subscription;
 using engine::VelocityComponent;

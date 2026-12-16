@@ -27,9 +27,9 @@ InteractionDirector::InteractionDirector(Registry &registry, const AssetDatabase
       flags_(flags),
       handlers_(std::move(handlers))
 {
-    subs_.push_back(events.subscribe<InteractionRequested>(
+    subs_.add(events.subscribe<InteractionRequested>(
         [this](const InteractionRequested &e) { handleRequested(e); }));
-    subs_.push_back(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
+    subs_.add(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
 }
 
 void InteractionDirector::handleRequested(const InteractionRequested &e)
@@ -66,12 +66,7 @@ void InteractionDirector::handleRequested(const InteractionRequested &e)
     actor_ = e.actor;
     picks_ = std::move(candidates);
     presenter_.showChoice("", std::move(labels),
-                          [alive = std::weak_ptr<int>(alive_), this, serial = ++serial_](std::size_t index)
-                          {
-                              if (alive.expired())
-                                  return; // the director (and its session) is gone
-                              picked(serial, index);
-                          });
+                          token_.guard([this, serial = ++serial_](std::size_t index) { picked(serial, index); }));
 }
 
 bool InteractionDirector::runnable(const InteractionCandidate &candidate) const
@@ -226,22 +221,12 @@ const InteractionAssetMetadata &InteractionDirector::activeScript() const
 
 IInteractionPresenter::DoneFn InteractionDirector::done()
 {
-    return [alive = std::weak_ptr<int>(alive_), this, serial = serial_]
-    {
-        if (alive.expired())
-            return; // the director (and its session) is gone
-        stepDone(serial, nullptr);
-    };
+    return token_.guard([this, serial = serial_] { stepDone(serial, nullptr); });
 }
 
 StepContext::EnterFn InteractionDirector::enterOnDone()
 {
-    return [alive = std::weak_ptr<int>(alive_), this, serial = serial_](const StepList &steps)
-    {
-        if (alive.expired())
-            return;
-        stepDone(serial, &steps);
-    };
+    return token_.guard([this, serial = serial_](const StepList &steps) { stepDone(serial, &steps); });
 }
 
 void InteractionDirector::stepDone(unsigned serial, const StepList *entered)

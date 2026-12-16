@@ -8,18 +8,20 @@
 
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
+#include "engine/events/SubscriptionSet.h"
 #include "engine/math/Vec2.h"
+#include "engine/utility/LifetimeToken.h"
 #include "engine/utility/Result.h"
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 
 namespace engine { class AssetDatabase; }
+namespace engine { class Random; }
 namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
 class HealthService;
-class Random;
 struct GameConfig;
 struct MoveHit;
 
@@ -90,7 +92,7 @@ public:
     using DoneFn = std::function<void(BattleOutcome outcome)>;
 
     // `runner` starts the moves' motions (the built-in dash by default).
-    BattleDirector(engine::Registry &registry, HealthService &health, const engine::AssetDatabase &assets, engine::EventBus &events, Random &random,
+    BattleDirector(engine::Registry &registry, HealthService &health, const engine::AssetDatabase &assets, engine::EventBus &events, engine::Random &random,
                    const GameConfig &config, MoveRunner runner = MoveRunner::withBuiltinMotions());
 
     // The subscription and callbacks capture `this`.
@@ -139,7 +141,7 @@ private:
     HealthService &health_;
     const engine::AssetDatabase &assets_;
     engine::EventBus &events_;
-    Random &random_;
+    engine::Random &random_;
     const GameConfig &config_;
     MoveRunner runner_;
 
@@ -148,8 +150,8 @@ private:
     DoneFn onDone_;      // the running battle's, guarded (see the class comment)
     unsigned serial_ = 0; // incremented per start and per abort; stale callbacks compare it
 
-    std::shared_ptr<int> alive_ = std::make_shared<int>(0); // callbacks hold a weak_ptr to it
-    std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
+    engine::LifetimeToken token_; // guards onDone_
+    engine::SubscriptionSet subs_;
 };
 
 } // namespace pokemon_rpg

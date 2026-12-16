@@ -5,15 +5,16 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/SystemScheduler.h"
 #include "engine/events/EventBus.h"
+#include "engine/events/SubscriptionSet.h"
 #include "engine/time/FrameTime.h"
 #include "flappy/core/FlappyConfig.h"
 #include "flappy/domain/Difficulty.h"
 
+namespace engine { class Random; }
 namespace engine { class RenderSystem; }
 
 namespace flappy
 {
-class Random;
 class ScoreService;
 struct FlappyTuning;
 
@@ -24,7 +25,7 @@ struct FlappySessionCtx
     engine::Registry &registry;          // the session's own member
     const FlappyTuning &tuning;  // in the AssetDatabase, immutable after finalize
     const Playfield &playfield;  // the session's own member
-    Random &random;              // owned by FlappyGame
+    engine::Random &random;      // owned by FlappyGame
     engine::EventBus &events;            // owned by FlappyGame
     engine::EntityID bird;
     bool flapRequested = false;  // set by tick(), consumed by the first fixed step
@@ -45,7 +46,7 @@ class FlappySession
 {
 public:
     // Every reference must outlive the session (see FlappySessionCtx).
-    FlappySession(const FlappyTuning &tuning, Playfield playfield, Random &random, engine::EventBus &events,
+    FlappySession(const FlappyTuning &tuning, Playfield playfield, engine::Random &random, engine::EventBus &events,
                   ScoreService &score);
 
     FlappySession(const FlappySession &) = delete;
@@ -74,7 +75,7 @@ private:
     ScoreService &score_; // owned by FlappyGame
     FlappySessionCtx ctx_; // after registry_ and playfield_: refers to them
     engine::SystemScheduler<FlappySessionCtx> schedule_;
-    std::vector<engine::Subscription> subs_; // last: unsubscribe before the rest goes
+    engine::SubscriptionSet subs_;
 };
 
 // Registers Flappy's systems in run order. The only place the order is written.

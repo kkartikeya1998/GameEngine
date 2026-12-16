@@ -13,7 +13,7 @@
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/ecs/EngineComponents.h"
 #include "engine/ecs/PrefabLibrary.h"
-#include "pokemon_rpg/core/Random.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
 namespace pokemon_rpg
@@ -30,7 +30,7 @@ struct TestScenes
     }
 
     engine::AssetDatabase assets;
-    Random random{1};
+    engine::Random random{1};
     engine::ComponentRegistry components;
     engine::PrefabLibrary prefabs; // after the members loadPrefabs() fills and it refers to
 

@@ -18,8 +18,8 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
@@ -38,6 +38,7 @@ using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 
 namespace

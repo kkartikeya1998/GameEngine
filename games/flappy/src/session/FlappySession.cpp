@@ -4,8 +4,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/VelocityIntegrationSystem.h"
+#include "engine/utility/Random.h"
 #include "flappy/content/FlappyTuning.h"
-#include "flappy/core/Random.h"
 #include "flappy/domain/ScoreService.h"
 #include "flappy/ecs/Components.h"
 #include "flappy/ecs/Systems.h"
@@ -19,6 +19,7 @@ using engine::EventBus;
 using engine::FrameTime;
 using engine::NullEntity;
 using engine::PositionComponent;
+using engine::Random;
 using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::Stage;
@@ -72,8 +73,8 @@ FlappySession::FlappySession(const FlappyTuning &tuning, Playfield playfield, Ra
 {
     buildFlappySchedule(schedule_);
     // Facts → score commands. ScoreService ignores points outside a run.
-    subs_.push_back(events.subscribe<PipePassed>([this](const PipePassed &) { score_.addPoint(); }));
-    subs_.push_back(events.subscribe<BirdCrashed>([this](const BirdCrashed &) { score_.finishRun(); }));
+    subs_.add(events.subscribe<PipePassed>([this](const PipePassed &) { score_.addPoint(); }));
+    subs_.add(events.subscribe<BirdCrashed>([this](const BirdCrashed &) { score_.finishRun(); }));
     reset();
 }
 

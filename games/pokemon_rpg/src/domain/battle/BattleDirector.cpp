@@ -43,6 +43,7 @@ using engine::AssetHandle;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::Result;
 using engine::SpriteAssetComponent;
@@ -115,7 +116,7 @@ BattleDirector::BattleDirector(Registry &registry, HealthService &health, const 
     : registry_(registry), health_(health), assets_(assets), events_(events), random_(random), config_(config),
       runner_(std::move(runner))
 {
-    subs_.push_back(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
+    subs_.add(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
 }
 
 Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn onDone)
@@ -140,13 +141,13 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     running_ = true;
     setup_ = setup;
     ++serial_;
-    onDone_ = [alive = std::weak_ptr<int>(alive_), this, serial = serial_, fn = std::move(onDone)](BattleOutcome outcome)
+    onDone_ = token_.guard([this, serial = serial_, fn = std::move(onDone)](BattleOutcome outcome)
     {
-        if (alive.expired() || serial != serial_)
-            return; // the director is gone, or the battle was aborted
+        if (serial != serial_)
+            return; // the battle was aborted
         if (fn)
             fn(outcome);
-    };
+    });
 
     registry_.add<CombatantComponent>(setup.player).side = BattleSide::Player;
     registry_.add<CombatantComponent>(setup.opponent).side = BattleSide::Opponent;

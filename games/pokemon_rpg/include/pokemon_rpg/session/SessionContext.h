@@ -8,6 +8,7 @@
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 
 namespace engine { class AnimationSystem; }
+namespace engine { class Random; }
 
 namespace pokemon_rpg
 {
@@ -18,7 +19,6 @@ class ProgressionService;
 struct GameConfig;
 class Map;
 struct PlayerControlComponent;
-class Random;
 class SpatialIndex;
 struct MoveHit;
 
@@ -52,7 +52,7 @@ struct SessionContext
     const engine::EntityID &camera;
     engine::EventBus &events;
     const GameConfig &config;
-    Random &random;
+    engine::Random &random;
     engine::AnimationSystem &animation;
     const ItemGrantFn &grantItem;
     // GameSession::requestMapChange, for warps.

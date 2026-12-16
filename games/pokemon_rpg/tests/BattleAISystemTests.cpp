@@ -14,7 +14,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
-#include "pokemon_rpg/core/Random.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -26,6 +26,7 @@ namespace pokemon_rpg
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::VelocityComponent;
 

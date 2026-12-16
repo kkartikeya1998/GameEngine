@@ -8,8 +8,8 @@
 #include "engine/events/EventBus.h"
 #include "engine/math/AABB.h"
 #include "engine/render/RenderSystem.h"
+#include "engine/utility/Random.h"
 #include "flappy/content/FlappyTuning.h"
-#include "flappy/core/Random.h"
 #include "flappy/ecs/Components.h"
 
 namespace flappy
@@ -19,6 +19,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::RenderLayer;
 using engine::RenderSystem;

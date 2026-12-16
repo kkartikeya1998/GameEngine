@@ -5,6 +5,7 @@
 #include "engine/input/ICommand.h"
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
+#include "engine/utility/LifetimeToken.h"
 #include "pokemon_rpg/core/GameContext.h"
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/state/EvolutionAnimation.h"
@@ -79,7 +80,7 @@ private:
     private:
         // The session's; used only while token_ hasn't expired.
         EvolutionService &evolution_;
-        std::weak_ptr<const int> token_;
+        engine::LifetimeToken::Watch token_;
         engine::EntityID entity_;
     };
 

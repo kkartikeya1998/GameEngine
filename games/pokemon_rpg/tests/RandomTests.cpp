@@ -5,10 +5,12 @@
 #include <type_traits>
 #include <vector>
 
-#include "pokemon_rpg/core/Random.h"
+#include "engine/utility/Random.h"
 
 namespace pokemon_rpg
 {
+using engine::Random;
+
 namespace
 {
     std::vector<int> draws(Random &random, int count)

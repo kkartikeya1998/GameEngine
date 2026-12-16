@@ -7,8 +7,8 @@
 
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
+#include "engine/utility/Random.h"
 #include "flappy/content/FlappyTuning.h"
-#include "flappy/core/Random.h"
 #include "flappy/domain/IBestScoreStore.h"
 #include "flappy/domain/ScoreService.h"
 #include "flappy/ecs/Components.h"
@@ -20,6 +20,7 @@ using engine::EntityID;
 using engine::EventBus;
 using engine::FrameTime;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Stage;
 
 namespace

@@ -11,9 +11,9 @@
 #include "engine/resources/ResourceCache.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/GameClock.h"
+#include "engine/utility/Random.h"
 #include "flappy/content/FlappyTuning.h"
 #include "flappy/core/FlappyConfig.h"
-#include "flappy/core/Random.h"
 #include "flappy/domain/IBestScoreStore.h"
 #include "flappy/domain/ScoreService.h"
 #include "flappy/state/FlappyStates.h"
@@ -31,6 +31,7 @@ using engine::IGameState;
 using engine::InputManager;
 using engine::Key;
 using engine::PositionComponent;
+using engine::Random;
 using engine::ResourceCache;
 using engine::StateMachine;
 using engine::WindowEvent;

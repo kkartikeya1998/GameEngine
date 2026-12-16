@@ -5,6 +5,7 @@
 #include <string>
 #include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
+#include "engine/utility/LifetimeToken.h"
 
 namespace engine { class AssetDatabase; }
 namespace engine { class EventBus; }
@@ -76,7 +77,7 @@ public:
 
     // Expires when this service is destroyed (with its session). A screen that
     // holds the service checks it before every call.
-    std::weak_ptr<const int> token() const { return alive_; }
+    engine::LifetimeToken::Watch token() const { return token_.watch(); }
 
 private:
     engine::Registry &registry_;
@@ -84,7 +85,7 @@ private:
     const engine::AssetDatabase &assets_;
     engine::EventBus &events_;
     FormApplyFn applyForm_;
-    std::shared_ptr<const int> alive_ = std::make_shared<const int>(0);
+    engine::LifetimeToken token_; // what token() watches
 };
 
 } // namespace pokemon_rpg

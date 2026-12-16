@@ -19,10 +19,10 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
+#include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/core/Random.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
@@ -52,6 +52,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::Result;
 using engine::Subscription;

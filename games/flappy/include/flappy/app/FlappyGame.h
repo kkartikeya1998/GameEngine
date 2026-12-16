@@ -5,9 +5,9 @@
 
 #include "engine/core/IGame.h"
 #include "engine/events/EventBus.h"
+#include "engine/utility/Random.h"
 #include "flappy/app/FileBestScoreStore.h"
 #include "flappy/core/FlappyConfig.h"
-#include "flappy/core/Random.h"
 #include "flappy/domain/ScoreService.h"
 
 namespace flappy
@@ -40,7 +40,7 @@ public:
 private:
     FlappyConfig config_;
     std::filesystem::path assetRoot_;
-    Random random_;           // after config_: seeded from it
+    engine::Random random_;   // after config_: seeded from it
     engine::EventBus events_;
     FileBestScoreStore store_;
     ScoreService score_;      // after store_: loads the best from it
