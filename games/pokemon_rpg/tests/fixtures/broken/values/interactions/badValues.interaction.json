@@ -4,6 +4,7 @@
     { "type": "animation", "animation": "" },
     { "type": "battle", "lost": [ { "type": "dialogue", "text": "" } ] },
     { "type": "wait", "seconds": 0 },
-    { "type": "grant_item", "item": "nope", "quantity": 0 }
+    { "type": "grant_item", "item": "nope", "quantity": 0 },
+    { "type": "alert", "seconds": 0 }
   ]
 }

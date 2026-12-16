@@ -67,6 +67,16 @@ TEST_SUITE("StepRegistry")
         CHECK(as<GrantItemStep>(steps[4]).quantity == 1); // the default
     }
 
+    TEST_CASE("alert waits 1 s by default, or its seconds (above 0: GameAssetsTests' badValues)")
+    {
+        Errors errors;
+        const auto steps = parse(R"({"steps": [{"type": "alert"}, {"type": "alert", "seconds": 0.25}]})", errors);
+        CHECK(errors == Errors{});
+        REQUIRE(steps.size() == 2);
+        CHECK(as<AlertStep>(steps[0]).seconds == 1.f);
+        CHECK(as<AlertStep>(steps[1]).seconds == 0.25f);
+    }
+
     TEST_CASE("battle reads its won, lost and fled lists, and trainer is an unknown key")
     {
         Errors errors;

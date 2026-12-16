@@ -16,9 +16,10 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>` and `optional<FeedbackPopups>` (both made in `onEnter`, the popups after the session; reset in `onExit`, the popups first). Opens Pause and Inventory, ticks the session, and renders by `renderer_.render(renderSystem, session, font_)`, keeping the camera view it returns in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
-| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), every sprite (with its `SpriteFlashComponent::white` as `flash`, E07; Debug: its collider box), `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's view), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). |
-| `FeedbackPopups` | The popups of gameplay facts (R13). Its constructor `(EventBus&, GameSession&, const GameConfig&)` subscribes, in an `engine::SubscriptionSet` (its last member), to `CombatantDamaged` → `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08), `ExperienceGained` → "+N Exp", light blue, and `LeveledUp` → "Lv. N!", gold, a quarter tile higher (E05). Holds the session and config by reference; `GameplayState` makes it after the session and destroys it before. Not copyable or movable. |
+| `GameplayState` | Owns `KeyBindings<GameplayIntent>`, a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>` and `optional<LevelUpNotice>` (made in `onEnter`, the last two after the session; reset in `onExit`, the session last). Opens Pause and Inventory, advances the notice by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown())`, keeping the camera view it returns in `lastView_`; `update` sets `control.aim = windowToWorld(mouse, window size, lastView_)` (one frame of camera lag, B10). Debug F7 grants the player `ProgressionService::toNextLevel` (E05). |
+| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), every sprite (with its `SpriteFlashComponent::white` as `flash`, E07; Debug: its collider box), `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's view), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). |
+| `FeedbackPopups` | The popups and markers of gameplay facts (R13). Its constructor `(EventBus&, GameSession&)` subscribes, in an `engine::SubscriptionSet` (its last member), to `CombatantDamaged` → `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08), `ExperienceGained` → "+N Exp", light blue (E05), and `Alerted` → `session.mark` of a yellow "!" (`FloatingTextSystem::kMarkerCharacterSize`) over the entity's head (`HealthBarRenderer::anchorHeight` + 4 px), held, not rising or fading, for the event's seconds. Holds the session by reference; `GameplayState` makes it after the session and destroys it before. Not copyable or movable. |
+| `LevelUpNotice` | The HUD's level-up line. `(EventBus&, const GameSession&)` subscribes to `LeveledUp`; one of the session's player (at delivery) starts the notice again for that level. `update(dt)` (from `GameplayState::update`, so it waits under an overlay); `shown()` → `optional<PlayerHudRenderer::Notice>{level, progress 0..1}` for `kSeconds` (1.5). Another entity's level up shows nothing. Not copyable or movable. |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor. Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame height × render scale), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
@@ -26,7 +27,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `EvolutionAnimation` | The screen's logic without input: `start` (the old form, facing down, white 0), `update(dt)` follows `EvolutionTimeline` (`setWhite`, `showForm` on each change, `commit` once when done), `requestCancel` before the commit shows the old form and fades the white from its value to 0 over `fadeOut`, then `cancel`. Talks to an `EvolutionAnimation::Driver` (tests use a fake). |
 | `GameplayIntent` | One frame of player requests: `control` (a `PlayerControlComponent`, passed to `tick`), `openPause`, `openInventory`, `cycleDebugMap`, `debugLevelUp` (Debug only). |
 | `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayRenderer` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The look comes from `game.json` through `GameConfig`. |
-| `PlayerHudRenderer` | `submit(renderSystem, registry, assets, player, font, playerHud)`: while the player has a `CreatureComponent`, at the bottom left in screen space on `ScreenOverlay` (z 0, so an overlay's dim covers it): the exp bar's outline, background and fill, and, if the font is valid, `label(species name, level)` ("Squirtle  Lv. 5") `gap` above the bar. Pure parts: `expFraction(growth, level, exp)` (the way from `Experience::at(level)` to `at(level + 1)`, 0..1, 1 at level 100), `label` and `layout(viewport, fraction, config)` (E06). The look comes from `game.json` `playerHud` through `GameConfig`. |
+| `PlayerHudRenderer` | `submit(renderSystem, registry, assets, player, font, playerHud)`: while the player has a `CreatureComponent`, at the bottom left in screen space on `ScreenOverlay` (z 0, so an overlay's dim covers it): the exp bar's outline, background and fill, and, if the font is valid, `label(species name, level)` ("Squirtle  Lv. 5") `gap` above the bar, and with a `Notice` (from `LevelUpNotice`) "Lv. N!" one line above the label (`noticePosition`: risen by `kNoticeRise` = 12 px at the end), gold, fading over the second half (`noticeColor`). Pure parts: `expFraction(growth, level, exp)` (the way from `Experience::at(level)` to `at(level + 1)`, 0..1, 1 at level 100), `label` and `layout(viewport, fraction, config)` (E06). The look comes from `game.json` `playerHud` through `GameConfig`. |
 | `GameplayBindings::makeDefault()` | WASD/arrows move, LShift sprints, Space jumps, E interacts, 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), Escape pauses, I opens the inventory, F5 cycles the scenes `route_1` and `viridian_forest` and F7 levels the player up (`DebugLevelUpCommand`) (Debug). The F6 debug battle (B07) was removed in B12: content starts battles. |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `AttackCommand(slot)` (sets `attackRequested` and `attackSlot`), `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugLevelUpCommand` | `ICommand<GameplayIntent>`: each sets one field. |
 | `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::requestQuit`. |
@@ -61,6 +62,7 @@ classDiagram
         -bindings_ KeyBindings~GameplayIntent~
         -renderer_ GameplayRenderer
         -popups_ optional~FeedbackPopups~
+        -levelUp_ optional~LevelUpNotice~
         -lastView_ CameraView
         -presenter_ StateStackPresenter
         -session_ unique_ptr~GameSession~
@@ -84,8 +86,13 @@ classDiagram
     class FeedbackPopups {
         -subs_ SubscriptionSet
     }
+    class LevelUpNotice {
+        +update(float dt)
+        +shown() optional~Notice~
+        -subs_ SubscriptionSet
+    }
     class GameplayRenderer {
-        +render(RenderSystem, const GameSession, FontHandle) CameraView
+        +render(RenderSystem, const GameSession, FontHandle, optional~Notice~) CameraView
     }
     class StateFactory {
         <<namespace>>
@@ -112,7 +119,9 @@ classDiagram
     GameplayState "1" *-- "0..1" GameSession
     GameplayState "1" *-- "1" GameplayRenderer
     GameplayState "1" *-- "0..1" FeedbackPopups
-    FeedbackPopups --> GameSession : reference, popUp
+    FeedbackPopups --> GameSession : reference, popUp, mark
+    GameplayState "1" *-- "0..1" LevelUpNotice
+    LevelUpNotice --> GameSession : const reference, player()
     GameplayRenderer ..> GameSession : reads, per render
     GameSession "1" *-- "1" InventoryService
     InventoryState --> InventoryService : reference, owned by the session below
@@ -183,7 +192,7 @@ flowchart TD
     F --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
     HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
     AM --> H["each TextRenderComponent + Position: submitText (world space)"]
-    H --> HUD["PlayerHudRenderer::submit: name, level and exp bar, ScreenOverlay, screen space; return view"]
+    H --> HUD["PlayerHudRenderer::submit: name, level, exp bar and level-up notice, ScreenOverlay, screen space; return view"]
     HUD --> I["overlay render: submitRect / submitText on ScreenOverlay or UI, screen space"]
 ```
 
@@ -209,7 +218,8 @@ so `InventoryState` rebuilds its options in the same frame.
 |---|---|
 | Gameplay update | `games/pokemon_rpg/src/state/GameplayState.cpp` |
 | Gameplay frame | `games/pokemon_rpg/src/state/GameplayRenderer.cpp` |
-| Popups of hits, exp and level ups | `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |
+| Popups of hits and exp, the alert marker | `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |
+| The HUD's level-up notice | `games/pokemon_rpg/src/state/LevelUpNotice.cpp` |
 | Tile layers | `games/pokemon_rpg/src/state/MapRenderer.cpp` |
 | Health bars | `games/pokemon_rpg/src/state/HealthBarRenderer.cpp` |
 | Aim marker | `games/pokemon_rpg/src/state/AimMarkerRenderer.cpp` |

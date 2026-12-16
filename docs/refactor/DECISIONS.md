@@ -1199,3 +1199,11 @@ nothing at run time changes; the scripts, the test asset path and the docs follo
 
 ### D77: Branch and commits · **Accepted** (owner, 2026-12-16) · all R steps
 Proposed: branch `restructure` from `main`; one commit per step, `[Restructure RNN] ...`; never pushed; merged by the owner.
+
+### D78: Level-up line in the HUD; the ambush alerts instead of talking · **Accepted** (owner, 2026-12-17) · fixes on `feedback-fixes`
+The "Lv. N!" popup over the creature overlapped "+N Exp": a level up of the player is now a line above the HUD's name
+(`LevelUpNotice`, 1.5 s, rising and fading), and no world popup. The ambush's "A wild Pokemon attacks!" dialogue froze
+the world: the new `alert` step publishes `Alerted` (a fact, through `StepContext::events()`), `FeedbackPopups` holds a
+"!" over the target's head (`GameSession::mark`, a non-fading `FloatingTextSystem` marker), and the script waits its
+`seconds` (1) on gameplay time, with no overlay. A presenter method was not used: the marker is a world entity, which
+the session makes, not a screen.

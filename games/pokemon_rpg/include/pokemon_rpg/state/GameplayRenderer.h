@@ -1,7 +1,10 @@
 #pragma once
 
+#include <optional>
+
 #include "engine/render/CameraView.h"
 #include "engine/resources/ResourceHandles.h"
+#include "pokemon_rpg/state/PlayerHudRenderer.h"
 
 namespace engine { class AssetDatabase; }
 namespace engine { class InputManager; }
@@ -39,12 +42,13 @@ public:
     /// - the combatants' health bars;
     /// - the aim marker, at the mouse through this frame's view (during a battle);
     /// - every TextRenderComponent, only if `font` is valid;
-    /// - the player HUD (its text only if `font` is valid).
+    /// - the player HUD, with `levelUp` if given (its text only if `font` is valid).
     /// Only reads the session. The texture cache may load the images it names.
     /// @return the camera view used (default-constructed without a camera).
     ///         GameplayState keeps it to turn the next update's mouse into the aim.
     engine::CameraView render(engine::RenderSystem &renderSystem, const GameSession &session,
-                              engine::FontHandle font) const;
+                              engine::FontHandle font,
+                              std::optional<PlayerHudRenderer::Notice> levelUp = std::nullopt) const;
 
 private:
     engine::ResourceCache &resources_;     // Application's: textures for the tiles

@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "type": "alert", "seconds": 0.5 },
+    { "type": "grant_item", "item": "potion", "quantity": 1 }
+  ]
+}

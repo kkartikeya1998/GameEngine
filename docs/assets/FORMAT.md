@@ -494,6 +494,7 @@ Step types:
 | `grant_item` | `item`, `quantity` | works |
 | `take_item` | `item`, `quantity` | works ([§8.4](#84-add-a-new-step-type-in-c)) |
 | `wait` | `seconds` | works |
+| `alert` | `seconds` (optional, 1) | works: a "!" over the target for `seconds`, then the next step; gameplay isn't paused |
 | `battle` | `won`, `lost`, `fled` (each optional) | works ([§8.6](#86-battles)) |
 | `animation` | `animation`, `target` | stub: logs and continues |
 | `choice`, `if` | [§8.5](#85-branches) | works |
@@ -737,7 +738,7 @@ The game has two battles, both shared scripts that any wild creature can name, a
   its gift, as the options `Battle` and `Talk` (the menu shows `Bulbasaur: Battle`, `Bulbasaur: Talk`, `Cancel`; once
   the one-shot gift is taken, a press starts the battle at once). The Bulbasaur of `viridian_forest` runs it on a
   press, alone (no menu).
-- `wild_ambush`: a line ("A wild Pokemon attacks!"), then the same battle. The Charmanders of `viridian_forest` and
+- `wild_ambush`: an `alert` (a "!" over the Pokemon for 1 s, the world keeps running), then the same battle. The Charmanders of `viridian_forest` and
   `route_1` run it on a `proximity` trigger with a radius of 1.5 tiles.
 
 A won battle against a wild creature gives the player exp (§2, `game.json` `experience`; §4, species `baseExp`). The wild levels are

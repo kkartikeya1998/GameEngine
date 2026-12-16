@@ -5,10 +5,12 @@
 #include <string>
 #include <vector>
 
+#include "engine/events/EventBus.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
 #include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
 
 namespace pokemon_rpg
 {
@@ -50,6 +52,14 @@ StepHandlers StepHandlers::withBuiltinSteps()
     handlers.add<WaitStep>(
         [](const WaitStep &step, StepContext &ctx)
         {
+            ctx.finishAfter(step.seconds);
+            return StepStatus::Running;
+        });
+    handlers.add<AlertStep>(
+        [](const AlertStep &step, StepContext &ctx)
+        {
+            // Presentation shows the "!"; the script only waits, and gameplay goes on.
+            ctx.events().publish(Alerted{ctx.target(), step.seconds});
             ctx.finishAfter(step.seconds);
             return StepStatus::Running;
         });

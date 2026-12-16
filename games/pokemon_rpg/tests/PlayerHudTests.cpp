@@ -97,6 +97,24 @@ TEST_SUITE("PlayerHud")
         CHECK(PlayerHudRenderer::label("Squirtle", 5) == "Squirtle  Lv. 5");
     }
 
+    TEST_CASE("the level-up notice sits a line above the name line, rises and fades over its second half")
+    {
+        const PlayerHudConfig config; // text 22; gap 4
+        CHECK(PlayerHudRenderer::noticeText(6) == "Lv. 6!");
+        const PlayerHudRenderer::HudLayout hud = PlayerHudRenderer::layout({1024.f, 576.f}, 0.f, config);
+        REQUIRE(hud.text == Vec2f{16.f, 528.f});
+        CHECK(PlayerHudRenderer::noticePosition(hud, 0.f, config) == Vec2f{16.f, 502.f}); // 528 - 4 - 22
+        CHECK(PlayerHudRenderer::noticePosition(hud, 0.5f, config) ==
+              Vec2f{16.f, 502.f - PlayerHudRenderer::kNoticeRise / 2.f});
+        CHECK(PlayerHudRenderer::noticePosition(hud, 1.f, config) ==
+              Vec2f{16.f, 502.f - PlayerHudRenderer::kNoticeRise});
+
+        CHECK(PlayerHudRenderer::noticeColor(0.f) == Color{255, 215, 64, 255});
+        CHECK(PlayerHudRenderer::noticeColor(0.5f) == Color{255, 215, 64, 255});
+        CHECK(PlayerHudRenderer::noticeColor(0.75f).a == 127);
+        CHECK(PlayerHudRenderer::noticeColor(1.f).a == 0);
+    }
+
     TEST_CASE("the layout puts the bar's outline at the margins from the bottom left, the text above it")
     {
         const PlayerHudConfig config; // margin 16, 16; text 22; gap 4; bar 160 x 4; border 1

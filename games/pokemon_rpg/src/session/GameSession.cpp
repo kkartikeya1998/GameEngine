@@ -169,6 +169,16 @@ void GameSession::popUp(EntityID owner, Vec2f ownerPosition, std::string text, C
                               std::move(text), color);
 }
 
+void GameSession::mark(EntityID owner, Vec2f offset, std::string text, Color color, float seconds)
+{
+    Registry &registry = world_.registry();
+    const auto *pos = registry.get<PositionComponent>(owner);
+    if (!pos)
+        return;
+    const Vec2f at{pos->x, pos->y}; // copied: spawning may move the Position pool
+    FloatingTextSystem::spawnMarker(registry, owner, at, offset, std::move(text), color, seconds);
+}
+
 void GameSession::applyForm(EntityID entity, const std::string &speciesId)
 {
     const auto form = content_.forms.find(speciesId);

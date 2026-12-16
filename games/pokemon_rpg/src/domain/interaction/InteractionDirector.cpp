@@ -23,7 +23,7 @@ InteractionDirector::InteractionDirector(Registry &registry, const AssetDatabase
                                          InventoryService &inventory, BattleDirector &battles,
                                          IInteractionPresenter &presenter, InteractionFlags &flags,
                                          StepHandlers handlers)
-    : registry_(registry), assets_(assets), inventory_(inventory), battles_(battles), presenter_(presenter),
+    : registry_(registry), assets_(assets), events_(events), inventory_(inventory), battles_(battles), presenter_(presenter),
       flags_(flags),
       handlers_(std::move(handlers))
 {

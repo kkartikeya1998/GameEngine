@@ -59,13 +59,14 @@ TEST_SUITE("GameAssets")
         const std::string items = "broken/values/items/";
 
         CHECK(loadError({"broken/values"}) ==
-              "AssetDatabase: 9 content errors:" +
+              "AssetDatabase: 10 content errors:" +
               bad + "steps[0].text: must not be empty" +
               bad + "steps[1].animation: must not be empty" +
               bad + "steps[2].lost[0].text: must not be empty" +
               bad + "steps[3].seconds: must be > 0" +
               bad + "steps[4].item: unknown Item 'nope'" +
               bad + "steps[4].quantity: must be >= 1 (got 0)" +
+              bad + "steps[5].seconds: must be > 0" +
               in(items + "negativeHeal.item.json") + "effects[0].amount: must be >= 1 (got -5)" +
               in(items + "negativeStack.item.json") + "maxStack: must be >= 1 (got -2)" +
               in(items + "zeroStack.item.json") + "maxStack: must be >= 1 (got 0)");
@@ -77,8 +78,8 @@ TEST_SUITE("GameAssets")
         const std::string error = loadError({"broken/parse_errors", "broken/values"});
         const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
 
-        // 8 in parse_errors/, 9 in values/.
-        CHECK(error.starts_with("AssetDatabase: 17 content errors:"));
+        // 8 in parse_errors/, 10 in values/.
+        CHECK(error.starts_with("AssetDatabase: 18 content errors:"));
         CHECK(lists(in(root + "interactions/noSteps.interaction.json") + "steps: required key is missing"));
         CHECK(lists(in(root + "interactions/unknownStep.interaction.json") + "steps[0].type: unknown step type 'dance'"));
         CHECK(lists(in(root + "interactions/typo.interaction.json") + "steps[1].text: required key is missing"));

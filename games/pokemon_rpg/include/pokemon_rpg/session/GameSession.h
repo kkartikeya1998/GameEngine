@@ -121,6 +121,12 @@ public:
     // (GameplayState's damage numbers); it adds a popup entity, nothing else.
     void popUp(engine::EntityID owner, engine::Vec2f ownerPosition, std::string text, engine::Color color);
 
+    // Shows `text` in `color` `offset` from where `owner` is now, following
+    // it, without rising or fading, for `seconds` (FloatingTextSystem::spawnMarker):
+    // the "!" of an alert. Nothing if `owner` has no position. For
+    // presentation; it adds a marker entity, nothing else.
+    void mark(engine::EntityID owner, engine::Vec2f offset, std::string text, engine::Color color, float seconds);
+
     // The registered systems, for inspection (tests, logging).
     const SessionScheduler &schedule() const { return scheduler_; }
 

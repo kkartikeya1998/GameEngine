@@ -119,7 +119,7 @@ sequenceDiagram
         ID->>ID: showChoice("Bulbasaur: Battle", "Bulbasaur: Talk", "Cancel")
     else "walk within 1.5 tiles of the Charmander"
         IS->>ID: InteractionRequested (updateProximity, wild_ambush)
-        ID->>ID: dialogue "A wild Pokemon attacks!"
+        ID->>ID: alert: "!" over the Charmander for 1 s (Alerted), gameplay goes on
     end
     ID->>BS: run the battle step
     BS->>BD: start({actor, target}, onOutcome)

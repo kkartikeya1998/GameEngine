@@ -247,7 +247,7 @@ TEST_SUITE("ShippedContent")
         CHECK(found == 1);
     }
 
-    TEST_CASE("wild_battle and wild_ambush are repeatable battles with a line for each outcome, the ambush after a line")
+    TEST_CASE("wild_battle and wild_ambush are repeatable battles with a line for each outcome, the ambush after a 1 s alert")
     {
         const Fixture f;
         auto checkBattle = [](const InteractionStep &step)
@@ -272,7 +272,10 @@ TEST_SUITE("ShippedContent")
         REQUIRE(ambush != nullptr);
         CHECK(ambush->repeatable);
         REQUIRE(ambush->steps.size() == 2);
-        CHECK(ambush->steps[0]->type == "dialogue");
+        CHECK(ambush->steps[0]->type == "alert"); // no dialogue: gameplay goes on while the "!" shows
+        const auto *alert = dynamic_cast<const AlertStep *>(ambush->steps[0].get());
+        REQUIRE(alert != nullptr);
+        CHECK(alert->seconds == 1.f);
         checkBattle(*ambush->steps[1]);
     }
 

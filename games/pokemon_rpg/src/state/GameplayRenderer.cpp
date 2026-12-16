@@ -49,7 +49,8 @@ GameplayRenderer::GameplayRenderer(ResourceCache &resources, const AssetDatabase
 {
 }
 
-CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSession &session, FontHandle font) const
+CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSession &session, FontHandle font,
+                                    std::optional<PlayerHudRenderer::Notice> levelUp) const
 {
     const Registry &registry = session.world().registry(); // render only reads
 
@@ -108,7 +109,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
 
     // The player HUD (E06): screen space, bottom left; the bar without a font.
     PlayerHudRenderer::submit(renderSystem, registry, assets_, session.player(), font,
-                              config_.playerHud);
+                              config_.playerHud, levelUp);
 
     return view;
 }

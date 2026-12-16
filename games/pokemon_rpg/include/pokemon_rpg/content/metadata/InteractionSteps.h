@@ -59,6 +59,14 @@ struct WaitStep : InteractionStep
     float seconds = 0.f;
 };
 
+// "alert": shows an alert ("!") above the interaction's target for
+// `seconds` (optional, 1 by default) and waits that long. Gameplay goes on
+// meanwhile: nothing is pushed over it.
+struct AlertStep : InteractionStep
+{
+    float seconds = 1.f;
+};
+
 // "grant_item": gives the actor `quantity` of `itemId` (JSON key "item").
 struct GrantItemStep : InteractionStep
 {

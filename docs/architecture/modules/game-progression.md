@@ -38,7 +38,7 @@ other components.
 | `EvolutionAnimation` | `state/`: plays the timeline through a `Driver` (`setWhite`, `showForm`, `commit`, `cancel`); commits once, when the timeline reaches its fade out. `requestCancel` before the commit shows the old form and fades the white to 0 over `fadeOut`, then cancels; after the commit it is ignored. |
 | `EvolutionState` | The overlay that runs the animation (blocks `GameplayState`, which keeps drawing). Escape and C are `CancelEvolutionCommand` (`defaultBindings()`). Its driver checks `EvolutionService::token()` before every call. Pops itself and calls `onDone(evolved)` when the animation ends. |
 | `FreeSpot` | `ecs/movement/`: `nearest(navigation, collider, position, self, traversal, maxDistance)` searches rings of whole pixels around the position for a box that is in bounds, passable for the traversal and not blocked; `settle(registry, entity, navigation, maxDistance)` moves the entity there. Needed because `MovementSystem` refuses every step whose box still overlaps (found in E08). |
-| `PlayerHudRenderer` | `state/`: the player's name and level ("Squirtle  Lv. 5") and the exp bar (`expFraction` between this level's start and the next one's) at the bottom left, on `RenderLayer::ScreenOverlay`; layout and colours from `game.json` `playerHud`. |
+| `PlayerHudRenderer` | `state/`: the player's name and level ("Squirtle  Lv. 5") and the exp bar (`expFraction` between this level's start and the next one's) at the bottom left, on `RenderLayer::ScreenOverlay`; layout and colours from `game.json` `playerHud`. After a level up of the player, "Lv. N!" above the name for 1.5 s (`LevelUpNotice`). |
 | `PlayerCarryOver` | `ecs/player/`: what a map change keeps of the player: inventory, health, and (E05) `CreatureComponent`, `ExperienceComponent`, `StatsComponent`. An evolved species gets its form back in `enterScene`. |
 
 ## 3. Class relationships
@@ -138,7 +138,7 @@ sequenceDiagram
     PS->>Bus: publish(ExperienceGained), then LeveledUp per level
     PS->>EV: prepare(entity)
     EV-->>PS: EvolutionView: mark pending
-    Bus->>GS: "+N Exp", "Lv. N!" popups
+    Bus->>GS: "+N Exp" popup (FeedbackPopups), "Lv. N!" in the HUD (LevelUpNotice)
 ```
 
 The win's `won` dialogue ("The wild Pokemon fainted!") belongs to the script that started the battle; until it closes
