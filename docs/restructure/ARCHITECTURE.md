@@ -1,6 +1,8 @@
 # Restructure: target design
 
-Status: **accepted** (owner, 2026-12-16): decisions D71–D77 in [DECISIONS.md](../refactor/DECISIONS.md). Plan: [PLAN.md](PLAN.md) · Progress: [PROGRESS.md](PROGRESS.md).
+Status: **accepted** (owner, 2026-12-16): decisions D71–D77 in [DECISIONS.md](../refactor/DECISIONS.md).
+Scope (owner, 2026-12-17): §2 (systems, D74) is not carried out; §3.2 only as a game `GameplayRenderer` (no engine pass
+interface); §5.1 only `FeedbackPopups` (with §3.2's renderer); §7 only the comment format. The rest is. Plan: [PLAN.md](PLAN.md) · Progress: [PROGRESS.md](PROGRESS.md).
 
 The codebase is already in good shape after S01–S30, A01–A12, B01–B12 and E01–E10. It has layers that the build
 enforces, ports for UI, a staged scheduler, a typed event bus and registries for content types. This plan doesn't
@@ -146,6 +148,8 @@ classDiagram
 
 ### 2.2 Proposal (D74): a static interface (C++20 concept) and a descriptor per system
 
+*Not carried out: R08 and R09 were rejected (owner, 2026-12-17). Kept as the record.*
+
 Two levels, so that systems stay pure and testable (rule 4.3 of the skill):
 
 - **Kernel**: the pure free function with explicit arguments, as now. Unit tests call it directly.
@@ -269,6 +273,9 @@ classDiagram
 
 ### 3.2 New
 
+*Reduced (owner, 2026-12-17) (R12): `GameplayRenderer` is a game class that calls the existing renderers in today's order.
+There is no `IRenderPass`/`RenderPipeline`, no class per pass, and Flappy is unchanged. The design below is the record.*
+
 ```mermaid
 classDiagram
     direction LR
@@ -384,6 +391,9 @@ its seed policy (`GameConfig::seed`). Two files are deleted.
 ## 5. Decoupling the two big classes
 
 ### 5.1 `GameplayState`
+
+*Reduced (owner, 2026-12-17): the renderer leaves in R12 and `FeedbackPopups` in R13; `GameplayInput`,
+`IGameplayCommands` and `DebugCommands` are not made.*
 
 ```mermaid
 classDiagram
@@ -550,6 +560,9 @@ order, no window.
 ---
 
 ## 7. API documentation (task 4)
+
+*Only the format is used (owner, 2026-12-17), for headers that a step rewrites; the `docs` target and the reference
+pass (R16–R18) were rejected.*
 
 - Format: `///` Doxygen-compatible comments on **public** headers (`include/**`). A one-line summary (no `@brief`:
   `JAVADOC_AUTOBRIEF` takes the first sentence),
