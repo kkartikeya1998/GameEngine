@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-#include "../engine/TempFolder.h"
+#include "TempFolder.h"
 #include "TestSession.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/ecs/PrefabLibrary.h"

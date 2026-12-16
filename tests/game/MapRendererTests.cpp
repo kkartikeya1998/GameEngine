@@ -8,7 +8,7 @@
 
 #include <SFML/Graphics/Image.hpp>
 
-#include "../engine/TempFolder.h"
+#include "TempFolder.h"
 #include "TestAssets.h"
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderSystem.h"

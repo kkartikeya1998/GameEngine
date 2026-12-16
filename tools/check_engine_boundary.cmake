@@ -14,7 +14,8 @@
 #     D34; input from S25, D35): no "sf::" and no <SFML/...> include in
 #     engine/include/engine/{render,ecs,assets,resources,math,input}/**.
 #     The SFML backend lives in engine/src.
-# Scans engine/include and engine/src. third_party/ is vendored and skipped.
+# Scans engine/include, engine/src and engine/tests (from R02: the engine's
+# tests must not reach the games either). third_party/ is vendored and skipped.
 # Exit code: 0 = clean, non-zero (FATAL_ERROR) = violations, listed as file:line.
 # ---------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.20)
@@ -30,7 +31,8 @@ set(forbidden "#include[ \t]*\"(game/|flappy/|\\.\\./)|GameConstants|AssetPaths"
 
 file(GLOB_RECURSE sources
     "${ENGINE_DIR}/include/*.h" "${ENGINE_DIR}/include/*.hpp" "${ENGINE_DIR}/include/*.inl"
-    "${ENGINE_DIR}/src/*.h" "${ENGINE_DIR}/src/*.hpp" "${ENGINE_DIR}/src/*.cpp" "${ENGINE_DIR}/src/*.inl")
+    "${ENGINE_DIR}/src/*.h" "${ENGINE_DIR}/src/*.hpp" "${ENGINE_DIR}/src/*.cpp" "${ENGINE_DIR}/src/*.inl"
+    "${ENGINE_DIR}/tests/*.h" "${ENGINE_DIR}/tests/*.hpp" "${ENGINE_DIR}/tests/*.cpp")
 
 set(violations "")
 foreach(file IN LISTS sources)

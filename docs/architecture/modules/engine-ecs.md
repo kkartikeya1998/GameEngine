@@ -199,4 +199,4 @@ table is in [game-session](game-session.md).
 | `sprite`, `animation`, `collider` | `engine/src/ecs/EngineComponents.cpp` |
 | Prefab loading, merging, overrides | `engine/src/ecs/PrefabLibrary.cpp` |
 | Stages | `engine/include/engine/ecs/SystemScheduler.h` |
-| Death tests for the asserts | `tests/engine/RegistryDeathTest.cpp`, `tests/engine/RegistryEachGuardDeathTest.cpp` |
+| Death tests for the asserts | `engine/tests/RegistryDeathTest.cpp`, `engine/tests/RegistryEachGuardDeathTest.cpp` |

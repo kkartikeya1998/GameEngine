@@ -13,8 +13,9 @@
 #       mingw64) fails them with 0xc0000139.
 #
 #   add_project_tests(<target> SOURCES <files...> [LIBS <libs...>])
-#       A doctest executable: the sources, doctest::doctest and LIBS linked,
-#       the two helpers above, and every TEST_CASE registered with CTest under
+#       A doctest executable: the sources plus the shared entry point
+#       (cmake/doctest_main.cpp), doctest::doctest and LIBS linked, the two
+#       helpers above, and every TEST_CASE registered with CTest under
 #       "<target>: <case>". Needs doctest.cmake included first.
 #
 #   copy_assets_next_to(<exe> <source dir> TARGET <name> [DEST <folder>]
@@ -26,6 +27,9 @@
 #       EXTRA_FILES are copied into <exe dir>/<folder>/<subfolder>.
 # ---------------------------------------------------------------------------
 include_guard(GLOBAL)
+
+# Read by add_project_tests, which runs in other directories.
+set(PROJECT_HELPERS_DIR ${CMAKE_CURRENT_LIST_DIR})
 
 function(project_warnings target)
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -44,7 +48,7 @@ function(add_project_tests target)
     if(NOT ARG_SOURCES)
         message(FATAL_ERROR "add_project_tests(${target}): SOURCES is empty")
     endif()
-    add_executable(${target} ${ARG_SOURCES})
+    add_executable(${target} ${PROJECT_HELPERS_DIR}/doctest_main.cpp ${ARG_SOURCES})
     target_link_libraries(${target} PRIVATE ${ARG_LIBS} doctest::doctest)
     project_warnings(${target})
     project_static_runtime(${target})

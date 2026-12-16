@@ -8,7 +8,7 @@
 
 #include <string>
 
-#include "../engine/TempFolder.h"
+#include "TempFolder.h"
 #include "TestAssets.h"
 #include "engine/utility/EngineExceptions.h"
 #include "game/content/metadata/InteractionAssetMetadata.h"

@@ -95,4 +95,4 @@ sequenceDiagram
 |---|---|
 | Delivery and subscription rules (header comment), channels | `engine/include/engine/events/EventBus.h` |
 | `dispatch`, `Subscription` | `engine/src/events/EventBus.cpp` |
-| Behaviour tests | `tests/engine/EventBusTests.cpp` |
+| Behaviour tests | `engine/tests/EventBusTests.cpp` |

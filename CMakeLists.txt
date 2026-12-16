@@ -38,12 +38,28 @@ if(TARGET freetype AND TARGET harfbuzz)
     target_link_libraries(freetype INTERFACE harfbuzz)
 endif()
 
-add_subdirectory(engine)
-
-# Tests (doctest, see tests/CMakeLists.txt). Run with: ctest --test-dir <build-dir>
+# Tests: doctest, fetched at a pinned tag (D3). The engine's are in
+# engine/tests, the games' in tests/. Run with: ctest --test-dir <build-dir>
 option(POKEMON_BUILD_TESTS "Build the test executables and register them with CTest" ON)
 if(POKEMON_BUILD_TESTS)
     enable_testing()
+    FetchContent_Declare(
+        doctest
+        GIT_REPOSITORY https://github.com/doctest/doctest.git
+        GIT_TAG        v2.5.3
+        GIT_SHALLOW    ON
+        EXCLUDE_FROM_ALL
+        SYSTEM
+    )
+    FetchContent_MakeAvailable(doctest)
+    include(${doctest_SOURCE_DIR}/scripts/cmake/doctest.cmake)
+endif()
+
+# engine/CMakeLists.txt reads ENGINE_BUILD_TESTS (an option there).
+set(ENGINE_BUILD_TESTS ${POKEMON_BUILD_TESTS})
+add_subdirectory(engine)
+
+if(POKEMON_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 

@@ -16,9 +16,11 @@ One CMake project (`project(PokemonProject)` in the root `CMakeLists.txt`). `eng
 | `PokemonProject` | executable | `game` | `src/main.cpp` |
 | `flappy` | static library | `engine` (public) | `include/flappy/**`, `src/flappy/**` |
 | `Flappy` | executable | `flappy` | `src/flappy_main.cpp` |
-| `engine_tests`, `game_tests`, `flappy_tests` | doctest executables | `engine` / `game` / `flappy` | `tests/engine`, `tests/game`, `tests/flappy` |
-| `registry_death_test`, `registry_each_guard_death_test` (Debug only) | death tests | `engine` | `tests/engine` |
-| `ecs_benchmark` | executable | `engine` | `tests/engine/EcsBenchmark.cpp` |
+| `engine_tests` | doctest executable | `engine`, `engine_test_support` | `engine/tests` (defined in `engine/tests/CMakeLists.txt`) |
+| `game_tests`, `flappy_tests` | doctest executables | `game` (+ `engine_test_support`) / `flappy` | `tests/game`, `tests/flappy` |
+| `engine_test_support` | interface library | | `engine/tests/support` (`TempFolder.h`), for the engine's and the games' tests |
+| `registry_death_test`, `registry_each_guard_death_test` (Debug only) | death tests | `engine` | `engine/tests` |
+| `ecs_benchmark` | executable | `engine` | `engine/tests/EcsBenchmark.cpp` |
 | `check_engine_boundary`, `check_layers`, `check_flappy_layers` | build-time checks | | `tools/*.cmake` |
 | `copy_assets`, `copy_flappy_assets` | build steps | | copy `assets/` next to `PokemonProject`, and `flappy_assets/` plus the UI font next to `Flappy` |
 
@@ -26,7 +28,8 @@ Every source file is listed explicitly in CMake; nothing is globbed.
 
 `cmake/ProjectHelpers.cmake` (included by the root) holds what the targets share: `project_warnings` (`-Wall -Wextra`,
 used by the test, death-test and benchmark executables only), `project_static_runtime` (MinGW static C++ runtime, D11),
-`add_project_tests` (a doctest executable registered with CTest as `<target>: <case>`) and `copy_assets_next_to`
+`add_project_tests` (a doctest executable with the shared entry point `cmake/doctest_main.cpp`, registered with CTest
+as `<target>: <case>`) and `copy_assets_next_to`
 (the two copy steps above; the RPG's removes the old copy first).
 
 ## 2. Layers and dependencies

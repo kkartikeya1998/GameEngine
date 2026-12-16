@@ -49,7 +49,7 @@ complete: the engine is a separate static library, and the build fails if the en
 | `engine` | static lib | `engine/src/**`. PUBLIC `engine/include`, `engine/third_party/include`, SFML, `ENGINE_DEBUG` (Debug) |
 | `game` | static lib *(S02)* | `src/game/**`. PUBLIC `include/` (`"game/..."`); no `PROJECT_ROOT` from S20 (D30) |
 | `PokemonProject` | executable | `src/main.cpp` only. Links `game` |
-| `engine_tests` | executable + CTest *(S01)* | `tests/engine/**`, doctest |
+| `engine_tests` | executable + CTest *(S01)* | `engine/tests/**` (R02), doctest |
 | `game_tests` | executable + CTest *(S02)* | `tests/game/**`, doctest, fixture JSON under `tests/game/fixtures/` |
 | `check_engine_boundary` | custom, `ALL` | Engine must not reference the game (exists) |
 | `check_layers` | custom, `ALL` *(S17)* | Game layer include rules (§3.2) |
