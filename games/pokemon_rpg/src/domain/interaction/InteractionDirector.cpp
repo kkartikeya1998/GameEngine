@@ -8,7 +8,8 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/events/WorldEvents.h"
 
 namespace pokemon_rpg
 {

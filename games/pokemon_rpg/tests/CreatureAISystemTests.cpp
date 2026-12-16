@@ -9,6 +9,16 @@
 #include <vector>
 
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/core/Random.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
+#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 
 namespace pokemon_rpg
 {

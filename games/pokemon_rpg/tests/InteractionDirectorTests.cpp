@@ -29,7 +29,8 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/events/WorldEvents.h"
 
 namespace pokemon_rpg
 {

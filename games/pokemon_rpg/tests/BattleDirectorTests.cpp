@@ -39,7 +39,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 

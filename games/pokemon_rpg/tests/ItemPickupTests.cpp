@@ -19,6 +19,8 @@
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/events/InventoryEvents.h"
 
 namespace pokemon_rpg
 {

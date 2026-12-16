@@ -19,7 +19,7 @@
 #include "engine/time/GameClock.h"
 #include "TestAssets.h"
 #include "pokemon_rpg/app/PokemonGame.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/InventoryEvents.h"
 
 namespace pokemon_rpg
 {

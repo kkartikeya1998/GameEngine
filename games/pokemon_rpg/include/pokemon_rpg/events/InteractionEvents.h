@@ -1,0 +1,41 @@
+#pragma once
+
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "engine/ecs/EntityID.h"
+
+namespace pokemon_rpg
+{
+// ---------------------------------------------------------------------------
+// Interaction events: requests to start an interaction script (InteractionSystem, InteractionEffect). Published on PokemonGame's EventBus and
+// delivered in PokemonGame::onFrameEnd, every frame, whichever state is on
+// top (D5). Facts (past tense) report a change that already happened;
+// handlers never repeat it (D1). Every event has a producer.
+// ---------------------------------------------------------------------------
+
+// One interaction the actor could start: `interactionId` about `target`.
+// targetKey is the target's InteractableComponent::targetKey (empty = not
+// tracked). label is the text of a pick menu, "<name>: <option label>" (empty
+// = the interaction id).
+struct InteractionCandidate { engine::EntityID target; std::string interactionId; std::string targetKey; std::string label; };
+
+// InteractionSystem: the player pressed interact with interactables in reach,
+// or walked into a touch one; InteractionEffect: an item starts a script.
+// candidates are in order of preference: nearest entity first, then option
+// order (D53). The director runs one, or lets the player pick.
+struct InteractionRequested
+{
+    engine::EntityID actor;
+    std::vector<InteractionCandidate> candidates;
+
+    // A request with one candidate.
+    static InteractionRequested one(engine::EntityID actor, engine::EntityID target, std::string interactionId,
+                                    std::string targetKey = {}, std::string label = {})
+    {
+        return {actor, {InteractionCandidate{target, std::move(interactionId), std::move(targetKey), std::move(label)}}};
+    }
+};
+
+} // namespace pokemon_rpg

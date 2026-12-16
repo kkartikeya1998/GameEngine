@@ -17,7 +17,8 @@
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/ProgressionEvents.h"
 
 namespace pokemon_rpg
 {

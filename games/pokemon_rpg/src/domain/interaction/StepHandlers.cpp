@@ -8,6 +8,7 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
+#include "pokemon_rpg/events/BattleEvents.h"
 
 namespace pokemon_rpg
 {

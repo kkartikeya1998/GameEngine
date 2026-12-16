@@ -3,7 +3,6 @@
 #include <vector>
 
 #include "engine/events/EventBus.h"
-#include "pokemon_rpg/events/GameEvents.h"
 
 namespace pokemon_rpg
 {

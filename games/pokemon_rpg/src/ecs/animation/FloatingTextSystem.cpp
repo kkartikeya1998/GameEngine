@@ -1,0 +1,50 @@
+#include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
+
+#include <algorithm>
+#include <string>
+#include <utility>
+#include "engine/ecs/Registry.h"
+#include "pokemon_rpg/ecs/animation/FloatingTextComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
+
+namespace pokemon_rpg
+{
+namespace FloatingTextSystem
+{
+engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
+                      engine::Color color)
+{
+    const engine::EntityID popup = registry.create();
+    registry.add<engine::PositionComponent>(popup, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
+    registry.add<TextRenderComponent>(popup, std::move(text), color, kPopupCharacterSize,
+                                      engine::RenderLayer::ForegroundEffects);
+    registry.add<LifetimeComponent>(popup, kPopupSeconds);
+    registry.add<FloatingTextComponent>(popup, owner, offset, kPopupRiseSpeed, kPopupSeconds).ownerPosition =
+        ownerPosition;
+    return popup;
+}
+
+void update(engine::Registry &registry)
+{
+    registry.each<FloatingTextComponent, engine::PositionComponent, TextRenderComponent, LifetimeComponent>(
+        [&registry](engine::EntityID, FloatingTextComponent &floating, engine::PositionComponent &pos,
+                    TextRenderComponent &text, const LifetimeComponent &lifetime)
+    {
+        // Owner gone (a fainted wild creature): rise and fade from where it was.
+        if (const auto *ownerPos = registry.get<engine::PositionComponent>(floating.owner))
+            floating.ownerPosition = {ownerPos->x, ownerPos->y};
+
+        float elapsed = std::max(0.f, floating.totalSeconds - lifetime.remainingSeconds);
+
+        pos.x = floating.ownerPosition.x + floating.baseOffset.x;
+        pos.y = floating.ownerPosition.y + floating.baseOffset.y - (elapsed * floating.riseSpeed);
+
+        float fadeFraction = std::clamp(lifetime.remainingSeconds / floating.totalSeconds, 0.f, 1.f);
+        text.color.a = static_cast<std::uint8_t>(255.f * fadeFraction);
+    });
+}
+} // namespace FloatingTextSystem
+
+} // namespace pokemon_rpg
