@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "HeadlessRenderer.h"
+#include "engine/core/Application.h"
 #include "engine/assets/AssetDatabase.h"
 #include "engine/events/EventBus.h"
 #include "engine/input/InputManager.h"
@@ -23,6 +25,7 @@
 
 namespace pokemon_rpg
 {
+using engine::Application;
 using engine::AssetDatabase;
 using engine::EngineConfig;
 using engine::EngineServices;
@@ -30,12 +33,16 @@ using engine::EntityID;
 using engine::EventBus;
 using engine::FrameTime;
 using engine::GameClock;
+using engine::HeadlessRun;
 using engine::IGameState;
 using engine::InputManager;
+using engine::Key;
 using engine::RenderSystem;
 using engine::ResourceCache;
 using engine::StateMachine;
 using engine::Subscription;
+using engine::WindowEvent;
+using engine::headless;
 
 namespace
 {
@@ -140,6 +147,30 @@ TEST_SUITE("PokemonGame")
         CHECK(log == std::vector<std::string>{"overlay.Update", "delivered"}); // gameplay frozen, event still delivered
         CHECK(delivered == 1);
         CHECK(game.events().pendingCount() == 0);
+    }
+
+    // The whole game through Application's loop, on a backend without a window (R15).
+    TEST_CASE("the game runs headless: the session draws, Escape opens the pause menu, and it quits cleanly")
+    {
+        HeadlessRun run;
+        run.frames = 5;
+        run.events[2] = {WindowEvent{WindowEvent::KeyPressed{Key::Escape}}};
+        run.events[3] = {WindowEvent{WindowEvent::KeyReleased{Key::Escape}}};
+        {
+            Application app(std::make_unique<PokemonGame>(TestAssets::fixture("content")), headless(run));
+            CHECK(app.run() == 0); // the states' onExit and onShutdown ran without throwing
+        }
+
+        REQUIRE(run.presented == 5);
+        CHECK(run.viewport == engine::Vec2f{1024.f, 576.f});
+        for (int frame = 0; frame < 5; ++frame)
+        {
+            CAPTURE(frame);
+            CHECK(run.sprites[static_cast<std::size_t>(frame)] > 0); // the session's tiles, from the first frame
+        }
+        CHECK(run.screenRects[1] == 0); // no overlay yet (the fixture's player has no creature: no HUD)
+        CHECK(run.screenRects[2] > 0);  // pushed in frame 2's update, drawn in its render
+        CHECK(run.screenRects[4] > 0);  // and still open
     }
 }
 

@@ -548,6 +548,13 @@ needed: presenters, navigation, asset resolver, best-score store, and the new pl
 `Application` constructs `SFMLRenderer` itself, so the main loop (`Run`) has no test. Proposed: inject the
 backend through a factory, with SFML as the default.
 
+*Done in R15:* `engine::RendererFactory` (`std::function<unique_ptr<IRenderer>(const EngineConfig&, ResourceCache&)>`,
+named for what it returns) and `makeSfmlRenderer`, the default argument of `Application(unique_ptr<IGame>, RendererFactory)`;
+neither game's `main` changed. No `runFrames(n)`: `HeadlessRenderer` (`engine/tests/support/`, header-only in
+`engine_test_support`) reports itself closed after `HeadlessRun::frames` frames, so tests use `run()` itself. It also
+returns scripted `WindowEvent`s per frame and counts each frame's draws. Tests: `ApplicationTests` (engine, 4), and
+one headless run each in `PokemonGameTests` and `FlappyAppTests`.
+
 ```mermaid
 classDiagram
     direction LR

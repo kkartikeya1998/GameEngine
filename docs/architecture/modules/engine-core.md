@@ -12,7 +12,7 @@ with a fixed-step count. `EngineServices` is the bundle of references a state ge
 
 | Type | Role |
 |---|---|
-| `Application` | Owns the game, config, asset database, resource cache, input, state stack, renderer and clock. `run()` is the main loop. |
+| `Application` | Owns the game, config, asset database, resource cache, input, state stack, renderer and clock. `run()` is the main loop. The backend comes from a `RendererFactory` (`std::function<unique_ptr<IRenderer>(const EngineConfig&, ResourceCache&)>`, R15), by default `makeSfmlRenderer` (opens the window); a null backend is an `EngineException`. Tests pass `headless(run)` (`engine/tests/support/HeadlessRenderer.h`): no window, scripted `WindowEvent`s per frame, draws counted, closed after N frames, so `run()` ends as with a closed window. |
 | `IGame` | What a game supplies: `config`, `registerAssets`, `createInitialState`, `onFrameEnd`, `onShutdown`. |
 | `EngineConfig` | Window size and title, frame cap, `fixedHz`, `maxFixedSteps`, tile size, asset root. |
 | `EngineServices` | Non-owning references: `InputManager`, `const AssetDatabase`, `StateMachine<IGameState>`, `GameClock`, `ResourceCache`. Cheap to copy. |
@@ -26,7 +26,7 @@ with a fixed-step count. `EngineServices` is the bundle of references a state ge
 ```mermaid
 classDiagram
     class Application {
-        +Application(unique_ptr~IGame~)
+        +Application(unique_ptr~IGame~, RendererFactory = makeSfmlRenderer)
         +run() int
         -services() EngineServices
         -shutdown()
@@ -107,10 +107,10 @@ because the state stack is cleared in `shutdown`.
 
 ```mermaid
 flowchart TD
-    A["Application(unique_ptr#lt;IGame#gt;)"] --> B["config_ = game.config()"]
+    A["Application(unique_ptr#lt;IGame#gt;, makeRenderer)"] --> B["config_ = game.config()"]
     B --> C["assets_ = loadAssets: AssetDatabase(config), game.registerAssets, finalize"]
     C --> D["resources_(assets_.resolver())"]
-    D --> E["renderSystem_ = makeRenderSystem: SFMLRenderer opens the window"]
+    D --> E["renderSystem_ = makeRenderSystem: makeRenderer(config, resources) (default: SFMLRenderer opens the window)"]
     E --> F["clock_(fixedHz, maxFixedSteps)"]
     F --> G["states_.push(game.createInitialState(services()))"]
 ```
@@ -163,6 +163,7 @@ takes out up to `maxFixedSteps` whole `fixedDt` steps. Whole steps beyond that a
 |---|---|
 | Members and their order | `engine/include/engine/core/Application.h` |
 | Construction, main loop, shutdown | `engine/src/core/Application.cpp` |
+| Headless backend for tests | `engine/tests/support/HeadlessRenderer.h` (`ApplicationTests`, and the games' `PokemonGameTests`, `FlappyAppTests`) |
 | Hook order | `engine/include/engine/core/IGame.h` |
 | Deferred stack operations, `clear` | `engine/include/engine/state/StateMachine.h` |
 | Fixed-step accumulator | `engine/include/engine/time/GameClock.h` |
