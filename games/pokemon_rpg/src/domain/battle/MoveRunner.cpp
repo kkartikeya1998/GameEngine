@@ -75,8 +75,8 @@ bool MoveRunner::begin(const MoveMetadata &move, const MoveStart &start, Registr
 {
     if (!move.motion)
         return false;
-    const auto it = handlers_.find(std::type_index(typeid(*move.motion)));
-    return it != handlers_.end() && it->second(*move.motion, start, registry);
+    const AnyHandler *handler = find(*move.motion);
+    return handler && (*handler)(*move.motion, start, registry);
 }
 
 MoveRunner MoveRunner::withBuiltinMotions()

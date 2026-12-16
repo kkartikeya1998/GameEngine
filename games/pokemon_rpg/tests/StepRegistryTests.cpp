@@ -3,9 +3,12 @@
 // them reports, and a type added by a test (TestSteps.h).
 #include <doctest/doctest.h>
 
+#include <cstddef>
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <typeindex>
+#include <utility>
 #include <vector>
 
 #include "TestAssets.h"
@@ -212,6 +215,25 @@ TEST_SUITE("StepRegistry")
         CHECK(errors == Errors{});
         REQUIRE(steps.size() == 1);
         CHECK(as<TestSteps::CountStep>(as<IfStep>(steps[0]).thenSteps[0]).n == 2);
+    }
+
+    TEST_CASE("types() pairs each type name with the C++ type it was added with, in name order")
+    {
+        using Named = std::pair<std::string, std::type_index>;
+        const std::vector<Named> types = TestSteps::registry().types();
+        REQUIRE(types.size() == 10); // the 8 built-in steps, "count" and "signal"
+        CHECK(types.front() == Named{"animation", typeid(AnimationStep)});
+        bool sawCount = false;
+        bool sawDialogue = false;
+        for (std::size_t i = 0; i < types.size(); ++i)
+        {
+            if (i > 0)
+                CHECK(types[i - 1].first < types[i].first);
+            sawCount = sawCount || types[i] == Named{"count", typeid(TestSteps::CountStep)};
+            sawDialogue = sawDialogue || types[i] == Named{"dialogue", typeid(DialogueStep)};
+        }
+        CHECK(sawCount);
+        CHECK(sawDialogue);
     }
 }
 

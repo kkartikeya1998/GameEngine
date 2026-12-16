@@ -9,6 +9,8 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <typeindex>
+#include <typeinfo>
 #include <utility>
 #include <vector>
 
@@ -116,6 +118,7 @@ public:
         if (contains(type))
             throw std::logic_error(std::format("TypeRegistry: {} type '{}' added twice", names_.label, type));
         Entry entry;
+        entry.cppType = std::type_index(typeid(T));
         entry.parse = [type, parse = std::move(parse)](engine::JsonReader &in, const TypeRegistry &registry)
         {
             auto parsed = std::make_shared<T>(parse(in, registry));
@@ -182,9 +185,20 @@ public:
 
     bool contains(std::string_view type) const { return entries_.find(type) != entries_.end(); }
 
+    // Each type's name and C++ type, in name order: what a TypeDispatcher in
+    // the domain needs a handler for (its missing()).
+    std::vector<std::pair<std::string, std::type_index>> types() const
+    {
+        std::vector<std::pair<std::string, std::type_index>> out;
+        for (const auto &[name, entry] : entries_)
+            out.emplace_back(name, entry.cppType);
+        return out;
+    }
+
 private:
     struct Entry
     {
+        std::type_index cppType = typeid(void); // the T it was added with
         std::function<std::shared_ptr<const TBase>(engine::JsonReader &, const TypeRegistry &)> parse;
         std::function<void(const TBase &, TypeCheck &, const TypeRegistry &)> validate; // empty = nothing to check
     };
