@@ -15,7 +15,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| R01 | Repo hygiene | done, tests pending | (this commit) | 2026-12-16 | Leftovers deleted; `docs/archive/`, `docs/pokemon_rpg/design/`; `cmake/ProjectHelpers.cmake` (4 helpers: `project_static_runtime` added) |
+| R01 | Repo hygiene | done | 332a030 | 2026-12-16 | Leftovers deleted; `docs/archive/`, `docs/pokemon_rpg/design/`; `cmake/ProjectHelpers.cmake` (4 helpers: `project_static_runtime` added) |
 | R02 | Engine owns its tests | todo | | | |
 | R03 | The RPG becomes `games/pokemon_rpg` ⚑ | todo | | | split a/b |
 | R04 | Flappy becomes `games/flappy` | todo | | | |
@@ -51,3 +51,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | — | Draft plan written (README, ARCHITECTURE, PLAN, PROGRESS), D71–D77 added as Open. Nothing built or changed in code |
 | 2026-12-16 | — | The owner accepted the recommended answers of D71–D77 (D7 superseded by D73). Branch `restructure` from `main` |
 | 2026-12-16 | R01 | Deleted the stale in-source build at the root (`CMakeFiles/`, `build.ninja`, `cmake_install.cmake`, `.ninja_deps`, `.ninja_log`, `game.log`; untracked, ignored). `git mv` `pokemon_docs/` → `docs/pokemon_rpg/design/`, `archive/` → `docs/archive/`; links in README, docs/architecture, the skill. `cmake/ProjectHelpers.cmake`: `project_warnings`, `project_static_runtime`, `add_project_tests`, `copy_assets_next_to`, used by the root and `tests/CMakeLists.txt`. Target names, flags and the CTest list unchanged (no object recompiled or relinked; `ctest -N` identical, 761 Debug / 760 Release). Tests pending (owner) |
+| 2026-12-16 | R01 | Tests passed (owner). History rewritten on every local branch to drop the `Co-Authored-By: Claude` trailer (176 commits; trees and dates unchanged, so every commit id before this one changed; R01 is now 332a030). Backup: `../PokemonProject-before-coauthor-removal.bundle`. Not pushed |
