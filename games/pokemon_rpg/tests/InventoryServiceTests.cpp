@@ -15,7 +15,8 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/events/InventoryEvents.h"
 
 namespace pokemon_rpg
 {

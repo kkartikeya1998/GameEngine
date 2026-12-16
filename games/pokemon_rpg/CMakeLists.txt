@@ -21,6 +21,9 @@ add_library(pokemon_rpg STATIC
     src/ecs/movement/FreeSpot.cpp
     src/ecs/battle/BattleAISystem.cpp
     src/ecs/battle/MoveMotionSystem.cpp
+    src/ecs/animation/FloatingTextSystem.cpp
+    src/ecs/animation/MovementAnimationSystem.cpp
+    src/ecs/npc/CreatureAISystem.cpp
     src/session/GameSession.cpp
     src/session/SceneLibrary.cpp
     src/session/SceneParser.cpp
@@ -34,6 +37,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/inventory/InventoryRules.cpp
     src/ecs/interaction/ItemPickup.cpp
     src/ecs/interaction/WarpSystem.cpp
+    src/ecs/interaction/InteractionSystem.cpp
     src/domain/inventory/InventoryService.cpp
     src/domain/battle/BattleDirector.cpp
     src/domain/battle/DamageCalc.cpp
@@ -61,6 +65,8 @@ add_library(pokemon_rpg STATIC
     src/state/DialogueState.cpp
     src/state/StateFactory.cpp
     src/state/StateStackPresenter.cpp
+
+    src/ui/UISystem.cpp
 
     src/content/metadata/InteractionAssetMetadata.cpp
     src/content/metadata/StepRegistry.cpp

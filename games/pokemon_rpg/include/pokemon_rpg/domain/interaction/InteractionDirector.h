@@ -9,7 +9,7 @@
 #include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 #include "pokemon_rpg/domain/interaction/StepHandlers.h"
 

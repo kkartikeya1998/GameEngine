@@ -11,10 +11,15 @@
 
 #include "engine/ecs/Registry.h"
 #include "engine/events/EventBus.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
 
 namespace pokemon_rpg
 {

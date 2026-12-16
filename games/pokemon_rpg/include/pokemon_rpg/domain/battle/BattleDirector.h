@@ -11,7 +11,7 @@
 #include "engine/math/Vec2.h"
 #include "engine/utility/Result.h"
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/BattleEvents.h"
 
 namespace engine { class AssetDatabase; }
 namespace engine { class Registry; }

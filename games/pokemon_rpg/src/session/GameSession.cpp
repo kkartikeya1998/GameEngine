@@ -15,7 +15,7 @@
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"

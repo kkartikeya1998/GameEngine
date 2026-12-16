@@ -15,7 +15,7 @@
 #include "pokemon_rpg/ecs/battle/CreatureStats.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/ProgressionEvents.h"
 
 namespace pokemon_rpg
 {

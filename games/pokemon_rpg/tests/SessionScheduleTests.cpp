@@ -30,7 +30,7 @@
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
-#include "pokemon_rpg/events/GameEvents.h"
+#include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
