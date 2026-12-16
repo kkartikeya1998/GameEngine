@@ -7,8 +7,8 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**None: the plan is finished** (E01–E10). E10 is `done, tests pending`: the owner runs the tests and plays from
-level 5 to the first evolution. New work: ask the owner, then start a new plan folder (see the `rpg-engine-dev` skill).
+**None: the plan is finished** (E01–E10). All ten steps are done and their tests pass; the branch `exp_evo` is merged
+into `main`. New work: ask the owner, then start a new plan folder (see the `rpg-engine-dev` skill).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -26,7 +26,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
 | E09 | Evolution: the screen | done | c6c3404, 8dbbc61, f00b475, 0bccc85 | 2026-12-16 | D67, D70 Q3. Tests pass (after 0bccc85, a test bug: collider boxes as `resolve` builds them); the owner saw the evolution and the wrapped text in play. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
-| E10 | Content, and the docs refresh | done, tests pending | 0f4423b, 72029de | 2026-12-16 | D70 Q2. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
+| E10 | Content, and the docs refresh | done | 0f4423b, 72029de | 2026-12-16 | D70 Q2. Tests pass. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
 
 ## Discovered issues (not yet assigned to a step)
 
