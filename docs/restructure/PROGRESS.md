@@ -7,9 +7,11 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R19** (Narrative docs and close-out, reduced, takes in R20), on the branch `restructure`.
-Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R15, R19 (reduced, with R20), in that order; R08, R09,
-R14, R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
+**None: the plan is finished** (R19, 2026-12-17). The branch `restructure` is ready to merge into `main` (a fast-forward
+from `ec76273`; the owner merges, nothing is pushed). The next plan is the owner's; the open *Discovered issues* below
+are the candidates.
+Scope as carried out (owner, 2026-12-17): R01–R07, then R11, R10, R12 (reduced), R13 (reduced), R15, R19 (reduced, with
+R20); R08, R09, R14, R16, R17, R18 rejected. See *Scope* in the plan.
 
 ## Status
 
@@ -39,7 +41,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R16 | The comment standard | rejected (owner, 2026-12-17) | | | |
 | R17 | Engine reference | rejected (owner, 2026-12-17) | | |  |
 | R18 | `pokemon_rpg` reference | rejected (owner, 2026-12-17) | | |  |
-| R19 | Narrative docs and close-out (reduced) | todo | | | next |
+| R19 | Narrative docs and close-out (reduced) | done | (this commit) | 2026-12-17 | Root ARCHITECTURE.md rewritten (layout, targets, namespaces and names, the R10–R15 types, §9 rows R01–R13 and R15, the rejected steps in §10); 7 docs/architecture pages corrected; close-out. No code change |
 | R20 | Close-out | folded into R19 (owner, 2026-12-17) | | | |
 
 ## Discovered issues (not yet assigned to a step)
@@ -51,6 +53,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R07 | `ui/TextWrap.h` (`TextWrap::lines`, a 45-line non-template body) and `ui/UILayoutResolver.h` (`resolve`) are inline, but not systems, so R07 left them. Same move if wanted | owner |
 | R11 | The first line of `games/pokemon_rpg/tests/RandomTests.cpp` still names `pokemon_rpg/core/Random.h` (deleted). Left as it is: R11 changes no test line but includes, constructors and `Random` type names | owner |
 | R01 | The libraries (`engine`, `pokemon_rpg`, `flappy`) and the two game executables build without `-Wall -Wextra`; only the test executables have it. `project_warnings` on them may show new warnings | owner (a step of its own, after R04) |
+| R19 | `games/flappy/include/flappy/session/FlappySession.h` (line 40) says the schedule is in `FlappySchedule.cpp`; it is `buildFlappySchedule` in `src/session/FlappySession.cpp` (also noted in docs/architecture/modules/flappy.md §9). R19 changes no code | owner |
+| R19 | Flappy estimates text width (`kGlyphWidth` 0.6 × size, `FlappyStates.cpp`) though the engine measures it (`RenderSystem::textWidth`, since exp_evo). A behaviour change (centring moves slightly) | owner |
 
 ## Session log
 
@@ -89,3 +93,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-17 | R14 | Rejected (owner), after the reasons were shown: `SessionServices`, `SessionWorldIndex` and `SessionState` would each have one user (`GameSession`), the construction order would still rest on member order and comments, and the diff (every member access, the `SessionContext` initializer, forwarding accessors) buys no simpler class; `SessionDeps` from `GameContext` would have one user too. The unchecked order is the library's missing `-Wall` (R01 issue). PLAN *Scope*, R14, the order graph, ARCHITECTURE §5.2 and README updated. Next: R15 |
 | 2026-12-17 | R15 | API, sites and impact shown to the owner first. `engine/core/Application.h` (`///` on the new parts): `using RendererFactory = std::function<unique_ptr<IRenderer>(const EngineConfig&, ResourceCache&)>` (not the plan's `PlatformFactory`: it makes a renderer), `makeSfmlRenderer` (the SFMLRenderer, defined in `Application.cpp`), `Application(unique_ptr<IGame>, RendererFactory = makeSfmlRenderer)`; a null backend throws `EngineException`. Neither game's `main` changed. No `runFrames(n)` (one user, tests): `engine/tests/support/HeadlessRenderer.h` (header-only, `engine_test_support`; `HeadlessRun` with `frames`, `events` by frame, per-frame draw counts, `viewport`; `headless(run)` gives the factory) reports itself closed after N presents, so `run()` ends as with a closed window. No script: no mechanical change. Tests: no existing line changed; new `ApplicationTests` (engine, 4: frames and draws per present with the deferred pushes, `onExit` top to bottom then `onShutdown`; a Closed event ends the loop before that frame's update; a frame's events reach the input first; a null backend is a startup error), `PokemonGameTests` (the game headless on fixtures/content: tiles every frame, Escape opens the pause menu, `run()` returns 0) and `FlappyAppTests` (headless with a flap, shapes every frame, `run()` returns 0); `flappy_tests` links `engine_test_support`. Docs: engine-core, engine-render, ARCHITECTURE §6, the skill (§3). Debug and Release build with no warnings, both checks pass; `ctest -N` 798 / 797 = the baseline plus those 6, nothing removed. Tests pending (owner) |
 | 2026-12-17 | R15 | Tests passed (owner); marked done. The SFML lines "Failed to load font" / "Failed to load image" in `PokemonGameTests` come from the fixture's empty `fonts/ui.otf` and `textures/tiles.png` (0 bytes since before R03a): the cache uses its placeholders, as intended |
+| 2026-12-17 | R19 | Outline of the root ARCHITECTURE.md and the list of wrong pages shown to the owner first. Root `ARCHITECTURE.md` rewritten: §2 the layout and every target (Flappy's, `engine_test_support`, `check_flappy_layers`, the copy steps) and what each check enforces; §3 `pokemon_rpg` layers, a new §3.4 on namespaces (D72) and names (D73); §4.1 `Application(unique_ptr<IGame>, RendererFactory = makeSfmlRenderer)` and `HeadlessRenderer`; §4.3 `SubscriptionSet`; a new §4.8 on `LifetimeToken`, `Random` and `TypeDispatcher`; §5.1 `engine::Random`; §5.2 the session diagram with `GameplayRenderer` and `FeedbackPopups`; §5.6 what left `GameplayState`; §6 the event headers; §9 rows R01–R07, R11, R10, R12, R13, R15 with commit ids (none for R14); §10 the rejected steps, named as not done. Every docs/architecture page checked against the source (backticked names and paths by script against the tree, include graphs computed from the `#include` lines, member orders, the schedule, line numbers); wrong and corrected: project-overview ("the `flappy` branch", the test-support rows, an engine edge `render → assets` that doesn't exist, six missing game edges, Flappy's gap list, `Update`/`Render` labels), README (the `flappy` branch, the S30-only check, scopes of engine-events/engine-support/game-core/game-state-ui, a link to this plan), flappy (12 stale line numbers, `utility` missing from two layer rows, "no text measuring", a `Render` label), game-events (producers and subscribers missing `ProgressionService`, `EvolutionService`, `FeedbackPopups`), engine-render and game-state-ui (a `Render` label each). No script: no mechanical change across files; each file's line endings kept. Skill sources-of-truth table: no active plan (local, `.claude/` is ignored). Debug built (only the checks and the asset copy ran); `ctest -N` 798 Debug / 797 Release, unchanged. Tests not run (docs only) |

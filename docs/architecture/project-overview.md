@@ -1,8 +1,8 @@
 # Project overview
 
 PokemonProject is a C++20 / SFML 3.1 2D engine (`engine/`) and a creature-collecting RPG built on it
-(`games/pokemon_rpg/`). The `flappy` branch adds a second game on the same engine (`games/flappy/include/flappy`,
-`games/flappy/src`, [modules/flappy.md](modules/flappy.md)). This page shows how the pieces fit together. The module pages go into detail.
+(`games/pokemon_rpg/`). A second game, Flappy, runs on the same engine (`games/flappy/`,
+[modules/flappy.md](modules/flappy.md)). This page shows how the pieces fit together. The module pages go into detail.
 
 ## 1. Build structure
 
@@ -20,8 +20,8 @@ separate project. `Flappy` and `PokemonRPG` are built into the build root, the t
 | `flappy` | static library | `engine` (public) | `games/flappy/include/flappy/**`, `games/flappy/src/**` |
 | `Flappy` | executable | `flappy` | `games/flappy/app/main.cpp` |
 | `engine_tests` | doctest executable | `engine`, `engine_test_support` | `engine/tests` (defined in `engine/tests/CMakeLists.txt`) |
-| `pokemon_rpg_tests`, `flappy_tests` | doctest executables | `pokemon_rpg` (+ `engine_test_support`) / `flappy` | `games/pokemon_rpg/tests`, `games/flappy/tests` |
-| `engine_test_support` | interface library | | `engine/tests/support` (`TempFolder.h`), for the engine's and the games' tests |
+| `pokemon_rpg_tests`, `flappy_tests` | doctest executables | `pokemon_rpg` / `flappy`, each + `engine_test_support` | `games/pokemon_rpg/tests`, `games/flappy/tests` |
+| `engine_test_support` | interface library | | `engine/tests/support` (`TempFolder.h`, `HeadlessRenderer.h`), for the engine's and the games' tests |
 | `registry_death_test`, `registry_each_guard_death_test` (Debug only) | death tests | `engine` | `engine/tests` |
 | `ecs_benchmark` | executable | `engine` | `engine/tests/EcsBenchmark.cpp` |
 | `check_engine_boundary`, `check_layers`, `check_flappy_layers` | build-time checks | | `tools/*.cmake` |
@@ -83,7 +83,6 @@ flowchart LR
     services --> time
     state --> render
     state --> time
-    render --> assets
     render --> core
     render --> input
     render --> resources
@@ -115,25 +114,32 @@ today (an arrow means "includes").
 flowchart RL
     app["app"] --> state["state"]
     app --> session["session"]
+    app --> ecs["ecs"]
     app --> content["content"]
     app --> core["core"]
     state --> ui["ui"]
     state --> session
     state --> domain["domain"]
-    state --> ecs["ecs"]
+    state --> ecs
+    state --> world["world"]
+    state --> events["events"]
     state --> content
+    state --> core
     session --> domain
     session --> ecs
-    session --> world["world"]
-    session --> events["events"]
+    session --> world
+    session --> events
     session --> content
+    session --> core
     domain --> ecs
     domain --> events
     domain --> content
+    domain --> core
     ecs --> world
     ecs --> events
     ecs --> content
     ecs --> core
+    world --> content
     world --> core
     content --> core
     subgraph engine_lib["engine (static library)"]
@@ -167,8 +173,9 @@ flowchart LR
 Both executables follow the same pattern: `main` parses launch options, adds a file log sink and runs
 `Application(std::make_unique<XGame>(...))`. Both games then plug into the same seams: an `IGame` that owns the game's
 services and dispatches its `EventBus` in `onFrameEnd`, a session that owns a `Registry` and a `SystemScheduler`, states
-on the engine's `StateMachine`, and their own asset sections. Flappy works around a few gaps
-(no engine random source, launch options, coloured shapes, text measuring or mouse buttons). See
+on the engine's `StateMachine`, and their own asset sections. Both draw from `engine::Random` (R11). Flappy works
+around what the engine leaves to each game or lacks: its own launch options, no mouse buttons, and a text width it
+estimates instead of asking `RenderSystem::textWidth`. See
 [modules/flappy.md](modules/flappy.md) and
 [ENGINE-REUSE.md](../flappy/ENGINE-REUSE.md).
 
@@ -285,7 +292,7 @@ sequenceDiagram
     App->>Clock: beginFrame(wall dt) returns FrameTime
     App->>Input: beginFrame, handleEvent per WindowEvent
     App->>SM: update(frameTime)
-    SM->>GS: Update (top state first, stops at blocksUpdateBelow)
+    SM->>GS: update (top state first, stops at blocksUpdateBelow)
     GS->>GS: bindings_.poll(input) returns GameplayIntent
     GS->>Sess: tick(frameTime, intent.control)
     Sess->>Sched: runFrame(ctx)
@@ -296,7 +303,7 @@ sequenceDiagram
     Game->>Bus: dispatch()
     Bus->>Bus: deliver queued events in rounds (handlers may publish)
     App->>SM: render(renderSystem)
-    SM->>RS: beginFrame, each visible state's Render, endFrame
+    SM->>RS: beginFrame, each visible state's render, endFrame
 ```
 
 Facts published during the update (`InteractionRequested`, `ItemGranted`, `ItemUsed`, `MapLoaded`) are delivered
