@@ -14,6 +14,8 @@
 #include "engine/ecs/PrefabLibrary.h"
 #include "engine/ecs/components/PositionComponent.h"
 
+namespace engine
+{
 namespace
 {
     using Errors = std::vector<std::string>;
@@ -333,3 +335,5 @@ TEST_SUITE("PrefabLibrary")
         CHECK(loaded.value().size() == 0);
     }
 }
+
+} // namespace engine

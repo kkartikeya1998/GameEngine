@@ -11,6 +11,12 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/ecs/inventory/InventorySystem.h"
 
+using engine::AssetDatabase;
+using engine::EntityID;
+using engine::EventBus;
+using engine::Registry;
+using engine::Result;
+
 std::string InventoryError::toString() const
 {
     static constexpr const char *names[] = {"NoInventory", "NotInInventory", "InvalidQuantity", "NotEnough"};

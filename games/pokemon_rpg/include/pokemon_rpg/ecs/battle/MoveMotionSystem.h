@@ -6,7 +6,7 @@
 #include "engine/math/Vec2.h"
 
 class INavigationQuery;
-class Registry;
+namespace engine { class Registry; }
 class SpatialIndex;
 struct MoveHit;
 
@@ -30,11 +30,11 @@ struct MoveHit;
 // ---------------------------------------------------------------------------
 namespace MoveMotionSystem
 {
-    void update(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
                 std::vector<MoveHit> &hits, float dt);
 
     // The fraction t in [0, 1] of `delta` at which box `a`, moved by
     // t · delta, first overlaps `b` (0 if it overlaps already), or a negative
     // value if it doesn't within delta. At t the boxes touch edge to edge.
-    float sweepEntry(const AABB &a, Vec2f delta, const AABB &b);
+    float sweepEntry(const engine::AABB &a, engine::Vec2f delta, const engine::AABB &b);
 }

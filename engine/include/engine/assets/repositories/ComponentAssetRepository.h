@@ -9,6 +9,8 @@
 #include "engine/assets/repositories/IAssetRepository.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // The read-only store of one asset section: one instantiation per metadata
 // struct, built by AssetDatabase::finalize from the parsed, validated entries.
 //
@@ -82,3 +84,5 @@ private:
     std::vector<std::string> ids_; // ids_[i] is the id of entries_[i]
     std::unordered_map<std::string, std::uint32_t> index_;
 };
+
+} // namespace engine

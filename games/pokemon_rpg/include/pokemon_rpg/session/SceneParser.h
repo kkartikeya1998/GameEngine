@@ -5,8 +5,8 @@
 #include "external/json.hpp"
 #include "pokemon_rpg/session/Scene.h"
 
-class AssetDatabase;
-class PrefabLibrary;
+namespace engine { class AssetDatabase; }
+namespace engine { class PrefabLibrary; }
 
 // ---------------------------------------------------------------------------
 // SceneParser — turns the JSON of one scene file into a Scene. Strict: unknown
@@ -18,6 +18,6 @@ namespace SceneParser
 {
     // On failure the error lists every problem as "<path>: <message>", e.g.
     // "entities[2].at: required key is missing". `assets` must be finalized.
-    Result<Scene, std::vector<std::string>> parse(const nlohmann::json &document, const std::string &id,
-                                                  const PrefabLibrary &prefabs, const AssetDatabase &assets);
+    engine::Result<Scene, std::vector<std::string>> parse(const nlohmann::json &document, const std::string &id,
+                                                  const engine::PrefabLibrary &prefabs, const engine::AssetDatabase &assets);
 }

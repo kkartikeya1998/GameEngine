@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // FrameTime — the one time value a frame hands to states (and, from S11, to
 // the system scheduler). Produced by GameClock::BeginFrame once per frame.
@@ -23,3 +25,5 @@ struct FrameTime
     double total = 0.0;
     uint64_t frame = 0;
 };
+
+} // namespace engine

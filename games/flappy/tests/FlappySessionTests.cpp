@@ -14,6 +14,12 @@
 #include "flappy/ecs/Components.h"
 #include "flappy/session/FlappySession.h"
 
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::PositionComponent;
+using engine::Stage;
+
 namespace
 {
     class FakeStore : public IBestScoreStore

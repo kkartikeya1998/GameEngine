@@ -11,19 +11,19 @@
 #include "engine/ecs/EntityID.h"
 #include "pokemon_rpg/content/metadata/ItemEffects.h"
 
-class EventBus;
+namespace engine { class EventBus; }
 class HealthService;
-class Registry;
+namespace engine { class Registry; }
 
 // What an item effect handler may use while one item is applied. Built by
 // InventoryService::use for one call; the references are its own.
 struct ItemUseContext
 {
-    EntityID user;             // who used the item (the inventory's owner)
+    engine::EntityID user;             // who used the item (the inventory's owner)
     const std::string &itemId;
-    Registry &registry;
+    engine::Registry &registry;
     HealthService &health;     // a heal goes through it (D66)
-    EventBus &events;
+    engine::EventBus &events;
     float tileSize;            // GameConfig::tileSize, to place popups above the user
     int healed = 0;            // HP restored so far; becomes UseOutcome::healed
 };

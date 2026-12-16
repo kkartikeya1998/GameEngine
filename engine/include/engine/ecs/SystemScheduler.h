@@ -11,6 +11,8 @@
 #include "engine/time/FrameTime.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // SystemScheduler — a named, staged system order (ARCHITECTURE §4.2).
 //
@@ -141,3 +143,5 @@ private:
     std::array<std::vector<Entry>, kStageCount> stages_;
     bool running_ = false;
 };
+
+} // namespace engine

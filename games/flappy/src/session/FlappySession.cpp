@@ -11,6 +11,19 @@
 #include "flappy/ecs/Systems.h"
 #include "flappy/events/FlappyEvents.h"
 
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::NullEntity;
+using engine::PositionComponent;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::Stage;
+using engine::SystemScheduler;
+using engine::VelocityComponent;
+namespace VelocityIntegrationSystem = engine::VelocityIntegrationSystem;
+
 namespace
 {
     float groundOf(const FlappySessionCtx &ctx) { return ctx.playfield.height - ctx.tuning.groundHeight; }

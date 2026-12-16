@@ -19,6 +19,13 @@
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::EntityID;
+using engine::EventBus;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+
 ProgressionService::ProgressionService(Registry &registry, HealthService &health, EvolutionService &evolution,
                                        IEvolutionPresenter &presenter, const AssetDatabase &assets, EventBus &events,
                                        const GameConfig &config)

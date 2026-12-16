@@ -16,7 +16,7 @@ struct EvolutionIntent
 };
 
 // Stops the evolution (D70 Q3). Bound to Escape and C by default.
-class CancelEvolutionCommand : public ICommand<EvolutionIntent>
+class CancelEvolutionCommand : public engine::ICommand<EvolutionIntent>
 {
 public:
     void execute(EvolutionIntent &intent) const override { intent.cancel = true; }
@@ -36,7 +36,7 @@ public:
 // call first checks the service's token, so a destroyed session is never
 // reached (the evolution then ends as cancelled, without touching anything).
 // ---------------------------------------------------------------------------
-class EvolutionState : public IGameState
+class EvolutionState : public engine::IGameState
 {
 public:
     using DoneFn = std::function<void(bool evolved)>;
@@ -44,12 +44,12 @@ public:
     EvolutionState(GameContext ctx, EvolutionService &evolution, EvolutionView view, DoneFn onDone);
 
     void OnEnter() override;
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &, const FrameTime &) override {}
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &, const engine::FrameTime &) override {}
     bool BlocksRenderBelow() const override { return false; }
 
     // Escape and C: CancelEvolutionCommand, Press. Rebinding = bind() on the result.
-    static KeyBindings<EvolutionIntent> defaultBindings();
+    static engine::KeyBindings<EvolutionIntent> defaultBindings();
 
     // What a cancel press does (tests call it directly, as the key would).
     void cancel() { animation_.requestCancel(); }
@@ -65,7 +65,7 @@ private:
     class ServiceDriver final : public EvolutionAnimation::Driver
     {
     public:
-        ServiceDriver(EvolutionService &evolution, EntityID entity)
+        ServiceDriver(EvolutionService &evolution, engine::EntityID entity)
             : evolution_(evolution), token_(evolution.token()), entity_(entity)
         {
         }
@@ -78,11 +78,11 @@ private:
         // The session's; used only while token_ hasn't expired.
         EvolutionService &evolution_;
         std::weak_ptr<const int> token_;
-        EntityID entity_;
+        engine::EntityID entity_;
     };
 
     GameContext ctx_;
-    KeyBindings<EvolutionIntent> bindings_;
+    engine::KeyBindings<EvolutionIntent> bindings_;
     ServiceDriver driver_;          // before animation_, which holds a reference to it
     EvolutionAnimation animation_;
     DoneFn onDone_;

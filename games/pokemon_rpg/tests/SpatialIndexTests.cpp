@@ -6,6 +6,9 @@
 
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::AABB;
+using engine::EntityID;
+
 namespace
 {
     constexpr float T = 64.f;

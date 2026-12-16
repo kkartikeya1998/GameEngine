@@ -3,6 +3,9 @@
 
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 
+using engine::RenderLayer;
+using engine::SpriteAssetComponent;
+
 TEST_SUITE("SpriteDepth")
 {
     TEST_CASE("the depth is the position's y, moved by the sort offset")

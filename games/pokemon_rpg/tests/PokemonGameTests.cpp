@@ -21,6 +21,20 @@
 #include "pokemon_rpg/app/PokemonGame.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::EngineConfig;
+using engine::EngineServices;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::GameClock;
+using engine::IGameState;
+using engine::InputManager;
+using engine::RenderSystem;
+using engine::ResourceCache;
+using engine::StateMachine;
+using engine::Subscription;
+
 namespace
 {
     // Records its updates; optionally publishes ItemUsed on each one (as InventoryState does via the service).

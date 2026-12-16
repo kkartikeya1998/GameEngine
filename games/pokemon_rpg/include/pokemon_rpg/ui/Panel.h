@@ -10,7 +10,7 @@
 template <typename ActionContext>
 struct MenuOption {
     std::string label;
-    std::shared_ptr<ICommand<ActionContext>> command;
+    std::shared_ptr<engine::ICommand<ActionContext>> command;
 };
 
 // Pure-data menu: a titled list of options with a cursor — logic lives in UISystem

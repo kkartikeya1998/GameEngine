@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Color — 8-bit RGBA, alpha 255 = opaque. The engine's colour type for draw
 // requests and components; SFMLRenderer converts it (D34).
@@ -37,3 +39,5 @@ inline constexpr Color Color::Blue{0, 0, 255};
 inline constexpr Color Color::Yellow{255, 255, 0};
 inline constexpr Color Color::Magenta{255, 0, 255};
 inline constexpr Color Color::Transparent{0, 0, 0, 0};
+
+} // namespace engine

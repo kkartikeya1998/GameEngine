@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <functional>
 
+namespace engine
+{
 // A default-constructed EntityID is the null id (index 0xFFFFFFFF), which
 // Registry::alive() rejects; it never aliases a created entity.
 struct EntityID {
@@ -21,3 +23,5 @@ struct EntityIDHash {
 };
 
 inline constexpr EntityID NullEntity{};
+
+} // namespace engine

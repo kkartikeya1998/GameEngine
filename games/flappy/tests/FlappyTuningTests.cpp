@@ -11,6 +11,13 @@
 #include "engine/utility/EngineExceptions.h"
 #include "flappy/content/FlappyTuning.h"
 
+using engine::AssetDatabase;
+using engine::AssetLoadException;
+using engine::Color;
+using engine::EngineConfig;
+using engine::JsonMetadataSource;
+using engine::ValidationContext;
+
 namespace
 {
     using json = nlohmann::json;

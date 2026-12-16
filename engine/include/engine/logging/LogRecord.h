@@ -5,6 +5,8 @@
 #include <chrono>
 #include "engine/logging/LogLevel.h"
 
+namespace engine
+{
 /**
  * @brief Represents a single log entry with all its metadata.
  */
@@ -20,3 +22,5 @@ struct LogRecord {
     // std::thread::id threadId;
     // std::string_view subsystem;
 };
+
+} // namespace engine

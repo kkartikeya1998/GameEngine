@@ -42,14 +42,14 @@ struct FlappyTuning
     float speedStep = 20.f;
 
     // Colours ([r, g, b] or [r, g, b, a] in JSON)
-    Color sky{112, 197, 206};
-    Color ground{222, 216, 149};
-    Color pipe{94, 168, 62};
-    Color bird{245, 196, 40};
-    Color text{255, 255, 255};
+    engine::Color sky{112, 197, 206};
+    engine::Color ground{222, 216, 149};
+    engine::Color pipe{94, 168, 62};
+    engine::Color bird{245, 196, 40};
+    engine::Color text{255, 255, 255};
 
     // Throws (nlohmann::json errors or std::runtime_error) on a wrong type.
     static FlappyTuning fromJson(const std::string &id, const nlohmann::json &entry);
     // Sizes and speeds > 0, min <= start, rampEvery >= 1, the gap fits the bird.
-    static void validate(const FlappyTuning &tuning, ValidationContext &ctx);
+    static void validate(const FlappyTuning &tuning, engine::ValidationContext &ctx);
 };

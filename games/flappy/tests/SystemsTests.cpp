@@ -12,6 +12,15 @@
 #include "flappy/ecs/Components.h"
 #include "flappy/ecs/Systems.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::EventBus;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Subscription;
+using engine::VelocityComponent;
+
 namespace
 {
     const Playfield field{480.f, 720.f};

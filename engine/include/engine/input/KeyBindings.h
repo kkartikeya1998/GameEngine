@@ -5,6 +5,8 @@
 #include "engine/input/InputManager.h"
 #include "engine/input/ICommand.h"
 
+namespace engine
+{
 enum class TriggerMode { Hold, Press };
 
 // Owned by a single state. Rebinding controls = calling bind() again,
@@ -43,3 +45,5 @@ private:
     // can overwrite (the move direction), the last matching bound key wins
     // if two opposing keys are held simultaneously.
 };
+
+} // namespace engine

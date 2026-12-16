@@ -17,6 +17,8 @@
 #include "engine/render/ResolvedText.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace engine
+{
 class ResourceCache;
 
 // ---------------------------------------------------------------------------
@@ -124,3 +126,5 @@ private:
     FrameStats lastStats_;
     std::chrono::steady_clock::time_point lastStatsLog_{};
 };
+
+} // namespace engine

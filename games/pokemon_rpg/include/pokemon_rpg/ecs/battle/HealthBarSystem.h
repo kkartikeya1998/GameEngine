@@ -26,10 +26,10 @@ namespace HealthBarSystem
         return shown < target ? std::min(shown + step, target) : std::max(shown - step, target);
     }
 
-    inline void update(Registry &registry, float rate, float dt)
+    inline void update(engine::Registry &registry, float rate, float dt)
     {
         registry.each<HealthBarComponent, HealthComponent>(
-            [&](EntityID, HealthBarComponent &bar, const HealthComponent &health)
+            [&](engine::EntityID, HealthBarComponent &bar, const HealthComponent &health)
             { bar.shown = ease(bar.shown, targetOf(health), rate, dt); });
     }
 }

@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <format>
 
+namespace engine
+{
 RenderSystem::RenderSystem(std::unique_ptr<IRenderer> renderer, ResourceCache &resources, int tileSize)
     : renderer_(std::move(renderer)), resources_(resources), tileSize_(tileSize)
 {
@@ -181,3 +183,5 @@ bool RenderSystem::isOpen() const
 {
     return renderer_->isOpen();
 }
+
+} // namespace engine

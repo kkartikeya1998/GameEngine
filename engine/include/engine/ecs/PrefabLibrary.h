@@ -15,6 +15,8 @@
 #include "engine/utility/Result.h"
 #include "external/json.hpp"
 
+namespace engine
+{
 class AssetDatabase;
 
 // ---------------------------------------------------------------------------
@@ -88,3 +90,5 @@ private:
     const AssetDatabase &assets_;
     std::map<std::string, Prefab, std::less<>> prefabs_;
 };
+
+} // namespace engine

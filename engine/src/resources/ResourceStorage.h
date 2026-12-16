@@ -9,6 +9,8 @@
 #include "engine/resources/ResourceHandles.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // ResourceStorage — the SFML objects behind ResourceCache's handles. Engine-
 // private (engine/src): only the cache and the SFML render backend include
@@ -33,3 +35,5 @@ struct ResourceStorage
         return *fonts[handle.id - 1];
     }
 };
+
+} // namespace engine

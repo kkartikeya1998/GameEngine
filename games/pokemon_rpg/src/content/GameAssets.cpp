@@ -10,6 +10,11 @@
 #include "pokemon_rpg/content/metadata/Tileset.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
+using engine::AssetDatabase;
+using engine::JsonMetadataSource;
+using engine::JsonReader;
+using engine::ValidationContext;
+
 namespace GameAssets
 {
     void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps,

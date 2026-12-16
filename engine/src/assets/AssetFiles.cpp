@@ -1,6 +1,8 @@
 #include "engine/assets/AssetFiles.h"
 #include <algorithm>
 
+namespace engine
+{
 std::vector<AssetFile> findAssetFiles(const std::filesystem::path &folder, std::string_view suffix)
 {
     std::vector<AssetFile> files;
@@ -28,3 +30,5 @@ std::vector<AssetFile> findAssetFiles(const std::filesystem::path &folder, std::
     std::sort(files.begin(), files.end(), [](const AssetFile &a, const AssetFile &b) { return a.id < b.id; });
     return files;
 }
+
+} // namespace engine

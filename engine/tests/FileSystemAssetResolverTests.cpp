@@ -8,6 +8,8 @@
 
 #include "engine/assets/FileSystemAssetResolver.h"
 
+namespace engine
+{
 namespace
 {
     // An absolute root that exists on every platform's path syntax.
@@ -94,3 +96,5 @@ TEST_SUITE("FileSystemAssetResolver")
         CHECK(unrooted.resolveChecked("missing.png", "texture") == std::filesystem::path("missing.png"));
     }
 }
+
+} // namespace engine

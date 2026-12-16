@@ -11,6 +11,8 @@
 #include "engine/core/EngineConfig.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace engine
+{
 namespace
 {
     // An asset root with one image, and a database that resolves under it.
@@ -133,3 +135,5 @@ TEST_SUITE("Sheet")
         CHECK(f.assets.repository<Sheet>().size() == 0);
     }
 }
+
+} // namespace engine

@@ -7,6 +7,11 @@
 #include "pokemon_rpg/state/MenuInput.h"
 #include "pokemon_rpg/ui/UISystem.h"
 
+using engine::FrameTime;
+using engine::Key;
+using engine::RenderSystem;
+using engine::TriggerMode;
+
 namespace
 {
     // Matches DialogueState's box: 600 x 150, 20 px above the bottom edge.

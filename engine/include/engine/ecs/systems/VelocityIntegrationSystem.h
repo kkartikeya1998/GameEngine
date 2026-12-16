@@ -3,6 +3,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 
+namespace engine
+{
 // Unconditional dx/dy integration for entities that just drift — no
 // collision, no map bounds, no direction/movement-state bookkeeping.
 // It is the generic registry-sweep for anything with a Position+Velocity
@@ -29,3 +31,5 @@ inline void update(Registry &registry, float dt)
 }
 
 }
+
+} // namespace engine

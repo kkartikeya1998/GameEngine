@@ -37,6 +37,17 @@
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::ComponentDefs;
+using engine::ComponentRegistry;
+using engine::Direction;
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::registerEngineComponents;
+using engine::Registry;
+using engine::VelocityComponent;
+
 namespace
 {
     using Errors = std::vector<std::string>;

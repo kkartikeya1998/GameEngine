@@ -13,6 +13,12 @@
 #include <string>
 #include <vector>
 
+using engine::Application;
+using engine::executableDir;
+using engine::FileSink;
+using engine::Logger;
+using engine::Result;
+
 int main(int argc, char **argv)
 {
     // Where assets and the log live (D10): nothing depends on the working directory.

@@ -7,5 +7,5 @@ namespace ItemPickupSystem {
     // InventoryService::grant, which publishes ItemGranted), then destroys
     // `worldItem`. If the grant is refused, nothing changes. The caller
     // decides *when* this fires (overlap, interact key, etc).
-    void pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem);
+    void pickup(engine::Registry& registry, const ItemGrantFn& grant, engine::EntityID player, engine::EntityID worldItem);
 }

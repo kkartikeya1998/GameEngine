@@ -1,5 +1,7 @@
 #pragma once
 
+namespace engine
+{
 enum class RenderLayer {
     Background,
     Terrain,
@@ -10,3 +12,5 @@ enum class RenderLayer {
     ScreenOverlay,
     UI
 };
+
+} // namespace engine

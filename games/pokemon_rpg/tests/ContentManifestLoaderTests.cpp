@@ -16,6 +16,10 @@
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/content/ContentManifestLoader.h"
 
+using engine::AssetLoadException;
+using engine::Color;
+using engine::FileSystemAssetResolver;
+
 namespace
 {
     // The AssetLoadException message loading the manifest under `root` throws, or "".

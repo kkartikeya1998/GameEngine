@@ -4,6 +4,8 @@
 
 #include "engine/render/Culling.h"
 
+namespace engine
+{
 TEST_CASE("Culling: the view rect is centred on the camera")
 {
     const FloatRect view = Culling::viewRect(CameraView{100.f, 50.f, 40.f, 20.f});
@@ -41,3 +43,5 @@ TEST_CASE("Culling: the tile range is clamped to the grid")
     // No camera: the whole grid.
     CHECK(Culling::visibleTiles(CameraView{}, tile, 11, 7) == Culling::TileRange{0, 0, 11, 7});
 }
+
+} // namespace engine

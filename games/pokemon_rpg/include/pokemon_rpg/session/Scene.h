@@ -17,8 +17,8 @@ struct Scene
     struct Entity
     {
         std::string id; // unique in the scene; empty if the file gives none
-        ComponentDefs components; // the prefab's, with this placement's overrides
-        Vec2f position; // bottom centre
+        engine::ComponentDefs components; // the prefab's, with this placement's overrides
+        engine::Vec2f position; // bottom centre
     };
 
     static constexpr const char *kDefaultSpawn = "default"; // every scene has it

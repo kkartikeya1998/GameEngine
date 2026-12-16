@@ -7,13 +7,13 @@
 #include "pokemon_rpg/ui/Panel.h"
 #include "pokemon_rpg/core/GameContext.h"
 
-class InputManager;
+namespace engine { class InputManager; }
 
 // Context passed to pause menu action commands — only what Resume/Quit need
 struct PauseActionContext
 {
-    StateMachine<IGameState> &stateMachine;
-    InputManager &input;
+    engine::StateMachine<engine::IGameState> &stateMachine;
+    engine::InputManager &input;
 };
 
 // ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ struct PauseActionContext
 // gameplay logic, BlocksRenderBelow=false lets the frozen world still
 // render behind whatever pause UI this draws.
 // ---------------------------------------------------------------------------
-class PauseState : public IGameState
+class PauseState : public engine::IGameState
 {
 public:
     PauseState(GameContext ctx,
@@ -30,8 +30,8 @@ public:
 
     void OnEnter() override;
     void OnExit() override;
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     static constexpr float kBoxWidth = 600.f;
@@ -39,9 +39,9 @@ private:
 
     GameContext ctx_;
 
-    KeyBindings<MenuContext> navInput_;
+    engine::KeyBindings<MenuContext> navInput_;
     Panel<PauseActionContext> panel_;
 
     std::filesystem::path fontPath_;
-    FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first Render
 };

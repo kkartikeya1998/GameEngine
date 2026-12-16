@@ -18,6 +18,21 @@
 #include "flappy/domain/ScoreService.h"
 #include "flappy/state/FlappyStates.h"
 
+using engine::AssetDatabase;
+using engine::EngineConfig;
+using engine::EngineServices;
+using engine::EventBus;
+using engine::FontHandle;
+using engine::FrameTime;
+using engine::GameClock;
+using engine::IGameState;
+using engine::InputManager;
+using engine::Key;
+using engine::PositionComponent;
+using engine::ResourceCache;
+using engine::StateMachine;
+using engine::WindowEvent;
+
 namespace
 {
     class FakeStore : public IBestScoreStore

@@ -1,5 +1,7 @@
 #pragma once
 
+namespace engine
+{
 // Axis-aligned bounding box in world pixels; (x, y) is the top-left corner.
 struct AABB {
     float x, y;
@@ -10,3 +12,5 @@ struct AABB {
                y < other.y + other.height && y + height > other.y;
     }
 };
+
+} // namespace engine

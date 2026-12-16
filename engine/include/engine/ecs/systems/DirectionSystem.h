@@ -8,6 +8,8 @@
 #include <array>
 #include <cmath>
 
+namespace engine
+{
 namespace DirectionSystem
 {
     // Clockwise from RIGHT (atan2 angle 0), matching screen coords where +y is down.
@@ -36,3 +38,5 @@ namespace DirectionSystem
     }
 
 }
+
+} // namespace engine

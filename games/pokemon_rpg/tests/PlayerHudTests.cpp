@@ -21,6 +21,23 @@
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::CameraView;
+using engine::Color;
+using engine::EntityID;
+using engine::FileSystemAssetResolver;
+using engine::FloatRect;
+using engine::FontHandle;
+using engine::IRenderer;
+using engine::Registry;
+using engine::RenderSystem;
+using engine::ResolvedText;
+using engine::ResourceCache;
+using engine::SpriteDraw;
+using engine::Vec2f;
+using engine::WindowEvent;
+
 namespace
 {
     struct DrawnRect

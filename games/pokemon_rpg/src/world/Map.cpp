@@ -5,6 +5,9 @@
 #include <stdexcept>
 #include <utility>
 
+using engine::AABB;
+using engine::Result;
+
 namespace {
     TerrainType stronger(TerrainType a, TerrainType b) {
         for (const TerrainType terrain : {TerrainType::Wall, TerrainType::Water}) {

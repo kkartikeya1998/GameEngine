@@ -48,6 +48,22 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::AABB;
+using engine::AnimationSystem;
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::CameraComponent;
+using engine::CollisionComponent;
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Stage;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace
 {
     using Names = std::vector<std::string_view>;

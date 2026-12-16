@@ -13,6 +13,15 @@
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 
+using engine::AssetDatabase;
+using engine::EntityID;
+using engine::FloatRect;
+using engine::FontHandle;
+using engine::Registry;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::Vec2f;
+
 float PlayerHudRenderer::expFraction(Growth growth, int level, int exp)
 {
     if (level >= Experience::kMaxLevel)

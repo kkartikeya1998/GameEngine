@@ -9,6 +9,8 @@
 
 #include "pokemon_rpg/app/LaunchOptions.h"
 
+using engine::Result;
+
 namespace
 {
     const std::filesystem::path kExeDir = std::filesystem::absolute("exe-dir");

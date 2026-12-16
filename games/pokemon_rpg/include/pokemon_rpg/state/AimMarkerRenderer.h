@@ -3,8 +3,8 @@
 #include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
 
-class Registry;
-class RenderSystem;
+namespace engine { class Registry; }
+namespace engine { class RenderSystem; }
 struct AimMarkerConfig;
 
 // Draws the marker at the player's aim (B10, docs/battle/ARCHITECTURE §9):
@@ -15,9 +15,9 @@ struct AimMarkerConfig;
 namespace AimMarkerRenderer
 {
     // The marker's rect: config.width x config.height, centred on `aim`.
-    FloatRect markerRect(Vec2f aim, const AimMarkerConfig &config);
+    engine::FloatRect markerRect(engine::Vec2f aim, const AimMarkerConfig &config);
 
     // Submits the marker at `aim` (world px) if `player` is a combatant.
-    void submit(RenderSystem &renderSystem, const Registry &registry, EntityID player, Vec2f aim,
+    void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, engine::EntityID player, engine::Vec2f aim,
                 const AimMarkerConfig &config);
 }

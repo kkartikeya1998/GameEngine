@@ -2,6 +2,8 @@
 #include <algorithm>
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 void ComponentRegistry::addEntry(Entry entry)
 {
     ENGINE_ASSERT_MSG(!entry.name.empty(), "ComponentRegistry::add: empty component name");
@@ -98,3 +100,5 @@ void ComponentRegistry::spawn(const ComponentDefs &defs, Registry &registry, Ent
     for (const ComponentDefs::Slot &slot : defs.slots_)
         entries_.at(slot.entry).spawn(slot.def, ctx);
 }
+
+} // namespace engine

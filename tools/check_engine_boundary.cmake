@@ -14,6 +14,8 @@
 #     D34; input from S25, D35): no "sf::" and no <SFML/...> include in
 #     engine/include/engine/{render,ecs,assets,resources,math,input}/**.
 #     The SFML backend lives in engine/src.
+#   - a header in engine/include or engine/src that doesn't open
+#     `namespace engine`, or that has a `using namespace` (R05, D72)
 # Scans engine/include, engine/src and engine/tests (from R02: the engine's
 # tests must not reach the games either). third_party/ is vendored and skipped.
 # Exit code: 0 = clean, non-zero (FATAL_ERROR) = violations, listed as file:line.
@@ -69,7 +71,29 @@ foreach(dir render ecs assets resources math input)
     endforeach()
 endforeach()
 
+# Namespaces (R05, D72): every engine header declares its names in namespace
+# engine, and no header pulls a namespace into the includer's scope.
+file(GLOB_RECURSE engine_headers
+    "${ENGINE_DIR}/include/*.h" "${ENGINE_DIR}/include/*.hpp" "${ENGINE_DIR}/include/*.inl"
+    "${ENGINE_DIR}/src/*.h" "${ENGINE_DIR}/src/*.hpp" "${ENGINE_DIR}/src/*.inl")
+set(namespace_violations "")
+foreach(file IN LISTS engine_headers)
+    file(RELATIVE_PATH rel "${ENGINE_DIR}/.." "${file}")
+    file(STRINGS "${file}" opens REGEX "^namespace engine([ \t{:]|$)")
+    if(NOT opens)
+        string(APPEND namespace_violations "  ${rel}: no 'namespace engine'\n")
+    endif()
+    file(STRINGS "${file}" usings REGEX "^[ \t]*using[ \t]+namespace[ \t]")
+    foreach(hit IN LISTS usings)
+        string(STRIP "${hit}" hit)
+        string(APPEND namespace_violations "  ${rel}: ${hit}\n")
+    endforeach()
+endforeach()
+
 list(LENGTH sources count)
+if(namespace_violations)
+    message(FATAL_ERROR "Engine boundary violated (every engine header opens namespace engine and has no 'using namespace', D72):\n${namespace_violations}")
+endif()
 if(violations)
     message(FATAL_ERROR "Engine boundary violated (engine/ must not depend on the game):\n${violations}")
 endif()

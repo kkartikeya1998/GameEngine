@@ -8,6 +8,8 @@
 #include "engine/utility/EngineExceptions.h"
 #include "engine/logging/Logger.h"
 
+namespace engine
+{
 namespace
 {
     // Startup-only: every id here comes from mandatory content, so
@@ -224,3 +226,5 @@ const IAssetRepository *AssetDatabase::findRepository(std::type_index type) cons
     auto it = repositories_.find(type);
     return it == repositories_.end() ? nullptr : it->second.get();
 }
+
+} // namespace engine

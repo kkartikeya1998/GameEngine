@@ -10,6 +10,9 @@
 
 #include "pokemon_rpg/world/Map.h"
 
+using engine::AABB;
+using engine::IntRect;
+
 namespace
 {
     constexpr float T = 128.f; // the game's tile size (GameConfig::tileSize)

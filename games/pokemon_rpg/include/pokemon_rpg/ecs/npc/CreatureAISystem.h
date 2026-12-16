@@ -39,7 +39,7 @@ namespace CreatureAISystem
         return static_cast<float>(random.range(0, steps - 1)) / 100.f;
     }
 
-    inline void stopAndEnterIdle(VelocityComponent &vel, MovementStateComponent &moveState,
+    inline void stopAndEnterIdle(engine::VelocityComponent &vel, MovementStateComponent &moveState,
                                   WanderAIComponent &ai, float timer)
     {
         vel.vx = 0.f;
@@ -50,8 +50,8 @@ namespace CreatureAISystem
         ai.movingElapsed = 0.f;
     }
 
-    inline void pickNewTarget(Registry &registry, const GameConfig &config, Random &random, EntityID id,
-                              WanderAIComponent &ai, const PositionComponent &pos)
+    inline void pickNewTarget(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
+                              WanderAIComponent &ai, const engine::PositionComponent &pos)
     {
         const float tileSize = config.tileSize;
         const int radius = static_cast<int>(WANDER_RADIUS_TILES);
@@ -77,11 +77,11 @@ namespace CreatureAISystem
         ai.targetY = pos.y;
     }
 
-    inline void updateOne(Registry &registry, const GameConfig &config, Random &random, EntityID id, float dt)
+    inline void updateOne(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id, float dt)
     {
-        auto *posPtr = registry.get<PositionComponent>(id);
-        auto *velPtr = registry.get<VelocityComponent>(id);
-        auto *dirPtr = registry.get<DirectionComponent>(id);
+        auto *posPtr = registry.get<engine::PositionComponent>(id);
+        auto *velPtr = registry.get<engine::VelocityComponent>(id);
+        auto *dirPtr = registry.get<engine::DirectionComponent>(id);
         auto *moveStatePtr = registry.get<MovementStateComponent>(id);
         auto *aiPtr = registry.get<WanderAIComponent>(id);
 
@@ -162,10 +162,10 @@ namespace CreatureAISystem
         }
     }
 
-    inline void update(Registry &registry, const GameConfig &config, Random &random, float dt)
+    inline void update(engine::Registry &registry, const GameConfig &config, Random &random, float dt)
     {
         // updateOne reads and writes components only (no add/remove/destroy).
-        registry.each<WanderAIComponent>([&](EntityID id, const WanderAIComponent &)
+        registry.each<WanderAIComponent>([&](engine::EntityID id, const WanderAIComponent &)
         {
             if (registry.has<CombatantComponent>(id))
                 return; // BattleDirector stopped it; the battle AI moves it

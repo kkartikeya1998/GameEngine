@@ -12,6 +12,15 @@
 #include "engine/logging/Logger.h"
 #include "engine/utility/EngineExceptions.h"
 
+using engine::AssetError;
+using engine::AssetLoadException;
+using engine::Color;
+using engine::IAssetResolver;
+using engine::JsonMetadataSource;
+using engine::JsonReader;
+using engine::Result;
+using engine::Vec2f;
+
 namespace
 {
     // [r, g, b] or [r, g, b, a], each 0..255; `fallback` if the key is absent.

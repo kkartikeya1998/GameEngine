@@ -8,6 +8,18 @@
 #include "flappy/core/FlappyConfig.h"
 #include "flappy/domain/ScoreService.h"
 
+using engine::CameraView;
+using engine::Color;
+using engine::FrameTime;
+using engine::ICommand;
+using engine::IGameState;
+using engine::Key;
+using engine::KeyBindings;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::TriggerMode;
+using engine::Vec2f;
+
 namespace
 {
     // ---- input -------------------------------------------------------------

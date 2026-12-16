@@ -8,6 +8,8 @@
 
 #include "engine/assets/JsonReader.h"
 
+namespace engine
+{
 namespace
 {
     using Errors = std::vector<std::string>;
@@ -322,3 +324,5 @@ TEST_SUITE("JsonReader")
         CHECK(in.ok());
     }
 }
+
+} // namespace engine

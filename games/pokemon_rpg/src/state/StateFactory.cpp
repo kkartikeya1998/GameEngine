@@ -6,6 +6,9 @@
 #include "pokemon_rpg/state/EvolutionState.h"
 #include "pokemon_rpg/state/GameplayState.h"
 
+using engine::EntityID;
+using engine::IGameState;
+
 namespace StateFactory
 {
     std::unique_ptr<IGameState> MakeGameplay(GameContext ctx)

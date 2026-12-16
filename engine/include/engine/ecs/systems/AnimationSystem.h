@@ -10,6 +10,8 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // AnimationSystem — advances AnimationComponent playback and writes the
 // current frame into SpriteFrameComponent, for every entity with
@@ -37,3 +39,5 @@ private:
     const AssetDatabase &assets_;
     std::unordered_set<std::string> warnedMissingClips_;
 };
+
+} // namespace engine

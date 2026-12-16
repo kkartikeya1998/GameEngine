@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <format>
 
+namespace engine
+{
 namespace
 {
     // The offending value for a message. Objects and arrays without their
@@ -151,3 +153,5 @@ bool JsonReader::wrongChoice(const nlohmann::json &value, const std::string &pat
         expected += std::format("{} \"{}\"", i == 0 ? "" : ",", names[i]);
     return wrongType(value, path, expected);
 }
+
+} // namespace engine

@@ -31,6 +31,12 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::EntityID;
+using engine::EventBus;
+using engine::PositionComponent;
+using engine::Registry;
+
 namespace
 {
     struct Fixture

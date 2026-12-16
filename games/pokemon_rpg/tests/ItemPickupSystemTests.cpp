@@ -20,6 +20,11 @@
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 
+using engine::AssetDatabase;
+using engine::EntityID;
+using engine::EventBus;
+using engine::Registry;
+
 namespace
 {
     struct PickupFixture

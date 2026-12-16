@@ -1,5 +1,7 @@
 #pragma once
 
+namespace engine
+{
 // Range<T> — the values from min to max, both included.
 template <typename T>
 struct Range
@@ -9,3 +11,5 @@ struct Range
 
     friend constexpr bool operator==(const Range &, const Range &) = default;
 };
+
+} // namespace engine

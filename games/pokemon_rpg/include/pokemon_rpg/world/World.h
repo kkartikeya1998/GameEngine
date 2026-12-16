@@ -15,8 +15,8 @@ public:
     explicit World(float tileSize) : active_map_(1, 1, tileSize) {}
 
     const Map& getActiveMap() const { return active_map_; }
-    Registry& registry() { return registry_; }
-    const Registry& registry() const { return registry_; }
+    engine::Registry& registry() { return registry_; }
+    const engine::Registry& registry() const { return registry_; }
 
     // Clears the registry (every EntityID becomes invalid) and makes `map` the
     // active map. The Map object is assigned in place, so references to
@@ -28,6 +28,6 @@ public:
     }
 
 private:
-    Registry registry_;
+    engine::Registry registry_;
     Map active_map_;
 };

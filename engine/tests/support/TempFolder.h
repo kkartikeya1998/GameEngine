@@ -3,6 +3,8 @@
 #include <fstream>
 #include <string>
 
+namespace engine
+{
 // A folder under the system's temp directory for one test case, deleted at the
 // end. ctest may run cases in parallel, so each case needs its own name.
 class TempFolder
@@ -33,3 +35,5 @@ public:
 private:
     std::filesystem::path path_;
 };
+
+} // namespace engine

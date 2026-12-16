@@ -2,6 +2,8 @@
 #include <format>
 #include <string>
 
+namespace engine
+{
 // Recoverable asset-resolution failures. Every runtime asset/entity lookup
 // that can plausibly miss (bad map data, a modder's typo, a missing
 // sprite reference) returns Result<T, AssetError> — see utility/Result.h —
@@ -31,3 +33,5 @@ struct AssetError
                             names[static_cast<int>(code)], assetId, context);
     }
 };
+
+} // namespace engine

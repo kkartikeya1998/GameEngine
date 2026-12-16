@@ -15,8 +15,8 @@ called re-entrantly from `publish`. The engine knows no event types: the game de
 |---|---|
 | `EventBus` | `subscribe<E>(handler)` → `Subscription`, `publish(E)`, `dispatch(maxRounds = 4)`, `pendingCount`, `subscriberCount<E>`. Not copyable. |
 | `Subscription` | Move-only RAII handle. Destroying or `reset()`ting it unsubscribes, at any time, even inside a handler and after the bus is gone. |
-| `EventBusDetail::Core` | The shared state: one channel per event type, the queue order across types, the dispatching flag. |
-| `EventBusDetail::Channel<E>` | The subscribers (slots) and queued events of type `E`. |
+| `detail::Core` | The shared state: one channel per event type, the queue order across types, the dispatching flag. |
+| `detail::Channel<E>` | The subscribers (slots) and queued events of type `E`. |
 
 ## 3. Class relationships
 

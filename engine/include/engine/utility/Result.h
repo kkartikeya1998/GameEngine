@@ -3,6 +3,8 @@
 #include <optional>
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // Minimal Result<T,E> for recoverable/expected failures. Not a monad, no
 // map/and_then chaining — just enough to replace "throw on a miss" and
 // "silently return nullptr" with an explicit, inspectable outcome.
@@ -83,3 +85,5 @@ private:
     explicit Result(E error) : error_(std::move(error)) {}
     std::optional<E> error_;
 };
+
+} // namespace engine

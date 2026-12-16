@@ -3,6 +3,8 @@
 #include "engine/render/RenderLayer.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace engine
+{
 // What to draw in one grid cell: a rectangle of a texture. The game decides
 // which tile that is; the engine has no notion of a tileset.
 struct TileDrawInfo {
@@ -12,3 +14,5 @@ struct TileDrawInfo {
     RenderLayer layer = RenderLayer::Terrain;
     float z = 0.f;
 };
+
+} // namespace engine

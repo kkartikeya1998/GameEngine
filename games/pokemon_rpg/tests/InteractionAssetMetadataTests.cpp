@@ -9,6 +9,8 @@
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 
+using engine::JsonReader;
+
 namespace
 {
     using Errors = std::vector<std::string>;

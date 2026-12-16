@@ -8,6 +8,8 @@
 #include "engine/logging/ILogSink.h"
 #include "engine/logging/LogRecord.h"
 
+namespace engine
+{
 /**
  * @brief Logger — static logging system.
  * Dispatches log records to registered sinks. Captures source location automatically.
@@ -41,14 +43,16 @@ private:
 };
 
 #ifdef ENGINE_DEBUG
-#define LOG_TRACE(msg) Logger::Log(LogLevel::Trace, msg)
-#define LOG_DEBUG(msg) Logger::Log(LogLevel::Debug, msg)
+#define LOG_TRACE(msg) ::engine::Logger::Log(::engine::LogLevel::Trace, msg)
+#define LOG_DEBUG(msg) ::engine::Logger::Log(::engine::LogLevel::Debug, msg)
 #else
 #define LOG_TRACE(msg) ((void)0)
 #define LOG_DEBUG(msg) ((void)0)
 #endif
 
-#define LOG_INFO(msg) Logger::Log(LogLevel::Info, msg)
-#define LOG_WARNING(msg) Logger::Log(LogLevel::Warning, msg)
-#define LOG_ERROR(msg) Logger::Log(LogLevel::Error, msg)
-#define LOG_FATAL(msg) Logger::Log(LogLevel::Fatal, msg)
+#define LOG_INFO(msg) ::engine::Logger::Log(::engine::LogLevel::Info, msg)
+#define LOG_WARNING(msg) ::engine::Logger::Log(::engine::LogLevel::Warning, msg)
+#define LOG_ERROR(msg) ::engine::Logger::Log(::engine::LogLevel::Error, msg)
+#define LOG_FATAL(msg) ::engine::Logger::Log(::engine::LogLevel::Fatal, msg)
+
+} // namespace engine

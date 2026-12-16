@@ -5,6 +5,12 @@
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
+using engine::EntityID;
+using engine::FrameTime;
+using engine::ICommand;
+using engine::Key;
+using engine::RenderSystem;
+
 class UseItemCommand : public ICommand<InventoryActionContext>
 {
 public:

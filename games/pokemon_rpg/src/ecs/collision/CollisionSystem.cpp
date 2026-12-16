@@ -3,6 +3,12 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+
 namespace CollisionSystem {
 
 bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const AABB& box, EntityID self)

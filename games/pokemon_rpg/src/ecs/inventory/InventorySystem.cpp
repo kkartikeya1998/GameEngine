@@ -3,6 +3,8 @@
 #include "engine/logging/Logger.h"
 #include <algorithm>
 
+using engine::AssetDatabase;
+
 int InventorySystem::addItem(InventoryComponent& inv, const AssetDatabase& assets,
                              const std::string& itemId, int quantity)
 {

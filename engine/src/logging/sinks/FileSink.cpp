@@ -3,6 +3,8 @@
 #include <chrono>
 #include <filesystem>
 
+namespace engine
+{
 namespace {
     std::string_view LevelName(LogLevel level) {
         switch (level) {
@@ -45,3 +47,5 @@ void FileSink::Write(const LogRecord& record) {
 void FileSink::Flush() {
     file_.flush();
 }
+
+} // namespace engine

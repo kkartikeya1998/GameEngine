@@ -12,6 +12,13 @@
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+
 namespace
 {
     // A solid box at x 100–120, y 0–60 blocks; a box above y 0 or left of x 0 is

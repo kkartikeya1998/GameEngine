@@ -11,6 +11,8 @@
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/battle/CreatureStats.h"
 
+using engine::AssetLoadException;
+
 namespace
 {
     std::string loadError(std::initializer_list<const char *> folders)

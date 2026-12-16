@@ -21,6 +21,19 @@
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "engine/utility/EngineExceptions.h"
 
+using engine::AssetHandle;
+using engine::CameraComponent;
+using engine::Color;
+using engine::EngineException;
+using engine::EntityID;
+using engine::FloatRect;
+using engine::FrameTime;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Result;
+using engine::Vec2f;
+namespace CameraSystem = engine::CameraSystem;
+
 namespace
 {
     // World bounds (pixels) the gameplay camera is clamped to.

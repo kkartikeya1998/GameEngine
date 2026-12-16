@@ -11,6 +11,10 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::Color;
+using engine::PositionComponent;
+using engine::Vec2f;
+
 namespace
 {
     // Short-lived "+N HP" popup above the user. FloatingTextSystem tracks the

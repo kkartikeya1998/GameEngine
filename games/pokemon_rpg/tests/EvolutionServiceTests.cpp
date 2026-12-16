@@ -28,6 +28,12 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::EntityID;
+using engine::EventBus;
+using engine::Registry;
+
 namespace
 {
     struct Fixture

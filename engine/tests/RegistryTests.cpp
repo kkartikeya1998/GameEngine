@@ -7,6 +7,8 @@
 
 #include "engine/ecs/Registry.h"
 
+namespace engine
+{
 namespace
 {
     struct Pos
@@ -381,3 +383,5 @@ TEST_SUITE("Registry")
         CHECK(readOnly.collect<Pos>() == std::vector<EntityID>{e});
     }
 }
+
+} // namespace engine

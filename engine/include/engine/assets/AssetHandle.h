@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <limits>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // AssetHandle<T> — a typed index into AssetDatabase's repository of T.
 //
@@ -21,3 +23,5 @@ struct AssetHandle
     explicit operator bool() const { return valid(); }
     friend bool operator==(AssetHandle, AssetHandle) = default;
 };
+
+} // namespace engine

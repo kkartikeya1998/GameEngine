@@ -3,7 +3,7 @@
 #include "engine/resources/ResourceHandles.h"
 #include "engine/services/EngineServices.h"
 
-class EventBus;
+namespace engine { class EventBus; }
 class Random;
 class ScoreService;
 struct FlappyConfig;
@@ -17,11 +17,11 @@ struct FlappyTuning;
 // ---------------------------------------------------------------------------
 struct FlappyContext
 {
-    EngineServices engine;
+    engine::EngineServices engine;
     const FlappyConfig &config;
     const FlappyTuning &tuning; // in the AssetDatabase, immutable after finalize
     Random &random;
-    EventBus &events;
+    engine::EventBus &events;
     ScoreService &score;
-    FontHandle font;            // the UI font, from engine.resources
+    engine::FontHandle font;            // the UI font, from engine.resources
 };

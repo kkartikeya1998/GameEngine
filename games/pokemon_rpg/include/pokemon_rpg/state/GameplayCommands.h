@@ -6,10 +6,10 @@
 #include "engine/input/ICommand.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
 
-class MoveCommand : public ICommand<GameplayIntent>
+class MoveCommand : public engine::ICommand<GameplayIntent>
 {
 public:
-    explicit MoveCommand(Vec2f movement)
+    explicit MoveCommand(engine::Vec2f movement)
         : movement_(movement)
     {
     }
@@ -20,10 +20,10 @@ public:
     }
 
 private:
-    Vec2f movement_;
+    engine::Vec2f movement_;
 };
 
-class SprintCommand : public ICommand<GameplayIntent>
+class SprintCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override
@@ -32,7 +32,7 @@ public:
     }
 };
 
-class JumpCommand : public ICommand<GameplayIntent>
+class JumpCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override
@@ -41,7 +41,7 @@ public:
     }
 };
 
-class InteractCommand : public ICommand<GameplayIntent>
+class InteractCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override
@@ -53,7 +53,7 @@ public:
 // Uses the move in `slot` (0–3) of the player's moveset (B10, D55). Which key
 // fires a slot is the binding; which move a slot holds is MovesetComponent.
 // The aim is filled by GameplayState from the mouse.
-class AttackCommand : public ICommand<GameplayIntent>
+class AttackCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     explicit AttackCommand(std::size_t slot)
@@ -71,7 +71,7 @@ private:
     std::size_t slot_;
 };
 
-class OpenPauseCommand : public ICommand<GameplayIntent>
+class OpenPauseCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override
@@ -80,7 +80,7 @@ public:
     }
 };
 
-class OpenInventoryCommand : public ICommand<GameplayIntent>
+class OpenInventoryCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override
@@ -89,7 +89,7 @@ public:
     }
 };
 
-class CycleDebugMapCommand : public ICommand<GameplayIntent>
+class CycleDebugMapCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override
@@ -100,7 +100,7 @@ public:
 
 // Debug: give the player the exp to its next level (E05), to test levels and
 // evolution without grinding.
-class DebugLevelUpCommand : public ICommand<GameplayIntent>
+class DebugLevelUpCommand : public engine::ICommand<GameplayIntent>
 {
 public:
     void execute(GameplayIntent &intent) const override

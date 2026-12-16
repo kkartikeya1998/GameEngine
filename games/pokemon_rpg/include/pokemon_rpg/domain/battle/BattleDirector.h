@@ -13,10 +13,10 @@
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
-class AssetDatabase;
+namespace engine { class AssetDatabase; }
 class HealthService;
 class Random;
-class Registry;
+namespace engine { class Registry; }
 struct GameConfig;
 struct MoveHit;
 
@@ -40,8 +40,8 @@ std::string_view describe(BattleError error);
 // Who fights: 1 vs 1 (a list per side later, ARCHITECTURE §11).
 struct BattleSetup
 {
-    EntityID player;
-    EntityID opponent;
+    engine::EntityID player;
+    engine::EntityID opponent;
 };
 
 // ---------------------------------------------------------------------------
@@ -87,7 +87,7 @@ public:
     using DoneFn = std::function<void(BattleOutcome outcome)>;
 
     // `runner` starts the moves' motions (the built-in dash by default).
-    BattleDirector(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events, Random &random,
+    BattleDirector(engine::Registry &registry, HealthService &health, const engine::AssetDatabase &assets, engine::EventBus &events, Random &random,
                    const GameConfig &config, MoveRunner runner = MoveRunner::withBuiltinMotions());
 
     // The subscription and callbacks capture `this`.
@@ -95,7 +95,7 @@ public:
     BattleDirector &operator=(const BattleDirector &) = delete;
 
     // Starts a battle (a command, ARCHITECTURE §6). Fails without side effects.
-    [[nodiscard]] Result<void, BattleError> start(const BattleSetup &setup, DoneFn onDone);
+    [[nodiscard]] engine::Result<void, BattleError> start(const BattleSetup &setup, DoneFn onDone);
 
     // `user` uses the move in `slot` (0–3, MovesetComponent) aimed at `aim`
     // (world px): checks, in order, that the user is a combatant of the
@@ -103,7 +103,7 @@ public:
     // slot, then starts the move's motion (MoveRunner::begin) and sets the
     // user's cooldown to the move's. The motion system delivers any hit.
     // Fails without side effects.
-    [[nodiscard]] Result<void, BattleError> useMove(EntityID user, std::size_t slot, Vec2f aim);
+    [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
     // One fixed step of the running battle: cooldowns, then the end checks,
     // then each side's intent: an attack intent is cleared and tried once
@@ -127,15 +127,15 @@ private:
     void finish(BattleOutcome outcome);
     void abort(); // MapLoaded: ends the battle without onDone
     // Removes the battle's components from a side that is still alive.
-    void release(EntityID id);
+    void release(engine::EntityID id);
     bool fled() const;
     // Uses and clears `id`'s attack intent, if it has one.
-    void useIntent(EntityID id);
+    void useIntent(engine::EntityID id);
 
-    Registry &registry_;
+    engine::Registry &registry_;
     HealthService &health_;
-    const AssetDatabase &assets_;
-    EventBus &events_;
+    const engine::AssetDatabase &assets_;
+    engine::EventBus &events_;
     Random &random_;
     const GameConfig &config_;
     MoveRunner runner_;
@@ -146,5 +146,5 @@ private:
     unsigned serial_ = 0; // incremented per start and per abort; stale callbacks compare it
 
     std::shared_ptr<int> alive_ = std::make_shared<int>(0); // callbacks hold a weak_ptr to it
-    std::vector<Subscription> subs_; // last: released first, before the members they reach
+    std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
 };

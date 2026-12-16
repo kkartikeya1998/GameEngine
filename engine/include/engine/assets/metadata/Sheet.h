@@ -5,6 +5,8 @@
 #include "engine/assets/JsonReader.h"
 #include "engine/math/Rect.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Sheet — one image with named frames ("sheets/<id>.sheet.json"):
 //   { "image": "assets://...", "pixelsPerTile": 256,
@@ -20,3 +22,5 @@ struct Sheet
     // tileSize is EngineConfig::tileSize.
     static Sheet read(JsonReader &in, const IAssetResolver &resolver, int tileSize);
 };
+
+} // namespace engine

@@ -7,6 +7,8 @@
 
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 
+using engine::JsonReader;
+
 StepRegistry StepRegistry::withBuiltinSteps()
 {
     StepRegistry steps;

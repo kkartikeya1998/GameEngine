@@ -17,7 +17,7 @@ struct Tileset
 {
     struct Tile
     {
-        IntRect rect; // in the image
+        engine::IntRect rect; // in the image
         TerrainType terrain = TerrainType::Ground;
     };
 
@@ -26,5 +26,5 @@ struct Tileset
     std::vector<Tile> tiles;
 
     // tileSize is EngineConfig::tileSize.
-    static Tileset read(JsonReader &in, const IAssetResolver &resolver, int tileSize);
+    static Tileset read(engine::JsonReader &in, const engine::IAssetResolver &resolver, int tileSize);
 };

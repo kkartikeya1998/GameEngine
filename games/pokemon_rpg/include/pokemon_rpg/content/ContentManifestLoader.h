@@ -1,7 +1,7 @@
 #pragma once
 #include "pokemon_rpg/core/ContentManifest.h"
 
-class IAssetResolver;
+namespace engine { class IAssetResolver; }
 
 // ---------------------------------------------------------------------------
 // Reads assets/game.json (docs/assets/FORMAT.md §2):
@@ -29,5 +29,5 @@ namespace ContentManifestLoader
     // Loads ContentManifest::kFile under the resolver's root. Throws
     // AssetLoadException if it can't be read, or listing every problem as
     // "<file>: <path>: <message>".
-    ContentManifest load(const IAssetResolver &resolver);
+    ContentManifest load(const engine::IAssetResolver &resolver);
 }

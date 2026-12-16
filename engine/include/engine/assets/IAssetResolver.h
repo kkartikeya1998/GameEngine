@@ -5,6 +5,8 @@
 #include <string>
 #include <string_view>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // IAssetResolver — turns an asset reference from content into a file path.
 //
@@ -33,3 +35,5 @@ public:
         return resolve(reference);
     }
 };
+
+} // namespace engine

@@ -11,6 +11,8 @@
 #include "engine/core/EngineConfig.h"
 #include "engine/ecs/ComponentRegistry.h"
 
+namespace engine
+{
 namespace
 {
     using Errors = std::vector<std::string>;
@@ -278,3 +280,5 @@ TEST_SUITE("ComponentRegistry")
         CHECK(world.registry.get<Speed>(drifting)->value == 1);
     }
 }
+
+} // namespace engine

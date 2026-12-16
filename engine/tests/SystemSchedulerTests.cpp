@@ -8,6 +8,8 @@
 
 #include "engine/ecs/SystemScheduler.h"
 
+namespace engine
+{
 namespace
 {
     struct Call
@@ -178,3 +180,5 @@ TEST_SUITE("SystemScheduler")
         CHECK(stageName(Stage::Presentation) == "Presentation");
     }
 }
+
+} // namespace engine

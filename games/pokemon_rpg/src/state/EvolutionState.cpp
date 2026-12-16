@@ -7,6 +7,11 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
+using engine::FrameTime;
+using engine::Key;
+using engine::KeyBindings;
+using engine::TriggerMode;
+
 EvolutionState::EvolutionState(GameContext ctx, EvolutionService &evolution, EvolutionView view, DoneFn onDone)
     : ctx_(ctx), bindings_(defaultBindings()), driver_(evolution, view.entity),
       animation_(ctx.config.evolution, driver_), onDone_(std::move(onDone))

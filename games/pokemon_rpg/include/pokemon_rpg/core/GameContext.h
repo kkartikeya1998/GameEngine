@@ -16,8 +16,8 @@ struct SessionContent;
 // ---------------------------------------------------------------------------
 struct GameContext
 {
-    EngineServices engine;
-    EventBus& events;
+    engine::EngineServices engine;
+    engine::EventBus& events;
     const GameConfig& config;
     Random& random;
     const ContentManifest& content; // the start scene and the UI font

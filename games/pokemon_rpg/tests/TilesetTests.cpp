@@ -11,6 +11,13 @@
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/content/metadata/Tileset.h"
 
+using engine::AssetDatabase;
+using engine::AssetLoadException;
+using engine::EngineConfig;
+using engine::IntRect;
+using engine::JsonMetadataSource;
+using engine::TempFolder;
+
 namespace
 {
     // An asset root with one image and the tileset "t", in a world of 128 px tiles.

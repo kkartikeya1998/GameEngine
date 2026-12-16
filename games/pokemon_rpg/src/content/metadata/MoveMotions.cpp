@@ -2,6 +2,8 @@
 
 #include <format>
 
+using engine::JsonReader;
+
 MotionRegistry MotionRegistry::withBuiltinMotions()
 {
     MotionRegistry motions;

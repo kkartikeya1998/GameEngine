@@ -9,10 +9,10 @@
 // systems that want a fade-out read remainingSeconds themselves.
 namespace LifetimeSystem {
 
-inline void update(Registry &registry, float dt)
+inline void update(engine::Registry &registry, float dt)
 {
     // collect, not each: it snapshots the ids first, so destroy() mid-loop is safe.
-    for (EntityID id : registry.collect<LifetimeComponent>())
+    for (engine::EntityID id : registry.collect<LifetimeComponent>())
     {
         auto *lifetime = registry.get<LifetimeComponent>(id);
         lifetime->remainingSeconds -= dt;

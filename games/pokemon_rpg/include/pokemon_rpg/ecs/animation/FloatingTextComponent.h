@@ -9,13 +9,13 @@
 // LifetimeComponent itself so LifetimeComponent stays a generic countdown
 // with no knowledge of fading.
 struct FloatingTextComponent {
-    EntityID owner;
-    Vec2f baseOffset;   // offset from owner's position at spawn time
+    engine::EntityID owner;
+    engine::Vec2f baseOffset;   // offset from owner's position at spawn time
     float riseSpeed = 20.f;    // pixels/second drifted upward over totalSeconds
     float totalSeconds = 1.f;  // must match the LifetimeComponent this entity was given
-    Vec2f ownerPosition{0.f, 0.f}; // the owner's last known position, kept once the owner is gone
+    engine::Vec2f ownerPosition{0.f, 0.f}; // the owner's last known position, kept once the owner is gone
 
     FloatingTextComponent() = default;
-    FloatingTextComponent(EntityID owner, Vec2f baseOffset, float riseSpeed, float totalSeconds)
+    FloatingTextComponent(engine::EntityID owner, engine::Vec2f baseOffset, float riseSpeed, float totalSeconds)
         : owner(owner), baseOffset(baseOffset), riseSpeed(riseSpeed), totalSeconds(totalSeconds) {}
 };

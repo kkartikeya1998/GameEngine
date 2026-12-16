@@ -33,7 +33,7 @@ struct ShapeComponent
 {
     float width = 0.f;
     float height = 0.f;
-    Color color;
-    RenderLayer layer = RenderLayer::Characters;
+    engine::Color color;
+    engine::RenderLayer layer = engine::RenderLayer::Characters;
     float z = 0.f;
 };

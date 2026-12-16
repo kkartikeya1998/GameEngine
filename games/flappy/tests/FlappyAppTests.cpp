@@ -11,6 +11,10 @@
 #include "flappy/app/FlappyLaunch.h"
 #include "flappy/content/FlappyTuning.h"
 
+using engine::AssetDatabase;
+using engine::EngineConfig;
+using engine::Result;
+
 namespace
 {
     std::filesystem::path tempDir(const char *name)

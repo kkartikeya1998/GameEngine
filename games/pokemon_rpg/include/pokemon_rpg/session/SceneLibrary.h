@@ -9,9 +9,9 @@
 #include "engine/utility/Result.h"
 #include "pokemon_rpg/session/Scene.h"
 
-class AssetDatabase;
-class IMetadataSource;
-class PrefabLibrary;
+namespace engine { class AssetDatabase; }
+namespace engine { class IMetadataSource; }
+namespace engine { class PrefabLibrary; }
 
 // ---------------------------------------------------------------------------
 // SceneLibrary — every "<id>.scene.json" of the game, compiled once at startup
@@ -23,10 +23,10 @@ class SceneLibrary
 public:
     // Loads every scene under `folder` (see findAssetFiles). On failure the
     // error lists every problem of every file as "<file>: <path>: <message>".
-    static Result<SceneLibrary, std::vector<std::string>> load(const std::filesystem::path &folder,
-                                                               const IMetadataSource &source,
-                                                               const PrefabLibrary &prefabs,
-                                                               const AssetDatabase &assets);
+    static engine::Result<SceneLibrary, std::vector<std::string>> load(const std::filesystem::path &folder,
+                                                               const engine::IMetadataSource &source,
+                                                               const engine::PrefabLibrary &prefabs,
+                                                               const engine::AssetDatabase &assets);
 
     // Null for an unknown id. Valid as long as the library.
     const Scene *find(std::string_view id) const;

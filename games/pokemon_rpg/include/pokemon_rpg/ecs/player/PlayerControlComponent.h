@@ -6,7 +6,7 @@
 
 struct PlayerControlComponent
 {
-    Vec2f move{0.f, 0.f};
+    engine::Vec2f move{0.f, 0.f};
 
     bool sprinting = false;
     bool jumpRequested = false;
@@ -17,5 +17,5 @@ struct PlayerControlComponent
     // has run. In the session's intent `aim` is the aim of the pending press.
     bool attackRequested = false;
     std::size_t attackSlot = 0;
-    Vec2f aim{0.f, 0.f};
+    engine::Vec2f aim{0.f, 0.f};
 };

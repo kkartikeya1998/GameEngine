@@ -13,6 +13,8 @@
 #include <vector>
 #endif
 
+namespace engine
+{
 std::filesystem::path executableDir()
 {
 #ifdef _WIN32
@@ -34,3 +36,5 @@ std::filesystem::path executableDir()
 #endif
     return std::filesystem::current_path();
 }
+
+} // namespace engine

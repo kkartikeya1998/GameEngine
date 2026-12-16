@@ -15,6 +15,20 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/state/AimMarkerRenderer.h"
 
+using engine::CameraView;
+using engine::Color;
+using engine::EntityID;
+using engine::FileSystemAssetResolver;
+using engine::FloatRect;
+using engine::IRenderer;
+using engine::Registry;
+using engine::RenderSystem;
+using engine::ResolvedText;
+using engine::ResourceCache;
+using engine::SpriteDraw;
+using engine::Vec2f;
+using engine::WindowEvent;
+
 namespace
 {
     struct DrawnRect

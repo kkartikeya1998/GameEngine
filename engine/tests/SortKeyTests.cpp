@@ -9,6 +9,8 @@
 
 #include "engine/render/SortKey.h"
 
+namespace engine
+{
 namespace
 {
     struct Command
@@ -89,3 +91,5 @@ TEST_CASE("SortKey: pass, then layer, then z, then texture")
     CHECK(make(DrawPass::World, RenderLayer::Characters, 1.f, 0xFFFFFFFFu) <
           make(DrawPass::World, RenderLayer::Characters, 2.f, 0));
 }
+
+} // namespace engine

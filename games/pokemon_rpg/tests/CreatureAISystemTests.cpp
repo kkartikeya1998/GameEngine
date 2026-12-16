@@ -10,6 +10,12 @@
 
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::VelocityComponent;
+
 namespace
 {
     const GameConfig kConfig{};

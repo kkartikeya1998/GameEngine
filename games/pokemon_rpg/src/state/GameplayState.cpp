@@ -31,6 +31,24 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
+using engine::AABB;
+using engine::CameraComponent;
+using engine::CameraView;
+using engine::CollisionComponent;
+using engine::Color;
+using engine::EntityID;
+using engine::FrameTime;
+using engine::InputManager;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::RenderAnchor;
+using engine::RenderSystem;
+using engine::ResolvedSprite;
+using engine::SpriteAssetComponent;
+using engine::SpriteFrameComponent;
+using engine::windowToWorld;
+namespace Culling = engine::Culling;
+
 namespace
 {
 #ifdef ENGINE_DEBUG

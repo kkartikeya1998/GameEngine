@@ -10,6 +10,13 @@
 #include "pokemon_rpg/content/metadata/Tileset.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
+using engine::AssetDatabase;
+using engine::JsonReader;
+using engine::PrefabLibrary;
+using engine::Result;
+using engine::Vec2f;
+using engine::Vec2i;
+
 namespace
 {
     struct Parser

@@ -16,6 +16,13 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::EventBus;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Subscription;
+
 namespace
 {
     constexpr float T = 64.f;

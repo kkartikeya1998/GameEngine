@@ -6,6 +6,13 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 
+using engine::EntityID;
+using engine::FloatRect;
+using engine::Registry;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::Vec2f;
+
 FloatRect AimMarkerRenderer::markerRect(Vec2f aim, const AimMarkerConfig &config)
 {
     return FloatRect{{aim.x - config.width / 2.f, aim.y - config.height / 2.f}, {config.width, config.height}};

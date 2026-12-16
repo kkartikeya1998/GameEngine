@@ -30,6 +30,17 @@
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 
+using engine::AssetHandle;
+using engine::ColliderDef;
+using engine::ComponentCheck;
+using engine::ComponentRegistry;
+using engine::Direction;
+using engine::DirectionComponent;
+using engine::JsonReader;
+using engine::SpawnContext;
+using engine::Vec2i;
+using engine::VelocityComponent;
+
 namespace
 {
     // A box the player walks into needs a collider that lets them in.

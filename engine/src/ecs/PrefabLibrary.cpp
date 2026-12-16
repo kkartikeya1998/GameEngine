@@ -7,6 +7,8 @@
 #include "engine/assets/JsonReader.h"
 #include "engine/ecs/components/PositionComponent.h"
 
+namespace engine
+{
 namespace
 {
     constexpr std::string_view kSuffix = ".prefab.json";
@@ -230,3 +232,5 @@ Result<ComponentDefs, std::vector<std::string>> PrefabLibrary::compile(std::stri
         return CompileResult::Err(std::move(errors));
     return defs;
 }
+
+} // namespace engine

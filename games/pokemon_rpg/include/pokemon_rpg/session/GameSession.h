@@ -27,7 +27,7 @@
 #include "pokemon_rpg/world/SpatialIndex.h"
 #include "pokemon_rpg/world/World.h"
 
-struct FrameTime;
+namespace engine { struct FrameTime; }
 struct GameConfig;
 struct PlayerCarryOver;
 class Random;
@@ -39,8 +39,8 @@ struct SessionContent;
 // the presenters: GameplayState owns them and destroys the session first.
 struct SessionDeps
 {
-    const AssetDatabase &assets;
-    EventBus &events;
+    const engine::AssetDatabase &assets;
+    engine::EventBus &events;
     const GameConfig &config;
     Random &random;
     IInteractionPresenter &presenter; // for the session's InteractionDirector
@@ -77,7 +77,7 @@ public:
     // fixed step consumes them), then runs the schedule (SessionSchedule.h):
     // simulation frameTime.fixedSteps times with fixedDt, presentation once.
     // Then applies a pending map change, if any.
-    void tick(const FrameTime &frameTime, const PlayerControlComponent &input);
+    void tick(const engine::FrameTime &frameTime, const PlayerControlComponent &input);
 
     // Read access for rendering and overlays (Registry has a const API, D37).
     const World &world() const { return world_; }
@@ -86,8 +86,8 @@ public:
     World &world() { return world_; }
     const Map &activeMap() const { return world_.getActiveMap(); }
     const std::string &sceneId() const { return sceneId_; }
-    EntityID player() const { return player_; }
-    EntityID camera() const { return camera_; }
+    engine::EntityID player() const { return player_; }
+    engine::EntityID camera() const { return camera_; }
     InventoryService &inventory() { return inventory_; }
     const InteractionDirector &interactions() const { return interactions_; }
     const BattleDirector &battles() const { return battles_; }
@@ -116,7 +116,7 @@ public:
     // presenter reacts to its event): half a tile up, rising and fading, as
     // the heal effect's "+N HP" (FloatingTextSystem::spawn). For presentation
     // (GameplayState's damage numbers); it adds a popup entity, nothing else.
-    void popUp(EntityID owner, Vec2f ownerPosition, std::string text, Color color);
+    void popUp(engine::EntityID owner, engine::Vec2f ownerPosition, std::string text, engine::Color color);
 
     // The registered systems, for inspection (tests, logging).
     const SessionScheduler &schedule() const { return scheduler_; }
@@ -137,12 +137,12 @@ private:
     // FormApplyFn: SessionContent::forms[speciesId] onto `entity`, then the
     // entity moved to the nearest free spot (FreeSpot::settle) if its new box
     // overlaps something.
-    void applyForm(EntityID entity, const std::string &speciesId);
+    void applyForm(engine::EntityID entity, const std::string &speciesId);
 
     // Outlive the session (see SessionDeps).
     const SessionContent &content_;
     const GameConfig &config_;
-    EventBus &events_;
+    engine::EventBus &events_;
 
     // Declaration order is construction order:
     World world_;
@@ -155,10 +155,10 @@ private:
     EvolutionService evolution_;       // after world_ and health_: holds references to them
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
-    AnimationSystem animation_;
+    engine::AnimationSystem animation_;
     std::string sceneId_;
-    EntityID player_{};
-    EntityID camera_{};
+    engine::EntityID player_{};
+    engine::EntityID camera_{};
     PlayerControlComponent intent_;
     std::optional<MapChange> pendingMapChange_;
     ItemGrantFn grantItem_;       // itemGrant(), bound once for the schedule

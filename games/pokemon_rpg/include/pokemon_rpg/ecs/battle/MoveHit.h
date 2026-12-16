@@ -8,7 +8,7 @@
 // same fixed step. An intermediate result, not a fact: it is not an event.
 struct MoveHit
 {
-    EntityID attacker;
-    EntityID target;
-    AssetHandle<MoveMetadata> move;
+    engine::EntityID attacker;
+    engine::EntityID target;
+    engine::AssetHandle<MoveMetadata> move;
 };

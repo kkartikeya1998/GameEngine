@@ -14,6 +14,8 @@
 #include "engine/math/Vec2.h"
 #include "external/json.hpp"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // JsonReader — strict access to one JSON object of a content file.
 //
@@ -351,3 +353,5 @@ private:
     JsonReader *parent_ = nullptr; // set by child(); outlives this reader
     std::vector<std::string> known_; // every key asked for, present or not
 };
+
+} // namespace engine

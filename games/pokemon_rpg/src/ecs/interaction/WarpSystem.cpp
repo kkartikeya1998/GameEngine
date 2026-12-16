@@ -4,6 +4,10 @@
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 
+using engine::EntityID;
+using engine::NullEntity;
+using engine::Registry;
+
 void WarpSystem::update(Registry &registry, EntityID player, bool scriptRunning, const MapChangeFn &changeMap)
 {
     const EntityID entered = TriggerContacts::update<WarpComponent>(

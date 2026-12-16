@@ -8,9 +8,9 @@
 #include "pokemon_rpg/ui/DialogueBoxData.h"
 #include "pokemon_rpg/core/GameContext.h"
 
-class InputManager;
+namespace engine { class InputManager; }
 
-class DialogueState : public IGameState
+class DialogueState : public engine::IGameState
 {
 public:
     // onDone runs once, when the dialogue is confirmed or dismissed (may be empty).
@@ -18,8 +18,8 @@ public:
                   std::filesystem::path fontPath = {});
     void OnEnter() override;
     void OnExit() override;
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
     bool BlocksRenderBelow() const override { return false; }
 
     // What confirm and cancel do: pop this state (applied at the end of the
@@ -30,11 +30,11 @@ public:
 
 private:
     GameContext ctx_;
-    KeyBindings<MenuContext> navInput_;
+    engine::KeyBindings<MenuContext> navInput_;
     DialogueBoxData box_;
     std::string text_;
     std::filesystem::path fontPath_;
-    FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first Render
     std::function<void()> onDone_;
     bool finished_ = false;
 };

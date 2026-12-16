@@ -5,6 +5,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/CameraComponent.h"
 
+namespace engine
+{
 namespace CameraSystem {
 
 // Centers the camera on target, clamped so the view stays inside worldBounds
@@ -13,3 +15,5 @@ namespace CameraSystem {
 void update(const PositionComponent& target, const FloatRect& worldBounds, CameraComponent& camera);
 
 }
+
+} // namespace engine

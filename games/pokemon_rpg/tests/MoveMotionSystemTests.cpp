@@ -23,6 +23,16 @@
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::AABB;
+using engine::AnimationComponent;
+using engine::CollisionComponent;
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace
 {
     constexpr float kDt = 1.f / 60.f;

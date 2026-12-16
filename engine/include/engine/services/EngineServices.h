@@ -7,6 +7,8 @@
 #include "engine/state/IGameState.h"
 #include "engine/time/GameClock.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // EngineServices — non-owning bundle of references to the engine subsystems
 // that states need. Cheap to copy; Application owns the subsystems and
@@ -22,3 +24,5 @@ struct EngineServices
     const GameClock& clock;
     ResourceCache& resources; // textures and fonts, loaded once on first request
 };
+
+} // namespace engine

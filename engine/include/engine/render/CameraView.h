@@ -2,6 +2,8 @@
 
 #include "engine/math/Vec2.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // CameraView — pure rendering data: world-space center point plus viewport
 // size in pixels. Engine-owned, carries no gameplay semantics (no follow
@@ -29,3 +31,5 @@ inline Vec2f windowToWorld(Vec2f pixel, Vec2u windowSize, const CameraView &view
     return Vec2f{view.centerX + (u - 0.5f) * view.viewWidth,
                  view.centerY + (v - 0.5f) * view.viewHeight};
 }
+
+} // namespace engine

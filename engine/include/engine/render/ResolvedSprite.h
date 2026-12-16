@@ -3,6 +3,8 @@
 #include "engine/math/Rect.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace engine
+{
 // What the renderer needs to draw one sprite: built by the caller from
 // SpriteAssetComponent + SpriteFrameComponent + world position.
 struct ResolvedSprite {
@@ -20,3 +22,5 @@ struct ResolvedSprite {
     // (alpha kept). RenderSystem::submit clamps it to 0..1.
     float flash = 0.f;
 };
+
+} // namespace engine

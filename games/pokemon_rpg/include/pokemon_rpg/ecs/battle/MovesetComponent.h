@@ -9,6 +9,6 @@
 // first `count` slots hold a move; the rest are invalid handles.
 struct MovesetComponent
 {
-    std::array<AssetHandle<MoveMetadata>, kMaxMoves> slots{};
+    std::array<engine::AssetHandle<MoveMetadata>, kMaxMoves> slots{};
     std::size_t count = 0;
 };

@@ -5,6 +5,8 @@
 #include <vector>
 #include "engine/ecs/Registry.h"
 
+namespace engine
+{
 class AssetDatabase;
 
 // ---------------------------------------------------------------------------
@@ -89,3 +91,5 @@ private:
     const AssetDatabase &assets_;
     const ComponentDefs &defs_;
 };
+
+} // namespace engine

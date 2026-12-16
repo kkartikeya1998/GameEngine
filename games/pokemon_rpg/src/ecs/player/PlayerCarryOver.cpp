@@ -2,6 +2,9 @@
 
 #include "engine/ecs/Registry.h"
 
+using engine::EntityID;
+using engine::Registry;
+
 namespace
 {
     template <typename T>

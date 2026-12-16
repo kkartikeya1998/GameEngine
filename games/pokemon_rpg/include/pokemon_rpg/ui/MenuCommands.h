@@ -10,25 +10,25 @@ struct MenuContext {
 };
 
 // Sets navigateUp when bound key is triggered
-class NavigateUpCommand : public ICommand<MenuContext> {
+class NavigateUpCommand : public engine::ICommand<MenuContext> {
 public:
     void execute(MenuContext &ctx) const override { ctx.navigateUp = true; }
 };
 
 // Sets navigateDown when bound key is triggered
-class NavigateDownCommand : public ICommand<MenuContext> {
+class NavigateDownCommand : public engine::ICommand<MenuContext> {
 public:
     void execute(MenuContext &ctx) const override { ctx.navigateDown = true; }
 };
 
 // Sets confirm when bound key is triggered
-class ConfirmCommand : public ICommand<MenuContext> {
+class ConfirmCommand : public engine::ICommand<MenuContext> {
 public:
     void execute(MenuContext &ctx) const override { ctx.confirm = true; }
 };
 
 // Sets cancel when bound key is triggered
-class CancelCommand : public ICommand<MenuContext> {
+class CancelCommand : public engine::ICommand<MenuContext> {
 public:
     void execute(MenuContext &ctx) const override { ctx.cancel = true; }
 };

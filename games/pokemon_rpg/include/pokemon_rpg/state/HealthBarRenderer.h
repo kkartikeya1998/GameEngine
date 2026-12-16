@@ -3,12 +3,12 @@
 #include "engine/math/Vec2.h"
 #include "engine/render/Color.h"
 
-class Registry;
-class RenderSystem;
+namespace engine { class Registry; }
+namespace engine { class RenderSystem; }
 struct HealthBarAnchorComponent;
 struct HealthBarConfig;
-struct SpriteAssetComponent;
-struct SpriteFrameComponent;
+namespace engine { struct SpriteAssetComponent; }
+namespace engine { struct SpriteFrameComponent; }
 
 // Draws the health bar of every combatant (B07, docs/battle/ARCHITECTURE §9):
 // for each entity with CombatantComponent, HealthComponent, HealthBarComponent
@@ -21,28 +21,28 @@ namespace HealthBarRenderer
 {
     struct BarRects
     {
-        FloatRect border;     // the outline: the background grown by config.border on every side
-        FloatRect background; // the full bar
-        FloatRect fill;       // left-aligned inside the background
+        engine::FloatRect border;     // the outline: the background grown by config.border on every side
+        engine::FloatRect background; // the full bar
+        engine::FloatRect fill;       // left-aligned inside the background
     };
 
     // The fill colour for a bar `shown` full: high above config.highAbove,
     // mid above config.midAbove, low otherwise.
-    Color fillColor(float shown, const HealthBarConfig &config);
+    engine::Color fillColor(float shown, const HealthBarConfig &config);
 
     // How far above its position (world px) an entity's bar goes: the anchor's
     // offset times the sprite's scale if it has a "healthBar" anchor, else the
     // current frame's height times the scale (the top of the frame, as
     // sprites are drawn bottom-centred at the position), else 0. Any pointer
     // may be null.
-    float anchorHeight(const SpriteFrameComponent *frame, const SpriteAssetComponent *asset,
+    float anchorHeight(const engine::SpriteFrameComponent *frame, const engine::SpriteAssetComponent *asset,
                        const HealthBarAnchorComponent *anchor);
 
     // The bar of an entity at `position` whose bar anchor is `anchorHeight`
     // world px above it: centred on x, the outline's bottom `config.margin`
     // above the anchor. `shown` is clamped to 0..1.
-    BarRects barRects(Vec2f position, float anchorHeight, float shown, const HealthBarConfig &config);
+    BarRects barRects(engine::Vec2f position, float anchorHeight, float shown, const HealthBarConfig &config);
 
     // Submits every combatant's bar, above its anchorHeight.
-    void submit(RenderSystem &renderSystem, const Registry &registry, const HealthBarConfig &config);
+    void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const HealthBarConfig &config);
 }

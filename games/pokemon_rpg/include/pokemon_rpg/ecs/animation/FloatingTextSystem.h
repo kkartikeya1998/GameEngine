@@ -24,27 +24,27 @@ inline constexpr unsigned int kPopupCharacterSize = 16;
 // popup follows it while it lives, and stays put once it is gone), which
 // rises and fades for kPopupSeconds, then LifetimeSystem destroys it. Takes
 // the position by value: the add calls below may move the Position pool.
-inline EntityID spawn(Registry &registry, EntityID owner, Vec2f ownerPosition, Vec2f offset, std::string text,
-                      Color color)
+inline engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
+                      engine::Color color)
 {
-    const EntityID popup = registry.create();
-    registry.add<PositionComponent>(popup, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
+    const engine::EntityID popup = registry.create();
+    registry.add<engine::PositionComponent>(popup, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
     registry.add<TextRenderComponent>(popup, std::move(text), color, kPopupCharacterSize,
-                                      RenderLayer::ForegroundEffects);
+                                      engine::RenderLayer::ForegroundEffects);
     registry.add<LifetimeComponent>(popup, kPopupSeconds);
     registry.add<FloatingTextComponent>(popup, owner, offset, kPopupRiseSpeed, kPopupSeconds).ownerPosition =
         ownerPosition;
     return popup;
 }
 
-inline void update(Registry &registry)
+inline void update(engine::Registry &registry)
 {
-    registry.each<FloatingTextComponent, PositionComponent, TextRenderComponent, LifetimeComponent>(
-        [&registry](EntityID, FloatingTextComponent &floating, PositionComponent &pos,
+    registry.each<FloatingTextComponent, engine::PositionComponent, TextRenderComponent, LifetimeComponent>(
+        [&registry](engine::EntityID, FloatingTextComponent &floating, engine::PositionComponent &pos,
                     TextRenderComponent &text, const LifetimeComponent &lifetime)
     {
         // Owner gone (a fainted wild creature): rise and fade from where it was.
-        if (const auto *ownerPos = registry.get<PositionComponent>(floating.owner))
+        if (const auto *ownerPos = registry.get<engine::PositionComponent>(floating.owner))
             floating.ownerPosition = {ownerPos->x, ownerPos->y};
 
         float elapsed = std::max(0.f, floating.totalSeconds - lifetime.remainingSeconds);

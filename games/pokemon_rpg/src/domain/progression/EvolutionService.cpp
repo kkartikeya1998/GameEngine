@@ -17,6 +17,12 @@
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::EntityID;
+using engine::EventBus;
+using engine::Registry;
+
 EvolutionService::EvolutionService(Registry &registry, HealthService &health, const AssetDatabase &assets,
                                    EventBus &events, FormApplyFn applyForm)
     : registry_(registry), health_(health), assets_(assets), events_(events), applyForm_(std::move(applyForm))

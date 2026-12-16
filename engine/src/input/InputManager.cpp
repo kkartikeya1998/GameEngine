@@ -1,5 +1,7 @@
 #include "engine/input/InputManager.h"
 
+namespace engine
+{
 namespace
 {
     // Unknown and out-of-range keys have no slot.
@@ -75,3 +77,5 @@ bool InputManager::WasKeyPressed(Key key) const
 {
     return hasSlot(key) && pressedFrame_[slot(key)];
 }
+
+} // namespace engine

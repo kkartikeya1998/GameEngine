@@ -4,6 +4,9 @@
 #include <format>
 #include <unordered_set>
 
+using engine::JsonReader;
+using engine::ValidationContext;
+
 namespace
 {
     bool lists(const std::vector<std::string> &types, const std::string &type)

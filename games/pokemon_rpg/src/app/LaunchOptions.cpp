@@ -1,5 +1,7 @@
 #include "pokemon_rpg/app/LaunchOptions.h"
 
+using engine::Result;
+
 Result<LaunchOptions, std::string> LaunchOptions::parse(const std::vector<std::string> &args,
                                                          const std::optional<std::string> &envAssets,
                                                          const std::filesystem::path &exeDir)

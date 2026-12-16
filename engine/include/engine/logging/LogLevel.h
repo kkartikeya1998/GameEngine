@@ -1,4 +1,7 @@
 #pragma once
+
+namespace engine
+{
 // Different log levels supported
 enum class LogLevel
 {
@@ -9,3 +12,5 @@ enum class LogLevel
     Error,
     Fatal
 };
+
+} // namespace engine

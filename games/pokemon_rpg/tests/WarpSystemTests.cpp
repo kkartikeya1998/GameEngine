@@ -12,6 +12,11 @@
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WarpSystem.h"
 
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+
 namespace
 {
     constexpr float T = 64.f;

@@ -3,6 +3,15 @@
 
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace MovementSystem
 {
 

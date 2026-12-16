@@ -5,6 +5,8 @@
 #include <utility>
 #include "engine/assets/metadata/ImageScale.h"
 
+namespace engine
+{
 namespace
 {
     constexpr float kTicksPerSecond = 60.f; // the unit of "durations"
@@ -157,3 +159,5 @@ AnimationSet AnimationSet::read(JsonReader &in, const IAssetResolver &resolver, 
     set.clips.merge(copied);
     return set;
 }
+
+} // namespace engine

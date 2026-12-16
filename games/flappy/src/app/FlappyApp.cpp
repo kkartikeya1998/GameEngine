@@ -12,6 +12,16 @@
 #include "flappy/content/FlappyTuning.h"
 #include "flappy/state/FlappyStates.h"
 
+using engine::AssetDatabase;
+using engine::AssetLoadException;
+using engine::EngineConfig;
+using engine::EngineServices;
+using engine::FontHandle;
+using engine::FrameTime;
+using engine::IGameState;
+using engine::JsonMetadataSource;
+using engine::Result;
+
 // ---- FileBestScoreStore --------------------------------------------------------
 
 FileBestScoreStore::FileBestScoreStore(std::filesystem::path file) : file_(std::move(file))

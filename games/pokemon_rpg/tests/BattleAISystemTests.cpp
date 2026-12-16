@@ -21,6 +21,12 @@
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::VelocityComponent;
+
 namespace
 {
     constexpr float kStep = 1.f / 60.f;

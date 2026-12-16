@@ -6,6 +6,9 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+using engine::EntityID;
+using engine::Registry;
+
 namespace
 {
     struct Fixture

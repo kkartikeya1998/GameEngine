@@ -8,7 +8,7 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 
-class Registry;
+namespace engine { class Registry; }
 
 // The player state that survives a map change (D23): taken from the old
 // player before the registry is cleared, given to the new one once it spawned.
@@ -24,8 +24,8 @@ struct PlayerCarryOver
 };
 
 // Copies the carried state of `player`. Components it lacks stay default (or empty).
-PlayerCarryOver takePlayerCarryOver(Registry &registry, EntityID player);
+PlayerCarryOver takePlayerCarryOver(engine::Registry &registry, engine::EntityID player);
 
 // Replaces the inventory and health of `player` with the carried ones, and its
 // creature, exp and stats with those carried.
-void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarryOver &carried);
+void applyPlayerCarryOver(engine::Registry &registry, engine::EntityID player, const PlayerCarryOver &carried);

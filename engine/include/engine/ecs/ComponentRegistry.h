@@ -15,6 +15,8 @@
 #include "engine/utility/Result.h"
 #include "external/json.hpp"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // ComponentCheck — where a component's check function reports bad values, as
 // "<path of the component>: <message>", and looks up what they refer to.
@@ -155,3 +157,5 @@ private:
 
     std::vector<Entry> entries_;
 };
+
+} // namespace engine

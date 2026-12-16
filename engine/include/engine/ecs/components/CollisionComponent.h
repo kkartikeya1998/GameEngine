@@ -2,6 +2,8 @@
 
 #include "engine/math/AABB.h"
 
+namespace engine
+{
 struct CollisionComponent {
     float offsetX = 0.f;
     float offsetY = 0.f;
@@ -23,3 +25,5 @@ struct CollisionComponent {
         };
     }
 };
+
+} // namespace engine

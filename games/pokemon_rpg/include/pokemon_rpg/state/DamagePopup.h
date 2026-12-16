@@ -11,7 +11,7 @@ namespace DamagePopup
     struct Text
     {
         std::string text;
-        Color color;
+        engine::Color color;
     };
 
     // `effectiveness` is CombatantDamaged::effectiveness: > 1 super effective,

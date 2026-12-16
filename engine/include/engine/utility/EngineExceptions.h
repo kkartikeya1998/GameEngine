@@ -2,6 +2,8 @@
 #include <stdexcept>
 #include <string>
 
+namespace engine
+{
 // Unrecoverable engine failures. These propagate to a single boundary
 // (main.cpp) which logs and terminates cleanly. Never thrown *or caught*
 // mid-frame: if you're tempted to catch one inside a state's Update or a
@@ -33,3 +35,5 @@ class RendererInitException : public EngineException
 public:
     explicit RendererInitException(const std::string &what) : EngineException(what) {}
 };
+
+} // namespace engine

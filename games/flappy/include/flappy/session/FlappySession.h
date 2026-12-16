@@ -10,7 +10,7 @@
 #include "flappy/domain/Difficulty.h"
 
 class Random;
-class RenderSystem;
+namespace engine { class RenderSystem; }
 class ScoreService;
 struct FlappyTuning;
 
@@ -18,12 +18,12 @@ struct FlappyTuning;
 // owns (FlappyGame), which outlive every state and so every session.
 struct FlappySessionCtx
 {
-    Registry &registry;          // the session's own member
+    engine::Registry &registry;          // the session's own member
     const FlappyTuning &tuning;  // in the AssetDatabase, immutable after finalize
     const Playfield &playfield;  // the session's own member
     Random &random;              // owned by FlappyGame
-    EventBus &events;            // owned by FlappyGame
-    EntityID bird;
+    engine::EventBus &events;            // owned by FlappyGame
+    engine::EntityID bird;
     bool flapRequested = false;  // set by tick(), consumed by the first fixed step
     Difficulty difficulty;       // from the score, refreshed every tick
 };
@@ -42,7 +42,7 @@ class FlappySession
 {
 public:
     // Every reference must outlive the session (see FlappySessionCtx).
-    FlappySession(const FlappyTuning &tuning, Playfield playfield, Random &random, EventBus &events,
+    FlappySession(const FlappyTuning &tuning, Playfield playfield, Random &random, engine::EventBus &events,
                   ScoreService &score);
 
     FlappySession(const FlappySession &) = delete;
@@ -52,27 +52,27 @@ public:
     void reset();
     // Runs one frame of the schedule. `flap` is this frame's flap press; it
     // acts in the first fixed step (kept for the next frame if there is none).
-    void tick(const FrameTime &frameTime, bool flap);
+    void tick(const engine::FrameTime &frameTime, bool flap);
     // The bird has crashed.
     bool isOver() const;
 
-    void render(RenderSystem &renderSystem) const;
+    void render(engine::RenderSystem &renderSystem) const;
 
-    const Registry &registry() const { return registry_; }
-    Registry &registry() { return registry_; }
-    EntityID bird() const { return ctx_.bird; }
+    const engine::Registry &registry() const { return registry_; }
+    engine::Registry &registry() { return registry_; }
+    engine::EntityID bird() const { return ctx_.bird; }
     const Playfield &playfield() const { return playfield_; }
     float groundY() const;
-    const SystemScheduler<FlappySessionCtx> &schedule() const { return schedule_; }
+    const engine::SystemScheduler<FlappySessionCtx> &schedule() const { return schedule_; }
 
 private:
-    Registry registry_;
+    engine::Registry registry_;
     Playfield playfield_;
     ScoreService &score_; // owned by FlappyGame
     FlappySessionCtx ctx_; // after registry_ and playfield_: refers to them
-    SystemScheduler<FlappySessionCtx> schedule_;
-    std::vector<Subscription> subs_; // last: unsubscribe before the rest goes
+    engine::SystemScheduler<FlappySessionCtx> schedule_;
+    std::vector<engine::Subscription> subs_; // last: unsubscribe before the rest goes
 };
 
 // Registers Flappy's systems in run order. The only place the order is written.
-void buildFlappySchedule(SystemScheduler<FlappySessionCtx> &schedule);
+void buildFlappySchedule(engine::SystemScheduler<FlappySessionCtx> &schedule);

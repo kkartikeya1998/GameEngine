@@ -12,6 +12,8 @@
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/resources/ResourceCache.h"
 
+namespace engine
+{
 namespace
 {
     std::filesystem::path makeRoot()
@@ -123,3 +125,5 @@ TEST_SUITE("ResourceCache")
         CHECK(cache.textWidth(missing, "", 24) == 0.f);
     }
 }
+
+} // namespace engine

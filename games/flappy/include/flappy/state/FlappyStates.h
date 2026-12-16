@@ -22,14 +22,14 @@
 // screen behind them. Build states through FlappyStates::make*.
 // ---------------------------------------------------------------------------
 
-class PlayState : public IGameState
+class PlayState : public engine::IGameState
 {
 public:
     explicit PlayState(FlappyContext ctx);
 
     void OnEnter() override;
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
     // Called by ReadyState: the round starts with a flap on the next update.
     void start();
@@ -41,41 +41,41 @@ public:
 private:
     FlappyContext ctx_;
     FlappySession session_;
-    KeyBindings<FlappyIntent> input_;
+    engine::KeyBindings<FlappyIntent> input_;
     bool pendingFlap_ = false;
     bool overShown_ = false; // GameOverState pushed for this round
 };
 
-class ReadyState : public IGameState
+class ReadyState : public engine::IGameState
 {
 public:
     // play is below this overlay on the stack, so it outlives it (overlays
     // are popped, and destroyed on Clear, before the states under them).
     ReadyState(FlappyContext ctx, PlayState &play);
 
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     FlappyContext ctx_;
     PlayState &play_; // below this overlay (see the constructor)
-    KeyBindings<FlappyIntent> input_;
+    engine::KeyBindings<FlappyIntent> input_;
 };
 
-class PauseState : public IGameState
+class PauseState : public engine::IGameState
 {
 public:
     explicit PauseState(FlappyContext ctx);
 
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     FlappyContext ctx_;
-    KeyBindings<FlappyIntent> input_;
+    engine::KeyBindings<FlappyIntent> input_;
 };
 
-class GameOverState : public IGameState
+class GameOverState : public engine::IGameState
 {
 public:
     // Input is ignored for this long, so a flap mashed at the crash doesn't
@@ -85,20 +85,20 @@ public:
     // play is below this overlay on the stack (see ReadyState).
     GameOverState(FlappyContext ctx, PlayState &play);
 
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:
     FlappyContext ctx_;
     PlayState &play_; // below this overlay
-    KeyBindings<FlappyIntent> input_;
+    engine::KeyBindings<FlappyIntent> input_;
     double shownFor_ = 0.0;
 };
 
 namespace FlappyStates
 {
-    std::unique_ptr<IGameState> makePlay(FlappyContext ctx);
-    std::unique_ptr<IGameState> makeReady(FlappyContext ctx, PlayState &play);
-    std::unique_ptr<IGameState> makePause(FlappyContext ctx);
-    std::unique_ptr<IGameState> makeGameOver(FlappyContext ctx, PlayState &play);
+    std::unique_ptr<engine::IGameState> makePlay(FlappyContext ctx);
+    std::unique_ptr<engine::IGameState> makeReady(FlappyContext ctx, PlayState &play);
+    std::unique_ptr<engine::IGameState> makePause(FlappyContext ctx);
+    std::unique_ptr<engine::IGameState> makeGameOver(FlappyContext ctx, PlayState &play);
 }

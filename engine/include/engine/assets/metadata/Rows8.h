@@ -1,6 +1,8 @@
 #pragma once
 #include "engine/ecs/components/DirectionComponent.h"
 
+namespace engine
+{
 // The "rows8" sheet layout: one row of frames per direction, clockwise from
 // down (the layout of the PMD sprite sheets).
 namespace Rows8
@@ -24,3 +26,5 @@ namespace Rows8
         return 0;
     }
 }
+
+} // namespace engine

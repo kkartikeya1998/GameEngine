@@ -9,6 +9,8 @@
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
 
+using engine::Result;
+
 StepHandlers StepHandlers::withBuiltinSteps()
 {
     StepHandlers handlers;

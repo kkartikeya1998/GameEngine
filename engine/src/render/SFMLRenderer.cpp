@@ -7,6 +7,8 @@
 #include <SFML/Graphics.hpp>
 #include <format>
 
+namespace engine
+{
 namespace
 {
     // Engine value types → SFML, at the draw call (D34).
@@ -178,3 +180,5 @@ std::optional<WindowEvent> SFMLRenderer::pollEvent()
     }
     return std::nullopt;
 }
+
+} // namespace engine

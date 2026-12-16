@@ -5,6 +5,8 @@
 #include <string>
 #include <utility>
 
+namespace engine
+{
 FileSystemAssetResolver::FileSystemAssetResolver(std::filesystem::path root)
     : root_(root.empty() ? std::move(root) : root.lexically_normal())
 {
@@ -37,3 +39,5 @@ std::optional<std::string> FileSystemAssetResolver::check(std::string_view refer
         return std::format("names a missing file: {}", path.generic_string());
     return std::nullopt;
 }
+
+} // namespace engine

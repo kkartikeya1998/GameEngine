@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // AnimationComponent — which clip an entity plays and how far it is.
 // AnimationSystem advances it and writes the frame into SpriteFrameComponent.
@@ -28,3 +30,5 @@ struct AnimationComponent {
         finished = false;
     }
 };
+
+} // namespace engine

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+namespace engine
+{
 void CameraSystem::update(const PositionComponent &target, const FloatRect &worldBounds, CameraComponent &camera)
 {
     const float left = worldBounds.position.x;
@@ -23,3 +25,5 @@ void CameraSystem::update(const PositionComponent &target, const FloatRect &worl
                          ? top + worldH / 2.f
                          : std::clamp(target.y, top + halfH, top + worldH - halfH);
 }
+
+} // namespace engine

@@ -4,6 +4,8 @@
 #include <string_view>
 #include <vector>
 
+namespace engine
+{
 // One content file and the id its place in the folder gives it.
 struct AssetFile
 {
@@ -20,3 +22,5 @@ struct AssetFile
 // that doesn't exist has no files.
 // ---------------------------------------------------------------------------
 std::vector<AssetFile> findAssetFiles(const std::filesystem::path &folder, std::string_view suffix);
+
+} // namespace engine

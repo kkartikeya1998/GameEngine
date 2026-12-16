@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Handles to resources owned by ResourceCache. A handle is an index into the
 // cache's slots plus one, so a default-constructed handle (id 0) names
@@ -24,3 +26,5 @@ struct FontHandle
     bool valid() const { return id != 0; }
     friend bool operator==(FontHandle, FontHandle) = default;
 };
+
+} // namespace engine

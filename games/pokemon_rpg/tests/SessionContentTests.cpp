@@ -15,6 +15,11 @@
 #include "engine/ecs/PrefabLibrary.h"
 #include "engine/utility/EngineExceptions.h"
 
+using engine::AssetLoadException;
+using engine::JsonMetadataSource;
+using engine::PrefabLibrary;
+using engine::TempFolder;
+
 namespace
 {
     constexpr const char *kScene = R"({"name": "S", "size": [1, 1], "spawns": {"default": [0, 0]}, "entities": [],

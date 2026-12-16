@@ -20,26 +20,26 @@
 // object and destroys it last, after every state. The bus is dispatched in
 // OnFrameEnd, after the states update and before they render.
 // ---------------------------------------------------------------------------
-class FlappyGame final : public IGame
+class FlappyGame final : public engine::IGame
 {
 public:
     // config.seed is used as given; the app picks a random one.
     FlappyGame(FlappyConfig config, std::filesystem::path assetRoot, std::filesystem::path bestScoreFile);
 
-    EngineConfig Config() const override;
-    void RegisterAssets(AssetDatabase &assets) override;
+    engine::EngineConfig Config() const override;
+    void RegisterAssets(engine::AssetDatabase &assets) override;
     // Throws AssetLoadException if the tuning has no "default" entry.
-    std::unique_ptr<IGameState> CreateInitialState(EngineServices engine) override;
-    void OnFrameEnd(const FrameTime &frameTime) override;
+    std::unique_ptr<engine::IGameState> CreateInitialState(engine::EngineServices engine) override;
+    void OnFrameEnd(const engine::FrameTime &frameTime) override;
 
     const ScoreService &score() const { return score_; }
-    EventBus &events() { return events_; }
+    engine::EventBus &events() { return events_; }
 
 private:
     FlappyConfig config_;
     std::filesystem::path assetRoot_;
     Random random_;           // after config_: seeded from it
-    EventBus events_;
+    engine::EventBus events_;
     FileBestScoreStore store_;
     ScoreService score_;      // after store_: loads the best from it
 };

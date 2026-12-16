@@ -16,6 +16,8 @@
 #include "engine/state/IGameState.h"
 #include "engine/state/StateMachine.h"
 
+namespace engine
+{
 namespace
 {
     using Log = std::vector<std::string>;
@@ -492,3 +494,5 @@ TEST_SUITE("StateMachine")
         CHECK(machine.Empty());
     }
 }
+
+} // namespace engine

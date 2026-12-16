@@ -8,6 +8,8 @@
 #include "TempFolder.h"
 #include "engine/assets/AssetFiles.h"
 
+namespace engine
+{
 TEST_SUITE("AssetFiles")
 {
     TEST_CASE("ids are paths without the suffix, in order")
@@ -47,3 +49,5 @@ TEST_SUITE("AssetFiles")
         CHECK(findAssetFiles(folder.path() / "nowhere", ".prefab.json").empty());
     }
 }
+
+} // namespace engine

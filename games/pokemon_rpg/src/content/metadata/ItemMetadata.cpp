@@ -1,6 +1,9 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include <format>
 
+using engine::JsonReader;
+using engine::ValidationContext;
+
 ItemMetadata ItemMetadata::read(JsonReader& in, const std::string& id, const ItemEffectRegistry& effects) {
     ItemMetadata m;
     m.name        = in.optional("displayName", id);

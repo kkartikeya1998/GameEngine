@@ -4,6 +4,13 @@
 #include "engine/resources/ResourceCache.h"
 #include "pokemon_rpg/world/Map.h"
 
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::ResourceCache;
+using engine::TextureHandle;
+using engine::TileDrawInfo;
+namespace Culling = engine::Culling;
+
 void MapRenderer::submitTiles(RenderSystem &renderSystem, ResourceCache &resources, const Map &map,
                               const Culling::TileRange &range)
 {

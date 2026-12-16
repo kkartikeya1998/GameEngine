@@ -21,7 +21,7 @@ struct LaunchOptions
 
     // args excludes the program name. envAssets is POKEMON_ASSETS (nullopt if
     // unset or empty). Err names the bad argument.
-    [[nodiscard]] static Result<LaunchOptions, std::string> parse(const std::vector<std::string> &args,
+    [[nodiscard]] static engine::Result<LaunchOptions, std::string> parse(const std::vector<std::string> &args,
                                                                   const std::optional<std::string> &envAssets,
                                                                   const std::filesystem::path &exeDir);
 };

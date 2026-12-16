@@ -3,6 +3,9 @@
 #include "pokemon_rpg/ecs/collision/CollisionSystem.h"
 #include "pokemon_rpg/world/Map.h"
 
+using engine::AABB;
+using engine::EntityID;
+
 bool SessionNavigation::inBounds(const AABB &box) const
 {
     return map_.inBounds(box);

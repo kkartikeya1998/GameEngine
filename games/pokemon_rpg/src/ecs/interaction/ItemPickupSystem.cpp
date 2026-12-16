@@ -1,6 +1,9 @@
 #include "pokemon_rpg/ecs/interaction/ItemPickupSystem.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 
+using engine::EntityID;
+using engine::Registry;
+
 void ItemPickupSystem::pickup(Registry& registry, const ItemGrantFn& grant, EntityID player, EntityID worldItem) {
     const auto* item = registry.get<WorldItemComponent>(worldItem);
     if (!item) return;

@@ -11,6 +11,12 @@
 #include "flappy/app/FlappyGame.h"
 #include "flappy/app/FlappyLaunch.h"
 
+using engine::Application;
+using engine::executableDir;
+using engine::FileSink;
+using engine::Logger;
+using engine::Result;
+
 int main(int argc, char **argv)
 {
     const std::vector<std::string> args(argv + (argc > 0 ? 1 : 0), argv + argc);

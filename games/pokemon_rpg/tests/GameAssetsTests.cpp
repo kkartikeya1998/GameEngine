@@ -15,6 +15,12 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/Tileset.h"
 
+using engine::AssetDatabase;
+using engine::AssetLoadException;
+using engine::EngineConfig;
+using engine::JsonMetadataSource;
+using engine::TempFolder;
+
 namespace
 {
     // The AssetLoadException message makeAssets(files) throws, or "" if none.

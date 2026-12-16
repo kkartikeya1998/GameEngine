@@ -42,6 +42,23 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/session/GameSession.h"
 
+using engine::AABB;
+using engine::AssetDatabase;
+using engine::CameraComponent;
+using engine::CollisionComponent;
+using engine::Color;
+using engine::DirectionComponent;
+using engine::EngineException;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Stage;
+using engine::Subscription;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace
 {
     constexpr const char *kStart = "start";

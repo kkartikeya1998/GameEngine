@@ -9,6 +9,6 @@ namespace CollisionSystem {
     // `self` (so a moving entity doesn't collide with its own not-yet-updated
     // box). Candidates come from the spatial index; the overlap is checked
     // against their current Position and Collision (S29, D39).
-    bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const AABB& box,
-                       EntityID self = NullEntity);
+    bool isAreaBlocked(const engine::Registry& registry, const SpatialIndex& index, const engine::AABB& box,
+                       engine::EntityID self = engine::NullEntity);
 }

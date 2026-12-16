@@ -13,7 +13,7 @@ enum class ItemCategory { Medicine, PokeBall, KeyItem, TM, Berry, HeldItem, Misc
 // itemId + quantity only —
 // this is display name, description, icon,
 // stacking rules, and what using the item does.
-struct ItemMetadata : public AssetMetadataName {
+struct ItemMetadata : public engine::AssetMetadataName {
     std::string description;
     ItemCategory category = ItemCategory::Misc;
     std::string icon;            // not used yet
@@ -25,8 +25,8 @@ struct ItemMetadata : public AssetMetadataName {
 
     // Every key is optional; "displayName" defaults to the id. "effects" is read
     // through `effects`.
-    static ItemMetadata read(JsonReader& in, const std::string& id, const ItemEffectRegistry& effects);
+    static ItemMetadata read(engine::JsonReader& in, const std::string& id, const ItemEffectRegistry& effects);
     // maxStack >= 1, then each effect's validator (ItemEffectRegistry), e.g.
     // heal amount >= 1 and an interaction id names an Interaction (link phase).
-    static void validate(const ItemMetadata& meta, ValidationContext& ctx, const ItemEffectRegistry& effects);
+    static void validate(const ItemMetadata& meta, engine::ValidationContext& ctx, const ItemEffectRegistry& effects);
 };

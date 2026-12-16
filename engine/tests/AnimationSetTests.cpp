@@ -11,6 +11,8 @@
 #include "engine/core/EngineConfig.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace engine
+{
 namespace
 {
     // An asset root with the image "hero.png" and a database of 128 px tiles.
@@ -158,3 +160,5 @@ TEST_SUITE("AnimationSet")
         CHECK(errorCount(error) == 9);
     }
 }
+
+} // namespace engine

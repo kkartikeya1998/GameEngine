@@ -3,7 +3,7 @@
 #include "engine/ecs/EntityID.h"
 
 class Random;
-class Registry;
+namespace engine { class Registry; }
 
 // ---------------------------------------------------------------------------
 // BattleAISystem — the opponent's side of a battle (B11, D54, D61). For each
@@ -31,5 +31,5 @@ namespace BattleAISystem
     // The jitter after the cooldown: 0..JITTER_MS ms, in whole ms (D54).
     constexpr int JITTER_MS = 500;
 
-    void update(Registry &registry, EntityID player, Random &random, float dt);
+    void update(engine::Registry &registry, engine::EntityID player, Random &random, float dt);
 }

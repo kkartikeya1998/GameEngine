@@ -7,6 +7,6 @@
 // What a battle needs beyond this is in StatsComponent.
 struct CreatureComponent
 {
-    AssetHandle<Species> species;
+    engine::AssetHandle<Species> species;
     int level = 1;
 };

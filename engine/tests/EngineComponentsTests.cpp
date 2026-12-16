@@ -15,6 +15,8 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 
+namespace engine
+{
 namespace
 {
     using Errors = std::vector<std::string>;
@@ -213,3 +215,5 @@ TEST_SUITE("EngineComponents")
                   .empty());
     }
 }
+
+} // namespace engine

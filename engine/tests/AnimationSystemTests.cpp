@@ -16,6 +16,8 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 
+namespace engine
+{
 namespace
 {
     // The sets "hero" and "other", whose clips have frames of 16x24 pixels and
@@ -137,3 +139,5 @@ TEST_SUITE("AnimationSystem")
         CHECK(f.frame(e).texturePath == "hero.png");
     }
 }
+
+} // namespace engine
