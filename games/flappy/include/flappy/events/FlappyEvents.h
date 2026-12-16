@@ -1,5 +1,7 @@
 #pragma once
 
+namespace flappy
+{
 // Facts published by Flappy's systems on the app's EventBus. Delivered when
 // the bus is dispatched (FlappyGame::OnFrameEnd), not when published.
 
@@ -25,3 +27,5 @@ struct BirdCrashed
 {
     CrashCause cause = CrashCause::Pipe;
 };
+
+} // namespace flappy

@@ -16,6 +16,8 @@
 #include "pokemon_rpg/state/MapRenderer.h"
 #include "pokemon_rpg/world/Map.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::CameraView;
 using engine::Color;
@@ -140,3 +142,5 @@ TEST_SUITE("MapRenderer")
         CHECK(f.sprites[1].position == Vec2f{32.f, 0.f});
     }
 }
+
+} // namespace pokemon_rpg

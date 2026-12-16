@@ -12,6 +12,8 @@
 #include "engine/logging/Logger.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetError;
 using engine::AssetLoadException;
 using engine::Color;
@@ -245,3 +247,5 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
         message += std::format("\n  {}: {}", file, error);
     throw AssetLoadException(message);
 }
+
+} // namespace pokemon_rpg

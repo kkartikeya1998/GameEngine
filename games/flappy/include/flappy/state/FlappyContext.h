@@ -4,6 +4,9 @@
 #include "engine/services/EngineServices.h"
 
 namespace engine { class EventBus; }
+
+namespace flappy
+{
 class Random;
 class ScoreService;
 struct FlappyConfig;
@@ -25,3 +28,5 @@ struct FlappyContext
     ScoreService &score;
     engine::FontHandle font;            // the UI font, from engine.resources
 };
+
+} // namespace flappy

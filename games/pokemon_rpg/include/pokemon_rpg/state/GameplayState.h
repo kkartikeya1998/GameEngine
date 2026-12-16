@@ -13,6 +13,8 @@
 #include "pokemon_rpg/state/GameplayIntent.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
 
+namespace pokemon_rpg
+{
 class GameSession;
 
 class GameplayState : public engine::IGameState
@@ -46,3 +48,5 @@ private:
     // session is reset. CombatantDamaged → a damage popup (B08).
     std::vector<engine::Subscription> subs_;
 };
+
+} // namespace pokemon_rpg

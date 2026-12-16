@@ -1,6 +1,8 @@
 #pragma once
 #include "pokemon_rpg/core/GameConfig.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // EvolutionAnimation — the evolution screen's timeline, without input or a
 // state stack (docs/exp_evo ARCHITECTURE §9, E09). It plays
@@ -54,3 +56,5 @@ private:
     bool finished_ = false;
     bool evolved_ = false;
 };
+
+} // namespace pokemon_rpg

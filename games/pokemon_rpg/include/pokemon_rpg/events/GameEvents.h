@@ -9,6 +9,8 @@
 #include "engine/ecs/EntityID.h"
 #include "engine/math/Vec2.h"
 
+namespace pokemon_rpg
+{
 struct Species; // content/metadata/Species.h; a handle only needs the name
 
 // ---------------------------------------------------------------------------
@@ -126,3 +128,5 @@ struct Evolved
     engine::AssetHandle<Species> from;
     engine::AssetHandle<Species> into;
 };
+
+} // namespace pokemon_rpg

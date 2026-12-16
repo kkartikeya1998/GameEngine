@@ -2,6 +2,8 @@
 #include "pokemon_rpg/ui/UILayout.h"
 #include "engine/math/Vec2.h"
 
+namespace pokemon_rpg
+{
 // Stateless conversion of a UILayout into absolute screen-space pixels.
 // Pure function: same layout + bounds always produce the same UIRect.
 // Callers resolve against the current viewport (RenderSystem::viewportSize,
@@ -61,3 +63,5 @@ namespace UILayoutResolver
         return rect;
     }
 }
+
+} // namespace pokemon_rpg

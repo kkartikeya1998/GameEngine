@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Interaction steps — the parsed data of one step of an interaction script.
 // Plain, immutable after load. StepRegistry (content) creates them from JSON,
@@ -104,3 +106,5 @@ struct IfStep : InteractionStep
     StepList thenSteps;
     StepList elseSteps;
 };
+
+} // namespace pokemon_rpg

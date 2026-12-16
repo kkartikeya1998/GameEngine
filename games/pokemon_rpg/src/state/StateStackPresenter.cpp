@@ -7,6 +7,8 @@
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
+namespace pokemon_rpg
+{
 void StateStackPresenter::showDialogue(const std::string &text, IInteractionPresenter::DoneFn onDone)
 {
     // Applied at the end of the current StateMachine::Update.
@@ -45,3 +47,5 @@ void StateStackPresenter::showEvolution(EvolutionService &evolution, const Evolu
                 }));
         }));
 }
+
+} // namespace pokemon_rpg

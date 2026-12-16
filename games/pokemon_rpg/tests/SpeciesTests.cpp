@@ -11,6 +11,8 @@
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/battle/CreatureStats.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetLoadException;
 
 namespace
@@ -128,3 +130,5 @@ TEST_SUITE("Species")
         CHECK(lists(in("species/selfEvolution.species.json") + "evolution.into: a species can't evolve into itself"));
     }
 }
+
+} // namespace pokemon_rpg

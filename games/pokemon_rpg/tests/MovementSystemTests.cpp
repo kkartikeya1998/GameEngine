@@ -8,6 +8,8 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::DirectionComponent;
@@ -171,3 +173,5 @@ TEST_SUITE("MovementSystem")
         CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
     }
 }
+
+} // namespace pokemon_rpg

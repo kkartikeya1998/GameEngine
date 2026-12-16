@@ -1,6 +1,8 @@
 #pragma once
 #include "pokemon_rpg/content/metadata/Species.h"
 
+namespace pokemon_rpg
+{
 // A creature's stats at a level, from its species' base stats (docs/battle
 // §5.3). Integer maths, as the formula is usually given:
 //   HP    = 2·base·level / 100 + level + 10
@@ -27,3 +29,5 @@ namespace CreatureStats
                                   statAt(base.spDefense, level), statAt(base.speed, level)};
     }
 }
+
+} // namespace pokemon_rpg

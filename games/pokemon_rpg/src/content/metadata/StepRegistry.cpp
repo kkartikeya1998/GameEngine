@@ -7,6 +7,8 @@
 
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 
 StepRegistry StepRegistry::withBuiltinSteps()
@@ -141,3 +143,5 @@ StepRegistry StepRegistry::withBuiltinSteps()
         });
     return steps;
 }
+
+} // namespace pokemon_rpg

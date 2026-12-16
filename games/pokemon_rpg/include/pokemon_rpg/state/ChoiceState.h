@@ -11,6 +11,8 @@
 #include "pokemon_rpg/ui/MenuCommands.h"
 #include "pokemon_rpg/ui/Panel.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // ChoiceState — a question in the dialogue box, with its options in a small
 // list above the box's right end (a "choice" step, D46). Up and Down move the
@@ -53,3 +55,5 @@ private:
     std::function<void(std::size_t)> onChosen_;
     bool chosen_ = false;
 };
+
+} // namespace pokemon_rpg

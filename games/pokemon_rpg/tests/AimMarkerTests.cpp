@@ -15,6 +15,8 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/state/AimMarkerRenderer.h"
 
+namespace pokemon_rpg
+{
 using engine::CameraView;
 using engine::Color;
 using engine::EntityID;
@@ -108,3 +110,5 @@ TEST_SUITE("AimMarker")
         CHECK(rects.empty());
     }
 }
+
+} // namespace pokemon_rpg

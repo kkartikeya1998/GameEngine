@@ -1,5 +1,7 @@
 #pragma once
 
+namespace pokemon_rpg
+{
 // Screen anchors for UI elements, independent of pixel/resolution specifics.
 enum class HorizontalAnchor { Left, Center, Right };
 enum class VerticalAnchor   { Top, Center, Bottom };
@@ -38,3 +40,5 @@ struct UIRect
     float width = 0.f;
     float height = 0.f;
 };
+
+} // namespace pokemon_rpg

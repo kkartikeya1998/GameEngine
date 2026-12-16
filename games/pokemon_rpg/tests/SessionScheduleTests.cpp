@@ -48,6 +48,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::AnimationSystem;
 using engine::AssetDatabase;
@@ -355,3 +357,5 @@ TEST_SUITE("SessionSchedule")
         (void)wild;
     }
 }
+
+} // namespace pokemon_rpg

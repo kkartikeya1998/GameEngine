@@ -4,6 +4,8 @@
 #include "engine/math/AABB.h"
 #include "pokemon_rpg/world/Traversal.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // INavigationQuery — what movement asks about the world: is a box on the map,
 // can it cross the tiles under it, and is it in another entity's way.
@@ -23,3 +25,5 @@ public:
     // The box overlaps a solid entity other than `self`.
     virtual bool isBlocked(const engine::AABB &box, engine::EntityID self) const = 0;
 };
+
+} // namespace pokemon_rpg

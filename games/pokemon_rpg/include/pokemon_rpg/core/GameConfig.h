@@ -5,6 +5,8 @@
 
 #include "engine/render/Color.h"
 
+namespace pokemon_rpg
+{
 // The health bar above a combatant (B07, HealthBarRenderer). game.json's
 // "healthBar" sets these; the values here are what it leaves out. Sizes are
 // world pixels. The bar is a box `width` x `height` (a full bar: max HP) inside a
@@ -136,3 +138,5 @@ struct GameConfig
     float cameraViewWidth() const { return visibleTilesX() * tileSize; }
     float cameraViewHeight() const { return visibleTilesY() * tileSize; }
 };
+
+} // namespace pokemon_rpg

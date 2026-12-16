@@ -5,6 +5,8 @@
 #include "engine/ecs/components/AnimationComponent.h"
 #include "engine/logging/Logger.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // MovementAnimationSystem — the ONLY place "movement state" maps to
 // "which clip plays" (a dashing entity plays its DashComponent::clip). AnimationPlayerSystem/AnimationSystem stays
@@ -42,3 +44,5 @@ inline void update(engine::Registry &registry)
 }
 
 }
+
+} // namespace pokemon_rpg

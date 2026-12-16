@@ -4,6 +4,8 @@
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 #include "pokemon_rpg/domain/progression/IEvolutionPresenter.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // StateStackPresenter — IInteractionPresenter and IEvolutionPresenter on the
 // state stack. showDialogue pushes a DialogueState that calls onDone when it
@@ -29,3 +31,5 @@ public:
 private:
     GameContext ctx_;
 };
+
+} // namespace pokemon_rpg

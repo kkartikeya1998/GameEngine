@@ -5,6 +5,8 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/progression/EvolutionTimeline.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     // How often the form changes from t = 0 to the end, sampled every `step` s.
@@ -91,3 +93,5 @@ TEST_SUITE("EvolutionTimeline")
         }
     }
 }
+
+} // namespace pokemon_rpg

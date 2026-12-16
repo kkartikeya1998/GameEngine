@@ -1,5 +1,7 @@
 #pragma once
 
+namespace pokemon_rpg
+{
 // The battle AI of a non-player combatant (BattleAISystem, B11). Runtime
 // only: added to the opponent by BattleDirector at start, which fills
 // `preferredRange` and `speed`, and removed when the battle ends.
@@ -16,3 +18,5 @@ struct BattleAIComponent
     // Walking speed while approaching (world px/s): the creature's wander speed.
     float speed = 0.f;
 };
+
+} // namespace pokemon_rpg

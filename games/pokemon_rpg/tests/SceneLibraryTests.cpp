@@ -20,6 +20,8 @@
 #include "pokemon_rpg/session/SceneLibrary.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 
+namespace pokemon_rpg
+{
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::JsonMetadataSource;
@@ -159,3 +161,5 @@ TEST_SUITE("SceneSpawner")
         }
     }
 }
+
+} // namespace pokemon_rpg

@@ -5,6 +5,8 @@
 #include "flappy/domain/IBestScoreStore.h"
 #include "flappy/domain/ScoreService.h"
 
+namespace flappy
+{
 Difficulty difficultyFor(int score, const FlappyTuning &tuning)
 {
     const int level = std::max(score, 0) / std::max(tuning.rampEvery, 1);
@@ -42,3 +44,5 @@ void ScoreService::finishRun()
         store_.save(best_);
     }
 }
+
+} // namespace flappy

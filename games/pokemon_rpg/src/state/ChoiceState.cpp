@@ -7,6 +7,8 @@
 #include "pokemon_rpg/state/MenuInput.h"
 #include "pokemon_rpg/ui/UISystem.h"
 
+namespace pokemon_rpg
+{
 using engine::FrameTime;
 using engine::Key;
 using engine::RenderSystem;
@@ -99,3 +101,5 @@ void ChoiceState::Render(RenderSystem &renderSystem, const FrameTime &)
     UISystem::Render(box_, renderSystem, font_);
     UISystem::Render(panel_, renderSystem, font_);
 }
+
+} // namespace pokemon_rpg

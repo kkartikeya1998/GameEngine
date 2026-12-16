@@ -10,6 +10,8 @@
 #include "pokemon_rpg/content/metadata/Tileset.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::JsonReader;
 using engine::PrefabLibrary;
@@ -190,3 +192,5 @@ Result<Scene, std::vector<std::string>> SceneParser::parse(const nlohmann::json 
         return ParseResult::Err(std::move(errors));
     return ParseResult::Ok(Scene{id, name, std::move(*map), std::move(spawns), std::move(entities)});
 }
+
+} // namespace pokemon_rpg

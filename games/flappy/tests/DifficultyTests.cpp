@@ -4,6 +4,8 @@
 #include "flappy/content/FlappyTuning.h"
 #include "flappy/domain/Difficulty.h"
 
+namespace flappy
+{
 TEST_SUITE("Difficulty")
 {
     TEST_CASE("level = score / rampEvery: gap shrinks and speed rises per level, within the limits")
@@ -39,3 +41,5 @@ TEST_SUITE("Difficulty")
         CHECK(difficultyFor(-3, FlappyTuning{}).level == 0);
     }
 }
+
+} // namespace flappy

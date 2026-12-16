@@ -12,6 +12,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -117,3 +119,5 @@ TEST_SUITE("SessionSpatial")
         CHECK_FALSE(index.contains(e));
     }
 }
+
+} // namespace pokemon_rpg

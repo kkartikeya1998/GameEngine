@@ -4,6 +4,8 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 
 int HealthService::damage(EntityID entity, int amount)
@@ -43,3 +45,5 @@ void HealthService::setMax(EntityID entity, int max)
     health->maxHP = newMax;
     health->currentHP = alive ? std::max(current, 1) : 0;
 }
+
+} // namespace pokemon_rpg

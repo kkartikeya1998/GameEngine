@@ -4,6 +4,8 @@
 
 #include "engine/math/Vec2.h"
 
+namespace pokemon_rpg
+{
 struct PlayerControlComponent
 {
     engine::Vec2f move{0.f, 0.f};
@@ -19,3 +21,5 @@ struct PlayerControlComponent
     std::size_t attackSlot = 0;
     engine::Vec2f aim{0.f, 0.f};
 };
+
+} // namespace pokemon_rpg

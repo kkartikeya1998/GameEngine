@@ -8,6 +8,9 @@
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 
 namespace engine { class AnimationSystem; }
+
+namespace pokemon_rpg
+{
 class BattleDirector;
 class INavigationQuery;
 class InteractionDirector;
@@ -61,3 +64,5 @@ struct SessionContext
     InteractionDirector &interactions;
     ProgressionService &progression;
 };
+
+} // namespace pokemon_rpg

@@ -35,6 +35,8 @@
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetHandle;
 using engine::EngineServices;
 using engine::EntityID;
@@ -265,3 +267,5 @@ TEST_SUITE("StateStackPresenter")
         CHECK_FALSE(pressed({}));
     }
 }
+
+} // namespace pokemon_rpg

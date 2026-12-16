@@ -12,6 +12,8 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/core/Random.h"
 
+namespace pokemon_rpg
+{
 // Wandering AI for creatures. A pure system: every random choice comes from
 // the injected Random, so the same seed gives the same wander path. A
 // combatant (CombatantComponent, in a battle) doesn't wander: its state is
@@ -174,3 +176,5 @@ namespace CreatureAISystem
     }
 
 } // namespace CreatureAISystem
+
+} // namespace pokemon_rpg

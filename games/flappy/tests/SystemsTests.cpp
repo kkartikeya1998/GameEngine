@@ -12,6 +12,8 @@
 #include "flappy/ecs/Components.h"
 #include "flappy/ecs/Systems.h"
 
+namespace flappy
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -222,3 +224,5 @@ TEST_SUITE("Flappy systems")
         CHECK(crashes.seen[0].cause == CrashCause::Pipe);
     }
 }
+
+} // namespace flappy

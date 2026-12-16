@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/state/DamagePopup.h"
 
+namespace pokemon_rpg
+{
 using engine::Color;
 
 TEST_SUITE("DamagePopup")
@@ -24,3 +26,5 @@ TEST_SUITE("DamagePopup")
         CHECK(DamagePopup::of(24, 2.f).color != DamagePopup::of(5, 0.5f).color);
     }
 }
+
+} // namespace pokemon_rpg

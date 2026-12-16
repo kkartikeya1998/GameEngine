@@ -7,6 +7,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpawnPoint.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Scene — one scene file (docs/assets/FORMAT.md §6), checked and compiled:
 // entering it needs no JSON and can't fail. SceneParser makes it,
@@ -29,3 +31,5 @@ struct Scene
     std::map<std::string, SpawnPoint> spawns; // always has kDefaultSpawn
     std::vector<Entity> entities; // in file order
 };
+
+} // namespace pokemon_rpg

@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/content/metadata/TypeRegistry.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Item effects — what using an item does, as parsed data (an item's
 // "effects" list). Plain, immutable after load. ItemEffectRegistry (content)
@@ -44,3 +46,5 @@ public:
     // heal and interaction.
     static ItemEffectRegistry withBuiltinEffects();
 };
+
+} // namespace pokemon_rpg

@@ -11,6 +11,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::Color;
 using engine::PositionComponent;
 using engine::Vec2f;
@@ -55,3 +57,5 @@ ItemEffectHandlers ItemEffectHandlers::withBuiltinEffects()
         });
     return handlers;
 }
+
+} // namespace pokemon_rpg

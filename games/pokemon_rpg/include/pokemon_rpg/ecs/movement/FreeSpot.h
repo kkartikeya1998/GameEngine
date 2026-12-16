@@ -4,9 +4,12 @@
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/world/Traversal.h"
 
-class INavigationQuery;
 namespace engine { class Registry; }
 namespace engine { struct CollisionComponent; }
+
+namespace pokemon_rpg
+{
+class INavigationQuery;
 
 // ---------------------------------------------------------------------------
 // FreeSpot — where an entity whose box overlaps something can stand instead
@@ -31,3 +34,5 @@ namespace FreeSpot
     // when no free position is near enough.
     bool settle(engine::Registry &registry, engine::EntityID entity, const INavigationQuery &navigation, float maxDistance);
 }
+
+} // namespace pokemon_rpg

@@ -37,6 +37,8 @@
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetHandle;
 using engine::ComponentDefs;
@@ -549,3 +551,5 @@ TEST_SUITE("GameComponents")
               Errors{"components.worldItem.item: unknown Item 'nope'"});
     }
 }
+
+} // namespace pokemon_rpg

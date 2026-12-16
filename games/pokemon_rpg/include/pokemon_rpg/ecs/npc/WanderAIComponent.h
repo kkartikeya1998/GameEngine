@@ -1,6 +1,8 @@
 // WanderAIComponent.h
 #pragma once
 
+namespace pokemon_rpg
+{
 enum class CreatureState {
     Idle,
     Moving,
@@ -20,3 +22,5 @@ struct WanderAIComponent {
 
     WanderAIComponent() = default;
 };
+
+} // namespace pokemon_rpg

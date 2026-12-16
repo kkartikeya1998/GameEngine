@@ -3,6 +3,8 @@
 #include "pokemon_rpg/core/TerrainType.h"
 #include "pokemon_rpg/world/Traversal.h"
 
+namespace pokemon_rpg
+{
 // The rules of one map cell. What it looks like is in the map's layers.
 class Tile
 {
@@ -17,3 +19,5 @@ private:
     TerrainType terrain_ = TerrainType::Ground;    // defaults to walkable
     Traversal movementFlags_ = Traversal::Walking; // default preserves original walk-only behavior
 };
+
+} // namespace pokemon_rpg

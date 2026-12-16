@@ -5,6 +5,8 @@
 #include "engine/events/EventBus.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 namespace TestEvents
 {
     // Dispatches the bus and returns the delivered events of type E. Events of
@@ -18,3 +20,5 @@ namespace TestEvents
         return out;
     }
 }
+
+} // namespace pokemon_rpg

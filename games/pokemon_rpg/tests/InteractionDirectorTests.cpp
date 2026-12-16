@@ -31,6 +31,8 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
@@ -692,3 +694,5 @@ TEST_SUITE("InteractionDirector")
         CHECK(targets == std::vector<EntityID>{sign, sign});
     }
 }
+
+} // namespace pokemon_rpg

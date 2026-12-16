@@ -6,6 +6,8 @@
 #include "pokemon_rpg/ui/UIType.h"
 #include "pokemon_rpg/ui/UILayout.h"
 
+namespace pokemon_rpg
+{
 // One selectable entry in a Panel — label plus the action it triggers on confirm
 template <typename ActionContext>
 struct MenuOption {
@@ -22,3 +24,5 @@ struct Panel {
     int selectedIndex = 0;
     UILayout layout; // resolved to a UIRect at render time by UILayoutResolver
 };
+
+} // namespace pokemon_rpg

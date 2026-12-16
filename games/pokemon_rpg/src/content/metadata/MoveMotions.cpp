@@ -2,6 +2,8 @@
 
 #include <format>
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 
 MotionRegistry MotionRegistry::withBuiltinMotions()
@@ -23,3 +25,5 @@ MotionRegistry MotionRegistry::withBuiltinMotions()
         });
     return motions;
 }
+
+} // namespace pokemon_rpg

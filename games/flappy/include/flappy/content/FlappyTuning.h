@@ -6,6 +6,8 @@
 #include "engine/render/Color.h"
 #include "external/json.hpp"
 
+namespace flappy
+{
 // ---------------------------------------------------------------------------
 // FlappyTuning — every gameplay number and colour, loaded from content
 // (section "FlappyTuning", entry "default", in tuning.json). Every key is
@@ -53,3 +55,5 @@ struct FlappyTuning
     // Sizes and speeds > 0, min <= start, rampEvery >= 1, the gap fits the bird.
     static void validate(const FlappyTuning &tuning, engine::ValidationContext &ctx);
 };
+
+} // namespace flappy

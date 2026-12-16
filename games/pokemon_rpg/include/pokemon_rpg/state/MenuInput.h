@@ -2,6 +2,8 @@
 #include "engine/input/KeyBindings.h"
 #include "pokemon_rpg/ui/MenuCommands.h"
 
+namespace pokemon_rpg
+{
 // Shared key-binding recipes for menu-driven states — keeps Up/Down/Select/Back
 // wiring in one place instead of copy-pasted into every state constructor.
 namespace MenuInput
@@ -22,3 +24,5 @@ namespace MenuInput
         bindings.bind(backKey, std::make_shared<CancelCommand>(), engine::TriggerMode::Press);
     }
 }
+
+} // namespace pokemon_rpg

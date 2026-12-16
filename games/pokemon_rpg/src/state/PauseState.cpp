@@ -6,6 +6,8 @@
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
+namespace pokemon_rpg
+{
 using engine::Color;
 using engine::FrameTime;
 using engine::ICommand;
@@ -98,3 +100,5 @@ void PauseState::Render(RenderSystem &renderSystem, const FrameTime &)
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
     UISystem::Render(panel_, renderSystem, font_); // panel backdrop + options
 }
+
+} // namespace pokemon_rpg

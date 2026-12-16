@@ -5,6 +5,8 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+namespace pokemon_rpg
+{
 // Eases every health bar's fill towards its entity's real HP (B07). The fill
 // moves at a fixed rate, in bar fractions per second, and stops at the target,
 // so a hit drains the bar smoothly and a heal fills it the same way. A bar on
@@ -33,3 +35,5 @@ namespace HealthBarSystem
             { bar.shown = ease(bar.shown, targetOf(health), rate, dt); });
     }
 }
+
+} // namespace pokemon_rpg

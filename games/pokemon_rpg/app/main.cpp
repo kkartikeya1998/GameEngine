@@ -19,6 +19,9 @@ using engine::FileSink;
 using engine::Logger;
 using engine::Result;
 
+using pokemon_rpg::LaunchOptions;
+using pokemon_rpg::PokemonGame;
+
 int main(int argc, char **argv)
 {
     // Where assets and the log live (D10): nothing depends on the working directory.

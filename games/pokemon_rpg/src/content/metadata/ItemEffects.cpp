@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 
 ItemEffectRegistry ItemEffectRegistry::withBuiltinEffects()
@@ -31,3 +33,5 @@ ItemEffectRegistry ItemEffectRegistry::withBuiltinEffects()
         { check.require<InteractionAssetMetadata>(e.interactionId, "interaction"); });
     return effects;
 }
+
+} // namespace pokemon_rpg

@@ -6,6 +6,8 @@
 #include "pokemon_rpg/state/EvolutionState.h"
 #include "pokemon_rpg/state/GameplayState.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 using engine::IGameState;
 
@@ -43,3 +45,5 @@ namespace StateFactory
         return std::make_unique<EvolutionState>(ctx, evolution, view, std::move(onDone));
     }
 }
+
+} // namespace pokemon_rpg

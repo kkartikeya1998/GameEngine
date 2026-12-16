@@ -3,6 +3,8 @@
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
+namespace pokemon_rpg
+{
 using engine::FrameTime;
 using engine::Key;
 using engine::RenderSystem;
@@ -68,3 +70,5 @@ void DialogueState::Render(RenderSystem &renderSystem, const FrameTime &)
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
     UISystem::Render(box_, renderSystem, font_);
 }
+
+} // namespace pokemon_rpg

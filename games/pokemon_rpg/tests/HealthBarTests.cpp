@@ -23,6 +23,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 
+namespace pokemon_rpg
+{
 using engine::CameraView;
 using engine::Color;
 using engine::EntityID;
@@ -254,3 +256,5 @@ TEST_SUITE("HealthBar")
         CHECK(rects[0].color == noBorder.background);
     }
 }
+
+} // namespace pokemon_rpg

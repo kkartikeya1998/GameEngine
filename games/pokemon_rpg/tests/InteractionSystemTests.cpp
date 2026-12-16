@@ -16,6 +16,8 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+namespace pokemon_rpg
+{
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::EventBus;
@@ -362,3 +364,5 @@ TEST_SUITE("InteractionSystem")
         CHECK(g.approach().empty());
     }
 }
+
+} // namespace pokemon_rpg

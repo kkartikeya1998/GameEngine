@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::EntityID;
 
@@ -109,3 +111,5 @@ void SpatialIndex::gatherCandidates(const AABB &box) const
     std::sort(scratch_.begin(), scratch_.end(), idLess);
     scratch_.erase(std::unique(scratch_.begin(), scratch_.end()), scratch_.end());
 }
+
+} // namespace pokemon_rpg

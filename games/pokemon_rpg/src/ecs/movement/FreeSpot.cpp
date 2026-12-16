@@ -8,6 +8,8 @@
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -80,3 +82,5 @@ bool FreeSpot::settle(Registry &registry, EntityID entity, const INavigationQuer
     position->y = to->y;
     return true;
 }
+
+} // namespace pokemon_rpg

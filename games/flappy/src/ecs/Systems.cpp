@@ -12,6 +12,8 @@
 #include "flappy/core/Random.h"
 #include "flappy/ecs/Components.h"
 
+namespace flappy
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -210,3 +212,5 @@ void ShapeRenderSystem::submit(const Registry &registry, RenderSystem &renderSys
                                 shape.width, shape.height, shape.color);
     });
 }
+
+} // namespace flappy

@@ -20,6 +20,8 @@
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::EntityID;
 using engine::EventBus;
@@ -130,3 +132,5 @@ TEST_SUITE("ItemPickupSystem")
         CHECK(f.potions() == 1);
     }
 }
+
+} // namespace pokemon_rpg

@@ -1,6 +1,8 @@
 #pragma once
 #include "pokemon_rpg/content/metadata/Species.h"
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Experience — the classic exp curves and the wild yield (docs/exp_evo
 // ARCHITECTURE §5.1, D65). Pure, integer maths as the formulas are usually
@@ -51,3 +53,5 @@ namespace Experience
         return exp < 1 ? 1 : exp;
     }
 }
+
+} // namespace pokemon_rpg

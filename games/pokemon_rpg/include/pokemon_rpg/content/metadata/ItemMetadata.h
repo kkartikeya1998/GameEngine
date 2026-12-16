@@ -7,6 +7,8 @@
 #include "engine/assets/ValidationContext.h"
 #include "pokemon_rpg/content/metadata/ItemEffects.h"
 
+namespace pokemon_rpg
+{
 enum class ItemCategory { Medicine, PokeBall, KeyItem, TM, Berry, HeldItem, Misc };
 
 // Catalog entry for one item type (items/<id>.item.json). Inventories store
@@ -30,3 +32,5 @@ struct ItemMetadata : public engine::AssetMetadataName {
     // heal amount >= 1 and an interaction id names an Interaction (link phase).
     static void validate(const ItemMetadata& meta, engine::ValidationContext& ctx, const ItemEffectRegistry& effects);
 };
+
+} // namespace pokemon_rpg

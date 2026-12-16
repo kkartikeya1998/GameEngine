@@ -8,6 +8,8 @@
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 
+namespace pokemon_rpg
+{
 // Drives popup text (damage numbers, "+N HP", etc.): follows its owner's
 // current position (its last one once the owner is gone), drifts upward
 // over its lifetime, and fades out as LifetimeComponent::remainingSeconds
@@ -58,3 +60,5 @@ inline void update(engine::Registry &registry)
 }
 
 }
+
+} // namespace pokemon_rpg

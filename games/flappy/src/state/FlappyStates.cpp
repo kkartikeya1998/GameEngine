@@ -8,6 +8,8 @@
 #include "flappy/core/FlappyConfig.h"
 #include "flappy/domain/ScoreService.h"
 
+namespace flappy
+{
 using engine::CameraView;
 using engine::Color;
 using engine::FrameTime;
@@ -228,3 +230,5 @@ namespace FlappyStates
         return std::make_unique<GameOverState>(ctx, play);
     }
 }
+
+} // namespace flappy

@@ -11,8 +11,11 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 
 namespace engine { class AssetDatabase; }
-class HealthService;
 namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class HealthService;
 
 enum class InventoryErrorCode
 {
@@ -92,3 +95,5 @@ private:
     ItemEffectHandlers effects_;
     std::unordered_set<std::string> warnedTypes_; // effect types without a handler, warned once
 };
+
+} // namespace pokemon_rpg

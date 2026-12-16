@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/state/GameplayCommands.h"
 
+namespace pokemon_rpg
+{
 using engine::Key;
 using engine::KeyBindings;
 using engine::TriggerMode;
@@ -43,3 +45,5 @@ KeyBindings<GameplayIntent> GameplayBindings::makeDefault()
 
     return bindings;
 }
+
+} // namespace pokemon_rpg

@@ -4,6 +4,8 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 using engine::ValidationContext;
 
@@ -72,3 +74,5 @@ void Species::validate(const Species &species, ValidationContext &ctx)
             ctx.errorAt("evolution.level", std::format("must be between 2 and 100 (got {})", evolution->level));
     }
 }
+
+} // namespace pokemon_rpg

@@ -2,6 +2,8 @@
 
 #include "pokemon_rpg/core/GameConfig.h"
 
+namespace pokemon_rpg
+{
 float EvolutionTimeline::duration(const EvolutionConfig &config)
 {
     float total = config.fadeIn + config.hold + config.fadeOut;
@@ -38,3 +40,5 @@ EvolutionTimeline::Frame EvolutionTimeline::at(const EvolutionConfig &config, fl
         return Frame{1.f - t / config.fadeOut, true, false};
     return Frame{0.f, true, true};
 }
+
+} // namespace pokemon_rpg

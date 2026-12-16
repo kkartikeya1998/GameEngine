@@ -11,6 +11,8 @@
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 
+namespace pokemon_rpg
+{
 class BattleDirector;
 class InventoryService;
 
@@ -98,3 +100,5 @@ public:
 private:
     std::unordered_map<std::type_index, AnyHandler> handlers_;
 };
+
+} // namespace pokemon_rpg

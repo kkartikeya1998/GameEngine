@@ -12,6 +12,8 @@
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/domain/progression/IEvolutionPresenter.h"
 
+namespace pokemon_rpg
+{
 class TestPresenter : public IInteractionPresenter, public IEvolutionPresenter
 {
 public:
@@ -105,3 +107,5 @@ private:
     };
     std::vector<OpenEvolution> pendingEvolutions_;
 };
+
+} // namespace pokemon_rpg

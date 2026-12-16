@@ -8,6 +8,8 @@
 
 #include "engine/assets/metadata/ImageScale.h"
 
+namespace pokemon_rpg
+{
 using engine::IAssetResolver;
 using engine::imageScale;
 using engine::IntRect;
@@ -75,3 +77,5 @@ Tileset Tileset::read(JsonReader &in, const IAssetResolver &resolver, int tileSi
     }
     return tileset;
 }
+
+} // namespace pokemon_rpg

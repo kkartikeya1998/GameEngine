@@ -9,6 +9,8 @@
 #include "engine/utility/Result.h"
 #include "pokemon_rpg/content/metadata/Tileset.h"
 
+namespace pokemon_rpg
+{
 // One picture layer of a map.
 struct TileLayer
 {
@@ -61,3 +63,5 @@ public:
     bool isWalkable(const engine::AABB &box) const;
     bool isPassable(const engine::AABB &box, Traversal allowedModes) const;
 };
+
+} // namespace pokemon_rpg

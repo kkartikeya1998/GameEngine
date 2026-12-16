@@ -4,6 +4,9 @@
 #include <memory>
 
 namespace engine { class AssetDatabase; }
+
+namespace pokemon_rpg
+{
 class ItemEffectRegistry;
 class MotionRegistry;
 class StepRegistry;
@@ -33,3 +36,5 @@ namespace GameAssets
     // need the finalized database: see SessionContent.
     void registerAndLoad(engine::AssetDatabase &assets, const std::filesystem::path &assetRoot);
 }
+
+} // namespace pokemon_rpg

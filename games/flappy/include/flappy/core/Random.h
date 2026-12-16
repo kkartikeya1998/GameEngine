@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <random>
 
+namespace flappy
+{
 // ---------------------------------------------------------------------------
 // Random — Flappy's seeded random source (std::mt19937). Owned by the app and
 // passed by reference to the systems that need it. Not copyable: a copy would
@@ -28,3 +30,5 @@ public:
 private:
     std::mt19937 engine_;
 };
+
+} // namespace flappy

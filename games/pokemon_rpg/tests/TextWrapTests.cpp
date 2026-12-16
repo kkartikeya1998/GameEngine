@@ -7,6 +7,8 @@
 
 #include "pokemon_rpg/ui/TextWrap.h"
 
+namespace pokemon_rpg
+{
 namespace
 {
     using Lines = std::vector<std::string>;
@@ -45,3 +47,5 @@ TEST_SUITE("TextWrap")
         CHECK(wrap("  lead and trail  ", 1000.f) == Lines{"lead and trail"});
     }
 }
+
+} // namespace pokemon_rpg

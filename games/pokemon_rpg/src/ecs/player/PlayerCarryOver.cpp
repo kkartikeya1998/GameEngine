@@ -2,6 +2,8 @@
 
 #include "engine/ecs/Registry.h"
 
+namespace pokemon_rpg
+{
 using engine::EntityID;
 using engine::Registry;
 
@@ -39,3 +41,5 @@ void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarry
     if (carried.stats)
         registry.add<StatsComponent>(player, *carried.stats);
 }
+
+} // namespace pokemon_rpg

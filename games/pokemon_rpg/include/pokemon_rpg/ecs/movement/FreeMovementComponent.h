@@ -1,5 +1,7 @@
 #pragma once
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // FreeMovementComponent — pure data for "how this entity moves":
 // speed and its sprint scale
@@ -13,3 +15,5 @@ struct FreeMovementComponent {
         : speed(speed), sprintMultiplier(sprintMultiplier)
     {}
 };
+
+} // namespace pokemon_rpg

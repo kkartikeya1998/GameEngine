@@ -3,6 +3,8 @@
 
 #include "pokemon_rpg/ecs/battle/Experience.h"
 
+namespace pokemon_rpg
+{
 TEST_SUITE("Experience")
 {
     TEST_CASE("every curve starts level 1 at 0 exp")
@@ -73,3 +75,5 @@ TEST_SUITE("Experience")
         CHECK(Experience::yield(1, 1) == 1);    // 1/7 rounds to 0, then the minimum
     }
 }
+
+} // namespace pokemon_rpg

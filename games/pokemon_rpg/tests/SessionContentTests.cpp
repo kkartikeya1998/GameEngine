@@ -15,6 +15,8 @@
 #include "engine/ecs/PrefabLibrary.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetLoadException;
 using engine::JsonMetadataSource;
 using engine::PrefabLibrary;
@@ -155,3 +157,5 @@ TEST_SUITE("SessionContent")
               missing.end());
     }
 }
+
+} // namespace pokemon_rpg

@@ -9,6 +9,8 @@
 
 #include "pokemon_rpg/content/metadata/ItemEffects.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 
 namespace
@@ -59,3 +61,5 @@ TEST_SUITE("ItemEffectRegistry")
                                "effects[3].type: required key is missing", "effects[4]: expected an object, got 5"});
     }
 }
+
+} // namespace pokemon_rpg

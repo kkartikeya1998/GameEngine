@@ -3,6 +3,8 @@
 #include "engine/events/EventBus.h"
 #include "engine/services/EngineServices.h"
 
+namespace pokemon_rpg
+{
 struct ContentManifest;
 struct GameConfig;
 class Random;
@@ -23,3 +25,5 @@ struct GameContext
     const ContentManifest& content; // the start scene and the UI font
     const SessionContent& sessionContent; // prefabs and scenes, for the GameSession
 };
+
+} // namespace pokemon_rpg

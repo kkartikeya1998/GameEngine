@@ -14,6 +14,8 @@
 #include "flappy/ecs/Components.h"
 #include "flappy/session/FlappySession.h"
 
+namespace flappy
+{
 using engine::EntityID;
 using engine::EventBus;
 using engine::FrameTime;
@@ -140,3 +142,5 @@ TEST_SUITE("FlappySession")
             CHECK(session.registry().get<PositionComponent>(id)->x > -t.pipeWidth / 2.f);
     }
 }
+
+} // namespace flappy

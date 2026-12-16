@@ -1,5 +1,7 @@
 #pragma once
 
+namespace flappy
+{
 // Port: where the best score is kept between runs of the program.
 // Implemented outside the domain (the app's file store; a fake in tests).
 class IBestScoreStore
@@ -11,3 +13,5 @@ public:
     // Saves a new best. Failures are the store's to report; the game goes on.
     virtual void save(int best) = 0;
 };
+
+} // namespace flappy

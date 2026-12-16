@@ -9,6 +9,8 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::Direction;
@@ -83,3 +85,5 @@ MoveRunner MoveRunner::withBuiltinMotions()
     runner.add<DashMotion>(beginDash);
     return runner;
 }
+
+} // namespace pokemon_rpg

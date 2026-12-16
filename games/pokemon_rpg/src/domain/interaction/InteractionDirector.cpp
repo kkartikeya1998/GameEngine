@@ -10,6 +10,8 @@
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetHandle;
 using engine::EntityID;
@@ -253,3 +255,5 @@ void InteractionDirector::stepDone(unsigned serial, const StepList *entered)
     completeStep();
     runSteps();
 }
+
+} // namespace pokemon_rpg

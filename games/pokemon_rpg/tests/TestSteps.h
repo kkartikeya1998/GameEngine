@@ -9,6 +9,8 @@
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 #include "pokemon_rpg/domain/interaction/StepHandlers.h"
 
+namespace pokemon_rpg
+{
 namespace TestSteps
 {
     struct CountStep : InteractionStep
@@ -64,3 +66,5 @@ namespace TestSteps
         return handlers;
     }
 }
+
+} // namespace pokemon_rpg

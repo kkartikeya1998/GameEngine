@@ -3,6 +3,8 @@
 
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::DirectionComponent;
@@ -96,3 +98,5 @@ namespace MovementSystem
         }
     }
 }
+
+} // namespace pokemon_rpg

@@ -2,6 +2,8 @@
 
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 using engine::ValidationContext;
 
@@ -20,3 +22,5 @@ void InteractionAssetMetadata::validate(const InteractionAssetMetadata &meta, Va
 {
     steps.validateList(meta.steps, ctx);
 }
+
+} // namespace pokemon_rpg

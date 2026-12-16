@@ -3,6 +3,8 @@
 #include <format>
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
+namespace pokemon_rpg
+{
 using engine::JsonReader;
 using engine::ValidationContext;
 
@@ -33,3 +35,5 @@ void MoveMetadata::validate(const MoveMetadata &move, ValidationContext &ctx, co
     if (move.motion)
         motions.validateEntry(*move.motion, ctx, "motion");
 }
+
+} // namespace pokemon_rpg

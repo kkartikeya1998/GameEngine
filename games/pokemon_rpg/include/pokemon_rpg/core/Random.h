@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <random>
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // Random — the game's seeded random source (std::mt19937). Owned by
 // PokemonGame, seeded from GameConfig::seed, and passed by reference
@@ -39,3 +41,5 @@ public:
 private:
     std::mt19937 engine_;
 };
+
+} // namespace pokemon_rpg

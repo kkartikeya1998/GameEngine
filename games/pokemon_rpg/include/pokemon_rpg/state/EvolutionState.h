@@ -9,6 +9,8 @@
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/state/EvolutionAnimation.h"
 
+namespace pokemon_rpg
+{
 // One frame of requests on the evolution screen.
 struct EvolutionIntent
 {
@@ -88,3 +90,5 @@ private:
     DoneFn onDone_;
     bool done_ = false;
 };
+
+} // namespace pokemon_rpg

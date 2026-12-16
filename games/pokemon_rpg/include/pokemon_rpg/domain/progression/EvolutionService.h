@@ -8,8 +8,11 @@
 
 namespace engine { class AssetDatabase; }
 namespace engine { class EventBus; }
-class HealthService;
 namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class HealthService;
 struct Species;
 
 // Puts the form (the look: sprite, animation, collider, health bar anchor;
@@ -83,3 +86,5 @@ private:
     FormApplyFn applyForm_;
     std::shared_ptr<const int> alive_ = std::make_shared<const int>(0);
 };
+
+} // namespace pokemon_rpg

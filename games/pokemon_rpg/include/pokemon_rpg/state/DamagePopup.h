@@ -3,6 +3,8 @@
 
 #include "engine/render/Color.h"
 
+namespace pokemon_rpg
+{
 // What the popup above a hit combatant says (B08): "-12", "-24 super
 // effective!", "-5 not very effective" or "no effect", and its colour.
 // Pure, so it can be tested without a session.
@@ -18,3 +20,5 @@ namespace DamagePopup
     // < 1 not very, 0 no effect.
     Text of(int amount, float effectiveness);
 }
+
+} // namespace pokemon_rpg

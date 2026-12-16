@@ -1,6 +1,8 @@
 #pragma once
 #include <functional>
 
+namespace pokemon_rpg
+{
 class EvolutionService;
 struct EvolutionView;
 
@@ -24,3 +26,5 @@ public:
 
     virtual void showEvolution(EvolutionService &evolution, const EvolutionView &view, DoneFn onDone) = 0;
 };
+
+} // namespace pokemon_rpg

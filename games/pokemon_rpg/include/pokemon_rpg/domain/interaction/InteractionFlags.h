@@ -8,6 +8,8 @@
 #include <string_view>
 #include <utility>
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // InteractionFlags — which one-shot interactions have completed, per target
 // (D6, D31). A target is its placement key (InteractableComponent::targetKey,
@@ -38,3 +40,5 @@ private:
     std::map<std::string, std::set<std::string, std::less<>>, std::less<>> done_;
     std::size_t size_ = 0;
 };
+
+} // namespace pokemon_rpg

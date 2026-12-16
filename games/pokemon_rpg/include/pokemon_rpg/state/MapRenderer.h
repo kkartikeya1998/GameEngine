@@ -1,9 +1,12 @@
 #pragma once
 #include "engine/render/Culling.h"
 
-class Map;
 namespace engine { class RenderSystem; }
 namespace engine { class ResourceCache; }
+
+namespace pokemon_rpg
+{
+class Map;
 
 namespace MapRenderer
 {
@@ -12,3 +15,5 @@ namespace MapRenderer
     void submitTiles(engine::RenderSystem &renderSystem, engine::ResourceCache &resources, const Map &map,
                      const engine::Culling::TileRange &range);
 }
+
+} // namespace pokemon_rpg

@@ -29,6 +29,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetHandle;
 using engine::EntityID;
@@ -267,3 +269,5 @@ TEST_SUITE("ProgressionService")
         CHECK_FALSE(f.progression.isPending(seed));
     }
 }
+
+} // namespace pokemon_rpg

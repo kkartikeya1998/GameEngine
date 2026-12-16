@@ -12,6 +12,8 @@
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
+namespace pokemon_rpg
+{
 using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -121,3 +123,5 @@ TEST_SUITE("FreeSpot")
         CHECK(registry.get<PositionComponent>(flier)->x == 90.f);
     }
 }
+
+} // namespace pokemon_rpg

@@ -10,6 +10,9 @@
 namespace engine { class AssetDatabase; }
 namespace engine { class ComponentRegistry; }
 namespace engine { class IMetadataSource; }
+
+namespace pokemon_rpg
+{
 struct ContentManifest;
 
 // ---------------------------------------------------------------------------
@@ -44,3 +47,5 @@ struct SessionContent
     static std::vector<std::string> checkEvolutions(const engine::AssetDatabase &assets, const engine::PrefabLibrary &prefabs,
                                                     const std::filesystem::path &assetRoot);
 };
+
+} // namespace pokemon_rpg

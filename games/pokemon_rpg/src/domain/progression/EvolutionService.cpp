@@ -17,6 +17,8 @@
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+namespace pokemon_rpg
+{
 using engine::AssetDatabase;
 using engine::AssetHandle;
 using engine::EntityID;
@@ -117,3 +119,5 @@ void EvolutionService::cancel(EntityID entity)
     showForm(entity, false);
     registry_.remove<SpriteFlashComponent>(entity);
 }
+
+} // namespace pokemon_rpg

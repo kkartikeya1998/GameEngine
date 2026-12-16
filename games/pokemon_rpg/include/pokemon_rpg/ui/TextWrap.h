@@ -4,6 +4,8 @@
 #include <string_view>
 #include <vector>
 
+namespace pokemon_rpg
+{
 // ---------------------------------------------------------------------------
 // TextWrap — splits text into lines no wider than a width (the dialogue box,
 // UISystem::Render). Pure: the width of a piece of text comes from `measure`
@@ -65,3 +67,5 @@ namespace TextWrap
         return out;
     }
 }
+
+} // namespace pokemon_rpg

@@ -28,6 +28,9 @@
 #include "pokemon_rpg/world/World.h"
 
 namespace engine { struct FrameTime; }
+
+namespace pokemon_rpg
+{
 struct GameConfig;
 struct PlayerCarryOver;
 class Random;
@@ -167,3 +170,5 @@ private:
     SessionScheduler scheduler_;
     SessionContext ctx_;          // last: refers to the members above
 };
+
+} // namespace pokemon_rpg
