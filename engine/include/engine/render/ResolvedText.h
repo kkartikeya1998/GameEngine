@@ -6,6 +6,8 @@
 #include "engine/render/Color.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace engine
+{
 // What the renderer needs to draw one line of text. Plain data: the backend
 // builds its own text object at draw time from the cache's font (D34).
 struct ResolvedText
@@ -16,3 +18,5 @@ struct ResolvedText
     unsigned int characterSize = 16;
     Color color = Color::White;
 };
+
+} // namespace engine

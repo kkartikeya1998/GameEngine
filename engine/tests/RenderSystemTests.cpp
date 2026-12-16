@@ -19,6 +19,8 @@
 #include "engine/render/RenderSystem.h"
 #include "engine/resources/ResourceCache.h"
 
+namespace engine
+{
 namespace
 {
     // What the fake backend was asked to draw.
@@ -254,3 +256,5 @@ TEST_SUITE("RenderSystem")
         CHECK(renderSystem.lastFrameStats().culled == 2);
     }
 }
+
+} // namespace engine

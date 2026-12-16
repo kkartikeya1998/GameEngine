@@ -35,6 +35,21 @@
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
 
+using engine::AssetHandle;
+using engine::EngineServices;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::GameClock;
+using engine::IGameState;
+using engine::InputManager;
+using engine::Key;
+using engine::KeyBindings;
+using engine::Registry;
+using engine::ResourceCache;
+using engine::StateMachine;
+using engine::WindowEvent;
+
 namespace
 {
     struct Fixture

@@ -13,5 +13,5 @@ struct StatsComponent
     int spAttack = 0;
     int spDefense = 0;
     int speed = 0;
-    std::array<AssetHandle<TypeInfo>, 2> types{};
+    std::array<engine::AssetHandle<TypeInfo>, 2> types{};
 };

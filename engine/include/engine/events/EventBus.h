@@ -10,6 +10,8 @@
 #include <utility>
 #include <vector>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // EventBus — typed publish/subscribe for facts (ARCHITECTURE §4.3, §6).
 //
@@ -41,7 +43,7 @@
 // Not thread-safe: one thread publishes, subscribes and dispatches.
 // ---------------------------------------------------------------------------
 
-namespace EventBusDetail
+namespace detail
 {
     struct Core;
 }
@@ -65,15 +67,15 @@ public:
 
 private:
     friend class EventBus;
-    Subscription(std::weak_ptr<EventBusDetail::Core> core, std::type_index type, uint64_t id)
+    Subscription(std::weak_ptr<detail::Core> core, std::type_index type, uint64_t id)
         : core_(std::move(core)), type_(type), id_(id) {}
 
-    std::weak_ptr<EventBusDetail::Core> core_;
+    std::weak_ptr<detail::Core> core_;
     std::type_index type_ = typeid(void);
     uint64_t id_ = 0;
 };
 
-namespace EventBusDetail
+namespace detail
 {
     // One channel per event type: its subscribers and its queued events.
     struct ChannelBase
@@ -186,7 +188,7 @@ namespace EventBusDetail
 class EventBus
 {
 public:
-    EventBus() : core_(std::make_shared<EventBusDetail::Core>()) {}
+    EventBus() : core_(std::make_shared<detail::Core>()) {}
 
     EventBus(const EventBus &) = delete;
     EventBus &operator=(const EventBus &) = delete;
@@ -197,8 +199,8 @@ public:
         static_assert(std::is_same_v<E, std::decay_t<E>>, "subscribe to the plain event type");
         auto &channel = core_->channel<E>();
         const uint64_t id = core_->nextId++;
-        channel.slots.push_back(std::make_unique<typename EventBusDetail::Channel<E>::Slot>(
-            typename EventBusDetail::Channel<E>::Slot{id, std::move(handler)}));
+        channel.slots.push_back(std::make_unique<typename detail::Channel<E>::Slot>(
+            typename detail::Channel<E>::Slot{id, std::move(handler)}));
         return Subscription(core_, std::type_index(typeid(E)), id);
     }
 
@@ -224,5 +226,7 @@ public:
     }
 
 private:
-    std::shared_ptr<EventBusDetail::Core> core_; // shared only so Subscriptions can tell the bus is gone
+    std::shared_ptr<detail::Core> core_; // shared only so Subscriptions can tell the bus is gone
 };
+
+} // namespace engine

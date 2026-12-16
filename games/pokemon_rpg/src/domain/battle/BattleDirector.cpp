@@ -32,6 +32,19 @@
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 
+using engine::AnimationComponent;
+using engine::AnimationSet;
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::EntityID;
+using engine::EventBus;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Result;
+using engine::SpriteAssetComponent;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace
 {
     std::string_view outcomeName(BattleOutcome outcome)

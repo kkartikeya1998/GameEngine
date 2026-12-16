@@ -18,7 +18,7 @@ struct CombatIntent
 {
     bool attack = false;
     std::size_t slot = 0;
-    Vec2f aim{0.f, 0.f};
+    engine::Vec2f aim{0.f, 0.f};
 };
 
 // An entity in the running battle. Runtime only: BattleDirector adds it at

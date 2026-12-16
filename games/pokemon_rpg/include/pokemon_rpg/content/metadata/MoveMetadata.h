@@ -19,7 +19,7 @@ inline constexpr std::size_t kMaxMoves = 4;
 // id), category, power, cooldown and how it moves (motion). Damage reads only
 // category, type and power; the motion is how it looks.
 // ---------------------------------------------------------------------------
-struct MoveMetadata : public AssetMetadataName
+struct MoveMetadata : public engine::AssetMetadataName
 {
     std::string type;
     MoveCategory category = MoveCategory::Physical;
@@ -31,8 +31,8 @@ struct MoveMetadata : public AssetMetadataName
 
     // "name" defaults to the id; the rest is required. "motion" is read
     // through `motions`.
-    static MoveMetadata read(JsonReader &in, const std::string &id, const MotionRegistry &motions);
+    static MoveMetadata read(engine::JsonReader &in, const std::string &id, const MotionRegistry &motions);
     // The type exists, power is 1–250, cooldown > 0, then the motion's
     // validator (e.g. dash range and speed > 0).
-    static void validate(const MoveMetadata &move, ValidationContext &ctx, const MotionRegistry &motions);
+    static void validate(const MoveMetadata &move, engine::ValidationContext &ctx, const MotionRegistry &motions);
 };

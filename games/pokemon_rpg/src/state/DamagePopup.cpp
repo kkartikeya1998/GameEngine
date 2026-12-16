@@ -2,6 +2,8 @@
 
 #include <format>
 
+using engine::Color;
+
 DamagePopup::Text DamagePopup::of(int amount, float effectiveness)
 {
     constexpr Color kPlain = Color::White;

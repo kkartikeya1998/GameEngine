@@ -4,6 +4,8 @@
 #include <fstream>
 #include <filesystem>
 
+namespace engine
+{
 class FileSink : public ILogSink {
 public:
     explicit FileSink(const std::filesystem::path& path);
@@ -13,3 +15,5 @@ public:
 private:
     std::ofstream file_;
 };
+
+} // namespace engine

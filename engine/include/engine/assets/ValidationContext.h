@@ -11,6 +11,8 @@
 #include "engine/assets/AssetHandle.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // AssetLookup — what a validator may ask about other sections while
 // AssetDatabase::finalize() runs: which ids exist, before any repository is
@@ -128,3 +130,5 @@ private:
     bool wholeFile_ = false;
     std::vector<std::string> errors_;
 };
+
+} // namespace engine

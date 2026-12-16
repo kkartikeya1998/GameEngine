@@ -3,6 +3,9 @@
 #include <format>
 #include <stdexcept>
 
+using engine::Color;
+using engine::ValidationContext;
+
 namespace
 {
     using json = nlohmann::json;

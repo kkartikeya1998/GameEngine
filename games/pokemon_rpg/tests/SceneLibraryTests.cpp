@@ -20,6 +20,14 @@
 #include "pokemon_rpg/session/SceneLibrary.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::JsonMetadataSource;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::SpriteAssetComponent;
+using engine::TempFolder;
+
 namespace
 {
     struct Fixture : TestScenes

@@ -7,7 +7,7 @@
 #include "pokemon_rpg/ecs/interaction/MapChange.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 
-class AnimationSystem;
+namespace engine { class AnimationSystem; }
 class BattleDirector;
 class INavigationQuery;
 class InteractionDirector;
@@ -28,7 +28,7 @@ struct MoveHit;
 // ---------------------------------------------------------------------------
 struct SessionContext
 {
-    Registry &registry;
+    engine::Registry &registry;
     // World's active map. World::replaceMap assigns it in place, so the
     // reference stays valid across map changes.
     const Map &map;
@@ -45,12 +45,12 @@ struct SessionContext
     PlayerControlComponent &intent;
     // The session's ids: reassigned when a map load respawns the player and
     // camera, so systems always read the current ones.
-    const EntityID &player;
-    const EntityID &camera;
-    EventBus &events;
+    const engine::EntityID &player;
+    const engine::EntityID &camera;
+    engine::EventBus &events;
     const GameConfig &config;
     Random &random;
-    AnimationSystem &animation;
+    engine::AnimationSystem &animation;
     const ItemGrantFn &grantItem;
     // GameSession::requestMapChange, for warps.
     const MapChangeFn &changeMap;

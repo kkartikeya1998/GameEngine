@@ -4,11 +4,11 @@
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
 
-class AssetDatabase;
+namespace engine { class AssetDatabase; }
 class EvolutionService;
 class HealthService;
 class IEvolutionPresenter;
-class Registry;
+namespace engine { class Registry; }
 struct GameConfig;
 
 // ---------------------------------------------------------------------------
@@ -41,8 +41,8 @@ struct GameConfig;
 class ProgressionService
 {
 public:
-    ProgressionService(Registry &registry, HealthService &health, EvolutionService &evolution,
-                       IEvolutionPresenter &presenter, const AssetDatabase &assets, EventBus &events,
+    ProgressionService(engine::Registry &registry, HealthService &health, EvolutionService &evolution,
+                       IEvolutionPresenter &presenter, const engine::AssetDatabase &assets, engine::EventBus &events,
                        const GameConfig &config);
 
     // The subscription captures `this`.
@@ -52,11 +52,11 @@ public:
     // Gives `entity` `amount` exp (a command). Does nothing for an amount
     // below 1, or an entity without CreatureComponent and ExperienceComponent.
     // Exp stops at the start of level 100. Returns the exp added.
-    int grant(EntityID entity, int amount);
+    int grant(engine::EntityID entity, int amount);
 
     // The exp `entity` still needs for its next level (0 at level 100, or
     // without a CreatureComponent and an ExperienceComponent). Debug F7 grants it.
-    int toNextLevel(EntityID entity) const;
+    int toNextLevel(engine::EntityID entity) const;
 
     // Shows the oldest pending evolution unless `busy` (a battle or an
     // interaction script runs) or one is already playing. A mark on an entity
@@ -64,23 +64,23 @@ public:
     void update(bool busy);
 
     // Whether `entity` waits to evolve.
-    bool isPending(EntityID entity) const;
+    bool isPending(engine::EntityID entity) const;
     // Whether an evolution is playing (shown, its onDone not called yet).
     bool isEvolving() const { return evolving_; }
 
 private:
     // Marks `entity` pending if it can evolve now.
-    void markIfReady(EntityID entity);
+    void markIfReady(engine::EntityID entity);
 
-    Registry &registry_;
+    engine::Registry &registry_;
     HealthService &health_;
     EvolutionService &evolution_;
     IEvolutionPresenter &presenter_;
-    const AssetDatabase &assets_;
-    EventBus &events_;
+    const engine::AssetDatabase &assets_;
+    engine::EventBus &events_;
     const GameConfig &config_;
-    std::vector<EntityID> pending_; // oldest first, each once
+    std::vector<engine::EntityID> pending_; // oldest first, each once
     bool evolving_ = false;
     std::shared_ptr<int> alive_ = std::make_shared<int>(0); // onDone holds a weak_ptr to it
-    std::vector<Subscription> subs_; // last: released first, before the members they reach
+    std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
 };

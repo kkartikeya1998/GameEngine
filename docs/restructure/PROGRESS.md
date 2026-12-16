@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R05** (Namespaces, ⚑, split a/b), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R05b** (`namespace pokemon_rpg` and `namespace flappy`), on the branch `restructure`, after the owner's R05a test result. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -21,7 +21,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R03a | … code: `games/pokemon_rpg/{include/pokemon_rpg,src,app,tests}`, targets renamed | done | d4dba36 | 2026-12-16 | `pokemon_rpg`, `PokemonRPG` (build root), `pokemon_rpg_tests`; `games/pokemon_rpg/layers.cmake`; Flappy's table in `tools/flappy_layers.cmake` until R04 |
 | R03b | … content: `assets/`, `maps/`, `scripts/` | done | beee1cc | 2026-12-16 | both importers' `--check` pass; Flappy's font copied from `games/pokemon_rpg/assets/fonts/` |
 | R04 | Flappy becomes `games/flappy` | done | b40069f | 2026-12-16 | names unchanged; `Flappy` in the build root, `flappy_tests` in `<build>/games/flappy/tests/`; `check_layers` defaults every path from `-DGAME` |
-| R05 | Namespaces ⚑ | todo | | | split a/b |
+| R05 | Namespaces ⚑ | split → R05a/R05b | | | |
+| R05a | … `namespace engine`; the games build against it | done, tests pending | | 2026-12-16 | `engine::detail` (assert `Fail`, event-bus channels); game headers qualify, `.cpp` files `using engine::X;`; `check_engine_boundary` checks the namespace and `using namespace` |
+| R05b | … `namespace pokemon_rpg`, `namespace flappy` | todo | | | `check_layers` gets the same two rules |
 | R06 | Names ⚑ | todo | | | skipped if D73 is declined |
 | R07 | Headers: bodies out, events split | todo | | | |
 | R08 | `engine::System` concept ⚑ | todo | | | |
@@ -64,3 +66,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R03b | Tests passed (owner) |
 | 2026-12-16 | R04 | By script (in the commit body): `git mv` `include/flappy` → `games/flappy/include/flappy`, `src/flappy` → `games/flappy/src`, `src/flappy_main.cpp` → `games/flappy/app/main.cpp`, `tests/flappy` → `games/flappy/tests`, `flappy_assets` → `games/flappy/assets`, `tools/flappy_layers.cmake` → `games/flappy/layers.cmake`; `tests/CMakeLists.txt` removed (no file content changed: Flappy's includes were already `"flappy/..."`). `games/flappy/CMakeLists.txt` and `tests/CMakeLists.txt`; `Flappy` built into the build root; the copy still lands in `<exe dir>/flappy_assets` (FlappyLaunch's default, asserted by FlappyAppTests). The root is options, FetchContent, the checks and `add_subdirectory` × 3. `check_layers.cmake` derives `INCLUDE_DIR`, `SRC_DIR` and `LAYERS` from `GAME_DIR` (default `games/<GAME>`); re-checked that it reports a wrong layer and the other game for Flappy. Current docs by script, history notes extended to Flappy. Debug and Release build with no warnings; `ctest -N` unchanged (761 / 760, 35 Flappy). Tests pending (owner) |
 | 2026-12-16 | R04 | Tests passed (owner) |
+| 2026-12-16 | R05a | Plan of the public changes shown to and approved by the owner. By script (in the commit body): every file in `engine/include`, `engine/src` and `engine/tests` (137) wrapped in `namespace engine` after its includes (not re-indented; `namespace sf` forward declarations stay global); the three test programs' `main()` becomes `engine::run()` with a global `main()` calling it. `AssertDetail` and `EventBusDetail` → `engine::detail`; `LOG_*` and `ENGINE_ASSERT*` expand to `::engine::` names. Game headers (100) qualify engine names (`engine::Registry&`), the 53 forward declarations become `namespace engine { class X; }`; game `.cpp` files (111) get `using engine::X;` lines after their includes (655; a namespace alias for `SortKey`, `Culling`, ... ), bodies unchanged. `toString(Direction)` is left to ADL (the RPG has its own `toString`). `TempFolder` is `engine::TempFolder`. `check_engine_boundary`: every header in `engine/include` and `engine/src` opens `namespace engine` and has no `using namespace`; checked that it reports both. The `Random` classes are untouched (global, one per game). Debug and Release build with no warnings; `ctest -N` identical (761 / 760); no assertion line changed. Tests pending (owner) |

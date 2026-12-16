@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
+using engine::AABB;
+using engine::EntityID;
+
 namespace
 {
     // The cell holding coordinate v, clamped to [0, count - 1]. Clamped as a

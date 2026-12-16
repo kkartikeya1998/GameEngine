@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <memory>
 
-class AssetDatabase;
+namespace engine { class AssetDatabase; }
 class ItemEffectRegistry;
 class MotionRegistry;
 class StepRegistry;
@@ -24,12 +24,12 @@ namespace GameAssets
     // `motions`; null means the built-in ones (withBuiltinSteps,
     // withBuiltinEffects, withBuiltinMotions). Tests pass their own to add
     // types.
-    void registerSections(AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr,
+    void registerSections(engine::AssetDatabase &assets, std::shared_ptr<const StepRegistry> steps = nullptr,
                           std::shared_ptr<const ItemEffectRegistry> effects = nullptr,
                           std::shared_ptr<const MotionRegistry> motions = nullptr);
 
     // registerSections, then loads every asset file found under assetRoot (D42).
     // Call once, on a freshly constructed AssetDatabase. Prefabs and scenes
     // need the finalized database: see SessionContent.
-    void registerAndLoad(AssetDatabase &assets, const std::filesystem::path &assetRoot);
+    void registerAndLoad(engine::AssetDatabase &assets, const std::filesystem::path &assetRoot);
 }

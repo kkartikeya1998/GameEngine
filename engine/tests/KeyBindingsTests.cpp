@@ -6,6 +6,8 @@
 
 #include "engine/input/KeyBindings.h"
 
+namespace engine
+{
 namespace
 {
     struct Ctx
@@ -88,3 +90,5 @@ TEST_CASE("KeyBindings: binding a key again replaces its command and mode")
     Ctx second = bindings.poll(input);
     CHECK(second.pressed == 0);
 }
+
+} // namespace engine

@@ -22,10 +22,10 @@ namespace TestAssets
         return std::filesystem::path(GAME_TEST_FIXTURES_DIR) / name;
     }
 
-    inline void load(AssetDatabase &assets, std::initializer_list<const char *> names)
+    inline void load(engine::AssetDatabase &assets, std::initializer_list<const char *> names)
     {
         for (const char *name : names)
-            assets.loadFolder(fixture(name), JsonMetadataSource{});
+            assets.loadFolder(fixture(name), engine::JsonMetadataSource{});
     }
 
     // Loads the named fixture folders, in order, into a finalized database. Each
@@ -33,12 +33,12 @@ namespace TestAssets
     // Interaction steps are parsed through `steps` (the built-in ones if not given).
     // Item effects are parsed through `effects` (the built-in ones if not given).
     // Move motions are parsed through `motions` (the built-in ones if not given).
-    inline std::unique_ptr<AssetDatabase> makeAssets(std::initializer_list<const char *> names,
+    inline std::unique_ptr<engine::AssetDatabase> makeAssets(std::initializer_list<const char *> names,
                                                      StepRegistry steps = StepRegistry::withBuiltinSteps(),
                                                      ItemEffectRegistry effects = ItemEffectRegistry::withBuiltinEffects(),
                                                      MotionRegistry motions = MotionRegistry::withBuiltinMotions())
     {
-        auto assets = std::make_unique<AssetDatabase>(EngineConfig{});
+        auto assets = std::make_unique<engine::AssetDatabase>(engine::EngineConfig{});
         GameAssets::registerSections(*assets, std::make_shared<const StepRegistry>(std::move(steps)),
                                      std::make_shared<const ItemEffectRegistry>(std::move(effects)),
                                      std::make_shared<const MotionRegistry>(std::move(motions)));
@@ -53,7 +53,7 @@ namespace TestAssets
     // "dialogueThenGift" (dialogue, grant 1 potion, dialogue),
     // "battleThenGift" (battle stub, grant 1 potion), "waitThenGift" and
     // "repeatableGift" (like giftPotion, with "repeatable": true).
-    inline std::unique_ptr<AssetDatabase> makeItemAssets() { return makeAssets({"scripts"}); }
+    inline std::unique_ptr<engine::AssetDatabase> makeItemAssets() { return makeAssets({"scripts"}); }
 
     // fixtures/broken/ holds content validation rejects (load it with
     // TestUnvalidatedAssets.h to test the runtime guards): values/ (items

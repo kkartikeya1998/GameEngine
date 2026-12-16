@@ -23,32 +23,32 @@
 // The bus is dispatched in OnFrameEnd, after every state has updated, so
 // events are delivered each frame whichever state is on top (D5).
 // ---------------------------------------------------------------------------
-class PokemonGame final : public IGame
+class PokemonGame final : public engine::IGame
 {
 public:
     // Throws AssetLoadException if assetRoot has no valid game.json.
     explicit PokemonGame(std::filesystem::path assetRoot);
 
-    EngineConfig Config() const override;
-    void RegisterAssets(AssetDatabase &assets) override;
+    engine::EngineConfig Config() const override;
+    void RegisterAssets(engine::AssetDatabase &assets) override;
     // Loads the prefabs and scenes. Throws AssetLoadException if any is broken.
-    std::unique_ptr<IGameState> CreateInitialState(EngineServices engine) override;
-    void OnFrameEnd(const FrameTime &frameTime) override;
+    std::unique_ptr<engine::IGameState> CreateInitialState(engine::EngineServices engine) override;
+    void OnFrameEnd(const engine::FrameTime &frameTime) override;
 
     const GameConfig &config() const { return config_; }
     const ContentManifest &content() const { return content_; }
     // The engine's and the game's components, by name.
-    const ComponentRegistry &components() const { return components_; }
-    EventBus &events() { return events_; }
+    const engine::ComponentRegistry &components() const { return components_; }
+    engine::EventBus &events() { return events_; }
 
 private:
     GameConfig config_;
     std::filesystem::path assetRoot_;
     ContentManifest content_; // after assetRoot_: loaded from it
     Random random_;           // after config_: seeded from it
-    ComponentRegistry components_; // after random_: its spawn functions refer to it
+    engine::ComponentRegistry components_; // after random_: its spawn functions refer to it
     // After components_, which it refers to. Empty until CreateInitialState, the
     // first hook with a finalized AssetDatabase.
     std::optional<SessionContent> sessionContent_;
-    EventBus events_;
+    engine::EventBus events_;
 };

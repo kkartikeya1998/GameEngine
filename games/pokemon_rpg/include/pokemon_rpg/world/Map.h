@@ -50,14 +50,14 @@ public:
     // Puts `layer` on top. A cell gets the strongest terrain of all its layers:
     // wall, then water, then ground. On failure the map is unchanged and the
     // error lists every bad cell.
-    Result<void, std::vector<std::string>> addLayer(TileLayer layer);
+    engine::Result<void, std::vector<std::string>> addLayer(TileLayer layer);
     const std::vector<TileLayer> &layers() const { return layers_; }
     // What `layer`, one of layers(), shows at (x, y). Null where it is empty.
     const Tileset::Tile *tileOf(const TileLayer &layer, int x, int y) const;
 
     // The box lies wholly inside the map, in world pixels (touching the far
     // edges counts). isPassable asserts (via tile_at) on boxes that fail this.
-    bool inBounds(const AABB &box) const;
-    bool isWalkable(const AABB &box) const;
-    bool isPassable(const AABB &box, Traversal allowedModes) const;
+    bool inBounds(const engine::AABB &box) const;
+    bool isWalkable(const engine::AABB &box) const;
+    bool isPassable(const engine::AABB &box, Traversal allowedModes) const;
 };

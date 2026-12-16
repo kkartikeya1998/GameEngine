@@ -1,5 +1,7 @@
 #pragma once
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // IAssetRepository — type-erased base of ComponentAssetRepository<T>.
 //
@@ -11,3 +13,5 @@ class IAssetRepository {
 public:
     virtual ~IAssetRepository() = default;
 };
+
+} // namespace engine

@@ -19,13 +19,13 @@ enum class DashPhase : std::uint8_t
 // MovementSystem leaves the entity alone.
 struct DashComponent
 {
-    Vec2f origin{0.f, 0.f}; // the position the dash started from
-    Vec2f dir{0.f, 1.f};    // unit vector towards the aim
+    engine::Vec2f origin{0.f, 0.f}; // the position the dash started from
+    engine::Vec2f dir{0.f, 1.f};    // unit vector towards the aim
     float maxDistance = 0.f; // world px
     float speed = 0.f;       // world px/s, both legs
     DashPhase phase = DashPhase::Out;
     float travelled = 0.f; // world px along dir on the out leg
-    AssetHandle<MoveMetadata> move;
+    engine::AssetHandle<MoveMetadata> move;
     bool hit = false;          // one hit per dash
     std::string clip = "walk"; // the clip played meanwhile ("attack" if the set has one)
 };

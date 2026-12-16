@@ -13,5 +13,5 @@ struct FlappyIntent
 namespace FlappyInput
 {
     // Binds the default keys, all as presses.
-    void bindDefaults(KeyBindings<FlappyIntent> &bindings);
+    void bindDefaults(engine::KeyBindings<FlappyIntent> &bindings);
 }

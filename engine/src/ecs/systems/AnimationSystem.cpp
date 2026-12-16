@@ -3,6 +3,8 @@
 #include "engine/assets/metadata/DirectionNaming.h"
 #include "engine/logging/Logger.h"
 
+namespace engine
+{
 void AnimationSystem::update(Registry &registry, float dt)
 {
     registry.each<AnimationComponent, SpriteFrameComponent, SpriteAssetComponent>(
@@ -74,3 +76,5 @@ void AnimationSystem::writeSpriteFrame(SpriteFrameComponent &frame, const Animat
     frame.textureRect = clip.frameRect(facing, animation.currentFrame);
     frame.sourceTileSize = clip.frameSize.x;
 }
+
+} // namespace engine

@@ -4,7 +4,7 @@
 
 // The depth (world y) an entity's sprite is sorted by within its layer: its
 // position, moved by the sprite's sort offset. The collider plays no part.
-inline float spriteDepth(const SpriteAssetComponent &sprite, const PositionComponent &position)
+inline float spriteDepth(const engine::SpriteAssetComponent &sprite, const engine::PositionComponent &position)
 {
     return position.y + sprite.sortOffset;
 }

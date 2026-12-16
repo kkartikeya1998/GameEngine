@@ -5,6 +5,8 @@
 
 #include "engine/time/GameClock.h"
 
+namespace engine
+{
 TEST_SUITE("GameClock")
 {
     TEST_CASE("a new clock starts at frame 0, scale 1, with the fixed step from fixedHz")
@@ -187,3 +189,5 @@ TEST_SUITE("GameClock")
         CHECK(clock.FixedFrameNumber() == 50000);
     }
 }
+
+} // namespace engine

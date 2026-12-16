@@ -9,7 +9,7 @@ namespace InventorySystem {
     // ItemMetadata::maxStack before opening a new stack. Returns the amount
     // that didn't fit: always 0, as the inventory has no capacity limit.
     // A maxStack <= 0 is treated as 1 (logged).
-    int addItem(InventoryComponent& inv, const AssetDatabase& assets,
+    int addItem(InventoryComponent& inv, const engine::AssetDatabase& assets,
                 const std::string& itemId, int quantity);
     // Removes up to `quantity`, deleting emptied stacks. Returns amount
     // actually removed (may be less than requested).

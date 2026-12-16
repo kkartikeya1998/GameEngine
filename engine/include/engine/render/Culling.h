@@ -3,6 +3,8 @@
 #include "engine/math/Rect.h"
 #include "engine/render/CameraView.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Culling helpers (D36). A CameraView with a non-positive size means "no
 // camera yet": nothing is culled.
@@ -28,3 +30,5 @@ namespace Culling
     // grid. The whole grid if the camera has no view.
     TileRange visibleTiles(const CameraView &camera, float tileSize, int width, int height, int marginTiles = 1);
 }
+
+} // namespace engine

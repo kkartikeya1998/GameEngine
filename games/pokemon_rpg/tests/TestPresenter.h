@@ -100,7 +100,7 @@ private:
     struct OpenEvolution
     {
         EvolutionService *service; // the session's; the test keeps it alive until it finishes
-        EntityID entity;
+        engine::EntityID entity;
         IEvolutionPresenter::DoneFn onDone;
     };
     std::vector<OpenEvolution> pendingEvolutions_;

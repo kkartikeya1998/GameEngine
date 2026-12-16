@@ -6,6 +6,8 @@
 #include "engine/logging/Logger.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace engine
+{
 namespace
 {
     IGame &RequireGame(const std::unique_ptr<IGame> &game)
@@ -87,3 +89,5 @@ int Application::Run()
     Shutdown();
     return 0;
 }
+
+} // namespace engine

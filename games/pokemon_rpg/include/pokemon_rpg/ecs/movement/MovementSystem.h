@@ -17,6 +17,6 @@ namespace MovementSystem
     // large step: GameClock caps the steps per frame instead.
     // A non-null input means id is the player: its velocity comes from input
     // and is zeroed on a blocked axis. Other entities keep their velocity.
-    void update(Registry &registry, EntityID id, const INavigationQuery &navigation, float dt,
+    void update(engine::Registry &registry, engine::EntityID id, const INavigationQuery &navigation, float dt,
                 const PlayerControlComponent *input = nullptr);
 }

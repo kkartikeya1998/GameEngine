@@ -40,7 +40,11 @@ as `<target>: <case>`) and `copy_assets_next_to`
 ### 2.1 Engine
 
 The engine never includes game code. `check_engine_boundary` fails the build on a `pokemon_rpg/` (or old `game/`) or `flappy/` include, a `../` include
-or a game name, even in a comment. Inside the engine, folders are grouped into modules but are not strictly layered:
+or a game name, even in a comment. Every engine name is in `namespace engine` (R05, D72); the helpers that public
+headers have to show (`ENGINE_ASSERT`'s `Fail`, the event bus's channels) are in `engine::detail`. The check also fails
+an engine header that doesn't open `namespace engine` or has a `using namespace`. The games qualify engine names in
+their headers (`engine::Registry&`) and name the ones a `.cpp` file uses in `using engine::X;` lines after its
+includes (a namespace alias for a namespace, `namespace SortKey = engine::SortKey;`). Inside the engine, folders are grouped into modules but are not strictly layered:
 the graph below is the real include graph between engine folders (`logging` and `utility`, which nearly every
 folder uses, are left out).
 

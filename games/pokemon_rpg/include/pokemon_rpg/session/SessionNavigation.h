@@ -15,19 +15,19 @@ class SpatialIndex;
 class SessionNavigation final : public INavigationQuery
 {
 public:
-    SessionNavigation(const Map &map, const Registry &registry, const SpatialIndex &index)
+    SessionNavigation(const Map &map, const engine::Registry &registry, const SpatialIndex &index)
         : map_(map), registry_(registry), index_(index) {}
 
-    bool inBounds(const AABB &box) const override;
-    bool isPassable(const AABB &box, Traversal traversal) const override;
-    bool isBlocked(const AABB &box, EntityID self) const override;
+    bool inBounds(const engine::AABB &box) const override;
+    bool isPassable(const engine::AABB &box, Traversal traversal) const override;
+    bool isBlocked(const engine::AABB &box, engine::EntityID self) const override;
 
 private:
     // World's active map: World::replaceMap assigns it in place, so the
     // reference stays valid across map changes (World outlives this, GameSession).
     const Map &map_;
     // World's registry: a World member, declared before this in GameSession.
-    const Registry &registry_;
+    const engine::Registry &registry_;
     // The session's spatial index: a GameSession member declared before this.
     const SpatialIndex &index_;
 };

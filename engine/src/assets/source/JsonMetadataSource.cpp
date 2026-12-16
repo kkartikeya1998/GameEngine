@@ -1,6 +1,8 @@
 #include "engine/assets/source/JsonMetadataSource.h"
 #include <fstream>
 
+namespace engine
+{
 Result<nlohmann::json, AssetError> JsonMetadataSource::load(const std::filesystem::path &path) const
 {
     std::ifstream file(path);
@@ -25,3 +27,5 @@ Result<nlohmann::json, AssetError> JsonMetadataSource::load(const std::filesyste
 
     return Result<nlohmann::json, AssetError>::Ok(std::move(j));
 }
+
+} // namespace engine

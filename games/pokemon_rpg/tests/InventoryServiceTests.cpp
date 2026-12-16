@@ -17,6 +17,13 @@
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::EntityID;
+using engine::EventBus;
+using engine::JsonReader;
+using engine::PositionComponent;
+using engine::Registry;
+
 namespace
 {
     constexpr float kTileSize = 64.f; // not the game's 128, so the popup test sees the injected value

@@ -11,6 +11,8 @@
 #include "engine/utility/EngineExceptions.h"
 #include "resources/ResourceStorage.h"
 
+namespace engine
+{
 ResourceCache::ResourceCache(const IAssetResolver &resolver)
     : resolver_(resolver), storage_(std::make_unique<ResourceStorage>())
 {
@@ -137,3 +139,5 @@ FontHandle ResourceCache::placeholderFont()
     }
     return placeholderFont_;
 }
+
+} // namespace engine

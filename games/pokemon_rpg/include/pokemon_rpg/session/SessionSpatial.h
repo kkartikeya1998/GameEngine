@@ -6,7 +6,7 @@
 #include "engine/math/AABB.h"
 
 class Map;
-class Registry;
+namespace engine { class Registry; }
 class SpatialIndex;
 
 // ---------------------------------------------------------------------------
@@ -20,11 +20,11 @@ class SpatialIndex;
 namespace SessionSpatial
 {
     // The box id is indexed at, or nullopt if it has none (see above).
-    std::optional<AABB> boxOf(const Registry &registry, EntityID id, float tileSize);
+    std::optional<engine::AABB> boxOf(const engine::Registry &registry, engine::EntityID id, float tileSize);
 
     // Sizes the grid to the map (one cell per tile) and indexes every entity with a box.
-    void rebuild(SpatialIndex &index, const Registry &registry, const Map &map);
+    void rebuild(SpatialIndex &index, const engine::Registry &registry, const Map &map);
 
     // Re-indexes id at its current box, or drops it if it no longer has one.
-    void reindex(SpatialIndex &index, const Registry &registry, EntityID id, float tileSize);
+    void reindex(SpatialIndex &index, const engine::Registry &registry, engine::EntityID id, float tileSize);
 }

@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Key — the engine's keyboard keys (D35). A subset: letters, digits, arrows,
 // the common control keys and F1–F12. The platform backend maps its own key
@@ -29,3 +31,5 @@ enum class Key : std::uint8_t
 };
 
 inline constexpr std::size_t kKeyCount = static_cast<std::size_t>(Key::Count);
+
+} // namespace engine

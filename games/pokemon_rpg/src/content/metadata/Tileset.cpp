@@ -8,6 +8,11 @@
 
 #include "engine/assets/metadata/ImageScale.h"
 
+using engine::IAssetResolver;
+using engine::imageScale;
+using engine::IntRect;
+using engine::JsonReader;
+
 namespace
 {
     // The tile number `key` stands for, if it is written the plain way ("12",

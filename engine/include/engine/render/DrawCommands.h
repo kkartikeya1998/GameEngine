@@ -8,6 +8,8 @@
 #include "engine/render/Color.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace engine
+{
 enum class RenderAnchor
 {
     TopLeft,
@@ -50,3 +52,5 @@ struct SpriteDraw
 };
 
 static_assert(std::is_trivially_copyable_v<SpriteDraw>);
+
+} // namespace engine

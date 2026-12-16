@@ -9,6 +9,14 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::Direction;
+using engine::DirectionComponent;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+
 namespace
 {
     // A unit vector for a facing; down for none.

@@ -5,6 +5,8 @@
 #include "engine/logging/Logger.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // --- Subscription -----------------------------------------------------------
 
 Subscription::~Subscription()
@@ -54,7 +56,7 @@ bool Subscription::active() const
 
 void EventBus::dispatch(int maxRounds)
 {
-    EventBusDetail::Core &core = *core_;
+    detail::Core &core = *core_;
     ENGINE_ASSERT_MSG(!core.dispatching, "EventBus::dispatch is not re-entrant");
     ENGINE_ASSERT_MSG(maxRounds >= 1, "EventBus::dispatch: maxRounds must be at least 1");
 
@@ -67,7 +69,7 @@ void EventBus::dispatch(int maxRounds)
 
     for (int round = 0; round < maxRounds && !core.order.empty(); ++round)
     {
-        std::vector<EventBusDetail::ChannelBase *> roundOrder;
+        std::vector<detail::ChannelBase *> roundOrder;
         roundOrder.swap(core.order);
 
         // Every channel in this round moves its queue into its batch first, so
@@ -77,7 +79,7 @@ void EventBus::dispatch(int maxRounds)
 
         struct RoundGuard // ends the round even if a handler throws
         {
-            EventBusDetail::Core &core;
+            detail::Core &core;
             ~RoundGuard()
             {
                 for (auto &[type, channel] : core.channels)
@@ -85,7 +87,7 @@ void EventBus::dispatch(int maxRounds)
             }
         } roundGuard{core};
 
-        for (EventBusDetail::ChannelBase *channel : roundOrder)
+        for (detail::ChannelBase *channel : roundOrder)
             channel->deliverNext();
     }
 
@@ -97,3 +99,5 @@ void EventBus::dispatch(int maxRounds)
                                 core.order.size(), maxRounds));
     }
 }
+
+} // namespace engine

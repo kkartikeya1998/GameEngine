@@ -2,6 +2,9 @@
 
 #include "pokemon_rpg/content/metadata/StepRegistry.h"
 
+using engine::JsonReader;
+using engine::ValidationContext;
+
 InteractionAssetMetadata InteractionAssetMetadata::read(JsonReader &in, const std::string &id,
                                                         const StepRegistry &steps)
 {

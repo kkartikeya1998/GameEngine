@@ -12,6 +12,16 @@
 #include "flappy/core/Random.h"
 #include "flappy/ecs/Components.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::EventBus;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::VelocityComponent;
+
 namespace
 {
     std::optional<AABB> boxOf(const Registry &registry, EntityID id)

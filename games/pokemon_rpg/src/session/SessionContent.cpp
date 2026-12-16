@@ -11,6 +11,13 @@
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
+using engine::AssetDatabase;
+using engine::AssetLoadException;
+using engine::ComponentDefs;
+using engine::ComponentRegistry;
+using engine::IMetadataSource;
+using engine::PrefabLibrary;
+
 namespace
 {
     [[noreturn]] void fail(const char *stage, const std::vector<std::string> &errors)

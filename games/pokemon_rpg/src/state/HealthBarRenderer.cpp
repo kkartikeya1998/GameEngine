@@ -14,6 +14,17 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+using engine::Color;
+using engine::EntityID;
+using engine::FloatRect;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::SpriteAssetComponent;
+using engine::SpriteFrameComponent;
+using engine::Vec2f;
+
 Color HealthBarRenderer::fillColor(float shown, const HealthBarConfig &config)
 {
     if (shown > config.highAbove)

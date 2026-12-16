@@ -3,6 +3,8 @@
 #include <string_view>
 #include "engine/assets/IAssetResolver.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // FileSystemAssetResolver — resolves references under one root folder
 // (EngineConfig::assetRoot). An empty root leaves relative references
@@ -22,3 +24,5 @@ public:
 private:
     std::filesystem::path root_;
 };
+
+} // namespace engine

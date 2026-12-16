@@ -25,10 +25,10 @@ inline std::string clipNameFor(MovementState state)
     }
 }
 
-inline void update(Registry &registry)
+inline void update(engine::Registry &registry)
 {
-    registry.each<MovementStateComponent, AnimationComponent>(
-        [&registry](EntityID id, const MovementStateComponent &movement, AnimationComponent &animation)
+    registry.each<MovementStateComponent, engine::AnimationComponent>(
+        [&registry](engine::EntityID id, const MovementStateComponent &movement, engine::AnimationComponent &animation)
     {
         // A dash plays its clip once (an attack clip doesn't loop): don't restart it when it has finished.
         if (const auto *dash = registry.get<DashComponent>(id))

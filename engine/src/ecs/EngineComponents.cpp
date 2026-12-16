@@ -8,6 +8,8 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 namespace
 {
     // An asset that the component's check found.
@@ -148,3 +150,5 @@ void registerEngineComponents(ComponentRegistry &components)
     components.add<AnimationDef>("animation", parseAnimation, checkAnimation, spawnAnimation);
     components.add<ColliderDef>("collider", parseCollider, checkCollider, spawnCollider);
 }
+
+} // namespace engine

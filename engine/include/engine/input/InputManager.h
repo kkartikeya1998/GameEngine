@@ -6,6 +6,8 @@
 #include "engine/input/WindowEvent.h"
 #include "engine/math/Vec2.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // InputManager — answers raw physical-input questions only. It has no
 // idea what "W" or "Escape" mean to the game; states decide that.
@@ -54,3 +56,5 @@ private:
 
     void releaseAll();
 };
+
+} // namespace engine

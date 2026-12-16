@@ -8,6 +8,8 @@
 
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 
+using engine::JsonReader;
+
 namespace
 {
     ItemMetadata read(const nlohmann::json &file)

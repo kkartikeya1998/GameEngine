@@ -31,7 +31,7 @@ struct TestSession
     // The prefabs and scenes under `root`, checked against this fixture's assets.
     SessionContent loadFrom(const std::filesystem::path &root, const ContentManifest &manifest) const
     {
-        return SessionContent::load(root, manifest, JsonMetadataSource{}, components, assets);
+        return SessionContent::load(root, manifest, engine::JsonMetadataSource{}, components, assets);
     }
 
 private:
@@ -39,15 +39,15 @@ private:
 
 public:
     ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}};
-    AssetDatabase assets;
+    engine::AssetDatabase assets;
     Random random{1};
-    ComponentRegistry components;
+    engine::ComponentRegistry components;
     SessionContent content; // after the members load() fills and it refers to
 
 private:
-    static EngineConfig config()
+    static engine::EngineConfig config()
     {
-        EngineConfig config; // no asset root: the image doesn't exist
+        engine::EngineConfig config; // no asset root: the image doesn't exist
         config.tileSize = kTileSize;
         return config;
     }
@@ -59,7 +59,7 @@ private:
         if (evolutions_)
             TestAssets::load(assets, {"evolving"});
         assets.finalize();
-        registerEngineComponents(components);
+        engine::registerEngineComponents(components);
         registerGameComponents(components, random);
         return loadFrom(TestAssets::fixture("session"), manifest);
     }

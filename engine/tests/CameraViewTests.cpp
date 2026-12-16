@@ -4,6 +4,8 @@
 
 #include "engine/render/CameraView.h"
 
+namespace engine
+{
 namespace
 {
     // A 1024×576 view centred on (1000, 500).
@@ -42,3 +44,5 @@ TEST_CASE("windowToWorld: a window with a zero side maps to the view's centre")
     checkNear(windowToWorld({100.f, 100.f}, {0u, 720u}, kView), {1000.f, 500.f});
     checkNear(windowToWorld({100.f, 100.f}, {1280u, 0u}, kView), {1000.f, 500.f});
 }
+
+} // namespace engine

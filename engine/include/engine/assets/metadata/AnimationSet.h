@@ -8,6 +8,8 @@
 #include "engine/assets/metadata/Rows8.h"
 #include "engine/math/Rect.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // AnimationSet — the named clips of one character ("animations/<id>.anim.json"):
 //   { "pixelsPerTile": 64, "clips": {
@@ -45,3 +47,5 @@ struct AnimationSet
     // tileSize is EngineConfig::tileSize.
     static AnimationSet read(JsonReader &in, const IAssetResolver &resolver, int tileSize);
 };
+
+} // namespace engine

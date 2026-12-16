@@ -17,6 +17,14 @@
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace
 {
     constexpr float kInf = std::numeric_limits<float>::infinity();

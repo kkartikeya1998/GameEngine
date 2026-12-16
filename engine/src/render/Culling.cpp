@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace engine
+{
 bool Culling::hasView(const CameraView &camera)
 {
     return camera.viewWidth > 0.f && camera.viewHeight > 0.f;
@@ -34,3 +36,5 @@ Culling::TileRange Culling::visibleTiles(const CameraView &camera, float tileSiz
         range.y1 = range.y0;
     return range;
 }
+
+} // namespace engine

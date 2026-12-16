@@ -10,6 +10,8 @@
 #include "engine/ecs/EntityID.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // Polymorphic base so Registry can hold heterogeneous pools behind one
 // container and still clean up on destroy() without knowing concrete types.
 class IComponentPoolBase {
@@ -154,3 +156,5 @@ private:
     mutable int iterating_ = 0; // open IterationScopes
 #endif
 };
+
+} // namespace engine

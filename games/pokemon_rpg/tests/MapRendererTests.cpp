@@ -16,6 +16,23 @@
 #include "pokemon_rpg/state/MapRenderer.h"
 #include "pokemon_rpg/world/Map.h"
 
+using engine::AssetDatabase;
+using engine::CameraView;
+using engine::Color;
+using engine::EngineConfig;
+using engine::IntRect;
+using engine::IRenderer;
+using engine::JsonMetadataSource;
+using engine::RenderSystem;
+using engine::ResolvedText;
+using engine::ResourceCache;
+using engine::SpriteDraw;
+using engine::TempFolder;
+using engine::TextureHandle;
+using engine::Vec2f;
+using engine::WindowEvent;
+namespace Culling = engine::Culling;
+
 namespace
 {
     // Records the sprites it is asked to draw.

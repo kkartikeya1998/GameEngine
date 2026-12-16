@@ -14,6 +14,8 @@
 
 #include "engine/ecs/Registry.h"
 
+namespace engine
+{
 namespace
 {
     struct A
@@ -123,7 +125,7 @@ namespace
     };
 }
 
-int main()
+int run()
 {
     Registry oldIds; // only hands out ids for the map pools
     OldWorld before;
@@ -158,4 +160,11 @@ int main()
     std::printf("  after  (sparse-set pools):    %10.0f ns/pass  %6.2f ns/entity\n", afterNs, afterNs / kEntities);
     std::printf("  speed-up: %.2fx  (checksum %g)\n", beforeNs / afterNs, static_cast<double>(checksum));
     return 0;
+}
+
+} // namespace engine
+
+int main()
+{
+    return engine::run();
 }

@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/content/metadata/InteractionAssetMetadata.h"
 
+using engine::JsonReader;
+
 ItemEffectRegistry ItemEffectRegistry::withBuiltinEffects()
 {
     ItemEffectRegistry effects;

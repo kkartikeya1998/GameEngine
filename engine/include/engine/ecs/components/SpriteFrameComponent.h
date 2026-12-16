@@ -2,6 +2,8 @@
 #include <string>
 #include "engine/math/Rect.h"
 
+namespace engine
+{
 // The part of a sprite's presentation that changes over time. Written
 // every frame by AnimationSystem for animated entities; written once
 // at creation for static entities. Creators always set sourceTileSize
@@ -16,3 +18,5 @@ struct SpriteFrameComponent {
     SpriteFrameComponent(std::string name, std::string texturePath, IntRect textureRect, int sourceTileSize)
         : name(std::move(name)), texturePath(std::move(texturePath)), textureRect(textureRect), sourceTileSize(sourceTileSize) {}
 };
+
+} // namespace engine

@@ -6,6 +6,8 @@
 #include "engine/services/EngineServices.h"
 #include "engine/time/FrameTime.h"
 
+namespace engine
+{
 class AssetDatabase;
 class IGameState;
 
@@ -33,3 +35,5 @@ public:
     virtual void OnFrameEnd(const FrameTime &) {}
     virtual void OnShutdown() {}
 };
+
+} // namespace engine

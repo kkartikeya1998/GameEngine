@@ -13,16 +13,16 @@
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 
-class Registry;
+namespace engine { class Registry; }
 
 // What a motion handler needs to start a move: who uses which move, aimed
 // where (world px), the tile size (motions are in tiles) and the clip the
 // user plays meanwhile.
 struct MoveStart
 {
-    EntityID user;
-    AssetHandle<MoveMetadata> move;
-    Vec2f aim{0.f, 0.f};
+    engine::EntityID user;
+    engine::AssetHandle<MoveMetadata> move;
+    engine::Vec2f aim{0.f, 0.f};
     float tileSize = 1.f;
     std::string clip = "walk";
 };
@@ -39,7 +39,7 @@ class MoveRunner
 public:
     // Returns false if it couldn't start (the user lacks what the motion needs).
     template <typename TMotion>
-    using Handler = std::function<bool(const TMotion &motion, const MoveStart &start, Registry &registry)>;
+    using Handler = std::function<bool(const TMotion &motion, const MoveStart &start, engine::Registry &registry)>;
 
     // Sets the handler of TMotion, replacing any earlier one.
     template <typename TMotion>
@@ -47,13 +47,13 @@ public:
     void add(Handler<TMotion> handler)
     {
         handlers_[std::type_index(typeid(TMotion))] =
-            [handler = std::move(handler)](const MoveMotion &motion, const MoveStart &start, Registry &registry)
+            [handler = std::move(handler)](const MoveMotion &motion, const MoveStart &start, engine::Registry &registry)
         { return handler(static_cast<const TMotion &>(motion), start, registry); }; // looked up by typeid(motion)
     }
 
     // Starts `move`'s motion. False if it has no motion, no handler for its
     // type, or the handler refused.
-    bool begin(const MoveMetadata &move, const MoveStart &start, Registry &registry) const;
+    bool begin(const MoveMetadata &move, const MoveStart &start, engine::Registry &registry) const;
 
     // dash: a DashComponent from the user's position along normalize(aim −
     // the centre of its box) (its facing if the aim is on the centre), with
@@ -61,6 +61,6 @@ public:
     static MoveRunner withBuiltinMotions();
 
 private:
-    using AnyHandler = std::function<bool(const MoveMotion &, const MoveStart &, Registry &)>;
+    using AnyHandler = std::function<bool(const MoveMotion &, const MoveStart &, engine::Registry &)>;
     std::unordered_map<std::type_index, AnyHandler> handlers_;
 };

@@ -17,7 +17,7 @@
 // cursor and wrap; E or Enter picks; Escape picks the last option. Freezes the
 // gameplay below, as a dialogue does, and lets it render.
 // ---------------------------------------------------------------------------
-class ChoiceState : public IGameState
+class ChoiceState : public engine::IGameState
 {
 public:
     // onChosen runs once, with the index of the picked label. `labels` must
@@ -27,8 +27,8 @@ public:
 
     void OnEnter() override;
     void OnExit() override;
-    void Update(const FrameTime &frameTime) override;
-    void Render(RenderSystem &renderSystem, const FrameTime &frameTime) override;
+    void Update(const engine::FrameTime &frameTime) override;
+    void Render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
     bool BlocksRenderBelow() const override { return false; }
 
     // What one frame's menu input does (Update polls the keyboard for it).
@@ -45,11 +45,11 @@ private:
     }; // the options carry no command: handle() decides what a confirm does
 
     GameContext ctx_;
-    KeyBindings<MenuContext> navInput_;
+    engine::KeyBindings<MenuContext> navInput_;
     DialogueBoxData box_;
     Panel<NoAction> panel_;
     std::filesystem::path fontPath_;
-    FontHandle font_; // from ctx_.engine.resources at first Render
+    engine::FontHandle font_; // from ctx_.engine.resources at first Render
     std::function<void(std::size_t)> onChosen_;
     bool chosen_ = false;
 };

@@ -61,6 +61,28 @@
 #include "pokemon_rpg/session/SceneSpawner.h"
 #include "pokemon_rpg/session/SessionContent.h"
 
+using engine::AABB;
+using engine::AnimationComponent;
+using engine::AnimationSet;
+using engine::AnimationSystem;
+using engine::AssetDatabase;
+using engine::CollisionComponent;
+using engine::Color;
+using engine::ComponentRegistry;
+using engine::DirectionComponent;
+using engine::EngineConfig;
+using engine::EntityID;
+using engine::FileSystemAssetResolver;
+using engine::FontHandle;
+using engine::JsonMetadataSource;
+using engine::PositionComponent;
+using engine::registerEngineComponents;
+using engine::Registry;
+using engine::ResourceCache;
+using engine::SpriteAssetComponent;
+using engine::Vec2f;
+using engine::VelocityComponent;
+
 namespace
 {
     constexpr Vec2f kPosition{250.f, 280.f};

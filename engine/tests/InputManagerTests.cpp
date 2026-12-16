@@ -4,6 +4,8 @@
 
 #include "engine/input/InputManager.h"
 
+namespace engine
+{
 namespace
 {
     WindowEvent press(Key key) { return WindowEvent::KeyPressed{key}; }
@@ -134,3 +136,5 @@ TEST_CASE("InputManager: a resize to a zero side (a minimized window) keeps the 
     input.setWindowSize(Vec2u{0u, 600u});
     CHECK(input.WindowSize() == Vec2u{1280u, 720u});
 }
+
+} // namespace engine

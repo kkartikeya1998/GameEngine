@@ -22,6 +22,6 @@ struct FlappyLaunch
     std::filesystem::path exeDir;
 
     // args excludes the program name. Err names the bad argument.
-    [[nodiscard]] static Result<FlappyLaunch, std::string> parse(const std::vector<std::string> &args,
+    [[nodiscard]] static engine::Result<FlappyLaunch, std::string> parse(const std::vector<std::string> &args,
                                                                  const std::filesystem::path &exeDir);
 };

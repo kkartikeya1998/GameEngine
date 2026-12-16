@@ -4,6 +4,13 @@
 #include "engine/assets/source/IMetadataSource.h"
 #include "pokemon_rpg/session/SceneParser.h"
 
+using engine::AssetDatabase;
+using engine::AssetFile;
+using engine::findAssetFiles;
+using engine::IMetadataSource;
+using engine::PrefabLibrary;
+using engine::Result;
+
 Result<SceneLibrary, std::vector<std::string>> SceneLibrary::load(const std::filesystem::path &folder,
                                                                   const IMetadataSource &source,
                                                                   const PrefabLibrary &prefabs,

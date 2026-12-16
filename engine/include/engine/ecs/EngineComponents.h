@@ -4,6 +4,8 @@
 #include "engine/math/Vec2.h"
 #include "engine/render/RenderLayer.h"
 
+namespace engine
+{
 // "sprite": one frame of a Sheet, or whatever the entity's "animation" plays.
 // With an animation, the image and its scale are the animation set's, and a
 // sheet (e.g. one inherited from a prop) isn't used. Lengths are in pixels of
@@ -43,3 +45,5 @@ struct ColliderDef
 
 // Registers the components above (docs/assets/FORMAT.md §7).
 void registerEngineComponents(ComponentRegistry &components);
+
+} // namespace engine

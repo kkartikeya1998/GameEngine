@@ -4,6 +4,8 @@
 #include <format>
 #include <source_location>
 
+namespace engine
+{
 // Programmer errors / broken invariants — "this should never happen if the
 // code is correct." Distinct from Result<T,E> (recoverable/expected) and
 // EngineException (unrecoverable but *expected-to-be-possible* engine
@@ -24,7 +26,7 @@
     {                                                                           \
         if (!(cond))                                                            \
         {                                                                       \
-            AssertDetail::Fail(#cond, std::source_location::current());         \
+            ::engine::detail::Fail(#cond, std::source_location::current());     \
         }                                                                       \
     } while (0)
 
@@ -33,7 +35,7 @@
     {                                                                           \
         if (!(cond))                                                            \
         {                                                                       \
-            AssertDetail::Fail(#cond, (msg), std::source_location::current());  \
+            ::engine::detail::Fail(#cond, (msg), std::source_location::current()); \
         }                                                                       \
     } while (0)
 
@@ -46,7 +48,7 @@
 #define ENGINE_ASSERT_DEBUG(cond) ENGINE_ASSERT(cond)
 #endif
 
-namespace AssertDetail
+namespace detail
 {
     [[noreturn]] inline void Fail(const char *expr, std::source_location loc)
     {
@@ -62,3 +64,5 @@ namespace AssertDetail
         std::abort();
     }
 }
+
+} // namespace engine

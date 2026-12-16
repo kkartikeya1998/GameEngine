@@ -10,6 +10,12 @@
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
 #include "pokemon_rpg/events/GameEvents.h"
 
+using engine::AssetDatabase;
+using engine::AssetHandle;
+using engine::EntityID;
+using engine::EventBus;
+using engine::Registry;
+
 InteractionDirector::InteractionDirector(Registry &registry, const AssetDatabase &assets, EventBus &events,
                                          InventoryService &inventory, BattleDirector &battles,
                                          IInteractionPresenter &presenter, InteractionFlags &flags,

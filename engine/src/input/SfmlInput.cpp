@@ -1,5 +1,7 @@
 #include "input/SfmlInput.h"
 
+namespace engine
+{
 Key SfmlInput::toKey(sf::Keyboard::Key key)
 {
     using K = sf::Keyboard::Key;
@@ -95,3 +97,5 @@ std::optional<WindowEvent> SfmlInput::toWindowEvent(const sf::Event &event)
         return WindowEvent::Resized{Vec2u{resized->size.x, resized->size.y}};
     return std::nullopt;
 }
+
+} // namespace engine

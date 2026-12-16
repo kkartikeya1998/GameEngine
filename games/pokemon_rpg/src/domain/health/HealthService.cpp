@@ -4,6 +4,8 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 
+using engine::EntityID;
+
 int HealthService::damage(EntityID entity, int amount)
 {
     auto *health = registry_.get<HealthComponent>(entity);

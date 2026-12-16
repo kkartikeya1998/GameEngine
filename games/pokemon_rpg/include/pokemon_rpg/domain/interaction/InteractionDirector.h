@@ -13,11 +13,11 @@
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 #include "pokemon_rpg/domain/interaction/StepHandlers.h"
 
-class AssetDatabase;
+namespace engine { class AssetDatabase; }
 class BattleDirector;
 class InteractionFlags;
 class InventoryService;
-class Registry;
+namespace engine { class Registry; }
 struct InteractionAssetMetadata;
 
 // ---------------------------------------------------------------------------
@@ -62,7 +62,7 @@ public:
     // four options, and the last is Cancel.
     static constexpr std::size_t kMaxPickCandidates = 3;
 
-    InteractionDirector(Registry &registry, const AssetDatabase &assets, EventBus &events,
+    InteractionDirector(engine::Registry &registry, const engine::AssetDatabase &assets, engine::EventBus &events,
                         InventoryService &inventory, BattleDirector &battles, IInteractionPresenter &presenter,
                         InteractionFlags &flags,
                         StepHandlers handlers = StepHandlers::withBuiltinSteps());
@@ -89,7 +89,7 @@ private:
     // Whether the candidate's script would run: it exists, has steps and isn't a completed one-shot.
     bool runnable(const InteractionCandidate &candidate) const;
     // Starts the candidate's script, which runnable() accepted.
-    void start(EntityID actor, const InteractionCandidate &candidate);
+    void start(engine::EntityID actor, const InteractionCandidate &candidate);
     // The pick menu's answer: `index` into picks_, or Cancel past its end.
     void picked(unsigned serial, std::size_t index);
     void abort();
@@ -111,8 +111,8 @@ private:
     void stepDone(unsigned serial, const StepList *entered);
 
     // StepContext, for the handler of the step being begun.
-    EntityID actor() const override { return actor_; }
-    EntityID target() const override { return target_; }
+    engine::EntityID actor() const override { return actor_; }
+    engine::EntityID target() const override { return target_; }
     InventoryService &inventory() override { return inventory_; }
     BattleDirector &battles() override { return battles_; }
     IInteractionPresenter &presenter() override { return presenter_; }
@@ -124,8 +124,8 @@ private:
     // The running script; active_ must be valid.
     const InteractionAssetMetadata &activeScript() const;
 
-    Registry &registry_;
-    const AssetDatabase &assets_;
+    engine::Registry &registry_;
+    const engine::AssetDatabase &assets_;
     InventoryService &inventory_;
     BattleDirector &battles_;
     IInteractionPresenter &presenter_;
@@ -133,9 +133,9 @@ private:
     StepHandlers handlers_;
     std::unordered_set<std::string> warnedTypes_; // step types without a handler, warned once
 
-    AssetHandle<InteractionAssetMetadata> active_; // invalid when no script runs
-    EntityID actor_{}; // also the actor of an open pick menu
-    EntityID target_{};
+    engine::AssetHandle<InteractionAssetMetadata> active_; // invalid when no script runs
+    engine::EntityID actor_{}; // also the actor of an open pick menu
+    engine::EntityID target_{};
     std::string targetKey_; // the running script's target; empty = not tracked
     bool picking_ = false;                    // the pick menu is open
     std::vector<InteractionCandidate> picks_; // what it offers, in menu order
@@ -147,5 +147,5 @@ private:
     bool inRunSteps_ = false;
 
     std::shared_ptr<int> alive_ = std::make_shared<int>(0); // callbacks hold a weak_ptr to it
-    std::vector<Subscription> subs_; // last: released first, before the members they reach
+    std::vector<engine::Subscription> subs_; // last: released first, before the members they reach
 };

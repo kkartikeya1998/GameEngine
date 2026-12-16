@@ -38,10 +38,10 @@ namespace TriggerContacts
     }
 
     // The entity's collision box in the world, if it has one.
-    inline std::optional<AABB> boxOf(const Registry &registry, EntityID id)
+    inline std::optional<engine::AABB> boxOf(const engine::Registry &registry, engine::EntityID id)
     {
-        const auto *pos = registry.get<PositionComponent>(id);
-        const auto *collision = registry.get<CollisionComponent>(id);
+        const auto *pos = registry.get<engine::PositionComponent>(id);
+        const auto *collision = registry.get<engine::CollisionComponent>(id);
         if (!pos || !collision)
             return std::nullopt;
         return collision->resolve(pos->x, pos->y);
@@ -53,22 +53,22 @@ namespace TriggerContacts
     // changes if the player has no box. A trigger without a box never fires.
     // Reads and writes components only, so iterating with each is safe.
     template <typename T, typename ContactOf>
-    EntityID update(Registry &registry, EntityID player, ContactOf contactOf)
+    engine::EntityID update(engine::Registry &registry, engine::EntityID player, ContactOf contactOf)
     {
-        const std::optional<AABB> playerBox = boxOf(registry, player);
+        const std::optional<engine::AABB> playerBox = boxOf(registry, player);
         if (!playerBox)
-            return NullEntity;
+            return engine::NullEntity;
 
-        EntityID first = NullEntity;
-        registry.each<T>([&](EntityID id, T &component)
+        engine::EntityID first = engine::NullEntity;
+        registry.each<T>([&](engine::EntityID id, T &component)
         {
             TriggerContact *contact = contactOf(component);
             if (!contact || id == player)
                 return;
-            const std::optional<AABB> box = boxOf(registry, id);
+            const std::optional<engine::AABB> box = boxOf(registry, id);
             if (!box || !enter(*contact, playerBox->intersects(*box)))
                 return;
-            if (first == NullEntity || id.index < first.index ||
+            if (first == engine::NullEntity || id.index < first.index ||
                 (id.index == first.index && id.generation < first.generation))
                 first = id;
         });

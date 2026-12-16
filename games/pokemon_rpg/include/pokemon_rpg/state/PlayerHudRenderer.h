@@ -7,9 +7,9 @@
 #include "engine/math/Vec2.h"
 #include "engine/resources/ResourceHandles.h"
 
-class AssetDatabase;
-class Registry;
-class RenderSystem;
+namespace engine { class AssetDatabase; }
+namespace engine { class Registry; }
+namespace engine { class RenderSystem; }
 enum class Growth : std::uint8_t;
 struct PlayerHudConfig;
 
@@ -23,10 +23,10 @@ namespace PlayerHudRenderer
 {
     struct HudLayout
     {
-        Vec2f text;           // the text line's top left
-        FloatRect border;     // the bar's outline: the background grown by config.border on every side
-        FloatRect background; // the full bar
-        FloatRect fill;       // left-aligned inside the background
+        engine::Vec2f text;           // the text line's top left
+        engine::FloatRect border;     // the bar's outline: the background grown by config.border on every side
+        engine::FloatRect background; // the full bar
+        engine::FloatRect fill;       // left-aligned inside the background
     };
 
     // How far `exp` (total) is from the start of `level` to the start of
@@ -39,9 +39,9 @@ namespace PlayerHudRenderer
     // The HUD in a `viewport`-sized screen: the bar's outline `marginX` from
     // the left and `marginY` above the bottom, the text `gap` above the outline.
     // `fraction` is clamped to 0..1.
-    HudLayout layout(Vec2f viewport, float fraction, const PlayerHudConfig &config);
+    HudLayout layout(engine::Vec2f viewport, float fraction, const PlayerHudConfig &config);
 
     // Submits the HUD of `player`. The text only if `font` is valid.
-    void submit(RenderSystem &renderSystem, const Registry &registry, const AssetDatabase &assets, EntityID player,
-                FontHandle font, const PlayerHudConfig &config);
+    void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const engine::AssetDatabase &assets, engine::EntityID player,
+                engine::FontHandle font, const PlayerHudConfig &config);
 }

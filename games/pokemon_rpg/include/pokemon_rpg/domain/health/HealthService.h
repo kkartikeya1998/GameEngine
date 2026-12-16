@@ -1,7 +1,7 @@
 #pragma once
 #include "engine/ecs/EntityID.h"
 
-class Registry;
+namespace engine { class Registry; }
 
 // ---------------------------------------------------------------------------
 // HealthService — the only code that changes HealthComponent after it is
@@ -17,22 +17,22 @@ class Registry;
 class HealthService
 {
 public:
-    explicit HealthService(Registry &registry) : registry_(registry) {}
+    explicit HealthService(engine::Registry &registry) : registry_(registry) {}
 
     // Lowers HP by `amount`, not below 0. Returns the HP lost.
-    int damage(EntityID entity, int amount);
+    int damage(engine::EntityID entity, int amount);
 
     // Raises HP by `amount`, not above max. Returns the HP restored.
-    int heal(EntityID entity, int amount);
+    int heal(engine::EntityID entity, int amount);
 
     // Sets HP to max.
-    void restore(EntityID entity);
+    void restore(engine::EntityID entity);
 
     // Sets max HP (at least 1) and keeps the damage taken: current HP moves by
     // as much as max did, clamped to 0..max. A creature with HP left keeps at
     // least 1, and one with none stays at 0.
-    void setMax(EntityID entity, int max);
+    void setMax(engine::EntityID entity, int max);
 
 private:
-    Registry &registry_;
+    engine::Registry &registry_;
 };

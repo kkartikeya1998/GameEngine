@@ -8,6 +8,13 @@
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Vec2f;
+
 namespace
 {
     bool isFree(const INavigationQuery &navigation, const CollisionComponent &collider, Vec2f at, EntityID self,

@@ -1,5 +1,7 @@
 #pragma once
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Vec2<T> — a 2D vector in engine units (world or screen pixels). Same layout
 // as the backend's vector type, so SFMLRenderer converts it field by field;
@@ -32,3 +34,5 @@ struct Vec2
 using Vec2f = Vec2<float>;
 using Vec2i = Vec2<int>;
 using Vec2u = Vec2<unsigned int>;
+
+} // namespace engine

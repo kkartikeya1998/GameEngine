@@ -8,7 +8,7 @@
 // see viewportBounds), not against compile-time constants.
 namespace UILayoutResolver
 {
-    inline UIRect viewportBounds(Vec2f viewportSize)
+    inline UIRect viewportBounds(engine::Vec2f viewportSize)
     {
         return UIRect{0.f, 0.f, viewportSize.x, viewportSize.y};
     }

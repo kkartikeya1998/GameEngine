@@ -6,6 +6,14 @@
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
+using engine::Color;
+using engine::FrameTime;
+using engine::ICommand;
+using engine::Key;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::Vec2f;
+
 // Resumes gameplay by popping this state; GameplayState below updates again next frame
 class ResumeCommand : public ICommand<PauseActionContext>
 {

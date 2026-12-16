@@ -15,6 +15,9 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 
+using engine::AssetLoadException;
+using engine::JsonReader;
+
 namespace
 {
     using Errors = std::vector<std::string>;

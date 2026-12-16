@@ -10,6 +10,8 @@
 #include "engine/math/Vec2.h"
 #include "engine/resources/ResourceHandles.h"
 
+namespace engine
+{
 class IAssetResolver;
 struct ResourceStorage; // the loaded backend objects; engine/src/resources/ResourceStorage.h
 
@@ -97,3 +99,5 @@ private:
     TextureHandle placeholderTexture();
     FontHandle placeholderFont();
 };
+
+} // namespace engine

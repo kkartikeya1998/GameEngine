@@ -19,6 +19,8 @@
 #include "engine/core/EngineConfig.h"
 #include "engine/utility/EngineExceptions.h"
 
+namespace engine
+{
 namespace
 {
     // Serves in-memory JSON documents by path, so each entry has a source
@@ -261,3 +263,5 @@ TEST_SUITE("AssetDatabase")
               std::string::npos);
     }
 }
+
+} // namespace engine

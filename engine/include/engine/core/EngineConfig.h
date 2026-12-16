@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <string>
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // EngineConfig — startup parameters the game hands to the engine.
 //
@@ -31,3 +33,5 @@ struct EngineConfig
     // stay relative (tests). See FileSystemAssetResolver.
     std::filesystem::path assetRoot;
 };
+
+} // namespace engine

@@ -4,6 +4,11 @@
 
 #include "pokemon_rpg/state/GameplayCommands.h"
 
+using engine::Key;
+using engine::KeyBindings;
+using engine::TriggerMode;
+using engine::Vec2f;
+
 KeyBindings<GameplayIntent> GameplayBindings::makeDefault()
 {
     KeyBindings<GameplayIntent> bindings;

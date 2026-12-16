@@ -14,6 +14,8 @@
 #include "engine/services/EngineServices.h"
 #include "engine/time/GameClock.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // Application — owns the engine subsystems and runs the main loop.
 //
@@ -52,3 +54,5 @@ private:
     EngineServices Services();
     void Shutdown();
 };
+
+} // namespace engine

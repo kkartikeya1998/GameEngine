@@ -4,6 +4,10 @@
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/session/Scene.h"
 
+using engine::EntityID;
+using engine::PrefabLibrary;
+using engine::Registry;
+
 void SceneSpawner::spawnEntities(const Scene &scene, Registry &registry, const PrefabLibrary &prefabs)
 {
     for (const Scene::Entity &placed : scene.entities)

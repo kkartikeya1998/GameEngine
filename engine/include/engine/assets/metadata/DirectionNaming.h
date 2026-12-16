@@ -3,6 +3,8 @@
 #include <string>
 #include "engine/ecs/components/DirectionComponent.h"
 
+namespace engine
+{
 inline std::string toString(Direction direction) {
     switch (direction) {
         case Direction::UP:    return "up";
@@ -17,3 +19,5 @@ inline std::string toString(Direction direction) {
     }
     return "down";
 }
+
+} // namespace engine

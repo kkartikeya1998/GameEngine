@@ -3,6 +3,11 @@
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
+using engine::FrameTime;
+using engine::Key;
+using engine::RenderSystem;
+using engine::TriggerMode;
+
 void DialogueState::OnEnter()
 {
     LOG_INFO("Entering state: " + text_);

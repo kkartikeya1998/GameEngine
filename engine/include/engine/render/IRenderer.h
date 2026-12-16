@@ -9,6 +9,8 @@
 #include "engine/render/DrawCommands.h"
 #include "engine/render/ResolvedText.h"
 
+namespace engine
+{
 // The backend contract. Speaks only engine types (D34): textures and fonts
 // arrive as ResourceCache handles, colours and sizes as engine values.
 // RenderSystem calls the draw functions in sorted order (D36).
@@ -38,3 +40,5 @@ public:
     // engine terms (D35). Only Application pumps them (into InputManager).
     virtual std::optional<WindowEvent> pollEvent() = 0;
 };
+
+} // namespace engine

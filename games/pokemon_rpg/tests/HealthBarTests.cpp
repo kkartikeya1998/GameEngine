@@ -23,6 +23,25 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 
+using engine::CameraView;
+using engine::Color;
+using engine::EntityID;
+using engine::FileSystemAssetResolver;
+using engine::FloatRect;
+using engine::IntRect;
+using engine::IRenderer;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::RenderLayer;
+using engine::RenderSystem;
+using engine::ResolvedText;
+using engine::ResourceCache;
+using engine::SpriteAssetComponent;
+using engine::SpriteDraw;
+using engine::SpriteFrameComponent;
+using engine::Vec2f;
+using engine::WindowEvent;
+
 namespace
 {
     struct DrawnRect

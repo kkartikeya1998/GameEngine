@@ -5,6 +5,8 @@
 #include "engine/time/FrameTime.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // Single authoritative source of timing information for the engine.
 // Nothing else should touch the OS clock directly.
 //
@@ -95,3 +97,5 @@ private:
     double timeScale_ = 1.0;
     double accumulator_ = 0.0;
 };
+
+} // namespace engine

@@ -12,6 +12,9 @@
 #include "TestSteps.h"
 #include "engine/utility/EngineExceptions.h"
 
+using engine::AssetLoadException;
+using engine::JsonReader;
+
 namespace
 {
     using Errors = std::vector<std::string>;

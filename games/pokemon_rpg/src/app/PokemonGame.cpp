@@ -13,6 +13,15 @@
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
+using engine::AssetDatabase;
+using engine::EngineConfig;
+using engine::EngineServices;
+using engine::FileSystemAssetResolver;
+using engine::FrameTime;
+using engine::IGameState;
+using engine::JsonMetadataSource;
+using engine::registerEngineComponents;
+
 PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     : assetRoot_(std::move(assetRoot)),
       content_(ContentManifestLoader::load(FileSystemAssetResolver(assetRoot_))),

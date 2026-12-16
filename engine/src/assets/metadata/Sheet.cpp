@@ -2,6 +2,8 @@
 #include <optional>
 #include "engine/assets/metadata/ImageScale.h"
 
+namespace engine
+{
 Sheet Sheet::read(JsonReader &in, const IAssetResolver &resolver, int tileSize)
 {
     Sheet sheet;
@@ -26,3 +28,5 @@ Sheet Sheet::read(JsonReader &in, const IAssetResolver &resolver, int tileSize)
             frames.error(name, "x and y must be >= 0, w and h > 0");
     return sheet;
 }
+
+} // namespace engine

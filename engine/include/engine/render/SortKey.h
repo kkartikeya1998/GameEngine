@@ -6,6 +6,8 @@
 #include "engine/render/DrawCommands.h"
 #include "engine/render/RenderLayer.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // SortKey — the 64-bit order of a draw command (D36):
 //
@@ -42,3 +44,5 @@ namespace SortKey
                static_cast<std::uint64_t>(tex);
     }
 }
+
+} // namespace engine

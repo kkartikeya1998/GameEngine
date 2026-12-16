@@ -5,7 +5,7 @@
 
 struct TextRenderComponent {
     std::string text;
-    Color color = Color::White;
+    engine::Color color = engine::Color::White;
     unsigned int characterSize = 16;
-    RenderLayer layer = RenderLayer::ForegroundEffects;
+    engine::RenderLayer layer = engine::RenderLayer::ForegroundEffects;
 };

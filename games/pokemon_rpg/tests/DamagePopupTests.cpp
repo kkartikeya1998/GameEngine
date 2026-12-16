@@ -4,6 +4,8 @@
 
 #include "pokemon_rpg/state/DamagePopup.h"
 
+using engine::Color;
+
 TEST_SUITE("DamagePopup")
 {
     TEST_CASE("the amount, with super effective, not very effective or no effect")

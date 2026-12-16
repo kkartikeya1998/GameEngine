@@ -3,6 +3,9 @@
 #include <format>
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
+using engine::JsonReader;
+using engine::ValidationContext;
+
 MoveMetadata MoveMetadata::read(JsonReader &in, const std::string &id, const MotionRegistry &motions)
 {
     MoveMetadata move;

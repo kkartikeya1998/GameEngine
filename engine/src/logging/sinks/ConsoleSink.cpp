@@ -3,6 +3,8 @@
 #include <format>
 #include <filesystem>
 
+namespace engine
+{
 namespace
 {
     std::string_view LevelName(LogLevel level)
@@ -54,3 +56,5 @@ void ConsoleSink::Flush()
     std::cout.flush();
     std::cerr.flush();
 }
+
+} // namespace engine

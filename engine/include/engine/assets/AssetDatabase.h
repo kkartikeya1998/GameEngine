@@ -19,6 +19,8 @@
 #include "engine/assets/metadata/Sheet.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // AssetDatabase — owns every metadata repository, keyed by metadata type.
 //
@@ -305,3 +307,5 @@ private:
     int tileSize_;
     bool finalized_ = false;
 };
+
+} // namespace engine

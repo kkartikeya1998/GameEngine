@@ -6,6 +6,8 @@
 
 #include "input/SfmlInput.h"
 
+namespace engine
+{
 TEST_CASE("SfmlInput: every engine key is produced by exactly one SFML key")
 {
     std::array<int, kKeyCount> hits{};
@@ -63,3 +65,5 @@ TEST_CASE("SfmlInput: window events are translated and unused ones dropped")
 
     CHECK_FALSE(SfmlInput::toWindowEvent(sf::Event(sf::Event::TextEntered{U'a'})));
 }
+
+} // namespace engine

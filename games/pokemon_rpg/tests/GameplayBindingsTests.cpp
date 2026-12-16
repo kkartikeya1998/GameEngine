@@ -10,6 +10,13 @@
 #include "pokemon_rpg/state/GameplayBindings.h"
 #include "pokemon_rpg/state/GameplayCommands.h"
 
+using engine::InputManager;
+using engine::Key;
+using engine::KeyBindings;
+using engine::TriggerMode;
+using engine::Vec2f;
+using engine::WindowEvent;
+
 namespace
 {
     // One frame in which each key is pressed (and held).

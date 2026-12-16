@@ -2,6 +2,8 @@
 #include <string>
 #include "engine/render/RenderLayer.h"
 
+namespace engine
+{
 // Identity + placement metadata for a renderable entity. Set once at
 // spawn time; AnimationSystem never touches this.
 struct SpriteAssetComponent {
@@ -15,3 +17,5 @@ struct SpriteAssetComponent {
     SpriteAssetComponent(std::string assetId, RenderLayer layer, float renderScale = 1.f, float z = 0.f)
         : assetId(std::move(assetId)), renderScale(renderScale), layer(layer), z(z) {}
 };
+
+} // namespace engine

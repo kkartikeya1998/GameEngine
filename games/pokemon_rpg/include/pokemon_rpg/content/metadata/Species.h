@@ -42,7 +42,7 @@ struct Evolution
 // into. A creature's stats at a level come from CreatureStats::at, so no stat
 // is written twice.
 // ---------------------------------------------------------------------------
-struct Species : public AssetMetadataName
+struct Species : public engine::AssetMetadataName
 {
     std::vector<std::string> types;
     BaseStats base;
@@ -53,10 +53,10 @@ struct Species : public AssetMetadataName
 
     // "name" defaults to the id; "types", "base" (all six stats), "moves", "baseExp" and
     // "growth" are required; "evolution" ({"into", "level"}) is optional.
-    static Species read(JsonReader &in, const std::string &id);
+    static Species read(engine::JsonReader &in, const std::string &id);
     // 1 or 2 types, each naming a type and not repeated; every base stat between 1 and 255;
     // 1–4 moves, each naming a move; baseExp 1–1000; an evolution into another species
     // (not itself) at a level 2–100. A cycle along "into" and a missing form are checked
     // by SessionContent, which sees every species and the prefabs.
-    static void validate(const Species &species, ValidationContext &ctx);
+    static void validate(const Species &species, engine::ValidationContext &ctx);
 };

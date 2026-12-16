@@ -8,6 +8,8 @@
 #include "engine/render/RenderSystem.h"
 #include "engine/time/FrameTime.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // StateMachine — a stack of states with deferred Push/Pop/Replace.
 //
@@ -184,3 +186,5 @@ private:
     std::vector<PendingOperation> pending_;
     bool roundCapWarned_ = false;
 };
+
+} // namespace engine

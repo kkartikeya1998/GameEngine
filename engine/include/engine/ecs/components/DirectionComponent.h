@@ -1,5 +1,7 @@
 #pragma once
 
+namespace engine
+{
 
 enum class Direction {
     UP,
@@ -19,3 +21,5 @@ struct DirectionComponent {
     DirectionComponent() = default;
     explicit DirectionComponent(Direction facing) : facing(facing) {}
 };
+
+} // namespace engine

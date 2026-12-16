@@ -24,11 +24,11 @@ struct HealthBarConfig
     // below it (fractions of a full bar).
     float highAbove = 0.5f;
     float midAbove = 0.2f;
-    Color borderColor{16, 16, 16};
-    Color background{64, 64, 64, 220};
-    Color high{64, 200, 72};
-    Color mid{232, 200, 48};
-    Color low{216, 56, 48};
+    engine::Color borderColor{16, 16, 16};
+    engine::Color background{64, 64, 64, 220};
+    engine::Color high{64, 200, 72};
+    engine::Color mid{232, 200, 48};
+    engine::Color low{216, 56, 48};
 };
 
 // The marker at the player's aim (the mouse) while the player is in a battle
@@ -39,7 +39,7 @@ struct AimMarkerConfig
 {
     float width = 10.f;
     float height = 10.f;
-    Color color{255, 255, 255, 200};
+    engine::Color color{255, 255, 255, 200};
 };
 
 // Battle tuning (D54).
@@ -91,10 +91,10 @@ struct PlayerHudConfig
     float barWidth = 160.f;
     float barHeight = 4.f;
     float border = 1.f;
-    Color text{255, 255, 255};
-    Color borderColor{16, 16, 16};
-    Color background{64, 64, 64, 220};
-    Color fill{72, 160, 248};
+    engine::Color text{255, 255, 255};
+    engine::Color borderColor{16, 16, 16};
+    engine::Color background{64, 64, 64, 220};
+    engine::Color fill{72, 160, 248};
 };
 
 // ---------------------------------------------------------------------------

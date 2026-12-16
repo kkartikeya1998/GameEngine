@@ -26,14 +26,14 @@ namespace TestSteps
         StepRegistry steps = StepRegistry::withBuiltinSteps();
         steps.add<CountStep>(
             "count",
-            [](JsonReader &in)
+            [](engine::JsonReader &in)
             {
                 CountStep s;
                 s.n = in.required<int>("n");
                 return s;
             },
             [](const CountStep &s, StepCheck &check) { check.expect(s.n >= 1, "n", "must be >= 1"); });
-        steps.add<SignalStep>("signal", [](JsonReader &) { return SignalStep{}; });
+        steps.add<SignalStep>("signal", [](engine::JsonReader &) { return SignalStep{}; });
         return steps;
     }
 

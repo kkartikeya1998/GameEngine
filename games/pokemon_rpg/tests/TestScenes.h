@@ -20,28 +20,28 @@ struct TestScenes
 {
     TestScenes() : assets(config()), prefabs(loadPrefabs()) {}
 
-    static EngineConfig config()
+    static engine::EngineConfig config()
     {
-        EngineConfig config; // no asset root: the images don't exist
+        engine::EngineConfig config; // no asset root: the images don't exist
         config.tileSize = 128;
         return config;
     }
 
-    AssetDatabase assets;
+    engine::AssetDatabase assets;
     Random random{1};
-    ComponentRegistry components;
-    PrefabLibrary prefabs; // after the members loadPrefabs() fills and it refers to
+    engine::ComponentRegistry components;
+    engine::PrefabLibrary prefabs; // after the members loadPrefabs() fills and it refers to
 
 private:
-    PrefabLibrary loadPrefabs()
+    engine::PrefabLibrary loadPrefabs()
     {
         GameAssets::registerSections(assets);
         TestAssets::load(assets, {"scenes", "creatures"});
         assets.finalize();
-        registerEngineComponents(components);
+        engine::registerEngineComponents(components);
         registerGameComponents(components, random);
         auto library =
-            PrefabLibrary::load(TestAssets::fixture("scenes/prefabs"), JsonMetadataSource{}, components, assets);
+            engine::PrefabLibrary::load(TestAssets::fixture("scenes/prefabs"), engine::JsonMetadataSource{}, components, assets);
         const std::string first = library.ok() ? "" : library.error().front();
         REQUIRE_MESSAGE(library.ok(), first);
         return std::move(library.value());

@@ -1,5 +1,7 @@
 #include "engine/logging/Logger.h"
 
+namespace engine
+{
 LogLevel Logger::minLevel_ =
 #ifdef ENGINE_DEBUG
     LogLevel::Trace;
@@ -61,3 +63,5 @@ void Logger::Flush()
         sink->Flush();
     }
 }
+
+} // namespace engine

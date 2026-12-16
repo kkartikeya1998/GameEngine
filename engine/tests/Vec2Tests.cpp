@@ -3,6 +3,8 @@
 
 #include "engine/math/Vec2.h"
 
+namespace engine
+{
 TEST_SUITE("Vec2")
 {
     TEST_CASE("a default vector is zero")
@@ -34,3 +36,5 @@ TEST_SUITE("Vec2")
         CHECK(Vec2f(Vec2i{3, 4}) == Vec2f{3.f, 4.f});
     }
 }
+
+} // namespace engine

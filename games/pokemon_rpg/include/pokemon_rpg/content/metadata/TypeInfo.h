@@ -11,7 +11,7 @@
 // union of every type file; a defending type in none of the lists takes ×1.
 // References are type ids (the file path), checked in the link phase.
 // ---------------------------------------------------------------------------
-struct TypeInfo : public AssetMetadataName
+struct TypeInfo : public engine::AssetMetadataName
 {
     std::vector<std::string> strong; // ×2 against these
     std::vector<std::string> weak;   // ×0.5
@@ -21,8 +21,8 @@ struct TypeInfo : public AssetMetadataName
     float multiplierAgainst(const std::string &defendingType) const;
 
     // "name" defaults to the id; the three lists default to empty.
-    static TypeInfo read(JsonReader &in, const std::string &id);
+    static TypeInfo read(engine::JsonReader &in, const std::string &id);
     // Every listed id names a type, and no type is listed twice (in one list or
     // across them).
-    static void validate(const TypeInfo &type, ValidationContext &ctx);
+    static void validate(const TypeInfo &type, engine::ValidationContext &ctx);
 };

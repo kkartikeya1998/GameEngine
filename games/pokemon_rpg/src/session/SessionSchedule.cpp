@@ -43,6 +43,19 @@
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
+using engine::AABB;
+using engine::CameraComponent;
+using engine::CollisionComponent;
+using engine::EntityID;
+using engine::FloatRect;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::Stage;
+using engine::stageName;
+namespace CameraSystem = engine::CameraSystem;
+namespace DirectionSystem = engine::DirectionSystem;
+namespace VelocityIntegrationSystem = engine::VelocityIntegrationSystem;
+
 namespace
 {
     // World bounds (pixels) the gameplay camera is clamped to.

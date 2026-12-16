@@ -3,6 +3,8 @@
 #include "engine/render/RenderSystem.h"
 #include "engine/time/FrameTime.h"
 
+namespace engine
+{
 class IGameState
 {
 public:
@@ -15,3 +17,5 @@ public:
     virtual bool BlocksUpdateBelow() const { return true; }
     virtual bool BlocksRenderBelow() const { return false; }
 };
+
+} // namespace engine

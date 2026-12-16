@@ -15,6 +15,8 @@
 #include "engine/logging/ILogSink.h"
 #include "engine/logging/Logger.h"
 
+namespace engine
+{
 namespace
 {
     struct Pos
@@ -39,7 +41,7 @@ namespace
     };
 }
 
-int main()
+int run()
 {
 #ifdef _WIN32
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
@@ -63,4 +65,11 @@ int main()
     // Only reached if add did not assert: ctest's FAIL_REGULAR_EXPRESSION matches this.
     std::fprintf(stderr, "add inside each returned without asserting\n");
     return 0;
+}
+
+} // namespace engine
+
+int main()
+{
+    return engine::run();
 }

@@ -3,7 +3,7 @@
 #include "engine/ecs/SystemScheduler.h"
 #include "pokemon_rpg/session/SessionContext.h"
 
-using SessionScheduler = SystemScheduler<SessionContext>;
+using SessionScheduler = engine::SystemScheduler<SessionContext>;
 
 // Registers every gameplay system in its stage, in frame order (ARCHITECTURE
 // §5.3). Simulation runs in FixedUpdate with fixedDt; presentation uses the

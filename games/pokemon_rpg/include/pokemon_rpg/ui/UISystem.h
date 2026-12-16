@@ -32,15 +32,15 @@ namespace UISystem
 
     // Draws panel background and each option, highlighting the current selection
     template <typename ActionContext>
-    void Render(const Panel<ActionContext> &panel, RenderSystem &renderSystem, FontHandle font)
+    void Render(const Panel<ActionContext> &panel, engine::RenderSystem &renderSystem, engine::FontHandle font)
     {
         const UIRect rect = UILayoutResolver::Resolve(
             panel.layout, UILayoutResolver::viewportBounds(renderSystem.viewportSize())); // layout math ends here — everything below is pure drawing
 
         renderSystem.submitRect(
-            RenderLayer::ScreenOverlay, 1.f,
+            engine::RenderLayer::ScreenOverlay, 1.f,
             rect.x, rect.y, rect.width, rect.height,
-            Color(0, 0, 0, 200),
+            engine::Color(0, 0, 0, 200),
             /*screenSpace=*/true); // panel backdrop, above whatever tint the caller drew first
 
         const float paddingX = 20.f;
@@ -50,9 +50,9 @@ namespace UISystem
         if (!panel.title.empty())
         {
             renderSystem.submitText(
-                RenderLayer::ScreenOverlay, 2.f, font, panel.title,
+                engine::RenderLayer::ScreenOverlay, 2.f, font, panel.title,
                 rect.x + paddingX, rect.y + paddingY,
-                24u, Color::White, true); // title line
+                24u, engine::Color::White, true); // title line
         }
 
         const float listStartY = rect.y + paddingY + (panel.title.empty() ? 0.f : lineHeight);
@@ -61,10 +61,10 @@ namespace UISystem
         {
             const bool selected = (i == panel.selectedIndex);
             const std::string prefix = selected ? "> " : "  ";                       // cursor marker
-            const Color color = selected ? Color::Yellow : Color::White; // highlight selection
+            const engine::Color color = selected ? engine::Color::Yellow : engine::Color::White; // highlight selection
 
             renderSystem.submitText(
-                RenderLayer::ScreenOverlay, 2.f, font, prefix + panel.options[i].label,
+                engine::RenderLayer::ScreenOverlay, 2.f, font, prefix + panel.options[i].label,
                 rect.x + paddingX, listStartY + i * lineHeight,
                 20u, color, true); // one line per option
         }
@@ -72,12 +72,12 @@ namespace UISystem
 
     // Draws dialogue box background, optional speaker line, and body text,
     // wrapped by words to the box's width inside its padding.
-    inline void Render(const DialogueBoxData &box, RenderSystem &renderSystem, FontHandle font)
+    inline void Render(const DialogueBoxData &box, engine::RenderSystem &renderSystem, engine::FontHandle font)
     {
         constexpr float kPadding = 12.f;
         constexpr unsigned int kTextSize = 24u;
         constexpr float kLineHeight = 30.f;
-        constexpr RenderLayer kUiLayer = RenderLayer::UI;
+        constexpr engine::RenderLayer kUiLayer = engine::RenderLayer::UI;
         constexpr float kUiZ = 0.f;
 
         const UIRect rect =
@@ -86,7 +86,7 @@ namespace UISystem
         renderSystem.submitRect(
             kUiLayer, kUiZ,
             rect.x, rect.y, rect.width, rect.height,
-            Color(0, 0, 0, 180),
+            engine::Color(0, 0, 0, 180),
             /*screenSpace=*/true); // semi-transparent backdrop
 
         float textY = rect.y + kPadding;
@@ -96,7 +96,7 @@ namespace UISystem
             renderSystem.submitText(
                 kUiLayer, kUiZ, font, box.speaker,
                 rect.x + kPadding, textY,
-                20u, Color::Yellow, true);
+                20u, engine::Color::Yellow, true);
             textY += 26.f; // reserve a line for the speaker name
         }
 
@@ -108,7 +108,7 @@ namespace UISystem
             renderSystem.submitText(
                 kUiLayer, kUiZ, font, line,
                 rect.x + kPadding, textY,
-                kTextSize, Color::White, true);
+                kTextSize, engine::Color::White, true);
             textY += kLineHeight;
         }
     }
@@ -118,7 +118,7 @@ namespace UISystem
     // needs different back behavior (e.g. closing a submenu instead of popping
     // the whole state) just skips this and handles nav.cancel itself.
     template <typename State>
-    bool HandleDefaultBack(const MenuContext &nav, StateMachine<State> &stateMachine)
+    bool HandleDefaultBack(const MenuContext &nav, engine::StateMachine<State> &stateMachine)
     {
         if (nav.cancel)
         {

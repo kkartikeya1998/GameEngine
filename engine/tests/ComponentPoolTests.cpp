@@ -7,6 +7,8 @@
 
 #include "engine/ecs/ComponentPool.h"
 
+namespace engine
+{
 namespace
 {
     struct Pos
@@ -195,3 +197,5 @@ TEST_SUITE("ComponentPool")
         CHECK(idsOf(view).size() == 1);
     }
 }
+
+} // namespace engine

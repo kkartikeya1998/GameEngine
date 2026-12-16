@@ -9,6 +9,8 @@
 
 #include "engine/events/EventBus.h"
 
+namespace engine
+{
 namespace
 {
     struct Ping
@@ -338,3 +340,5 @@ TEST_SUITE("EventBus")
         CHECK(seen->size() == 100);
     }
 }
+
+} // namespace engine

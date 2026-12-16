@@ -11,6 +11,8 @@
 #include "engine/logging/Logger.h"
 #include "engine/utility/Assert.h"
 
+namespace engine
+{
 // Queries:
 // - each<A, B>(fn) calls fn(EntityID, A&, B&) for every entity that has all
 //   of A and B, without allocating. It walks the smallest of the pools (the
@@ -169,3 +171,5 @@ private:
     std::vector<uint32_t> freeList_;
     std::unordered_map<std::type_index, std::unique_ptr<IComponentPoolBase>> pools_;
 };
+
+} // namespace engine

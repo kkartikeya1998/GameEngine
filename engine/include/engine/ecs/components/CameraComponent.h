@@ -2,6 +2,8 @@
 
 #include "engine/ecs/EntityID.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // CameraComponent — camera state on a camera entity. CameraSystem writes
 // centerX/centerY each frame from the follow target's position; the owning
@@ -18,3 +20,5 @@ struct CameraComponent {
     EntityID followTarget{};
     bool active = true;
 };
+
+} // namespace engine

@@ -8,6 +8,8 @@
 #include "engine/input/Key.h"
 #include "engine/input/WindowEvent.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // SFML → engine input translation (D35). Engine-private: only the SFML
 // backend (SFMLRenderer, which owns the window) calls it.
@@ -20,3 +22,5 @@ namespace SfmlInput
     // nullopt for events the engine doesn't use (text entered, mouse buttons, ...).
     std::optional<WindowEvent> toWindowEvent(const sf::Event &event);
 }
+
+} // namespace engine

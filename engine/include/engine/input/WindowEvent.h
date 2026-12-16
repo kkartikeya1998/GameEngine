@@ -6,6 +6,8 @@
 #include "engine/input/Key.h"
 #include "engine/math/Vec2.h"
 
+namespace engine
+{
 // ---------------------------------------------------------------------------
 // WindowEvent — a platform window event in engine terms (D35). The backend
 // that owns the window (SFMLRenderer) translates its events to these;
@@ -35,3 +37,5 @@ struct WindowEvent
     template <typename T>
     const T *getIf() const { return std::get_if<T>(&data); }
 };
+
+} // namespace engine

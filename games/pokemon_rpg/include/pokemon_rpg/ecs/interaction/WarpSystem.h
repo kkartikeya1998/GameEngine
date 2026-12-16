@@ -10,5 +10,5 @@ namespace WarpSystem
     // the lowest entity id wins, and only one change is asked for. While a
     // script runs (`scriptRunning`), an entered warp is ignored until the
     // player leaves it and comes back, so a warp never cuts a script short.
-    void update(Registry &registry, EntityID player, bool scriptRunning, const MapChangeFn &changeMap);
+    void update(engine::Registry &registry, engine::EntityID player, bool scriptRunning, const MapChangeFn &changeMap);
 }

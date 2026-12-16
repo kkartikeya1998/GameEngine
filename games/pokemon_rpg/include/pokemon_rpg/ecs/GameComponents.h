@@ -34,7 +34,7 @@ struct TraversalDef
 struct WanderDef
 {
     float speed = 0.f;               // world px/s
-    std::vector<Vec2i> allowedTiles; // grid cells; empty = anywhere
+    std::vector<engine::Vec2i> allowedTiles; // grid cells; empty = anywhere
 };
 
 // "creature": a creature of a species (a species id) at a level rolled in the
@@ -46,7 +46,7 @@ struct WanderDef
 struct CreatureDef
 {
     std::string species;
-    Range<int> level{5, 5};
+    engine::Range<int> level{5, 5};
     std::optional<std::vector<std::string>> moves; // 1–4 move ids replacing the species' moves
 };
 
@@ -130,4 +130,4 @@ struct WarpDef
 // Registers the components above. `random` rolls levels at spawn and must
 // outlive `components`. Checks look items and interactions up in the asset
 // database, so it needs those sections (GameAssets::registerSections).
-void registerGameComponents(ComponentRegistry &components, Random &random);
+void registerGameComponents(engine::ComponentRegistry &components, Random &random);

@@ -2,6 +2,8 @@
 
 #include "engine/logging/LogRecord.h"
 
+namespace engine
+{
 /**
  * @brief ILogSink — output target for log records.
  * Logger owns a list of these and writes every accepted record to all of them.
@@ -21,3 +23,5 @@ public:
      */
     virtual void Flush() {}
 };
+
+} // namespace engine

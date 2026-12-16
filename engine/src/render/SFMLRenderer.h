@@ -7,6 +7,9 @@
 
 
 namespace sf { class RenderWindow; class Shader; }
+
+namespace engine
+{
 class ResourceCache;
 
 // ---------------------------------------------------------------------------
@@ -45,3 +48,5 @@ private:
     // if the machine has no shaders or the shader didn't compile.
     std::unique_ptr<sf::Shader> flashShader_;
 };
+
+} // namespace engine

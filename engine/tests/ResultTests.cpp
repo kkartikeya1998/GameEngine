@@ -6,6 +6,8 @@
 
 #include "engine/utility/Result.h"
 
+namespace engine
+{
 namespace
 {
     struct TestError
@@ -58,3 +60,5 @@ TEST_SUITE("Result")
         CHECK(err.error().code == 9);
     }
 }
+
+} // namespace engine

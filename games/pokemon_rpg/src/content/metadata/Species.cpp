@@ -4,6 +4,9 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
+using engine::JsonReader;
+using engine::ValidationContext;
+
 Species Species::read(JsonReader &in, const std::string &id)
 {
     Species species;

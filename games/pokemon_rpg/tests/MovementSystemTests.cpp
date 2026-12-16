@@ -8,6 +8,14 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 
+using engine::AABB;
+using engine::CollisionComponent;
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::VelocityComponent;
+
 namespace
 {
     // Answers every query with the configured flags and records what was asked.

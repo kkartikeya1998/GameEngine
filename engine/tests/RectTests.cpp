@@ -3,6 +3,8 @@
 
 #include "engine/math/Rect.h"
 
+namespace engine
+{
 TEST_SUITE("Rect")
 {
     TEST_CASE("contains includes the top-left edge and excludes the bottom-right edge")
@@ -44,3 +46,5 @@ TEST_SUITE("Rect")
         CHECK_FALSE(IntRect{{1, 2}, {3, 4}} == IntRect{{1, 2}, {3, 5}});
     }
 }
+
+} // namespace engine
