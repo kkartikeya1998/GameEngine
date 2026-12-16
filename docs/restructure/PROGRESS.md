@@ -7,9 +7,9 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R14** (`GameSession` composition ⚑), on the branch `restructure`.
-Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R14, R15, R19 (reduced, with R20), in that order; R08, R09,
-R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R15** (Headless platform ⚑), on the branch `restructure`.
+Scope (owner, 2026-12-17): R11, R10, R12 (reduced), R13 (reduced), R15, R19 (reduced, with R20), in that order; R08, R09,
+R14, R16, R17, R18 rejected. See *Scope* in the plan. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -34,8 +34,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R11 | `LifetimeToken`, `SubscriptionSet`, `engine::Random` | done | 79a9d52 | 2026-12-17 | 4 token sites (plus `LifetimeToken::Watch` for `EvolutionService::token()`), 5 subscription sets, both `Random`s deleted; 18 new engine tests |
 | R12 | Gameplay renderer (reduced) | done | 11fbcc0, a7e7673 | 2026-12-17 | `pokemon_rpg::GameplayRenderer` (four references, no state); `render` returns the camera view, `GameplayState` keeps it in `lastView_`; 2 new tests pin the backend order |
 | R13 | `FeedbackPopups` out of `GameplayState` (reduced) | done | 2f41ebc | 2026-12-17 | `pokemon_rpg::FeedbackPopups` (3 subscriptions in a `SubscriptionSet`); `GameplayState` holds `optional<FeedbackPopups>` in place of `subs_`; 2 new tests |
-| R14 | `GameSession` composition ⚑ | todo | | | next |
-| R15 | Headless platform ⚑ | todo | | | |
+| R14 | `GameSession` composition ⚑ | rejected (owner, 2026-12-17) | | | each struct would have one user; the order would still rest on member order |
+| R15 | Headless platform ⚑ | in progress | | | |
 | R16 | The comment standard | rejected (owner, 2026-12-17) | | | |
 | R17 | Engine reference | rejected (owner, 2026-12-17) | | |  |
 | R18 | `pokemon_rpg` reference | rejected (owner, 2026-12-17) | | |  |
@@ -86,3 +86,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-17 | R12 | Tests passed (owner); marked done |
 | 2026-12-17 | R13 | API and holdings shown to the owner first. New `state/FeedbackPopups.h` (`///`): `FeedbackPopups(EventBus&, GameSession&, const GameConfig&)` subscribes to `CombatantDamaged`, `ExperienceGained` and `LeveledUp` in `engine::SubscriptionSet subs_` (last); it holds `GameSession&` (GameplayState's, made before it and destroyed after) and `const GameConfig&` (PokemonGame's). `GameplayState` holds `std::optional<FeedbackPopups> popups_` as its last member in place of `subs_`: emplaced in `onEnter` right after the session (where the subscriptions were made), reset in `onExit` before the session. By script (`r13.py`, in the commit body; re-run on a worktree of 374c034 gives the same files): the three subscriptions moved into `FeedbackPopups.cpp` but for `ctx_.events` → `events`, `ctx_.config` → `config_`, `session_->` → `session_.` and the `if (session_)` guards removed (the popups never outlive the session; the continuation lines re-aligned); the unused includes and `using engine::Color` left `GameplayState.cpp`; both CMake lists. Tests: no existing line changed; new `FeedbackPopupsTests` (2: the three popups' text, colour, owner and position; nothing before dispatch and nothing once the popups are gone), on a `TestSession` session and a bus. Docs: game-state-ui, game-events, game-progression, game-battle, game-session, engine-events, ARCHITECTURE §5.1. Debug and Release build with no warnings, both checks pass; `ctest -N` 792 / 791 = the baseline plus those 2, nothing removed. Tests pending (owner) |
 | 2026-12-17 | R13 | Tests passed (owner); marked done |
+| 2026-12-17 | R14 | Rejected (owner), after the reasons were shown: `SessionServices`, `SessionWorldIndex` and `SessionState` would each have one user (`GameSession`), the construction order would still rest on member order and comments, and the diff (every member access, the `SessionContext` initializer, forwarding accessors) buys no simpler class; `SessionDeps` from `GameContext` would have one user too. The unchecked order is the library's missing `-Wall` (R01 issue). PLAN *Scope*, R14, the order graph, ARCHITECTURE §5.2 and README updated. Next: R15 |
