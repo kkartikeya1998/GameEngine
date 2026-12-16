@@ -1,9 +1,11 @@
 # Battle system: target architecture
 
-> **Paths before R03.** This is a record: paths and names here are from before restructure R03, which moved the RPG
+> **Paths before R03 and R04.** This is a record: paths and names here are from before restructure R03, which moved the RPG
 > to `games/pokemon_rpg/` (`include/game/` → `games/pokemon_rpg/include/pokemon_rpg/`, `src/game/` → `games/pokemon_rpg/src/`,
 > `tests/game/` → `games/pokemon_rpg/tests/`, `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`; targets `game`,
-> `PokemonProject`, `game_tests` → `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`). See [the restructure](../restructure/PROGRESS.md).
+> `PokemonProject`, `game_tests` → `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`). R04 moved Flappy the same
+> way (`include/flappy/`, `src/flappy/`, `src/flappy_main.cpp`, `tests/flappy/`, `flappy_assets/` →
+> `games/flappy/{include/flappy,src,app/main.cpp,tests,assets}`). See [the restructure](../restructure/PROGRESS.md).
 
 [← Battle docs](README.md) · Plan: [PLAN.md](PLAN.md) · Progress: [PROGRESS.md](PROGRESS.md) ·
 Decisions: D50–D62 in [DECISIONS.md](../refactor/DECISIONS.md) · Whole-game target: [ARCHITECTURE.md](../../ARCHITECTURE.md)

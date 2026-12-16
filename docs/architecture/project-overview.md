@@ -1,29 +1,31 @@
 # Project overview
 
 PokemonProject is a C++20 / SFML 3.1 2D engine (`engine/`) and a creature-collecting RPG built on it
-(`games/pokemon_rpg/`). The `flappy` branch adds a second game on the same engine (`include/flappy`,
-`src/flappy`, [modules/flappy.md](modules/flappy.md)). This page shows how the pieces fit together. The module pages go into detail.
+(`games/pokemon_rpg/`). The `flappy` branch adds a second game on the same engine (`games/flappy/include/flappy`,
+`games/flappy/src`, [modules/flappy.md](modules/flappy.md)). This page shows how the pieces fit together. The module pages go into detail.
 
 ## 1. Build structure
 
-One CMake project (`project(PokemonProject)` in the root `CMakeLists.txt`). `engine/CMakeLists.txt` and
-`games/pokemon_rpg/CMakeLists.txt` (with `games/pokemon_rpg/tests/CMakeLists.txt`) are added with `add_subdirectory`;
-neither is a separate project.
+One CMake project (`project(PokemonProject)` in the root `CMakeLists.txt`, which holds the options, FetchContent, the
+checks and three `add_subdirectory` calls). `engine/CMakeLists.txt`, `games/pokemon_rpg/CMakeLists.txt` and
+`games/flappy/CMakeLists.txt` (each with its `tests/CMakeLists.txt`) are added with `add_subdirectory`; none is a
+separate project. `Flappy` and `PokemonRPG` are built into the build root, the test executables into
+`<build>/<project folder>/tests/`.
 
 | Target | Kind | Links | Sources |
 |---|---|---|---|
 | `engine` | static library | SFML Graphics/Window/System | `engine/include/engine/**`, `engine/src/**` |
 | `pokemon_rpg` | static library | `engine` (public) | `games/pokemon_rpg/include/pokemon_rpg/**`, `games/pokemon_rpg/src/**` |
 | `PokemonRPG` | executable, built into the build root | `pokemon_rpg` | `games/pokemon_rpg/app/main.cpp` |
-| `flappy` | static library | `engine` (public) | `include/flappy/**`, `src/flappy/**` |
-| `Flappy` | executable | `flappy` | `src/flappy_main.cpp` |
+| `flappy` | static library | `engine` (public) | `games/flappy/include/flappy/**`, `games/flappy/src/**` |
+| `Flappy` | executable | `flappy` | `games/flappy/app/main.cpp` |
 | `engine_tests` | doctest executable | `engine`, `engine_test_support` | `engine/tests` (defined in `engine/tests/CMakeLists.txt`) |
-| `pokemon_rpg_tests`, `flappy_tests` | doctest executables | `pokemon_rpg` (+ `engine_test_support`) / `flappy` | `games/pokemon_rpg/tests` (in `<build>/games/pokemon_rpg/tests/`), `tests/flappy` |
+| `pokemon_rpg_tests`, `flappy_tests` | doctest executables | `pokemon_rpg` (+ `engine_test_support`) / `flappy` | `games/pokemon_rpg/tests`, `games/flappy/tests` |
 | `engine_test_support` | interface library | | `engine/tests/support` (`TempFolder.h`), for the engine's and the games' tests |
 | `registry_death_test`, `registry_each_guard_death_test` (Debug only) | death tests | `engine` | `engine/tests` |
 | `ecs_benchmark` | executable | `engine` | `engine/tests/EcsBenchmark.cpp` |
 | `check_engine_boundary`, `check_layers`, `check_flappy_layers` | build-time checks | | `tools/*.cmake` |
-| `copy_assets`, `copy_flappy_assets` | build steps | | copy `games/pokemon_rpg/assets/` next to `PokemonRPG`, and `flappy_assets/` plus the UI font next to `Flappy` |
+| `copy_assets`, `copy_flappy_assets` | build steps | | copy `games/pokemon_rpg/assets/` next to `PokemonRPG`, and `games/flappy/assets/` (as `flappy_assets/`) plus the UI font next to `Flappy` |
 
 Every source file is listed explicitly in CMake; nothing is globbed.
 
@@ -139,7 +141,7 @@ Every game layer includes engine headers (dotted arrows shown for two only). `ui
 ### 2.3 Flappy (second game)
 
 Flappy depends on `engine` only and has its own layer table, checked by the same script
-(`check_layers.cmake -DGAME=flappy` with `tools/flappy_layers.cmake` until R04, target `check_flappy_layers`): `core ← events ← content ← ecs ← domain ← session ←
+(`check_layers.cmake -DGAME=flappy` with `games/flappy/layers.cmake`, target `check_flappy_layers`): `core ← events ← content ← ecs ← domain ← session ←
 state ← app`. Neither game includes the other, so the engine is their only shared code.
 
 ```mermaid

@@ -1,8 +1,8 @@
 # Architecture documentation
 
 How **PokemonProject** works today: a C++20 / SFML 3.1 2D engine (`engine/`), a creature-collecting RPG built on it
-(`games/pokemon_rpg/`), and on the `flappy` branch a second, unrelated game on the same engine (`include/flappy`,
-`src/flappy`). These pages describe the current code and were checked against it in refactor step
+(`games/pokemon_rpg/`), and on the `flappy` branch a second, unrelated game on the same engine (`games/flappy/include/flappy`,
+`games/flappy/src`). These pages describe the current code and were checked against it in refactor step
 S30. Where the target design in [ARCHITECTURE.md](../../ARCHITECTURE.md) and these pages differ, these pages describe
 what the code does.
 
@@ -42,7 +42,7 @@ moves, the director, the AI, the dash, the bars), and the shipped battles.
 [game-progression](modules/game-progression.md): experience, levels and evolution (the curves, the two services,
 forms, the evolution screen, the HUD).
 
-## Second game (`include/flappy`, `src/flappy`)
+## Second game (`games/flappy/include/flappy`, `games/flappy/src`)
 
 | Page | Scope |
 |---|---|
