@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R04** (Flappy becomes `games/flappy`), on the branch `restructure`, after the owner has run R03b's tests. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R04** (Flappy becomes `games/flappy`), on the branch `restructure`. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -17,9 +17,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | R01 | Repo hygiene | done | 332a030 | 2026-12-16 | Leftovers deleted; `docs/archive/`, `docs/pokemon_rpg/design/`; `cmake/ProjectHelpers.cmake` (4 helpers: `project_static_runtime` added) |
 | R02 | Engine owns its tests | done | 93099be | 2026-12-16 | `engine/tests/` + `engine_test_support` (`TempFolder.h`); `cmake/doctest_main.cpp`; doctest fetched at the root; boundary check scans `engine/tests` |
-| R03 | The RPG becomes `games/pokemon_rpg` ⚑ | split → R03a/R03b, done, tests pending | | | |
+| R03 | The RPG becomes `games/pokemon_rpg` ⚑ | split → R03a/R03b, done | | | |
 | R03a | … code: `games/pokemon_rpg/{include/pokemon_rpg,src,app,tests}`, targets renamed | done | d4dba36 | 2026-12-16 | `pokemon_rpg`, `PokemonRPG` (build root), `pokemon_rpg_tests`; `games/pokemon_rpg/layers.cmake`; Flappy's table in `tools/flappy_layers.cmake` until R04 |
-| R03b | … content: `assets/`, `maps/`, `scripts/` | done, tests pending | (this commit) | 2026-12-16 | both importers' `--check` pass; Flappy's font copied from `games/pokemon_rpg/assets/fonts/` |
+| R03b | … content: `assets/`, `maps/`, `scripts/` | done | beee1cc | 2026-12-16 | both importers' `--check` pass; Flappy's font copied from `games/pokemon_rpg/assets/fonts/` |
 | R04 | Flappy becomes `games/flappy` | todo | | | |
 | R05 | Namespaces ⚑ | todo | | | split a/b |
 | R06 | Names ⚑ | todo | | | skipped if D73 is declined |
@@ -61,3 +61,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R03a | Plan of the public changes shown to and approved by the owner. By script (in the commit body): `git mv` `include/game` → `games/pokemon_rpg/include/pokemon_rpg`, `src/game` → `games/pokemon_rpg/src`, `src/main.cpp` → `games/pokemon_rpg/app/main.cpp`, `tests/game` → `games/pokemon_rpg/tests`; `game/<layer>/` → `pokemon_rpg/<layer>/` in includes and header comments (792 lines, one for one). `games/pokemon_rpg/CMakeLists.txt` (`pokemon_rpg`, `PokemonRPG` with `RUNTIME_OUTPUT_DIRECTORY` = build root, `copy_assets`) and `tests/CMakeLists.txt` (`pokemon_rpg_tests`). `check_layers.cmake` generic (`-DGAME -DINCLUDE_DIR -DSRC_DIR -DLAYERS`; default the RPG); tables `games/pokemon_rpg/layers.cmake`, `tools/flappy_layers.cmake`; checked to still report a wrong layer, another game and `../`. `check_engine_boundary` also rejects `"pokemon_rpg/`. Current docs and the skill rewritten by script, finished plans got a "paths before R03" note. Debug and Release build with no warnings; `ctest -N` 761 / 760, identical to the baseline after `game_tests:` → `pokemon_rpg_tests:` (sorted). Assets still at the root. Tests pending (owner) |
 | 2026-12-16 | R03a | Tests passed (owner) |
 | 2026-12-16 | R03b | By script (in the commit body): `git mv` `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/` (759 files, no content change; the maps' `../../assets/` tileset images and the scripts' `Path(__file__).parent.parent` still resolve). The asset copy, `GAME_ASSETS_DIR` and Flappy's font copy follow; the importers' usage lines name the new path. `import_pokemon.py --check` (10 Pokemon) and `import_tiled.py --check` (2 scenes) pass, from the repo root and from `games/pokemon_rpg/`. The build's `assets/` copies match the source (`diff -r`). Debug and Release build with no warnings; `ctest -N` unchanged (761 / 760). Current docs rewritten by script (the asset root's tree in FORMAT §2 and the history rows kept). `.gitignore` names none of the three folders: unchanged. Tests pending (owner) |
+| 2026-12-16 | R03b | Tests passed (owner) |
