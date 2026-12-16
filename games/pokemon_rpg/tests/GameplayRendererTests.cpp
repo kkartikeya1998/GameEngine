@@ -1,8 +1,8 @@
 // Tests for GameplayRenderer (pokemon_rpg/state/GameplayRenderer.h, R12): the
 // order in which one gameplay frame reaches the backend, on the scene "start"
 // of fixtures/session/ (see TestSession.h), through a RenderSystem with a
-// recording backend. The fixture's images don't exist, so tiles and sprites
-// use the cache's placeholder texture.
+// recording backend. The fixture's images (and the player's "player.png") don't
+// exist, so tiles and sprites use the cache's placeholder texture.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -155,7 +155,7 @@ namespace
             const PositionComponent position = *registry.get<PositionComponent>(player);
 
             registry.add<SpriteAssetComponent>(player, "player", RenderLayer::Characters);
-            registry.add<SpriteFrameComponent>(player, "idle", "", IntRect{{0, 0}, {16, 16}}, 16);
+            registry.add<SpriteFrameComponent>(player, "idle", "player.png", IntRect{{0, 0}, {16, 16}}, 16);
             registry.add<SpriteFlashComponent>(player, 0.5f);
             registry.add<CombatantComponent>(player);
             registry.add<HealthBarComponent>(player);
