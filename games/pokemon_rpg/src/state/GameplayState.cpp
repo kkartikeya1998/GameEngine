@@ -1,4 +1,3 @@
-#include <format>
 #include <iterator>
 #include <string>
 #include <utility>
@@ -8,18 +7,13 @@
 #include "pokemon_rpg/state/GameplayState.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/session/GameSession.h"
-#include "pokemon_rpg/events/BattleEvents.h"
-#include "pokemon_rpg/events/ProgressionEvents.h"
-#include "pokemon_rpg/state/DamagePopup.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
 #include "engine/logging/Logger.h"
-#include "pokemon_rpg/core/GameConfig.h"
 
 namespace pokemon_rpg
 {
-using engine::Color;
 using engine::FrameTime;
 using engine::InputManager;
 using engine::RenderSystem;
@@ -70,28 +64,8 @@ void GameplayState::onEnter()
                     ctx_.sessionContent},
         ctx_.content.startScene);
 
-    // Damage numbers: a fact from the session's battle, shown by presentation.
-    subs_.add(ctx_.events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
-    {
-        if (!session_)
-            return;
-        DamagePopup::Text popup = DamagePopup::of(hit.amount, hit.effectiveness);
-        session_->popUp(hit.target, hit.position, std::move(popup.text), popup.color);
-    }));
-
-    // Exp and level ups (E05): the level line sits above the exp line.
-    subs_.add(ctx_.events.subscribe<ExperienceGained>([this](const ExperienceGained &gained)
-    {
-        if (session_)
-            session_->popUp(gained.entity, gained.position, std::format("+{} Exp", gained.amount),
-                            Color{120, 200, 255, 255});
-    }));
-    subs_.add(ctx_.events.subscribe<LeveledUp>([this](const LeveledUp &up)
-    {
-        if (session_)
-            session_->popUp(up.entity, {up.position.x, up.position.y - ctx_.config.tileSize * 0.25f},
-                            std::format("Lv. {}!", up.level), Color{255, 215, 64, 255});
-    }));
+    // Damage numbers, exp and level ups: facts shown as popups over the session.
+    popups_.emplace(ctx_.events, *session_, ctx_.config);
 
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
@@ -101,7 +75,7 @@ void GameplayState::onEnter()
 void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
-    subs_.clear();
+    popups_.reset(); // before the session it holds
     session_.reset();
 }
 

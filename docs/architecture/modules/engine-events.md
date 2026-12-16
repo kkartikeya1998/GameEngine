@@ -63,7 +63,7 @@ classDiagram
 - The bus is the only strong owner of its `Core`; subscriptions hold a `weak_ptr`, so a subscription outliving the
   bus unsubscribes as a no-op.
 - The rule for handlers that capture `this`: keep the subscriptions in a `SubscriptionSet` member of that object,
-  declared last, so they are released first. The game's directors and services, `GameplayState` and `FlappySession`
+  declared last, so they are released first. The game's directors and services, `FeedbackPopups` and `FlappySession`
   do this (`subs_`).
 - In the game, `PokemonGame` owns the bus (`events_`), so it outlives every state and session that subscribes.
 

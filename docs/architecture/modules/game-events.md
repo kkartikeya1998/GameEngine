@@ -18,11 +18,11 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
 | `BattleStarted` | `player`, `opponent` | `BattleDirector::start` | no game subscriber today (tests observe it) |
-| `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit) | `BattleDirector::resolveHits` (B08) | `GameplayState`: the damage popup |
+| `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit) | `BattleDirector::resolveHits` (B08) | `FeedbackPopups`: the damage popup |
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `BattleEnded` of the same hit | no game subscriber today (tests observe it) |
 | `BattleEnded` | `player`, `opponent` (dead after `Won` against a wild one), `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`), and the opponent's `opponentSpecies`, `opponentLevel`, `opponentWild`, read before a wild loser is destroyed (E05) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | `ProgressionService`: exp for a `Won` against a wild opponent (E05) |
-| `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `GameplayState`: the "+N Exp" popup |
-| `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `GameplayState`: the "Lv. N!" popup |
+| `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "+N Exp" popup |
+| `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "Lv. N!" popup |
 | `Evolved` | `entity`, `from`, `into` (species handles); species, stats, max HP and form already the new ones | `EvolutionService::commit` (E08) | no game subscriber today (tests observe it) |
 
 `targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene

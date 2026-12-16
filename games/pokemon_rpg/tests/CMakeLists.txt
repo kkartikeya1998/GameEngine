@@ -23,6 +23,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     AimMarkerTests.cpp
     PlayerHudTests.cpp
     GameplayRendererTests.cpp
+    FeedbackPopupsTests.cpp
     EvolutionAnimationTests.cpp
     TextWrapTests.cpp
     MovementSystemTests.cpp
