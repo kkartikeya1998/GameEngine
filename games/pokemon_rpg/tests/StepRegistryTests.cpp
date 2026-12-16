@@ -231,8 +231,8 @@ TEST_SUITE("StepRegistry")
     {
         using Named = std::pair<std::string, std::type_index>;
         const std::vector<Named> types = TestSteps::registry().types();
-        REQUIRE(types.size() == 10); // the 8 built-in steps, "count" and "signal"
-        CHECK(types.front() == Named{"animation", typeid(AnimationStep)});
+        REQUIRE(types.size() == 11); // the 9 built-in steps, "count" and "signal"
+        CHECK(types.front() == Named{"alert", typeid(AlertStep)});
         bool sawCount = false;
         bool sawDialogue = false;
         for (std::size_t i = 0; i < types.size(); ++i)
