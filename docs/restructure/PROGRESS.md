@@ -7,7 +7,7 @@ Before this: the [experience and evolution plan](../exp_evo/PROGRESS.md) (E01–
 
 ## Next step
 
-**R03b** (the RPG's content moves: `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`), on the branch `restructure`. R03a is done, tests pending. **The owner runs the tests**: see *How to use this plan* in the plan.
+**R03b** (the RPG's content moves: `assets/`, `maps/`, `scripts/` → `games/pokemon_rpg/`), on the branch `restructure`. R03a is done. **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
 
@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | R01 | Repo hygiene | done | 332a030 | 2026-12-16 | Leftovers deleted; `docs/archive/`, `docs/pokemon_rpg/design/`; `cmake/ProjectHelpers.cmake` (4 helpers: `project_static_runtime` added) |
 | R02 | Engine owns its tests | done | 93099be | 2026-12-16 | `engine/tests/` + `engine_test_support` (`TempFolder.h`); `cmake/doctest_main.cpp`; doctest fetched at the root; boundary check scans `engine/tests` |
 | R03 | The RPG becomes `games/pokemon_rpg` ⚑ | split → R03a/R03b | | | |
-| R03a | … code: `games/pokemon_rpg/{include/pokemon_rpg,src,app,tests}`, targets renamed | done, tests pending | (this commit) | 2026-12-16 | `pokemon_rpg`, `PokemonRPG` (build root), `pokemon_rpg_tests`; `games/pokemon_rpg/layers.cmake`; Flappy's table in `tools/flappy_layers.cmake` until R04 |
+| R03a | … code: `games/pokemon_rpg/{include/pokemon_rpg,src,app,tests}`, targets renamed | done | d4dba36 | 2026-12-16 | `pokemon_rpg`, `PokemonRPG` (build root), `pokemon_rpg_tests`; `games/pokemon_rpg/layers.cmake`; Flappy's table in `tools/flappy_layers.cmake` until R04 |
 | R03b | … content: `assets/`, `maps/`, `scripts/` | todo | | | |
 | R04 | Flappy becomes `games/flappy` | todo | | | |
 | R05 | Namespaces ⚑ | todo | | | split a/b |
@@ -58,3 +58,4 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | 2026-12-16 | R02 | `git mv` `tests/engine/*` → `engine/tests/` (`TempFolder.h` → `engine/tests/support/`, as the interface target `engine_test_support`, which `game_tests` links: five `"../engine/TempFolder.h"` includes became `"TempFolder.h"`), `tests/TestMain.cpp` → `cmake/doctest_main.cpp` (added by `add_project_tests`). `engine/tests/CMakeLists.txt` defines `engine_tests`, both death tests and `ecs_benchmark`, behind `ENGINE_BUILD_TESTS` (set from `POKEMON_BUILD_TESTS`). doctest is fetched in the root before `add_subdirectory(engine)`. `check_engine_boundary` also scans `engine/tests` (137 files). Same CTest names (761 Debug / 760 Release, compared sorted); the engine exes are now in `<build>/engine/tests/`. Tests pending (owner) |
 | 2026-12-16 | R02 | Tests passed (owner) |
 | 2026-12-16 | R03a | Plan of the public changes shown to and approved by the owner. By script (in the commit body): `git mv` `include/game` → `games/pokemon_rpg/include/pokemon_rpg`, `src/game` → `games/pokemon_rpg/src`, `src/main.cpp` → `games/pokemon_rpg/app/main.cpp`, `tests/game` → `games/pokemon_rpg/tests`; `game/<layer>/` → `pokemon_rpg/<layer>/` in includes and header comments (792 lines, one for one). `games/pokemon_rpg/CMakeLists.txt` (`pokemon_rpg`, `PokemonRPG` with `RUNTIME_OUTPUT_DIRECTORY` = build root, `copy_assets`) and `tests/CMakeLists.txt` (`pokemon_rpg_tests`). `check_layers.cmake` generic (`-DGAME -DINCLUDE_DIR -DSRC_DIR -DLAYERS`; default the RPG); tables `games/pokemon_rpg/layers.cmake`, `tools/flappy_layers.cmake`; checked to still report a wrong layer, another game and `../`. `check_engine_boundary` also rejects `"pokemon_rpg/`. Current docs and the skill rewritten by script, finished plans got a "paths before R03" note. Debug and Release build with no warnings; `ctest -N` 761 / 760, identical to the baseline after `game_tests:` → `pokemon_rpg_tests:` (sorted). Assets still at the root. Tests pending (owner) |
+| 2026-12-16 | R03a | Tests passed (owner) |
