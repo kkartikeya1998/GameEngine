@@ -30,9 +30,9 @@ and no `ui` layer (states draw their own text).
 | `core` | none | none (standard library only) |
 | `events` | none | none |
 | `content` | none | `assets`, `render` (and `external/json.hpp`) |
-| `ecs` | `core`, `events`, `content` | `ecs`, `events`, `math`, `render` |
+| `ecs` | `core`, `events`, `content` | `ecs`, `events`, `math`, `render`, `utility` |
 | `domain` | `content` | none |
-| `session` | `core`, `events`, `content`, `ecs`, `domain` | `ecs`, `events`, `time` |
+| `session` | `core`, `events`, `content`, `ecs`, `domain` | `ecs`, `events`, `time`, `utility` |
 | `state` | `core`, `content`, `domain`, `session` | `state`, `input`, `render`, `resources`, `services`, `logging` |
 | `app` | `core`, `content`, `domain`, `state` | `core`, `assets`, `events`, `logging`, `utility` |
 
@@ -144,7 +144,7 @@ flowchart TD
     Play -->|"contains by value"| Sess["FlappySession"]
     Sess -->|"contains by value"| Reg["Registry"]
     Sess -->|"contains by value"| Sched["SystemScheduler"]
-    Sess -->|"contains by value"| Subs["Subscriptions (RAII)"]
+    Sess -->|"contains by value"| Subs["SubscriptionSet (RAII)"]
     Subs -.->|"weak_ptr to the bus core: non-owning"| Bus
     Sess -.->|"references: non-owning"| Score
     Sess -.->|"const reference: non-owning"| Tuning["FlappyTuning (in AssetDatabase)"]
@@ -227,7 +227,7 @@ sequenceDiagram
     Sess->>Score: addPoint() or finishRun()
     App->>SM: render(renderSystem, frameTime)
     SM->>RS: beginFrame()
-    SM->>Play: Render
+    SM->>Play: render
     Play->>RS: setCameraView(fixed playfield view)
     Play->>RS: submitRect per Position + Shape entity
     Play->>RS: submitText(score)
@@ -252,7 +252,7 @@ Then `FlappyGame::onFrameEnd` dispatches the bus: the session's subscriptions ca
 `finishRun`. Then `StateMachine::render`: `PlayState` sets the fixed playfield view and submits every
 `Position + Shape` as a rect, then the score text. Overlays draw their dimming rect and text on top.
 `Application::run` calls `onFrameEnd` between `states_.update` and `states_.render`
-(`engine/src/core/Application.cpp:82-84`).
+(`engine/src/core/Application.cpp:92-94`).
 
 ## 7. Other architectural considerations
 
@@ -276,20 +276,21 @@ Then `FlappyGame::onFrameEnd` dispatches the bus: the session's subscriptions ca
   24 fps the game slows down rather than skipping ahead.
 - **Positions are centre-bottom**, like `CollisionComponent::resolve`. `ShapeRenderSystem` converts to top-left for
   `submitRect`, so the drawn block and the collision box are the same rectangle.
-- **Text centring is estimated** (character count × 0.6 × size). The engine has no text measuring.
+- **Text centring is estimated** (character count × 0.6 × size, `kGlyphWidth`). The engine can measure text
+  (`RenderSystem::textWidth`), but Flappy doesn't use it.
 - **Keyboard only.** The engine's `Key` and `WindowEvent` have no mouse buttons.
 
 ## 8. Source references
 
 | Topic | File |
 |---|---|
-| Bootstrap, config, bus dispatch | `games/flappy/src/app/FlappyApp.cpp` (`FlappyGame::config` line 88, `onFrameEnd` line 118) |
-| Service ownership order | `games/flappy/include/flappy/app/FlappyGame.h` (lines 39–44) |
-| `game_` declared first, `onFrameEnd` before `render` (engine) | `engine/include/engine/core/Application.h` (line 75), `engine/src/core/Application.cpp` (lines 82–84) |
-| Session members and their order | `games/flappy/include/flappy/session/FlappySession.h` (lines 69–74) |
-| Schedule, subscriptions, reset | `games/flappy/src/session/FlappySession.cpp` (`buildFlappySchedule` line 19, subscriptions lines 60–61, `reset` line 70) |
+| Bootstrap, config, bus dispatch | `games/flappy/src/app/FlappyApp.cpp` (`FlappyGame::config` line 100, `onFrameEnd` line 130) |
+| Service ownership order | `games/flappy/include/flappy/app/FlappyGame.h` (lines 41–46) |
+| `game_` declared first, `onFrameEnd` before `render` (engine) | `engine/include/engine/core/Application.h` (line 62), `engine/src/core/Application.cpp` (lines 92–94) |
+| Session members and their order | `games/flappy/include/flappy/session/FlappySession.h` (lines 73–78) |
+| Schedule, subscriptions, reset | `games/flappy/src/session/FlappySession.cpp` (`buildFlappySchedule` line 35, subscriptions lines 76–77, `reset` line 86) |
 | Systems | `games/flappy/src/ecs/Systems.cpp` |
-| States and stack operations | `games/flappy/include/flappy/state/FlappyStates.h`, `games/flappy/src/state/FlappyStates.cpp` (`PlayState::onEnter` line 71, fixed view line 100) |
+| States and stack operations | `games/flappy/include/flappy/state/FlappyStates.h`, `games/flappy/src/state/FlappyStates.cpp` (`PlayState::onEnter` line 85, fixed view line 114) |
 | Tuning parse and validation | `games/flappy/src/content/FlappyTuning.cpp`, `games/flappy/assets/tuning.json` |
 | Layer check | `tools/check_layers.cmake`, table `games/flappy/layers.cmake` |
 | Entry point | `games/flappy/app/main.cpp` |

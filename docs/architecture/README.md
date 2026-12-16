@@ -1,9 +1,8 @@
 # Architecture documentation
 
 How **PokemonProject** works today: a C++20 / SFML 3.1 2D engine (`engine/`), a creature-collecting RPG built on it
-(`games/pokemon_rpg/`), and on the `flappy` branch a second, unrelated game on the same engine (`games/flappy/include/flappy`,
-`games/flappy/src`). These pages describe the current code and were checked against it in refactor step
-S30. Where the target design in [ARCHITECTURE.md](../../ARCHITECTURE.md) and these pages differ, these pages describe
+(`games/pokemon_rpg/`), and a second, unrelated game on the same engine (`games/flappy/`). These pages describe the
+current code and were checked against it in refactor step S30 and again at the end of the restructure (R19). Where the target design in [ARCHITECTURE.md](../../ARCHITECTURE.md) and these pages differ, these pages describe
 what the code does.
 
 Start with [project-overview.md](project-overview.md): build targets, layers, the component graph, one frame, and
@@ -17,9 +16,9 @@ startup.
 | [engine-ecs](modules/engine-ecs.md) | `EntityID`, `Registry`, `ComponentPool`, `ComponentRegistry`, `PrefabLibrary`, `SystemScheduler`, engine components and systems |
 | [engine-render](modules/engine-render.md) | `RenderSystem`, sort keys, culling, `IRenderer` / `SFMLRenderer`, `ResourceCache` |
 | [engine-assets](modules/engine-assets.md) | `AssetDatabase`, sections, validation and linking, repositories, `IAssetResolver`, `JsonReader`, `findAssetFiles` |
-| [engine-events](modules/engine-events.md) | `EventBus`, `Subscription` |
+| [engine-events](modules/engine-events.md) | `EventBus`, `Subscription`, `SubscriptionSet` |
 | [engine-input](modules/engine-input.md) | `InputManager`, `KeyBindings`, `ICommand` |
-| [engine-support](modules/engine-support.md) | Logging, `Result`, asserts, exceptions, math |
+| [engine-support](modules/engine-support.md) | Logging, `Result`, asserts, exceptions, math, `Random`, `LifetimeToken`, `TypeDispatcher` |
 
 ## Game modules (`games/pokemon_rpg/include/pokemon_rpg`, `games/pokemon_rpg/src`)
 
@@ -27,14 +26,14 @@ Listed in layer order: each may include only the layers above it in this table (
 
 | Page | Layer | Scope |
 |---|---|---|
-| [game-core](modules/game-core.md) | `core` | `GameConfig`, `GameContext`, `ContentManifest`, `Random` |
+| [game-core](modules/game-core.md) | `core` | `GameConfig`, `GameContext`, `ContentManifest` (and the game's use of `engine::Random`) |
 | [game-events](modules/game-events.md) | `events` | The game's event structs |
 | [game-content](modules/game-content.md) | `content` | Game asset sections, interaction steps, item effects, the `game.json` loader |
 | [game-world](modules/game-world.md) | `world` | `World`, `Map`, `SpatialIndex` |
 | [game-ecs](modules/game-ecs.md) | `ecs` | Game components, systems and factories |
 | [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers, `HealthService`, `ProgressionService`, `EvolutionService` |
 | [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, loading and changing scenes |
-| [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `StateFactory`, `StateStackPresenter`, menus |
+| [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `GameplayRenderer`, `FeedbackPopups`, `StateFactory`, `StateStackPresenter`, menus |
 | [game-app](modules/game-app.md) | `app` | `main`, `LaunchOptions`, `PokemonGame` |
 
 Across layers: [game-battle](modules/game-battle.md), the real-time battle from content to screen (types, species,
@@ -79,5 +78,6 @@ Source references name files, not lines, unless a line number helps; line number
 - [ARCHITECTURE.md](../../ARCHITECTURE.md): the target design, the rules behind the layers, and the mapping from the
   old code (§9).
 - [docs/refactor/](../refactor/): the refactor plan, its progress log and decisions.
+- [docs/restructure/](../restructure/README.md): the restructure (layout, namespaces, names, shared helpers), finished.
 - [docs/flappy/](../flappy/): Flappy's plan, progress log and engine-reuse write-up.
 - [docs/pokemon_rpg/design/](../pokemon_rpg/design/): early design notes and sketches (historical).

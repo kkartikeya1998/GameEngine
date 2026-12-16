@@ -184,7 +184,7 @@ flowchart TD
     HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
     AM --> H["each TextRenderComponent + Position: submitText (world space)"]
     H --> HUD["PlayerHudRenderer::submit: name, level and exp bar, ScreenOverlay, screen space; return view"]
-    HUD --> I["overlay Render: submitRect / submitText on ScreenOverlay or UI, screen space"]
+    HUD --> I["overlay render: submitRect / submitText on ScreenOverlay or UI, screen space"]
 ```
 
 `GameplayRendererTests` pins the order that reaches the backend. Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws

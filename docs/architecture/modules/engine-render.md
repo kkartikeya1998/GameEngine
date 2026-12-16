@@ -90,7 +90,7 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    A["StateMachine::render calls RenderSystem::beginFrame (clears the queues and frame stats)"] --> B["state Render: setCameraView, submitTile per visible tile, submit per sprite, submitText, submitRect"]
+    A["StateMachine::render calls RenderSystem::beginFrame (clears the queues and frame stats)"] --> B["state render: setCameraView, submitTile per visible tile, submit per sprite, submitText, submitRect"]
     B --> C{"submit: sprite has a TextureHandle?"}
     C -- "no" --> D["ResourceCache::texture(texturePath): cached handle, or load once"]
     C -- "yes" --> E["SpriteDraw"]
