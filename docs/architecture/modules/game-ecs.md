@@ -138,10 +138,11 @@ one request; the director picks from its candidates. What happens next is in [ga
 
 | Topic | File |
 |---|---|
-| Nearest interactable, touch | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h` |
+| Nearest interactable, touch | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h`, `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp` |
 | Warps and the enter rule | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/WarpSystem.h`, `games/pokemon_rpg/src/ecs/interaction/WarpSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h` |
 | Movement and navigation | `games/pokemon_rpg/include/pokemon_rpg/ecs/movement/MovementSystem.h`, `games/pokemon_rpg/src/ecs/movement/MovementSystem.cpp` |
-| Wander AI | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/CreatureAISystem.h` |
+| Wander AI | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/CreatureAISystem.h`, `games/pokemon_rpg/src/ecs/npc/CreatureAISystem.cpp` |
+| Popups, clip choice | `games/pokemon_rpg/include/pokemon_rpg/ecs/animation/FloatingTextSystem.h`, `games/pokemon_rpg/src/ecs/animation/FloatingTextSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/animation/MovementAnimationSystem.h`, `games/pokemon_rpg/src/ecs/animation/MovementAnimationSystem.cpp` |
 | Health bar easing | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |
 | The dash | `games/pokemon_rpg/src/ecs/battle/MoveMotionSystem.cpp` |
 | The battle AI | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/BattleAISystem.h`, `games/pokemon_rpg/src/ecs/battle/BattleAISystem.cpp` |

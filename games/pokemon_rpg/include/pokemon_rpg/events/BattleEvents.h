@@ -11,27 +11,27 @@ namespace pokemon_rpg
 {
 struct Species; // content/metadata/Species.h; a handle only needs the name
 
-// ---------------------------------------------------------------------------
-// Battle events: how a battle starts, its hits and how it ends (BattleDirector). Published on PokemonGame's EventBus and
-// delivered in PokemonGame::onFrameEnd, every frame, whichever state is on
-// top (D5). Facts (past tense) report a change that already happened;
-// handlers never repeat it (D1). Every event has a producer.
-// ---------------------------------------------------------------------------
+/// @file
+/// Battle events: how a battle starts, its hits and how it ends
+/// (BattleDirector). Published on PokemonGame's EventBus and delivered in
+/// PokemonGame::onFrameEnd, every frame, whichever state is on top (D5). Facts
+/// (past tense) report a change that already happened; handlers never repeat it
+/// (D1). Every event has a producer.
 
-// How a battle ended (BattleDirector, D54). Won: the opponent has no HP;
-// Lost: the player has none; Fled: the player went beyond the flee distance;
-// Aborted: a map load ended it, or a combatant stopped existing.
+/// How a battle ended (BattleDirector, D54). Won: the opponent has no HP;
+/// Lost: the player has none; Fled: the player went beyond the flee distance;
+/// Aborted: a map load ended it, or a combatant stopped existing.
 enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Aborted };
 
-// BattleDirector::start: a battle between player and opponent began; both are
-// combatants now.
+/// BattleDirector::start: a battle between player and opponent began; both are
+/// combatants now.
 struct BattleStarted { engine::EntityID player; engine::EntityID opponent; };
 
-// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
-// HP (0 against an immune target), leaving it `hpLeft`. `effectiveness` is
-// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
-// `move` is the move's display name; `position` is where the target was, as
-// a fainted wild target is gone by the time the event is delivered.
+/// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
+/// HP (0 against an immune target), leaving it `hpLeft`. `effectiveness` is
+/// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
+/// `move` is the move's display name; `position` is where the target was, as
+/// a fainted wild target is gone by the time the event is delivered.
 struct CombatantDamaged
 {
     engine::EntityID attacker;
@@ -43,16 +43,16 @@ struct CombatantDamaged
     engine::Vec2f position{0.f, 0.f};
 };
 
-// BattleDirector::resolveHits: `entity` has no HP left. The battle's end
-// (BattleEnded) follows in the same step.
+/// BattleDirector::resolveHits: `entity` has no HP left. The battle's end
+/// (BattleEnded) follows in the same step.
 struct CombatantFainted { engine::EntityID entity; };
 
-// BattleDirector, when a battle ends: its combatant components are removed,
-// and on Won a wild opponent was destroyed (so `opponent` may be dead), on
-// Lost the player's HP was restored to max. What the opponent was is kept in
-// the event, since a defeated wild one is gone by the time it is delivered:
-// its species and level (invalid and 0 if it had no CreatureComponent) and
-// whether it was wild (ProgressionService awards exp for those, D65).
+/// BattleDirector, when a battle ends: its combatant components are removed,
+/// and on Won a wild opponent was destroyed (so `opponent` may be dead), on
+/// Lost the player's HP was restored to max. What the opponent was is kept in
+/// the event, since a defeated wild one is gone by the time it is delivered:
+/// its species and level (invalid and 0 if it had no CreatureComponent) and
+/// whether it was wild (ProgressionService awards exp for those, D65).
 struct BattleEnded
 {
     engine::EntityID player;
