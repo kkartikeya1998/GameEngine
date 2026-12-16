@@ -372,7 +372,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state | game |
 | `traversal` | `modes` | `MovementCapabilityComponent` | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `TileRestrictionComponent`, velocity, direction, movement state | game |
-| `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, and `HealthComponent` unless the entity has `health` | game |
+| `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
 | `health` | `max` | `HealthComponent` | game |
 | `healthBar` | `offset` | `HealthBarAnchorComponent` | game |
@@ -735,9 +735,14 @@ The game has two battles, both shared scripts that any wild creature can name, a
 
 - `wild_battle`: the battle, with a line for each outcome. The Bulbasaur of `route_1` offers it on a press next to
   its gift, as the options `Battle` and `Talk` (the menu shows `Bulbasaur: Battle`, `Bulbasaur: Talk`, `Cancel`; once
-  the one-shot gift is taken, a press starts the battle at once).
-- `wild_ambush`: a line ("A wild Pokemon attacks!"), then the same battle. The Charmander of `viridian_forest` runs it
-  on a `proximity` trigger with a radius of 1.5 tiles.
+  the one-shot gift is taken, a press starts the battle at once). The Bulbasaur of `viridian_forest` runs it on a
+  press, alone (no menu).
+- `wild_ambush`: a line ("A wild Pokemon attacks!"), then the same battle. The Charmanders of `viridian_forest` and
+  `route_1` run it on a `proximity` trigger with a radius of 1.5 tiles.
+
+A won battle against a wild creature gives the player exp (§2, `game.json` `experience`; §4, species `baseExp`). The wild levels are
+set so that the player's level 5 Squirtle reaches its first evolution (level 7) after 3–4 wins: the first Pokemon of
+each map at 3–5, the second at 3–4 (exp_evo E10).
 
 ## 9. Migration example
 

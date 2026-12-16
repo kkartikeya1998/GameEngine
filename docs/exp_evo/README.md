@@ -41,4 +41,5 @@ flowchart LR
 | E06 | 9c9b436 | `PlayerHudRenderer`: name, level and exp bar at the bottom left; `game.json` `playerHud` |
 | E07 | 762b3f3 | Sprite flash: `ResolvedSprite::flash`/`SpriteDraw::flash`, the shader in `SFMLRenderer`; `SpriteFlashComponent` |
 | E08 | b3213f1, 294c87d | `EvolutionService`, `IEvolutionPresenter`, `EvolutionTimeline`; the evolution check after a win; evolved across warps; `game.json` `evolution`; engine `PrefabLibrary::apply`, `AssetDatabase::idOf` |
-| E09 | c6c3404, 8dbbc61, f00b475 | `EvolutionState`/`EvolutionAnimation`: the evolution screen, cancel with Escape or C; `FreeSpot`: an evolved form moves out of an overlap |
+| E09 | c6c3404, 8dbbc61, f00b475, 0bccc85 | `EvolutionState`/`EvolutionAnimation`: the evolution screen, cancel with Escape or C; `FreeSpot`: an evolved form moves out of an overlap |
+| E10 | 0f4423b, DOCS_COMMIT | A second wild Pokemon per map (the first evolution takes 3–4 wins); the module page [game-progression](../architecture/modules/game-progression.md); the docs checked against the code |

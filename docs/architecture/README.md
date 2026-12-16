@@ -32,13 +32,15 @@ Listed in layer order: each may include only the layers above it in this table (
 | [game-content](modules/game-content.md) | `content` | Game asset sections, interaction steps, item effects, the `game.json` loader |
 | [game-world](modules/game-world.md) | `world` | `World`, `Map`, `SpatialIndex` |
 | [game-ecs](modules/game-ecs.md) | `ecs` | Game components, systems and factories |
-| [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers |
+| [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers, `HealthService`, `ProgressionService`, `EvolutionService` |
 | [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, loading and changing scenes |
 | [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `StateFactory`, `StateStackPresenter`, menus |
 | [game-app](modules/game-app.md) | `app` | `main`, `LaunchOptions`, `PokemonGame` |
 
 Across layers: [game-battle](modules/game-battle.md), the real-time battle from content to screen (types, species,
 moves, the director, the AI, the dash, the bars), and the shipped battles.
+[game-progression](modules/game-progression.md): experience, levels and evolution (the curves, the two services,
+forms, the evolution screen, the HUD).
 
 ## Second game (`include/flappy`, `src/flappy`)
 

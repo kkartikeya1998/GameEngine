@@ -7,7 +7,8 @@ Before this: the [battle plan](../battle/PROGRESS.md) (B01–B12), finished.
 
 ## Next step
 
-**E10: Content, and the docs refresh** (in progress).
+**None: the plan is finished** (E01–E10). E10 is `done, tests pending`: the owner runs the tests and plays from
+level 5 to the first evolution. New work: ask the owner, then start a new plan folder (see the `rpg-engine-dev` skill).
 **The owner runs the tests**: see *How to use this plan* in the plan.
 
 ## Status
@@ -25,13 +26,13 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | E07 | Sprite flash (engine) ⚑ | done | 762b3f3 | 2026-12-16 | D67. Tests pass; 1 new engine test. `ResolvedSprite::flash`, `SpriteDraw::flash`; the shader in `SFMLRenderer`; `SpriteFlashComponent` (nothing adds it yet) |
 | E08 | Evolution: the domain ⚑ | done | b3213f1, 294c87d | 2026-12-16 | D64, D69. Tests pass (after 294c87d, a test bug: the session fixture has 5 prefabs); the owner saw the evolution in play. 16 new game tests, 2 new engine tests, 4 test files changed. `EvolutionService`, `IEvolutionPresenter` ⚑, `EvolutionTimeline`; `ProgressionService` takes both ⚑; `SessionDeps::evolutionPresenter` ⚑; `PrefabLibrary::apply`, `AssetDatabase::idOf` (engine); stage `EvolutionCheck`; `game.json` `evolution` |
 | E09 | Evolution: the screen | done | c6c3404, 8dbbc61, f00b475, 0bccc85 | 2026-12-16 | D67, D70 Q3. Tests pass (after 0bccc85, a test bug: collider boxes as `resolve` builds them); the owner saw the evolution and the wrapped text in play. 15 new game tests, 1 test file changed. The stuck-collider fix first (owner): `FreeSpot`, settled in `GameSession::applyForm`. `EvolutionState`, `EvolutionAnimation`, `CancelEvolutionCommand`; `EvolutionService::token` |
-| E10 | Content, and the docs refresh | in progress | | | |
+| E10 | Content, and the docs refresh | done, tests pending | 0f4423b, DOCS_COMMIT | 2026-12-16 | D70 Q2. 2 new game tests, 2 changed (ShippedContent). A second wild Pokemon per map (charmander_2 on route_1, bulbasaur_2 in viridian_forest, level 3–4); new module page game-progression; 9 docs checked against the code and fixed |
 
 ## Discovered issues (not yet assigned to a step)
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back, so the shipped maps have two Pokemon to level on. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon | E10, later content |
+| planning | A defeated wild Pokemon is destroyed, and only re-entering its scene brings it back. The chains evolve at 7 and 10 for now (D70 Q2); the real levels need many more wild Pokemon, or wild ones that come back | partly done in E10 (two per map, 3–4 wins to level 7); the rest is later content |
 | planning, checked in E08 | An evolved form's collider may be larger, or offset differently (wartortle's sits 4 px higher than squirtle's; the third stages are 22×8, not 14×6), and overlap a solid collider or an impassable tile where the player stands. Checked against the code: `MovementSystem` tests the moved box, and a box that already overlaps stays overlapping after a 1–2 px step, so **every move is refused and the player is stuck**. Not fixed in E08 (outside its scope). Fix proposal: when the current box is already blocked, allow a move whose box overlaps no blocker the current box doesn't (or push the evolved form out on commit) | done in E09 (c6c3404): `FreeSpot::settle` moves the creature to the nearest free spot within a tile after a form change |
 | planning | `BattleEnded` is published after a defeated wild opponent is destroyed, so its data is gone | done in E05: `BattleEnded` carries the opponent's species, level and wildness |
 
@@ -47,6 +48,37 @@ Newest first. One entry per session.
 - Not verified: <what and why>
 - Next: <step>
 ```
+
+### 2026-12-16 — E10 Content, and the docs refresh (0f4423b, DOCS_COMMIT) — done, tests pending
+- First: E09 marked `done` (18babb8; the owner ran the tests and played the evolution).
+- Changed (content, 0f4423b): `maps/route_1.tmj` gets `charmander_2` (`pokemon/charmander`, level [3, 4],
+  `wild_ambush` within 1.5 tiles, open ground north-east); `maps/viridian_forest.tmj` gets `bulbasaur_2`
+  (`pokemon/bulbasaur`, level [3, 4], `wild_battle` on a press, open ground north-west); scenes regenerated with
+  `import_tiled.py` (`--check` matches). From level 5 (135 exp) to 7 (236) takes 101 exp: a win at level 4 gives
+  35–36, at level 3 26–27, at level 5 44–45, so 3–4 wins (the four of one round trip give 106–160; 0f4423b's message says 170, a slip).
+- Changed (docs): new `docs/architecture/modules/game-progression.md` (the curves, both services, the port, the
+  timeline, forms and `FreeSpot`, the carry over, the screen flow, the events); docs/architecture README; module pages
+  game-battle, game-domain, game-ecs, game-events, game-session, game-state-ui, engine-render; ARCHITECTURE.md §5.2,
+  §5.4 (HealthService, ProgressionService, EvolutionService, IEvolutionPresenter), §5.6, §9 (two rows);
+  FORMAT.md (`creature` adds `ExperienceComponent`, the shipped battles); the skill (no plan running; recipes "Add a
+  Pokemon" with forms, new "Add an evolution chain"); this folder's README.
+- Found wrong in the docs (against the code): game-domain listed neither `health/` nor `progression/` and said the
+  heal effect writes `HealthComponent` (it calls `HealthService::heal`); game-events had no `ExperienceGained`,
+  `LeveledUp`, `Evolved`, and `BattleEnded` lacked the opponent's species, level and wildness and its subscriber
+  (`ProgressionService`); game-ecs's `PlayerCarryOver` lacked creature, exp and stats; game-state-ui lacked F7
+  (`DebugLevelUpCommand`, `GameplayIntent::debugLevelUp`), `MakeEvolution`, the exp and level popups, the flash and
+  the dialogue wrap; engine-render's `RenderSystem` row lacked `viewportSize` and `textWidth`; game-battle's assets row
+  and HP note were before E05/E08; ARCHITECTURE §5.4 had no row for the E04–E08 services; FORMAT's `creature` row
+  lacked `ExperienceComponent`. §5.3 (`EvolutionCheck` first in PostUpdate) and FORMAT's `game.json` sections,
+  species and forms were right.
+- Behaviour change: two more wild Pokemon; the first evolution takes 3–4 wins without F7.
+- Tests: `build-debug\tests\game_tests.exe -ts=ShippedContent`. New: "each map has a wild Bulbasaur and a wild
+  Charmander, the starters the player isn't", "the wins of one round trip take the starting Squirtle to its first
+  evolution"; changed: the entity counts (39, 8).
+- Not verified: ctest and the game (the owner runs them). In the game: from a fresh start, win the battles of both
+  maps (warp back to bring the defeated ones back) until level 7: the evolution screen without F7; `game.log` has no
+  ERROR or FATAL.
+- Next: none, the plan is finished.
 
 ### 2026-12-16 — E09 Evolution: the screen (c6c3404, 8dbbc61) — done, tests pending
 - Changed: first (c6c3404, the owner's request) the stuck evolved collider: `ecs/movement/FreeSpot` (`nearest`,
@@ -81,7 +113,7 @@ Newest first. One entry per session.
 - Test fix (owner's run: 5 FreeSpot/GameSession cases failed): the tests built their boxes as if a collider's offset
   were its top-left corner. `CollisionComponent::resolve` centres the box on x with its bottom at y and then adds the
   offset (the code was right). FreeSpot's test collider now has no offset; the GameSession case uses the real form
-  boxes (moth x 608�640, y 320�352 at (640, 384)) with a rock at x 600�616, y 330�346: the moth moves 8 px right.
+  boxes (moth x 608–640, y 320–352 at (640, 384)) with a rock at x 600–616, y 330–346: the moth moves 8 px right.
 - Next: E10.
 
 ### 2026-12-16 — E08 Evolution: the domain (b3213f1) — done, tests pending

@@ -15,7 +15,7 @@ render API has no SFML types.
 
 | Type | Role |
 |---|---|
-| `RenderSystem` | `beginFrame`, `SetCameraView`, `submit` (sprite), `submitTile`, `submitRect`, `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`. |
+| `RenderSystem` | `beginFrame`, `SetCameraView`, `submit` (sprite, with its `flash`), `submitTile`, `submitRect`, `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`, `viewportSize`, `textWidth(font, text, size)` (the cache's measurement). |
 | `IRenderer` | Backend interface: `clear`, `beginWorldView`, `setDefaultView`, `drawSprite`, `drawRect`, `drawDebugRect`, `drawText`, `present`, `isOpen`, `viewportSize`, `pollEvent`. |
 | `SFMLRenderer` | The SFML backend. Opens the window, translates SFML events to `WindowEvent`, draws with textures and fonts from the cache's storage. Builds a flash fragment shader from a string after the window opens (D67): a sprite with `flash > 0` is drawn with it (texel rgb mixed towards white, alpha kept). Without shader support, or if it doesn't compile, one WARN and flashed sprites are drawn plain. |
 | `ResourceCache` | `texture(reference)` / `font(reference)` → handle. Loads each file once (keyed by reference and by resolved path); a failed load is a placeholder + one ERROR. `textWidth(font, text, size)`: how wide one line is drawn (the farthest glyph advance; 0 for an invalid handle or the placeholder font), also through `RenderSystem::textWidth`, for UI that wraps text. |

@@ -173,7 +173,8 @@ sequenceDiagram
 
 Everything that can fail runs before `replaceMap`. The director aborts a running script when `MapLoaded` arrives.
 The constructor enters the first scene the same way, without carry-over or `MapLoaded`. The carry-over replaces the
-fresh inventory and full health that the player prefab gives.
+fresh inventory and full health that the player prefab gives, and (E05) its creature, exp and stats; an evolved
+species then gets its form back after the spatial rebuild ([game-progression](game-progression.md) §5.3).
 
 ### 5.3 Loading the content
 

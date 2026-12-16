@@ -18,7 +18,10 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `BattleStarted` | `player`, `opponent` | `BattleDirector::start` | no game subscriber today (tests observe it) |
 | `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit) | `BattleDirector::resolveHits` (B08) | `GameplayState`: the damage popup |
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `BattleEnded` of the same hit | no game subscriber today (tests observe it) |
-| `BattleEnded` | `player`, `opponent` (dead after `Won` against a wild one), `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | no game subscriber today (tests observe it) |
+| `BattleEnded` | `player`, `opponent` (dead after `Won` against a wild one), `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`), and the opponent's `opponentSpecies`, `opponentLevel`, `opponentWild`, read before a wild loser is destroyed (E05) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | `ProgressionService`: exp for a `Won` against a wild opponent (E05) |
+| `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `GameplayState`: the "+N Exp" popup |
+| `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `GameplayState`: the "Lv. N!" popup |
+| `Evolved` | `entity`, `from`, `into` (species handles); species, stats, max HP and form already the new ones | `EvolutionService::commit` (E08) | no game subscriber today (tests observe it) |
 
 `targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene
 is entered again; it is empty for item-started interactions.
@@ -51,6 +54,21 @@ classDiagram
         +player EntityID
         +camera EntityID
     }
+    class ExperienceGained {
+        +entity EntityID
+        +amount int
+        +position Vec2f
+    }
+    class LeveledUp {
+        +entity EntityID
+        +level int
+        +position Vec2f
+    }
+    class Evolved {
+        +entity EntityID
+        +from AssetHandle~Species~
+        +into AssetHandle~Species~
+    }
     class BattleStarted {
         +player EntityID
         +opponent EntityID
@@ -71,6 +89,9 @@ classDiagram
         +player EntityID
         +opponent EntityID
         +outcome BattleOutcome
+        +opponentSpecies AssetHandle~Species~
+        +opponentLevel int
+        +opponentWild bool
     }
     class BattleDirector
     class InteractionSystem
