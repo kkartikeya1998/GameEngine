@@ -13,6 +13,7 @@
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
@@ -484,6 +485,75 @@ TEST_SUITE("MovementSystem")
         w.stand(120);
         w.walk(60);
         CHECK(w.x() <= 132.f);
+    }
+
+    TEST_CASE("a land request brings a flyer down; at touchdown it is on foot and grounded (D110)")
+    {
+        JumpWorld w;
+        w.registry.add<LocomotionComponent>(w.player, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        w.registry.get<LocomotionComponent>(w.player)->modes.add(LocomotionKind::OnFoot);
+        w.stand(180);
+        REQUIRE(w.elevation().z > 40.f);
+        w.registry.get<ActorIntentComponent>(w.player)->locomotion = LocomotionKind::OnFoot;
+        w.stand(1);
+        CHECK(LocomotionRules::isLanding(w.registry.get<LocomotionComponent>(w.player)));
+        w.stand(120);
+        CHECK(std::holds_alternative<OnFoot>(w.registry.get<LocomotionComponent>(w.player)->mode));
+        CHECK(w.elevation().grounded());
+        CHECK(w.elevation().z == 0.f);
+        w.stand(1, true); // on foot it jumps again
+        CHECK(w.elevation().airborne());
+    }
+
+    TEST_CASE("a take-off request: only from the ground, then it rises (D110)")
+    {
+        JumpWorld w;
+        w.registry.add<LocomotionComponent>(w.player, OnFoot{}, LocomotionKinds{LocomotionKind::OnFoot});
+        w.registry.get<LocomotionComponent>(w.player)->modes.add(LocomotionKind::Flying);
+        w.stand(1, true); // jumps on foot
+        REQUIRE(w.elevation().airborne());
+        w.registry.get<ActorIntentComponent>(w.player)->locomotion = LocomotionKind::Flying;
+        w.stand(1); // mid-jump: refused
+        CHECK(std::holds_alternative<OnFoot>(w.registry.get<LocomotionComponent>(w.player)->mode));
+        w.stand(60); // landed
+        REQUIRE(w.elevation().grounded());
+        w.registry.get<ActorIntentComponent>(w.player)->locomotion = LocomotionKind::Flying;
+        w.stand(1, true); // the jump press in the same step is dropped: it flies now
+        CHECK(std::holds_alternative<Flying>(w.registry.get<LocomotionComponent>(w.player)->mode));
+        CHECK(w.elevation().hovering());
+        w.stand(180);
+        CHECK(w.elevation().z == doctest::Approx(48.f).epsilon(0.001));
+    }
+
+    TEST_CASE("a mode request is ignored while hurt, and for a kind outside modes (D110)")
+    {
+        JumpWorld w;
+        w.fly(); // may only fly
+        w.stand(60);
+        w.registry.get<ActorIntentComponent>(w.player)->locomotion = LocomotionKind::OnFoot;
+        w.stand(1);
+        CHECK_FALSE(LocomotionRules::isLanding(w.registry.get<LocomotionComponent>(w.player)));
+
+        w.registry.get<LocomotionComponent>(w.player)->modes.add(LocomotionKind::OnFoot);
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{1.f}, std::nullopt});
+        w.registry.get<ActorIntentComponent>(w.player)->locomotion = LocomotionKind::OnFoot;
+        w.stand(1);
+        CHECK_FALSE(LocomotionRules::isLanding(w.registry.get<LocomotionComponent>(w.player)));
+        CHECK(w.elevation().hovering()); // hurt in the air, it hovers on
+    }
+
+    TEST_CASE("a landing over water is refused: a walker couldn't stand there (D110)")
+    {
+        JumpWorld w;
+        w.map.tile_at(1, 3).setTerrain(TerrainType::Water); // under the player (x 116..132, y 192..200)
+        w.map.tile_at(2, 3).setTerrain(TerrainType::Water);
+        w.registry.add<LocomotionComponent>(w.player, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        w.registry.get<LocomotionComponent>(w.player)->modes.add(LocomotionKind::OnFoot);
+        w.stand(60);
+        w.registry.get<ActorIntentComponent>(w.player)->locomotion = LocomotionKind::OnFoot;
+        w.stand(1);
+        CHECK_FALSE(LocomotionRules::isLanding(w.registry.get<LocomotionComponent>(w.player)));
+        CHECK(w.elevation().hovering());
     }
 
     TEST_CASE("a flyer crosses water, a walker doesn't (D112)")

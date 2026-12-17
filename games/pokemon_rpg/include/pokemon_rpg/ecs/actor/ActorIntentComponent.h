@@ -4,6 +4,7 @@
 #include <optional>
 
 #include "engine/math/Vec2.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 
 namespace pokemon_rpg
 {
@@ -19,7 +20,7 @@ struct AttackRequest
 // stage; a brain (CreatureAISystem, BattleAISystem) writes its creature's.
 // MovementSystem moves by it, BattleDirector uses its attack, InteractionSystem
 // its interact. `move` is held until a writer changes it; the presses (`jump`,
-// `attack`, `interact`) last one step: ConsumeInputPresses clears them on every
+// `attack`, `interact`, `locomotion`) last one step: ConsumeInputPresses clears them on every
 // intent, and a refused press lives on only in its acceptor's buffer (the jump
 // buffer, ElevationComponent). Added with every mover ("movement", "wander", D94).
 // The session also keeps one as its frame bridge (GameSession::intent_).
@@ -30,12 +31,16 @@ struct ActorIntentComponent
     bool jump = false;                   // a press
     std::optional<AttackRequest> attack; // a press
     bool interact = false;               // a press
+    // A press: become this kind (take off, land; D110), taken by
+    // MovementSystem through LocomotionRules::request.
+    std::optional<LocomotionKind> locomotion;
 
     void clearPresses()
     {
         jump = false;
         attack.reset();
         interact = false;
+        locomotion.reset();
     }
 };
 

@@ -12,8 +12,10 @@ struct OnFoot
 };
 
 // On its wings (D110–D112): it hovers over the ground and water, never jumps.
+// While `landing` it comes down to its floor, and is on foot at touchdown.
 struct Flying
 {
+    bool landing = false;
 };
 
 using LocomotionMode = std::variant<OnFoot, Flying>;

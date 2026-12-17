@@ -78,7 +78,7 @@ namespace VerticalMotion
                      config.bobPeriod};
     }
 
-    void hover(ElevationComponent &elevation, const Hover &hover, float aboveFloor, const Floor &floor, float dt)
+    bool hover(ElevationComponent &elevation, const Hover &hover, float aboveFloor, const Floor &floor, float dt)
     {
         elevation.floor = floor;
         if (!elevation.hovering())
@@ -92,8 +92,18 @@ namespace VerticalMotion
         const float goal = floor.z + aboveFloor;
         hovering.base += (goal - hovering.base) * (1.f - std::exp(-hover.ease * dt));
         hovering.base = std::max(hovering.base, floor.z);
+        if (aboveFloor <= 0.f) // a landing: straight down, no bob
+        {
+            elevation.z = hovering.base;
+            if (elevation.z - floor.z >= kTouchDown)
+                return false;
+            elevation.z = floor.z;
+            elevation.mode = Grounded{};
+            return true;
+        }
         const float bob = hover.bob * std::sin(2.f * std::numbers::pi_v<float> * hovering.t / hover.bobPeriod);
         elevation.z = std::max(floor.z, hovering.base + bob);
+        return false;
     }
 }
 

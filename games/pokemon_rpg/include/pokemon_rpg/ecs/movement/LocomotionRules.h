@@ -38,8 +38,8 @@ struct LocomotionProfile
 // ---------------------------------------------------------------------------
 // LocomotionRules — the profile of each locomotion mode. Pure; read by
 // MovementSystem, the dash (MoveMotionSystem), FreeSpot and
-// MovementAnimationSystem, and by ActorRules (jumpAllowed). No function
-// changes a mode yet.
+// MovementAnimationSystem, and by ActorRules (jumpAllowed). request and
+// touchDown are the only writers of a mode (D92, D110).
 // ---------------------------------------------------------------------------
 namespace LocomotionRules
 {
@@ -56,6 +56,24 @@ namespace LocomotionRules
 
     // The profile of the entity's LocomotionComponent, or on foot without one.
     LocomotionProfile profileOf(const engine::Registry &registry, engine::EntityID id);
+
+    // A request to become `kind` (D110). Refused (false) for a kind not in
+    // `modes`. On foot -> Flying only when `grounded` (not mid-jump): it takes
+    // off. Flying -> on foot: it lands (Flying{landing}), and is on foot at
+    // touchDown. Flying while landing: the landing is called off. Asking for
+    // the kind it is already in is taken and changes nothing. Whether a
+    // landing spot is fit to stand on is the caller's (MovementSystem).
+    bool request(LocomotionComponent &locomotion, LocomotionKind kind, bool grounded);
+
+    // A landing flyer touched its floor: on foot. Nothing otherwise.
+    void touchDown(LocomotionComponent &locomotion);
+
+    // Whether it is coming down to land.
+    bool isLanding(const LocomotionComponent *locomotion);
+
+    // How far above its floor a hovering entity holds (world px): 0 while
+    // landing, else hover.height.
+    float hoverHeightOf(const engine::Registry &registry, engine::EntityID id, float height);
 }
 
 } // namespace pokemon_rpg

@@ -259,6 +259,29 @@ TEST_SUITE("VerticalMotion")
         CHECK(std::get<Hovering>(low.mode).base >= 50.f);
     }
 
+    TEST_CASE("a landing (no height above the floor) comes down without the bob and touches down, grounded")
+    {
+        const VerticalMotion::Hover bobbing{96.f, 12.f, 6.f, 5.f, 1.2f};
+        ElevationComponent elevation;
+        elevation.z = 96.f;
+        elevation.mode = Hovering{96.f, 0.3f}; // at the top of its bob
+        float last = elevation.z;
+        bool down = false;
+        int steps = 0;
+        for (; steps < 120 && !down; ++steps)
+        {
+            down = VerticalMotion::hover(elevation, bobbing, 0.f, Floor{}, kStep);
+            CHECK(elevation.z <= last); // straight down, no bob
+            last = elevation.z;
+        }
+        CHECK(down);
+        CHECK(steps > 30); // eased: 96 px take about 0.76 s at 6 /s
+        CHECK(elevation.grounded());
+        CHECK(elevation.z == 0.f);
+        CHECK(elevation.recovery == 0.f);
+        CHECK(VerticalMotion::takeOff(elevation, kJump, true)); // it can jump at once
+    }
+
     TEST_CASE("a hover takes over from an arc at its z")
     {
         ElevationComponent elevation = jumped();

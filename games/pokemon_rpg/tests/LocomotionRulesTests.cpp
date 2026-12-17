@@ -68,6 +68,54 @@ TEST_SUITE("LocomotionRules")
         registry.add<LocomotionComponent>(flyer, Flying{}, LocomotionKinds{LocomotionKind::Flying});
         CHECK(LocomotionRules::profileOf(registry, flyer).vertical == VerticalModel::Hover);
     }
+
+    TEST_CASE("request: a kind outside modes is refused; a take-off only from the ground (D110)")
+    {
+        LocomotionComponent walker; // on foot, may only walk
+        CHECK_FALSE(LocomotionRules::request(walker, LocomotionKind::Flying, true));
+        CHECK(std::holds_alternative<OnFoot>(walker.mode));
+        CHECK(LocomotionRules::request(walker, LocomotionKind::OnFoot, true)); // already: nothing changes
+
+        LocomotionComponent bird{OnFoot{}, LocomotionKinds{LocomotionKind::OnFoot}};
+        bird.modes.add(LocomotionKind::Flying);
+        CHECK_FALSE(LocomotionRules::request(bird, LocomotionKind::Flying, false)); // mid-jump
+        CHECK(std::holds_alternative<OnFoot>(bird.mode));
+        CHECK(LocomotionRules::request(bird, LocomotionKind::Flying, true));
+        REQUIRE(std::holds_alternative<Flying>(bird.mode));
+        CHECK_FALSE(LocomotionRules::isLanding(&bird));
+    }
+
+    TEST_CASE("request on foot lands a flyer, which is on foot only at touchDown; flying again calls it off")
+    {
+        LocomotionComponent bird{Flying{}, LocomotionKinds{LocomotionKind::Flying}};
+        bird.modes.add(LocomotionKind::OnFoot);
+        LocomotionRules::touchDown(bird); // not landing: nothing
+        CHECK(std::holds_alternative<Flying>(bird.mode));
+
+        CHECK(LocomotionRules::request(bird, LocomotionKind::OnFoot, false));
+        CHECK(LocomotionRules::isLanding(&bird));
+        CHECK(LocomotionRules::profileOf(bird.mode).vertical == VerticalModel::Hover); // still flying down
+        CHECK(LocomotionRules::request(bird, LocomotionKind::Flying, false));
+        CHECK_FALSE(LocomotionRules::isLanding(&bird));
+
+        CHECK(LocomotionRules::request(bird, LocomotionKind::OnFoot, false));
+        LocomotionRules::touchDown(bird);
+        CHECK(std::holds_alternative<OnFoot>(bird.mode));
+        CHECK(LocomotionRules::isLanding(nullptr) == false);
+
+        LocomotionComponent always{Flying{}, LocomotionKinds{LocomotionKind::Flying}};
+        CHECK_FALSE(LocomotionRules::request(always, LocomotionKind::OnFoot, false)); // never lands
+        CHECK_FALSE(LocomotionRules::isLanding(&always));
+    }
+
+    TEST_CASE("hoverHeightOf: 0 while landing, else the height")
+    {
+        Registry registry;
+        const EntityID bird = registry.create();
+        CHECK(LocomotionRules::hoverHeightOf(registry, bird, 96.f) == 96.f); // no component
+        registry.add<LocomotionComponent>(bird, Flying{true}, LocomotionKinds{LocomotionKind::Flying});
+        CHECK(LocomotionRules::hoverHeightOf(registry, bird, 96.f) == 0.f);
+    }
 }
 
 } // namespace pokemon_rpg

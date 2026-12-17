@@ -81,8 +81,13 @@ namespace VerticalMotion
     // Hovering from its z (the jump buffer and recovery cleared). The base
     // eases to floor.z + aboveFloor, 1 − e^(−hover.ease·dt) of the way, never
     // below the floor; z is the base plus hover.bob·sin(2π t / bobPeriod),
-    // never below the floor.
-    void hover(ElevationComponent &elevation, const Hover &hover, float aboveFloor, const Floor &floor, float dt);
+    // never below the floor. A landing (aboveFloor 0) doesn't bob, and
+    // touches down within kTouchDown of the floor: Grounded at the floor's z
+    // (no recovery). True if it touched down.
+    bool hover(ElevationComponent &elevation, const Hover &hover, float aboveFloor, const Floor &floor, float dt);
+
+    // How close to its floor a landing hover touches down (world px).
+    inline constexpr float kTouchDown = 1.f;
 }
 
 } // namespace pokemon_rpg
