@@ -20,6 +20,9 @@
   "experience": {
     "scale": 1
   },
+  "battle": {
+    "attackBuffer": 0.25
+  },
   "evolution": {
     "fadeIn": 0.6,
     "swaps": 5,

@@ -10,7 +10,8 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // ActorAction — the only code that changes an actor's action (D92): start
-// and finish (interrupt comes with hit reactions, M05). The queries take a
+// and finish (interrupt comes with hit reactions, M05), and the kept attack
+// press (D99), which neither of them touches. The queries take a
 // pointer, so a caller passes registry.get<ActionComponent>(id) as it is: an
 // entity without one is doing nothing.
 // ---------------------------------------------------------------------------
@@ -21,6 +22,15 @@ namespace ActorAction
 
     // Back to Ready, whatever it was doing.
     void finish(ActionComponent &action);
+
+    // Keeps `attack`, replacing any kept one.
+    void keep(ActionComponent &action, KeptAttack attack);
+
+    // After a refused try: `dt` less left; dropped when none is left.
+    void runDownKept(ActionComponent &action, float dt);
+
+    // Forgets the kept press, if any.
+    void dropKept(ActionComponent &action);
 
     // The move it is using, or nullptr (Ready, or no component).
     const UsingMove *usingMove(const ActionComponent *action);

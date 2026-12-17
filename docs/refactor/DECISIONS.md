@@ -1356,6 +1356,11 @@ place. Its `MOVING_TIMEOUT` still ends the attempt.
 A press refused because the user is busy, on cooldown or in the air is kept in `ActionComponent::kept` for
 `battle.attackBuffer` s (`game.json`; 0.25 proposed, to be confirmed in M04), with the aim of its press; a newer press
 replaces it, any other refusal drops it, the battle's end clears it.
+*Settled in M04 (owner, 2026-12-17, the recommendations of the M04 timing in docs/actor_state/PLAN.md):* 0.25 s, in a
+new optional `game.json` section `"battle": {"attackBuffer"}` (> 0). The rules hold for both sides. A fresh press
+replaces the kept one before the try, so at most one is tried a step and a press never fires twice. The time counts
+from the press, and a repeated refusal doesn't restart it. With Tackle (cooldown 0.8 s, dash about 0.5 s) a press
+made during the dash still runs out; the buffer catches the end of the cooldown and the landing.
 
 ### D100: Branch and commits · **Accepted** (owner, 2026-12-17) · all M steps
 Branch `actor_state` from `height` (`b360fde`); one commit per step, `[Actor MNN] <summary>`; never pushed; merged by

@@ -91,6 +91,48 @@ TEST_SUITE("ActorAction")
         ActorAction::finish(action);
         CHECK(std::holds_alternative<Ready>(action.state));
     }
+
+    // --- the kept attack press (M04, D99) ---
+
+    TEST_CASE("nothing is kept at first; keep holds one press and a newer one replaces it")
+    {
+        ActionComponent action;
+        CHECK_FALSE(action.kept.has_value());
+        ActorAction::keep(action, KeptAttack{0, {1.f, 2.f}, 0.25f});
+        REQUIRE(action.kept.has_value());
+        CHECK(action.kept->slot == 0);
+        ActorAction::keep(action, KeptAttack{2, {3.f, 4.f}, 0.25f});
+        REQUIRE(action.kept.has_value());
+        CHECK(action.kept->slot == 2);
+        CHECK(action.kept->aim == Vec2f{3.f, 4.f});
+    }
+
+    TEST_CASE("runDownKept takes dt off and drops the press when no time is left; dropKept forgets it")
+    {
+        ActionComponent action;
+        ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
+        ActorAction::runDownKept(action, 0.1f);
+        REQUIRE(action.kept.has_value());
+        CHECK(action.kept->left == doctest::Approx(0.15f));
+        ActorAction::runDownKept(action, 0.15f);
+        CHECK_FALSE(action.kept.has_value());
+        ActorAction::runDownKept(action, 0.1f); // nothing kept: nothing happens
+        CHECK_FALSE(action.kept.has_value());
+
+        ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
+        ActorAction::dropKept(action);
+        CHECK_FALSE(action.kept.has_value());
+    }
+
+    TEST_CASE("start and finish leave the kept press alone")
+    {
+        ActionComponent action;
+        ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
+        REQUIRE(ActorAction::start(action, dashFrom({0.f, 0.f})));
+        CHECK(action.kept.has_value());
+        ActorAction::finish(action);
+        CHECK(action.kept.has_value());
+    }
 }
 
 } // namespace pokemon_rpg

@@ -30,9 +30,10 @@ changed).
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
 | `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
-| `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it and tries it once with `useMove` (a refusal is dropped). A combatant without an intent is not used. |
+| `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
+| `KeptAttack` | `{slot, aim, left}` in `ActionComponent::kept` (actor_state M04, D99): the side's attack press, written only through `ActorAction` (`keep`, `runDownKept`, `dropKept`). Each step `BattleDirector::update` (after the cooldowns and the end checks) lets a fresh press replace it (with `left` = `battle.attackBuffer`, 0.25 s), then tries it with `useMove`: it fires → dropped; refused `Busy`, `OnCooldown` or `Airborne` → kept with `dt` less left, dropped when none is left; any other refusal → dropped. At most one is held, so a press never fires twice. The battle's end (`release`) drops it. With Tackle, whose 0.8 s cooldown outlasts its dash by about 0.3 s, a press made during the dash runs out; one made in the last 0.25 s of the cooldown fires when it ends, and one made in the air fires in the landing step. Timelines: [actor_state PLAN, *M04 timing*](../../actor_state/PLAN.md). |
 | `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px), filled by the director at start (D61). It walks at its `FreeMovementComponent` speed (D97). |
-| `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready` or `UsingMove {move, clip, MotionState motion}`. Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`). See [game-ecs](game-ecs.md). |
+| `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready` or `UsingMove {move, clip, MotionState motion}`, and `kept`, the attack press kept for a moment (`KeptAttack`, M04). Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`; `keep`, `runDownKept`, `dropKept`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. While it runs the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
 | `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
 | `MoveRunner` | Builds a move's motion state, keyed by the motion's C++ type (D52, D92): `prepare` reads the registry and adds nothing. Built in: the dash. |
@@ -84,7 +85,7 @@ classDiagram
     BattleDirector ..> ActorIntentComponent : uses and clears attack
     BattleDirector ..> BattleAIComponent : adds, fills
     MoveRunner ..> DashState : builds
-    BattleDirector ..> ActionComponent : ActorAction start
+    BattleDirector ..> ActionComponent : ActorAction start, keeps the refused press
     ActionComponent *-- DashState : UsingMove motion
     BattleAISystem ..> ActorIntentComponent : sets move and attack
     BattleAISystem ..> MoveMotionSystem : sweepEntry
@@ -161,7 +162,7 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 - The dodge (H08, D85): Tackle stands 0.35 s (`windup`) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body (creatures have no top)
   still blocks, so the dash turns back with no hit. `useMove` refuses a user that isn't grounded
-  (`BattleError::Airborne`, dropped like a press on cooldown), so no move starts in the air. Busy and Airborne come
+  (`BattleError::Airborne`), so no move starts in the air; the press is kept like one on cooldown and fires in the landing step if that comes within `battle.attackBuffer` (M04). Busy and Airborne come
   from `ActorRules::constraintsOf` (actor_state M01), checked in the order Busy, cooldown, Airborne; a user without an `ActionComponent` is refused before them (`CannotAct`, M02). The opponent never jumps
   (`BattleAISystem` doesn't, and combatants skip `CreatureAISystem`).
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away

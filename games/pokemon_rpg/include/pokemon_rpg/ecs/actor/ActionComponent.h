@@ -1,9 +1,12 @@
 #pragma once
 
+#include <cstddef>
+#include <optional>
 #include <string>
 #include <variant>
 
 #include "engine/assets/AssetHandle.h"
+#include "engine/math/Vec2.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 
@@ -34,11 +37,22 @@ struct UsingMove
 
 using ActionState = std::variant<Ready, UsingMove>;
 
+/// An attack press refused for a moment (busy, on cooldown, in the air; D99):
+/// the move in `slot`, aimed at `aim` (world px, the press's), tried again
+/// each step while `left` (seconds) lasts. Kept by BattleDirector.
+struct KeptAttack
+{
+    std::size_t slot = 0;
+    engine::Vec2f aim{0.f, 0.f};
+    float left = 0.f;
+};
+
 /// Comes with `creature` (D94) and is re-added by PlayerCarryOver (not
-/// carried: the player arrives Ready).
+/// carried: the player arrives Ready, with nothing kept).
 struct ActionComponent
 {
     ActionState state;
+    std::optional<KeptAttack> kept; // at most one; a newer press replaces it
 };
 
 } // namespace pokemon_rpg

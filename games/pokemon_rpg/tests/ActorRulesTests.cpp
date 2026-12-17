@@ -24,7 +24,7 @@ namespace
     }
 
     // An ActionComponent using a dash.
-    ActionComponent dashing() { return ActionComponent{UsingMove{{}, "walk", DashState{}}}; }
+    ActionComponent dashing() { return ActionComponent{UsingMove{{}, "walk", DashState{}}, std::nullopt}; }
 }
 
 TEST_SUITE("ActorRules")

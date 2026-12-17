@@ -199,7 +199,7 @@ TEST_SUITE("MovementAnimationSystem")
         Fixture f;
         const EntityID e = f.spawn("hopper");
         f.airborne(e, Airborne{0.f, kArc.v0, 0.3f});
-        f.registry.add<ActionComponent>(e, ActionComponent{UsingMove{{}, "walk", DashState{}}});
+        f.registry.add<ActionComponent>(e, ActionComponent{UsingMove{{}, "walk", DashState{}}, std::nullopt});
         f.update();
         CHECK(f.clip(e).currentAnimation == "walk");
         CHECK(f.clip(e).playing);

@@ -16,6 +16,7 @@ namespace pokemon_rpg
 //                                "high": ..., "mid": ..., "low": ... } },
 //     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] },
 //     "experience": { "scale": 1 },
+//     "battle": { "attackBuffer": 0.25 },
 //     "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8,
 //                    "hold": 0.5, "fadeOut": 0.6 },
 //     "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
@@ -24,7 +25,7 @@ namespace pokemon_rpg
 //                    "border": 1, "colors": { "text": ..., "border": ..., "background": ...,
 //                                             "fill": ... } } }
 // The first three are required; "healthBar", "aimMarker", "experience",
-// "evolution", "jump", "playerHud" and each of their keys are optional (the built-in values of
+// "battle", "evolution", "jump", "playerHud" and each of their keys are optional (the built-in values of
 // their GameConfig.h structs otherwise). "shadow" is optional (no shadow
 // without it), but given, both its keys are required and non-empty. Nothing
 // else is allowed. The font is resolved with `resolver`; the two ids and the

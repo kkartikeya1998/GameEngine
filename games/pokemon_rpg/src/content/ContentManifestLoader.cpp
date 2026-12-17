@@ -269,6 +269,19 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
                 readEvolution(evolution, manifest.evolution);
             evolution.finish();
         }
+        if (in.contains("battle"))
+        {
+            JsonReader battle = in.child("battle");
+            if (battle.ok())
+            {
+                const float buffer = battle.optional("attackBuffer", manifest.battle.attackBuffer);
+                if (buffer > 0.f)
+                    manifest.battle.attackBuffer = buffer;
+                else
+                    battle.error("attackBuffer", "must be > 0");
+            }
+            battle.finish();
+        }
         if (in.contains("jump"))
         {
             JsonReader jump = in.child("jump");

@@ -243,7 +243,7 @@ TEST_SUITE("BattleAISystem")
     {
         Fixture f;
         const EntityID wild = f.opponent(40.f);
-        f.registry.add<ActionComponent>(wild, ActionComponent{UsingMove{{}, "walk", DashState{}}});
+        f.registry.add<ActionComponent>(wild, ActionComponent{UsingMove{{}, "walk", DashState{}}, std::nullopt});
         f.update();
         CHECK(f.move(wild) == kEarlier); // untouched
         CHECK_FALSE(f.attack(wild).has_value());

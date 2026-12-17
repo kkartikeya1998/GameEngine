@@ -134,6 +134,9 @@ namespace
 
         // `id`'s attack press, looked up each time (another add to the pool may move it).
         std::optional<AttackRequest> &attackOf(EntityID id) { return registry.get<ActorIntentComponent>(id)->attack; }
+        // `id`'s kept press (D99), looked up each time.
+        const std::optional<KeptAttack> &keptOf(EntityID id) const { return registry.get<ActionComponent>(id)->kept; }
+        void setCooldown(EntityID id, float seconds) { registry.get<CombatantComponent>(id)->cooldown = seconds; }
 
         void setHP(EntityID id, int hp) { registry.get<HealthComponent>(id)->currentHP = hp; }
 
@@ -706,13 +709,6 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f); // unchanged
 
-        // The intent path drops it as on cooldown: consumed, not retried.
-        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
-        f.director->update(kStep);
-        CHECK_FALSE(f.attackOf(f.player).has_value());
-        CHECK_FALSE(dashing(f.registry, f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
-
         elevation.z = 0.f;
         elevation.mode = Grounded{};
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
@@ -809,6 +805,7 @@ TEST_SUITE("BattleDirector")
         CHECK(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
         CHECK_FALSE(f.attackOf(f.player).has_value());
+        CHECK_FALSE(f.keptOf(f.player).has_value()); // it fired: nothing kept
     }
 
     TEST_CASE("a refused intent is cleared, and the opponent's intent goes through the same checks")
@@ -823,6 +820,8 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(dashing(f.registry, f.wild));
         CHECK_FALSE(f.attackOf(f.player).has_value());
         CHECK_FALSE(f.attackOf(f.wild).has_value());
+        CHECK_FALSE(f.keptOf(f.player).has_value()); // NoSuchMove isn't a moment: not kept
+        CHECK_FALSE(f.keptOf(f.wild).has_value());
     }
 
     TEST_CASE("a combatant without an ActorIntentComponent is simply not used")
@@ -848,6 +847,171 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         CHECK_FALSE(f.director->isRunning());
         CHECK_FALSE(dashing(f.registry, f.player));
+    }
+
+    // --- the kept press (actor_state M04, D99) ---
+
+    TEST_CASE("a press while busy is kept and fires in the step after the dash ends")
+    {
+        Fixture f;
+        f.cfg.battle.attackBuffer = 1.f; // longer than the fixture's dash (about 0.43 s)
+        f.readyToFight();
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // away from the wild one: no hit
+        f.setCooldown(f.player, 0.f); // only Busy refuses
+
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        f.step();
+        CHECK_FALSE(f.attackOf(f.player).has_value());
+        REQUIRE(f.keptOf(f.player).has_value());
+        CHECK(f.keptOf(f.player)->aim == Vec2f{2 * kTile, -8.f});
+        CHECK(f.keptOf(f.player)->left == doctest::Approx(1.f - kStep));
+
+        int steps = 0;
+        while (dashing(f.registry, f.player) && steps < 120)
+        {
+            f.step(); // refused Busy each step: kept
+            ++steps;
+        }
+        REQUIRE_FALSE(dashing(f.registry, f.player)); // the dash ended in MoveMotion, after BattleCommands
+        REQUIRE(f.keptOf(f.player).has_value());
+
+        f.step();
+        const auto *dash = dashOf(f.registry, f.player);
+        REQUIRE(dash != nullptr);
+        CHECK(dash->dir.x == doctest::Approx(1.f)); // the kept aim, to the right
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
+    }
+
+    TEST_CASE("a press on cooldown is kept and fires in the step the cooldown reaches 0")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.setCooldown(f.player, 2.5f * kStep);
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+
+        f.director->update(kStep); // 1.5 steps of cooldown left: refused, kept
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK(f.keptOf(f.player).has_value());
+        f.director->update(kStep); // 0.5 left
+        CHECK_FALSE(dashing(f.registry, f.player));
+        f.director->update(kStep); // 0: ready in this step
+        CHECK(dashing(f.registry, f.player));
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+    }
+
+    TEST_CASE("a press in the air is kept and fires in the step it is on the ground again")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.registry.add<ElevationComponent>(f.player).mode = Airborne{0.f, 400.f, 0.1f};
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        f.director->update(kStep);
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK(f.keptOf(f.player).has_value());
+        f.director->update(kStep);
+        CHECK(f.keptOf(f.player).has_value());
+
+        f.registry.get<ElevationComponent>(f.player)->mode = Grounded{}; // MovementSystem lands it before BattleCommands
+        f.director->update(kStep);
+        CHECK(dashing(f.registry, f.player));
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+    }
+
+    TEST_CASE("a kept press is dropped when its buffer runs out, and doesn't fire later")
+    {
+        Fixture f; // attackBuffer 0.25 s: about 15 steps
+        f.readyToFight();
+        f.startWild();
+        f.setCooldown(f.player, 1.f);
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        for (int i = 0; i < 12; ++i) // 0.2 s
+            f.director->update(kStep);
+        REQUIRE(f.keptOf(f.player).has_value());
+        CHECK(f.keptOf(f.player)->left == doctest::Approx(0.25f - 12 * kStep));
+        for (int i = 0; i < 6; ++i) // 0.3 s in all
+            f.director->update(kStep);
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+
+        while (f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f)
+            f.director->update(kStep);
+        f.director->update(kStep);
+        CHECK_FALSE(dashing(f.registry, f.player));
+    }
+
+    TEST_CASE("a newer press replaces the kept one, with its own aim and its own time")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.setCooldown(f.player, 1.f);
+        f.attackOf(f.player) = AttackRequest{0, {0.f, 100.f}};
+        for (int i = 0; i < 5; ++i)
+            f.director->update(kStep);
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        f.director->update(kStep);
+        REQUIRE(f.keptOf(f.player).has_value());
+        CHECK(f.keptOf(f.player)->aim == Vec2f{2 * kTile, -8.f});
+        CHECK(f.keptOf(f.player)->left == doctest::Approx(0.25f - kStep));
+
+        f.setCooldown(f.player, 0.f);
+        f.director->update(kStep);
+        const auto *dash = dashOf(f.registry, f.player);
+        REQUIRE(dash != nullptr);
+        CHECK(dash->dir.x == doctest::Approx(1.f)); // the newer aim; the older one never fires
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+    }
+
+    TEST_CASE("a kept press that becomes another refusal is dropped")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.setCooldown(f.player, 1.f);
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        f.director->update(kStep);
+        REQUIRE(f.keptOf(f.player).has_value());
+        f.registry.get<MovesetComponent>(f.player)->count = 0; // the slot holds no move now
+        f.registry.get<MovesetComponent>(f.player)->slots[0] = {};
+        f.setCooldown(f.player, 0.f);
+        f.director->update(kStep);
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+    }
+
+    TEST_CASE("the battle's end drops the kept press")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.setCooldown(f.player, 1.f);
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        f.director->update(kStep);
+        REQUIRE(f.keptOf(f.player).has_value());
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+    }
+
+    TEST_CASE("the opponent's press is kept the same way")
+    {
+        Fixture f;
+        f.readyToFight();
+        MovesetComponent &moves = f.registry.add<MovesetComponent>(f.wild);
+        moves.slots[0] = f.assets->handle<MoveMetadata>("tackle");
+        moves.count = 1;
+        f.startWild();
+        f.setCooldown(f.wild, 1.5f * kStep);
+        f.attackOf(f.wild) = AttackRequest{0, {0.f, -8.f}};
+        f.director->update(kStep);
+        CHECK_FALSE(dashing(f.registry, f.wild));
+        CHECK(f.keptOf(f.wild).has_value());
+        f.director->update(kStep);
+        CHECK(dashing(f.registry, f.wild));
     }
 
     TEST_CASE("start gives the opponent's AI the reach of its slot-0 dash in world px")

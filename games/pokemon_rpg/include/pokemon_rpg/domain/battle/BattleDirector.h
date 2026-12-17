@@ -73,7 +73,9 @@ struct BattleSetup
 //   - a side stopped existing: Aborted;
 // and, if it goes on, uses each side's ActorIntentComponent::attack (D59, D95:
 // the player's copied from its press by PlayerIntent, the opponent's set by
-// BattleAI).
+// BattleAI). A press refused for a moment (busy, on cooldown, in the air) is
+// kept in the side's ActionComponent and tried again each step for
+// battle.attackBuffer s (D99); the end drops it.
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
 // The end removes the combatant components (and stops the opponent), publishes BattleEnded and then
@@ -118,8 +120,9 @@ public:
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
     // One fixed step of the running battle: cooldowns, then the end checks,
-    // then each side's intent: the attack of its ActorIntentComponent is
-    // cleared and tried once with useMove (a refusal is dropped, not retried next step).
+    // then each side's attack: a fresh press (its ActorIntentComponent's) or
+    // the one kept from an earlier step, tried with useMove; a press refused
+    // for a moment is kept for GameConfig::battle.attackBuffer s (D99, useIntent).
     void update(float dt);
 
     // Applies the step's hits in order, then empties `hits`. A hit is ignored
@@ -141,9 +144,11 @@ private:
     // Removes the battle's components from a side that is still alive.
     void release(engine::EntityID id);
     bool fled() const;
-    // Uses and clears the attack of `id`'s ActorIntentComponent, if it has one:
-    // tried once with useMove, a refusal dropped.
-    void useIntent(engine::EntityID id);
+    // `id`'s attack this step (D99): a fresh press (its ActorIntentComponent's,
+    // cleared) replaces the kept one, then the kept one is tried with useMove.
+    // It fires: dropped. Busy, OnCooldown or Airborne: kept, `dt` less left,
+    // dropped when none is. Any other refusal: dropped.
+    void useIntent(engine::EntityID id, float dt);
 
     engine::Registry &registry_;
     HealthService &health_;

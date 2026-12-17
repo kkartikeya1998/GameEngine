@@ -11,6 +11,12 @@ namespace pokemon_rpg
 // Plain data, so any layer can read it. Owned by PokemonGame, which outlives
 // every state. Every other content file is found by its folder (D42).
 // ---------------------------------------------------------------------------
+// The part of BattleConfig that game.json sets ("battle").
+struct BattleTuning
+{
+    float attackBuffer = BattleConfig{}.attackBuffer;
+};
+
 struct ContentManifest
 {
     static constexpr const char *kFile = "game.json"; // under the asset root
@@ -41,6 +47,9 @@ struct ContentManifest
     // elevation (D87), copied into GameConfig::shadow. Optional: without it
     // there is no shadow. SessionContent::load checks the sheet has the frame.
     ShadowConfig shadow;
+    // "battle": {"attackBuffer"} (> 0), how long a refused attack press is kept
+    // (D99), the same way (copied into GameConfig::battle.attackBuffer).
+    BattleTuning battle;
 };
 
 } // namespace pokemon_rpg

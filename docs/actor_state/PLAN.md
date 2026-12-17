@@ -207,6 +207,75 @@ starts in step 7 locks movement from the next step, as today.
   landing; dropped after the buffer; replaced by a newer press; cleared at the battle's end.
 - Behaviour change (intended): an early press is no longer lost.
 
+#### M04 timing (settled with the owner, D99)
+
+Numbers are the shipped Tackle (`moves/tackle`: windup 0.35 s, a rush of 1 tile out and back at 14 tiles/s, about
+0.07 s each way, cooldown 0.8 s), a fixed step of 1/60 s (about 16.7 ms), the jump's `airTime` 0.55 s and
+`attackBuffer` 0.25 s (`game.json` `battle`, D99). A kept press is tried in every step until 0.25 s after its own press (about 15
+steps); a refusal doesn't restart its time.
+
+Where it happens in one fixed step:
+
+```
+PlayerIntent     the step's fresh press, if any, is copied to the player's intent
+PlayerMovement   a jump lands here: a press kept for Airborne can fire in the landing step
+BattleAI         the opponent's press
+BattleCommands   BattleDirector::update
+                   1. cooldowns -dt (a move is ready in the step its cooldown reaches 0)
+                   2. the end checks (no move starts in the step a battle ends; the end clears the kept press)
+                   3. each side: a fresh press replaces the kept one, then the kept one is tried:
+                      it fires -> cleared
+                      Busy, OnCooldown or Airborne -> kept, its time -dt, dropped when it runs out
+                      any other refusal (NoSuchMove, CannotAct, NoMotion, NotInBattle) -> dropped
+MoveMotion       a dash advances; back at its origin the action ends: a press kept for Busy can fire from the next step
+```
+
+Legend: `P` press, `k` kept (tried each step), `*` fires, `X` dropped, `-` replaced; `w` windup, `>` out, `<` back,
+`c` cooldown, `^` in the air. One character is 20 ms.
+
+```
+A. Pressed mid-dash (Busy): the cooldown outlasts the dash, so the press runs out
+              0    100  200  300  400  500  600  700  800  900  1000
+              |....|....|....|....|....|....|....|....|....|....|
+action        wwwwwwwwwwwwwwwwww>>><<<
+cooldown      cccccccccccccccccccccccccccccccccccccccc
+press         P              PkkkkkkkkkkkkX
+              P at 0 starts Tackle. P at 300: Busy, kept. From ~500 the dash is over but the
+              cooldown refuses it; at 550 its 0.25 s are up and it is dropped (X). Nothing fires.
+
+B. Pressed during the cooldown: fires in the step the cooldown ends
+              0    100  200  300  400  500  600  700  800  900  1000
+              |....|....|....|....|....|....|....|....|....|....|
+action        wwwwwwwwwwwwwwwwww>>><<<                wwwwwwwwww
+cooldown      cccccccccccccccccccccccccccccccccccccccccccccccccc
+press         P                               Pkkkkkkk*
+              P at 650: OnCooldown, kept until 900. The cooldown reaches 0 at 800: the kept
+              press is tried and fires (*), with the aim it had at 650. Today it is lost.
+
+C. Pressed in the air: fires in the landing step, if the landing comes within 0.25 s
+              0    100  200  300  400  500  600  700  800  900  1000
+              |....|....|....|....|....|....|....|....|....|....|
+elevation     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+press 1                           Pkkkkkkk*
+press 2               PkkkkkkkkkkkX
+              A jump at 0 lands at 550 (airTime 0.55 s). Press 1 at 400: Airborne, kept; the
+              landing step lands it in PlayerMovement, before BattleCommands, so it fires at 550.
+              Press 2 at 150 runs out at 400, still in the air: dropped.
+
+D. A newer press replaces the kept one: at most one is held, so a press never fires twice
+              0    100  200  300  400  500  600  700  800  900  1000
+              |....|....|....|....|....|....|....|....|....|....|
+cooldown      cccccccccccccccccccccccccccccccccccccccc
+slot 0                                      Pkkkk-
+slot 1                                           Pkkkk*
+              Slot 0 pressed at 600 is kept; slot 1 pressed at 700 replaces it (-), with its
+              own aim and its own 0.25 s, and fires at 800. Slot 0 never fires.
+```
+
+So for Tackle, a press during the dash never fires (A): the cooldown ends about 0.3 s after the dash, more than the
+buffer. The press that counts is the one made in the last 0.25 s of the cooldown (B). "Fired when the dash ends" needs
+a move whose cooldown ends before its dash does; the test uses one.
+
 ### Later, with their feature
 
 - **M05 Hurt and interruption.** `Hurt` in `ActionState`; an interrupt policy on the move (`MoveMetadata`); BattleResolve
@@ -238,7 +307,8 @@ Run `build-debug\PokemonRPG.exe` (PowerShell):
 3. Start a battle: the opponent closes in and Tackles after its tell; the camera holds while either dashes; a jump at
    the tell dodges.
 4. Press 1 to Tackle: windup, rush, hit, return. Attack in the air: nothing (from M04: it fires on landing if within
-   the buffer). Press again mid-dash: nothing (from M04: it fires when the dash ends).
+   the buffer). Press again mid-dash: nothing (from M04 still nothing with Tackle, whose cooldown outlasts its dash; a
+   press in the last 0.25 s of the cooldown fires when it ends; see *M04 timing*).
 5. Win a battle while a dash is out: the dasher snaps back to its origin.
 6. Press E at an NPC: the dialogue opens and advances.
 7. Take a warp mid-jump: you arrive grounded.
