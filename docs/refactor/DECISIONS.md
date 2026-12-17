@@ -1286,3 +1286,77 @@ choice: the art is already there), by `scripts/make_shadow.py`, not drawn by han
 ### D88: Pickups, warps and triggers stay 2D · **Accepted** (owner, 2026-12-17) · height H03–H09
 They fire in the air, as today (no step changed them; checked in H09: `ItemPickup`, `Warp`, `TouchDetect` and
 `ProximityDetect` test footprints only). A script that starts mid-jump freezes the player in the air while its dialogue is up.
+
+### D89: Elevation stays a physical variant; rising and falling are derived · **Accepted** (owner, 2026-12-17) · actor_state M07
+`ElevationComponent::mode` keeps `Grounded | Airborne`: `Airborne`'s closed-form arc (z0, v0, t) exists only in the
+air, keeps the jump exactly at `jump.height` and `airTime` whatever the step, and drives the jump clip; every
+transition has a guard or a side effect (the take-off uses the buffer, the landing starts the recovery, walking off a
+top starts a fall). It is physical state, not a behavioural machine: rising, falling and the apex stay derived
+(`verticalSpeed`, `progress`), and the buffer and recovery stay its timers. Rejected: velocity plus a grounded flag
+(the same two states, weaker typing, and the arc would drift with the step). `Flying` leaves the variant only in M07,
+for a hover model chosen by locomotion. [docs/actor_state/PLAN.md](../actor_state/PLAN.md).
+
+### D90: Two behavioural machines: action now, locomotion later; no talking or direction states · **Accepted** (owner, 2026-12-17) · actor_state
+Action (`Ready | UsingMove`, later `Hurt`) and locomotion (`OnFoot | Surfing | Flying`, M06) are the deliberate modes.
+Locomotion provides a profile (passability, speed, jump allowed, vertical model, clips) and does no physics. Not
+states: facing (from velocity), talking and interacting (a `battle` step keeps its script running for the whole fight,
+and the player walks during `alert`/`wait`, so an exclusive action would block every battle; dialogue already freezes
+gameplay as an overlay), attack types (data: move files, `MotionRegistry`, `MoveRunner`).
+
+### D91: A motion's runtime data is nested in `UsingMove`; `DashComponent` goes · **Accepted** (owner, 2026-12-17) · actor_state M02
+`UsingMove { move, clip, MotionState motion }`, `MotionState = std::variant<DashState, ...>`. One source of truth, the
+actions exclusive by construction, no add/remove when an action starts or ends (so no pointer invalidation, and
+`MoveMotionSystem` can use `each`). Each motion type gives its own locks (`locksOf(const DashState &)`), so later
+motions don't inherit the dash's. Rejected: a separate per-motion component beside the action (two truths to keep in
+step). Cost: a new motion adds a variant alternative, in the same edit that already adds its C++ struct (D52).
+
+### D92: One writer per state; `MoveRunner` handlers build state · **Accepted** (owner, 2026-12-17) · actor_state M02
+`VerticalMotion` is the only writer of elevation, `ActorAction` (`start`, `finish`, later `interrupt`) of action,
+`LocomotionRules` (M06) of locomotion. `MoveRunner` stays a `TypeDispatcher` over the motion's C++ type, but a handler
+returns `std::optional<MotionState>` from a `const Registry &` and adds nothing; `BattleDirector::useMove` commits it
+with `ActorAction::start`. A user without an `ActionComponent` is refused (`BattleError::CannotAct`).
+
+### D93: `ActorRules`: pure permissions, evaluated where used · **Accepted** (owner, 2026-12-17) · actor_state M01
+`ActorRules::constraintsOf(registry, id)` → `ActorConstraints { motionDriven, actionStart (None, Busy, Airborne) }`,
+from the action and the elevation; later from locomotion, a stun or a script lock. It says whether an actor may try;
+whether physics can do it now stays with the owner (`VerticalMotion` checks grounded and recovery). No cached
+component: actions start and landings happen mid-step, so a cache would be stale. Presentation (camera, animation)
+reads the action, not the rules. The battle cooldown stays the director's. Flags are added when a source needs them
+(no `jumpAllowed` until an action leaves movement free but forbids jumping).
+
+### D94: `ActionComponent` comes with `creature`; `ActorIntentComponent` with every mover · **Accepted** (owner, 2026-12-17) · actor_state M02, M03a
+The `creature` spawn adds `ActionComponent` (Ready), as it adds `ElevationComponent` (D83), and `PlayerCarryOver`
+re-adds it; it is not carried. The intent comes with `addMotion` (`"movement"`, `"wander"`): it is what
+`MovementSystem` moves by, so every mover has one, a creature or not. (The review said "with `creature`" for both; the
+intent follows the movers instead.)
+
+### D95: The intent is a one-step request; the session keeps the frame bridge · **Accepted** (owner, 2026-12-17) · actor_state M03a, M03b
+`ActorIntentComponent { move, sprint, jump, attack {slot, aim}, interact }` for the player and the AI alike; no brain
+writes velocity, z or action state. `GameSession::intent_` stays the bridge from frames to fixed steps (it survives a
+map change's `registry.clear()`); the `PlayerIntent` stage copies it to the player. Presses are cleared at the end of
+every step; a refused request lives on only in its acceptor's buffer (the jump buffer, the kept attack).
+
+### D96: The fixed step keeps its order; `PlayerIntent` is added · **Accepted** (owner, 2026-12-17) · actor_state M03a
+Intents are collected per group (the player, then the AI), not all first: BattleAI aims at the player's position after
+it moved, and each mover re-indexes before the next collides. Actions start after movement (`BattleCommands`), so the
+flee check sees both final positions and a dash moves in the step of its press. `ConsumeInputPresses` clears every
+intent's presses.
+
+### D97: A wanderer's speed is a `FreeMovementComponent` · **Accepted** (owner, 2026-12-17) · actor_state M03a
+The `wander` spawn adds `FreeMovementComponent{speed, 1}` (no sprint); `WanderAIComponent::wanderSpeed` and
+`BattleAIComponent::speed` go. The content key `wander.speed` keeps its meaning. A prefab with both `movement` and
+`wander` is a load error. Rejected: a speed carried in the intent (the intent would hold a result, not a request).
+
+### D98: A blocked AI stops on the blocked axis · **Accepted** (owner, 2026-12-17) · actor_state M03a
+With one movement path, every mover's blocked axis is zeroed and its gait written by `MovementSystem`, as the
+player's already are. Against a wall a wanderer now faces along the free axis and plays idle instead of walking in
+place. Its `MOVING_TIMEOUT` still ends the attempt.
+
+### D99: An attack press refused for a moment is kept · **Accepted** (owner, 2026-12-17) · actor_state M04
+A press refused because the user is busy, on cooldown or in the air is kept in `ActionComponent::kept` for
+`battle.attackBuffer` s (`game.json`; 0.25 proposed, to be confirmed in M04), with the aim of its press; a newer press
+replaces it, any other refusal drops it, the battle's end clears it.
+
+### D100: Branch and commits · **Accepted** (owner, 2026-12-17) · all M steps
+Branch `actor_state` from `height` (`b360fde`); one commit per step, `[Actor MNN] <summary>`; never pushed; merged by
+the owner.
