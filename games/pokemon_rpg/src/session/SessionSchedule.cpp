@@ -148,15 +148,21 @@ namespace
     // The running battle's step. Before ordinary movement is resolved into
     // facing, after every mover of the step. A Won battle may destroy the
     // opponent: it leaves the spatial index at once, as a picked-up item does.
-    // Runs `step`, then drops the combatants it destroyed from the spatial index.
+    // An interrupted move may have put a combatant back (D103, D104): it is
+    // re-indexed where it is now. Runs `step`, then drops the combatants it
+    // destroyed from the spatial index and re-indexes the others.
     template <typename Step>
-    void forgetDestroyedCombatants(SessionContext &ctx, Step step)
+    void afterCombatantsStep(SessionContext &ctx, Step step)
     {
         const std::vector<EntityID> combatants = ctx.registry.collect<CombatantComponent>();
         step();
         for (EntityID id : combatants)
+        {
             if (!ctx.registry.alive(id))
                 ctx.spatial.remove(id);
+            else
+                SessionSpatial::reindex(ctx.spatial, ctx.registry, id, ctx.map.getTileSize());
+        }
     }
 
     // The director uses each combatant's attack intent (the player's, copied
@@ -165,13 +171,13 @@ namespace
     // press is dropped (ConsumeInputPresses clears it at the end of the step).
     void battleCommands(SessionContext &ctx, float dt)
     {
-        forgetDestroyedCombatants(ctx, [&] { ctx.battles.update(dt); });
+        afterCombatantsStep(ctx, [&] { ctx.battles.update(dt); });
     }
 
     // The step's hits: damage, faint, and a Won battle may destroy the opponent.
     void battleResolve(SessionContext &ctx)
     {
-        forgetDestroyedCombatants(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });
+        afterCombatantsStep(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });
     }
 
     // Follows the player, but not its dash: while it uses a move the camera

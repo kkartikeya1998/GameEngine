@@ -251,7 +251,7 @@ TEST_SUITE("MoveMotion")
         CHECK(f.at() == kOrigin);
     }
 
-    TEST_CASE("the battle ending mid-dash snaps the dasher back to its origin and stops it")
+    TEST_CASE("a dasher no longer a combatant (a fallback: the director interrupts it first) snaps back and stops")
     {
         Fixture f;
         f.fighter(400.f, 100.f, BattleSide::Opponent, 16.f);
@@ -261,7 +261,7 @@ TEST_SUITE("MoveMotion")
         REQUIRE(f.at().x > kOrigin.x);
         CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx > 0.f); // facing along the dash
 
-        f.registry.remove<CombatantComponent>(f.attacker); // what BattleDirector's end does
+        f.registry.remove<CombatantComponent>(f.attacker); // by other code: BattleDirector's end interrupts first (D104)
         MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
         CHECK(f.at() == kOrigin);
         CHECK_FALSE(f.dashing());

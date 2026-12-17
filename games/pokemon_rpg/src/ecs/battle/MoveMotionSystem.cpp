@@ -93,15 +93,21 @@ namespace
         }
     }
 
+    // The dasher is at `at`, re-indexed and stopped.
+    void placeStopped(Registry &registry, SpatialIndex &spatial, EntityID id, PositionComponent &pos, Vec2f at)
+    {
+        pos.x = at.x;
+        pos.y = at.y;
+        reindex(spatial, registry.get<CollisionComponent>(id), id, pos);
+        face(registry, id, {0.f, 0.f});
+    }
+
     // The dash is over: at the origin, stopped, the action finished (Ready).
     // `origin` is a copy: finishing destroys the DashState.
     void endDash(Registry &registry, SpatialIndex &spatial, EntityID id, PositionComponent &pos,
                  ActionComponent &action, Vec2f origin)
     {
-        pos.x = origin.x;
-        pos.y = origin.y;
-        reindex(spatial, registry.get<CollisionComponent>(id), id, pos);
-        face(registry, id, {0.f, 0.f});
+        placeStopped(registry, spatial, id, pos, origin);
         ActorAction::finish(action);
     }
 
@@ -254,7 +260,10 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
         const auto *combatant = registry.get<CombatantComponent>(id);
         if (!combatant)
         {
-            endDash(registry, spatial, id, *pos, action, dash->origin); // the battle ended mid-dash
+            // A fallback: the director interrupts a dash when its battle ends
+            // (D104), so only a combatant component removed by other code gets here.
+            if (const std::optional<Vec2f> at = ActorAction::interrupt(action, InterruptReason::BattleEnded))
+                placeStopped(registry, spatial, id, *pos, *at);
             return;
         }
         const Vec2f facing{dash->dir.x * dash->speed, dash->dir.y * dash->speed}; // on both legs: it backs off

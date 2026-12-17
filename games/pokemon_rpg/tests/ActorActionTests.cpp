@@ -2,6 +2,7 @@
 // of an actor's action, and its queries (docs/actor_state, M02, D91, D92).
 #include <doctest/doctest.h>
 
+#include <optional>
 #include <utility>
 #include <variant>
 
@@ -122,6 +123,37 @@ TEST_SUITE("ActorAction")
         ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
         ActorAction::dropKept(action);
         CHECK_FALSE(action.kept.has_value());
+    }
+
+    TEST_CASE("interrupt ends a dash: Ready, and it is left at its origin whatever the reason (D103)")
+    {
+        for (const InterruptReason reason : {InterruptReason::BattleEnded, InterruptReason::Hit})
+        {
+            ActionComponent action;
+            REQUIRE(ActorAction::start(action, dashFrom({32.f, 48.f})));
+            ActorAction::motion<DashState>(&action)->phase = DashPhase::Out; // part way out
+            const std::optional<Vec2f> at = ActorAction::interrupt(action, reason);
+            REQUIRE(at.has_value());
+            CHECK(*at == Vec2f{32.f, 48.f});
+            CHECK(std::holds_alternative<Ready>(action.state));
+            CHECK(ActorAction::start(action, dashFrom({0.f, 0.f}))); // free again
+        }
+    }
+
+    TEST_CASE("interrupt when Ready changes nothing and leaves it where it is")
+    {
+        ActionComponent action;
+        CHECK_FALSE(ActorAction::interrupt(action, InterruptReason::BattleEnded).has_value());
+        CHECK(std::holds_alternative<Ready>(action.state));
+    }
+
+    TEST_CASE("interrupt leaves the kept press alone")
+    {
+        ActionComponent action;
+        ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
+        REQUIRE(ActorAction::start(action, dashFrom({0.f, 0.f})));
+        (void)ActorAction::interrupt(action, InterruptReason::Hit); // where it is left doesn't matter here
+        CHECK(action.kept.has_value());
     }
 
     TEST_CASE("start and finish leave the kept press alone")

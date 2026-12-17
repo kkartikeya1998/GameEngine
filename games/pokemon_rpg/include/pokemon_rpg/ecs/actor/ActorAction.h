@@ -9,9 +9,9 @@
 namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
-// ActorAction — the only code that changes an actor's action (D92): start
-// and finish (interrupt comes with hit reactions, M05), and the kept attack
-// press (D99), which neither of them touches. The queries take a
+// ActorAction — the only code that changes an actor's action (D92): start,
+// finish and interrupt, and the kept attack press (D99), which none of them
+// touches. The queries take a
 // pointer, so a caller passes registry.get<ActionComponent>(id) as it is: an
 // entity without one is doing nothing.
 // ---------------------------------------------------------------------------
@@ -22,6 +22,11 @@ namespace ActorAction
 
     // Back to Ready, whatever it was doing.
     void finish(ActionComponent &action);
+
+    // Ends a move before its motion does, for `reason`: back to Ready. Returns
+    // where the motion leaves the actor (each motion type says, D103: a dash
+    // at its origin), for the caller to put it there; none if it used no move.
+    [[nodiscard]] std::optional<engine::Vec2f> interrupt(ActionComponent &action, InterruptReason reason);
 
     // Keeps `attack`, replacing any kept one.
     void keep(ActionComponent &action, KeptAttack attack);

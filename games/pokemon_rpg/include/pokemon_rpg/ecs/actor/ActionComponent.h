@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <variant>
@@ -36,6 +37,13 @@ struct UsingMove
 };
 
 using ActionState = std::variant<Ready, UsingMove>;
+
+/// Why a move ends before its motion does (ActorAction::interrupt, D103).
+enum class InterruptReason : std::uint8_t
+{
+    BattleEnded, // its battle is over (BattleDirector::release, D104)
+    Hit,         // a hit landed on it
+};
 
 /// An attack press refused for a moment (busy, on cooldown, in the air; D99):
 /// the move in `slot`, aimed at `aim` (world px, the press's), tried again

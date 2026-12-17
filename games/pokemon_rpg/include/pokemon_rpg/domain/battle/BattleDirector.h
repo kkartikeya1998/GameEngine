@@ -78,7 +78,9 @@ struct BattleSetup
 // battle.attackBuffer s (D99); the end drops it.
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
-// The end removes the combatant components (and stops the opponent), publishes BattleEnded and then
+// The end interrupts each side's move (ActorAction::interrupt, D104: a dash
+// is put back at its origin and stopped in the step the battle ends), removes
+// the combatant components (and stops the opponent), publishes BattleEnded and then
 // calls onDone(outcome), once and last, so the callback may start the next
 // battle. MapLoaded ends a battle as Aborted without calling onDone (the
 // script that started it is aborted too).
@@ -141,8 +143,13 @@ private:
     // Ends the running battle with `outcome`, then calls its onDone.
     void finish(BattleOutcome outcome);
     void abort(); // MapLoaded: ends the battle without onDone
-    // Removes the battle's components from a side that is still alive.
+    // Interrupts a side that is still alive, removes the battle's components
+    // from it and drops its kept press.
     void release(engine::EntityID id);
+    // Ends `id`'s move for `reason` (ActorAction::interrupt) and puts it where
+    // the motion leaves it, stopped. Nothing if it uses no move. Moves only
+    // the position: the session re-indexes the combatants after the step.
+    void interrupt(engine::EntityID id, InterruptReason reason);
     bool fled() const;
     // `id`'s attack this step (D99): a fresh press (its ActorIntentComponent's,
     // cleared) replaces the kept one, then the kept one is tried with useMove.

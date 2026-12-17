@@ -786,11 +786,42 @@ TEST_SUITE("BattleDirector")
         f.step();
         REQUIRE(f.registry.get<PositionComponent>(f.player)->y > 0.f);
         f.setHP(f.wild, 0); // B08 would do it with a hit
-        f.step();           // the end: the combatant components go
-        f.step();           // the dash sees it
+        f.registry.get<VelocityComponent>(f.player)->vy = 50.f; // MoveMotion faces it along the dash
+        f.director->update(kStep); // the end interrupts the dash (D104): no MoveMotion step needed
         CHECK_FALSE(f.director->isRunning());
         CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
+        CHECK(f.registry.get<VelocityComponent>(f.player)->vy == 0.f);
+        CHECK(f.registry.get<MovementStateComponent>(f.player)->current == MovementState::Idle);
+    }
+
+    TEST_CASE("a faint mid-dash puts the dasher back at its origin in resolveHits, the step of the hit (D104)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // away from the wild one
+        f.step();
+        f.step();
+        REQUIRE(f.registry.get<PositionComponent>(f.player)->y > 0.f);
+        f.setHP(f.player, 1);
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)}; // the player faints mid-dash
+        f.director->resolveHits(hits);
+        REQUIRE(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK(std::holds_alternative<Ready>(f.registry.get<ActionComponent>(f.player)->state));
+        CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
+    }
+
+    TEST_CASE("the end of a battle leaves a side using no move where it stands")
+    {
+        Fixture f;
+        f.startWild();
+        f.registry.get<PositionComponent>(f.player)->x = 40.f;
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        REQUIRE_FALSE(f.director->isRunning());
+        CHECK(f.registry.get<PositionComponent>(f.player)->x == 40.f);
     }
 
     // --- intents (B10) ---

@@ -1,12 +1,12 @@
 # Actor state progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../refactor/DECISIONS.md) (D89–D100, accepted 2026-12-17).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../refactor/DECISIONS.md) (D89–D108, accepted 2026-12-17).
 Before this: the [height plan](../height/PROGRESS.md) (H01–H09), finished.
 
 ## Next step
 
-M05 (hurt and interruption), when hit reactions are taken up: its PLAN entry is an outline and must be detailed and agreed first. M06 and M07 wait for surfing and flying.
+M05b (Hurt): PLAN *M05b*, D101, D105–D108. M05a awaits the owner's test run. M06 and M07 wait for surfing and flying.
 
 ## Status
 
@@ -19,7 +19,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | M03a | The intent for move, sprint and jump ⚑ | done | 1f4bc65 | 2026-12-17 | `ecs/actor/ActorIntentComponent` (`move`, `sprint`, `jump`, `clearPresses`), added by `addMotion`; `wander` adds `FreeMovementComponent{speed, 1}`, `wanderSpeed` and `BattleAIComponent::speed` gone, `movement` + `wander` a load error; `MovementSystem::update` without `input`, one path for every mover; `PlayerIntent` stage; `ConsumeInputPresses` clears every intent's presses; CreatureAI and BattleAI write intents only. Behaviour change D98 |
 | M03b | The intent for attack and interact | done | 4fdffc3 | 2026-12-17 | `ActorIntentComponent` gains `attack` (`optional<AttackRequest{slot, aim}>`) and `interact`, cleared by `clearPresses`; it is also the frame bridge (`GameplayIntent::control`, `GameSession::intent_`, the `tick` parameter, `SessionContext::intent`); `PlayerIntent` copies the whole intent; `CombatIntent`, `CombatantComponent::intent` and the copy in `battleCommands` gone; `BattleDirector::useIntent` reads and clears the intent's attack; `InteractionSystem::update` without `control`, reads the player's `interact`; `PlayerControlComponent` an empty marker. No behaviour change |
 | M04 | The kept attack press ⚑ | done | dedd519 | 2026-12-17 | `ActionComponent::kept` (`optional<KeptAttack{slot, aim, left}>`), written by `ActorAction::keep`, `runDownKept`, `dropKept`; `BattleDirector::useIntent(id, dt)`: a fresh press replaces the kept one, then it is tried (fires → dropped; Busy, OnCooldown, Airborne → kept, `dt` less; other refusals → dropped); `release` drops it; `game.json` `battle.attackBuffer` (0.25 s, > 0) → `ContentManifest::battle` (`BattleTuning`) → `GameConfig::battle.attackBuffer`. Behaviour change (intended): an early press is no longer lost |
-| M05 | Hurt and interruption | later | | | with hit reactions |
+| M05 | Hurt and interruption | split → M05a/M05b | | 2026-12-17 | D101–D108 accepted (hurtTime 0.2 s) |
+| M05a | The interruption | done, tests pending | | 2026-12-17 | `InterruptReason {BattleEnded, Hit}`; `ActorAction::interrupt` → Ready and where the motion leaves the actor (`restOf(DashState, reason)`: the origin); `BattleDirector::release` interrupts (private `interrupt`: position, `stop`); the session's `afterCombatantsStep` (was `forgetDestroyedCombatants`) re-indexes the combatants; `MoveMotionSystem`'s no-combatant path a fallback through `interrupt`. Behaviour change D104 |
+| M05b | Hurt ⚑ | todo | | | |
 | M06 | Locomotion and surfing | later | | | with surfing |
 | M07 | Flying | later | | | with flying |
 
@@ -34,6 +36,7 @@ Newest first. One entry per session.
 
 | Date | Step | Summary |
 |---|---|---|
+| 2026-12-17 | M05a | M05 detailed with the owner first: D101–D108 accepted as recommended, `hurtTime` 0.2 s instead of 0.3 (PLAN *M05*, *M05 timing* redrawn for 0.2 s: a press made while hurt always lasts to its end). The source check showed `motionDriven` skips `VerticalMotion::step`, so Hurt gets its own `moveLocked` (D105). M05a: `ActorAction::interrupt`, the battle's end through it in `release`, the session's re-index after the battle stages, the fallback in `MoveMotionSystem`. Behaviour change (D104): after a faint the dasher is at its origin in that step, not the next. Docs: ARCHITECTURE §5.3 `BattleResolve` and a §9 row, game-battle, game-ecs. Tests: ActorAction (interrupt from a dash for both reasons, from Ready, the kept press stays), BattleDirector (the end in `update` puts the dasher back with no MoveMotion step and stops it; a faint in `resolveHits` the same; a side using no move stays where it stands), MoveMotionSystem (the fallback renamed), SessionSchedule (a faint in BattleResolve: at the origin and indexed there in that step). Debug and Release build clean, layer and boundary checks pass; tests not run (the owner's) |
 | 2026-12-17 | M04 | Tests passed (owner). Marked done |
 | 2026-12-17 | M04 | Settled with the owner first (the recommendations, shown as timelines in PLAN *M04 timing*): 0.25 s, a new optional `game.json` `battle` section, both sides, a fresh press replaces the kept one before the try, the time counts from the press. The timing showed that with Tackle (cooldown 0.8 s, dash about 0.5 s) a mid-dash press still runs out, so smoke test item 4 was corrected. `KeptAttack` in `ActionComponent`, written by `ActorAction`; `BattleDirector::useIntent(id, dt)` tries a fresh or kept press once a step; `release` drops it. `ContentManifest::battle` is a `BattleTuning` struct at the end, so the tests' positional `ContentManifest{...}` keep meaning what they did (one more `{}` each); the tests' `ActionComponent{UsingMove{...}}` add `std::nullopt` (no new warnings). Docs: D99 settled, PLAN, ARCHITECTURE (§5.3 BattleCommands and the BattleDirector row, a §9 row), FORMAT `battle`, game-battle, game-domain, game-ecs, game-core. Tests: ActorAction (keep, replace, run down, drop, start and finish leave it), BattleDirector (kept while busy and fired after the dash, kept through the cooldown, kept in the air and fired on landing, dropped after the buffer, replaced by a newer press, dropped on another refusal, dropped at the battle's end, the opponent's kept too; the Airborne case no longer drops), ContentManifestLoader (default and set, a broken section), SessionSchedule (a press on cooldown is now kept and used: the old case asserted the drop). Debug and Release build clean, layer and boundary checks pass; tests not run (the owner's) |
 | 2026-12-17 | M03b | Tests passed (owner). Marked done |
