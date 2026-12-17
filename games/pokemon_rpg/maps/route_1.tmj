@@ -368,8 +368,8 @@
     },
     {
      "id": 20,
-     "name": "wooden_fence_horizontal_3",
-     "type": "props/wooden_fence_horizontal",
+     "name": "wooden_fence_low_1",
+     "type": "props/wooden_fence_low",
      "point": true,
      "x": 1660,
      "y": 800,

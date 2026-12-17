@@ -55,7 +55,7 @@ Adding content then costs:
 assets/
   game.json
   fonts/        textures/                       raw files (textures/pokemon/<id>/: a downloaded sprite folder)
-  sheets/       summer_objects.sheet.json, fx.sheet.json
+  sheets/       summer_objects.sheet.json, fx.sheet.json, wooden_fence_low.sheet.json
   tilesets/     summer.tileset.json
   animations/   bulbasaur.anim.json
   items/        potion.item.json
@@ -427,8 +427,12 @@ The registered names, the data an author writes and the ECS components they prod
   prefabs without one. `size` is `[width, depth]` (the footprint on the ground) or `[width, depth, height]`, and
   `offset` is `[x, y]` or `[x, y, z]` (z lifts the box's bottom off the ground; default 0). Width and depth must be
   above 0; leave the collider out of things that don't block or trigger. A height, if given, must be above 0. Without
-  one, the box has no top: it blocks at every height, as every box did before heights (docs/height, D80). Nothing in
-  the shipped content gives a height yet, and movement doesn't leave the ground yet.
+  one, the box has no top: it blocks at every height, as every box did before heights (docs/height, D80). A top
+  at or below `jump.low` can be jumped over, and stood on; one at or above `jump.height` can't be crossed. Nothing may
+  sit between the two (ShippedContent checks every prefab and placement), since crossing it would depend on the
+  jump's timing. The shipped tops are the art's height above the collider's bottom edge: `props/wooden_fence_low`
+  (52 px: art made by `games/pokemon_rpg/scripts/make_low_fence.py`, `sheets/wooden_fence_low`) and `props/rock_02`
+  to `rock_05` (35–51 px). Every other prop, the other fences and `rock_01` included, has none (D86).
 - `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
   defaults to 1.5.
 - `traversal.modes` lists at least one of `walking`, `surfing`, `flying`. Without the component an entity only walks.

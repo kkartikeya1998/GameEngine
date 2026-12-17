@@ -1256,6 +1256,13 @@ dropped like a press on cooldown); a jump press while dashing is dropped; the op
 `MovementSystem` resolves x, y, then z: coming down over a box lands on its top, walking off a top falls. No `FreeSpot`
 on landing. Creatures keep colliders without a height, so a jump never clears one and nobody lands on one.
 
+*Clarified (owner, 2026-12-17, H06):* what gets a top. The low fence, `props/wooden_fence_low`, its art cut from the
+horizontal fence by `scripts/make_low_fence.py` (rows of the posts taken out: its top 52 image px above its bottom against 76, so it reads
+as lower; the owner's choice over drawing one or using a rock), placed once on route_1 in place of the middle segment of
+the fence line north of the path. And the four low rocks, `rock_02` to `rock_05` (tops of 18–26 world px). Every other
+prop stays unbounded, `rock_01` (44 world px, between `low` and `height`) and the old fences included. A top is the art's
+height above the collider's bottom edge (the frame's height plus the collider's y offset, minus its top opaque row).
+
 ### D87: Shadows are always drawn for entities with an elevation · **Accepted** (owner, 2026-12-17) · height H04
 At the floor under the entity, as wide as its footprint, smaller the higher it is: nothing pops in at take-off, and the
 shadow shows where the jump lands. This changes the look of every creature.

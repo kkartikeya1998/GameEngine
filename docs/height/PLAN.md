@@ -107,7 +107,8 @@ press on cooldown is today) and D86 (no rule for landing on a creature is needed
 | D87 | Shadows | Drawn always, for every entity with an elevation (every creature), so nothing pops in at take-off. This changes the look of every creature |
 | D88 | Pickups, warps, touch and proximity triggers | Stay 2D: they fire in the air, as today. A script that starts mid-jump freezes the player in the air while its dialogue is up; this is accepted |
 
-Still open (owner, before H06): the art for the low fence, and which other props, if any, get a height.
+Settled before H06 (owner, 2026-12-17, D86 *Clarified*): the low fence's art is cut from the horizontal fence by a
+script, and the low rocks `rock_02`–`rock_05` get a height too.
 
 ## Steps
 

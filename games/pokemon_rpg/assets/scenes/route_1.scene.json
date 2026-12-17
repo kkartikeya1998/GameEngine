@@ -35,7 +35,7 @@
     { "id": "wooden_fence_vertical_1", "prefab": "props/wooden_fence_vertical", "at": [4.609375, 3.0078125] },
     { "id": "wooden_fence_horizontal_1", "prefab": "props/wooden_fence_horizontal", "at": [4.921875, 3.125] },
     { "id": "wooden_fence_horizontal_2", "prefab": "props/wooden_fence_horizontal", "at": [5.703125, 3.125] },
-    { "id": "wooden_fence_horizontal_3", "prefab": "props/wooden_fence_horizontal", "at": [6.484375, 3.125] },
+    { "id": "wooden_fence_low_1", "prefab": "props/wooden_fence_low", "at": [6.484375, 3.125] },
     { "id": "wooden_fence_horizontal_4", "prefab": "props/wooden_fence_horizontal", "at": [7.265625, 3.125] },
     { "id": "wooden_fence_horizontal_5", "prefab": "props/wooden_fence_horizontal", "at": [8.046875, 3.125] },
     { "id": "house_1", "prefab": "props/house", "at": [8.984375, 2.96875] },

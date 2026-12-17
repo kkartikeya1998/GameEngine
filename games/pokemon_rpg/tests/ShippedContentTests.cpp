@@ -4,15 +4,18 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
 
 #include "engine/assets/AssetDatabase.h"
+#include "engine/assets/AssetFiles.h"
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/assets/metadata/Sheet.h"
 #include "engine/assets/source/JsonMetadataSource.h"
@@ -44,7 +47,10 @@
 #include "pokemon_rpg/ui/TextWrap.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementSystem.h"
+#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
@@ -61,6 +67,10 @@
 #include "pokemon_rpg/session/Scene.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 #include "pokemon_rpg/session/SessionContent.h"
+#include "pokemon_rpg/session/SessionNavigation.h"
+#include "pokemon_rpg/session/SessionSpatial.h"
+#include "pokemon_rpg/world/Map.h"
+#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -166,6 +176,59 @@ namespace
         SessionContent content; // after the members load() fills and it refers to
         Registry registry;
     };
+
+    // Where a solid box's top is (world px above its entity's elevation), or nothing for a box without one.
+    std::optional<float> topOf(const Registry &registry, EntityID id)
+    {
+        const auto *box = registry.get<CollisionComponent>(id);
+        if (!box || !box->solid || !std::isfinite(box->sizeZ))
+            return std::nullopt;
+        return box->offsetZ + box->sizeZ;
+    }
+
+    // The shipped player walks north into the solid box of `obstacle` (centred on it, from a tile below), on an
+    // open map, and once it is stuck against it jumps if `jump`, still walking. True if after 2 s it is past the
+    // box (its own box wholly north of it) and back on the ground.
+    bool crosses(const Fixture &f, const std::string &obstacle, bool jump)
+    {
+        const float tile = GameConfig{}.tileSize;
+        const Map map{12, 12, tile};
+        Registry registry;
+        SpatialIndex index;
+        const SessionNavigation navigation{map, registry, index};
+
+        const auto prop = f.content.prefabs.spawn(registry, obstacle, Vec2f{6.f * tile, 6.f * tile});
+        REQUIRE(prop.ok());
+        const auto *propPosition = registry.get<PositionComponent>(prop.value());
+        const AABB box = registry.get<CollisionComponent>(prop.value())->resolve(propPosition->x, propPosition->y);
+        const auto player = f.content.prefabs.spawn(registry, "characters/player",
+                                                    Vec2f{box.x + box.width / 2.f, box.y + box.height + tile});
+        REQUIRE(player.ok());
+        REQUIRE(registry.has<ElevationComponent>(player.value()));
+        SessionSpatial::rebuild(index, registry, map);
+
+        const VerticalMotion::Jump arc = VerticalMotion::jumpOf(f.manifest.jump, tile);
+        bool jumped = false;
+        for (int step = 0; step < 120; ++step)
+        {
+            const float before = registry.get<PositionComponent>(player.value())->y;
+            PlayerControlComponent input;
+            input.move = {0.f, -1.f};
+            MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f, &input);
+            const bool stuck = registry.get<PositionComponent>(player.value())->y == before;
+            if (jump && stuck && !jumped)
+            {
+                PlayerControlComponent press = input;
+                press.jumpRequested = true;
+                MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f, &press);
+                jumped = true;
+            }
+        }
+        const auto *position = registry.get<PositionComponent>(player.value());
+        const AABB playerBox = registry.get<CollisionComponent>(player.value())->resolve(position->x, position->y);
+        CHECK(jumped == jump); // it did reach the box
+        return playerBox.y + playerBox.height <= box.y && registry.get<ElevationComponent>(player.value())->grounded();
+    }
 }
 
 TEST_SUITE("ShippedContent")
@@ -575,6 +638,81 @@ TEST_SUITE("ShippedContent")
                 CHECK(offset.y >= 0.f); // a rise is moved back down
             }
             CHECK(clip.frameOffsets.back() == Vec2f{}); // it lands where it took off
+        }
+    }
+
+    // D82: a top between jump.low and jump.height could be crossed or not depending on the timing of the jump.
+    TEST_CASE("every solid top of every prefab and placement is at most jump.low or at least jump.height")
+    {
+        Fixture f;
+        const float tile = GameConfig{}.tileSize;
+        const float low = f.manifest.jump.low * tile;
+        const float high = f.manifest.jump.height * tile;
+        std::vector<std::string> withTops;
+        auto check = [&](const std::string &name, EntityID id)
+        {
+            const std::optional<float> top = topOf(f.registry, id);
+            if (!top)
+                return;
+            withTops.push_back(name);
+            CHECK_MESSAGE((*top <= low || *top >= high),
+                          name << ": its top is " << *top << " world px, between jump.low (" << low
+                               << ") and jump.height (" << high << ")");
+        };
+        for (const engine::AssetFile &file : engine::findAssetFiles(std::filesystem::path(GAME_ASSETS_DIR) / "prefabs",
+                                                                    ".prefab.json"))
+        {
+            const auto entity = f.content.prefabs.spawn(f.registry, file.id, kPosition);
+            if (entity.ok()) // a template can't be spawned alone
+                check(file.id, entity.value());
+        }
+        for (const char *sceneId : {"route_1", "viridian_forest"})
+            for (const Scene::Entity &entity : f.scene(sceneId).entities)
+                check(std::string(sceneId) + "/" + entity.id,
+                      f.content.prefabs.spawn(f.registry, entity.components, entity.position));
+
+        // The low fence and the four low rocks, and the low fence where route_1 places it.
+        const std::vector<std::string> expected{"props/rock_02", "props/rock_03", "props/rock_04", "props/rock_05",
+                                                "props/wooden_fence_low"};
+        for (const std::string &id : expected)
+            CHECK(std::ranges::find(withTops, id) != withTops.end());
+        CHECK(std::ranges::find(withTops, "route_1/wooden_fence_low_1") != withTops.end());
+    }
+
+    TEST_CASE("the low fence is lower than the old ones, with its art made by make_low_fence.py")
+    {
+        Fixture f;
+        const EntityID low = f.spawn("props/wooden_fence_low");
+        const EntityID old = f.spawn("props/wooden_fence_horizontal");
+        REQUIRE(topOf(f.registry, low).has_value());
+        CHECK(*topOf(f.registry, low) == 26.f); // 52 px of the sheet at 256 px a tile
+        CHECK(*topOf(f.registry, low) <= f.manifest.jump.low * GameConfig{}.tileSize);
+        CHECK_FALSE(topOf(f.registry, old).has_value()); // the old fences block at any height
+        f.checkCollider(low, *f.registry.get<CollisionComponent>(old)); // the same footprint
+
+        const Sheet *sheet = f.assets.find<Sheet>("wooden_fence_low");
+        REQUIRE(sheet != nullptr);
+        CHECK(sheet->frames.at("wooden_fence_low") == IntRect{{0, 0}, {220, 56}});
+        CHECK(sheet->frames.at("wooden_fence_low").size.y < f.assets.find<Sheet>("summer_objects")->frames.at(
+                                                                "wooden_fence_horizontal").size.y);
+        CHECK(sheet->imagePath.ends_with("/textures/props/wooden_fence_low.png"));
+        CHECK(std::filesystem::exists(sheet->imagePath));
+    }
+
+    TEST_CASE("the player jumps over the low fence and the low rocks; walking, it can't, nor jump the old fence or rock_01")
+    {
+        const Fixture f;
+        for (const char *obstacle : {"props/wooden_fence_low", "props/rock_02", "props/rock_03", "props/rock_04",
+                                     "props/rock_05"})
+        {
+            CAPTURE(obstacle);
+            CHECK_FALSE(crosses(f, obstacle, false));
+            CHECK(crosses(f, obstacle, true));
+        }
+        for (const char *obstacle : {"props/wooden_fence_horizontal", "props/rock_01"})
+        {
+            CAPTURE(obstacle);
+            CHECK_FALSE(crosses(f, obstacle, true));
         }
     }
 
