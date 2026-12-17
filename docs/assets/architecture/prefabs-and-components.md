@@ -24,7 +24,7 @@ Introduced in A01 (`JsonReader`, `ComponentRegistry`), A02 (`PrefabLibrary`), A0
 
 - `engine`: `JsonReader`, `ComponentRegistry`, `ComponentCheck`, `ComponentDefs`, `SpawnContext`, `PrefabLibrary`,
   and `registerEngineComponents` (`sprite`, `animation`, `collider`).
-- `pokemon_rpg`: `registerGameComponents` (`movement`, `traversal`, `wander`, `creature`, `health`, `inventory`,
+- `pokemon_rpg`: `registerGameComponents` (`movement`, `wander`, `creature`, `health`, `inventory`,
   `playerControl`, `interactable`, `worldItem`, `warp`).
 
 ## 3. Important classes

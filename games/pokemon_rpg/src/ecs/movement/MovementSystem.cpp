@@ -4,6 +4,7 @@
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 
 namespace pokemon_rpg
 {
@@ -41,8 +42,8 @@ namespace MovementSystem
             VerticalMotion::takeOff(*elevation, jump, intent->jump); // a move-locked one's press is dropped
         const float z = elevation ? elevation->z : 0.f;
 
-        const auto *capability = registry.get<MovementCapabilityComponent>(id);
-        const Traversal allowedModes = capability ? capability->flags : Traversal::Walking;
+        const LocomotionProfile profile = LocomotionRules::profileOf(registry, id);
+        const Traversal allowedModes = profile.passable;
 
         const float speed = movement->speed * (intent->sprint ? movement->sprintMultiplier : 1.f);
         Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it stands (D105)

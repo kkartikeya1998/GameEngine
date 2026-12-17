@@ -9,7 +9,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
-#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
 namespace pokemon_rpg
@@ -109,19 +109,21 @@ TEST_SUITE("FreeSpot")
         CHECK_FALSE(FreeSpot::settle(registry, boxless, navigation, 32.f));
     }
 
-    TEST_CASE("settle uses the entity's traversal")
+    TEST_CASE("settle crosses the tiles of the entity's locomotion profile: on foot, walking")
     {
         FakeNavigation navigation;
         navigation.wallLeft = true;
         Registry registry;
-        const EntityID flier = registry.create();
-        registry.add<PositionComponent>(flier, 88.f, 40.f);
-        registry.add<CollisionComponent>(flier, kCollider);
-        registry.add<MovementCapabilityComponent>(flier, Traversal::Flying);
-        CHECK_FALSE(FreeSpot::settle(registry, flier, navigation, 32.f)); // free for a flier
-        registry.add<MovementCapabilityComponent>(flier, Traversal::Walking);
-        CHECK(FreeSpot::settle(registry, flier, navigation, 32.f));
-        CHECK(registry.get<PositionComponent>(flier)->x == 90.f);
+        const EntityID walker = registry.create();
+        registry.add<PositionComponent>(walker, 88.f, 40.f);
+        registry.add<CollisionComponent>(walker, kCollider);
+        CHECK(FreeSpot::settle(registry, walker, navigation, 32.f)); // no LocomotionComponent: on foot
+        CHECK(registry.get<PositionComponent>(walker)->x == 90.f);
+
+        registry.get<PositionComponent>(walker)->x = 88.f;
+        registry.add<LocomotionComponent>(walker); // OnFoot
+        CHECK(FreeSpot::settle(registry, walker, navigation, 32.f));
+        CHECK(registry.get<PositionComponent>(walker)->x == 90.f);
     }
 }
 

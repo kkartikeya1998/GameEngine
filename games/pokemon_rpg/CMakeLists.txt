@@ -19,6 +19,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/GameComponents.cpp
     src/ecs/actor/ActorAction.cpp
     src/ecs/actor/ActorRules.cpp
+    src/ecs/movement/LocomotionRules.cpp
     src/ecs/movement/MovementSystem.cpp
     src/ecs/movement/FreeSpot.cpp
     src/ecs/movement/VerticalMotion.cpp

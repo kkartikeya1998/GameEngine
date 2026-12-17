@@ -29,7 +29,7 @@ namespace FreeSpot
                                  engine::Vec2f position, engine::EntityID self, Traversal traversal, float maxDistance);
 
     // Moves `entity` (PositionComponent) to nearest(...) of its collider,
-    // with its MovementCapabilityComponent's traversal (walking without one).
+    // with the tiles its locomotion profile may cross (LocomotionRules; on foot without a LocomotionComponent).
     // Returns whether it moved. Nothing without a position or a collider, or
     // when no free position is near enough.
     bool settle(engine::Registry &registry, engine::EntityID entity, const INavigationQuery &navigation, float maxDistance);

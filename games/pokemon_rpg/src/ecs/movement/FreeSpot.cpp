@@ -6,7 +6,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
 namespace pokemon_rpg
@@ -73,8 +73,7 @@ bool FreeSpot::settle(Registry &registry, EntityID entity, const INavigationQuer
     auto *position = registry.get<PositionComponent>(entity);
     if (!collider || !position)
         return false;
-    const auto *capability = registry.get<MovementCapabilityComponent>(entity);
-    const Traversal traversal = capability ? capability->flags : Traversal::Walking;
+    const Traversal traversal = LocomotionRules::profileOf(registry, entity).passable;
     const Vec2f from{position->x, position->y};
     const std::optional<Vec2f> to = nearest(navigation, *collider, from, entity, traversal, maxDistance);
     if (!to || (to->x == from.x && to->y == from.y))

@@ -409,9 +409,8 @@ The registered names, the data an author writes and the ECS components they prod
 | `sprite` | `sheet`, `frame`, `scale`, `layer`, `sortOffset` | `SpriteAssetComponent`, `SpriteFrameComponent` | engine |
 | `animation` | `set`, `initial` | `AnimationComponent` | engine |
 | `collider` | `offset`, `size`, `solid`, `unit` | `CollisionComponent` | engine |
-| `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent` | game |
-| `traversal` | `modes` | `MovementCapabilityComponent` | game |
-| `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent` | game |
+| `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot; what it crosses and whether it jumps come from its mode's profile, D109) | game |
+| `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot) | game |
 | `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
 | `health` | `max` | `HealthComponent` | game |

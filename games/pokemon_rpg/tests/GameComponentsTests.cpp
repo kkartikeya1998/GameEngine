@@ -35,7 +35,7 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
@@ -133,15 +133,18 @@ TEST_SUITE("GameComponents")
         CHECK(f.registry.get<FreeMovementComponent>(byDefault)->sprintMultiplier == 1.5f);
     }
 
-    TEST_CASE("traversal combines its modes")
+    TEST_CASE("every mover is on foot: movement and wander add a LocomotionComponent (D109)")
     {
         Fixture f;
-        const EntityID swimmer = f.spawn(R"({"traversal": {"modes": ["walking", "surfing"]}})");
-        REQUIRE(f.registry.has<MovementCapabilityComponent>(swimmer));
-        CHECK((f.registry.get<MovementCapabilityComponent>(swimmer)->flags ==
-               (Traversal::Walking | Traversal::Surfing)));
-        const EntityID bird = f.spawn(R"({"traversal": {"modes": ["flying"]}})");
-        CHECK((f.registry.get<MovementCapabilityComponent>(bird)->flags == Traversal::Flying));
+        for (const char *text : {R"({"movement": {"speed": 90}})", R"({"wander": {"speed": 60}})"})
+        {
+            CAPTURE(text);
+            const EntityID mover = f.spawn(text);
+            const auto *locomotion = f.registry.get<LocomotionComponent>(mover);
+            REQUIRE(locomotion != nullptr);
+            CHECK(std::holds_alternative<OnFoot>(locomotion->mode));
+        }
+        CHECK_FALSE(f.registry.has<LocomotionComponent>(f.spawn(R"({"wild": {}})"))); // not a mover
     }
 
     TEST_CASE("wander adds the AI, its intent, its speed (no sprint), and a tile restriction only when tiles are given")
@@ -488,17 +491,11 @@ TEST_SUITE("GameComponents")
         CHECK(f.errors(R"({"inventory": {"items": []}})") == Errors{"components.inventory.items: unknown key"});
     }
 
-    TEST_CASE("traversal lists every unknown mode, and needs at least one")
+    TEST_CASE("traversal is gone: the locomotion profile says what a mover crosses (D109)")
     {
         Fixture f;
-        const std::string expected = "expected one of \"walking\", \"surfing\", \"flying\", got ";
-        CHECK(f.errors(R"({"traversal": {"modes": ["swimming", "walking", "digging"]}})") ==
-              Errors{"components.traversal.modes[0]: " + expected + "\"swimming\"",
-                     "components.traversal.modes[2]: " + expected + "\"digging\""});
-        CHECK(f.errors(R"({"traversal": {"modes": []}})") ==
-              Errors{"components.traversal.modes: needs at least one mode"});
-        CHECK(f.errors(R"({"traversal": {"modes": [1]}})") ==
-              Errors{"components.traversal.modes[0]: expected a string, got 1"});
+        CHECK(f.errors(R"({"traversal": {"modes": ["walking"]}})") ==
+              Errors{"components.traversal: unknown component"});
     }
 
     TEST_CASE("an interactable needs a known interaction, a known trigger and a collider")

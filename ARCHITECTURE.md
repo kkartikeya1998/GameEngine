@@ -652,6 +652,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | an attack press refused mid-dash, on cooldown or in the air was lost | kept in `ActionComponent::kept` (`KeptAttack`, only through `ActorAction`) and tried each step for `game.json` `battle.attackBuffer` (0.25 s) with its press-time aim; a newer press replaces it (D99) ✔ (actor_state M04) | M04 |
 | the battle's end mid-dash: `MoveMotionSystem` snapped a dasher with no `CombatantComponent` in the next `MoveMotion` | `ActorAction::interrupt(action, reason)` (each motion says where it leaves its actor, D103), called by `BattleDirector::release` (D104) ✔ (actor_state M05a, 42d548b) | M05a |
 | a hit only lowered HP: the target went on with its move | `Hurt {left}` in `ActionState` for `game.json` `battle.hurtTime` (0.2 s): its move interrupted (`ActorAction::hurt`), its cooldown given back, `ActorRules::moveLocked` (no walk or jump, z still falls), `BattleError::Hurt` kept like a press on cooldown, the `hurt` clip (D101, D105–D108); no interrupt policy on the move yet (D102) ✔ (actor_state M05b) | M05b |
+| `MovementCapabilityComponent` from content `"traversal"` (used by no prefab) said what tiles an actor crosses, read in three places | `LocomotionComponent` (`OnFoot`, added by every mover) and `LocomotionRules::profileOf` (passable tiles, jump allowed, vertical model, clips; D109); `traversal` removed ✔ (actor_state M06) | M06 |
 
 ## 10. Non-goals
 

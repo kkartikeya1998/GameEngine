@@ -11,6 +11,7 @@
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
@@ -24,14 +25,15 @@ namespace MovementAnimationSystem
 {
 namespace
 {
-std::string clipNameFor(MovementState state)
+// The clip of the gait, as the locomotion mode names it (D109).
+const char *clipNameFor(MovementState state, const LocomotionClips &clips)
 {
     switch (state)
     {
-        case MovementState::Walking:   return "walk";
-        case MovementState::Sprinting: return "run";
+        case MovementState::Walking:   return clips.walk;
+        case MovementState::Sprinting: return clips.run;
         case MovementState::Idle:
-        default:                       return "idle";
+        default:                       return clips.idle;
     }
 }
 
@@ -88,7 +90,7 @@ void update(Registry &registry, const engine::AnimationSystem &clips, const Vert
         }
         if (driveJump(registry, id, movement, animation, clips, arc))
             return;
-        animation.play(clipNameFor(movement.current));
+        animation.play(clipNameFor(movement.current, LocomotionRules::profileOf(registry, id).clips));
     });
 }
 } // namespace MovementAnimationSystem

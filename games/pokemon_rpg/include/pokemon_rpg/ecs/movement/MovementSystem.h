@@ -9,7 +9,6 @@
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 
 namespace pokemon_rpg
@@ -27,7 +26,8 @@ namespace MovementSystem
     // Its velocity is its ActorIntentComponent's move (scaled down to length
     // 1) times its FreeMovementComponent's speed (times the sprint multiplier
     // while it sprints), zeroed on a blocked axis; its MovementStateComponent
-    // is Idle if it didn't move, else Sprinting or Walking. Without an intent
+    // is Idle if it didn't move, else Sprinting or Walking. The tiles it may
+    // cross are its locomotion profile's (LocomotionRules, D109). Without an intent
     // or a FreeMovementComponent it does nothing. A motion-driven entity
     // (ActorRules: a dash) is skipped (MoveMotionSystem moves it): its jump
     // press is dropped and its z waits.
