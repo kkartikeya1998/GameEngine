@@ -9,7 +9,7 @@ namespace pokemon_rpg
 {
 /// @file
 /// MovementAnimationSystem: the ONLY place where "movement state" maps to
-/// "which clip plays" (a dashing entity plays its DashComponent::clip, a jump
+/// "which clip plays" (an entity using a move plays its UsingMove::clip, a jump
 /// drives "jump"). AnimationSystem stays generic; this is the thin policy layer
 /// in front of it. Must run before AnimationSystem::update() each frame, so
 /// that a state change this frame is shown in the same frame's advance.
@@ -21,8 +21,8 @@ namespace MovementAnimationSystem {
 inline constexpr const char *kJumpClip = "jump";
 
 /// For every entity with a MovementStateComponent and an AnimationComponent:
-/// - with a DashComponent: plays its clip, which is not restarted once it has
-///   finished (an attack clip doesn't loop);
+/// - using a move (ActionComponent): plays its UsingMove::clip, which is not
+///   restarted once it has finished (an attack clip doesn't loop);
 /// - airborne (ElevationComponent), if its set has "jump" (`clips`, the
 ///   session's AnimationSystem): drives it at VerticalMotion::progress with
 ///   the jump's `arc`, held before its last frame until touchdown (a fall

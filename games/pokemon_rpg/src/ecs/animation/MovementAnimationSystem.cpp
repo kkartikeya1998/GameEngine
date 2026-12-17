@@ -8,7 +8,8 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
@@ -69,11 +70,11 @@ void update(Registry &registry, const engine::AnimationSystem &clips, const Vert
     registry.each<MovementStateComponent, AnimationComponent>(
         [&](EntityID id, const MovementStateComponent &movement, AnimationComponent &animation)
     {
-        // A dash plays its clip once (an attack clip doesn't loop): don't restart it when it has finished.
-        if (const auto *dash = registry.get<DashComponent>(id))
+        // A move plays its clip once (an attack clip doesn't loop): don't restart it when it has finished.
+        if (const UsingMove *move = ActorAction::usingMove(registry.get<ActionComponent>(id)))
         {
-            if (animation.currentAnimation != dash->clip)
-                animation.play(dash->clip);
+            if (animation.currentAnimation != move->clip)
+                animation.play(move->clip);
             return;
         }
         if (driveJump(registry, id, movement, animation, clips, arc))

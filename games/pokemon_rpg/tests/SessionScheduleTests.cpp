@@ -33,9 +33,11 @@
 #include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
@@ -112,6 +114,7 @@ namespace
             registry.add<PositionComponent>(id, x, y);
             registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f);
             registry.add<CreatureComponent>(id);
+            registry.add<ActionComponent>(id); // the creature spawn's (D94)
             registry.add<HealthComponent>(id, 19, 19);
             return id;
         }
@@ -139,7 +142,7 @@ namespace
             intent.aim = aim;
         }
 
-        bool dashing() const { return registry.has<DashComponent>(player); }
+        bool dashing() const { return ActorAction::motion<DashState>(registry.get<ActionComponent>(player)) != nullptr; }
         float cooldown() const { return registry.get<CombatantComponent>(player)->cooldown; }
     };
 

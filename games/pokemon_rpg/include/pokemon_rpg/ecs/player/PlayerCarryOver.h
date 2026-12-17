@@ -31,7 +31,8 @@ PlayerCarryOver takePlayerCarryOver(engine::Registry &registry, engine::EntityID
 
 // Replaces the inventory and health of `player` with the carried ones, and its
 // creature, exp and stats with those carried. A player given a creature gets an
-// ElevationComponent too if it has none: grounded, as elevation isn't carried.
+// ElevationComponent and an ActionComponent too if it lacks them: grounded and
+// Ready, as neither is carried.
 void applyPlayerCarryOver(engine::Registry &registry, engine::EntityID player, const PlayerCarryOver &carried);
 
 } // namespace pokemon_rpg

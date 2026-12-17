@@ -1,6 +1,7 @@
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
 
 #include "engine/ecs/Registry.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
@@ -38,9 +39,12 @@ void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarry
     if (carried.creature)
     {
         registry.add<CreatureComponent>(player, *carried.creature);
-        // A creature has an elevation (D83). It isn't carried: the player arrives grounded.
+        // A creature has an elevation (D83) and an action (D94). They aren't
+        // carried: the player arrives grounded and Ready.
         if (!registry.has<ElevationComponent>(player))
             registry.add<ElevationComponent>(player);
+        if (!registry.has<ActionComponent>(player))
+            registry.add<ActionComponent>(player);
     }
     if (carried.experience)
         registry.add<ExperienceComponent>(player, *carried.experience);

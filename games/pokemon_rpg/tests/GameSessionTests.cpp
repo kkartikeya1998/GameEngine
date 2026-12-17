@@ -6,6 +6,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "TestEvents.h"
@@ -19,12 +20,14 @@
 #include "engine/time/FrameTime.h"
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
@@ -167,10 +170,12 @@ namespace
     {
         Registry &registry = session.world().registry();
         registry.add<CreatureComponent>(session.player());
+        registry.add<ActionComponent>(session.player()); // the creature spawn's (D94)
         EntityID id = spawnAtPlayer(session);
         registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f, false);
         registry.add<InteractableComponent>(id, "battleThenGift").targetKey = "start/wild";
         registry.add<CreatureComponent>(id);
+        registry.add<ActionComponent>(id);
         registry.add<WildComponent>(id);
         registry.add<HealthComponent>(id, 19, 19);
         registry.add<VelocityComponent>(id);
@@ -196,6 +201,12 @@ namespace
         MovesetComponent &moves = registry.add<MovesetComponent>(session.player());
         moves.slots[0] = assets.handle<MoveMetadata>("tackle");
         moves.count = 1;
+    }
+
+    // Whether `id` is dashing (its action's motion).
+    bool dashing(const Registry &registry, EntityID id)
+    {
+        return ActorAction::motion<DashState>(registry.get<ActionComponent>(id)) != nullptr;
     }
 
     // The centre of `id`'s collision box: where a dash aims from (resolve puts
@@ -486,7 +497,7 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<StatsComponent>(session->player())->speed == 15);
     }
 
-    TEST_CASE("a jump press takes the player off the ground, and a map change mid-jump arrives grounded")
+    TEST_CASE("a jump press takes the player off the ground, and a map change mid-jump arrives grounded and Ready")
     {
         Fixture f;
         auto session = f.makeSession();
@@ -511,6 +522,9 @@ TEST_SUITE("GameSession")
         CHECK(elevation->grounded());
         CHECK(elevation->z == 0.f);
         CHECK(elevation->recovery == 0.f);
+        const auto *action = registry.get<ActionComponent>(session->player());
+        REQUIRE(action != nullptr); // a carried creature gets one (D94); it isn't carried
+        CHECK(std::holds_alternative<Ready>(action->state));
     }
 
     TEST_CASE("an evolution waits for the running script, then the presenter's commit gives the player its "
@@ -1169,9 +1183,9 @@ TEST_SUITE("GameSession")
         // Pressed in a frame without a fixed step; the next frame's input has no
         // press and another aim, and the press keeps its own.
         session->tick(frame(1.0 / 60.0, 0), attacking(0, target)); // the opponent's box centre
-        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        CHECK_FALSE(dashing(registry, session->player()));
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
-        const auto *dash = registry.get<DashComponent>(session->player());
+        const auto *dash = ActorAction::motion<DashState>(registry.get<ActionComponent>(session->player()));
         REQUIRE(dash != nullptr);
         const Vec2f toTarget{target.x - from.x, target.y - from.y};
         const float length = std::sqrt(toTarget.x * toTarget.x + toTarget.y * toTarget.y);
@@ -1179,12 +1193,12 @@ TEST_SUITE("GameSession")
         CHECK(dash->dir.y == doctest::Approx(toTarget.y / length));
         CHECK(dash->dir.x > 0.9f); // mostly right: the opponent is 96 px right, at about the same height
 
-        for (int i = 0; i < 120 && registry.has<DashComponent>(session->player()); ++i)
+        for (int i = 0; i < 120 && dashing(registry, session->player()); ++i)
         {
             session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
             f.events.dispatch();
         }
-        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        CHECK_FALSE(dashing(registry, session->player()));
         CHECK(registry.get<PositionComponent>(session->player())->x == origin.x);
         CHECK(registry.get<PositionComponent>(session->player())->y == origin.y);
         CHECK(registry.get<HealthComponent>(wild)->currentHP < 19);
@@ -1244,7 +1258,7 @@ TEST_SUITE("GameSession")
         const Vec2f right{centre.x + 96.f, centre.y};
 
         session->tick(frame(1.0 / 60.0), attacking(0, right)); // no battle yet
-        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        CHECK_FALSE(dashing(registry, session->player()));
         CHECK_FALSE(registry.has<CombatantComponent>(session->player()));
 
         pressInteract(*session, f.events);
@@ -1253,7 +1267,7 @@ TEST_SUITE("GameSession")
         {
             CAPTURE(slot);
             session->tick(frame(1.0 / 60.0), attacking(slot, right));
-            CHECK_FALSE(registry.has<DashComponent>(session->player()));
+            CHECK_FALSE(dashing(registry, session->player()));
             CHECK(registry.get<CombatantComponent>(session->player())->cooldown == 0.f);
         }
         CHECK(registry.get<HealthComponent>(wild)->currentHP == 19);
@@ -1275,7 +1289,7 @@ TEST_SUITE("GameSession")
         pressInteract(*session, f.events); // the opponent's battle script
         REQUIRE(session->battles().isRunning());
         session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
-        CHECK_FALSE(registry.has<DashComponent>(session->player()));
+        CHECK_FALSE(dashing(registry, session->player()));
     }
 
     TEST_CASE("a map change aborts the battle and its script, and the session runs on")

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <optional>
 #include <utility>
 
 #include "engine/assets/AssetDatabase.h"
@@ -18,6 +19,8 @@
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -103,6 +106,7 @@ std::string_view describe(BattleError error)
     case BattleError::NotACreature: return "a side is not a creature";
     case BattleError::NoHealth: return "a side has no health";
     case BattleError::NotInBattle: return "the user is not in a running battle";
+    case BattleError::CannotAct: return "the user has no action state";
     case BattleError::Busy: return "the user is still in a move";
     case BattleError::OnCooldown: return "the user's move is on cooldown";
     case BattleError::Airborne: return "the user is in the air";
@@ -178,6 +182,9 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
     auto *combatant = registry_.get<CombatantComponent>(user);
     if (!combatant)
         return R::Err(BattleError::NotInBattle);
+    auto *action = registry_.get<ActionComponent>(user);
+    if (!action)
+        return R::Err(BattleError::CannotAct); // refused, never given one (D92)
     // Busy, then the cooldown, then the air: no move starts in the air (D85),
     // as a dash keeps z as it is and the aim is taken from the ground position.
     const ActionRefusal refusal = ActorRules::constraintsOf(registry_, user).actionStart;
@@ -206,10 +213,13 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
             clip = "attack";
     }
 
-    if (!runner_.begin(move, MoveStart{user, handle, aim, config_.tileSize, clip}, registry_))
+    // The runner adds nothing, so `action` and `combatant` stay valid.
+    std::optional<MotionState> motion = runner_.prepare(move, MoveStart{user, handle, aim, config_.tileSize}, registry_);
+    if (!motion)
         return R::Err(BattleError::NoMotion);
-    // The runner may have added components: look the combatant up again.
-    registry_.get<CombatantComponent>(user)->cooldown = cooldown;
+    if (!ActorAction::start(*action, UsingMove{handle, std::move(clip), std::move(*motion)}))
+        return R::Err(BattleError::Busy); // not Ready: the checks above make this unreachable today
+    combatant->cooldown = cooldown;
     LOG_DEBUG(std::format("BattleDirector: {} uses {}", user.index, move.name));
     return R::Ok();
 }
@@ -251,7 +261,7 @@ void BattleDirector::useIntent(EntityID id)
     if (!combatant || !combatant->intent.attack)
         return;
     const CombatIntent intent = combatant->intent;
-    combatant->intent.attack = false; // before useMove, which may add components
+    combatant->intent.attack = false; // used once: a refusal is dropped
     // A press on cooldown, mid-dash or on an empty slot does nothing; it can
     // happen every step, so it is traced, not logged.
     if (const Result<void, BattleError> used = useMove(id, intent.slot, intent.aim); !used)

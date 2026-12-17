@@ -27,6 +27,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     LevelUpNoticeTests.cpp
     EvolutionAnimationTests.cpp
     TextWrapTests.cpp
+    ActorActionTests.cpp
     ActorRulesTests.cpp
     MovementSystemTests.cpp
     MovementAnimationSystemTests.cpp

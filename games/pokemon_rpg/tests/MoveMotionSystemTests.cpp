@@ -7,6 +7,7 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <variant>
 #include <vector>
 
 #include "engine/assets/AssetDatabase.h"
@@ -18,9 +19,11 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -91,6 +94,7 @@ namespace
             registry.add<DirectionComponent>(id);
             registry.add<MovementStateComponent>(id);
             registry.add<CombatantComponent>(id).side = side;
+            registry.add<ActionComponent>(id);
             const auto *pos = registry.get<PositionComponent>(id);
             spatial.insert(id, registry.get<CollisionComponent>(id)->resolve(pos->x, pos->y));
             return id;
@@ -99,7 +103,7 @@ namespace
         void dash(Vec2f dir, float speed = 896.f, float range = 192.f, float reach = kUnbounded,
                   float windup = 0.f)
         {
-            DashComponent d;
+            DashState d;
             d.origin = kOrigin;
             d.dir = dir;
             d.maxDistance = range;
@@ -107,8 +111,12 @@ namespace
             d.reach = reach;
             d.windup = windup;
             d.phase = windup > 0.f ? DashPhase::Windup : DashPhase::Out;
-            registry.add<DashComponent>(attacker, d);
+            REQUIRE(ActorAction::start(*registry.get<ActionComponent>(attacker), UsingMove{{}, "walk", d}));
         }
+
+        // The attacker's dash, or nullptr once it is over.
+        DashState *dashState() { return ActorAction::motion<DashState>(registry.get<ActionComponent>(attacker)); }
+        bool dashing() { return dashState() != nullptr; }
 
         // Puts `id` at z (an ElevationComponent in the air).
         void lift(EntityID id, float z)
@@ -130,7 +138,7 @@ namespace
         {
             const INavigationQuery &query = nav ? *nav : navigation;
             float farthest = at().x;
-            for (int i = 0; i < 120 && registry.has<DashComponent>(attacker); ++i)
+            for (int i = 0; i < 120 && dashing(); ++i)
             {
                 MoveMotionSystem::update(registry, query, spatial, hits, kDt);
                 farthest = std::max(farthest, at().x);
@@ -153,7 +161,9 @@ TEST_SUITE("MoveMotion")
         REQUIRE(f.hits.size() == 1);
         CHECK(f.hits[0].attacker == f.attacker);
         CHECK(f.hits[0].target == target);
-        CHECK_FALSE(f.registry.has<DashComponent>(f.attacker));
+        CHECK_FALSE(f.dashing());
+        REQUIRE(f.registry.has<ActionComponent>(f.attacker)); // finished, not removed
+        CHECK(std::holds_alternative<Ready>(f.registry.get<ActionComponent>(f.attacker)->state));
         CHECK(f.at() == kOrigin);
     }
 
@@ -253,7 +263,7 @@ TEST_SUITE("MoveMotion")
         f.registry.remove<CombatantComponent>(f.attacker); // what BattleDirector's end does
         MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
         CHECK(f.at() == kOrigin);
-        CHECK_FALSE(f.registry.has<DashComponent>(f.attacker));
+        CHECK_FALSE(f.dashing());
         CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx == 0.f);
         CHECK(f.hits.empty());
     }
@@ -282,7 +292,7 @@ TEST_SUITE("MoveMotion")
         f.registry.get<VelocityComponent>(f.attacker)->vx = 50.f;
         f.registry.add<AnimationComponent>(f.attacker, "idle");
         f.dash({1.f, 0.f});
-        f.registry.get<DashComponent>(f.attacker)->clip = "attack";
+        ActorAction::usingMove(f.registry.get<ActionComponent>(f.attacker))->clip = "attack";
 
         MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, 1.f);
         CHECK(f.at() == kOrigin);
@@ -299,7 +309,7 @@ TEST_SUITE("MoveMotion")
         MovementAnimationSystem::update(f.registry, clips, arc);
         CHECK(animation->finished); // not restarted
 
-        f.registry.remove<DashComponent>(f.attacker);
+        ActorAction::finish(*f.registry.get<ActionComponent>(f.attacker));
         MovementAnimationSystem::update(f.registry, clips, arc);
         CHECK(animation->currentAnimation == "idle");
     }
@@ -318,7 +328,7 @@ TEST_SUITE("MoveMotion")
         CHECK(farthest <= 184.f);       // it never goes into the target's footprint
         CHECK(farthest > 184.f - 8.f);  // within one sub-step of it: blocked there, not at its range
         CHECK(f.at() == kOrigin);
-        CHECK_FALSE(f.registry.has<DashComponent>(f.attacker));
+        CHECK_FALSE(f.dashing());
     }
 
     TEST_CASE("a grounded target within the reach is hit as before")
@@ -378,11 +388,11 @@ TEST_SUITE("MoveMotion")
         {
             MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
             CHECK(f.at() == kOrigin);
-            CHECK(f.registry.get<DashComponent>(f.attacker)->phase == DashPhase::Windup);
+            CHECK(f.dashState()->phase == DashPhase::Windup);
             CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx > 0.f); // facing along the dash
         }
         MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt); // half a step of rush
-        CHECK(f.registry.get<DashComponent>(f.attacker)->phase == DashPhase::Out);
+        CHECK(f.dashState()->phase == DashPhase::Out);
         CHECK(f.at().x == doctest::Approx(kOrigin.x + 896.f * kDt * 0.5f));
         MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
         CHECK(f.at().x == doctest::Approx(kOrigin.x + 896.f * kDt * 1.5f));

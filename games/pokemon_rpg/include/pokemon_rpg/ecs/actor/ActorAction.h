@@ -1,0 +1,48 @@
+#pragma once
+
+#include <optional>
+#include <variant>
+
+#include "engine/math/Vec2.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+
+namespace pokemon_rpg
+{
+// ---------------------------------------------------------------------------
+// ActorAction — the only code that changes an actor's action (D92): start
+// and finish (interrupt comes with hit reactions, M05). The queries take a
+// pointer, so a caller passes registry.get<ActionComponent>(id) as it is: an
+// entity without one is doing nothing.
+// ---------------------------------------------------------------------------
+namespace ActorAction
+{
+    // Starts `move` if the actor is Ready. False, and nothing changes, otherwise.
+    [[nodiscard]] bool start(ActionComponent &action, UsingMove move);
+
+    // Back to Ready, whatever it was doing.
+    void finish(ActionComponent &action);
+
+    // The move it is using, or nullptr (Ready, or no component).
+    const UsingMove *usingMove(const ActionComponent *action);
+    UsingMove *usingMove(ActionComponent *action);
+
+    // The state of its move's motion if that motion is a T, or nullptr.
+    template <class T>
+    const T *motion(const ActionComponent *action)
+    {
+        const UsingMove *move = usingMove(action);
+        return move ? std::get_if<T>(&move->motion) : nullptr;
+    }
+    template <class T>
+    T *motion(ActionComponent *action)
+    {
+        UsingMove *move = usingMove(action);
+        return move ? std::get_if<T>(&move->motion) : nullptr;
+    }
+
+    // The position its motion brings it back to (a dash's origin), where the
+    // camera stays meanwhile (D60); none when it uses no move.
+    std::optional<engine::Vec2f> homeOf(const ActionComponent *action);
+}
+
+} // namespace pokemon_rpg

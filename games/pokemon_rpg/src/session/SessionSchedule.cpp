@@ -1,6 +1,7 @@
 #include "pokemon_rpg/session/SessionSchedule.h"
 
 #include <format>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,11 +21,12 @@
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
@@ -54,6 +56,7 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Stage;
 using engine::stageName;
+using engine::Vec2f;
 namespace CameraSystem = engine::CameraSystem;
 namespace DirectionSystem = engine::DirectionSystem;
 namespace VelocityIntegrationSystem = engine::VelocityIntegrationSystem;
@@ -164,8 +167,8 @@ namespace
         forgetDestroyedCombatants(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });
     }
 
-    // Follows the player, but not its dash: while it dashes the camera stays
-    // on the dash's origin, where the player comes back to (D60).
+    // Follows the player, but not its dash: while it uses a move the camera
+    // stays where the motion brings it back to (ActorAction::homeOf: the dash's origin, D60).
     void camera(SessionContext &ctx)
     {
         auto *pos = ctx.registry.get<PositionComponent>(ctx.player);
@@ -173,10 +176,10 @@ namespace
         if (!pos || !cam)
             return;
         PositionComponent target = *pos;
-        if (const auto *dash = ctx.registry.get<DashComponent>(ctx.player))
+        if (const std::optional<Vec2f> home = ActorAction::homeOf(ctx.registry.get<ActionComponent>(ctx.player)))
         {
-            target.x = dash->origin.x;
-            target.y = dash->origin.y;
+            target.x = home->x;
+            target.y = home->y;
         }
         CameraSystem::update(target, mapWorldBounds(ctx.map), *cam);
     }

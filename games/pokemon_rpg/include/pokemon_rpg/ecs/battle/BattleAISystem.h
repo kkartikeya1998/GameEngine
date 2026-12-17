@@ -11,7 +11,7 @@ namespace pokemon_rpg
 // BattleAISystem — the opponent's side of a battle (B11, D54, D61). For each
 // entity with BattleAIComponent + CombatantComponent, while `player` is a
 // combatant too:
-//   - mid-dash (DashComponent): left alone; MoveMotionSystem moves it;
+//   - mid-dash (ActorRules: motion-driven): left alone; MoveMotionSystem moves it;
 //   - no reach (preferredRange 0): stands still, never attacks;
 //   - out of reach: walks towards the player's box centre at `speed`
 //     (velocity and Walking; AIMovement moves it);

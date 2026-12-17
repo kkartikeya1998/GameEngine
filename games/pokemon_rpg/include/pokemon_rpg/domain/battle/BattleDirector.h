@@ -34,7 +34,8 @@ enum class BattleError : std::uint8_t
     NotACreature,   // a side has no CreatureComponent
     NoHealth,       // a side has no HealthComponent
     NotInBattle,    // useMove: no battle runs, or the user isn't in it
-    Busy,           // useMove: the user is still in a move's motion (dashing)
+    CannotAct,      // useMove: the user has no ActionComponent (not a creature)
+    Busy,           // useMove: the user is still using a move (ActionComponent: UsingMove)
     OnCooldown,     // useMove: the user's cooldown hasn't run out
     Airborne,       // useMove: the user isn't on the ground (jumping or falling, D85)
     NoSuchMove,     // useMove: the slot holds no move
@@ -58,8 +59,8 @@ struct BattleSetup
 //
 // start() checks both sides, adds those components, stops both and publishes
 // BattleStarted. The opponent's BattleAIComponent gets the reach of its slot-0
-// move (a dash's range, world px; 0 for none) and its wander speed (D61). useMove() starts a combatant's move (its motion, through
-// MoveRunner) and its cooldown; resolveHits(), right after the motion of each fixed step,
+// move (a dash's range, world px; 0 for none) and its wander speed (D61). useMove() starts a combatant's move (its action,
+// with the motion MoveRunner builds) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
 // has no HP left CombatantFainted and the end. update(), once per fixed step,
@@ -105,10 +106,12 @@ public:
 
     // `user` uses the move in `slot` (0–3, MovesetComponent) aimed at `aim`
     // (world px): checks, in order, that the user is a combatant of the
-    // running battle, isn't mid-motion, is off cooldown, is on the ground
-    // (its ElevationComponent, if it has one, is grounded) and has a move in the
-    // slot, then starts the move's motion (MoveRunner::begin) and sets the
-    // user's cooldown to the move's. The motion system delivers any hit.
+    // running battle, has an ActionComponent, isn't using a move, is off
+    // cooldown, is on the ground (its ElevationComponent, if it has one, is
+    // grounded) and has a move in the slot (ActorRules gives busy and the
+    // air), then builds the move's motion (MoveRunner::prepare), starts the
+    // action with it (ActorAction::start) and sets the user's cooldown to the
+    // move's. The motion system delivers any hit and finishes the action.
     // Fails without side effects.
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
