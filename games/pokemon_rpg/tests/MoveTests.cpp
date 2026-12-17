@@ -113,18 +113,52 @@ TEST_SUITE("Moves")
                                "motion: expected an object, got 5", "motion: required key is missing"});
     }
 
+    TEST_CASE("a dash's reach and windup are optional: without them it hits at any height, at once")
+    {
+        const MotionRegistry motions = MotionRegistry::withBuiltinMotions();
+        const auto parse = [&](const char *text)
+        {
+            Errors errors;
+            const nlohmann::json json = nlohmann::json::parse(text);
+            JsonReader reader(json, "", errors);
+            auto motion = motions.parseEntry(reader, "motion");
+            reader.finish();
+            CHECK(errors == Errors{});
+            return motion;
+        };
+
+        const auto plain = parse(R"({"motion": {"type": "dash", "range": 2, "speed": 5}})");
+        REQUIRE(plain != nullptr);
+        CHECK_FALSE(as<DashMotion>(plain).reach.has_value());
+        CHECK(as<DashMotion>(plain).windup == 0.f);
+
+        const auto dodgeable =
+            parse(R"({"motion": {"type": "dash", "range": 2, "speed": 5, "reach": 0.25, "windup": 0.35}})");
+        REQUIRE(dodgeable != nullptr);
+        REQUIRE(as<DashMotion>(dodgeable).reach.has_value());
+        CHECK(*as<DashMotion>(dodgeable).reach == 0.25f);
+        CHECK(as<DashMotion>(dodgeable).windup == 0.35f);
+
+        // A windup of 0 is allowed (the same as none): it is >= 0, while a reach must be > 0.
+        const auto noTell = parse(R"({"motion": {"type": "dash", "range": 2, "speed": 5, "windup": 0}})");
+        REQUIRE(noTell != nullptr);
+        CHECK(as<DashMotion>(noTell).windup == 0.f);
+    }
+
     TEST_CASE("broken moves and species moves stop the load with every problem")
     {
         const std::string error = loadError({"creatures", "broken/moves"});
         const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
         CAPTURE(error);
 
-        CHECK(error.starts_with("AssetDatabase: 14 content errors:"));
+        CHECK(error.starts_with("AssetDatabase: 16 content errors:"));
         CHECK(lists(in("moves/badValues.move.json") + "type: unknown Type 'dragon'"));
         CHECK(lists(in("moves/badValues.move.json") + "power: must be between 1 and 250 (got 251)"));
         CHECK(lists(in("moves/badValues.move.json") + "cooldown: must be > 0 (got 0)"));
         CHECK(lists(in("moves/badValues.move.json") + "motion.range: must be > 0 (got 0)"));
         CHECK(lists(in("moves/badValues.move.json") + "motion.speed: must be > 0 (got -1)"));
+        CHECK(lists(in("moves/badValues.move.json") + "motion.reach: must be > 0 (got 0)"));
+        CHECK(lists(in("moves/badValues.move.json") + "motion.windup: must be >= 0 (got -0.1)"));
         CHECK(lists(in("moves/unknownMotion.move.json") + "motion.type: unknown motion type 'teleport'"));
         CHECK(lists(in("moves/statusMove.move.json") + "category: status moves aren't supported yet"));
         CHECK(lists(in("moves/parseErrors.move.json") +

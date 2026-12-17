@@ -32,7 +32,7 @@ changed).
 | `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. `intent` is what the combatant wants this step (D59). |
 | `CombatIntent` | `{attack, slot, aim}`. Set by `BattleCommands` from the player's press and by `BattleAISystem` for the opponent; used once by `BattleDirector::update`. |
 | `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px) and `speed`, filled by the director at start (D61). |
-| `DashComponent` | An entity mid-Tackle: origin, direction, range, speed, phase. Added by `MoveRunner`, advanced and removed by `MoveMotionSystem`. `MovementSystem` leaves it alone. |
+| `DashComponent` | An entity mid-Tackle: origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`. Added by `MoveRunner` (in `Windup` if the move has a windup), advanced and removed by `MoveMotionSystem`. `MovementSystem` leaves it alone, and the camera stays on its origin. |
 | `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
 | `MoveRunner` | Starts a move's motion, keyed by the motion's C++ type (D52). Built in: the dash. |
 | `DamageCalc` | Pure: the damage formula, STAB, the type chart lookup (`TypeInfo::multiplierAgainst`), the roll from `Random`. |
@@ -134,7 +134,7 @@ flowchart TD
     A["CreatureAI: combatants skipped"] --> B["BattleAI: the opponent walks into its reach, then sets its intent on cooldown + 0–0.5 s"]
     B --> C["AIMovement: moves it by its velocity"]
     C --> D["BattleCommands: the player's press → its intent; BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each intent → useMove → MoveRunner adds DashComponent"]
-    D --> E["MoveMotion: dashes out (swept; first opposing box → MoveHit) and back"]
+    D --> E["MoveMotion: stands out its windup, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
     E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end"]
     F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayRenderer draws bars and the aim marker, FeedbackPopups makes the damage popups"]
 ```
@@ -152,6 +152,11 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
 - An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only the dash motion
   exists; a new motion adds its reach in `BattleDirector::start` and its handler to `MoveRunner`.
+- The dodge (H08, D85): Tackle stands 0.35 s (`windup`) before it rushes, and hits only up to 0.25 tiles (`reach`)
+  above its user's feet. A jump at the tell lifts the target's feet above the reach; its body (creatures have no top)
+  still blocks, so the dash turns back with no hit. `useMove` refuses a user that isn't grounded
+  (`BattleError::Airborne`, dropped like a press on cooldown), so no move starts in the air. The opponent never jumps
+  (`BattleAISystem` doesn't, and combatants skip `CreatureAISystem`).
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
   ends it as `Fled` beyond 6 tiles.
 - `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect, level-ups and evolutions (`setMax`).

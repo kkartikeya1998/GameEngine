@@ -36,6 +36,7 @@ enum class BattleError : std::uint8_t
     NotInBattle,    // useMove: no battle runs, or the user isn't in it
     Busy,           // useMove: the user is still in a move's motion (dashing)
     OnCooldown,     // useMove: the user's cooldown hasn't run out
+    Airborne,       // useMove: the user isn't on the ground (jumping or falling, D85)
     NoSuchMove,     // useMove: the slot holds no move
     NoMotion,       // useMove: the move's motion has no MoveRunner handler, or couldn't start
 };
@@ -104,7 +105,8 @@ public:
 
     // `user` uses the move in `slot` (0–3, MovesetComponent) aimed at `aim`
     // (world px): checks, in order, that the user is a combatant of the
-    // running battle, isn't mid-motion, is off cooldown and has a move in the
+    // running battle, isn't mid-motion, is off cooldown, is on the ground
+    // (its ElevationComponent, if it has one, is grounded) and has a move in the
     // slot, then starts the move's motion (MoveRunner::begin) and sets the
     // user's cooldown to the move's. The motion system delivers any hit.
     // Fails without side effects.

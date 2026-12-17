@@ -39,6 +39,7 @@
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
@@ -673,6 +674,34 @@ TEST_SUITE("BattleDirector")
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
     }
 
+    TEST_CASE("useMove refuses an airborne user (Airborne), changes nothing, and works again once it has landed")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        auto &elevation = f.registry.add<ElevationComponent>(f.player);
+        elevation.z = 30.f;
+        elevation.mode = Airborne{0.f, 400.f, 0.1f};
+
+        const auto refused = f.director->useMove(f.player, 0, {2 * kTile, -8.f});
+        REQUIRE_FALSE(refused.ok());
+        CHECK(refused.error() == BattleError::Airborne);
+        CHECK(describe(BattleError::Airborne) == "the user is in the air");
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f); // unchanged
+
+        // The intent path drops it as on cooldown: consumed, not retried.
+        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
+        f.director->update(kStep);
+        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+
+        elevation.z = 0.f;
+        elevation.mode = Grounded{};
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
+    }
+
     TEST_CASE("the dash goes towards the aim from the box's centre, and plays walk without an attack clip")
     {
         Fixture f;
@@ -687,6 +716,31 @@ TEST_SUITE("BattleDirector")
         CHECK(dash->speed == doctest::Approx(14 * kTile));
         CHECK(dash->origin == Vec2f{0.f, 0.f});
         CHECK(dash->clip == "walk"); // no animation set
+        CHECK(dash->reach == kUnbounded); // the fixture's Tackle has no reach and no windup
+        CHECK(dash->windup == 0.f);
+        CHECK(dash->phase == DashPhase::Out);
+    }
+
+    TEST_CASE("a dash with a reach and a windup starts in Windup, its reach in world px")
+    {
+        auto motion = std::make_shared<DashMotion>();
+        motion->range = 1.f;
+        motion->speed = 14.f;
+        motion->reach = 0.25f;
+        motion->windup = 0.35f;
+        MoveMetadata move;
+        move.motion = motion;
+        Registry registry;
+        const EntityID user = registry.create();
+        registry.add<PositionComponent>(user, 0.f, 0.f);
+
+        REQUIRE(MoveRunner::withBuiltinMotions().begin(move, MoveStart{user, {}, {kTile, 0.f}, kTile}, registry));
+        const auto *dash = registry.get<DashComponent>(user);
+        REQUIRE(dash != nullptr);
+        CHECK(dash->reach == doctest::Approx(0.25f * kTile));
+        CHECK(dash->windup == doctest::Approx(0.35f));
+        CHECK(dash->phase == DashPhase::Windup);
+        CHECK(dash->maxDistance == doctest::Approx(kTile));
     }
 
     TEST_CASE("a battle that ends mid-dash snaps the dasher back to its origin")

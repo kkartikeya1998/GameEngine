@@ -2,6 +2,8 @@
 // against a fake INavigationQuery and a real SpatialIndex (B09, D52). The
 // attacker stands at (100, 100) with a 16 x 16 box (x 92–108); a dash is
 // 192 px long at 896 px/s (Tackle: 3 tiles at 14 tiles/s, 64 px tiles).
+// The reach (docs/height, H08) runs against the session's real navigation, so
+// a target's body blocks at its elevation.
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -21,10 +23,15 @@
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
+#include "pokemon_rpg/session/SessionNavigation.h"
+#include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
+#include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
+#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -89,14 +96,26 @@ namespace
             return id;
         }
 
-        void dash(Vec2f dir, float speed = 896.f, float range = 192.f)
+        void dash(Vec2f dir, float speed = 896.f, float range = 192.f, float reach = kUnbounded,
+                  float windup = 0.f)
         {
             DashComponent d;
             d.origin = kOrigin;
             d.dir = dir;
             d.maxDistance = range;
             d.speed = speed;
+            d.reach = reach;
+            d.windup = windup;
+            d.phase = windup > 0.f ? DashPhase::Windup : DashPhase::Out;
             registry.add<DashComponent>(attacker, d);
+        }
+
+        // Puts `id` at z (an ElevationComponent in the air).
+        void lift(EntityID id, float z)
+        {
+            auto &elevation = registry.add<ElevationComponent>(id);
+            elevation.z = z;
+            elevation.mode = Airborne{z, 0.f, 0.f};
         }
 
         Vec2f at() const
@@ -105,13 +124,15 @@ namespace
             return {pos->x, pos->y};
         }
 
-        // Steps until the dash is over (at most 120 steps); the farthest x reached.
-        float run()
+        // Steps until the dash is over (at most 120 steps); the farthest x
+        // reached. Against `nav`, else the fake navigation.
+        float run(const INavigationQuery *nav = nullptr)
         {
+            const INavigationQuery &query = nav ? *nav : navigation;
             float farthest = at().x;
             for (int i = 0; i < 120 && registry.has<DashComponent>(attacker); ++i)
             {
-                MoveMotionSystem::update(registry, navigation, spatial, hits, kDt);
+                MoveMotionSystem::update(registry, query, spatial, hits, kDt);
                 farthest = std::max(farthest, at().x);
             }
             return farthest;
@@ -281,6 +302,95 @@ TEST_SUITE("MoveMotion")
         f.registry.remove<DashComponent>(f.attacker);
         MovementAnimationSystem::update(f.registry, clips, arc);
         CHECK(animation->currentAnimation == "idle");
+    }
+
+    TEST_CASE("a target whose feet are above the reach is missed: its body turns the dash back, with no hit")
+    {
+        Fixture f;
+        const Map map{20, 10, 64.f}; // all ground
+        const SessionNavigation real{map, f.registry, f.spatial};
+        const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f); // box x 192–208
+        f.lift(target, 20.f); // a jump: its feet 20 px up
+        f.dash({1.f, 0.f}, 896.f, 192.f, 16.f);
+
+        const float farthest = f.run(&real);
+        CHECK(f.hits.empty());
+        CHECK(farthest <= 184.f);       // it never goes into the target's footprint
+        CHECK(farthest > 184.f - 8.f);  // within one sub-step of it: blocked there, not at its range
+        CHECK(f.at() == kOrigin);
+        CHECK_FALSE(f.registry.has<DashComponent>(f.attacker));
+    }
+
+    TEST_CASE("a grounded target within the reach is hit as before")
+    {
+        Fixture f;
+        const Map map{20, 10, 64.f};
+        const SessionNavigation real{map, f.registry, f.spatial};
+        const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f);
+        f.registry.add<ElevationComponent>(target); // grounded, z 0
+        f.dash({1.f, 0.f}, 896.f, 192.f, 16.f);
+
+        const float farthest = f.run(&real);
+        REQUIRE(f.hits.size() == 1);
+        CHECK(f.hits[0].target == target);
+        CHECK(farthest == doctest::Approx(184.f).epsilon(0.001));
+        CHECK(f.at() == kOrigin);
+    }
+
+    TEST_CASE("a target whose feet are just at the reach is missed; just below, hit")
+    {
+        for (const float z : {16.f, 15.f})
+        {
+            Fixture f;
+            const Map map{20, 10, 64.f};
+            const SessionNavigation real{map, f.registry, f.spatial};
+            const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f);
+            f.lift(target, z);
+            f.dash({1.f, 0.f}, 896.f, 192.f, 16.f);
+            f.run(&real);
+            CHECK(f.hits.size() == (z < 16.f ? 1u : 0u)); // spans that only touch don't overlap
+        }
+    }
+
+    TEST_CASE("a dash without a reach hits at any height")
+    {
+        Fixture f;
+        const Map map{20, 10, 64.f};
+        const SessionNavigation real{map, f.registry, f.spatial};
+        const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f);
+        f.lift(target, 1000.f);
+        f.dash({1.f, 0.f}); // reach kUnbounded
+
+        f.run(&real);
+        REQUIRE(f.hits.size() == 1);
+        CHECK(f.hits[0].target == target);
+        CHECK(f.at() == kOrigin);
+    }
+
+    TEST_CASE("the windup holds the dasher at its origin, facing the aim, then the rush starts windup s late")
+    {
+        constexpr float windup = 10.5f * kDt; // ends half way through the 11th step
+        Fixture f;
+        const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f);
+        f.dash({1.f, 0.f}, 896.f, 192.f, kUnbounded, windup);
+
+        for (int i = 0; i < 10; ++i)
+        {
+            MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
+            CHECK(f.at() == kOrigin);
+            CHECK(f.registry.get<DashComponent>(f.attacker)->phase == DashPhase::Windup);
+            CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx > 0.f); // facing along the dash
+        }
+        MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt); // half a step of rush
+        CHECK(f.registry.get<DashComponent>(f.attacker)->phase == DashPhase::Out);
+        CHECK(f.at().x == doctest::Approx(kOrigin.x + 896.f * kDt * 0.5f));
+        MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
+        CHECK(f.at().x == doctest::Approx(kOrigin.x + 896.f * kDt * 1.5f));
+
+        f.run();
+        REQUIRE(f.hits.size() == 1); // and it hits as without a windup
+        CHECK(f.hits[0].target == target);
+        CHECK(f.at() == kOrigin);
     }
 
     TEST_CASE("sweepEntry is the fraction of the move at which two boxes first touch")

@@ -8,6 +8,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -64,6 +65,9 @@ namespace
         dash.dir = dir;
         dash.maxDistance = motion.range * start.tileSize;
         dash.speed = motion.speed * start.tileSize;
+        dash.reach = motion.reach ? *motion.reach * start.tileSize : kUnbounded;
+        dash.windup = motion.windup;
+        dash.phase = motion.windup > 0.f ? DashPhase::Windup : DashPhase::Out;
         dash.move = start.move;
         dash.clip = start.clip;
         registry.add<DashComponent>(start.user, dash); // pos isn't used after: another pool anyway

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 
 #include "pokemon_rpg/content/metadata/TypeRegistry.h"
@@ -19,12 +20,17 @@ struct MoveMotion
     std::string type; // the "type" string it was parsed from (set by the registry)
 };
 
-// "dash": the user rushes up to `range` tiles towards the aim at `speed`
-// tiles/s and comes back (Tackle). Both > 0.
+// "dash": the user stands `windup` s in place (the tell), then rushes up to
+// `range` tiles towards the aim at `speed` tiles/s and comes back (Tackle).
+// It hits with its footprint up to `reach` tiles above its feet, so a target
+// whose feet are higher is missed (the dodge, D85); without a reach it hits at
+// any height. range, speed and a given reach > 0; a given windup >= 0.
 struct DashMotion : MoveMotion
 {
-    float range = 0.f; // tiles
-    float speed = 0.f; // tiles/s
+    float range = 0.f;          // tiles
+    float speed = 0.f;          // tiles/s
+    std::optional<float> reach; // tiles; absent: unbounded
+    float windup = 0.f;         // s
 };
 
 // A motion validator's TypeCheck: "motion.<field>: <message>".
