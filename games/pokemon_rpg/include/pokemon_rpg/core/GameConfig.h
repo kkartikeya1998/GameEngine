@@ -54,6 +54,9 @@ struct BattleConfig
     // the air) is kept and tried again, in seconds (D99). From game.json
     // "battle".
     float attackBuffer = 0.25f;
+    // How long a hit stops its target (ActionComponent's Hurt), in seconds
+    // (D101). From game.json "battle".
+    float hurtTime = 0.2f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;
 };

@@ -279,6 +279,11 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
                     manifest.battle.attackBuffer = buffer;
                 else
                     battle.error("attackBuffer", "must be > 0");
+                const float hurt = battle.optional("hurtTime", manifest.battle.hurtTime);
+                if (hurt > 0.f)
+                    manifest.battle.hurtTime = hurt;
+                else
+                    battle.error("hurtTime", "must be > 0");
             }
             battle.finish();
         }

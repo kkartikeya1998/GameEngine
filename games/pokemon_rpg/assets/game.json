@@ -21,7 +21,8 @@
     "scale": 1
   },
   "battle": {
-    "attackBuffer": 0.25
+    "attackBuffer": 0.25,
+    "hurtTime": 0.2
   },
   "evolution": {
     "fadeIn": 0.6,

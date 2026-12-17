@@ -824,6 +824,148 @@ TEST_SUITE("BattleDirector")
         CHECK(f.registry.get<PositionComponent>(f.player)->x == 40.f);
     }
 
+    // --- hurt (actor_state M05b) ---
+
+    TEST_CASE("a hit that leaves HP hurts its target for hurtTime and stops it, on either side (D101, D106)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild)};
+        f.director->resolveHits(hits);
+        REQUIRE(f.director->isRunning());
+        const auto *action = f.registry.get<ActionComponent>(f.wild);
+        REQUIRE(ActorAction::isHurt(action));
+        CHECK(std::get<Hurt>(action->state).left == doctest::Approx(f.cfg.battle.hurtTime));
+        CHECK(f.cfg.battle.hurtTime == doctest::Approx(0.2f)); // the built-in value
+        CHECK(f.registry.get<VelocityComponent>(f.wild)->vx == 0.f);
+        CHECK(f.registry.get<MovementStateComponent>(f.wild)->current == MovementState::Idle);
+        CHECK_FALSE(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+
+        hits = {f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+    }
+
+    TEST_CASE("Hurt runs down with the cooldowns in update and ends Ready")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild)};
+        f.director->resolveHits(hits);
+        for (int i = 0; i < 11; ++i) // 0.2 s is 12 steps
+            f.director->update(kStep);
+        CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.wild)));
+        f.director->update(kStep);
+        f.director->update(kStep);
+        CHECK(std::holds_alternative<Ready>(f.registry.get<ActionComponent>(f.wild)->state));
+    }
+
+    TEST_CASE("a hit mid-dash interrupts it: back at its origin, hurt, with its cooldown given back (D103, D107)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // away from the wild one
+        f.step();
+        f.step();
+        REQUIRE(f.registry.get<PositionComponent>(f.player)->y > 0.f);
+        REQUIRE(f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f);
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+        CHECK(f.registry.get<PositionComponent>(f.player)->x == 0.f);
+        CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+    }
+
+    TEST_CASE("a hit on a side using no move leaves its cooldown alone")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.setCooldown(f.player, 0.5f);
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.5f));
+    }
+
+    TEST_CASE("hits of one step are simultaneous: a trade hurts both (D106)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild), f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        CHECK(TestEvents::drain<CombatantDamaged>(f.events).size() == 2);
+        CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+        CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.wild)));
+    }
+
+    TEST_CASE("a side that faints is not hurt: the battle's end leaves it Ready (D104, D106)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.setHP(f.player, 1);
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        REQUIRE(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK(std::holds_alternative<Ready>(f.registry.get<ActionComponent>(f.player)->state));
+    }
+
+    TEST_CASE("the battle's end leaves a hurt side Ready")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        REQUIRE(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        REQUIRE_FALSE(f.director->isRunning());
+        CHECK(std::holds_alternative<Ready>(f.registry.get<ActionComponent>(f.player)->state));
+    }
+
+    TEST_CASE("useMove refuses a hurt user (Hurt) and changes nothing")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        const Result<void, BattleError> used = f.director->useMove(f.player, 0, {2 * kTile, -8.f});
+        REQUIRE_FALSE(used);
+        CHECK(used.error() == BattleError::Hurt);
+        CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+    }
+
+    TEST_CASE("a press while hurt is kept and fires in the step Hurt ends (D105)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
+        bool fired = false;
+        for (int i = 0; i < 30 && !fired; ++i)
+        {
+            f.director->update(kStep);
+            const bool hurt = ActorAction::isHurt(f.registry.get<ActionComponent>(f.player));
+            fired = dashing(f.registry, f.player);
+            CHECK(fired == !hurt); // it fires exactly in the step Hurt ends
+            if (hurt)
+                CHECK(f.keptOf(f.player).has_value());
+        }
+        CHECK(fired);
+        CHECK_FALSE(f.keptOf(f.player).has_value());
+    }
+
     // --- intents (B10) ---
 
     TEST_CASE("update uses a combatant's attack intent once, and clears it")

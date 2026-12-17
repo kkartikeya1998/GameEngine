@@ -30,21 +30,22 @@ namespace MovementSystem
 
         if (!position || !velocity || !direction || !state || !intent || !movement)
             return;
-        if (ActorRules::constraintsOf(registry, id).motionDriven)
+        const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
+        if (constraints.motionDriven)
             return; // its action moves it (MoveMotionSystem moves a dashing entity)
 
         // Only components of this entity are read and written below, so the
         // pointers stay valid (nothing is added or removed).
         auto *elevation = registry.get<ElevationComponent>(id);
-        if (elevation)
-            VerticalMotion::takeOff(*elevation, jump, intent->jump);
+        if (elevation && !constraints.moveLocked)
+            VerticalMotion::takeOff(*elevation, jump, intent->jump); // a move-locked one's press is dropped
         const float z = elevation ? elevation->z : 0.f;
 
         const auto *capability = registry.get<MovementCapabilityComponent>(id);
         const Traversal allowedModes = capability ? capability->flags : Traversal::Walking;
 
         const float speed = movement->speed * (intent->sprint ? movement->sprintMultiplier : 1.f);
-        Vec2f move = intent->move;
+        Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it stands (D105)
         const float lengthSq = move.x * move.x + move.y * move.y;
         if (lengthSq > 1.f)
             move *= 1.f / std::sqrt(lengthSq);

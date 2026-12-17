@@ -108,6 +108,7 @@ std::string_view describe(BattleError error)
     case BattleError::NotInBattle: return "the user is not in a running battle";
     case BattleError::CannotAct: return "the user has no action state";
     case BattleError::Busy: return "the user is still in a move";
+    case BattleError::Hurt: return "the user is hurt";
     case BattleError::OnCooldown: return "the user's move is on cooldown";
     case BattleError::Airborne: return "the user is in the air";
     case BattleError::NoSuchMove: return "the slot holds no move";
@@ -183,11 +184,14 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
     auto *action = registry_.get<ActionComponent>(user);
     if (!action)
         return R::Err(BattleError::CannotAct); // refused, never given one (D92)
-    // Busy, then the cooldown, then the air: no move starts in the air (D85),
-    // as a dash keeps z as it is and the aim is taken from the ground position.
+    // The action (busy, hurt), then the cooldown, then the air: no move starts
+    // in the air (D85), as a dash keeps z as it is and the aim is taken from the
+    // ground position.
     const ActionRefusal refusal = ActorRules::constraintsOf(registry_, user).actionStart;
     if (refusal == ActionRefusal::Busy)
         return R::Err(BattleError::Busy);
+    if (refusal == ActionRefusal::Hurt)
+        return R::Err(BattleError::Hurt);
     if (combatant->cooldown > 0.f)
         return R::Err(BattleError::OnCooldown);
     if (refusal == ActionRefusal::Airborne)
@@ -232,9 +236,14 @@ void BattleDirector::update(float dt)
         return;
     }
 
+    // Hurt too: a press kept for it fires in the step it ends (D105).
     for (EntityID id : {setup_.player, setup_.opponent})
+    {
         if (auto *combatant = registry_.get<CombatantComponent>(id))
             combatant->cooldown = std::max(0.f, combatant->cooldown - dt);
+        if (auto *action = registry_.get<ActionComponent>(id))
+            ActorAction::recover(*action, dt);
+    }
 
     // The opponent first: of two sides out in one step, the player wins.
     if (hpOf(registry_, setup_.opponent) <= 0)
@@ -258,7 +267,8 @@ namespace
     // A refusal that passes (D99): the press is kept and tried again.
     bool isMomentary(BattleError error)
     {
-        return error == BattleError::Busy || error == BattleError::OnCooldown || error == BattleError::Airborne;
+        return error == BattleError::Busy || error == BattleError::Hurt || error == BattleError::OnCooldown ||
+               error == BattleError::Airborne;
     }
 }
 
@@ -359,9 +369,12 @@ bool BattleDirector::apply(const MoveHit &hit)
 
     if (hpLeft <= 0)
     {
+        // Not hurt: the end interrupts it (D104, D106).
         events_.publish(CombatantFainted{hit.target});
         finish(fallen == BattleSide::Opponent ? BattleOutcome::Won : BattleOutcome::Lost);
     }
+    else
+        hurt(hit.target);
     return true;
 }
 
@@ -436,6 +449,25 @@ void BattleDirector::release(EntityID id)
     if (registry_.has<BattleAIComponent>(id))
         stop(registry_, id); // the AI's last velocity; its wander AI, if any, takes over
     registry_.remove<BattleAIComponent>(id);
+}
+
+void BattleDirector::hurt(EntityID id)
+{
+    auto *action = registry_.get<ActionComponent>(id);
+    if (!action)
+        return; // a combatant made by hand: nothing to hurt
+    const bool usingMove = ActorAction::usingMove(action) != nullptr;
+    const std::optional<Vec2f> at = ActorAction::hurt(*action, config_.battle.hurtTime);
+    if (usingMove)
+        if (auto *combatant = registry_.get<CombatantComponent>(id))
+            combatant->cooldown = 0.f; // its move was cut short: the cooldown is given back (D107)
+    if (at)
+        if (auto *pos = registry_.get<PositionComponent>(id))
+        {
+            pos->x = at->x;
+            pos->y = at->y;
+        }
+    stop(registry_, id);
 }
 
 void BattleDirector::interrupt(EntityID id, InterruptReason reason)

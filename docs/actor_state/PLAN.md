@@ -469,4 +469,8 @@ Run `build-debug\PokemonRPG.exe` (PowerShell):
 5. Win a battle while a dash is out: the dasher snaps back to its origin.
 6. Press E at an NPC: the dialogue opens and advances.
 7. Take a warp mid-jump: you arrive grounded.
-8. `game.log`: no `ERROR`/`FATAL`.
+8. (From M05) Let the opponent Tackle you: the player flinches (the `hurt` clip) and can't walk or jump for 0.2 s,
+   then moves again; a key 1 pressed meanwhile fires as it ends. Tackle the opponent before it starts its own: your
+   rush hits it in its tell, it flinches and its Tackle never comes. A hit that faints it ends the battle with you
+   back at your dash's origin at once.
+9. `game.log`: no `ERROR`/`FATAL`.

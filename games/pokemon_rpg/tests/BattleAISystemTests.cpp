@@ -249,6 +249,20 @@ TEST_SUITE("BattleAISystem")
         CHECK_FALSE(f.attack(wild).has_value());
     }
 
+    TEST_CASE("a hurt opponent is left alone: it neither walks nor presses, and attacks once it has recovered (D105)")
+    {
+        Fixture f;
+        const EntityID wild = f.opponent(40.f); // in reach
+        f.registry.add<ActionComponent>(wild, ActionComponent{Hurt{0.2f}, std::nullopt});
+        f.update();
+        CHECK(f.move(wild) == kEarlier); // untouched: MovementSystem ignores it while hurt
+        CHECK_FALSE(f.attack(wild).has_value());
+
+        f.registry.get<ActionComponent>(wild)->state = Ready{};
+        f.update();
+        CHECK(f.attack(wild).has_value());
+    }
+
     TEST_CASE("an opponent with no reach stands still and never attacks")
     {
         Fixture f;

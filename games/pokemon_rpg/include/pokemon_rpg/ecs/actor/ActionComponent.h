@@ -15,7 +15,8 @@ namespace pokemon_rpg
 {
 /// @file
 /// What an actor is doing (docs/actor_state, D90, D91). Changed only through
-/// ActorAction (D92); MoveMotionSystem advances the motion inside a UsingMove.
+/// ActorAction (D92); MoveMotionSystem advances the motion inside a UsingMove,
+/// BattleDirector runs a Hurt down.
 
 /// The runtime data of a move's motion: one alternative per motion type
 /// (MotionRegistry's C++ types, D52). A new motion adds its state here, and
@@ -36,7 +37,14 @@ struct UsingMove
     MotionState motion;
 };
 
-using ActionState = std::variant<Ready, UsingMove>;
+/// Stopped by a hit for `left` seconds more (D101, D105): it can't walk,
+/// jump or start a move; its z still falls. Then Ready.
+struct Hurt
+{
+    float left = 0.f;
+};
+
+using ActionState = std::variant<Ready, UsingMove, Hurt>;
 
 /// Why a move ends before its motion does (ActorAction::interrupt, D103).
 enum class InterruptReason : std::uint8_t

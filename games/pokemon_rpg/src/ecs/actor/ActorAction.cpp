@@ -38,6 +38,25 @@ namespace ActorAction
         return at;
     }
 
+    std::optional<Vec2f> hurt(ActionComponent &action, float seconds)
+    {
+        const std::optional<Vec2f> at = interrupt(action, InterruptReason::Hit);
+        action.state = Hurt{seconds};
+        return at;
+    }
+
+    void recover(ActionComponent &action, float dt)
+    {
+        auto *hurt = std::get_if<Hurt>(&action.state);
+        if (!hurt)
+            return;
+        hurt->left -= dt;
+        if (hurt->left <= 0.f)
+            action.state = Ready{};
+    }
+
+    bool isHurt(const ActionComponent *action) { return action && std::holds_alternative<Hurt>(action->state); }
+
     void keep(ActionComponent &action, KeptAttack attack) { action.kept = attack; }
 
     void runDownKept(ActionComponent &action, float dt)

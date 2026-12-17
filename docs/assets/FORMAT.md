@@ -90,7 +90,7 @@ evolution animation's timing, the jump and the shadow, which are optional:
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
-  "battle": { "attackBuffer": 0.25 },
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "shadow": { "sheet": "fx", "frame": "shadow" },
@@ -111,10 +111,12 @@ evolution animation's timing, the jump and the shadow, which are optional:
 - `aimMarker` (B10): the rect drawn at the mouse while the player is in a battle. Both keys are optional, with the
   values above as built-in ones. `size` is its width and height in world pixels (> 0), centred on the aim; `color` is
   a colour as above.
-- `battle` (actor_state M04, D99): optional, as is its key. `attackBuffer` (seconds, > 0, default 0.25) is how long an
-  attack press that can't start at once (the user is still in a move, on cooldown or in the air) is kept and tried
-  again each step, with the aim it had when pressed. A newer press replaces it; any other refusal (an empty slot)
-  drops it, and so does the battle's end.
+- `battle` (actor_state M04, D99; M05b, D101): optional, as is each key. `attackBuffer` (seconds, > 0, default 0.25)
+  is how long an attack press that can't start at once (the user is still in a move, hurt, on cooldown or in the air)
+  is kept and tried again each step, with the aim it had when pressed. A newer press replaces it; any other refusal
+  (an empty slot) drops it, and so does the battle's end. `hurtTime` (seconds, > 0, default 0.2) is how long a hit
+  stops its target: it stands (it can't walk, jump or start a move; in the air it falls on), and the move it was using
+  is cut short, its cooldown given back. One value for every move.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a won wild battle gives
   (the opponent's `baseExp · level / 7`, rounded down, at least 1).
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values

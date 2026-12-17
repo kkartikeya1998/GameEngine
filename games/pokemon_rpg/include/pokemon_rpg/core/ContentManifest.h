@@ -15,6 +15,7 @@ namespace pokemon_rpg
 struct BattleTuning
 {
     float attackBuffer = BattleConfig{}.attackBuffer;
+    float hurtTime = BattleConfig{}.hurtTime;
 };
 
 struct ContentManifest
@@ -47,8 +48,9 @@ struct ContentManifest
     // elevation (D87), copied into GameConfig::shadow. Optional: without it
     // there is no shadow. SessionContent::load checks the sheet has the frame.
     ShadowConfig shadow;
-    // "battle": {"attackBuffer"} (> 0), how long a refused attack press is kept
-    // (D99), the same way (copied into GameConfig::battle.attackBuffer).
+    // "battle": {"attackBuffer", "hurtTime"} (each > 0), how long a refused
+    // attack press is kept (D99) and how long a hit stops its target (D101),
+    // the same way (copied into GameConfig::battle).
     BattleTuning battle;
 };
 
