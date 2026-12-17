@@ -155,7 +155,8 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 - The dodge (H08, D85): Tackle stands 0.35 s (`windup`) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body (creatures have no top)
   still blocks, so the dash turns back with no hit. `useMove` refuses a user that isn't grounded
-  (`BattleError::Airborne`, dropped like a press on cooldown), so no move starts in the air. The opponent never jumps
+  (`BattleError::Airborne`, dropped like a press on cooldown), so no move starts in the air. Busy and Airborne come
+  from `ActorRules::constraintsOf` (actor_state M01), checked in the order Busy, cooldown, Airborne. The opponent never jumps
   (`BattleAISystem` doesn't, and combatants skip `CreatureAISystem`).
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
   ends it as `Fled` beyond 6 tiles.

@@ -1,7 +1,7 @@
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include <cmath>
 
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
@@ -29,8 +29,8 @@ namespace MovementSystem
 
         if (!position || !velocity || !direction || !state)
             return;
-        if (registry.has<DashComponent>(id))
-            return; // MoveMotionSystem moves a dashing entity
+        if (ActorRules::constraintsOf(registry, id).motionDriven)
+            return; // its action moves it (MoveMotionSystem moves a dashing entity)
 
         // Only components of this entity are read and written below, so the
         // pointers stay valid (nothing is added or removed).
