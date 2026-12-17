@@ -30,11 +30,10 @@ namespace ActorAction
 
     std::optional<Vec2f> interrupt(ActionComponent &action, InterruptReason reason)
     {
-        const UsingMove *move = usingMove(&action);
-        if (!move)
-            return std::nullopt;
-        const Vec2f at = std::visit([reason](const auto &motion) { return restOf(motion, reason); }, move->motion);
-        action.state = Ready{};
+        std::optional<Vec2f> at;
+        if (const UsingMove *move = usingMove(&action))
+            at = std::visit([reason](const auto &motion) { return restOf(motion, reason); }, move->motion);
+        action.state = Ready{}; // a Hurt ends too: nothing runs it down outside a battle
         return at;
     }
 

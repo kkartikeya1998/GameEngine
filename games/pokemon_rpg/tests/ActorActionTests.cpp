@@ -147,6 +147,14 @@ TEST_SUITE("ActorAction")
         CHECK(std::holds_alternative<Ready>(action.state));
     }
 
+    TEST_CASE("interrupt ends a Hurt too: Ready, and nowhere to be put")
+    {
+        ActionComponent action;
+        (void)ActorAction::hurt(action, 0.2f); // from Ready: nowhere to be put
+        CHECK_FALSE(ActorAction::interrupt(action, InterruptReason::BattleEnded).has_value());
+        CHECK(std::holds_alternative<Ready>(action.state));
+    }
+
     TEST_CASE("interrupt leaves the kept press alone")
     {
         ActionComponent action;

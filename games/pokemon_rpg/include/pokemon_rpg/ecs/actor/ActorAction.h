@@ -23,9 +23,10 @@ namespace ActorAction
     // Back to Ready, whatever it was doing.
     void finish(ActionComponent &action);
 
-    // Ends a move before its motion does, for `reason`: back to Ready. Returns
-    // where the motion leaves the actor (each motion type says, D103: a dash
-    // at its origin), for the caller to put it there; none if it used no move.
+    // Ends a move before its motion does, for `reason`, or a Hurt: back to
+    // Ready. Returns where the motion leaves the actor (each motion type says,
+    // D103: a dash at its origin), for the caller to put it there; none if it
+    // used no move.
     [[nodiscard]] std::optional<engine::Vec2f> interrupt(ActionComponent &action, InterruptReason reason);
 
     // A hit: interrupts the move it uses, if any (InterruptReason::Hit), then
