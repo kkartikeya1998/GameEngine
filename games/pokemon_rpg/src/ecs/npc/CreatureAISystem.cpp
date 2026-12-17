@@ -6,7 +6,9 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/utility/Random.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -41,6 +43,21 @@ namespace
         ai.state = CreatureState::Idle;
         ai.stateTimer = timer;
         ai.movingElapsed = 0.f;
+    }
+
+    // Starts a hop in place: a take-off with the configured jump, only when
+    // grounded and out of recovery, so no press is ever left in jumpBuffer
+    // (only the player's MovementSystem call would use one). False if it
+    // can't hop (no elevation, in the air, or in its landing recovery).
+    bool takeOffHop(engine::Registry &registry, const GameConfig &config, engine::EntityID id)
+    {
+        auto *elevation = registry.get<ElevationComponent>(id);
+        if (!elevation || !elevation->grounded() || elevation->recovery > 0.f)
+            return false;
+        const bool tookOff =
+            VerticalMotion::takeOff(*elevation, VerticalMotion::jumpOf(config.jump, config.tileSize), true);
+        elevation->jumpBuffer = 0.f; // used up by the take-off, or dropped if it couldn't
+        return tookOff;
     }
 
     void pickNewTarget(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
@@ -99,8 +116,10 @@ namespace
             {
                 if (random.chance(JUMP_CHANCE_DENOMINATOR))
                 {
-                    ai.state = CreatureState::Jumping;
-                    ai.stateTimer = JUMP_DURATION;
+                    if (takeOffHop(registry, config, id))
+                        ai.state = CreatureState::Jumping; // airborne now; AIMovement carries it up
+                    else
+                        ai.stateTimer = IDLE_TIMER_MIN; // can't hop: idle again
                 }
                 else
                 {
@@ -141,12 +160,17 @@ namespace
         }
         case CreatureState::Jumping:
         {
+            // A hop in place: velocity 0, so it lands where it took off and
+            // can't cross a low top. MovementSystem (AIMovement, after this
+            // system) moves z; MovementAnimationSystem plays "jump" from
+            // the elevation, not from MovementState.
             vel.vx = 0.f;
             vel.vy = 0.f;
-            // A hop in place: no z yet (H07), so it stands and plays idle.
             moveState.current = MovementState::Idle;
-            ai.stateTimer -= dt;
-            if (ai.stateTimer <= 0.f)
+            // The step that took off is still in Idle above, so the hop is
+            // airborne by the first time this runs.
+            const auto *elevation = registry.get<ElevationComponent>(id);
+            if (!elevation || elevation->grounded())
             {
                 ai.state = CreatureState::Idle;
                 ai.stateTimer = IDLE_TIMER_MIN;
