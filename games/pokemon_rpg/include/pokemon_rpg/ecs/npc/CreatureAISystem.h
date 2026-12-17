@@ -14,7 +14,9 @@ struct GameConfig;
 /// kept as it was and resumes when the battle ends.
 
 /// The wander state machine (WanderAIComponent): idle, then walk to a tile
-/// near where it stands, or jump in place.
+/// near where it stands, or hop in place. The hop is a real jump
+/// (VerticalMotion::takeOff with game.json's "jump"): it stands still while
+/// MovementSystem carries it up and down, and ends when it is grounded again.
 namespace CreatureAISystem
 {
     /// How far a new target may be from the creature's tile, in tiles on each axis.
@@ -23,22 +25,24 @@ namespace CreatureAISystem
     constexpr float ARRIVE_THRESHOLD = 2.f;
     /// A walk that hasn't arrived after this many seconds gives up (the target is unreachable).
     constexpr float MOVING_TIMEOUT = 2.f;
-    /// How long a jump lasts, in seconds.
-    constexpr float JUMP_DURATION = 0.6f;
     /// The shortest idle time, in seconds.
     constexpr float IDLE_TIMER_MIN = 2.f;
     /// After a walk the idle time is IDLE_TIMER_MIN plus a random part below this.
     constexpr float IDLE_TIMER_MAX_ADD = 2.f;
     /// The idle time after a walk that gave up, in seconds.
     constexpr float IDLE_AFTER_TIMEOUT = 0.5f;
-    /// When an idle time ends, the creature jumps with a chance of 1 in this.
+    /// When an idle time ends, the creature hops with a chance of 1 in this.
+    /// It hops only when grounded and out of its landing recovery, with an
+    /// ElevationComponent; otherwise it idles again for IDLE_TIMER_MIN.
     constexpr int JUMP_CHANCE_DENOMINATOR = 5;
 
     /// Advances every creature with a WanderAIComponent by `dt` seconds: sets
     /// its velocity and MovementStateComponent (DirectionSystem turns the
     /// velocity into facing later in the step). A target is a random tile
     /// within WANDER_RADIUS_TILES that its TileRestrictionComponent allows,
-    /// if it has one (after 8 failed tries it stays put). Entities that lack
+    /// if it has one (after 8 failed tries it stays put). A hop keeps the
+    /// velocity at 0, so it lands where it took off and never crosses a low
+    /// top. Entities that lack
     /// Position, Velocity, Direction or MovementState, and combatants, are
     /// left as they are. Reads and writes components only.
     void update(engine::Registry &registry, const GameConfig &config, engine::Random &random, float dt);
