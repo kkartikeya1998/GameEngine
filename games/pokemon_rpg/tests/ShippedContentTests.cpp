@@ -14,6 +14,7 @@
 
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/FileSystemAssetResolver.h"
+#include "engine/assets/metadata/Sheet.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/resources/ResourceCache.h"
 #include "engine/core/EngineConfig.h"
@@ -76,12 +77,14 @@ using engine::EngineConfig;
 using engine::EntityID;
 using engine::FileSystemAssetResolver;
 using engine::FontHandle;
+using engine::IntRect;
 using engine::JsonMetadataSource;
 using engine::PositionComponent;
 using engine::Random;
 using engine::registerEngineComponents;
 using engine::Registry;
 using engine::ResourceCache;
+using engine::Sheet;
 using engine::SpriteAssetComponent;
 using engine::Vec2f;
 using engine::VelocityComponent;
@@ -328,6 +331,18 @@ TEST_SUITE("ShippedContent")
             REQUIRE(anchor != nullptr);
             CHECK(anchor->offset == offset);
         }
+    }
+
+    TEST_CASE("game.json's shadow is the frame of sheets/fx, its image made by make_shadow.py")
+    {
+        Fixture f; // SessionContent::load has checked the sheet has the frame
+        CHECK(f.manifest.shadow.sheet == "fx");
+        CHECK(f.manifest.shadow.frame == "shadow");
+        const Sheet *fx = f.assets.find<Sheet>("fx");
+        REQUIRE(fx != nullptr);
+        CHECK(fx->frames.at("shadow") == IntRect{{0, 0}, {22, 8}}); // the outer ring of the PMD shadows
+        CHECK(fx->imagePath.ends_with("/textures/fx/shadow.png"));
+        CHECK(std::filesystem::exists(fx->imagePath));
     }
 
     TEST_CASE("Tackle is a normal physical dash, and every creature of both scenes and the player know it in slot 1")

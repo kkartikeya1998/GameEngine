@@ -20,9 +20,9 @@ struct GameConfig;
 /// Draws one gameplay frame of a GameSession (R12): GameplayState::render calls it.
 
 /// Submits a session's world and HUD to a RenderSystem, through the renderers
-/// that draw each part (MapRenderer, HealthBarRenderer, AimMarkerRenderer,
-/// PlayerHudRenderer). Holds only references, so it has no state of its own and
-/// is cheap to keep as a member.
+/// that draw each part (MapRenderer, ShadowRenderer, HealthBarRenderer,
+/// AimMarkerRenderer, PlayerHudRenderer). Holds only references, so it has no
+/// state of its own and is cheap to keep as a member.
 class GameplayRenderer
 {
 public:
@@ -36,11 +36,15 @@ public:
     /// - the camera view, from the session's camera entity, set on `renderSystem`
     ///   (no camera: the view is left as it is and every tile is submitted);
     /// - the map's tiles in that view plus one tile around it;
+    /// - the shadow of every entity with an elevation (ShadowRenderer), if
+    ///   GameConfig::shadow names one;
     /// - every sprite (SpriteAssetComponent, SpriteFrameComponent, PositionComponent),
-    ///   bottom-centred at its position plus the frame's offset times its scale,
-    ///   at the depth of its position, white by its SpriteFlashComponent if it
-    ///   has one; in Debug builds
-    ///   (ENGINE_DEBUG) each one's collider box as a debug rect first;
+    ///   bottom-centred at its position raised by its elevation's z, plus the
+    ///   frame's offset times its scale, at its spriteDepth (with an elevation,
+    ///   the one that puts it in front of its floor, SpriteDepth.h), white by
+    ///   its SpriteFlashComponent if it has one; in Debug builds (ENGINE_DEBUG)
+    ///   each one's collider footprint as a debug rect first, and the box's top
+    ///   (the footprint raised by it) when it has a height;
     /// - the combatants' health bars;
     /// - the aim marker, at the mouse through this frame's view (during a battle);
     /// - every TextRenderComponent, only if `font` is valid;
@@ -54,9 +58,9 @@ public:
 
 private:
     engine::ResourceCache &resources_;     // Application's: textures for the tiles
-    const engine::AssetDatabase &assets_;  // Application's: the HUD's species
+    const engine::AssetDatabase &assets_;  // Application's: the HUD's species, the shadow's sheet
     const engine::InputManager &input_;    // Application's: the mouse, for the aim marker
-    const GameConfig &config_;             // PokemonGame's: tile size, bar, marker and HUD looks
+    const GameConfig &config_;             // PokemonGame's: tile size, jump height, shadow, bar, marker and HUD looks
 };
 
 } // namespace pokemon_rpg

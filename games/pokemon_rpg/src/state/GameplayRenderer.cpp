@@ -12,6 +12,7 @@
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/MapRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
+#include "pokemon_rpg/state/ShadowRenderer.h"
 
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
@@ -19,6 +20,8 @@
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/CameraComponent.h"
 
@@ -68,29 +71,35 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         Culling::visibleTiles(view, config_.tileSize, map.getWidth(), map.getHeight());
     MapRenderer::submitTiles(renderSystem, resources_, map, tiles);
 
-    registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
-        [&]([[maybe_unused]] EntityID id, const SpriteAssetComponent &assetRef, const SpriteFrameComponent &frameRef,
-            const PositionComponent &posRef)
-    {
-        const auto *asset = &assetRef;
-        const auto *frame = &frameRef;
-        const auto *pos = &posRef;
+    // Under the sprites: on the ground layer, or just behind their entity on a top (D87).
+    ShadowRenderer::submit(renderSystem, registry, assets_, config_.shadow, config_.jump.height * config_.tileSize);
 
+    registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
+        [&]([[maybe_unused]] EntityID id, const SpriteAssetComponent &asset, const SpriteFrameComponent &frame,
+            const PositionComponent &pos)
+    {
+        const auto *elevation = registry.get<ElevationComponent>(id);
 #ifdef ENGINE_DEBUG
         if (const auto *collision = registry.get<CollisionComponent>(id))
         {
-            const AABB box = collision->resolve(pos->x, pos->y);
+            // The footprint on the ground plane, and the top raised by its height when it has one.
+            const AABB box = collision->resolve(pos.x, pos.y);
             renderSystem.submitDebugRect(box.x, box.y, box.width, box.height);
+            const float top = CollisionQuery::spanOf(collision, elevation ? elevation->z : 0.f).top;
+            if (top != kUnbounded)
+                renderSystem.submitDebugRect(box.x, box.y - top, box.width, box.height);
         }
 #endif
-        const float z = spriteDepth(*asset, *pos);
+        // Raised by its z, and in front of what it stands on or is over (docs/height, *The model* 6).
+        const float z = elevation ? elevation->z : 0.f;
+        const float depth = elevation ? spriteDepth(asset, pos, elevation->floor) : spriteDepth(asset, pos);
         // The frame's offset (the clip's pivot, image px) moves the drawing, not the depth.
-        ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale,
-                              pos->x + frame->offset.x * asset->renderScale,
-                              pos->y + frame->offset.y * asset->renderScale};
+        ResolvedSprite sprite{frame.texturePath, frame.textureRect, frame.sourceTileSize, asset.renderScale,
+                              pos.x + frame.offset.x * asset.renderScale,
+                              pos.y - z + frame.offset.y * asset.renderScale};
         if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
             sprite.flash = flash->white;
-        renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);
+        renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });
 
     // After the sprites, on a layer above them (B07).

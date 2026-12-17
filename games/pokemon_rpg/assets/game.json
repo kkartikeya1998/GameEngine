@@ -35,6 +35,7 @@
     "buffer": 0.1,
     "recovery": 0.15
   },
+  "shadow": { "sheet": "fx", "frame": "shadow" },
   "aimMarker": {
     "size": [10, 10],
     "color": [255, 255, 255, 200]

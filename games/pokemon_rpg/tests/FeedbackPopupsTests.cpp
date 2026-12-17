@@ -17,6 +17,7 @@
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -143,6 +144,41 @@ TEST_SUITE("FeedbackPopups")
 
         LifetimeSystem::update(registry, 0.2f);
         CHECK(fixture.shown().empty());
+    }
+
+    TEST_CASE("an alert's \"!\" follows its entity up and down a jump; a popup stays on the ground")
+    {
+        Fixture fixture;
+        const EntityID player = fixture.session->player();
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent at = *registry.get<PositionComponent>(player);
+        const float head = HealthBarRenderer::anchorHeight(registry.get<SpriteFrameComponent>(player),
+                                                           registry.get<SpriteAssetComponent>(player),
+                                                           registry.get<HealthBarAnchorComponent>(player));
+        constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
+        const Vec2f grounded{at.x - 0.15f * size, at.y - head - 4.f - size};
+        ElevationComponent &elevation = registry.add<ElevationComponent>(player);
+        elevation.z = 20.f;
+
+        fixture.events.publish(Alerted{player, 1.f});
+        CombatantDamaged hit;
+        hit.target = player;
+        hit.amount = 3;
+        hit.position = {at.x, at.y};
+        fixture.events.publish(hit);
+        fixture.events.dispatch();
+        std::vector<Popup> shown = fixture.shown();
+        REQUIRE(shown.size() == 2);
+        CHECK(shown[0].text == "!");
+        CHECK(shown[0].position == grounded - Vec2f{0.f, 20.f}); // over the raised head from the start
+        CHECK(shown[1].position == Vec2f{at.x, at.y - 32.f});    // the popup: half a tile above the ground
+
+        registry.get<ElevationComponent>(player)->z = 8.f;
+        FloatingTextSystem::update(registry);
+        shown = fixture.shown();
+        REQUIRE(shown.size() == 2);
+        CHECK(shown[0].position == grounded - Vec2f{0.f, 8.f});
+        CHECK(shown[1].position.y == at.y - 32.f); // no time has passed: it hasn't risen yet
     }
 
     TEST_CASE("popups appear when the bus dispatches, and no longer once FeedbackPopups is gone")

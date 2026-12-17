@@ -7,6 +7,7 @@
 #include "engine/utility/EngineExceptions.h"
 #include "external/json.hpp"
 #include "engine/assets/AssetDatabase.h"
+#include "engine/assets/metadata/Sheet.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
@@ -19,6 +20,7 @@ using engine::ComponentDefs;
 using engine::ComponentRegistry;
 using engine::IMetadataSource;
 using engine::PrefabLibrary;
+using engine::Sheet;
 
 namespace
 {
@@ -142,6 +144,15 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     if (!player.ok())
         for (const std::string &error : player.error())
             errors.push_back(std::format("{}: {}", ContentManifest::kFile, error));
+    if (manifest.shadow.enabled()) // the frame every entity with an elevation stands on (D87)
+    {
+        if (const Sheet *sheet = assets.find<Sheet>(manifest.shadow.sheet); !sheet)
+            errors.push_back(std::format("{}: shadow.sheet: unknown sheet '{}'", ContentManifest::kFile,
+                                         manifest.shadow.sheet));
+        else if (!sheet->frames.contains(manifest.shadow.frame))
+            errors.push_back(std::format("{}: shadow.frame: sheet '{}' has no frame '{}'", ContentManifest::kFile,
+                                         manifest.shadow.sheet, manifest.shadow.frame));
+    }
     if (!errors.empty())
         fail("Scenes", errors);
 

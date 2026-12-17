@@ -143,6 +143,24 @@ namespace
             in.error("low", "must be below height");
     }
 
+    // Both keys required, neither empty: what they name is checked later.
+    void readShadow(JsonReader &in, ShadowConfig &shadow, const std::vector<std::string> &errors)
+    {
+        auto name = [&](std::string_view key, std::string &value)
+        {
+            const std::size_t before = errors.size();
+            const auto read = in.required<std::string>(key);
+            if (errors.size() != before) // missing or not a string: already reported
+                return;
+            if (read.empty())
+                in.error(key, "must not be empty");
+            else
+                value = read;
+        };
+        name("sheet", shadow.sheet);
+        name("frame", shadow.frame);
+    }
+
     void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
     {
         const Vec2f margin = in.vec2("margin", Vec2f{hud.marginX, hud.marginY});
@@ -257,6 +275,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (jump.ok())
                 readJump(jump, manifest.jump);
             jump.finish();
+        }
+        if (in.contains("shadow"))
+        {
+            JsonReader shadow = in.child("shadow");
+            if (shadow.ok())
+                readShadow(shadow, manifest.shadow, errors);
+            shadow.finish();
         }
         if (in.contains("playerHud"))
         {

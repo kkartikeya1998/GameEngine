@@ -115,13 +115,24 @@ struct JumpConfig
     float recovery = 0.15f;
 };
 
+// The shadow under every entity with an elevation (docs/height, D87): a frame
+// of a sheet, named by game.json's "shadow" ({"sheet", "frame"}, checked
+// against the sheets by SessionContent::load). Left empty, no shadow is drawn.
+struct ShadowConfig
+{
+    std::string sheet;
+    std::string frame;
+
+    bool enabled() const { return !sheet.empty(); }
+};
+
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
 // are in the prefabs; the look of the health bars and the aim marker is in
 // game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
 // into battle, D58, D59), and so are the player HUD's (::playerHud), the evolution animation's (::evolution)
-// and the jump's (::jump). Built once by PokemonGame, which
+// and the jump's (::jump) and the shadow's (::shadow). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -147,6 +158,7 @@ struct GameConfig
     PlayerHudConfig playerHud;
     EvolutionConfig evolution;
     JumpConfig jump;
+    ShadowConfig shadow;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }

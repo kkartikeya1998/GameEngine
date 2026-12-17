@@ -6,7 +6,8 @@
 // fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker"), fixtures/experience/ and
 // fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
 // optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution"),
-// fixtures/jump/ and fixtures/broken/jump/ (the optional "jump").
+// fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
+// optional "shadow").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -269,6 +270,29 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "jump.recovery: must be > 0" +
               "\n  " + at + "jump.low: must be below height" +
               "\n  " + at + "jump.gravity: unknown key");
+    }
+
+    TEST_CASE("without a shadow section there is none, and shadow names its sheet and frame")
+    {
+        const ShadowConfig none =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).shadow;
+        CHECK_FALSE(none.enabled());
+
+        const ShadowConfig set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("shadow"))).shadow;
+        CHECK(set.enabled());
+        CHECK(set.sheet == "effects/fx"); // what it names is SessionContent's to check
+        CHECK(set.frame == "shadow");
+    }
+
+    TEST_CASE("a broken shadow section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/shadow").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 3 errors:"
+              "\n  " + at + "shadow.sheet: must not be empty" +
+              "\n  " + at + "shadow.frame: expected a string, got 3" +
+              "\n  " + at + "shadow.size: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

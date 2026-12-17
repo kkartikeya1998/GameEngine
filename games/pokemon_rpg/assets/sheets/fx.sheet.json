@@ -1,0 +1,7 @@
+{
+  "image": "assets://textures/fx/shadow.png",
+  "pixelsPerTile": 64,
+  "frames": {
+    "shadow": [0, 0, 22, 8]
+  }
+}

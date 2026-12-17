@@ -37,6 +37,10 @@ struct ContentManifest
     // "jump": the arc, buffer and recovery of a jump (docs/height, D82), the
     // same way (copied into GameConfig::jump).
     JumpConfig jump;
+    // "shadow": {"sheet", "frame"}, the frame drawn under every entity with an
+    // elevation (D87), copied into GameConfig::shadow. Optional: without it
+    // there is no shadow. SessionContent::load checks the sheet has the frame.
+    ShadowConfig shadow;
 };
 
 } // namespace pokemon_rpg
