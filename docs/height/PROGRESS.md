@@ -7,7 +7,7 @@ Before this: the [restructure](../restructure/PROGRESS.md) (R01–R19), finished
 
 ## Next step
 
-**H09** (docs refresh, smoke test): every step H01–H08 is done, and the owner has run the whole smoke test (items 1–8 pass).
+The height plan is finished (H01–H09, all done). What comes next is in [PLAN.md](PLAN.md) *Afterwards* (flying, ledges, buffered attacks, landing on a creature, a jump attack, raised ground), not planned yet; the open rows below are the owner's.
 
 ## Status
 
@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | H06 | Content: a low fence on route_1; the height check in ShippedContent | done | ea7d20a | 2026-12-17 | `scripts/make_low_fence.py` → `textures/props/wooden_fence_low.png`, `sheets/wooden_fence_low`; `props/wooden_fence_low` (top 52 px = 26 world); `rock_02`–`rock_05` get tops; route_1's middle fence segment replaced by the low fence; ShippedContent +3 |
 | H07 | The AI's hop gets a real z | done | 4146810 | 2026-12-17 | `CreatureAISystem`: `Jumping` starts with `VerticalMotion::takeOff` (grounded, out of recovery, no press left), ends when grounded; `JUMP_DURATION` removed; the hop stays in place (closes H06's low-top issue) |
 | H08 | Battle: the dash's `reach` and `windup`; the dodge ⚑ | done | dd49b5e | 2026-12-17 | `DashMotion::reach` (optional, > 0) and `windup` (optional, ≥ 0); Tackle `reach` 0.25, `windup` 0.35; `DashPhase::Windup`; a hit needs the target's span to overlap `[z, z + reach]`, else its body turns the dash back; `BattleError::Airborne` |
-| H09 | Docs refresh, smoke test | todo | | | |
+| H09 | Docs refresh, smoke test | done | | 2026-12-17 | Smoke test items 1–8 pass (owner); ARCHITECTURE §5.3 and §5.6, game-session flow, D83 and D88 filled in; the notes checked against the source |
 
 ## Discovered issues
 
@@ -54,6 +54,7 @@ Newest first. One entry per session.
 
 | Date | Step | Summary |
 |---|---|---|
+| 2026-12-17 | H09 | Owner: H06–H08 tests pass and the whole smoke test passes (items 1–8, `build-debug\PokemonRPG.exe`, no ERROR/FATAL). Docs refresh, checked against the source: ARCHITECTURE §5.3 (no new stage; `PlayerMovement` x, y, z and the take-off, `CreatureAI` the hop's take-off, `AIMovement` z for every mover, `MoveMotion` windup and reach, `Airborne` in `BattleCommands`) and §5.6 (shadows, sprites at `y − z`); game-session's fixed-step flow (CreatureAI, MoveMotion); DECISIONS D83 (filled in: who takes off where) and D88 (its steps; `ItemPickup`, `Warp`, `TouchDetect`, `ProximityDetect` test footprints only, checked). Already right from the steps: game-ecs, game-state-ui, game-battle, game-domain, engine-render, engine-assets, FORMAT; the *Pokemon folders* issue in `docs/assets/PROGRESS.md` (closed in H02). No stale "until H0N" text left in code or docs. No code change |
 | 2026-12-17 | H08 | Owner: tests pass (MoveMotion, BattleDirector, Moves, BattleAISystem, ShippedContent, GameSession), and the smoke test passes: items 7 (the dodge), 1 and 8 (from H05) and 4 (from H06). Marked done |
 | 2026-12-17 | H07 | Owner: tests pass (CreatureAISystem, MovementSystem, MovementAnimationSystem), and the smoke test's item 6 (a wild Pokemon's hop) passes. Marked done |
 | 2026-12-17 | H06 | Owner: tests pass (ShippedContent), and the smoke test's item 4 (route_1's low fence) passes. Marked done |

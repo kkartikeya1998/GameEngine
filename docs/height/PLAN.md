@@ -1,6 +1,6 @@
 # Height and jumping plan (draft 2)
 
-Status: **accepted** (owner, 2026-12-17: D79–D88 as recommended). Progress: [PROGRESS.md](PROGRESS.md). It is written
+Status: **finished** (H01–H09 done, 2026-12-17). **Accepted** (owner, 2026-12-17: D79–D88 as recommended). Progress: [PROGRESS.md](PROGRESS.md). It is written
 from [REVIEW.md](REVIEW.md), which reviewed the first draft (`f9e79e8`) and explains why the model changed. Decisions:
 [DECISIONS.md](../refactor/DECISIONS.md) D79–D88. Branch: `height`. Commits: `[Height HNN] <summary>`. ⚑ marks a public
 API or content format change.

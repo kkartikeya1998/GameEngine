@@ -1235,6 +1235,10 @@ Hops are one template (24 ticks, a rise of 21–28 px), so measuring them gives 
 player in. ShippedContent checks every finite solid top is ≤ `low` or ≥ `height`.
 
 ### D83: The player and the AI hop jump; `ElevationComponent` comes with `creature` · **Accepted** (owner, 2026-12-17) · height H03, H07
+The player takes off from its Space press in `MovementSystem` (H03); a wanderer's idle hop takes off in
+`CreatureAISystem` with the same `jump` (H07), only when grounded and out of recovery, leaving no press in the buffer.
+The hop stays in place (velocity 0), so a wanderer never crosses a low top. Every creature gets an
+`ElevationComponent` from the `creature` component's spawn, so every creature has a shadow and can fall.
 
 ### D84: Full steering in the air, with a jump buffer and a landing recovery · **Accepted** (owner, 2026-12-17) · height H03
 A press in the air is kept for `jump.buffer` and jumps on landing; `jump.recovery` after a landing blocks the next
@@ -1279,5 +1283,6 @@ optional, and without it nothing draws one (the test fixtures' manifests), so "a
 names a shadow, as the shipped one does. Its image is made from the PMD sprites' own `-Shadow.png` rings (the owner's
 choice: the art is already there), by `scripts/make_shadow.py`, not drawn by hand.
 
-### D88: Pickups, warps and triggers stay 2D · **Accepted** (owner, 2026-12-17) · height
-They fire in the air, as today. A script that starts mid-jump freezes the player in the air while its dialogue is up.
+### D88: Pickups, warps and triggers stay 2D · **Accepted** (owner, 2026-12-17) · height H03–H09
+They fire in the air, as today (no step changed them; checked in H09: `ItemPickup`, `Warp`, `TouchDetect` and
+`ProximityDetect` test footprints only). A script that starts mid-jump freezes the player in the air while its dialogue is up.
