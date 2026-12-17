@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | H06 | Content: a low fence on route_1; the height check in ShippedContent | done | ea7d20a | 2026-12-17 | `scripts/make_low_fence.py` → `textures/props/wooden_fence_low.png`, `sheets/wooden_fence_low`; `props/wooden_fence_low` (top 52 px = 26 world); `rock_02`–`rock_05` get tops; route_1's middle fence segment replaced by the low fence; ShippedContent +3 |
 | H07 | The AI's hop gets a real z | done | 4146810 | 2026-12-17 | `CreatureAISystem`: `Jumping` starts with `VerticalMotion::takeOff` (grounded, out of recovery, no press left), ends when grounded; `JUMP_DURATION` removed; the hop stays in place (closes H06's low-top issue) |
 | H08 | Battle: the dash's `reach` and `windup`; the dodge ⚑ | done | dd49b5e | 2026-12-17 | `DashMotion::reach` (optional, > 0) and `windup` (optional, ≥ 0); Tackle `reach` 0.25, `windup` 0.35; `DashPhase::Windup`; a hit needs the target's span to overlap `[z, z + reach]`, else its body turns the dash back; `BattleError::Airborne` |
-| H09 | Docs refresh, smoke test | done | | 2026-12-17 | Smoke test items 1–8 pass (owner); ARCHITECTURE §5.3 and §5.6, game-session flow, D83 and D88 filled in; the notes checked against the source |
+| H09 | Docs refresh, smoke test | done | 16c394f | 2026-12-17 | Smoke test items 1–8 pass (owner); ARCHITECTURE §5.3 and §5.6, game-session flow, D83 and D88 filled in; the notes checked against the source |
 
 ## Discovered issues
 
