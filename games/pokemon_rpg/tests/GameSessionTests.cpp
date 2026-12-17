@@ -40,6 +40,7 @@
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
@@ -483,6 +484,33 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<ExperienceComponent>(session->player())->exp == 600);
         REQUIRE(registry.has<StatsComponent>(session->player()));
         CHECK(registry.get<StatsComponent>(session->player())->speed == 15);
+    }
+
+    TEST_CASE("a jump press takes the player off the ground, and a map change mid-jump arrives grounded")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        // The fixture's player isn't a creature; a creature has an elevation.
+        registry.add<CreatureComponent>(session->player(), f.loaded.assets.handle<Species>("bulbasaur"), 5);
+        registry.add<ElevationComponent>(session->player());
+
+        PlayerControlComponent jump;
+        jump.jumpRequested = true;
+        session->tick(frame(1.0 / 60.0), jump);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        const auto *elevation = registry.get<ElevationComponent>(session->player());
+        REQUIRE(elevation != nullptr);
+        CHECK(elevation->airborne());
+        CHECK(elevation->z > 0.f);
+
+        session->requestMapChange(kSecond);
+        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        elevation = registry.get<ElevationComponent>(session->player());
+        REQUIRE(elevation != nullptr); // it carried a creature, so it has one
+        CHECK(elevation->grounded());
+        CHECK(elevation->z == 0.f);
+        CHECK(elevation->recovery == 0.f);
     }
 
     TEST_CASE("an evolution waits for the running script, then the presenter's commit gives the player its "

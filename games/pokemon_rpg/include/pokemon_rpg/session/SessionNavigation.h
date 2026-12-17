@@ -10,8 +10,8 @@ class SpatialIndex;
 
 // ---------------------------------------------------------------------------
 // SessionNavigation — the session's INavigationQuery (D25). Tile questions go
-// to the active Map; isBlocked goes to CollisionQuery::isAreaBlocked over the
-// session's SpatialIndex and the registry (S29). It lives in session/ because world/ knows nothing about entities
+// to the active Map; isBlocked and floorUnder go to CollisionQuery's
+// isAreaBlocked and floorUnder over the session's SpatialIndex and the registry (S29). It lives in session/ because world/ knows nothing about entities
 // and may not include ecs/.
 // ---------------------------------------------------------------------------
 class SessionNavigation final : public INavigationQuery
@@ -23,6 +23,7 @@ public:
     bool inBounds(const engine::AABB &box) const override;
     bool isPassable(const engine::AABB &box, Traversal traversal) const override;
     bool isBlocked(const Volume &volume, engine::EntityID self) const override;
+    Floor floorUnder(const Volume &volume, engine::EntityID self) const override;
 
 private:
     // World's active map: World::replaceMap assigns it in place, so the

@@ -3,6 +3,7 @@
 
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
@@ -17,8 +18,8 @@ using engine::VelocityComponent;
 namespace MovementSystem
 {
 
-    void update(Registry &registry, EntityID id, const INavigationQuery &navigation, float dt,
-                const PlayerControlComponent *input)
+    void update(Registry &registry, EntityID id, const INavigationQuery &navigation, const VerticalMotion::Jump &jump,
+                float dt, const PlayerControlComponent *input)
     {
         auto *position = registry.get<PositionComponent>(id);
         auto *velocity = registry.get<VelocityComponent>(id);
@@ -30,6 +31,13 @@ namespace MovementSystem
             return;
         if (registry.has<DashComponent>(id))
             return; // MoveMotionSystem moves a dashing entity
+
+        // Only components of this entity are read and written below, so the
+        // pointers stay valid (nothing is added or removed).
+        auto *elevation = registry.get<ElevationComponent>(id);
+        if (elevation && input)
+            VerticalMotion::takeOff(*elevation, jump, input->jumpRequested);
+        const float z = elevation ? elevation->z : 0.f;
 
         Traversal allowedModes = capability ? capability->flags : Traversal::Walking;
 
@@ -64,7 +72,7 @@ namespace MovementSystem
         if (velocity->vx != 0.f)
         {
             float dx = velocity->vx * dt;
-            const Volume testX = CollisionQuery::volumeOf(collision, position->x + dx, position->y);
+            const Volume testX = CollisionQuery::volumeOf(collision, position->x + dx, position->y, z);
             if (!navigation.isBlocked(testX, id) && navigation.inBounds(testX.footprint) &&
                 navigation.isPassable(testX.footprint, allowedModes))
             {
@@ -78,7 +86,7 @@ namespace MovementSystem
         if (velocity->vy != 0.f)
         {
             float dy = velocity->vy * dt;
-            const Volume testY = CollisionQuery::volumeOf(collision, position->x, position->y + dy);
+            const Volume testY = CollisionQuery::volumeOf(collision, position->x, position->y + dy, z);
             if (!navigation.isBlocked(testY, id) && navigation.inBounds(testY.footprint) &&
                 navigation.isPassable(testY.footprint, allowedModes))
             {
@@ -87,6 +95,12 @@ namespace MovementSystem
             }
             else if (input)
                 velocity->vy = 0.f;
+        }
+
+        if (elevation)
+        {
+            const Floor floor = navigation.floorUnder(CollisionQuery::volumeOf(collision, position->x, position->y, z), id);
+            VerticalMotion::step(*elevation, jump, floor, dt);
         }
 
         if (input)

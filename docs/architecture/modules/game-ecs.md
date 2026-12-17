@@ -16,7 +16,7 @@ entity of a scene and the player are built. The order systems run in is written 
 | Area | Components |
 |---|---|
 | player | `PlayerControlComponent` (move, sprint, interact/jump presses; the attack press `attackRequested` with `attackSlot` 0–3 and `aim` in world px, B10) |
-| movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`, `Jumping`), `MovementCapabilityComponent` |
+| movement | `FreeMovementComponent` (speed, sprint multiplier), `MovementStateComponent` (`Idle`, `Walking`, `Sprinting`: how it moves along the ground), `MovementCapabilityComponent`, `ElevationComponent` (H03: `z`, absolute, world px above the map's ground; the `floor` of its last step; `mode`, a `std::variant<Grounded, Airborne {z0, v0, t}, Flying>`, `Flying` declared for later; `jumpBuffer`, a kept press; `recovery`). Runtime only: `creature` adds it |
 | npc | `WanderAIComponent` (state, target, timers), `TileRestrictionComponent` (allowed tiles) |
 | battle | `CreatureComponent` (species handle, level), `ExperienceComponent` (`exp`, the total; E05), `StatsComponent` (attack, defense, sp. attack, sp. defense, speed, type handles), `MovesetComponent` (up to 4 move handles by slot, and `count`), `WildComponent` (marker), `MoveHit` (attacker, target, move handle: one entry of the session's hit buffer, D51, not a component), `DashComponent` (an entity mid-dash: origin, dir, range and speed in px, phase `Out`/`Back`, travelled, move, hit, clip; added by `MoveRunner`, removed by `MoveMotionSystem`), `HealthBarAnchorComponent` (`offset`: image px above the position where the health bar sits, from the `healthBar` prefab component), and while a battle runs `CombatantComponent` (`side`, `cooldown`, `intent`: attack, slot, aim), `HealthBarComponent` (`shown`, `hideTimer`) and `BattleAIComponent` (`thinkTimer`: jitter left before the next attack, `preferredRange`: slot 0's reach in px, `speed`: px/s; filled by the director, D61), data only, added and removed by `BattleDirector`; `CreatureStats::at` (stats from base stats and level), `Experience` (`at`, `levelFor`, `yield`: the exp curves and the wild yield, E03) |
 | interaction | `InteractableComponent` (`name`, `targetKey`, and `options`: interaction id, label, trigger `Press`, `Touch` or `Proximity` with a `radius` in px, each with its own `TriggerContact`), `WarpComponent` (scene id, spawn), `WorldItemComponent` (item id, quantity). A touch interactable and a warp keep a `TriggerContact` (the enter rule) |
@@ -32,11 +32,13 @@ are documented in [engine-ecs](engine-ecs.md).
 
 | Function | Does |
 |---|---|
-| `MovementSystem::update(registry, id, navigation, dt, input)` | Leaves a dashing entity (`DashComponent`) alone. Moves one entity, asking `INavigationQuery` about bounds, terrain and blocking. A non-null `input` means "this is the player". A step whose box overlaps a solid entity or crosses a tile it can't is refused, so an entity that already overlaps can't move: see `FreeSpot`. |
+| `MovementSystem::update(registry, id, navigation, jump, dt, input)` | Leaves a dashing entity (`DashComponent`) alone: its jump press is dropped and its z waits. Moves one entity on three axes (H03): the take-off (`VerticalMotion::takeOff` with the input's press, player only), x, then y, each as a `Volume` at the entity's z against `INavigationQuery`'s bounds, terrain and blocking, then z (`VerticalMotion::step` over `navigation.floorUnder` where it ended up). After x and y every solid box under the footprint is below the feet, so coming down over one lands on its top and walking off a top falls. Without an `ElevationComponent` it moves at z 0. A non-null `input` means "this is the player". A step whose volume overlaps a solid entity or crosses a tile it can't is refused, so an entity that already overlaps can't move: see `FreeSpot`. |
+| `VerticalMotion::arcOf(height, airTime)`, `jumpOf(config, tileSize)`, `verticalSpeed`, `takeOff`, `step` | Pure (H03). The arc rises `height` world px and lands after `airTime` s: `v0 = 4h/T`, `g = 8h/T²`, in closed form (`z = z0 + v0·t − g·t²/2`). `takeOff(elevation, jump, pressed)`: a press is kept (`jumpBuffer = buffer`); a kept press takes off when grounded and out of recovery. `step(elevation, jump, floor, dt)`: grounded, the recovery runs down and a floor that dropped away starts a fall (v0 0); airborne, the kept press runs down and z follows the arc to the floor, where it lands into `recovery`. So a press in the air within `buffer` s of the landing waits out the recovery and then jumps (D84). |
 | `FreeSpot::nearest(navigation, collider, position, self, traversal, maxDistance)`, `FreeSpot::settle(registry, entity, navigation, maxDistance)` | The nearest free position (in bounds, passable, unblocked) in whole pixels, ring by ring, and moving an entity there (E09). `GameSession` settles a creature within a tile after its form changes. |
-| `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes jump. Skips combatants (their wander state is kept). |
+| `CreatureAISystem::update(registry, config, random, dt)` | Wander state machine: pick a target within 2 tiles, move, idle 2–4 s, sometimes "jump" (stands `Idle` for 0.6 s; a real z comes in H07). Skips combatants (their wander state is kept). |
 | `CollisionQuery::volumeOf(collider, x, y, z)`, `spanOf(collider, z)` | The only place a collider becomes a `Volume`: its footprint (`resolve`) and the span `z + offsetZ` up by `sizeZ` (unbounded without a height). |
-| `CollisionQuery::isAreaBlocked(registry, index, volume, self)` | Any solid box whose volume overlaps `volume`, found through the `SpatialIndex` by footprint. Other entities' volumes are taken at the ground (z = 0). |
+| `CollisionQuery::isAreaBlocked(registry, index, volume, self)` | Any solid box whose volume overlaps `volume`, found through the `SpatialIndex` by footprint. Other entities' volumes are taken at their `ElevationComponent::z` (0 without one). |
+| `CollisionQuery::floorUnder(registry, index, volume, self)` | The `Floor` under `volume` (H03): the highest finite top above the ground and at or below its feet (`span.bottom`) of a solid box (not `self`) whose footprint overlaps, with that entity's `spriteDepth` (its y without a sprite) as depth; else the ground (`{0, -inf}`). |
 | `InteractionSystem::update(registry, index, player, events, control)` | On an interact press, publishes one `InteractionRequested` with a candidate per `press` option of every interactable in reach: nearest entity first, then option order. `candidateOf` makes the menu label `"<name>: <label>"`. |
 | `InteractionSystem::updateTouch(registry, player, events)`, `updateProximity(...)` | Publish `InteractionRequested` with one candidate when the player's box enters the zone of an armed `touch` option (the entity's box) or `proximity` option (the box inflated by the option's `radius`, in px): lowest entity id of several, then its first such option (`requestEntered`). |
 | `WarpSystem::update(registry, player, scriptRunning, changeMap)` | Calls the injected `MapChangeFn` with a warp's scene and spawn when the player's box enters it (lowest id of several). An entry while a script runs is ignored. |
@@ -48,7 +50,7 @@ are documented in [engine-ecs](engine-ecs.md).
 | `BattleAISystem::update(registry, player, random, dt)` | The opponent's side of a battle (B11, D61). For each `BattleAIComponent` + `CombatantComponent` entity while the player is a combatant: a dasher is left alone; with no reach it stands still; out of reach it walks (velocity at `speed`, `Walking`) towards the player's box centre; in reach (its box swept by `REACH_FRACTION` 0.9 of `preferredRange` towards the aim touches the player's box, `MoveMotionSystem::sweepEntry`) it stops (`Idle`) and, off cooldown with `thinkTimer` run out, sets `intent {attack, slot 0, aim = the player's box centre}` and draws `thinkTimer = random.range(0, 500) / 1000`. The timer counts down only while the cooldown is 0. Components only, `each`. |
 | `HealthBarSystem::update(registry, rate, dt)` | Moves each `HealthBarComponent::shown` towards `currentHP / maxHP` by at most `rate · dt` (`ease`, `targetOf`), never past it. A bar without a `HealthComponent` is left alone. Scheduled in PostUpdate with `battle.healthBar.easeRate` (B07). |
 | `FloatingTextSystem::spawn`, `FloatingTextSystem::update`, `LifetimeSystem::update` | `spawn` makes a popup (text, colour, offset from its owner; 1.2 s, 16 px), used by the heal effect and `GameSession::popUp`. Popups follow their owner, or its last position once it is gone, rise and fade; entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
-| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `wild`, `health`, `healthBar` (needs a sprite), `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn and adds stats, a moveset (its own `moves`, or else the species') and, without `health`, full health. |
+| `registerGameComponents(components, random)` | Adds `movement`, `traversal`, `wander`, `creature`, `wild`, `health`, `healthBar` (needs a sprite), `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down) and movement state. `creature` rolls its level through `random` at spawn and adds stats, a moveset (its own `moves`, or else the species'), an `ElevationComponent` (grounded, z 0; D83) and, without `health`, full health. |
 | `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and (E05) its `CreatureComponent`, `ExperienceComponent` and `StatsComponent` when it has them, and give them to the new player after a scene change. |
 
 ## 4. Class relationships
@@ -80,7 +82,12 @@ classDiagram
     class INavigationQuery
     class MovementSystem {
         <<namespace>>
-        +update(Registry, EntityID, INavigationQuery, float, PlayerControlComponent_ptr)
+        +update(Registry, EntityID, INavigationQuery, Jump, float, PlayerControlComponent_ptr)
+    }
+    class VerticalMotion {
+        <<namespace>>
+        +takeOff(ElevationComponent, Jump, bool) bool
+        +step(ElevationComponent, Jump, Floor, float)
     }
     class ItemPickup {
         <<namespace>>
@@ -95,6 +102,7 @@ classDiagram
     InteractionSystem ..> InteractableComponent : reads
     InteractionSystem ..> InteractionRequested : publishes
     MovementSystem ..> INavigationQuery : asks
+    MovementSystem ..> VerticalMotion : z
     ItemPickup ..> WorldItemComponent : reads, destroys the entity
 ```
 
@@ -141,7 +149,7 @@ one request; the director picks from its candidates. What happens next is in [ga
 |---|---|
 | Nearest interactable, touch | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/InteractionSystem.h`, `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp` |
 | Warps and the enter rule | `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/WarpSystem.h`, `games/pokemon_rpg/src/ecs/interaction/WarpSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/interaction/TriggerContact.h` |
-| Movement and navigation | `games/pokemon_rpg/include/pokemon_rpg/ecs/movement/MovementSystem.h`, `games/pokemon_rpg/src/ecs/movement/MovementSystem.cpp` |
+| Movement and navigation | `games/pokemon_rpg/include/pokemon_rpg/ecs/movement/MovementSystem.h`, `games/pokemon_rpg/src/ecs/movement/MovementSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/movement/VerticalMotion.h`, `games/pokemon_rpg/src/ecs/movement/VerticalMotion.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/movement/ElevationComponent.h` |
 | Wander AI | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/CreatureAISystem.h`, `games/pokemon_rpg/src/ecs/npc/CreatureAISystem.cpp` |
 | Popups, clip choice | `games/pokemon_rpg/include/pokemon_rpg/ecs/animation/FloatingTextSystem.h`, `games/pokemon_rpg/src/ecs/animation/FloatingTextSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/animation/MovementAnimationSystem.h`, `games/pokemon_rpg/src/ecs/animation/MovementAnimationSystem.cpp` |
 | Health bar easing | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |

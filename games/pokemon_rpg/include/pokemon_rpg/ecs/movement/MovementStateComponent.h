@@ -3,11 +3,12 @@
 
 namespace pokemon_rpg
 {
+// How a creature moves along the ground. Where it is vertically (a jump, a
+// fall) is ElevationComponent's, which varies independently (docs/height).
 enum class MovementState {
     Idle,
     Walking,
-    Sprinting,
-    Jumping
+    Sprinting
 };
 
 struct MovementStateComponent {
@@ -19,7 +20,6 @@ inline std::string toString(MovementState state) {
         case MovementState::Idle:      return "idle";
         case MovementState::Walking:   return "walk";
         case MovementState::Sprinting: return "run";
-        case MovementState::Jumping:   return "jump";
     }
     return "walk";
 }

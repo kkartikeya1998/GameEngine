@@ -30,6 +30,7 @@
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -183,6 +184,20 @@ TEST_SUITE("GameComponents")
         REQUIRE(experience != nullptr);
         CHECK(experience->exp == Experience::at(Growth::MediumFast, 7)); // the fixture's bulbasaur
         CHECK(experience->exp == 343);
+    }
+
+    TEST_CASE("creature adds an elevation, grounded at z 0; nothing else does")
+    {
+        Fixture f;
+        const EntityID creature = f.spawn(R"({"creature": {"species": "bulbasaur"}})");
+        const auto *elevation = f.registry.get<ElevationComponent>(creature);
+        REQUIRE(elevation != nullptr);
+        CHECK(elevation->grounded());
+        CHECK(elevation->z == 0.f);
+        CHECK(elevation->jumpBuffer == 0.f);
+        CHECK(elevation->recovery == 0.f);
+
+        CHECK_FALSE(f.registry.has<ElevationComponent>(f.spawn(R"({"movement": {"speed": 100}})")));
     }
 
     TEST_CASE("creature adds its stats at the level, and full health with the max HP of those stats")

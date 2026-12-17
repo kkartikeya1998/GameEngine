@@ -18,7 +18,8 @@ are one layer up, in [game-session](game-session.md).
 | `TileLayer` | One layer of art: a name, its `Tileset` and one tile number per cell, row by row (`kEmpty` = -1 shows nothing). |
 | `Tile` | What movement needs to know about a cell: its terrain and movement flags. |
 | `Traversal` | Bit flags `Walking`, `Surfing`, `Flying`. |
-| `INavigationQuery` | `inBounds(box)`, `isPassable(box, traversal)` (footprints), `isBlocked(volume, self)`: what `MovementSystem` asks. Implemented by `SessionNavigation`. |
+| `INavigationQuery` | `inBounds(box)`, `isPassable(box, traversal)` (footprints), `isBlocked(volume, self)`, `floorUnder(volume, self)` (H03: the highest finite top under the feet, or the ground): what `MovementSystem` asks. Implemented by `SessionNavigation`. |
+| `Floor` (`Floor.h`) | What an entity stands on (H03, D79): `z` (world px above the map's ground, 0 for the ground) and `depth`, the draw depth of the thing whose top it is (`-inf` for the ground; used from H04). |
 | `Volume`, `ZSpan` (`Volume.h`) | A footprint `AABB` and a vertical span in world px above the map's ground (`kUnbounded` top by default). Two volumes collide when both overlap. The constructor from an `AABB` is explicit. |
 | `SpatialIndex` | Uniform grid of `(EntityID, AABB)` entries: `reset`, `clear`, `insert`, `remove`, `query(box, fn)`. |
 | `SpawnPoint` | Player spawn in world pixels. |
@@ -59,6 +60,7 @@ classDiagram
         +inBounds(AABB) bool*
         +isPassable(AABB, Traversal) bool*
         +isBlocked(Volume, EntityID) bool*
+        +floorUnder(Volume, EntityID) Floor*
     }
     class SpatialIndex {
         +reset(int, int, float)

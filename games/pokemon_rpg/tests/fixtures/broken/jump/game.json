@@ -1,0 +1,6 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "jump": { "height": 0.2, "airTime": 0, "low": 0.3, "buffer": -0.1, "recovery": 0, "gravity": 9.8 }
+}

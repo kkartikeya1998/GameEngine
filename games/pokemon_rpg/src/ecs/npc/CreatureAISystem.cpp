@@ -143,7 +143,8 @@ namespace
         {
             vel.vx = 0.f;
             vel.vy = 0.f;
-            moveState.current = MovementState::Jumping;
+            // A hop in place: no z yet (H07), so it stands and plays idle.
+            moveState.current = MovementState::Idle;
             ai.stateTimer -= dt;
             if (ai.stateTimer <= 0.f)
             {

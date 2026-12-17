@@ -34,6 +34,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.experience = content_.experience;      // and the pace of levelling (D68)
     config_.playerHud = content_.playerHud;        // and the player HUD's look (E06)
     config_.evolution = content_.evolution;        // and the evolution animation's timing (E08)
+    config_.jump = content_.jump;                  // and the jump's arc (docs/height, D82)
     registerEngineComponents(components_);
     registerGameComponents(components_, random_);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));

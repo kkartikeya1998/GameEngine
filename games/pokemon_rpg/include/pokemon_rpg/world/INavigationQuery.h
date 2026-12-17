@@ -2,6 +2,7 @@
 
 #include "engine/ecs/EntityID.h"
 #include "engine/math/AABB.h"
+#include "pokemon_rpg/world/Floor.h"
 #include "pokemon_rpg/world/Traversal.h"
 #include "pokemon_rpg/world/Volume.h"
 
@@ -9,9 +10,10 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // INavigationQuery — what movement asks about the world: is a box on the map,
-// can it cross the tiles under it, and is it in another entity's way. The map
-// questions take the footprint; the entity question takes the whole volume,
-// so a box is only in the way at the heights it spans (docs/height).
+// can it cross the tiles under it, is it in another entity's way, and what
+// would it stand on. The map questions take the footprint; the entity questions
+// take the whole volume, so a box is only in the way at the heights it spans
+// (docs/height).
 // Implemented in session/ (SessionNavigation, D25), so world/ stays free of
 // entities and ecs/ never sees Map.
 // ---------------------------------------------------------------------------
@@ -27,6 +29,11 @@ public:
     virtual bool isPassable(const engine::AABB &box, Traversal traversal) const = 0;
     // The volume overlaps the volume of a solid entity other than `self`.
     virtual bool isBlocked(const Volume &volume, engine::EntityID self) const = 0;
+    // The floor under the volume: the highest finite top above the ground, at
+    // or below the volume's bottom (its feet), of a solid entity other than
+    // `self` whose footprint overlaps it; the map's ground (a default Floor)
+    // if there is none.
+    virtual Floor floorUnder(const Volume &volume, engine::EntityID self) const = 0;
 };
 
 } // namespace pokemon_rpg

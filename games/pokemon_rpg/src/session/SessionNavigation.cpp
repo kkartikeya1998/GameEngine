@@ -24,4 +24,9 @@ bool SessionNavigation::isBlocked(const Volume &volume, EntityID self) const
     return CollisionQuery::isAreaBlocked(registry_, index_, volume, self);
 }
 
+Floor SessionNavigation::floorUnder(const Volume &volume, EntityID self) const
+{
+    return CollisionQuery::floorUnder(registry_, index_, volume, self);
+}
+
 } // namespace pokemon_rpg

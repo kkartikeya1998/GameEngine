@@ -28,6 +28,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     EvolutionAnimationTests.cpp
     TextWrapTests.cpp
     MovementSystemTests.cpp
+    VerticalMotionTests.cpp
     FreeSpotTests.cpp
     SessionNavigationTests.cpp
     SpatialIndexTests.cpp

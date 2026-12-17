@@ -1240,6 +1240,13 @@ player in. ShippedContent checks every finite solid top is ≤ `low` or ≥ `hei
 A press in the air is kept for `jump.buffer` and jumps on landing; `jump.recovery` after a landing blocks the next
 take-off.
 
+*Clarified (owner, 2026-12-17, H03):* as written the two conflict (`buffer` 0.1 s is shorter than `recovery` 0.15 s,
+so a kept press would always run out first). The kept press waits out the recovery: a press in the air counts if it
+comes within `buffer` s of the landing; the buffer runs down only in the air, and once landed the press jumps the
+moment the recovery ends. A press during the recovery also jumps when it ends. Every jump has at least `recovery` on
+the ground, so no bunny-hopping past it. Rejected: a kept press that skips the recovery (chains jumps with no ground
+time), and the literal rule with a larger buffer.
+
 ### D85: The dodge comes from a move's `reach` and `windup` · **Accepted** (owner, 2026-12-17) · height H08
 A dash hits with its footprint × `[0, reach]` (tiles; absent = unbounded, today's behaviour), after `windup` seconds in
 place (the tell). Tackle: `reach: 0.25`, `windup: 0.35`. An airborne user can't start a move (`BattleError::Airborne`,

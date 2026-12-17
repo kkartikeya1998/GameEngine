@@ -23,6 +23,7 @@
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -176,6 +177,7 @@ namespace
         const CreatureStatValues stats = CreatureStats::at(species.base, level);
 
         ctx.add<CreatureComponent>(handle, level);
+        ctx.add<ElevationComponent>(); // every creature can leave the ground (D83), grounded at z 0
         ctx.add<ExperienceComponent>(Experience::at(species.growth, level));
         StatsComponent &battleStats =
             ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);

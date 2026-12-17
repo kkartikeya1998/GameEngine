@@ -99,12 +99,29 @@ struct PlayerHudConfig
     engine::Color fill{72, 160, 248};
 };
 
+// The jump (docs/height, D82, D84): one arc for every form. game.json's "jump"
+// sets these; the values here are what it leaves out. Heights are tiles, times
+// seconds. A jump rises `height` and lands `airTime` after its take-off. `low`
+// is the highest top a walker is meant to be stopped by and a jumper to clear
+// (content is checked against it, H06). A press that can't take off is kept:
+// one in the air for `buffer` s, and once grounded it waits out the
+// `recovery` that follows every landing.
+struct JumpConfig
+{
+    float height = 0.5f;
+    float airTime = 0.55f;
+    float low = 0.25f;
+    float buffer = 0.1f;
+    float recovery = 0.15f;
+};
+
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
 // are in the prefabs; the look of the health bars and the aim marker is in
 // game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
-// into battle, D58, D59), and so are the player HUD's (::playerHud) and the evolution animation's (::evolution). Built once by PokemonGame, which
+// into battle, D58, D59), and so are the player HUD's (::playerHud), the evolution animation's (::evolution)
+// and the jump's (::jump). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -129,6 +146,7 @@ struct GameConfig
     ExperienceConfig experience;
     PlayerHudConfig playerHud;
     EvolutionConfig evolution;
+    JumpConfig jump;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }
