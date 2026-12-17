@@ -45,7 +45,6 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
-#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
@@ -833,29 +832,26 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(dashing(f.registry, f.player));
     }
 
-    TEST_CASE("start gives the opponent's AI the reach of its slot-0 dash in world px, and its wander speed")
+    TEST_CASE("start gives the opponent's AI the reach of its slot-0 dash in world px")
     {
         Fixture f;
         MovesetComponent &moves = f.registry.add<MovesetComponent>(f.wild);
         moves.slots[0] = f.assets->handle<MoveMetadata>("tackle"); // the fixture's: a dash of 3 tiles
         moves.count = 1;
-        f.registry.add<WanderAIComponent>(f.wild).wanderSpeed = 60.f;
         f.startWild();
         const auto *ai = f.registry.get<BattleAIComponent>(f.wild);
         REQUIRE(ai != nullptr);
         CHECK(ai->preferredRange == doctest::Approx(3 * kTile));
-        CHECK(ai->speed == 60.f);
         CHECK(ai->thinkTimer == 0.f);
     }
 
-    TEST_CASE("an opponent with no move, or not a wanderer, gets no reach or no speed")
+    TEST_CASE("an opponent with no move gets no reach")
     {
         Fixture f;
-        f.startWild(); // no MovesetComponent, no WanderAIComponent
+        f.startWild(); // no MovesetComponent
         const auto *ai = f.registry.get<BattleAIComponent>(f.wild);
         REQUIRE(ai != nullptr);
         CHECK(ai->preferredRange == 0.f);
-        CHECK(ai->speed == 0.f);
     }
 
     TEST_CASE("the end stops the opponent its AI was walking, and leaves the player's velocity alone")

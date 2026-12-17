@@ -3,12 +3,9 @@
 #include <cmath>
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/VelocityComponent.h"
-#include "engine/ecs/components/DirectionComponent.h"
 #include "engine/utility/Random.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
-#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -34,33 +31,25 @@ namespace
         return static_cast<float>(random.range(0, steps - 1)) / 100.f;
     }
 
-    void stopAndEnterIdle(engine::VelocityComponent &vel, MovementStateComponent &moveState,
-                                  WanderAIComponent &ai, float timer)
+    void stopAndEnterIdle(ActorIntentComponent &intent, WanderAIComponent &ai, float timer)
     {
-        vel.vx = 0.f;
-        vel.vy = 0.f;
-        moveState.current = MovementState::Idle;
+        intent.move = {0.f, 0.f};
         ai.state = CreatureState::Idle;
         ai.stateTimer = timer;
         ai.movingElapsed = 0.f;
     }
 
-    // Starts a hop in place: a take-off with the configured jump, only when
-    // grounded and out of recovery, so no press is ever left in jumpBuffer
-    // (only the player's MovementSystem call would use one). False if it
-    // can't hop (no elevation, in the air, or in its landing recovery).
-    bool takeOffHop(engine::Registry &registry, const GameConfig &config, engine::EntityID id)
+    // Whether a jump press would take off at once (VerticalMotion::takeOff's
+    // own condition): it has an elevation, is grounded and out of its landing
+    // recovery. The hop presses only then, so the press is used up by its
+    // take-off and never kept in jumpBuffer for later.
+    bool canHop(const engine::Registry &registry, engine::EntityID id)
     {
-        auto *elevation = registry.get<ElevationComponent>(id);
-        if (!elevation || !elevation->grounded() || elevation->recovery > 0.f)
-            return false;
-        const bool tookOff =
-            VerticalMotion::takeOff(*elevation, VerticalMotion::jumpOf(config.jump, config.tileSize), true);
-        elevation->jumpBuffer = 0.f; // used up by the take-off, or dropped if it couldn't
-        return tookOff;
+        const auto *elevation = registry.get<ElevationComponent>(id);
+        return elevation && elevation->grounded() && elevation->recovery <= 0.f;
     }
 
-    void pickNewTarget(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
+    void pickNewTarget(const engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
                               WanderAIComponent &ai, const engine::PositionComponent &pos)
     {
         const float tileSize = config.tileSize;
@@ -87,37 +76,32 @@ namespace
         ai.targetY = pos.y;
     }
 
-    void updateOne(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id, float dt)
+    void updateOne(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
+                   WanderAIComponent &ai, float dt)
     {
-        auto *posPtr = registry.get<engine::PositionComponent>(id);
-        auto *velPtr = registry.get<engine::VelocityComponent>(id);
-        auto *dirPtr = registry.get<engine::DirectionComponent>(id);
-        auto *moveStatePtr = registry.get<MovementStateComponent>(id);
-        auto *aiPtr = registry.get<WanderAIComponent>(id);
-
-        if (!posPtr || !velPtr || !dirPtr || !moveStatePtr || !aiPtr)
+        const auto *posPtr = registry.get<engine::PositionComponent>(id);
+        auto *intentPtr = registry.get<ActorIntentComponent>(id);
+        if (!posPtr || !intentPtr)
             return;
 
-        auto &pos = *posPtr;
-        auto &vel = *velPtr;
-        auto &moveState = *moveStatePtr;
-        auto &ai = *aiPtr;
-        (void)dirPtr; // presence-checked above; DirectionSystem writes facing, not this system
+        const auto &pos = *posPtr;
+        auto &intent = *intentPtr;
 
         switch (ai.state)
         {
         case CreatureState::Idle:
         {
-            vel.vx = 0.f;
-            vel.vy = 0.f;
-            moveState.current = MovementState::Idle;
+            intent.move = {0.f, 0.f};
             ai.stateTimer -= dt;
             if (ai.stateTimer <= 0.f)
             {
                 if (random.chance(JUMP_CHANCE_DENOMINATOR))
                 {
-                    if (takeOffHop(registry, config, id))
-                        ai.state = CreatureState::Jumping; // airborne now; AIMovement carries it up
+                    if (canHop(registry, id))
+                    {
+                        intent.jump = true; // AIMovement takes off with it in this step
+                        ai.state = CreatureState::Jumping;
+                    }
                     else
                         ai.stateTimer = IDLE_TIMER_MIN; // can't hop: idle again
                 }
@@ -137,38 +121,35 @@ namespace
 
             if (dist < ARRIVE_THRESHOLD)
             {
-                stopAndEnterIdle(vel, moveState, ai, IDLE_TIMER_MIN + idleJitter(random));
+                stopAndEnterIdle(intent, ai, IDLE_TIMER_MIN + idleJitter(random));
                 break;
             }
 
             ai.movingElapsed += dt;
             if (ai.movingElapsed > MOVING_TIMEOUT)
             { // gave up trying — target unreachable
-                stopAndEnterIdle(vel, moveState, ai, IDLE_AFTER_TIMEOUT);
+                stopAndEnterIdle(intent, ai, IDLE_AFTER_TIMEOUT);
                 break;
             }
 
-            vel.vx = (toX / dist) * ai.wanderSpeed;
-            vel.vy = (toY / dist) * ai.wanderSpeed;
-            moveState.current = MovementState::Walking;
+            intent.move = {toX / dist, toY / dist};
 
-            // Facing isn't decided here: DirectionSystem::update resolves
-            // the 8-way facing from vel.vx/vel.vy for every entity with a
-            // DirectionComponent. It runs after this system in each fixed
-            // step (SessionSchedule.cpp), so it sees the velocity set above.
+            // Speed, gait and facing aren't decided here: MovementSystem
+            // (AIMovement, after this system) moves it at its speed and
+            // writes its gait, and DirectionSystem turns the velocity into
+            // facing later in the step.
             break;
         }
         case CreatureState::Jumping:
         {
-            // A hop in place: velocity 0, so it lands where it took off and
+            // A hop in place: no move, so it lands where it took off and
             // can't cross a low top. MovementSystem (AIMovement, after this
             // system) moves z; MovementAnimationSystem plays "jump" from
             // the elevation, not from MovementState.
-            vel.vx = 0.f;
-            vel.vy = 0.f;
-            moveState.current = MovementState::Idle;
-            // The step that took off is still in Idle above, so the hop is
-            // airborne by the first time this runs.
+            intent.move = {0.f, 0.f};
+            // The step that pressed is still in Idle above, and its
+            // AIMovement took off, so the hop is airborne by the first time
+            // this runs.
             const auto *elevation = registry.get<ElevationComponent>(id);
             if (!elevation || elevation->grounded())
             {
@@ -184,11 +165,11 @@ namespace
     void update(engine::Registry &registry, const GameConfig &config, Random &random, float dt)
     {
         // updateOne reads and writes components only (no add/remove/destroy).
-        registry.each<WanderAIComponent>([&](engine::EntityID id, const WanderAIComponent &)
+        registry.each<WanderAIComponent>([&](engine::EntityID id, WanderAIComponent &ai)
         {
             if (registry.has<CombatantComponent>(id))
                 return; // BattleDirector stopped it; the battle AI moves it
-            updateOne(registry, config, random, id, dt);
+            updateOne(registry, config, random, id, ai, dt);
         });
     }
 } // namespace CreatureAISystem

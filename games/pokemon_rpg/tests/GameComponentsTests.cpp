@@ -19,6 +19,7 @@
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
@@ -122,6 +123,11 @@ TEST_SUITE("GameComponents")
         CHECK(movement->speed == 90.f);
         CHECK(movement->sprintMultiplier == 2.f);
         f.checkAtRest(e);
+        const auto *intent = f.registry.get<ActorIntentComponent>(e); // what it is moved by (D94)
+        REQUIRE(intent != nullptr);
+        CHECK(intent->move == engine::Vec2f{0.f, 0.f});
+        CHECK_FALSE(intent->sprint);
+        CHECK_FALSE(intent->jump);
 
         const EntityID byDefault = f.spawn(R"({"movement": {"speed": 90}})");
         CHECK(f.registry.get<FreeMovementComponent>(byDefault)->sprintMultiplier == 1.5f);
@@ -138,12 +144,16 @@ TEST_SUITE("GameComponents")
         CHECK((f.registry.get<MovementCapabilityComponent>(bird)->flags == Traversal::Flying));
     }
 
-    TEST_CASE("wander adds the AI, and a tile restriction only when tiles are given")
+    TEST_CASE("wander adds the AI, its intent, its speed (no sprint), and a tile restriction only when tiles are given")
     {
         Fixture f;
         const EntityID anywhere = f.spawn(R"({"wander": {"speed": 60}})");
         REQUIRE(f.registry.has<WanderAIComponent>(anywhere));
-        CHECK(f.registry.get<WanderAIComponent>(anywhere)->wanderSpeed == 60.f);
+        REQUIRE(f.registry.has<ActorIntentComponent>(anywhere));
+        const auto *speed = f.registry.get<FreeMovementComponent>(anywhere); // D97
+        REQUIRE(speed != nullptr);
+        CHECK(speed->speed == 60.f);
+        CHECK(speed->sprintMultiplier == 1.f);
         CHECK_FALSE(f.registry.has<TileRestrictionComponent>(anywhere));
         f.checkAtRest(anywhere);
 
@@ -455,6 +465,8 @@ TEST_SUITE("GameComponents")
         CHECK(f.errors(R"({"wander": {"speed": -5, "allowedTiles": [[0, 0], [1, -1]]}})") ==
               Errors{"components.wander.speed: must be > 0",
                      "components.wander.allowedTiles[1]: a tile can't be negative"});
+        CHECK(f.errors(R"({"movement": {"speed": 90}, "wander": {"speed": 60}})") ==
+              Errors{"components.wander: can't be combined with \"movement\": both set the entity's speed (D97)"});
         CHECK(f.errors(R"({"creature": {"species": "missingno", "level": [0, 3]}})") ==
               Errors{"components.creature.species: unknown Species 'missingno'",
                      "components.creature.level: must be >= 1"});

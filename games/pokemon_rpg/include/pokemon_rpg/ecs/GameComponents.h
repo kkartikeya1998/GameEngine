@@ -17,7 +17,8 @@ namespace pokemon_rpg
 // also hold runtime state, which a file can't set.
 
 // "movement": moves freely, driven by input. Adds FreeMovementComponent and
-// what moving needs: velocity, direction (down) and movement state.
+// what moving needs: velocity, direction (down), movement state and an
+// ActorIntentComponent (what it is moved by, D94).
 struct MovementDef
 {
     float speed = 0.f; // world px/s
@@ -32,7 +33,9 @@ struct TraversalDef
 };
 
 // "wander": walks around by itself. Adds WanderAIComponent, what moving needs
-// (see "movement") and, if tiles are given, TileRestrictionComponent.
+// (see "movement"), FreeMovementComponent{speed, 1} (its speed, no sprint,
+// D97) and, if tiles are given, TileRestrictionComponent. Can't be combined
+// with "movement".
 struct WanderDef
 {
     float speed = 0.f;               // world px/s

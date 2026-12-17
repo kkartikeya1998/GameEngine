@@ -215,8 +215,8 @@ A battle is a mode of the session in the world, not a screen (D50). `start` chec
 `CreatureComponent`, a `HealthComponent` with HP left, not the same entity), then adds `CombatantComponent` (side) and
 `HealthBarComponent` to both and `BattleAIComponent` to the opponent, zeroes their velocity, sets them `Idle` and
 publishes `BattleStarted`. The opponent's `BattleAIComponent` gets its reach, `preferredRange` = the slot-0 move's
-`DashMotion::range` × tile size (0 without a dash: it then stands still and never attacks), and its `speed`, the
-`WanderAIComponent::wanderSpeed` (D61). `CreatureAISystem` skips combatants, so the opponent stops wandering;
+`DashMotion::range` × tile size (0 without a dash: it then stands still and never attacks, D61); it walks at its
+own `FreeMovementComponent` speed (`wander.speed`, D97). `CreatureAISystem` skips combatants, so the opponent stops wandering;
 `BattleAISystem` walks it up to the player instead. The player walks freely (D56 Q1).
 
 `update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0, then ends

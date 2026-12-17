@@ -13,9 +13,9 @@ namespace pokemon_rpg
 // combatant too:
 //   - mid-dash (ActorRules: motion-driven): left alone; MoveMotionSystem moves it;
 //   - no reach (preferredRange 0): stands still, never attacks;
-//   - out of reach: walks towards the player's box centre at `speed`
-//     (velocity and Walking; AIMovement moves it);
-//   - in reach: stops (Idle) and, once its cooldown is over and its
+//   - out of reach: walks towards the player's box centre (its intent's
+//     `move`: AIMovement moves it at its FreeMovementComponent's speed, D97);
+//   - in reach: stops (a zero `move`) and, once its cooldown is over and its
 //     thinkTimer has run out, sets intent {attack, slot 0, aim = the
 //     player's box centre} and draws a new thinkTimer of 0–0.5 s from
 //     `random`. BattleDirector uses the intent in the same step; one it
@@ -23,7 +23,8 @@ namespace pokemon_rpg
 // "In reach": the AI's box, swept from its box centre towards the aim by
 // REACH_FRACTION of preferredRange, touches the player's box
 // (MoveMotionSystem::sweepEntry), so a dash started there reaches it.
-// Pure: reads and writes components only, randomness only from `random`.
+// It writes intents only, never velocity or gait (D95). Pure: reads and
+// writes components only, randomness only from `random`.
 // ---------------------------------------------------------------------------
 namespace BattleAISystem
 {

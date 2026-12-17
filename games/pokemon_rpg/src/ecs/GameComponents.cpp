@@ -11,6 +11,7 @@
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
@@ -56,12 +57,14 @@ namespace
             check.error("needs a collider with \"solid\": false, or the player can't walk into it");
     }
 
-    // What every moving entity has, whoever decides where it goes.
+    // What every moving entity has, whoever decides where it goes: the
+    // intent is what MovementSystem moves it by (D94).
     void addMotion(SpawnContext &ctx)
     {
         ctx.ensure<VelocityComponent>();
         ctx.ensure<MovementStateComponent>();
         ctx.add<DirectionComponent>(Direction::DOWN);
+        ctx.add<ActorIntentComponent>();
     }
 
     MovementDef parseMovement(JsonReader &in)
@@ -132,12 +135,15 @@ namespace
         for (std::size_t i = 0; i < def.allowedTiles.size(); ++i)
             if (def.allowedTiles[i].x < 0 || def.allowedTiles[i].y < 0)
                 check.errorAt(std::format("allowedTiles[{}]", i), "a tile can't be negative");
+        if (check.def<MovementDef>())
+            check.error("can't be combined with \"movement\": both set the entity's speed (D97)");
     }
 
     void spawnWander(const WanderDef &def, SpawnContext &ctx)
     {
         addMotion(ctx);
-        ctx.add<WanderAIComponent>().wanderSpeed = def.speed;
+        ctx.add<WanderAIComponent>();
+        ctx.add<FreeMovementComponent>(def.speed, 1.f); // no sprint (D97)
         if (def.allowedTiles.empty())
             return;
         std::unordered_set<TileCoord, TileCoordHash> tiles;

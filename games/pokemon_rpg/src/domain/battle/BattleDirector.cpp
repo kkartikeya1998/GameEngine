@@ -33,7 +33,6 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
-#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/WorldEvents.h"
 
@@ -160,8 +159,6 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     registry_.add<HealthBarComponent>(setup.opponent);
     BattleAIComponent ai;
     ai.preferredRange = reachOf(registry_, assets_, setup.opponent, config_.tileSize);
-    if (const auto *wander = registry_.get<WanderAIComponent>(setup.opponent))
-        ai.speed = wander->wanderSpeed;
     if (ai.preferredRange <= 0.f)
         LOG_DEBUG(std::format("BattleDirector: opponent {} has no dash in slot 0: it won't fight back",
                               setup.opponent.index));

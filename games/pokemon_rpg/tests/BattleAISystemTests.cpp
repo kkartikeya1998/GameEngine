@@ -2,7 +2,9 @@
 // registry: approaching, attacking in reach only, the cooldown and its
 // jitter, the same choices for the same seed, and doing nothing outside a
 // battle or mid-dash. BattleDirector's part (using the intent, the cooldown)
-// is emulated by fightFor; the session tests run the real one.
+// is emulated by fightFor; the session tests run the real one. The AI writes
+// intents only (docs/actor_state, M03a): its walk is the intent's `move`, a
+// unit vector that AIMovement turns into velocity and gait.
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -13,14 +15,13 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/VelocityComponent.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
-#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
 {
@@ -29,13 +30,14 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
-using engine::VelocityComponent;
+using engine::Vec2f;
 
 namespace
 {
     constexpr float kStep = 1.f / 60.f;
     constexpr float kReach = 64.f;    // a dash of 1 tile at 64 px
-    constexpr float kSpeed = 60.f;    // px/s
+    constexpr float kSpeed = 60.f;    // px/s, what AIMovement would move it at
+    const Vec2f kEarlier{0.6f, 0.8f}; // an intent left from before the step
     constexpr float kCooldown = 0.8f; // Tackle's
 
     // 16 x 16 boxes at offset 0: the box of (x, y) is (x - 8, y - 16), its centre (x, y - 8).
@@ -60,11 +62,9 @@ namespace
         EntityID opponent(float gap, float y = 0.f, float reach = kReach)
         {
             const EntityID id = combatant(16.f + gap, y, BattleSide::Opponent);
-            registry.add<VelocityComponent>(id, 3.f, 4.f);
-            registry.add<MovementStateComponent>(id).current = MovementState::Walking;
+            registry.add<ActorIntentComponent>(id).move = kEarlier;
             BattleAIComponent ai;
             ai.preferredRange = reach;
-            ai.speed = kSpeed;
             registry.add<BattleAIComponent>(id, ai);
             return id;
         }
@@ -72,8 +72,7 @@ namespace
         void update() { BattleAISystem::update(registry, player, random, kStep); }
 
         CombatantComponent &side(EntityID id) { return *registry.get<CombatantComponent>(id); }
-        const VelocityComponent &velocity(EntityID id) { return *registry.get<VelocityComponent>(id); }
-        MovementState state(EntityID id) { return registry.get<MovementStateComponent>(id)->current; }
+        Vec2f move(EntityID id) { return registry.get<ActorIntentComponent>(id)->move; }
 
         // `steps` fixed steps of the AI, then of BattleDirector::update's part
         // for `id`: the cooldown counts down, and an attack intent is cleared
@@ -100,7 +99,7 @@ namespace
 
 TEST_SUITE("BattleAISystem")
 {
-    TEST_CASE("out of reach the opponent walks towards the player's box centre at its speed, and doesn't attack")
+    TEST_CASE("out of reach the opponent asks to walk towards the player's box centre, and doesn't attack")
     {
         Fixture f;
         const EntityID wild = f.opponent(100.f, 30.f); // box centre (116, 22); the player's (0, -8)
@@ -109,9 +108,8 @@ TEST_SUITE("BattleAISystem")
         const float dx = 0.f - 116.f;
         const float dy = -8.f - 22.f;
         const float length = std::sqrt(dx * dx + dy * dy);
-        CHECK(f.velocity(wild).vx == doctest::Approx(dx / length * kSpeed));
-        CHECK(f.velocity(wild).vy == doctest::Approx(dy / length * kSpeed));
-        CHECK(f.state(wild) == MovementState::Walking);
+        CHECK(f.move(wild).x == doctest::Approx(dx / length));
+        CHECK(f.move(wild).y == doctest::Approx(dy / length));
         CHECK_FALSE(f.side(wild).intent.attack);
     }
 
@@ -121,9 +119,7 @@ TEST_SUITE("BattleAISystem")
         const EntityID wild = f.opponent(40.f);
         f.update();
 
-        CHECK(f.velocity(wild).vx == 0.f);
-        CHECK(f.velocity(wild).vy == 0.f);
-        CHECK(f.state(wild) == MovementState::Idle);
+        CHECK(f.move(wild) == Vec2f{0.f, 0.f});
         const CombatIntent intent = f.side(wild).intent;
         CHECK(intent.attack);
         CHECK(intent.slot == 0);
@@ -140,13 +136,13 @@ TEST_SUITE("BattleAISystem")
         f.update();
         CHECK(f.side(inside).intent.attack);
         CHECK_FALSE(f.side(below).intent.attack);
-        CHECK(f.state(below) == MovementState::Walking);
+        CHECK(f.move(below) != Vec2f{0.f, 0.f}); // walks
 
         Fixture g;
         const EntityID justOut = g.opponent(edge + 0.5f);
         g.update();
         CHECK_FALSE(g.side(justOut).intent.attack);
-        CHECK(g.velocity(justOut).vx < 0.f); // closes in, to the left
+        CHECK(g.move(justOut).x < 0.f); // closes in, to the left
     }
 
     TEST_CASE("a walking opponent attacks once it has closed in, and not before")
@@ -158,8 +154,8 @@ TEST_SUITE("BattleAISystem")
         {
             f.update();
             auto *pos = f.registry.get<PositionComponent>(wild); // AIMovement's job, by hand: nothing blocks
-            pos->x += f.velocity(wild).vx * kStep;
-            pos->y += f.velocity(wild).vy * kStep;
+            pos->x += f.move(wild).x * kSpeed * kStep;
+            pos->y += f.move(wild).y * kSpeed * kStep;
             ++steps;
         }
         REQUIRE(f.side(wild).intent.attack);
@@ -246,9 +242,7 @@ TEST_SUITE("BattleAISystem")
         const EntityID wild = f.opponent(40.f);
         f.registry.add<ActionComponent>(wild, ActionComponent{UsingMove{{}, "walk", DashState{}}});
         f.update();
-        CHECK(f.velocity(wild).vx == 3.f);
-        CHECK(f.velocity(wild).vy == 4.f);
-        CHECK(f.state(wild) == MovementState::Walking);
+        CHECK(f.move(wild) == kEarlier); // untouched
         CHECK_FALSE(f.side(wild).intent.attack);
     }
 
@@ -257,9 +251,7 @@ TEST_SUITE("BattleAISystem")
         Fixture f;
         const EntityID wild = f.opponent(40.f, 0.f, 0.f);
         CHECK(f.fightFor(wild, 120).empty());
-        CHECK(f.velocity(wild).vx == 0.f);
-        CHECK(f.velocity(wild).vy == 0.f);
-        CHECK(f.state(wild) == MovementState::Idle);
+        CHECK(f.move(wild) == Vec2f{0.f, 0.f});
     }
 
     TEST_CASE("when the battle is over the AI does nothing: the player isn't a combatant, or the opponent isn't")
@@ -269,14 +261,13 @@ TEST_SUITE("BattleAISystem")
         f.registry.remove<CombatantComponent>(f.player);
         f.update();
         CHECK_FALSE(f.side(wild).intent.attack);
-        CHECK(f.velocity(wild).vx == 3.f);
+        CHECK(f.move(wild) == kEarlier);
 
         Fixture g;
         const EntityID other = g.opponent(100.f);
         g.registry.remove<CombatantComponent>(other); // its AI component left on: the system asks for both
         g.update();
-        CHECK(g.velocity(other).vx == 3.f);
-        CHECK(g.velocity(other).vy == 4.f);
+        CHECK(g.move(other) == kEarlier);
     }
 }
 

@@ -1,8 +1,9 @@
 // Tests for MovementSystem (pokemon_rpg/ecs/movement/MovementSystem.h) against a fake
-// INavigationQuery: what it asks the port, and the player/AI difference
-// (a non-null input means the player; blocked AI keeps its velocity). The jump
-// (docs/height, H03) against the session's real navigation: boxes with and
-// without a top, through CollisionQuery and the spatial index.
+// INavigationQuery: what it asks the port, and one path for every mover, the
+// player and the AI alike, moved by its ActorIntentComponent (docs/actor_state,
+// M03a; a blocked axis is zeroed for everyone, D98). The jump (docs/height,
+// H03) against the session's real navigation: boxes with and without a top,
+// through CollisionQuery and the spatial index.
 #include <doctest/doctest.h>
 
 #include <vector>
@@ -53,23 +54,22 @@ namespace
     constexpr float kDt = 0.5f;
     const VerticalMotion::Jump kNoJump{}; // for movers without an elevation
 
-    EntityID makeMover(Registry &registry, float vx, float vy)
+    // A mover at (10, 20) with a 16 x 16 box, at `speed` px/s (sprint × 2),
+    // asking to move along `move`.
+    EntityID makeMover(Registry &registry, engine::Vec2f move, float speed = 1.f)
     {
         EntityID id = registry.create();
         registry.add<PositionComponent>(id, 10.f, 20.f);
-        registry.add<VelocityComponent>(id, vx, vy);
+        registry.add<VelocityComponent>(id);
         registry.add<DirectionComponent>(id);
         registry.add<MovementStateComponent>(id);
         registry.add<CollisionComponent>(id, 0.f, 0.f, 16.f, 16.f);
+        registry.add<FreeMovementComponent>(id, speed, 2.f);
+        registry.add<ActorIntentComponent>(id).move = move;
         return id;
     }
 
-    EntityID makePlayer(Registry &registry)
-    {
-        EntityID id = makeMover(registry, 0.f, 0.f);
-        registry.add<FreeMovementComponent>(id, 100.f);
-        return id;
-    }
+    ActorIntentComponent &intentOf(Registry &registry, EntityID id) { return *registry.get<ActorIntentComponent>(id); }
 }
 
 // A 20 x 10 map of 64 px tiles, all ground, and the player: 100 px/s, a 16 x
@@ -96,6 +96,7 @@ struct JumpWorld
         registry.add<MovementStateComponent>(id);
         registry.add<CollisionComponent>(id, 0.f, 0.f, 16.f, 8.f);
         registry.add<FreeMovementComponent>(id, 100.f);
+        registry.add<ActorIntentComponent>(id);
         registry.add<ElevationComponent>(id);
         return id;
     }
@@ -117,10 +118,11 @@ struct JumpWorld
     {
         for (int i = 0; i < steps; ++i)
         {
-            PlayerControlComponent input;
-            input.move = {1.f, 0.f};
-            input.jumpRequested = jumpFirst && i == 0;
-            MovementSystem::update(registry, player, navigation, jump, kStep, &input);
+            auto &intent = *registry.get<ActorIntentComponent>(player);
+            intent.move = {1.f, 0.f};
+            intent.jump = jumpFirst && i == 0;
+            MovementSystem::update(registry, player, navigation, jump, kStep);
+            intent.clearPresses(); // what ConsumeInputPresses does
         }
     }
 
@@ -130,23 +132,77 @@ struct JumpWorld
 
 TEST_SUITE("MovementSystem")
 {
-    TEST_CASE("an AI entity moves by velocity times dt on each free axis")
+    TEST_CASE("a mover moves by its intent times its speed on each free axis, and walks")
     {
         Registry registry;
         FakeNavigation nav;
-        EntityID id = makeMover(registry, 4.f, -2.f);
+        EntityID id = makeMover(registry, {0.8f, -0.4f}, 10.f);
 
         MovementSystem::update(registry, id, nav, kNoJump, kDt);
 
-        CHECK(registry.get<PositionComponent>(id)->x == doctest::Approx(12.f));
-        CHECK(registry.get<PositionComponent>(id)->y == doctest::Approx(19.f));
+        CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(8.f));
+        CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(-4.f));
+        CHECK(registry.get<PositionComponent>(id)->x == doctest::Approx(14.f));
+        CHECK(registry.get<PositionComponent>(id)->y == doctest::Approx(18.f));
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Walking);
+    }
+
+    TEST_CASE("a move longer than 1 is scaled down to 1; sprint multiplies the speed and sprints")
+    {
+        Registry registry;
+        FakeNavigation nav;
+        EntityID id = makeMover(registry, {3.f, 4.f}, 10.f); // length 5
+
+        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(6.f));
+        CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(8.f));
+
+        intentOf(registry, id).move = {1.f, 0.f};
+        intentOf(registry, id).sprint = true;
+        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(20.f)); // the multiplier 2
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Sprinting);
+    }
+
+    TEST_CASE("no move: velocity 0 and idle")
+    {
+        Registry registry;
+        FakeNavigation nav;
+        EntityID id = makeMover(registry, {0.f, 0.f}, 10.f);
+        registry.get<VelocityComponent>(id)->vx = 5.f; // whatever it was: the intent decides
+        registry.get<MovementStateComponent>(id)->current = MovementState::Walking;
+
+        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+
+        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
+        CHECK(registry.get<PositionComponent>(id)->x == 10.f);
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
+    }
+
+    TEST_CASE("without an intent or a speed it does nothing")
+    {
+        Registry registry;
+        FakeNavigation nav;
+        EntityID noIntent = makeMover(registry, {1.f, 0.f}, 10.f);
+        registry.remove<ActorIntentComponent>(noIntent);
+        EntityID noSpeed = makeMover(registry, {1.f, 0.f}, 10.f);
+        registry.remove<FreeMovementComponent>(noSpeed);
+        registry.get<VelocityComponent>(noSpeed)->vx = 3.f;
+
+        MovementSystem::update(registry, noIntent, nav, kNoJump, kDt);
+        MovementSystem::update(registry, noSpeed, nav, kNoJump, kDt);
+
+        CHECK(registry.get<PositionComponent>(noIntent)->x == 10.f);
+        CHECK(registry.get<PositionComponent>(noSpeed)->x == 10.f);
+        CHECK(registry.get<VelocityComponent>(noSpeed)->vx == 3.f); // untouched
+        CHECK(nav.blockedSelf.empty());
     }
 
     TEST_CASE("isBlocked is asked with the moving entity as self")
     {
         Registry registry;
         FakeNavigation nav;
-        EntityID id = makeMover(registry, 4.f, -2.f);
+        EntityID id = makeMover(registry, {1.f, -1.f});
 
         MovementSystem::update(registry, id, nav, kNoJump, kDt);
 
@@ -155,10 +211,11 @@ TEST_SUITE("MovementSystem")
         CHECK(nav.blockedSelf[1] == id);
     }
 
-    TEST_CASE("a blocked AI entity stays put and keeps its velocity")
+    TEST_CASE("a blocked mover stays put, loses its velocity on the blocked axis and goes idle (D98)")
     {
         Registry registry;
-        EntityID id = makeMover(registry, 4.f, -2.f);
+        EntityID id = makeMover(registry, {0.8f, -0.4f}, 10.f);
+        registry.get<MovementStateComponent>(id)->current = MovementState::Walking;
 
         SUBCASE("blocked by an entity") { FakeNavigation nav; nav.blocked = true;
             MovementSystem::update(registry, id, nav, kNoJump, kDt); }
@@ -169,8 +226,33 @@ TEST_SUITE("MovementSystem")
 
         CHECK(registry.get<PositionComponent>(id)->x == 10.f);
         CHECK(registry.get<PositionComponent>(id)->y == 20.f);
-        CHECK(registry.get<VelocityComponent>(id)->vx == 4.f);
-        CHECK(registry.get<VelocityComponent>(id)->vy == -2.f);
+        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
+        CHECK(registry.get<VelocityComponent>(id)->vy == 0.f);
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
+        CHECK(intentOf(registry, id).move == engine::Vec2f{0.8f, -0.4f}); // the request isn't changed
+    }
+
+    TEST_CASE("a mover blocked on one axis keeps the other: against a wall it faces along it and walks")
+    {
+        // Its box starts at x 2 (resolve: x - width / 2): any step right leaves
+        // the bounds, so x is refused and y is free.
+        struct RightWall final : INavigationQuery
+        {
+            bool inBounds(const AABB &box) const override { return box.x <= 2.f; }
+            bool isPassable(const AABB &, Traversal) const override { return true; }
+            bool isBlocked(const Volume &, EntityID) const override { return false; }
+            Floor floorUnder(const Volume &, EntityID) const override { return {}; }
+        } nav;
+        Registry registry;
+        EntityID id = makeMover(registry, {0.6f, 0.8f}, 10.f);
+
+        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+
+        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
+        CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(8.f));
+        CHECK(registry.get<PositionComponent>(id)->x == 10.f);
+        CHECK(registry.get<PositionComponent>(id)->y == doctest::Approx(24.f));
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Walking);
     }
 
     TEST_CASE("tiles are not queried for a box that is out of bounds")
@@ -178,7 +260,7 @@ TEST_SUITE("MovementSystem")
         Registry registry;
         FakeNavigation nav;
         nav.bounds = false;
-        EntityID id = makeMover(registry, 4.f, -2.f);
+        EntityID id = makeMover(registry, {1.f, -1.f});
 
         MovementSystem::update(registry, id, nav, kNoJump, kDt);
 
@@ -189,7 +271,7 @@ TEST_SUITE("MovementSystem")
     {
         Registry registry;
         FakeNavigation nav;
-        EntityID id = makeMover(registry, 4.f, 0.f);
+        EntityID id = makeMover(registry, {1.f, 0.f});
 
         SUBCASE("no capability")
         {
@@ -204,38 +286,6 @@ TEST_SUITE("MovementSystem")
             REQUIRE(nav.passableAsked.size() == 1);
             CHECK(nav.passableAsked[0] == (Traversal::Surfing | Traversal::Flying));
         }
-    }
-
-    TEST_CASE("with input the player moves at its speed and walks")
-    {
-        Registry registry;
-        FakeNavigation nav;
-        EntityID id = makePlayer(registry);
-        PlayerControlComponent input;
-        input.move = {1.f, 0.f};
-
-        MovementSystem::update(registry, id, nav, kNoJump, kDt, &input);
-
-        CHECK(registry.get<PositionComponent>(id)->x == doctest::Approx(60.f));
-        CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(100.f));
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Walking);
-    }
-
-    TEST_CASE("a blocked player stays put, loses its velocity on that axis and goes idle")
-    {
-        Registry registry;
-        FakeNavigation nav;
-        nav.blocked = true;
-        EntityID id = makePlayer(registry);
-        registry.get<MovementStateComponent>(id)->current = MovementState::Walking;
-        PlayerControlComponent input;
-        input.move = {1.f, 0.f};
-
-        MovementSystem::update(registry, id, nav, kNoJump, kDt, &input);
-
-        CHECK(registry.get<PositionComponent>(id)->x == 10.f);
-        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
     }
 
     TEST_CASE("a walker is blocked by a low box")
@@ -320,12 +370,11 @@ TEST_SUITE("MovementSystem")
         CHECK(w.x() <= 132.f);
     }
 
-    TEST_CASE("the AI steps z too, but never takes off")
+    TEST_CASE("without a move it still steps z: off a top it falls and lands")
     {
         JumpWorld w;
         auto &elevation = *w.registry.get<ElevationComponent>(w.player);
         elevation.z = 16.f; // on a top that isn't there: it falls
-        elevation.jumpBuffer = 1.f; // a kept press, which only the player's input takes off with
         MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
         CHECK(w.elevation().airborne());
         CHECK(w.elevation().z < 16.f);
@@ -333,6 +382,16 @@ TEST_SUITE("MovementSystem")
             MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
         CHECK(w.elevation().grounded());
         CHECK(w.elevation().z == 0.f);
+    }
+
+    TEST_CASE("a jump press in the intent takes any mover off, the same as the player's")
+    {
+        JumpWorld w;
+        w.registry.get<ActorIntentComponent>(w.player)->jump = true;
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
+        CHECK(w.elevation().airborne());
+        CHECK(w.elevation().z > 0.f);
+        CHECK(w.elevation().jumpBuffer == 0.f); // used up by the take-off
     }
 }
 

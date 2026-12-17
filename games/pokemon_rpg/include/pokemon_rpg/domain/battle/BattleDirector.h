@@ -59,7 +59,8 @@ struct BattleSetup
 //
 // start() checks both sides, adds those components, stops both and publishes
 // BattleStarted. The opponent's BattleAIComponent gets the reach of its slot-0
-// move (a dash's range, world px; 0 for none) and its wander speed (D61). useMove() starts a combatant's move (its action,
+// move (a dash's range, world px; 0 for none, D61); it walks at its own
+// speed (FreeMovementComponent, D97). useMove() starts a combatant's move (its action,
 // with the motion MoveRunner builds) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side

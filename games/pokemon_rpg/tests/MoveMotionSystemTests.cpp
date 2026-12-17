@@ -21,6 +21,7 @@
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
@@ -290,12 +291,15 @@ TEST_SUITE("MoveMotion")
     {
         Fixture f;
         f.registry.get<VelocityComponent>(f.attacker)->vx = 50.f;
+        f.registry.add<FreeMovementComponent>(f.attacker, 100.f); // a mover asking to walk
+        f.registry.add<ActorIntentComponent>(f.attacker).move = {0.f, 1.f};
         f.registry.add<AnimationComponent>(f.attacker, "idle");
         f.dash({1.f, 0.f});
         ActorAction::usingMove(f.registry.get<ActionComponent>(f.attacker))->clip = "attack";
 
         MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, 1.f);
         CHECK(f.at() == kOrigin);
+        CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx == 50.f); // not even its velocity
 
         engine::AssetDatabase noClips{engine::EngineConfig{}}; // the attacker has no set: no jump clip
         noClips.finalize();
