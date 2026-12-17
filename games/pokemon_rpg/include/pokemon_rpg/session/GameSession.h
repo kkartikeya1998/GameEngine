@@ -19,7 +19,7 @@
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/session/Scene.h"
 #include "pokemon_rpg/session/SessionContext.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
@@ -80,7 +80,7 @@ public:
     // fixed step consumes them), then runs the schedule (SessionSchedule.h):
     // simulation frameTime.fixedSteps times with fixedDt, presentation once.
     // Then applies a pending map change, if any.
-    void tick(const engine::FrameTime &frameTime, const PlayerControlComponent &input);
+    void tick(const engine::FrameTime &frameTime, const ActorIntentComponent &input);
 
     // Read access for rendering and overlays (Registry has a const API, D37).
     const World &world() const { return world_; }
@@ -169,7 +169,7 @@ private:
     std::string sceneId_;
     engine::EntityID player_{};
     engine::EntityID camera_{};
-    PlayerControlComponent intent_;
+    ActorIntentComponent intent_; // the frame bridge (D95): survives a map change's registry.clear()
     std::optional<MapChange> pendingMapChange_;
     ItemGrantFn grantItem_;       // itemGrant(), bound once for the schedule
     MapChangeFn changeMap_;       // requestMapChange, bound once for the schedule

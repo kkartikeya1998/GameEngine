@@ -331,8 +331,7 @@ TEST_SUITE("GameComponents")
         CHECK(health->maxHP == 35);
         REQUIRE(f.registry.has<InventoryComponent>(e));
         CHECK(f.registry.get<InventoryComponent>(e)->items.empty());
-        REQUIRE(f.registry.has<PlayerControlComponent>(e));
-        CHECK_FALSE(f.registry.get<PlayerControlComponent>(e)->interactRequested);
+        CHECK(f.registry.has<PlayerControlComponent>(e)); // a marker: the input comes through the intent
     }
 
     TEST_CASE("interactable names an interaction and leaves the target key to the placement")

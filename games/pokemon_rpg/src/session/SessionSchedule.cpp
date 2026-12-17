@@ -40,7 +40,6 @@
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
@@ -78,16 +77,13 @@ namespace
         return VerticalMotion::jumpOf(ctx.config.jump, ctx.config.tileSize);
     }
 
-    // The session's input (move, sprint, the jump press) becomes the player's
-    // intent (D95): from here on the player is moved like any other mover.
+    // The session's input (move, sprint and the presses) becomes the player's
+    // intent (D95): from here on the player moves, attacks and interacts like
+    // any other actor.
     void playerIntent(SessionContext &ctx)
     {
         if (auto *intent = ctx.registry.get<ActorIntentComponent>(ctx.player))
-        {
-            intent->move = ctx.intent.move;
-            intent->sprint = ctx.intent.sprinting;
-            intent->jump = ctx.intent.jumpRequested;
-        }
+            *intent = ctx.intent;
     }
 
     void playerMovement(SessionContext &ctx, float dt)
@@ -163,15 +159,12 @@ namespace
                 ctx.spatial.remove(id);
     }
 
-    // The player's attack press becomes its combatant intent (D59), which the
-    // director uses after its cooldowns and end checks, like the opponent's.
-    // Outside a battle the player has no CombatantComponent: the press is
-    // dropped (ConsumeInputPresses clears it at the end of the step).
+    // The director uses each combatant's attack intent (the player's, copied
+    // by PlayerIntent, and the opponent's, from BattleAI) after its cooldowns
+    // and end checks (D59). Outside a battle the director uses nothing: the
+    // press is dropped (ConsumeInputPresses clears it at the end of the step).
     void battleCommands(SessionContext &ctx, float dt)
     {
-        if (ctx.intent.attackRequested)
-            if (auto *combatant = ctx.registry.get<CombatantComponent>(ctx.player))
-                combatant->intent = CombatIntent{true, ctx.intent.attackSlot, ctx.intent.aim};
         forgetDestroyedCombatants(ctx, [&] { ctx.battles.update(dt); });
     }
 
@@ -237,7 +230,7 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "Warp", [](SessionContext &ctx, float)
           { WarpSystem::update(ctx.registry, ctx.player, ctx.interactions.isRunning(), ctx.changeMap); });
     s.add(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
-          { InteractionSystem::update(ctx.registry, ctx.spatial, ctx.player, ctx.events, ctx.intent); });
+          { InteractionSystem::update(ctx.registry, ctx.spatial, ctx.player, ctx.events); });
     // After the press: of a press and an entry in one step, the press is
     // published first and starts its script.
     s.add(Stage::FixedUpdate, "TouchDetect",
@@ -252,9 +245,7 @@ void buildSessionSchedule(SessionScheduler &s)
     // its acceptor's buffer (the jump buffer).
     s.add(Stage::FixedUpdate, "ConsumeInputPresses", [](SessionContext &ctx, float)
           {
-              ctx.intent.interactRequested = false;
-              ctx.intent.jumpRequested = false;
-              ctx.intent.attackRequested = false;
+              ctx.intent.clearPresses();
               ctx.registry.each<ActorIntentComponent>([](EntityID, ActorIntentComponent &intent)
                                                       { intent.clearPresses(); });
           });

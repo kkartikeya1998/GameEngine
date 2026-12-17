@@ -11,7 +11,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -85,10 +85,10 @@ namespace
     }
 } // namespace
 
-    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events,
-                       const PlayerControlComponent &control)
+    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events)
     {
-        if (!control.interactRequested)
+        const auto *intent = registry.get<ActorIntentComponent>(player);
+        if (!intent || !intent->interact)
             return;
 
         auto *pos = registry.get<engine::PositionComponent>(player);

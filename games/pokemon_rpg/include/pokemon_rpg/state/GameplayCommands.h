@@ -30,7 +30,7 @@ class SprintCommand : public engine::ICommand<GameplayIntent>
 public:
     void execute(GameplayIntent &intent) const override
     {
-        intent.control.sprinting = true;
+        intent.control.sprint = true;
     }
 };
 
@@ -39,7 +39,7 @@ class JumpCommand : public engine::ICommand<GameplayIntent>
 public:
     void execute(GameplayIntent &intent) const override
     {
-        intent.control.jumpRequested = true;
+        intent.control.jump = true;
     }
 };
 
@@ -48,13 +48,13 @@ class InteractCommand : public engine::ICommand<GameplayIntent>
 public:
     void execute(GameplayIntent &intent) const override
     {
-        intent.control.interactRequested = true;
+        intent.control.interact = true;
     }
 };
 
 // Uses the move in `slot` (0–3) of the player's moveset (B10, D55). Which key
 // fires a slot is the binding; which move a slot holds is MovesetComponent.
-// The aim is filled by GameplayState from the mouse.
+// The aim is filled by GameplayState from the mouse when a press is present.
 class AttackCommand : public engine::ICommand<GameplayIntent>
 {
 public:
@@ -65,8 +65,7 @@ public:
 
     void execute(GameplayIntent &intent) const override
     {
-        intent.control.attackRequested = true;
-        intent.control.attackSlot = slot_;
+        intent.control.attack = AttackRequest{slot_, {}};
     }
 
 private:

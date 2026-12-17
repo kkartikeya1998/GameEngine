@@ -14,7 +14,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick` (held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, B10; a map change drops unused presses), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick(frameTime, ActorIntentComponent)` (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `IEvolutionPresenter&` (E08), `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs` and every species' form (`forms`, by species id). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
@@ -31,7 +31,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 ```mermaid
 classDiagram
     class GameSession {
-        +tick(FrameTime, PlayerControlComponent)
+        +tick(FrameTime, ActorIntentComponent)
         +requestMapChange(sceneId, spawn)
         +world() World
         +inventory() InventoryService
@@ -113,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a: the session's move, sprint and jump into the player's `ActorIntentComponent`) → `PlayerMovement` (+ re-index) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`) → `PlayerMovement` (+ re-index) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(battle or script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` (follows the player; while it uses a move, `ActorAction::homeOf`: the dash's origin, D60) |
@@ -121,22 +121,22 @@ classDiagram
 ```mermaid
 flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
-    B --> PI["PlayerIntent: ctx.intent (move, sprint, jump) into the player's ActorIntentComponent (M03a)"]
+    B --> PI["PlayerIntent: ctx.intent (move, sprint, the jump, attack and interact presses) copied into the player's ActorIntentComponent (M03a, M03b)"]
     PI --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize): by its intent: take-off, x, y, z; then reindex(player)"]
     C --> D["CreatureAI: wander decisions into each wanderer's intent (move; a hop presses jump, H07, M03a), in place (combatants skipped)"]
     D --> BA["BattleAI: BattleAISystem::update: the opponent walks into its move's reach, then sets its attack intent on cooldown + jitter (D61)"]
     BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update by its intent, as the player's (a hop takes off here), then reindex(it)"]
-    E --> BC["BattleCommands: an attack press becomes the player's CombatantComponent::intent; BattleDirector::update (cooldowns; Won, Lost, Fled; then each intent → useMove, once); a destroyed opponent leaves the index"]
+    E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled; then each combatant's ActorIntentComponent::attack → useMove, once, M03b); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: the windup, then dashes out (sweep, contact within the reach → MoveHit, wall or a body out of reach, range) and back; re-index (H08)"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
     BR --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
-    W --> H["InteractionDetect: press options in reach, nearest first, publish InteractionRequested"]
+    W --> H["InteractionDetect: the player's intent asks to interact? press options in reach, nearest first, publish InteractionRequested"]
     H --> T["TouchDetect: player entered a touch option's box? publish InteractionRequested"]
     T --> P["ProximityDetect: player entered a proximity option's zone (box + radius)? publish InteractionRequested"]
     P --> I["Lifetime: destroy expired entities"]
-    I --> J["ConsumeInputPresses: clear interact, jump and attack presses, and every ActorIntentComponent's presses"]
+    I --> J["ConsumeInputPresses: clearPresses on ctx.intent (jump, attack, interact) and on every ActorIntentComponent"]
 ```
 
 `isBlocked` (asked by `MovementSystem` through `SessionNavigation`) queries the index, so each mover must be

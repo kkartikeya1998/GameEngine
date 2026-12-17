@@ -410,7 +410,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `health` | `max` | `HealthComponent` | game |
 | `healthBar` | `offset` | `HealthBarAnchorComponent` | game |
 | `inventory` | none | `InventoryComponent` | game |
-| `playerControl` | none | `PlayerControlComponent` | game |
+| `playerControl` | none | `PlayerControlComponent`, a marker: this entity takes the player's input. The input reaches it through its `ActorIntentComponent`, so it moves, attacks and interacts only with `movement` too | game |
 | `interactable` | `interaction`, `trigger`, `radius`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`, `radius`) | `InteractableComponent` (name, one option per entry) | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |

@@ -17,7 +17,7 @@ changed).
 | Layer | Pieces |
 |---|---|
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
-| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown, `CombatIntent`), `BattleAIComponent`, `HealthBarComponent`; the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
+| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`; the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
@@ -29,8 +29,8 @@ changed).
 | Type | Role |
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
-| `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. `intent` is what the combatant wants this step (D59). |
-| `CombatIntent` | `{attack, slot, aim}`. Set by `BattleCommands` from the player's press and by `BattleAISystem` for the opponent; used once by `BattleDirector::update`. |
+| `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
+| `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it and tries it once with `useMove` (a refusal is dropped). A combatant without an intent is not used. |
 | `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px), filled by the director at start (D61). It walks at its `FreeMovementComponent` speed (D97). |
 | `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready` or `UsingMove {move, clip, MotionState motion}`. Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. While it runs the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
@@ -68,6 +68,7 @@ classDiagram
         +sweepEntry(AABB, Vec2f, AABB) float
     }
     class CombatantComponent
+    class ActorIntentComponent
     class BattleAIComponent
     class ActionComponent
     class DashState
@@ -79,12 +80,13 @@ classDiagram
     GameSession *-- MoveHit : hits_ buffer
     BattleDirector *-- MoveRunner
     BattleDirector ..> DamageCalc : resolveHits
-    BattleDirector ..> CombatantComponent : adds, removes, uses intent
+    BattleDirector ..> CombatantComponent : adds, removes
+    BattleDirector ..> ActorIntentComponent : uses and clears attack
     BattleDirector ..> BattleAIComponent : adds, fills
     MoveRunner ..> DashState : builds
     BattleDirector ..> ActionComponent : ActorAction start
     ActionComponent *-- DashState : UsingMove motion
-    BattleAISystem ..> CombatantComponent : sets intent
+    BattleAISystem ..> ActorIntentComponent : sets move and attack
     BattleAISystem ..> MoveMotionSystem : sweepEntry
     MoveMotionSystem ..> ActionComponent : advances the dash, ActorAction finish
     MoveMotionSystem ..> MoveHit : appends
@@ -135,9 +137,9 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["CreatureAI: combatants skipped"] --> B["BattleAI: the opponent walks into its reach, then sets its intent on cooldown + 0–0.5 s"]
-    B --> C["AIMovement: moves it by its velocity"]
-    C --> D["BattleCommands: the player's press → its intent; BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each intent → useMove → MoveRunner builds a DashState → ActorAction::start"]
+    A["CreatureAI: combatants skipped"] --> B["BattleAI: the opponent walks into its reach, then sets its attack intent on cooldown + 0–0.5 s"]
+    B --> C["AIMovement: moves it by its move intent"]
+    C --> D["BattleCommands: BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
     D --> E["MoveMotion: stands out its windup, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
     E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end"]
     F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayRenderer draws bars and the aim marker, FeedbackPopups makes the damage popups"]

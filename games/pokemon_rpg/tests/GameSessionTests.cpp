@@ -48,7 +48,6 @@
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/session/GameSession.h"
 
@@ -134,7 +133,7 @@ namespace
 
     // Ticks with `input` until `done()` or `maxTicks` ticks; the ticks it took.
     template <typename Done>
-    int tickUntil(GameSession &session, EventBus &events, const PlayerControlComponent &input, Done done,
+    int tickUntil(GameSession &session, EventBus &events, const ActorIntentComponent &input, Done done,
                   int maxTicks = 120)
     {
         int ticks = 0;
@@ -147,9 +146,9 @@ namespace
         return ticks;
     }
 
-    PlayerControlComponent walking(float x, float y)
+    ActorIntentComponent walking(float x, float y)
     {
-        PlayerControlComponent input;
+        ActorIntentComponent input;
         input.move = {x, y};
         return input;
     }
@@ -225,20 +224,18 @@ namespace
         return {b.x + b.width / 2.f, b.y + b.height / 2.f};
     }
 
-    PlayerControlComponent attacking(std::size_t slot, Vec2f aim)
+    ActorIntentComponent attacking(std::size_t slot, Vec2f aim)
     {
-        PlayerControlComponent input;
-        input.attackRequested = true;
-        input.attackSlot = slot;
-        input.aim = aim;
+        ActorIntentComponent input;
+        input.attack = AttackRequest{slot, aim};
         return input;
     }
 
     // Presses interact for one tick and delivers the request.
     void pressInteract(GameSession &session, EventBus &events)
     {
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session.tick(frame(1.0 / 60.0), press);
         events.dispatch();
     }
@@ -285,7 +282,7 @@ TEST_SUITE("GameSession")
     {
         Fixture f;
         auto session = f.makeSession();
-        PlayerControlComponent input;
+        ActorIntentComponent input;
         input.move = {1.f, 0.f};
 
         session->tick(frame(1.0 / 60.0), input);
@@ -310,7 +307,7 @@ TEST_SUITE("GameSession")
         registry.add<WorldItemComponent>(item, "potion", 2);
         registry.add<CollisionComponent>(item, -8.f, -16.f, 16.f, 16.f, false);
 
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
 
         CHECK(session->inventory().count(session->player(), "potion") == 2);
         CHECK_FALSE(registry.alive(item));
@@ -329,8 +326,8 @@ TEST_SUITE("GameSession")
         registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "start/sign";
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
-        PlayerControlComponent input;
-        input.interactRequested = true;
+        ActorIntentComponent input;
+        input.interact = true;
         session->tick(frame(1.0 / 60.0), input);
 
         const auto requests = f.drain<InteractionRequested>();
@@ -374,7 +371,7 @@ TEST_SUITE("GameSession")
         std::vector<MapLoaded> loaded;
         Subscription grantedSub = f.events.subscribe<ItemGranted>([&](const ItemGranted &e) { granted.push_back(e); });
         Subscription loadedSub = f.events.subscribe<MapLoaded>([&](const MapLoaded &e) { loaded.push_back(e); });
-        PlayerControlComponent input;
+        ActorIntentComponent input;
         input.move = {1.f, 0.f};
         session->tick(frame(1.0 / 60.0), input);
         f.events.dispatch();
@@ -405,7 +402,7 @@ TEST_SUITE("GameSession")
         const EntityID oldCamera = session->camera();
 
         session->requestMapChange(kSecond, "corner");
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         const auto loaded = f.drain<MapLoaded>();
 
         REQUIRE(loaded.size() == 1);
@@ -422,7 +419,7 @@ TEST_SUITE("GameSession")
         CHECK(cam->followTarget == session->player());
 
         // Ticking after the reload uses the new ids (the systems' context sees them).
-        PlayerControlComponent input;
+        ActorIntentComponent input;
         input.move = {1.f, 0.f};
         session->tick(frame(1.0 / 60.0), input);
         CHECK(playerX(*session) > 100.f);
@@ -445,11 +442,11 @@ TEST_SUITE("GameSession")
         checkAt(128.f, 192.f);
 
         session.requestMapChange(kSecond);
-        session.tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        session.tick(frame(1.0 / 60.0, 0), ActorIntentComponent{});
         checkAt(96.f, 160.f);
 
         session.requestMapChange(kSecond, "corner");
-        session.tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        session.tick(frame(1.0 / 60.0, 0), ActorIntentComponent{});
         checkAt(100.f, 100.f);
     }
 
@@ -466,7 +463,7 @@ TEST_SUITE("GameSession")
         const int maxHP = health->maxHP;
 
         session->requestMapChange(kSecond);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
 
         CHECK(session->inventory().count(session->player(), "potion") == 3);
         health = registry.get<HealthComponent>(session->player());
@@ -489,7 +486,7 @@ TEST_SUITE("GameSession")
         registry.add<StatsComponent>(session->player(), 11, 12, 13, 14, 15);
 
         session->requestMapChange(kSecond);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
 
         const auto *creature = registry.get<CreatureComponent>(session->player());
         REQUIRE(creature != nullptr);
@@ -510,17 +507,17 @@ TEST_SUITE("GameSession")
         registry.add<CreatureComponent>(session->player(), f.loaded.assets.handle<Species>("bulbasaur"), 5);
         registry.add<ElevationComponent>(session->player());
 
-        PlayerControlComponent jump;
-        jump.jumpRequested = true;
+        ActorIntentComponent jump;
+        jump.jump = true;
         session->tick(frame(1.0 / 60.0), jump);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         const auto *elevation = registry.get<ElevationComponent>(session->player());
         REQUIRE(elevation != nullptr);
         CHECK(elevation->airborne());
         CHECK(elevation->z > 0.f);
 
         session->requestMapChange(kSecond);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         elevation = registry.get<ElevationComponent>(session->player());
         REQUIRE(elevation != nullptr); // it carried a creature, so it has one
         CHECK(elevation->grounded());
@@ -544,23 +541,23 @@ TEST_SUITE("GameSession")
         EntityID sign = spawnAtPlayer(*session);
         registry.add<InteractableComponent>(sign, "dialogueThenGift"); // two dialogues
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch();
         REQUIRE(session->interactions().isRunning());
 
         (void)session->progression().grant(player, session->progression().toNextLevel(player)); // a win
         REQUIRE(registry.get<CreatureComponent>(player)->level == 7);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK(f.presenter.evolutions.empty());
         REQUIRE(f.presenter.finishDialogue());
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK(f.presenter.evolutions.empty()); // the second dialogue is open
         REQUIRE(f.presenter.finishDialogue());
         REQUIRE_FALSE(session->interactions().isRunning());
 
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         REQUIRE(f.presenter.evolutions.size() == 1);
         CHECK(f.presenter.evolutions[0].intoName == "Moth");
         REQUIRE(f.presenter.finishEvolution());
@@ -571,7 +568,7 @@ TEST_SUITE("GameSession")
         CHECK(collider.offsetY == -32.f);
         CHECK(f.drain<Evolved>().size() == 1);
 
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK(f.presenter.evolutions.size() == 1); // once
     }
 
@@ -583,11 +580,11 @@ TEST_SUITE("GameSession")
         registry.add<CreatureComponent>(session->player(), f.loaded.assets.handle<Species>("larva"), 6);
         registry.add<ExperienceComponent>(session->player(), Experience::at(Growth::MediumFast, 6));
         (void)session->progression().grant(session->player(), session->progression().toNextLevel(session->player()));
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         REQUIRE(f.presenter.finishEvolution());
 
         session->requestMapChange(kSecond);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
 
         const EntityID player = session->player();
         REQUIRE(registry.has<CreatureComponent>(player));
@@ -611,7 +608,7 @@ TEST_SUITE("GameSession")
         registry.add<CollisionComponent>(rock, 0.f, 0.f, 16.f, 16.f);
 
         (void)session->progression().grant(player, session->progression().toNextLevel(player));
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{}); // indexes the rock, shows the evolution
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{}); // indexes the rock, shows the evolution
         REQUIRE(f.presenter.finishEvolution());
 
         // Out of the rock: 8 px right (the moth box starts where the rock ends),
@@ -629,8 +626,8 @@ TEST_SUITE("GameSession")
         Fixture f;
         auto session = f.makeSession();
 
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->requestMapChange(kSecond);
         session->tick(frame(1.0 / 120.0, 0), press); // no fixed step: the press is still pending
 
@@ -638,7 +635,7 @@ TEST_SUITE("GameSession")
         EntityID sign = spawnAtPlayer(*session);
         registry.add<InteractableComponent>(sign, "giftPotion");
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
-        session->tick(frame(1.0 / 60.0, 1), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0, 1), ActorIntentComponent{});
 
         CHECK(f.drain<InteractionRequested>().empty());
     }
@@ -649,7 +646,7 @@ TEST_SUITE("GameSession")
         auto session = f.makeSession();
         session->requestMapChange(kSecond);
         session->requestMapChange(kStart);
-        session->tick(frame(1.0 / 60.0, 0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0, 0), ActorIntentComponent{});
 
         const auto loaded = f.drain<MapLoaded>();
         REQUIRE(loaded.size() == 1);
@@ -664,7 +661,7 @@ TEST_SUITE("GameSession")
         const EntityID player = session->player();
         SUBCASE("scene") { session->requestMapChange("nowhere"); }
         SUBCASE("spawn") { session->requestMapChange(kSecond, "nowhere"); }
-        CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), PlayerControlComponent{}), EngineException);
+        CHECK_THROWS_AS(session->tick(frame(1.0 / 60.0), ActorIntentComponent{}), EngineException);
 
         CHECK_FALSE(session->mapChangePending());
         const GameSession &readOnly = *session; // the const world() renderers use
@@ -682,15 +679,15 @@ TEST_SUITE("GameSession")
         registry.add<InteractableComponent>(sign, "waitThenGift"); // waits 0.5 s, then grants a potion
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch(); // onFrameEnd: the director starts the script
         REQUIRE(session->interactions().isRunning());
 
-        session->tick(frame(0.3, 0), PlayerControlComponent{}); // the Update stage runs without a fixed step
+        session->tick(frame(0.3, 0), ActorIntentComponent{}); // the Update stage runs without a fixed step
         CHECK(session->inventory().count(session->player(), "potion") == 0);
-        session->tick(frame(0.3, 0), PlayerControlComponent{});
+        session->tick(frame(0.3, 0), ActorIntentComponent{});
         CHECK(session->inventory().count(session->player(), "potion") == 1);
         CHECK_FALSE(session->interactions().isRunning());
     }
@@ -704,8 +701,8 @@ TEST_SUITE("GameSession")
         registry.add<InteractableComponent>(sign, "dialogueThenGift");
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch();
         REQUIRE(f.presenter.dialogues == std::vector<std::string>{"Take this."});
@@ -723,14 +720,14 @@ TEST_SUITE("GameSession")
         EntityID sign = spawnAtPlayer(*session);
         registry.add<InteractableComponent>(sign, "dialogueThenGift");
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch();
         REQUIRE(session->interactions().isRunning());
 
         session->requestMapChange(kSecond);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         f.events.dispatch(); // MapLoaded
         CHECK_FALSE(session->interactions().isRunning());
 
@@ -747,15 +744,15 @@ TEST_SUITE("GameSession")
         GameSession session(f.deps(), kStart, "sign"); // on "gift_sign", which starts giftPotion
         auto interact = [&]
         {
-            PlayerControlComponent press;
-            press.interactRequested = true;
+            ActorIntentComponent press;
+            press.interact = true;
             session.tick(frame(1.0 / 60.0), press);
             f.events.dispatch();
         };
         auto changeMap = [&](const char *sceneId, const char *spawn)
         {
             session.requestMapChange(sceneId, spawn);
-            session.tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session.tick(frame(1.0 / 60.0), ActorIntentComponent{});
             f.events.dispatch();
         };
 
@@ -799,8 +796,8 @@ TEST_SUITE("GameSession")
         registry.add<InteractableComponent>(sign, "dialogueThenGift");
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->requestMapChange(kSecond); // F5 and E in one frame
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch();
@@ -815,7 +812,7 @@ TEST_SUITE("GameSession")
         Fixture f30;
         auto at60 = f60.makeSession();
         auto at30 = f30.makeSession();
-        PlayerControlComponent input;
+        ActorIntentComponent input;
         input.move = {1.f, 0.f};
 
         for (int i = 0; i < 60; ++i)
@@ -832,7 +829,7 @@ TEST_SUITE("GameSession")
     {
         Fixture f;
         auto session = f.makeSession();
-        PlayerControlComponent input;
+        ActorIntentComponent input;
         input.move = {1.f, 0.f};
 
         session->tick(frame(1.0 / 120.0, 0), input);
@@ -851,15 +848,15 @@ TEST_SUITE("GameSession")
         registry.add<InteractableComponent>(sign, "giftPotion");
         registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
 
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->tick(frame(1.0 / 120.0, 0), press);
         CHECK(f.drain<InteractionRequested>().empty());
 
-        session->tick(frame(1.0 / 30.0, 2), PlayerControlComponent{}); // two steps, one request
+        session->tick(frame(1.0 / 30.0, 2), ActorIntentComponent{}); // two steps, one request
         CHECK(f.drain<InteractionRequested>().size() == 1);
 
-        session->tick(frame(1.0 / 60.0, 1), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0, 1), ActorIntentComponent{});
         CHECK(f.drain<InteractionRequested>().empty());
     }
 
@@ -878,7 +875,7 @@ TEST_SUITE("GameSession")
         Fixture f;
         auto first = f.makeSession();
         REQUIRE(first->itemGrant()(first->player(), "potion", 5));
-        first->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        first->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         first.reset(); // GameplayState::onExit
 
         auto second = f.makeSession(); // GameplayState::onEnter again
@@ -915,12 +912,12 @@ TEST_SUITE("GameSession")
         Fixture f;
         auto session = f.makeSession();
         session->requestMapChange(kSecond, "corner");
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         f.events.dispatch();
         REQUIRE(session->sceneId() == kSecond);
 
         for (int i = 0; i < 10; ++i)
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK(session->sceneId() == kSecond); // standing on it
         for (int i = 0; i < 30; ++i) // 64 px down: off the warp
             session->tick(frame(1.0 / 60.0), walking(0.f, 1.f));
@@ -944,8 +941,8 @@ TEST_SUITE("GameSession")
         const EntityID warp = spawnRightOfPlayer(*session, 40.f, 32.f); // 24 px right of the player's box
         registry.add<WarpComponent>(warp, kSecond, "default");
 
-        PlayerControlComponent press;
-        press.interactRequested = true;
+        ActorIntentComponent press;
+        press.interact = true;
         session->tick(frame(1.0 / 60.0), press);
         f.events.dispatch();
         REQUIRE(session->interactions().isRunning());
@@ -956,7 +953,7 @@ TEST_SUITE("GameSession")
         CHECK(session->sceneId() == kStart);
 
         for (int i = 0; i < 30; ++i) // the script ends; the player stays inside
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK_FALSE(session->interactions().isRunning());
         CHECK(session->inventory().count(session->player(), "potion") == 1);
         CHECK(session->sceneId() == kStart);
@@ -990,7 +987,7 @@ TEST_SUITE("GameSession")
         CHECK(session->inventory().count(session->player(), "potion") == 1);
 
         for (int i = 0; i < 5; ++i) // still inside
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         f.events.dispatch();
         CHECK(requests.size() == 1);
     }
@@ -1018,7 +1015,7 @@ TEST_SUITE("GameSession")
         };
         const auto step = [&]
         {
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
             f.events.dispatch();
         };
         const auto potions = [&] { return session->inventory().count(player, "potion"); };
@@ -1066,11 +1063,11 @@ TEST_SUITE("GameSession")
         CHECK(registry.has<CombatantComponent>(session->player()));
         CHECK(registry.has<CombatantComponent>(wild));
         for (int i = 0; i < 10; ++i)
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK(session->battles().isRunning());
 
         registry.get<HealthComponent>(wild)->currentHP = 0; // B08 brings damage
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK_FALSE(session->battles().isRunning());
         CHECK_FALSE(registry.alive(wild)); // a wild loser is removed
         CHECK_FALSE(registry.has<CombatantComponent>(session->player()));
@@ -1084,7 +1081,7 @@ TEST_SUITE("GameSession")
         REQUIRE(ended.size() == 1);
         CHECK(ended[0].outcome == BattleOutcome::Won);
         for (int i = 0; i < 3; ++i) // the opponent left the spatial index with the registry
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
     }
 
     TEST_CASE("the opponent stops wandering while the battle runs, and the player walks freely")
@@ -1133,7 +1130,7 @@ TEST_SUITE("GameSession")
         Registry &registry = session->world().registry();
         const EntityID warp = spawnRightOfPlayer(*session, 40.f, 32.f);
         registry.add<WarpComponent>(warp, kSecond, "default");
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{}); // the warp sees the player outside: armed
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{}); // the warp sees the player outside: armed
         pressInteract(*session, f.events);
         REQUIRE(session->battles().isRunning());
 
@@ -1161,7 +1158,7 @@ TEST_SUITE("GameSession")
 
         registry.destroy(owner); // a fainted wild creature
         for (int i = 0; i < 30; ++i)
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         REQUIRE(registry.alive(popups[0]));
         CHECK(registry.get<PositionComponent>(popups[0])->x == at.x);
         CHECK(registry.get<PositionComponent>(popups[0])->y < at.y - f.config.tileSize * 0.5f);
@@ -1188,7 +1185,7 @@ TEST_SUITE("GameSession")
         // press and another aim, and the press keeps its own.
         session->tick(frame(1.0 / 60.0, 0), attacking(0, target)); // the opponent's box centre
         CHECK_FALSE(dashing(registry, session->player()));
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         const auto *dash = ActorAction::motion<DashState>(registry.get<ActionComponent>(session->player()));
         REQUIRE(dash != nullptr);
         const Vec2f toTarget{target.x - from.x, target.y - from.y};
@@ -1199,7 +1196,7 @@ TEST_SUITE("GameSession")
 
         for (int i = 0; i < 120 && dashing(registry, session->player()); ++i)
         {
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
             f.events.dispatch();
         }
         CHECK_FALSE(dashing(registry, session->player()));
@@ -1235,12 +1232,12 @@ TEST_SUITE("GameSession")
 
         // Walking up: a second at 60 px/s closes it from 304 px to about 244 px, still out of reach (173 px).
         for (int i = 0; i < 60; ++i)
-            session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         f.events.dispatch();
         CHECK(registry.get<PositionComponent>(wild)->x < startX - 50.f);
         CHECK(hitsOnPlayer == 0);
 
-        const int ticks = tickUntil(*session, f.events, PlayerControlComponent{},
+        const int ticks = tickUntil(*session, f.events, ActorIntentComponent{},
                                     [&] { return !session->battles().isRunning(); }, 60 * 30);
         CHECK(ticks < 60 * 30);
         CHECK(hitsOnPlayer >= 1);
@@ -1292,7 +1289,7 @@ TEST_SUITE("GameSession")
         armForBattle(*session, f.loaded.assets, wild);
         pressInteract(*session, f.events); // the opponent's battle script
         REQUIRE(session->battles().isRunning());
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK_FALSE(dashing(registry, session->player()));
     }
 
@@ -1305,11 +1302,11 @@ TEST_SUITE("GameSession")
         REQUIRE(session->battles().isRunning());
 
         session->requestMapChange(kSecond);
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         f.events.dispatch(); // MapLoaded
         CHECK_FALSE(session->battles().isRunning());
         CHECK_FALSE(session->interactions().isRunning());
-        session->tick(frame(1.0 / 60.0), PlayerControlComponent{});
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         CHECK(f.presenter.dialogues.empty());
         CHECK(session->inventory().count(session->player(), "potion") == 0);
     }

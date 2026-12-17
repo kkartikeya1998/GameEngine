@@ -89,9 +89,13 @@ void GameplayState::update(const FrameTime &frameTime)
         return;
 
     GameplayIntent intent = bindings_.poll(ctx_.engine.input);
-    // The mouse in the world, through the last frame's camera view (B10).
-    const InputManager &input = ctx_.engine.input;
-    intent.control.aim = windowToWorld(input.mousePosition(), input.windowSize(), lastView_);
+    // An attack press aims at the mouse in the world, through the last frame's
+    // camera view (B10).
+    if (intent.control.attack)
+    {
+        const InputManager &input = ctx_.engine.input;
+        intent.control.attack->aim = windowToWorld(input.mousePosition(), input.windowSize(), lastView_);
+    }
     if (intent.openPause)
     {
         ctx_.engine.states.push(StateFactory::makePause(ctx_));

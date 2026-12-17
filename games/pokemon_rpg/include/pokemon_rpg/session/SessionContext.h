@@ -18,7 +18,7 @@ class InteractionDirector;
 class ProgressionService;
 struct GameConfig;
 class Map;
-struct PlayerControlComponent;
+struct ActorIntentComponent;
 class SpatialIndex;
 struct MoveHit;
 
@@ -42,10 +42,12 @@ struct SessionContext
     // rebuilt first in each fixed step, and an entity is re-indexed right
     // after it moves (S29, D39).
     SpatialIndex &spatial;
-    // This frame's player intent. Held state (move, sprint) is overwritten each
-    // frame; presses (interact, jump, attack) are kept until a fixed step has run, then
-    // cleared by ConsumeInputPresses.
-    PlayerControlComponent &intent;
+    // The frame's player input, the bridge from frames to fixed steps (D95):
+    // the PlayerIntent stage copies it to the player's intent. Held state
+    // (move, sprint) is overwritten each frame; presses (jump, attack,
+    // interact) are kept until a fixed step has run, then cleared by
+    // ConsumeInputPresses.
+    ActorIntentComponent &intent;
     // The session's ids: reassigned when a map load respawns the player and
     // camera, so systems always read the current ones.
     const engine::EntityID &player;

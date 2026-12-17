@@ -32,6 +32,7 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
@@ -117,6 +118,7 @@ namespace
             registry.add<MovementStateComponent>(id).current = MovementState::Walking;
             registry.add<CreatureComponent>(id);
             registry.add<ActionComponent>(id); // the creature spawn's (D94)
+            registry.add<ActorIntentComponent>(id); // every mover's (D94)
             registry.add<HealthComponent>(id, hp, hp);
             return id;
         }
@@ -129,6 +131,9 @@ namespace
         Result<void, BattleError> start(EntityID opponent) { return director->start({player, opponent}, record()); }
 
         void startWild() { REQUIRE(start(wild).ok()); }
+
+        // `id`'s attack press, looked up each time (another add to the pool may move it).
+        std::optional<AttackRequest> &attackOf(EntityID id) { return registry.get<ActorIntentComponent>(id)->attack; }
 
         void setHP(EntityID id, int hp) { registry.get<HealthComponent>(id)->currentHP = hp; }
 
@@ -702,9 +707,9 @@ TEST_SUITE("BattleDirector")
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f); // unchanged
 
         // The intent path drops it as on cooldown: consumed, not retried.
-        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
         f.director->update(kStep);
-        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+        CHECK_FALSE(f.attackOf(f.player).has_value());
         CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
 
@@ -799,11 +804,11 @@ TEST_SUITE("BattleDirector")
         Fixture f;
         f.readyToFight();
         f.startWild();
-        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
         f.director->update(kStep);
         CHECK(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
-        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+        CHECK_FALSE(f.attackOf(f.player).has_value());
     }
 
     TEST_CASE("a refused intent is cleared, and the opponent's intent goes through the same checks")
@@ -811,13 +816,26 @@ TEST_SUITE("BattleDirector")
         Fixture f;
         f.readyToFight();
         f.startWild();
-        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 2, {2 * kTile, -8.f}}; // empty slot
-        f.registry.get<CombatantComponent>(f.wild)->intent = CombatIntent{true, 0, {0.f, -8.f}}; // no moveset here
+        f.attackOf(f.player) = AttackRequest{2, {2 * kTile, -8.f}}; // empty slot
+        f.attackOf(f.wild) = AttackRequest{0, {0.f, -8.f}}; // no moveset here
         f.director->update(kStep);
         CHECK_FALSE(dashing(f.registry, f.player));
         CHECK_FALSE(dashing(f.registry, f.wild));
-        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
-        CHECK_FALSE(f.registry.get<CombatantComponent>(f.wild)->intent.attack);
+        CHECK_FALSE(f.attackOf(f.player).has_value());
+        CHECK_FALSE(f.attackOf(f.wild).has_value());
+    }
+
+    TEST_CASE("a combatant without an ActorIntentComponent is simply not used")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.registry.remove<ActorIntentComponent>(f.player);
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok()); // it can still be told to act
     }
 
     TEST_CASE("no move starts in the step the battle ends")
@@ -825,7 +843,7 @@ TEST_SUITE("BattleDirector")
         Fixture f;
         f.readyToFight();
         f.startWild();
-        f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
+        f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
         f.setHP(f.wild, 0);
         f.director->update(kStep);
         CHECK_FALSE(f.director->isRunning());

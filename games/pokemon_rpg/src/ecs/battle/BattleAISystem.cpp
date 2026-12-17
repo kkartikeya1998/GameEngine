@@ -91,7 +91,8 @@ void BattleAISystem::update(Registry &registry, EntityID player, Random &random,
             stand(registry, id);
             if (combatant.cooldown > 0.f || ai.thinkTimer > 0.f)
                 return;
-            combatant.intent = CombatIntent{true, 0, aim};
+            if (auto *intent = registry.get<ActorIntentComponent>(id))
+                intent->attack = AttackRequest{0, aim};
             ai.thinkTimer = static_cast<float>(random.range(0, JITTER_MS)) / 1000.f;
         });
 }

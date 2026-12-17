@@ -53,9 +53,9 @@ TEST_CASE("GameplayBindings: movement, sprint, jump and interact fill the contro
 {
     const GameplayIntent intent = pollWith({Key::W, Key::D, Key::LShift, Key::Space, Key::E});
     CHECK(intent.control.move == Vec2f{1.f, -1.f});
-    CHECK(intent.control.sprinting);
-    CHECK(intent.control.jumpRequested);
-    CHECK(intent.control.interactRequested);
+    CHECK(intent.control.sprint);
+    CHECK(intent.control.jump);
+    CHECK(intent.control.interact);
     CHECK_FALSE(intent.openPause);
 
     const GameplayIntent arrows = pollWith({Key::Down, Key::Left});
@@ -68,11 +68,11 @@ TEST_CASE("GameplayBindings: holding Space requests one jump, in the frame it go
     InputManager input;
     input.beginFrame();
     input.handleEvent(WindowEvent::KeyPressed{Key::Space});
-    CHECK(bindings.poll(input).control.jumpRequested);
+    CHECK(bindings.poll(input).control.jump);
     for (int frame = 0; frame < 3; ++frame) // still held
     {
         input.beginFrame();
-        CHECK_FALSE(bindings.poll(input).control.jumpRequested);
+        CHECK_FALSE(bindings.poll(input).control.jump);
     }
 }
 
@@ -103,8 +103,8 @@ TEST_CASE("GameplayBindings: F6 is bound to nothing")
     CHECK_FALSE(intent.cycleDebugMap);
     CHECK_FALSE(intent.openPause);
     CHECK_FALSE(intent.openInventory);
-    CHECK_FALSE(intent.control.attackRequested);
-    CHECK_FALSE(intent.control.interactRequested);
+    CHECK_FALSE(intent.control.attack.has_value());
+    CHECK_FALSE(intent.control.interact);
 }
 
 TEST_CASE("GameplayBindings: pause can be bound to another key")
@@ -124,11 +124,11 @@ TEST_CASE("GameplayBindings: keys 1 to 4 request an attack with move slots 0 to 
     {
         CAPTURE(slot);
         const GameplayIntent intent = pollWith({keys[slot]});
-        CHECK(intent.control.attackRequested);
-        CHECK(intent.control.attackSlot == slot);
+        REQUIRE(intent.control.attack.has_value());
+        CHECK(intent.control.attack->slot == slot);
     }
-    CHECK_FALSE(pollWith({}).control.attackRequested);
-    CHECK_FALSE(pollWith({Key::Num5}).control.attackRequested);
+    CHECK_FALSE(pollWith({}).control.attack.has_value());
+    CHECK_FALSE(pollWith({Key::Num5}).control.attack.has_value());
 }
 
 TEST_CASE("GameplayBindings: an attack fires on the press, not while the key is held")
@@ -137,9 +137,9 @@ TEST_CASE("GameplayBindings: an attack fires on the press, not while the key is 
     InputManager input;
     input.beginFrame();
     input.handleEvent(WindowEvent::KeyPressed{Key::Num1});
-    CHECK(bindings.poll(input).control.attackRequested);
+    CHECK(bindings.poll(input).control.attack.has_value());
     input.beginFrame(); // still held
-    CHECK_FALSE(bindings.poll(input).control.attackRequested);
+    CHECK_FALSE(bindings.poll(input).control.attack.has_value());
 }
 
 TEST_CASE("GameplayBindings: a move slot can be bound to another key")
@@ -151,14 +151,14 @@ TEST_CASE("GameplayBindings: a move slot can be bound to another key")
     input.beginFrame();
     input.handleEvent(WindowEvent::KeyPressed{Key::Q});
     const GameplayIntent q = bindings.poll(input);
-    CHECK(q.control.attackRequested);
-    CHECK(q.control.attackSlot == 2);
+    REQUIRE(q.control.attack.has_value());
+    CHECK(q.control.attack->slot == 2);
 
     input.beginFrame();
     input.handleEvent(WindowEvent::KeyPressed{Key::Num1});
     const GameplayIntent one = bindings.poll(input);
-    CHECK_FALSE(one.control.attackRequested);
-    CHECK(one.control.jumpRequested);
+    CHECK_FALSE(one.control.attack.has_value());
+    CHECK(one.control.jump);
 }
 
 } // namespace pokemon_rpg

@@ -81,7 +81,8 @@ struct InventoryDef
 {
 };
 
-// "playerControl": receives the player's input. Adds PlayerControlComponent.
+// "playerControl": this entity takes the player's input. Adds PlayerControlComponent
+// (a marker; the input reaches it through its ActorIntentComponent, D95).
 struct PlayerControlDef
 {
 };

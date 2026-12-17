@@ -71,8 +71,9 @@ struct BattleSetup
 //   - the player is farther than GameConfig::battle.fleeDistance tiles from
 //     the opponent: Fled;
 //   - a side stopped existing: Aborted;
-// and, if it goes on, uses each side's CombatantComponent::intent (D59: set
-// by BattleCommands from the player's press, by the AI for the opponent).
+// and, if it goes on, uses each side's ActorIntentComponent::attack (D59, D95:
+// the player's copied from its press by PlayerIntent, the opponent's set by
+// BattleAI).
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
 // The end removes the combatant components (and stops the opponent), publishes BattleEnded and then
@@ -117,8 +118,8 @@ public:
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
     // One fixed step of the running battle: cooldowns, then the end checks,
-    // then each side's intent: an attack intent is cleared and tried once
-    // with useMove (a refusal is dropped, not retried next step).
+    // then each side's intent: the attack of its ActorIntentComponent is
+    // cleared and tried once with useMove (a refusal is dropped, not retried next step).
     void update(float dt);
 
     // Applies the step's hits in order, then empties `hits`. A hit is ignored
@@ -140,7 +141,8 @@ private:
     // Removes the battle's components from a side that is still alive.
     void release(engine::EntityID id);
     bool fled() const;
-    // Uses and clears `id`'s attack intent, if it has one.
+    // Uses and clears the attack of `id`'s ActorIntentComponent, if it has one:
+    // tried once with useMove, a refusal dropped.
     void useIntent(engine::EntityID id);
 
     engine::Registry &registry_;

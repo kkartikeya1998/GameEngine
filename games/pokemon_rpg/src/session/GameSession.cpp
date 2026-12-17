@@ -122,20 +122,16 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
         evolution_.showForm(player_, false);
 }
 
-void GameSession::tick(const FrameTime &frameTime, const PlayerControlComponent &input)
+void GameSession::tick(const FrameTime &frameTime, const ActorIntentComponent &input)
 {
     intent_.move = input.move;
-    intent_.sprinting = input.sprinting;
-    intent_.interactRequested = intent_.interactRequested || input.interactRequested;
-    intent_.jumpRequested = intent_.jumpRequested || input.jumpRequested;
+    intent_.sprint = input.sprint;
+    intent_.interact = intent_.interact || input.interact;
+    intent_.jump = intent_.jump || input.jump;
     // An attack takes the slot and aim of its press; a later press before the
     // next fixed step replaces them (B10).
-    if (input.attackRequested)
-    {
-        intent_.attackRequested = true;
-        intent_.attackSlot = input.attackSlot;
-        intent_.aim = input.aim;
-    }
+    if (input.attack)
+        intent_.attack = input.attack;
 
     scheduler_.runFrame(ctx_, frameTime);
 
@@ -204,9 +200,7 @@ void GameSession::applyMapChange(const MapChange &change)
     enterScene(change.sceneId, change.spawn, &carried);
 
     // A press that wasn't consumed yet belonged to the old map.
-    intent_.interactRequested = false;
-    intent_.jumpRequested = false;
-    intent_.attackRequested = false;
+    intent_.clearPresses();
 
     events_.publish(MapLoaded{change.sceneId, player_, camera_});
     LOG_DEBUG(std::format("GameSession: scene {} loaded, player {} camera {}", change.sceneId, player_.index,
