@@ -75,7 +75,8 @@ assets/
   the `assets://` form.
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
-the battle health bars, the aim marker and the player HUD, and the pace of levelling and the evolution animation's timing, which are optional:
+the battle health bars, the aim marker and the player HUD, the pace of levelling, the evolution animation's timing and
+the jump, which are optional:
 
 ```json
 {
@@ -90,6 +91,7 @@ the battle health bars, the aim marker and the player HUD, and the pace of level
   },
   "experience": { "scale": 1 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
+  "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] },
   "playerHud": {
     "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4], "border": 1,
@@ -113,6 +115,11 @@ the battle health bars, the aim marker and the player HUD, and the pace of level
   above as built-in ones. The sprite fades to white over `fadeIn` (>= 0), then the forms alternate for `swaps`
   intervals (an integer >= 1; the last shows the new form), the first `firstInterval` long (> 0) and each next
   `speedUp` (> 0) times the one before; it stays white for `hold` (>= 0) and fades back over `fadeOut` (>= 0).
+- `jump` (docs/height, D82, D84): one jump for every creature; every key optional, with the values above as built-in
+  ones, each > 0. A jump rises `height` tiles and lands `airTime` seconds after its take-off. `low` (tiles, below
+  `height`) is the highest top a walker is meant to be stopped by and a jumper to clear. A press that can't take off is
+  kept: one in the air for `buffer` seconds, and once landed it waits out the `recovery` (seconds after every landing
+  in which no jump starts), then jumps.
 - `playerHud` (exp_evo E06): the player's Pokemon's name and level ("Squirtle  Lv. 5") and a thin exp bar under them,
   at the bottom left of the screen. Every key is optional, with the values above as built-in ones; sizes are screen
   pixels. `margin` is `[x, y]` from the left and bottom edges to the bar's outline (>= 0), `barSize` the box of a full

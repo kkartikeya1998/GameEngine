@@ -1,6 +1,9 @@
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
@@ -10,6 +13,17 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpriteAssetComponent;
+
+namespace
+{
+    // An entity's elevation: 0 without an ElevationComponent (props, items).
+    float elevationOf(const Registry& registry, EntityID id)
+    {
+        const auto* elevation = registry.get<ElevationComponent>(id);
+        return elevation ? elevation->z : 0.f;
+    }
+}
 
 namespace CollisionQuery {
 
@@ -40,8 +54,33 @@ bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Vo
         const auto* position = registry.get<PositionComponent>(id);
         if (!collision || !position || !collision->solid)
             return false; // destroyed since the rebuild, or a trigger (ground items, warps): never blocks
-        return volume.intersects(volumeOf(*collision, position->x, position->y));
+        return volume.intersects(volumeOf(*collision, position->x, position->y, elevationOf(registry, id)));
     });
+}
+
+Floor floorUnder(const Registry& registry, const SpatialIndex& index, const Volume& volume, EntityID self)
+{
+    Floor floor; // the ground: a top must be above it to count
+    index.query(volume.footprint, [&](EntityID id) {
+        if (id == self)
+            return false;
+        const auto* collision = registry.get<CollisionComponent>(id);
+        const auto* position = registry.get<PositionComponent>(id);
+        if (!collision || !position || !collision->solid)
+            return false;
+        const Volume box = volumeOf(*collision, position->x, position->y, elevationOf(registry, id));
+        const float top = box.span.top;
+        // Unbounded boxes have no top to stand on; a top above the feet is in the way, not under them.
+        if (top == kUnbounded || top > volume.span.bottom || !volume.footprint.intersects(box.footprint))
+            return false;
+        if (top > floor.z)
+        {
+            const auto* sprite = registry.get<SpriteAssetComponent>(id);
+            floor = Floor{top, sprite ? spriteDepth(*sprite, *position) : position->y};
+        }
+        return false;
+    });
+    return floor;
 }
 
 }

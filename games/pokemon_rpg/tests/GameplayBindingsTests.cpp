@@ -62,6 +62,20 @@ TEST_CASE("GameplayBindings: movement, sprint, jump and interact fill the contro
     CHECK(arrows.control.move == Vec2f{-1.f, 1.f});
 }
 
+TEST_CASE("GameplayBindings: holding Space requests one jump, in the frame it goes down")
+{
+    const KeyBindings<GameplayIntent> bindings = GameplayBindings::makeDefault();
+    InputManager input;
+    input.beginFrame();
+    input.handleEvent(WindowEvent::KeyPressed{Key::Space});
+    CHECK(bindings.poll(input).control.jumpRequested);
+    for (int frame = 0; frame < 3; ++frame) // still held
+    {
+        input.beginFrame();
+        CHECK_FALSE(bindings.poll(input).control.jumpRequested);
+    }
+}
+
 TEST_CASE("GameplayBindings: F5 cycles the debug map only in Debug builds")
 {
     const GameplayIntent intent = pollWith({Key::F5});

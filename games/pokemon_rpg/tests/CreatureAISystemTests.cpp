@@ -212,7 +212,7 @@ TEST_SUITE("CreatureAISystem")
         CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
     }
 
-    TEST_CASE("Jumping holds still, then returns to Idle with the minimum idle timer")
+    TEST_CASE("Jumping holds still (standing idle), then returns to Idle with the minimum idle timer")
     {
         Random random{1}; // unused by this path
         Registry registry;
@@ -223,7 +223,7 @@ TEST_SUITE("CreatureAISystem")
 
         CreatureAISystem::update(registry, kConfig, random, 0.1f);
         CHECK(ai.state == CreatureState::Jumping);
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Jumping);
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
         CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
 
         CreatureAISystem::update(registry, kConfig, random, 0.25f);

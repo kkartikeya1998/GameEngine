@@ -1,15 +1,18 @@
 // Tests for CollisionQuery (pokemon_rpg/ecs/collision/CollisionQuery.h): volumeOf, and
 // isAreaBlocked over the spatial index, which must give the brute-force answer (S29, D39)
-// and compare heights (docs/height, H01).
+// and compare heights (docs/height, H01); floorUnder, and other entities' elevation (H03).
 #include <doctest/doctest.h>
 
+#include <limits>
 #include <random>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -22,6 +25,8 @@ using engine::EntityID;
 using engine::NullEntity;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::RenderLayer;
+using engine::SpriteAssetComponent;
 
 namespace
 {
@@ -225,6 +230,57 @@ TEST_SUITE("CollisionQuery")
             CAPTURE(z);
             CHECK(CollisionQuery::isAreaBlocked(registry, index, Volume{AABB{T, T, T, T}, ZSpan{z, z + 32.f}}));
         }
+    }
+
+    TEST_CASE("floorUnder is the highest finite top at or below the feet, under the footprint")
+    {
+        Map map{6, 4, T};
+        Registry registry;
+        SpatialIndex index;
+        const EntityID fence = addLowBox(registry, T * 1.5f, T * 2.f, 16.f); // x T..2T, y T..2T, top 16
+        registry.add<SpriteAssetComponent>(fence, "fence", RenderLayer::Characters).sortOffset = -10.f;
+        const EntityID crate = addLowBox(registry, T * 2.5f, T * 2.f, 40.f); // x 2T..3T, top 40, no sprite
+        addBox(registry, T * 3.5f, T * 2.f);                                 // x 3T..4T, unbounded
+        const EntityID loose = addLowBox(registry, T * 4.5f, T * 2.f, 8.f);  // x 4T..5T, not solid
+        registry.get<CollisionComponent>(loose)->solid = false;
+        SessionSpatial::rebuild(index, registry, map);
+
+        auto floorAt = [&](float x, float feet, EntityID self = NullEntity)
+        { return CollisionQuery::floorUnder(registry, index, Volume{AABB{x, T + 8.f, 16.f, 16.f}, ZSpan{feet}}, self); };
+
+        const Floor onFence = floorAt(T + 8.f, 20.f);
+        CHECK(onFence.z == 16.f);
+        CHECK(onFence.depth == 2 * T - 10.f); // the fence's sprite depth
+        CHECK(floorAt(T + 8.f, 16.f).z == 16.f); // standing exactly on it
+        CHECK(floorAt(T + 8.f, 15.f).z == 0.f);  // a top above the feet is in the way, not under them
+        CHECK(floorAt(T + 8.f, 20.f, fence).z == 0.f); // never its own
+
+        // Over both: the higher top under the feet wins.
+        CHECK(floorAt(2 * T - 8.f, 50.f).z == 40.f);
+        CHECK(floorAt(2 * T - 8.f, 50.f).depth == 2 * T); // the crate's position y: no sprite
+        CHECK(floorAt(2 * T - 8.f, 30.f).z == 16.f);
+
+        const Floor ground = floorAt(3 * T + 8.f, 100.f); // an unbounded box has no top
+        CHECK(ground.z == 0.f);
+        CHECK(ground.depth == -std::numeric_limits<float>::infinity());
+        CHECK(floorAt(4 * T + 8.f, 20.f).z == 0.f); // a non-solid box isn't stood on
+        CHECK(floorAt(5 * T + 8.f, 20.f).z == 0.f); // nothing there
+        (void)crate;
+    }
+
+    TEST_CASE("another entity's box spans from its elevation")
+    {
+        Map map{4, 4, T};
+        Registry registry;
+        SpatialIndex index;
+        const EntityID jumper = addLowBox(registry, T * 1.5f, T * 2.f, 32.f);
+        registry.add<ElevationComponent>(jumper).z = 40.f; // its box: z 40 to 72
+        SessionSpatial::rebuild(index, registry, map);
+
+        const AABB under{T, T, T, T};
+        CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, Volume{under, ZSpan{0.f, 40.f}}));
+        CHECK(CollisionQuery::isAreaBlocked(registry, index, Volume{under, ZSpan{0.f, 41.f}}));
+        CHECK(CollisionQuery::floorUnder(registry, index, Volume{under, ZSpan{80.f}}).z == 72.f);
     }
 
     TEST_CASE("an entity destroyed since the rebuild no longer blocks")

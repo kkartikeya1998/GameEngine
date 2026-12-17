@@ -19,6 +19,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/GameComponents.cpp
     src/ecs/movement/MovementSystem.cpp
     src/ecs/movement/FreeSpot.cpp
+    src/ecs/movement/VerticalMotion.cpp
     src/ecs/battle/BattleAISystem.cpp
     src/ecs/battle/MoveMotionSystem.cpp
     src/ecs/animation/FloatingTextSystem.cpp

@@ -184,6 +184,8 @@ idle or walk clip.
   skipped as today, so a jump press while dashing is dropped. `MovementState` keeps Idle, Walking and Sprinting:
   `Jumping` goes, and CreatureAI's hop sets Idle until H07 (it plays idle today too).
 - The schedule doesn't change: PlayerMovement and AIMovement call the same function.
+- The kept press waits out the recovery (D84, clarified by the owner in H03): it counts if it comes within `buffer`
+  s of the landing, and jumps the moment the recovery ends.
 - Tests: `VerticalMotion` (the apex is exactly h at T/2, the landing at T, z never goes below the floor, a buffered
   press jumps on landing, no take-off in recovery); MovementSystem (a walker is blocked by a low box; a jumper with feet
   above it crosses; a late jump lands on top, and walking on falls to the ground; an unbounded box blocks at any z; a

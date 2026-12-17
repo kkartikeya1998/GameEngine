@@ -515,7 +515,7 @@ frame `dt`.
 | `ProgressionService` (exp_evo E05, E08) | domain | The only code that changes exp and level (D65): exp for a `Won` against a wild opponent (`BattleEnded`), `grant(entity, n)` (levels, stats, max HP), publishes `ExperienceGained`, `LeveledUp`; marks a creature that can evolve and shows it through `IEvolutionPresenter` from `update(busy)` (stage `EvolutionCheck`), one at a time (D69). See [game-progression](docs/architecture/modules/game-progression.md) |
 | `EvolutionService` (exp_evo E08) | domain | The only code that changes a creature's species: `prepare`, `setWhite`, `showForm`, `commit` (species, stats, max HP, the form, publishes `Evolved`), `cancel`. Forms (`prefabs/forms/<id>`, D64) through `FormApplyFn`, bound by `GameSession` (apply, then `FreeSpot::settle`) |
 | `IEvolutionPresenter` (exp_evo E08) | domain (port) | `showEvolution(evolution, view, onDone(evolved))`. Implemented by `StateStackPresenter`: two dialogue lines around `EvolutionState` (E09) |
-| `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(AABB, EntityID self)`. Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement |
+| `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(Volume, EntityID self)` (H01), `floorUnder(Volume, EntityID self)` → `Floor` (H03). Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement |
 
 ### 5.5 World
 

@@ -19,7 +19,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs` and every species' form (`forms`, by species id). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage. |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
-| `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` via `CollisionQuery::isAreaBlocked`. |
+| `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
 | `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. |
@@ -121,10 +121,10 @@ classDiagram
 ```mermaid
 flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
-    B --> C["PlayerMovement: MovementSystem::update(player), then reindex(player)"]
+    B --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize, the intent): take-off, x, y, z; then reindex(player)"]
     C --> D["CreatureAI: wander decisions (combatants skipped)"]
     D --> BA["BattleAI: BattleAISystem::update: the opponent walks into its move's reach, then sets its attack intent on cooldown + jitter (D61)"]
-    BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update, then reindex(it)"]
+    BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update (no take-off; z still steps), then reindex(it)"]
     E --> BC["BattleCommands: an attack press becomes the player's CombatantComponent::intent; BattleDirector::update (cooldowns; Won, Lost, Fled; then each intent → useMove, once); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: dashes out (sweep, contact → MoveHit, wall, range) and back; re-index"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]

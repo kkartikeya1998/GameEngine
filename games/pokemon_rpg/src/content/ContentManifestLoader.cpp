@@ -122,6 +122,27 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
+    // Every value > 0, and low below height (a top between them couldn't be
+    // told apart from either, D82).
+    void readJump(JsonReader &in, JumpConfig &jump)
+    {
+        auto positive = [&in](std::string_view key, float &value)
+        {
+            const float read = in.optional(key, value);
+            if (read > 0.f)
+                value = read;
+            else
+                in.error(key, "must be > 0");
+        };
+        positive("height", jump.height);
+        positive("airTime", jump.airTime);
+        positive("low", jump.low);
+        positive("buffer", jump.buffer);
+        positive("recovery", jump.recovery);
+        if (!(jump.low < jump.height))
+            in.error("low", "must be below height");
+    }
+
     void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
     {
         const Vec2f margin = in.vec2("margin", Vec2f{hud.marginX, hud.marginY});
@@ -229,6 +250,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (evolution.ok())
                 readEvolution(evolution, manifest.evolution);
             evolution.finish();
+        }
+        if (in.contains("jump"))
+        {
+            JsonReader jump = in.child("jump");
+            if (jump.ok())
+                readJump(jump, manifest.jump);
+            jump.finish();
         }
         if (in.contains("playerHud"))
         {

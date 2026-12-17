@@ -5,7 +5,8 @@
 // fixtures/broken/health_bar/ (the optional "healthBar" look), and
 // fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker"), fixtures/experience/ and
 // fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
-// optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution").
+// optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution"),
+// fixtures/jump/ and fixtures/broken/jump/ (the optional "jump").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -240,6 +241,34 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "evolution.hold: must be >= 0" +
               "\n  " + at + "evolution.fadeOut: must be >= 0" +
               "\n  " + at + "evolution.flashes: unknown key");
+    }
+
+    TEST_CASE("jump sets the arc, buffer and recovery, and a key it leaves out keeps its built-in value")
+    {
+        const JumpConfig builtIn;
+        const JumpConfig none = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).jump;
+        CHECK(none.height == builtIn.height);
+        CHECK(none.airTime == builtIn.airTime);
+
+        const JumpConfig set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("jump"))).jump;
+        CHECK(set.height == 1.f);
+        CHECK(set.airTime == 0.8f);
+        CHECK(set.recovery == 0.05f);
+        CHECK(set.low == builtIn.low);
+        CHECK(set.buffer == builtIn.buffer);
+    }
+
+    TEST_CASE("a broken jump section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/jump").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 5 errors:"
+              "\n  " + at + "jump.airTime: must be > 0" +
+              "\n  " + at + "jump.buffer: must be > 0" +
+              "\n  " + at + "jump.recovery: must be > 0" +
+              "\n  " + at + "jump.low: must be below height" +
+              "\n  " + at + "jump.gravity: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

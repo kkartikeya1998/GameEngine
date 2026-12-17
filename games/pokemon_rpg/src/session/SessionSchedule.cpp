@@ -68,9 +68,15 @@ namespace
                               static_cast<float>(map.getHeight()) * map.getTileSize()}};
     }
 
+    // The jump in world units, for MovementSystem.
+    VerticalMotion::Jump jumpOf(const SessionContext &ctx)
+    {
+        return VerticalMotion::jumpOf(ctx.config.jump, ctx.config.tileSize);
+    }
+
     void playerMovement(SessionContext &ctx, float dt)
     {
-        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, dt, &ctx.intent);
+        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, jumpOf(ctx), dt, &ctx.intent);
         SessionSpatial::reindex(ctx.spatial, ctx.registry, ctx.player, ctx.map.getTileSize());
     }
 
@@ -78,9 +84,10 @@ namespace
     // the opponent needs no WanderAIComponent to walk up to the player.
     void aiMovement(SessionContext &ctx, float dt)
     {
-        auto move = [&ctx, dt](EntityID id)
+        const VerticalMotion::Jump jump = jumpOf(ctx);
+        auto move = [&ctx, &jump, dt](EntityID id)
         {
-            MovementSystem::update(ctx.registry, id, ctx.navigation, dt);
+            MovementSystem::update(ctx.registry, id, ctx.navigation, jump, dt);
             // Before the next creature moves, so it collides with where this one is now.
             SessionSpatial::reindex(ctx.spatial, ctx.registry, id, ctx.map.getTileSize());
         };

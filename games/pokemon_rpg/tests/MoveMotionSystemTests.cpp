@@ -61,6 +61,7 @@ namespace
                        box.y + box.height >= b.y;
             });
         }
+        Floor floorUnder(const Volume &, EntityID) const override { return {}; }
     };
 
     struct Fixture
@@ -259,7 +260,7 @@ TEST_SUITE("MoveMotion")
         f.dash({1.f, 0.f});
         f.registry.get<DashComponent>(f.attacker)->clip = "attack";
 
-        MovementSystem::update(f.registry, f.attacker, f.navigation, 1.f);
+        MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, 1.f);
         CHECK(f.at() == kOrigin);
 
         MovementAnimationSystem::update(f.registry);
