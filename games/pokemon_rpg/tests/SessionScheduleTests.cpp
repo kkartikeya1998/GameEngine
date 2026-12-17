@@ -301,15 +301,16 @@ TEST_SUITE("SessionSchedule")
         f.registry.add<MovementStateComponent>(f.player);
         f.registry.add<FreeMovementComponent>(f.player, 60.f, 2.f);
         f.registry.add<ElevationComponent>(f.player);
-        auto &intent = f.registry.add<ActorIntentComponent>(f.player);
+        f.registry.add<ActorIntentComponent>(f.player);
         const EntityID other = f.registry.create(); // an AI's, pressed by its brain
-        f.registry.add<ActorIntentComponent>(other).jump = true;
+        f.registry.add<ActorIntentComponent>(other).jump = true; // same pool: looked up again below
         f.intent.move = {0.f, -1.f};
         f.intent.sprinting = true;
         f.intent.jumpRequested = true;
 
         f.scheduler.runFrame(f.ctx, frame(1));
 
+        const auto &intent = *f.registry.get<ActorIntentComponent>(f.player);
         CHECK(intent.move == Vec2f{0.f, -1.f}); // held: kept until the input changes
         CHECK(intent.sprint);
         CHECK(f.registry.get<VelocityComponent>(f.player)->vy == doctest::Approx(-120.f)); // moved by it, sprinting
