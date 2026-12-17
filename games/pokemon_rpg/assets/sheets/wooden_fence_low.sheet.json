@@ -1,0 +1,7 @@
+{
+  "image": "assets://textures/props/wooden_fence_low.png",
+  "pixelsPerTile": 256,
+  "frames": {
+    "wooden_fence_low": [0, 0, 220, 56]
+  }
+}

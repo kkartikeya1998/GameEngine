@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "wooden_fence_low", "frame": "wooden_fence_low" },
+    "collider": { "size": [180, 25, 52] }
+  }
+}
