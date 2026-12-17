@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestEvents.h"
 #include "TestPresenter.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CameraComponent.h"
@@ -30,6 +31,7 @@
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
@@ -46,7 +48,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSchedule.h"
 #include "pokemon_rpg/world/Map.h"
@@ -81,7 +83,7 @@ namespace
         Registry registry;
         GameConfig config;
         Map map{4, 4, config.tileSize};
-        PlayerControlComponent intent;
+        ActorIntentComponent intent; // the session's frame bridge (ctx.intent)
         EntityID player{};
         EntityID camera{};
         EventBus events;
@@ -117,6 +119,7 @@ namespace
             registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f);
             registry.add<CreatureComponent>(id);
             registry.add<ActionComponent>(id); // the creature spawn's (D94)
+            registry.add<ActorIntentComponent>(id); // every mover's (D94)
             registry.add<HealthComponent>(id, 19, 19);
             return id;
         }
@@ -139,10 +142,11 @@ namespace
         // Presses the attack key of `slot`, aimed at `aim`.
         void pressAttack(std::size_t slot, Vec2f aim)
         {
-            intent.attackRequested = true;
-            intent.attackSlot = slot;
-            intent.aim = aim;
+            intent.attack = AttackRequest{slot, aim};
         }
+
+        // `id`'s intent, looked up each time (another add to the pool may move it).
+        ActorIntentComponent &intentOf(EntityID id) { return *registry.get<ActorIntentComponent>(id); }
 
         bool dashing() const { return ActorAction::motion<DashState>(registry.get<ActionComponent>(player)) != nullptr; }
         float cooldown() const { return registry.get<CombatantComponent>(player)->cooldown; }
@@ -178,7 +182,7 @@ TEST_SUITE("SessionSchedule")
     {
         Fixture f;
         f.intent.move = {1.f, 0.f};
-        f.intent.interactRequested = true;
+        f.intent.interact = true;
         CHECK_NOTHROW(f.scheduler.runFrame(f.ctx, frame(3)));
         CHECK(f.events.pendingCount() == 0);
     }
@@ -186,20 +190,20 @@ TEST_SUITE("SessionSchedule")
     TEST_CASE("presses are cleared after a fixed step and kept when the frame has none")
     {
         Fixture f;
-        f.intent.interactRequested = true;
-        f.intent.jumpRequested = true;
-        f.intent.attackRequested = true;
+        f.intent.interact = true;
+        f.intent.jump = true;
+        f.intent.attack = AttackRequest{};
         f.intent.move = {0.f, 1.f};
 
         f.scheduler.runFrame(f.ctx, frame(0));
-        CHECK(f.intent.interactRequested);
-        CHECK(f.intent.jumpRequested);
-        CHECK(f.intent.attackRequested);
+        CHECK(f.intent.interact);
+        CHECK(f.intent.jump);
+        CHECK(f.intent.attack.has_value());
 
         f.scheduler.runFrame(f.ctx, frame(2));
-        CHECK_FALSE(f.intent.interactRequested);
-        CHECK_FALSE(f.intent.jumpRequested);
-        CHECK_FALSE(f.intent.attackRequested);
+        CHECK_FALSE(f.intent.interact);
+        CHECK_FALSE(f.intent.jump);
+        CHECK_FALSE(f.intent.attack.has_value());
         CHECK(f.intent.move.y == 1.f); // held input is the caller's to overwrite
     }
 
@@ -212,13 +216,13 @@ TEST_SUITE("SessionSchedule")
 
         f.scheduler.runFrame(f.ctx, frame(0)); // no fixed step: kept
         CHECK_FALSE(f.dashing());
-        CHECK(f.intent.attackRequested);
+        CHECK(f.intent.attack.has_value());
 
         f.scheduler.runFrame(f.ctx, frame(1));
         CHECK(f.dashing());
         CHECK(f.cooldown() == doctest::Approx(0.8f)); // Tackle's: set in this step
-        CHECK_FALSE(f.intent.attackRequested);
-        CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+        CHECK_FALSE(f.intent.attack.has_value());
+        CHECK_FALSE(f.intentOf(f.player).attack.has_value());
 
         // The dash returns and the cooldown runs out; with no new press, no new dash.
         for (int i = 0; i < 120 && (f.dashing() || f.cooldown() > 0.f); ++i)
@@ -259,7 +263,7 @@ TEST_SUITE("SessionSchedule")
         f.pressAttack(0, {T * 2.5f, T * 2.f});
         CHECK_NOTHROW(f.scheduler.runFrame(f.ctx, frame(1)));
         CHECK_FALSE(f.dashing());
-        CHECK_FALSE(f.intent.attackRequested);
+        CHECK_FALSE(f.intent.attack.has_value());
         CHECK_FALSE(f.registry.has<CombatantComponent>(f.player));
 
         REQUIRE(f.battles.start({f.player, wild}, {}).ok());
@@ -269,8 +273,8 @@ TEST_SUITE("SessionSchedule")
             f.scheduler.runFrame(f.ctx, frame(1));
             CHECK_FALSE(f.dashing());
             CHECK(f.cooldown() == 0.f);
-            CHECK_FALSE(f.intent.attackRequested);
-            CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
+            CHECK_FALSE(f.intent.attack.has_value());
+            CHECK_FALSE(f.intentOf(f.player).attack.has_value());
         }
     }
 
@@ -305,8 +309,8 @@ TEST_SUITE("SessionSchedule")
         const EntityID other = f.registry.create(); // an AI's, pressed by its brain
         f.registry.add<ActorIntentComponent>(other).jump = true; // same pool: looked up again below
         f.intent.move = {0.f, -1.f};
-        f.intent.sprinting = true;
-        f.intent.jumpRequested = true;
+        f.intent.sprint = true;
+        f.intent.jump = true;
 
         f.scheduler.runFrame(f.ctx, frame(1));
 
@@ -318,7 +322,39 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.registry.get<ElevationComponent>(f.player)->airborne()); // the press reached MovementSystem
         CHECK_FALSE(intent.jump); // and was cleared at the end of the step
         CHECK_FALSE(f.registry.get<ActorIntentComponent>(other)->jump);
-        CHECK_FALSE(f.intent.jumpRequested);
+        CHECK_FALSE(f.intent.jump);
+    }
+
+    TEST_CASE("PlayerIntent copies the interact and attack presses to the player; ConsumeInputPresses clears every intent's")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID wild = f.readyToFight(false);
+        const EntityID sign = f.registry.create(); // overlapping the player's box: in reach
+        f.registry.add<PositionComponent>(sign, T * 0.5f - 10.f, T * 2.f);
+        f.registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f);
+        f.registry.add<InteractableComponent>(sign, "unknown"); // not runnable: the director ignores it
+        f.intentOf(wild).attack = AttackRequest{0, {}}; // an AI's presses, nobody else's to read
+        f.intentOf(wild).interact = true;
+        f.intent.interact = true;
+        f.intent.attack = AttackRequest{1, {T, T}}; // no battle: dropped
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+
+        const auto requests = TestEvents::drain<InteractionRequested>(f.events);
+        REQUIRE(requests.size() == 1); // the player's press reached InteractionDetect
+        CHECK(requests.front().actor == f.player);
+        for (EntityID id : {f.player, wild})
+        {
+            CAPTURE(id.index);
+            CHECK_FALSE(f.intentOf(id).interact);
+            CHECK_FALSE(f.intentOf(id).attack.has_value());
+        }
+        CHECK_FALSE(f.intent.interact);
+        CHECK_FALSE(f.intent.attack.has_value());
+
+        f.scheduler.runFrame(f.ctx, frame(1)); // no new press: nothing more
+        CHECK(TestEvents::drain<InteractionRequested>(f.events).empty());
     }
 
     TEST_CASE("after a fixed step the index holds the moved player at its new box")

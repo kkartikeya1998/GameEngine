@@ -13,9 +13,9 @@
 #include "engine/events/EventBus.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -40,7 +40,6 @@ namespace
         Registry registry;
         SpatialIndex index;
         EventBus events;
-        PlayerControlComponent control;
         EntityID player;
         std::vector<InteractionRequested> requests;
         Subscription sub = events.subscribe<InteractionRequested>(
@@ -49,8 +48,11 @@ namespace
         Fixture()
         {
             player = box(5 * T, 5 * T, 32.f);
-            control.interactRequested = true;
+            registry.add<ActorIntentComponent>(player).interact = true;
         }
+
+        // The player's intent, looked up each time (the only one in its pool).
+        ActorIntentComponent &intent() { return *registry.get<ActorIntentComponent>(player); }
 
         // An entity whose 32px (or `size`) box has its feet at (x, y).
         EntityID box(float x, float y, float size = 32.f)
@@ -122,7 +124,7 @@ namespace
         {
             SessionSpatial::rebuild(index, registry, map);
             requests.clear();
-            InteractionSystem::update(registry, index, player, events, control);
+            InteractionSystem::update(registry, index, player, events);
             events.dispatch();
             return requests;
         }
@@ -167,10 +169,18 @@ TEST_SUITE("InteractionSystem")
         CHECK(f.press().empty());
 
         f.interactable(5 * T + 20.f, 5 * T, "close");
-        f.control.interactRequested = false;
+        f.intent().interact = false;
         CHECK(f.press().empty());
-        f.control.interactRequested = true;
+        f.intent().interact = true;
         CHECK(f.press().size() == 1);
+    }
+
+    TEST_CASE("a player without an ActorIntentComponent doesn't interact")
+    {
+        Fixture f;
+        f.interactable(5 * T + 20.f, 5 * T, "close");
+        f.registry.remove<ActorIntentComponent>(f.player);
+        CHECK(f.press().empty());
     }
 
     TEST_CASE("an interactable just within the reach margin is found, one just beyond is not")

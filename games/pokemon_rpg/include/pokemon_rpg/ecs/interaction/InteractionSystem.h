@@ -7,7 +7,6 @@ namespace engine { class Registry; }
 namespace pokemon_rpg
 {
 class SpatialIndex;
-struct PlayerControlComponent;
 
 /// @file
 /// Interaction detection: which interactables the player reaches, presses or
@@ -20,7 +19,8 @@ struct PlayerControlComponent;
 namespace InteractionSystem
 {
     /// Requests the press options (the default trigger) of every interactable
-    /// in reach, if `control.interactRequested`. Free-movement world: no tile
+    /// in reach, if the player's ActorIntentComponent asks to `interact`
+    /// (a player without one doesn't interact). Free-movement world: no tile
     /// grid, so "in reach" means the player's collision box (inflated by a
     /// small margin) overlaps the interactable's collision box, not a
     /// facing-direction point check. Candidates are ordered nearest entity
@@ -30,8 +30,7 @@ namespace InteractionSystem
     /// components. Nothing is published if the player has no position or
     /// collision box, or nothing is in reach. Publishes after the query, so
     /// handlers may change the registry.
-    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events,
-                const PlayerControlComponent &control);
+    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events);
 
     /// Touch options: publishes InteractionRequested with one candidate when
     /// the player's box enters the entity's box. The enter rule of

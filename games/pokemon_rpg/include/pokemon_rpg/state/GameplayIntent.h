@@ -1,6 +1,6 @@
 #pragma once
 
-#include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 
 namespace pokemon_rpg
 {
@@ -11,7 +11,7 @@ namespace pokemon_rpg
 // ---------------------------------------------------------------------------
 struct GameplayIntent
 {
-    PlayerControlComponent control;
+    ActorIntentComponent control; // the player's input for GameSession::tick
 
     bool openPause = false;
     bool openInventory = false;

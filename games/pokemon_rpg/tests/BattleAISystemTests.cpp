@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
@@ -73,6 +74,8 @@ namespace
 
         CombatantComponent &side(EntityID id) { return *registry.get<CombatantComponent>(id); }
         Vec2f move(EntityID id) { return registry.get<ActorIntentComponent>(id)->move; }
+        // Looked up each time: adding another opponent's intent may move this one.
+        std::optional<AttackRequest> &attack(EntityID id) { return registry.get<ActorIntentComponent>(id)->attack; }
 
         // `steps` fixed steps of the AI, then of BattleDirector::update's part
         // for `id`: the cooldown counts down, and an attack intent is cleared
@@ -85,9 +88,9 @@ namespace
                 update();
                 CombatantComponent &c = side(id);
                 c.cooldown = std::max(0.f, c.cooldown - kStep);
-                if (c.intent.attack)
+                if (attack(id))
                 {
-                    c.intent.attack = false;
+                    attack(id).reset();
                     c.cooldown = kCooldown;
                     attacks.push_back(static_cast<float>(i) * kStep);
                 }
@@ -110,7 +113,7 @@ TEST_SUITE("BattleAISystem")
         const float length = std::sqrt(dx * dx + dy * dy);
         CHECK(f.move(wild).x == doctest::Approx(dx / length));
         CHECK(f.move(wild).y == doctest::Approx(dy / length));
-        CHECK_FALSE(f.side(wild).intent.attack);
+        CHECK_FALSE(f.attack(wild).has_value());
     }
 
     TEST_CASE("in reach the opponent stops and attacks with slot 0, aimed at the player's box centre")
@@ -120,11 +123,11 @@ TEST_SUITE("BattleAISystem")
         f.update();
 
         CHECK(f.move(wild) == Vec2f{0.f, 0.f});
-        const CombatIntent intent = f.side(wild).intent;
-        CHECK(intent.attack);
-        CHECK(intent.slot == 0);
-        CHECK(intent.aim.x == doctest::Approx(0.f));
-        CHECK(intent.aim.y == doctest::Approx(-8.f));
+        REQUIRE(f.attack(wild).has_value());
+        const AttackRequest attack = *f.attack(wild);
+        CHECK(attack.slot == 0);
+        CHECK(attack.aim.x == doctest::Approx(0.f));
+        CHECK(attack.aim.y == doctest::Approx(-8.f));
     }
 
     TEST_CASE("the reach is the gap between the boxes along the aim, with a margin of REACH_FRACTION")
@@ -134,14 +137,14 @@ TEST_SUITE("BattleAISystem")
         const EntityID inside = f.opponent(edge - 0.5f);
         const EntityID below = f.opponent(edge + 0.5f, 100.f); // 100 px lower: farther along its own aim
         f.update();
-        CHECK(f.side(inside).intent.attack);
-        CHECK_FALSE(f.side(below).intent.attack);
+        CHECK(f.attack(inside).has_value());
+        CHECK_FALSE(f.attack(below).has_value());
         CHECK(f.move(below) != Vec2f{0.f, 0.f}); // walks
 
         Fixture g;
         const EntityID justOut = g.opponent(edge + 0.5f);
         g.update();
-        CHECK_FALSE(g.side(justOut).intent.attack);
+        CHECK_FALSE(g.attack(justOut).has_value());
         CHECK(g.move(justOut).x < 0.f); // closes in, to the left
     }
 
@@ -150,7 +153,7 @@ TEST_SUITE("BattleAISystem")
         Fixture f;
         const EntityID wild = f.opponent(120.f);
         int steps = 0;
-        while (!f.side(wild).intent.attack && steps < 240)
+        while (!f.attack(wild).has_value() && steps < 240)
         {
             f.update();
             auto *pos = f.registry.get<PositionComponent>(wild); // AIMovement's job, by hand: nothing blocks
@@ -158,7 +161,7 @@ TEST_SUITE("BattleAISystem")
             pos->y += f.move(wild).y * kSpeed * kStep;
             ++steps;
         }
-        REQUIRE(f.side(wild).intent.attack);
+        REQUIRE(f.attack(wild).has_value());
         const float gap = f.registry.get<PositionComponent>(wild)->x - 16.f;
         CHECK(gap <= kReach * BattleAISystem::REACH_FRACTION);
         CHECK(gap > kReach * BattleAISystem::REACH_FRACTION - kSpeed * kStep - 0.01f); // stopped as soon as in reach
@@ -170,7 +173,7 @@ TEST_SUITE("BattleAISystem")
         const EntityID wild = f.opponent(40.f);
         f.side(wild).cooldown = 0.5f;
         f.update();
-        CHECK_FALSE(f.side(wild).intent.attack); // on cooldown
+        CHECK_FALSE(f.attack(wild).has_value()); // on cooldown
 
         f.side(wild).cooldown = 0.f;
         const std::vector<float> attacks = f.fightFor(wild, 60 * 12);
@@ -192,17 +195,17 @@ TEST_SUITE("BattleAISystem")
         Fixture f(3);
         const EntityID wild = f.opponent(40.f);
         f.update();
-        REQUIRE(f.side(wild).intent.attack);
+        REQUIRE(f.attack(wild).has_value());
         const float jitter = f.registry.get<BattleAIComponent>(wild)->thinkTimer;
         CHECK(jitter >= 0.f);
         CHECK(jitter <= 0.5f);
 
-        f.side(wild).intent.attack = false;
+        f.attack(wild).reset();
         f.side(wild).cooldown = kCooldown;
         for (int i = 0; i < 30; ++i) // half the cooldown
             f.update();
         CHECK(f.registry.get<BattleAIComponent>(wild)->thinkTimer == jitter);
-        CHECK_FALSE(f.side(wild).intent.attack);
+        CHECK_FALSE(f.attack(wild).has_value());
     }
 
     TEST_CASE("an attack the director refused is set again after the next jitter")
@@ -210,16 +213,16 @@ TEST_SUITE("BattleAISystem")
         Fixture f(5);
         const EntityID wild = f.opponent(40.f);
         f.update();
-        REQUIRE(f.side(wild).intent.attack);
-        f.side(wild).intent.attack = false; // refused: no cooldown started
+        REQUIRE(f.attack(wild).has_value());
+        f.attack(wild).reset(); // refused: no cooldown started
 
         int steps = 0;
-        while (!f.side(wild).intent.attack && steps < 60)
+        while (!f.attack(wild).has_value() && steps < 60)
         {
             f.update();
             ++steps;
         }
-        CHECK(f.side(wild).intent.attack);
+        CHECK(f.attack(wild).has_value());
         CHECK(steps <= 31); // 0.5 s at most, and a step for the rounding
     }
 
@@ -243,7 +246,7 @@ TEST_SUITE("BattleAISystem")
         f.registry.add<ActionComponent>(wild, ActionComponent{UsingMove{{}, "walk", DashState{}}});
         f.update();
         CHECK(f.move(wild) == kEarlier); // untouched
-        CHECK_FALSE(f.side(wild).intent.attack);
+        CHECK_FALSE(f.attack(wild).has_value());
     }
 
     TEST_CASE("an opponent with no reach stands still and never attacks")
@@ -260,7 +263,7 @@ TEST_SUITE("BattleAISystem")
         const EntityID wild = f.opponent(40.f);
         f.registry.remove<CombatantComponent>(f.player);
         f.update();
-        CHECK_FALSE(f.side(wild).intent.attack);
+        CHECK_FALSE(f.attack(wild).has_value());
         CHECK(f.move(wild) == kEarlier);
 
         Fixture g;

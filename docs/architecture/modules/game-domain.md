@@ -20,7 +20,7 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | Type | Role |
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
-| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end, then each combatant's intent → `useMove` (§5.3, B10); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `CannotAct` (actor_state M02: no `ActionComponent`), `Busy` (its action is `UsingMove`), `OnCooldown`, `Airborne` (H08: its `ElevationComponent` isn't grounded), `NoSuchMove`, `NoMotion`; Busy and Airborne from `ActorRules`), builds the motion through `MoveRunner::prepare`, starts the action with `ActorAction::start`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
+| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns, then the end, then each combatant's `ActorIntentComponent::attack` → `useMove` (§5.3, B10, actor_state M03b); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `CannotAct` (actor_state M02: no `ActionComponent`), `Busy` (its action is `UsingMove`), `OnCooldown`, `Airborne` (H08: its `ElevationComponent` isn't grounded), `NoSuchMove`, `NoMotion`; Busy and Airborne from `ActorRules`), builds the motion through `MoveRunner::prepare`, starts the action with `ActorAction::start`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
 | `MoveRunner` | Builds a move's motion state by its C++ type (D52), as `StepHandlers` runs steps (both `engine::TypeDispatcher`s): `add<TMotion>(handler)`, `prepare(move, MoveStart{user, move, aim, tileSize}, const registry)` → `std::optional<MotionState>`; a handler builds the state and adds nothing (actor_state M02, D92), and `BattleDirector::useMove` commits it with `ActorAction::start` (a user without an `ActionComponent`: `BattleError::CannotAct`). Built in: `dash` builds a `DashState` along `normalize(aim − box centre)` (the facing if the aim is on the centre), range and speed in world px. Owned by `BattleDirector` (optional constructor argument). |
 | `DamageCalc` | Pure (B08): `damage(DamageInput)` = ((2·L/5 + 2)·power·A/D/50 + 2) in integer steps, × STAB × effectiveness × roll, rounded down, ≥ 1 unless immune; `effectiveness(moveType, targetTypes)` (product of `TypeInfo::multiplierAgainst`), `stabFor` (×1.5), `roll(random)` (0.85–1.00). |
 | `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
@@ -220,10 +220,10 @@ own `FreeMovementComponent` speed (`wander.speed`, D97). `CreatureAISystem` skip
 `BattleAISystem` walks it up to the player instead. The player walks freely (D56 Q1).
 
 `update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0, then ends
-the battle, checked in this order (D54), and if it goes on uses each side's `CombatantComponent::intent` (D59): an
-attack intent is cleared, then tried once with `useMove`; a refusal (`OnCooldown`, `Airborne`, `Busy`, `NoSuchMove`, ...) is
-traced and dropped, not retried. `BattleCommands` sets the player's intent from its attack press (keys 1–4, B10);
-`BattleAISystem` sets the opponent's (B11). No move starts in the step a battle ends.
+the battle, checked in this order (D54), and if it goes on uses the `attack` of each side's `ActorIntentComponent` (D59, D95;
+actor_state M03b): it is cleared, then tried once with `useMove`; a refusal (`OnCooldown`, `Airborne`, `Busy`, `NoSuchMove`, ...) is
+traced and dropped, not retried. A side without an intent is not used. The `PlayerIntent` stage copies the player's
+attack press (keys 1–4, B10) from the session's input; `BattleAISystem` sets the opponent's (B11). No move starts in the step a battle ends.
 
 | Condition | Outcome | Effect |
 |---|---|---|

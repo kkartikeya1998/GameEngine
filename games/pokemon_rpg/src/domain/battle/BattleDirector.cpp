@@ -20,6 +20,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
@@ -254,15 +255,15 @@ void BattleDirector::update(float dt)
 
 void BattleDirector::useIntent(EntityID id)
 {
-    auto *combatant = registry_.get<CombatantComponent>(id);
-    if (!combatant || !combatant->intent.attack)
-        return;
-    const CombatIntent intent = combatant->intent;
-    combatant->intent.attack = false; // used once: a refusal is dropped
+    auto *intent = registry_.get<ActorIntentComponent>(id);
+    if (!intent || !intent->attack)
+        return; // a combatant without an intent asks for nothing
+    const AttackRequest attack = *intent->attack;
+    intent->attack.reset(); // used once: a refusal is dropped
     // A press on cooldown, mid-dash or on an empty slot does nothing; it can
     // happen every step, so it is traced, not logged.
-    if (const Result<void, BattleError> used = useMove(id, intent.slot, intent.aim); !used)
-        LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, intent.slot,
+    if (const Result<void, BattleError> used = useMove(id, attack.slot, attack.aim); !used)
+        LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, attack.slot,
                               describe(used.error())));
 }
 
