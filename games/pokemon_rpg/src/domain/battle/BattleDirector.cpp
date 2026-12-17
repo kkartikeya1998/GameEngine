@@ -18,11 +18,10 @@
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
+#include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
@@ -179,13 +178,14 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
     auto *combatant = registry_.get<CombatantComponent>(user);
     if (!combatant)
         return R::Err(BattleError::NotInBattle);
-    if (registry_.has<DashComponent>(user))
+    // Busy, then the cooldown, then the air: no move starts in the air (D85),
+    // as a dash keeps z as it is and the aim is taken from the ground position.
+    const ActionRefusal refusal = ActorRules::constraintsOf(registry_, user).actionStart;
+    if (refusal == ActionRefusal::Busy)
         return R::Err(BattleError::Busy);
     if (combatant->cooldown > 0.f)
         return R::Err(BattleError::OnCooldown);
-    // No move starts in the air (D85): a dash keeps z as it is, and the aim is
-    // taken from the ground position.
-    if (const auto *elevation = registry_.get<ElevationComponent>(user); elevation && !elevation->grounded())
+    if (refusal == ActionRefusal::Airborne)
         return R::Err(BattleError::Airborne);
     const auto *moveset = registry_.get<MovesetComponent>(user);
     if (!moveset || slot >= moveset->count || !moveset->slots[slot].valid())

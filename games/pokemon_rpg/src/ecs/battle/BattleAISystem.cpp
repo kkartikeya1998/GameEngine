@@ -11,9 +11,9 @@
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
 #include "engine/utility/Random.h"
+#include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
@@ -70,7 +70,7 @@ void BattleAISystem::update(Registry &registry, EntityID player, Random &random,
     registry.each<BattleAIComponent, CombatantComponent>(
         [&](EntityID id, BattleAIComponent &ai, CombatantComponent &combatant)
         {
-            if (id == player || registry.has<DashComponent>(id))
+            if (id == player || ActorRules::constraintsOf(registry, id).motionDriven)
                 return; // mid-dash: MoveMotionSystem moves it and faces it
             if (combatant.cooldown <= 0.f)
                 ai.thinkTimer = std::max(0.f, ai.thinkTimer - dt);
