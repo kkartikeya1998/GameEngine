@@ -46,6 +46,14 @@ struct AnimationSet
 
         int frameCount() const { return static_cast<int>(durations.size()); }
         float duration(int frame) const;
+        // Where `frame` starts, as a share of the clip's total duration: 0 for
+        // the first frame (a frame past either end reads as the nearest one).
+        float startOf(int frame) const;
+        // The frame whose share of the total duration contains `progress`
+        // (clamped to 0..1): frame k covers [startOf(k), startOf(k + 1)), and
+        // 1 is the last frame. frameAt(startOf(k)) is k. For a driven clip
+        // (AnimationComponent::drive).
+        int frameAt(float progress) const;
         IntRect frameRect(Direction direction, int frame) const;
         // offset plus the frame's own; a frame past either end reads as the nearest one.
         Vec2f offsetOf(int frame) const;

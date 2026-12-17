@@ -7,9 +7,12 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
 "<Name>-Anim.png", "<Name>-Shadow.png" (and "-Offsets.png") sheets. The folder name is the Pokemon's id. For each one:
 
 - animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
-  faint, when the folder has them) and "run", walk played twice as fast. PMD frames are centred on the body, and each
-  clip has its own frame size, so a clip's feet (the white pixel of its <Name>-Shadow.png, first frame facing down)
-  aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't 0 (Idle's never is).
+  faint and jump, from Hop, when the folder has them) and "run", walk played twice as fast. PMD frames are centred on
+  the body, and each clip has its own frame size, so a clip's feet (the white pixel of its <Name>-Shadow.png, first
+  frame facing down) aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't
+  0 (Idle's never is). Hop draws its rise into the frames, but the game raises a jumper by its height (z) itself:
+  jump's "frameOffsets" move each frame down by its rise, the lowest opaque row of the frame (facing down) against
+  frame 0's, so every frame stands where frame 0 does.
 - prefabs/forms/<id>.prefab.json is written: the Pokemon's look, the components that come from its art (sprite,
   animation, collider, healthBar). The player's prefab extends one, and an evolution swaps them (D64).
   Where it stands, blocks and shows its health bar is read from the art:
@@ -39,9 +42,10 @@ PIXELS_PER_TILE = 64  # image px per tile, as for every shipped set: the scale t
 
 CLIPS = {
     "Idle": "idle", "Walk": "walk", "Attack": "attack",
-    "Sleep": "sleep", "Hurt": "hurt", "Faint": "faint",
+    "Sleep": "sleep", "Hurt": "hurt", "Faint": "faint", "Hop": "jump",
 }  # PMD animations not listed here (Rotate, Charge, ...) aren't played
-NON_LOOPING = {"attack", "hurt", "faint"}
+NON_LOOPING = {"attack", "hurt", "faint", "jump"}
+CANCEL_RISE = {"jump"}  # MovementAnimationSystem drives it by the jump's arc; z draws the height
 RUN = {"copy": "walk", "speed": 2}  # MovementAnimationSystem plays "run" while sprinting
 
 WHITE = (255, 255, 255)
@@ -73,6 +77,24 @@ def feet(folder: Path, raw_name: str, width: int, height: int, problems: Problem
         problems.add(folder.name, f"{raw_name}-Shadow.png has no shadow centre (white pixel) in its first frame")
         return None
     return centre[0][0] - width / 2, centre[0][1] - height
+
+
+def rise(folder: Path, raw_name: str, width: int, height: int, frames: int, problems: Problems):
+    """How far each frame of <raw_name>-Anim.png (facing down) is drawn above its first: frame 0's lowest opaque row
+    minus the frame's (image px, up). None if the sheet can't be read or a frame is empty."""
+    try:
+        image = Image.open(folder / f"{raw_name}-Anim.png").convert("RGBA")
+    except OSError as error:
+        problems.add(folder.name, f"can't read {raw_name}-Anim.png: {error}")
+        return None
+    lowest = []
+    for frame in range(frames):
+        box = image.getchannel("A").crop((frame * width, 0, (frame + 1) * width, height)).getbbox()
+        if box is None:
+            problems.add(folder.name, f"{raw_name}-Anim.png: frame {frame} (facing down) is empty")
+            return None
+        lowest.append(box[3] - 1)
+    return [lowest[0] - row for row in lowest]
 
 
 def frame_size(anim) -> tuple:
@@ -114,6 +136,10 @@ def clips_of(folder: Path, anims: dict, problems: Problems) -> dict:
             offset = [number(idle_feet[0] - clip_feet[0]), number(idle_feet[1] - clip_feet[1])]
             if offset != [0, 0]:
                 clip["offset"] = offset
+        if clip_name in CANCEL_RISE:
+            rises = rise(folder, raw_name, width, height, len(clip["durations"]), problems)
+            if rises is not None:
+                clip["frameOffsets"] = [[0, r] for r in rises]
         clips[clip_name] = clip
     if "walk" in clips:
         clips["run"] = dict(RUN)

@@ -1,13 +1,24 @@
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 
+#include <algorithm>
+#include <string>
+#include <variant>
+
+#include "engine/assets/metadata/AnimationSet.h"
 #include "engine/ecs/Registry.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "engine/ecs/components/AnimationComponent.h"
-#include "engine/logging/Logger.h"
+#include "engine/ecs/systems/AnimationSystem.h"
+#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
 {
+using engine::AnimationComponent;
+using engine::AnimationSet;
+using engine::EntityID;
+using engine::Registry;
+
 namespace MovementAnimationSystem
 {
 namespace
@@ -22,12 +33,41 @@ std::string clipNameFor(MovementState state)
         default:                       return "idle";
     }
 }
+
+// The jump clip's progress in the air: the arc's, but never the last frame
+// (the landing), which waits for touchdown. Driving at a frame's start shows
+// that frame (AnimationSet::Clip::frameAt).
+float airborneProgress(const AnimationSet::Clip &jump, const Airborne &airborne, const VerticalMotion::Arc &arc)
+{
+    const float progress = VerticalMotion::progress(airborne, arc);
+    const int lastInTheAir = std::max(0, jump.frameCount() - 2);
+    return jump.frameAt(progress) > lastInTheAir ? jump.startOf(lastInTheAir) : progress;
+}
+
+// Drives the jump clip if the entity is airborne, or Idle in its landing
+// recovery, and its set has one. True if it did.
+bool driveJump(Registry &registry, EntityID id, const MovementStateComponent &movement,
+               AnimationComponent &animation, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc)
+{
+    const auto *elevation = registry.get<ElevationComponent>(id);
+    if (!elevation)
+        return false;
+    const auto *airborne = std::get_if<Airborne>(&elevation->mode);
+    const bool landing = elevation->grounded() && elevation->recovery > 0.f && movement.current == MovementState::Idle;
+    if (!airborne && !landing)
+        return false;
+    const AnimationSet::Clip *jump = clips.clipOf(registry, id, kJumpClip);
+    if (!jump)
+        return false;
+    animation.drive(kJumpClip, airborne ? airborneProgress(*jump, *airborne, arc) : 1.f);
+    return true;
+}
 } // namespace
 
-void update(engine::Registry &registry)
+void update(Registry &registry, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc)
 {
-    registry.each<MovementStateComponent, engine::AnimationComponent>(
-        [&registry](engine::EntityID id, const MovementStateComponent &movement, engine::AnimationComponent &animation)
+    registry.each<MovementStateComponent, AnimationComponent>(
+        [&](EntityID id, const MovementStateComponent &movement, AnimationComponent &animation)
     {
         // A dash plays its clip once (an attack clip doesn't loop): don't restart it when it has finished.
         if (const auto *dash = registry.get<DashComponent>(id))
@@ -36,6 +76,8 @@ void update(engine::Registry &registry)
                 animation.play(dash->clip);
             return;
         }
+        if (driveJump(registry, id, movement, animation, clips, arc))
+            return;
         animation.play(clipNameFor(movement.current));
     });
 }

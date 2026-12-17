@@ -7,12 +7,15 @@
 #include <algorithm>
 #include <vector>
 
+#include "engine/assets/AssetDatabase.h"
+#include "engine/core/EngineConfig.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
@@ -263,16 +266,20 @@ TEST_SUITE("MoveMotion")
         MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, 1.f);
         CHECK(f.at() == kOrigin);
 
-        MovementAnimationSystem::update(f.registry);
+        engine::AssetDatabase noClips{engine::EngineConfig{}}; // the attacker has no set: no jump clip
+        noClips.finalize();
+        const engine::AnimationSystem clips(noClips);
+        const VerticalMotion::Arc arc{};
+        MovementAnimationSystem::update(f.registry, clips, arc);
         auto *animation = f.registry.get<AnimationComponent>(f.attacker);
         CHECK(animation->currentAnimation == "attack");
         animation->finished = true; // a non-looping clip at its end
         animation->playing = false;
-        MovementAnimationSystem::update(f.registry);
+        MovementAnimationSystem::update(f.registry, clips, arc);
         CHECK(animation->finished); // not restarted
 
         f.registry.remove<DashComponent>(f.attacker);
-        MovementAnimationSystem::update(f.registry);
+        MovementAnimationSystem::update(f.registry, clips, arc);
         CHECK(animation->currentAnimation == "idle");
     }
 

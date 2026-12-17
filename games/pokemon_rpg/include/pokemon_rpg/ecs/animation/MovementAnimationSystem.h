@@ -1,25 +1,39 @@
 #pragma once
 
+#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
+
+namespace engine { class AnimationSystem; }
 namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
 /// @file
 /// MovementAnimationSystem: the ONLY place where "movement state" maps to
-/// "which clip plays" (a dashing entity plays its DashComponent::clip).
-/// AnimationPlayerSystem/AnimationSystem stays generic; this is the thin
-/// policy layer in front of it. Must run before AnimationSystem::update()
-/// each frame, so that a state change this frame is shown in the same frame's advance.
+/// "which clip plays" (a dashing entity plays its DashComponent::clip, a jump
+/// drives "jump"). AnimationSystem stays generic; this is the thin policy layer
+/// in front of it. Must run before AnimationSystem::update() each frame, so
+/// that a state change this frame is shown in the same frame's advance.
 
 /// Picks the clip of every entity with a movement state and an animation.
 namespace MovementAnimationSystem {
 
-/// Plays "walk", "run" or "idle" (Walking, Sprinting, anything else) on
-/// every entity with a MovementStateComponent and an AnimationComponent; an
-/// entity with a DashComponent plays its clip instead, which is not
-/// restarted once it has finished (an attack clip doesn't loop). Reads and
-/// writes components only.
-void update(engine::Registry &registry);
+/// The clip a jump drives (docs/height, D81).
+inline constexpr const char *kJumpClip = "jump";
+
+/// For every entity with a MovementStateComponent and an AnimationComponent:
+/// - with a DashComponent: plays its clip, which is not restarted once it has
+///   finished (an attack clip doesn't loop);
+/// - airborne (ElevationComponent), if its set has "jump" (`clips`, the
+///   session's AnimationSystem): drives it at VerticalMotion::progress with
+///   the jump's `arc`, held before its last frame until touchdown (a fall
+///   from a top starts at the apex's frame);
+/// - grounded in its landing recovery and Idle, with "jump": its last frame
+///   (the landing crouch);
+/// - otherwise plays "walk", "run" or "idle" (Walking, Sprinting, anything
+///   else). A set without "jump" keeps them in the air too, and nothing is
+///   logged.
+/// Reads and writes components only.
+void update(engine::Registry &registry, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc);
 
 }
 

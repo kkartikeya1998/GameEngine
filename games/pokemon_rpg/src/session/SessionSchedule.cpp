@@ -244,8 +244,9 @@ void buildSessionSchedule(SessionScheduler &s)
     // "won" dialogue) is seen as running, and the evolution waits for it.
     s.add(Stage::PostUpdate, "EvolutionCheck", [](SessionContext &ctx, float)
           { ctx.progression.update(ctx.battles.isRunning() || ctx.interactions.isRunning()); });
-    s.add(Stage::PostUpdate, "MovementAnimation",
-          [](SessionContext &ctx, float) { MovementAnimationSystem::update(ctx.registry); });
+    // The jump clip follows the same arc as MovementSystem's jump.
+    s.add(Stage::PostUpdate, "MovementAnimation", [](SessionContext &ctx, float)
+          { MovementAnimationSystem::update(ctx.registry, ctx.animation, jumpOf(ctx).arc); });
     // Once per frame with the frame dt: the bars are presentation, eased after
     // the fixed steps changed HP.
     s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)

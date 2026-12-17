@@ -95,6 +95,7 @@ classDiagram
     }
     class AnimationSystem {
         +update(Registry, float)
+        +clipOf(Registry, EntityID, string) Clip_ptr
         -assets_ AssetDatabase
     }
     class AssetDatabase
@@ -176,6 +177,14 @@ found is logged once and leaves the sprite as it is. Playback has no guard again
 durations of 0, because `AnimationSet::read` rejects them. With the frame's image and rect it writes
 `SpriteFrameComponent::offset`, the clip's `offsetOf(currentFrame)` in image px (H02); the `sprite` spawn writes the
 initial clip's first one, and a sheet's frame has none (0).
+
+A clip plays on the clock (`AnimationComponent::play`) or is *driven* (`drive(clip, progress)`, H05): `driven` is set,
+`playing` cleared, and `progress` (clamped to 0..1) kept. The system doesn't advance a driven clip; its frame is the
+clip's `frameAt(progress)`, the frame whose share of the clip's total duration contains it (frame k covers
+`[startOf(k), startOf(k + 1))`, 1 is the last frame). `play` restarts any clip that isn't `playing`, so after `drive` it
+hands the clip back to the clock from frame 0, even the same clip. `drive` keeps `currentFrame` for the same clip and
+starts another at 0 until the next update. `clipOf(registry, id, name)` looks a clip up in the entity's set as
+`update` does and logs nothing, so a game can check for an optional clip before choosing it.
 
 ### 5.4 Scheduler
 

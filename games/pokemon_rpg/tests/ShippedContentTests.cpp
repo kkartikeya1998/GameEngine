@@ -546,6 +546,38 @@ TEST_SUITE("ShippedContent")
         CHECK(f.assets.find<AnimationSet>("squirtle")->clips.contains("run")); // the player runs while sprinting
     }
 
+    // MovementAnimationSystem drives "jump" by the arc (H05); z draws the height, so the rise drawn into Hop is
+    // cancelled frame by frame (D81).
+    TEST_CASE("every form's set has a jump clip with one frame offset per frame, cancelling the drawn rise")
+    {
+        Fixture f;
+        REQUIRE(f.content.forms.size() >= 10);
+        for (const auto &[id, components] : f.content.forms)
+        {
+            CAPTURE(id);
+            const EntityID form = f.spawn("forms/" + id);
+            const auto *animation = f.registry.get<AnimationComponent>(form);
+            REQUIRE(animation != nullptr);
+            const auto *sprite = f.registry.get<SpriteAssetComponent>(form);
+            const std::string setId = !animation->clipSet.empty() ? animation->clipSet : (sprite ? sprite->assetId : "");
+            const AnimationSet *set = f.assets.find<AnimationSet>(setId);
+            REQUIRE(set != nullptr);
+            const auto jump = set->clips.find("jump");
+            REQUIRE(jump != set->clips.end());
+            const AnimationSet::Clip &clip = jump->second;
+            CHECK_FALSE(clip.loop);
+            CHECK(clip.frameCount() >= 2); // frames in the air, and the landing
+            REQUIRE(clip.frameOffsets.size() == static_cast<std::size_t>(clip.frameCount()));
+            CHECK(clip.frameOffsets.front() == Vec2f{}); // frame 0 stands where the clip's offset puts it
+            for (const Vec2f &offset : clip.frameOffsets)
+            {
+                CHECK(offset.x == 0.f);
+                CHECK(offset.y >= 0.f); // a rise is moved back down
+            }
+            CHECK(clip.frameOffsets.back() == Vec2f{}); // it lands where it took off
+        }
+    }
+
     TEST_CASE("the fox stands still and is animated without a direction")
     {
         Fixture f;

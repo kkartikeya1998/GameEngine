@@ -23,6 +23,13 @@ namespace VerticalMotion
         return airborne.v0 - arc.gravity * airborne.t;
     }
 
+    float progress(const Airborne &airborne, const Arc &arc)
+    {
+        if (!(arc.v0 > 0.f))
+            return 0.5f;
+        return (arc.v0 - verticalSpeed(airborne, arc)) / (2.f * arc.v0);
+    }
+
     bool takeOff(ElevationComponent &elevation, const Jump &jump, bool pressed)
     {
         if (pressed)
