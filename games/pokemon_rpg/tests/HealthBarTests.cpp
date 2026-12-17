@@ -178,6 +178,18 @@ TEST_SUITE("HealthBar")
         CHECK(HealthBarRenderer::anchorHeight(nullptr, nullptr, nullptr) == 0.f);
     }
 
+    TEST_CASE("the frame's top follows the frame's offset, which moves where it is drawn; the anchor doesn't")
+    {
+        SpriteFrameComponent frame("attack", "", IntRect{{0, 0}, {16, 32}}, 16);
+        frame.offset = Vec2f{3.f, 10.f}; // drawn 10 image px lower
+        const SpriteAssetComponent asset("creature", RenderLayer::Characters, 2.f);
+        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, nullptr) == 44.f); // (32 - 10) px at scale 2
+        frame.offset = Vec2f{0.f, -4.f}; // drawn higher
+        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, nullptr) == 72.f);
+        const HealthBarAnchorComponent anchor{20.f}; // measured from the feet, which the offset keeps in place
+        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, &anchor) == 40.f);
+    }
+
     TEST_CASE("a combatant with a healthBar anchor gets its bar above the anchor, not the frame")
     {
         std::vector<DrawnRect> rects;

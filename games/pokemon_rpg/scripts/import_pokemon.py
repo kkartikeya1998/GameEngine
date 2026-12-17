@@ -7,7 +7,9 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
 "<Name>-Anim.png", "<Name>-Shadow.png" (and "-Offsets.png") sheets. The folder name is the Pokemon's id. For each one:
 
 - animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
-  faint, when the folder has them) and "run", walk played twice as fast.
+  faint, when the folder has them) and "run", walk played twice as fast. PMD frames are centred on the body, and each
+  clip has its own frame size, so a clip's feet (the white pixel of its <Name>-Shadow.png, first frame facing down)
+  aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't 0 (Idle's never is).
 - prefabs/forms/<id>.prefab.json is written: the Pokemon's look, the components that come from its art (sprite,
   animation, collider, healthBar). The player's prefab extends one, and an evolution swaps them (D64).
   Where it stands, blocks and shows its health bar is read from the art:
@@ -58,8 +60,28 @@ def asset_reference(path: Path) -> str:
     return "assets://" + path.relative_to(ASSETS).as_posix()
 
 
+def feet(folder: Path, raw_name: str, width: int, height: int, problems: Problems):
+    """Where the feet of <raw_name> are, from the bottom centre of its first frame facing down (image px, +y down):
+    the white pixel of <raw_name>-Shadow.png. None if there is none."""
+    try:
+        shadow_image = Image.open(folder / f"{raw_name}-Shadow.png").convert("RGBA")
+    except OSError as error:
+        problems.add(folder.name, f"can't read {raw_name}-Shadow.png: {error}")
+        return None
+    centre = [p for p in pixels(shadow_image, (0, 0, width, height)) if p[2] == WHITE]
+    if not centre:
+        problems.add(folder.name, f"{raw_name}-Shadow.png has no shadow centre (white pixel) in its first frame")
+        return None
+    return centre[0][0] - width / 2, centre[0][1] - height
+
+
+def frame_size(anim) -> tuple:
+    return int(anim.findtext("FrameWidth")), int(anim.findtext("FrameHeight"))
+
+
 def clips_of(folder: Path, anims: dict, problems: Problems) -> dict:
     """The set's clips by name, in CLIPS order, then run."""
+    idle_feet = feet(folder, "Idle", *frame_size(anims["Idle"]), problems)
     clips = {}
     for raw_name, clip_name in CLIPS.items():
         if raw_name not in anims:
@@ -77,14 +99,21 @@ def clips_of(folder: Path, anims: dict, problems: Problems) -> dict:
             continue
 
         anim = anims[raw_name]
+        width, height = frame_size(anim)
         clip = {
             "image": asset_reference(folder / f"{raw_name}-Anim.png"),
-            "frame": [int(anim.findtext("FrameWidth")), int(anim.findtext("FrameHeight"))],
+            "frame": [width, height],
             "layout": "rows8",
             "durations": [int(d.text) for d in anim.findall("Durations/Duration")],
         }
         if clip_name in NON_LOOPING:
             clip["loop"] = False
+        clip_feet = feet(folder, raw_name, width, height, problems)
+        if idle_feet and clip_feet:
+            # Drawn at the position plus the offset, the clip's feet land on Idle's.
+            offset = [number(idle_feet[0] - clip_feet[0]), number(idle_feet[1] - clip_feet[1])]
+            if offset != [0, 0]:
+                clip["offset"] = offset
         clips[clip_name] = clip
     if "walk" in clips:
         clips["run"] = dict(RUN)

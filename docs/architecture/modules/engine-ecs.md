@@ -173,7 +173,9 @@ components. `compile` merges a placement's overrides onto the kept JSON and pars
 `DirectionComponent` (an animated prop) faces down. The system looks
 `currentAnimation` up in the `AnimationSet` named by `clipSet` (the sprite's asset id if that is empty). A clip that isn't
 found is logged once and leaves the sprite as it is. Playback has no guard against clips without frames or with
-durations of 0, because `AnimationSet::read` rejects them.
+durations of 0, because `AnimationSet::read` rejects them. With the frame's image and rect it writes
+`SpriteFrameComponent::offset`, the clip's `offsetOf(currentFrame)` in image px (H02); the `sprite` spawn writes the
+initial clip's first one, and a sheet's frame has none (0).
 
 ### 5.4 Scheduler
 

@@ -118,6 +118,65 @@ TEST_SUITE("AnimationSet")
         CHECK(clips.at("b").durations == clips.at("walk").durations);
     }
 
+    TEST_CASE("offset moves every frame and frameOffsets each one; without them a frame is drawn at 0")
+    {
+        Fixture f("offsets");
+        REQUIRE(f.load(R"({"attack": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8",
+                                      "durations": [6, 6, 6], "offset": [-2, 21],
+                                      "frameOffsets": [[0, 0], [1.5, -3], [0, 4]]},
+                           "shift": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8",
+                                     "durations": [6], "offset": [0, 7]},
+                           "still": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8",
+                                     "durations": [6, 6]}})") == "");
+        const auto &clips = f.assets.find<AnimationSet>("hero")->clips;
+        const AnimationSet::Clip &attack = clips.at("attack");
+        CHECK(attack.offset == Vec2f{-2.f, 21.f});
+        CHECK(attack.offsetOf(0) == Vec2f{-2.f, 21.f});
+        CHECK(attack.offsetOf(1) == Vec2f{-0.5f, 18.f});
+        CHECK(attack.offsetOf(2) == Vec2f{-2.f, 25.f});
+        CHECK(attack.offsetOf(9) == attack.offsetOf(2)); // past the end
+        CHECK(attack.offsetOf(-1) == attack.offsetOf(0));
+        CHECK(clips.at("shift").offsetOf(0) == Vec2f{0.f, 7.f});
+        CHECK(clips.at("shift").frameOffsets.empty());
+        CHECK(clips.at("still").offsetOf(1) == Vec2f{});
+    }
+
+    TEST_CASE("a copy keeps its source's offset and frameOffsets")
+    {
+        Fixture f("copy_offsets");
+        REQUIRE(f.load(R"({"walk": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8",
+                                    "durations": [12, 6], "offset": [0, -4], "frameOffsets": [[1, 0], [0, 2]]},
+                           "run": {"copy": "walk", "speed": 2}})") == "");
+        const auto &clips = f.assets.find<AnimationSet>("hero")->clips;
+        const AnimationSet::Clip &run = clips.at("run");
+        CHECK(run.offset == Vec2f{0.f, -4.f});
+        CHECK(run.frameOffsets == clips.at("walk").frameOffsets);
+        CHECK(run.offsetOf(1) == Vec2f{0.f, -2.f});
+    }
+
+    TEST_CASE("frameOffsets needs one [dx, dy] per frame, and a copy can't give offsets of its own")
+    {
+        Fixture f("offset_errors");
+        const std::string error = f.load(R"({
+            "few": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8", "durations": [6, 6, 6],
+                    "frameOffsets": [[0, 0], [0, 1]]},
+            "many": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8", "durations": [6],
+                     "frameOffsets": [[0, 0], [0, 1]]},
+            "none": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8", "durations": [6],
+                     "frameOffsets": []},
+            "bad": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8", "durations": [6, 6],
+                    "offset": [1], "frameOffsets": [[0, 0], [0]]},
+            "copy": {"copy": "few", "offset": [0, 1]}
+        })");
+        CHECK(error.find(f.line("clips.few.frameOffsets: needs one offset per frame (3), has 2")) != std::string::npos);
+        CHECK(error.find(f.line("clips.many.frameOffsets: needs one offset per frame (1), has 2")) != std::string::npos);
+        CHECK(error.find(f.line("clips.none.frameOffsets: needs one offset per frame (1), has 0")) != std::string::npos);
+        CHECK(error.find(f.line("clips.bad.offset: expected [x, y], got an array of 1")) != std::string::npos);
+        CHECK(error.find(f.line("clips.bad.frameOffsets[1]: expected [x, y], got an array of 1")) != std::string::npos);
+        CHECK(error.find(f.line("clips.copy.offset: unknown key")) != std::string::npos);
+        CHECK(errorCount(error) == 6);
+    }
+
     TEST_CASE("a copy must name another clip that isn't a copy")
     {
         Fixture f("copy_errors");

@@ -44,7 +44,7 @@ float HealthBarRenderer::anchorHeight(const SpriteFrameComponent *frame, const S
     if (anchor)
         return anchor->offset * asset->renderScale;
     if (frame)
-        return static_cast<float>(frame->textureRect.size.y) * asset->renderScale;
+        return (static_cast<float>(frame->textureRect.size.y) - frame->offset.y) * asset->renderScale;
     return 0.f;
 }
 

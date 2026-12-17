@@ -7,6 +7,7 @@
 #include "engine/assets/JsonReader.h"
 #include "engine/assets/metadata/Rows8.h"
 #include "engine/math/Rect.h"
+#include "engine/math/Vec2.h"
 
 namespace engine
 {
@@ -17,10 +18,13 @@ namespace engine
 //                 "layout": "rows8", "durations": [4, 4] },
 //       "idle": { "image": "assets://...", "frame": [256, 256], "columns": 20,
 //                 "strips": { "down": 0, "right": 20 }, "durations": [6, 6] },
+//       "attack": { "image": "assets://...", "frame": [64, 72], "layout": "rows8",
+//                   "durations": [2, 4], "offset": [0, 21],
+//                   "frameOffsets": [[0, 0], [0, -3]] },
 //       "run":  { "copy": "walk", "speed": 2 } } }
 //
 // Both layouts and copies end up as the same Clip, so playback doesn't know
-// which one the file used.
+// which one the file used. A copy keeps its source's offsets.
 // ---------------------------------------------------------------------------
 struct AnimationSet
 {
@@ -34,10 +38,17 @@ struct AnimationSet
         bool loop = true;
         int columns = 1;                          // frames per row of the image
         std::array<int, Rows8::kRows> firstFrames{}; // index in the image's grid, by Rows8::rowFor
+        // Where the frame is drawn, in image px from the bottom centre (+y down):
+        // the whole clip's offset, plus one per frame (empty, or one for each
+        // frame), the same in every direction.
+        Vec2f offset{};
+        std::vector<Vec2f> frameOffsets;
 
         int frameCount() const { return static_cast<int>(durations.size()); }
         float duration(int frame) const;
         IntRect frameRect(Direction direction, int frame) const;
+        // offset plus the frame's own; a frame past either end reads as the nearest one.
+        Vec2f offsetOf(int frame) const;
     };
 
     int pixelsPerTile = 0; // image pixels that make one world tile

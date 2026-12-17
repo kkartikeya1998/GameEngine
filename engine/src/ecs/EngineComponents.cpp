@@ -80,7 +80,8 @@ namespace
             const AnimationSet::Clip &clip =
                 checked<AnimationSet>(animation->set, ctx.assets()).clips.at(animation->initial);
             ctx.add<SpriteFrameComponent>(animation->initial, clip.imagePath, clip.frameRect(Direction::DOWN, 0),
-                                          clip.frameSize.x);
+                                          clip.frameSize.x)
+                .offset = clip.offsetOf(0);
         }
         else
         {

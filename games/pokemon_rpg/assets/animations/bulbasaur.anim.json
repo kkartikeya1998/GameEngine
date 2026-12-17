@@ -3,10 +3,10 @@
   "clips": {
     "idle": {"image": "assets://textures/pokemon/bulbasaur/Idle-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [40, 6, 6]},
     "walk": {"image": "assets://textures/pokemon/bulbasaur/Walk-Anim.png", "frame": [40, 40], "layout": "rows8", "durations": [4, 4, 4, 4, 4, 4]},
-    "attack": {"image": "assets://textures/pokemon/bulbasaur/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4], "loop": false},
-    "sleep": {"image": "assets://textures/pokemon/bulbasaur/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35]},
-    "hurt": {"image": "assets://textures/pokemon/bulbasaur/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false},
-    "faint": {"image": "assets://textures/pokemon/bulbasaur/Faint-Anim.png", "frame": [32, 24], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false},
+    "attack": {"image": "assets://textures/pokemon/bulbasaur/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4], "loop": false, "offset": [0, 16]},
+    "sleep": {"image": "assets://textures/pokemon/bulbasaur/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/bulbasaur/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "faint": {"image": "assets://textures/pokemon/bulbasaur/Faint-Anim.png", "frame": [32, 24], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false, "offset": [0, -8]},
     "run": {"copy": "walk", "speed": 2}
   }
 }
