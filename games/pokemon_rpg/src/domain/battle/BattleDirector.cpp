@@ -250,21 +250,52 @@ void BattleDirector::update(float dt)
     // ends, and after the cooldowns, so a move is ready in the step its
     // cooldown reaches 0.
     for (EntityID id : {setup_.player, setup_.opponent})
-        useIntent(id);
+        useIntent(id, dt);
 }
 
-void BattleDirector::useIntent(EntityID id)
+namespace
 {
-    auto *intent = registry_.get<ActorIntentComponent>(id);
-    if (!intent || !intent->attack)
-        return; // a combatant without an intent asks for nothing
-    const AttackRequest attack = *intent->attack;
-    intent->attack.reset(); // used once: a refusal is dropped
-    // A press on cooldown, mid-dash or on an empty slot does nothing; it can
-    // happen every step, so it is traced, not logged.
-    if (const Result<void, BattleError> used = useMove(id, attack.slot, attack.aim); !used)
-        LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, attack.slot,
-                              describe(used.error())));
+    // A refusal that passes (D99): the press is kept and tried again.
+    bool isMomentary(BattleError error)
+    {
+        return error == BattleError::Busy || error == BattleError::OnCooldown || error == BattleError::Airborne;
+    }
+}
+
+void BattleDirector::useIntent(EntityID id, float dt)
+{
+    // A fresh press replaces the kept one (D99), so at most one is tried and
+    // a press never fires twice.
+    if (auto *intent = registry_.get<ActorIntentComponent>(id); intent && intent->attack)
+    {
+        const AttackRequest press = *intent->attack;
+        intent->attack.reset(); // used once: from here on it is the kept press
+        if (auto *action = registry_.get<ActionComponent>(id))
+            ActorAction::keep(*action, KeptAttack{press.slot, press.aim, config_.battle.attackBuffer});
+        else if (const Result<void, BattleError> used = useMove(id, press.slot, press.aim); !used)
+            LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, press.slot,
+                                  describe(used.error()))); // CannotAct: nowhere to keep it
+    }
+
+    const auto *action = registry_.get<ActionComponent>(id);
+    if (!action || !action->kept)
+        return;
+    const KeptAttack attack = *action->kept;
+    const Result<void, BattleError> used = useMove(id, attack.slot, attack.aim);
+    auto *after = registry_.get<ActionComponent>(id); // looked up again after useMove
+    if (!after)
+        return;
+    if (used)
+    {
+        ActorAction::dropKept(*after);
+        return;
+    }
+    // A refusal can happen every step, so it is traced, not logged.
+    LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, attack.slot, describe(used.error())));
+    if (isMomentary(used.error()))
+        ActorAction::runDownKept(*after, dt);
+    else
+        ActorAction::dropKept(*after);
 }
 
 void BattleDirector::resolveHits(std::vector<MoveHit> &hits)
@@ -399,6 +430,8 @@ void BattleDirector::release(EntityID id)
         return;
     registry_.remove<CombatantComponent>(id);
     registry_.remove<HealthBarComponent>(id);
+    if (auto *action = registry_.get<ActionComponent>(id))
+        ActorAction::dropKept(*action); // a press kept in this battle dies with it
     if (registry_.has<BattleAIComponent>(id))
         stop(registry_, id); // the AI's last velocity; its wander AI, if any, takes over
     registry_.remove<BattleAIComponent>(id);

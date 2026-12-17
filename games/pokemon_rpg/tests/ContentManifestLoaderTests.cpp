@@ -7,7 +7,7 @@
 // fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
 // optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution"),
 // fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
-// optional "shadow").
+// optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -242,6 +242,24 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "evolution.hold: must be >= 0" +
               "\n  " + at + "evolution.fadeOut: must be >= 0" +
               "\n  " + at + "evolution.flashes: unknown key");
+    }
+
+    TEST_CASE("without a battle section the attack buffer is 0.25 s, and battle.attackBuffer sets it")
+    {
+        CHECK(ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle.attackBuffer ==
+              doctest::Approx(0.25f));
+        CHECK(ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle.attackBuffer ==
+              doctest::Approx(0.4f));
+    }
+
+    TEST_CASE("a broken battle section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 2 errors:"
+              "\n  " + at + "battle.attackBuffer: must be > 0" +
+              "\n  " + at + "battle.fleeDistance: unknown key");
     }
 
     TEST_CASE("jump sets the arc, buffer and recovery, and a key it leaves out keeps its built-in value")

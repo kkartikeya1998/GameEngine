@@ -278,7 +278,7 @@ TEST_SUITE("SessionSchedule")
         }
     }
 
-    TEST_CASE("an attack press refused on cooldown is dropped, not used when the cooldown runs out")
+    TEST_CASE("an attack press refused on cooldown is kept and used in the step the cooldown runs out (D99)")
     {
         Fixture f;
         const float T = f.config.tileSize;
@@ -289,9 +289,13 @@ TEST_SUITE("SessionSchedule")
         f.scheduler.runFrame(f.ctx, frame(1));
         CHECK_FALSE(f.dashing());
         CHECK(f.cooldown() > 0.f);
-        f.scheduler.runFrame(f.ctx, frame(1));
-        CHECK(f.cooldown() == 0.f);
-        CHECK_FALSE(f.dashing());
+        CHECK_FALSE(f.intent.attack.has_value()); // the press is gone from the intents...
+        CHECK_FALSE(f.intentOf(f.player).attack.has_value());
+        CHECK(f.registry.get<ActionComponent>(f.player)->kept.has_value()); // ...and kept by the director
+        f.scheduler.runFrame(f.ctx, frame(1)); // no new press
+        CHECK(f.dashing());
+        CHECK(f.cooldown() == doctest::Approx(0.8f)); // Tackle's, from this step
+        CHECK_FALSE(f.registry.get<ActionComponent>(f.player)->kept.has_value());
     }
 
     TEST_CASE("PlayerIntent copies the session's move, sprint and jump press to the player; every press lasts one step")

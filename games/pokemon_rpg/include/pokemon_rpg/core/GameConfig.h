@@ -50,6 +50,10 @@ struct BattleConfig
     // The player flees when farther than this from the opponent (tiles,
     // position to position).
     float fleeDistance = 6.f;
+    // How long an attack press refused for a moment (busy, on cooldown, in
+    // the air) is kept and tried again, in seconds (D99). From game.json
+    // "battle".
+    float attackBuffer = 0.25f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;
 };

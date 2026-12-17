@@ -23,6 +23,19 @@ namespace ActorAction
 
     void finish(ActionComponent &action) { action.state = Ready{}; }
 
+    void keep(ActionComponent &action, KeptAttack attack) { action.kept = attack; }
+
+    void runDownKept(ActionComponent &action, float dt)
+    {
+        if (!action.kept)
+            return;
+        action.kept->left -= dt;
+        if (action.kept->left <= 0.f)
+            action.kept.reset();
+    }
+
+    void dropKept(ActionComponent &action) { action.kept.reset(); }
+
     const UsingMove *usingMove(const ActionComponent *action)
     {
         return action ? std::get_if<UsingMove>(&action->state) : nullptr;

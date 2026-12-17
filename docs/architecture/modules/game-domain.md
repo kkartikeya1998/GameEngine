@@ -221,8 +221,10 @@ own `FreeMovementComponent` speed (`wander.speed`, D97). `CreatureAISystem` skip
 
 `update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0, then ends
 the battle, checked in this order (D54), and if it goes on uses the `attack` of each side's `ActorIntentComponent` (D59, D95;
-actor_state M03b): it is cleared, then tried once with `useMove`; a refusal (`OnCooldown`, `Airborne`, `Busy`, `NoSuchMove`, ...) is
-traced and dropped, not retried. A side without an intent is not used. The `PlayerIntent` stage copies the player's
+actor_state M03b): it is cleared and replaces the side's kept press (`ActionComponent::kept`, M04, D99), which is then tried with
+`useMove`. It fires: dropped. Refused for a moment (`Busy`, `OnCooldown`, `Airborne`): kept and tried again each step until
+`battle.attackBuffer` s (0.25) after its press. Any other refusal (`NoSuchMove`, `CannotAct`, `NoMotion`, ...) drops it.
+Refusals are traced. The battle's end drops it. A side without an intent presses nothing. The `PlayerIntent` stage copies the player's
 attack press (keys 1–4, B10) from the session's input; `BattleAISystem` sets the opponent's (B11). No move starts in the step a battle ends.
 
 | Condition | Outcome | Effect |
