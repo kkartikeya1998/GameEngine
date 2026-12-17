@@ -409,6 +409,25 @@ TEST_SUITE("ShippedContent")
         CHECK(std::filesystem::exists(fx->imagePath));
     }
 
+    // D114: a flyer in a battle can be hit by every dash; out of one it is above every jump.
+    TEST_CASE("flight: the battle height is within every dash's reach, the cruise height above the jump")
+    {
+        const Fixture f;
+        const FlightConfig &flight = f.manifest.flight;
+        CHECK(flight.height - flight.bob > f.manifest.jump.height);
+        std::size_t dashes = 0;
+        f.assets.repository<MoveMetadata>().forEach([&](const std::string &id, const MoveMetadata &move)
+        {
+            const auto *dash = dynamic_cast<const DashMotion *>(move.motion.get());
+            if (!dash || !dash->reach)
+                return; // no dash, or one that hits at any height
+            CAPTURE(id);
+            CHECK(flight.battleHeight + flight.bob < *dash->reach);
+            ++dashes;
+        });
+        CHECK(dashes >= 1); // Tackle
+    }
+
     TEST_CASE("Tackle is a normal physical dash, and every creature of both scenes and the player know it in slot 1")
     {
         Fixture f;

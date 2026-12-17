@@ -165,7 +165,8 @@ namespace
     {
         const auto *collision = registry.get<CollisionComponent>(id);
         const Traversal modes = LocomotionRules::profileOf(registry, id).passable;
-        // A dasher is grounded (BattleDirector refuses a move in the air), so z is its floor's.
+        // A dasher is grounded or hovering (BattleDirector refuses a move in an arc), and
+        // MovementSystem leaves its z alone while it dashes: the reach is measured from there (D114).
         const float z = zOf(registry, id);
         const ZSpan hitSpan{z, z + dash.reach};
 

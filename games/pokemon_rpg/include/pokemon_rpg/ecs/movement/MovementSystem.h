@@ -21,7 +21,8 @@ namespace MovementSystem
     // ActorRules allows a jump), then x, then y, each against the volume at
     // the entity's z, then z over navigation.floorUnder where it ended up, by
     // its locomotion profile's model: VerticalMotion::step (ballistic), or
-    // VerticalMotion::hover at hover.height (a flyer, D111).
+    // VerticalMotion::hover at LocomotionRules::hoverHeightOf (a flyer, D111:
+    // hover.height, hover.battleHeight in a battle, 0 while landing).
     // After x and y every solid box under the footprint is below the feet, so
     // coming down over one lands on its top and walking off a top falls. An
     // entity without an ElevationComponent moves at z = 0 and never leaves it.

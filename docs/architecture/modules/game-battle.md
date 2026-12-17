@@ -164,10 +164,17 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
   exists; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
 - The dodge (H08, D85): Tackle stands 0.35 s (`windup`) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body (creatures have no top)
-  still blocks, so the dash turns back with no hit. `useMove` refuses a user that isn't grounded
+  still blocks, so the dash turns back with no hit. `useMove` refuses a user in a jump's or a fall's arc
   (`BattleError::Airborne`), so no move starts in the air; the press is kept like one on cooldown and fires in the landing step if that comes within `battle.attackBuffer` (M04). Busy and Airborne come
   from `ActorRules::constraintsOf` (actor_state M01), checked in the order Busy, Hurt (M05b), cooldown, Airborne; a user without an `ActionComponent` is refused before them (`CannotAct`, M02). The opponent never jumps
   (`BattleAISystem` doesn't, and combatants skip `CreatureAISystem`).
+- A flyer in a battle (actor_state M07c, D114): a combatant whose locomotion is `Flying` hovers at `game.json`
+  `flight.battleHeight` (0.1 tile ± the bob: inside Tackle's reach, checked for every dash by `ShippedContentTests`) and
+  rises back to `flight.height` when the battle ends. It is in reach about 0.3 s after the start (PLAN *M07 heights and
+  timing*). A hoverer may start a move (`Airborne` is an arc only); its dash keeps its z (MovementSystem skips a
+  motion-driven actor), so it hits `[z, z + reach]` and the player's jump clears it for less of the arc than a
+  grounded Tackle. Hurt, it hovers on (moveLocked still steps z). A flyer that landed fights on foot; its brain doesn't
+  run in a battle, so it neither lands nor takes off there (a landing under way finishes).
 - Hurt (actor_state M05, D101–D108): every hit that leaves its target with HP hurts it for `battle.hurtTime` (0.2 s),
   either side. The move it was using is interrupted (`ActorAction::hurt` → `interrupt(Hit)`: a dash is put back at its
   origin) and gives its cooldown back (D107), so after a counter in its windup the hurt side gets the next chance

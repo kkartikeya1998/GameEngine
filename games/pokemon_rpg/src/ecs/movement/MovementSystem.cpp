@@ -112,7 +112,7 @@ namespace
             const Floor floor = navigation.floorUnder(CollisionQuery::volumeOf(collision, position->x, position->y, z), id);
             if (profile.vertical == VerticalModel::Hover)
             {
-                const float height = LocomotionRules::hoverHeightOf(registry, id, hover.height);
+                const float height = LocomotionRules::hoverHeightOf(registry, id, hover); // lower in a battle
                 if (VerticalMotion::hover(*elevation, hover, height, floor, dt) && locomotion)
                     LocomotionRules::touchDown(*locomotion); // landed: on foot from the next step
             }

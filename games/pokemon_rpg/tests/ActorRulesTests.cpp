@@ -152,6 +152,18 @@ TEST_SUITE("ActorRules")
         CHECK(constraints.canStartAction()); // grounded here
     }
 
+    TEST_CASE("a hoverer may start a move: Airborne is an arc only (D114)")
+    {
+        Registry registry;
+        const EntityID id = registry.create();
+        auto &elevation = registry.add<ElevationComponent>(id);
+        elevation.z = 12.f;
+        elevation.mode = Hovering{12.f, 0.f};
+        registry.add<ActionComponent>(id);
+        registry.add<LocomotionComponent>(id, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
+    }
+
     TEST_CASE("the dash's locks: it drives its user's motion")
     {
         CHECK(ActorRules::locksOf(DashState{}).motionDriven);

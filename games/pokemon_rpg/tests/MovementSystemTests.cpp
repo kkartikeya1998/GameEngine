@@ -11,6 +11,7 @@
 
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
@@ -554,6 +555,23 @@ TEST_SUITE("MovementSystem")
         w.stand(1);
         CHECK_FALSE(LocomotionRules::isLanding(w.registry.get<LocomotionComponent>(w.player)));
         CHECK(w.elevation().hovering());
+    }
+
+    TEST_CASE("in a battle a flyer comes down to the battle height, and rises when it ends (D114)")
+    {
+        JumpWorld w;
+        w.fly();
+        w.stand(180);
+        REQUIRE(w.elevation().z == doctest::Approx(48.f).epsilon(0.001));
+        w.registry.add<CombatantComponent>(w.player); // the battle starts
+        w.stand(18); // 0.3 s: 8 + 40·e^(−1.8) = 14.6 px
+        CHECK(w.elevation().z < 16.f);
+        w.stand(162);
+        CHECK(w.elevation().z == doctest::Approx(8.f).epsilon(0.001));
+        CHECK(w.elevation().hovering());
+        w.registry.remove<CombatantComponent>(w.player); // it ends
+        w.stand(180);
+        CHECK(w.elevation().z == doctest::Approx(48.f).epsilon(0.001));
     }
 
     TEST_CASE("a flyer crosses water, a walker doesn't (D112)")

@@ -37,7 +37,8 @@ namespace ActorRules
             constraints.jumpAllowed = false;
             return constraints;
         }
-        if (const auto *elevation = registry.get<ElevationComponent>(id); elevation && !elevation->grounded())
+        // In an arc only: a hoverer may start a move (D114).
+        if (const auto *elevation = registry.get<ElevationComponent>(id); elevation && elevation->airborne())
             constraints.actionStart = ActionRefusal::Airborne;
         return constraints;
     }

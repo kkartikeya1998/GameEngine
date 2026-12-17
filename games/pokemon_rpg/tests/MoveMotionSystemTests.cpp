@@ -366,6 +366,26 @@ TEST_SUITE("MoveMotion")
         }
     }
 
+    TEST_CASE("a hovering dasher's reach starts at its own z: it hits a body on the ground, not a hoverer above it (D114)")
+    {
+        for (const float targetZ : {0.f, 40.f})
+        {
+            Fixture f;
+            const Map map{20, 10, 64.f};
+            const SessionNavigation real{map, f.registry, f.spatial};
+            auto &elevation = f.registry.add<ElevationComponent>(f.attacker);
+            elevation.z = 12.f;
+            elevation.mode = Hovering{12.f, 0.f};
+            const EntityID target = f.fighter(200.f, 100.f, BattleSide::Opponent, 16.f);
+            if (targetZ > 0.f)
+                f.lift(target, targetZ); // its feet above 12 + 16
+            f.dash({1.f, 0.f}, 896.f, 192.f, 16.f);
+            f.run(&real);
+            CAPTURE(targetZ);
+            CHECK(f.hits.size() == (targetZ == 0.f ? 1u : 0u)); // a body on the ground spans every height above it
+        }
+    }
+
     TEST_CASE("a dash without a reach hits at any height")
     {
         Fixture f;
