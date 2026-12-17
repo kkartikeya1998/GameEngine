@@ -1,12 +1,14 @@
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 
 #include <cmath>
+#include <optional>
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -50,6 +52,17 @@ namespace
         const auto *elevation = registry.get<ElevationComponent>(id);
         return elevation && elevation->grounded() && elevation->recovery <= 0.f &&
                ActorRules::constraintsOf(registry, id).jumpAllowed;
+    }
+
+    // The mode a creature that may both walk and fly would change to: the
+    // other one. None for a creature with one mode.
+    std::optional<LocomotionKind> otherMode(const engine::Registry &registry, engine::EntityID id)
+    {
+        const auto *locomotion = registry.get<LocomotionComponent>(id);
+        if (!locomotion || !locomotion->modes.has(LocomotionKind::OnFoot) ||
+            !locomotion->modes.has(LocomotionKind::Flying))
+            return std::nullopt;
+        return kindOf(locomotion->mode) == LocomotionKind::Flying ? LocomotionKind::OnFoot : LocomotionKind::Flying;
     }
 
     void pickNewTarget(const engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
@@ -98,7 +111,13 @@ namespace
             ai.stateTimer -= dt;
             if (ai.stateTimer <= 0.f)
             {
-                if (random.chance(JUMP_CHANCE_DENOMINATOR))
+                if (const auto other = otherMode(registry, id);
+                    other && random.chance(MODE_CHANGE_CHANCE_DENOMINATOR))
+                {
+                    intent.locomotion = *other; // AIMovement lands it or takes it off in this step
+                    ai.stateTimer = IDLE_TIMER_MIN;
+                }
+                else if (random.chance(JUMP_CHANCE_DENOMINATOR))
                 {
                     if (canHop(registry, id))
                     {

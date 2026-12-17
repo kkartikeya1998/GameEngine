@@ -29,6 +29,41 @@ namespace LocomotionRules
         const auto *locomotion = registry.get<LocomotionComponent>(id);
         return locomotion ? profileOf(locomotion->mode) : profileOf(OnFoot{});
     }
+
+    bool request(LocomotionComponent &locomotion, LocomotionKind kind, bool grounded)
+    {
+        if (!locomotion.modes.has(kind))
+            return false;
+        if (auto *flying = std::get_if<Flying>(&locomotion.mode))
+        {
+            flying->landing = kind == LocomotionKind::OnFoot; // lands, or calls a landing off
+            return true;
+        }
+        if (kind == LocomotionKind::Flying)
+        {
+            if (!grounded)
+                return false; // mid-jump: it takes off from the ground only
+            locomotion.mode = Flying{};
+        }
+        return true;
+    }
+
+    void touchDown(LocomotionComponent &locomotion)
+    {
+        if (isLanding(&locomotion))
+            locomotion.mode = OnFoot{};
+    }
+
+    bool isLanding(const LocomotionComponent *locomotion)
+    {
+        const auto *flying = locomotion ? std::get_if<Flying>(&locomotion->mode) : nullptr;
+        return flying && flying->landing;
+    }
+
+    float hoverHeightOf(const Registry &registry, EntityID id, float height)
+    {
+        return isLanding(registry.get<LocomotionComponent>(id)) ? 0.f : height;
+    }
 }
 
 } // namespace pokemon_rpg

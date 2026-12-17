@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
+#include <variant>
 #include <vector>
 
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
@@ -23,6 +25,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -49,6 +52,7 @@ namespace
     const GameConfig kConfig{};
     const float T = kConfig.tileSize;
     const VerticalMotion::Jump kJump = VerticalMotion::jumpOf(kConfig.jump, T);
+    const VerticalMotion::Hover kHover = VerticalMotion::hoverOf(kConfig.flight, T);
 
     // Nothing blocks anywhere.
     struct OpenNavigation final : INavigationQuery
@@ -81,7 +85,7 @@ namespace
     // AIMovement: MovementSystem by the intent, then the presses go (ConsumeInputPresses).
     void aiMovement(Registry &registry, EntityID id, const INavigationQuery &navigation, float dt)
     {
-        MovementSystem::update(registry, id, navigation, kJump, VerticalMotion::Hover{}, dt);
+        MovementSystem::update(registry, id, navigation, kJump, kHover, dt);
         registry.get<ActorIntentComponent>(id)->clearPresses();
     }
 
@@ -404,6 +408,65 @@ TEST_SUITE("CreatureAISystem")
         CHECK(w.ai().state == CreatureState::Idle);
         CHECK(w.ai().stateTimer == doctest::Approx(CreatureAISystem::IDLE_TIMER_MIN));
         CHECK_FALSE(intentOf(w.registry, w.creature).jump);
+    }
+
+    TEST_CASE("a creature that may walk and fly lands and takes off by the roll (D110)")
+    {
+        HopWorld w;
+        w.registry.add<LocomotionComponent>(w.creature, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        w.registry.get<LocomotionComponent>(w.creature)->modes.add(LocomotionKind::OnFoot);
+        for (int i = 0; i < 120; ++i)
+            w.move(); // up first
+        REQUIRE(w.elevation().hovering());
+
+        // Rolls idle ends until it asks for the other mode, undoing each walk it picks instead.
+        auto rollModeChange = [&w]() -> std::optional<LocomotionKind>
+        {
+            for (int i = 0; i < 200; ++i)
+            {
+                w.ai().state = CreatureState::Idle;
+                w.ai().stateTimer = 0.f;
+                CreatureAISystem::update(w.registry, kConfig, w.random, HopWorld::kStep);
+                auto &intent = *w.registry.get<ActorIntentComponent>(w.creature);
+                if (const auto asked = intent.locomotion)
+                    return asked;
+                intent.clearPresses();
+                intent.move = {0.f, 0.f};
+            }
+            return std::nullopt;
+        };
+
+        const auto land = rollModeChange();
+        REQUIRE(land.has_value());
+        CHECK(*land == LocomotionKind::OnFoot);
+        CHECK(w.ai().state == CreatureState::Idle);
+        CHECK(w.ai().stateTimer == doctest::Approx(CreatureAISystem::IDLE_TIMER_MIN));
+        w.move(); // AIMovement takes it: landing
+        CHECK(LocomotionRules::isLanding(w.registry.get<LocomotionComponent>(w.creature)));
+        for (int i = 0; i < 120; ++i)
+            w.move();
+        CHECK(std::holds_alternative<OnFoot>(w.registry.get<LocomotionComponent>(w.creature)->mode));
+        CHECK(w.elevation().grounded());
+
+        const auto takeOff = rollModeChange();
+        REQUIRE(takeOff.has_value());
+        CHECK(*takeOff == LocomotionKind::Flying);
+        w.move();
+        CHECK(std::holds_alternative<Flying>(w.registry.get<LocomotionComponent>(w.creature)->mode));
+        CHECK(w.elevation().hovering());
+    }
+
+    TEST_CASE("a creature with one mode never asks to change it")
+    {
+        HopWorld w;
+        w.registry.add<LocomotionComponent>(w.creature, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        for (int i = 0; i < 200; ++i)
+        {
+            w.ai().state = CreatureState::Idle;
+            w.ai().stateTimer = 0.f;
+            CreatureAISystem::update(w.registry, kConfig, w.random, HopWorld::kStep);
+            CHECK_FALSE(intentOf(w.registry, w.creature).locomotion.has_value());
+        }
     }
 
     TEST_CASE("without an elevation the hop ends at once and it idles for the minimum idle time")

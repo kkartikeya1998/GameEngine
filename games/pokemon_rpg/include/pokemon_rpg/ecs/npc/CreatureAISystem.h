@@ -39,10 +39,17 @@ namespace CreatureAISystem
     /// ElevationComponent, and allowed to jump (ActorRules: not a flyer,
     /// D113); otherwise it idles again for IDLE_TIMER_MIN.
     constexpr int JUMP_CHANCE_DENOMINATOR = 5;
+    /// When an idle time ends, a creature that may both walk and fly
+    /// (LocomotionComponent::modes) asks for the other mode first, with a
+    /// chance of 1 in this (D110): it lands or takes off, and idles again for
+    /// IDLE_TIMER_MIN. Only such creatures roll it, so every other creature's
+    /// random choices are unchanged.
+    constexpr int MODE_CHANGE_CHANCE_DENOMINATOR = 4;
 
     /// Advances every creature with a WanderAIComponent by `dt` seconds: sets
     /// its intent's `move` (the unit direction to its target while it walks,
-    /// else zero) and, for a hop, its `jump` press. A target is a random tile
+    /// else zero), for a hop its `jump` press and, to land or take off, its
+    /// `locomotion` press. A target is a random tile
     /// within WANDER_RADIUS_TILES that its TileRestrictionComponent allows,
     /// if it has one (after 8 failed tries it stays put). A hop presses only
     /// when the take-off can happen at once, and keeps `move` at zero, so it
