@@ -7,7 +7,7 @@ Before this: the [restructure](../restructure/PROGRESS.md) (R01–R19), finished
 
 ## Next step
 
-**H03** (elevation), once the owner has run H02's tests. H05 (the jump clip) also needs H03. Still open before H06: the low fence's art and which other props get a height.
+**H03** (elevation). H05 (the jump clip) also needs H03. Still open before H06: the low fence's art and which other props get a height.
 
 ## Status
 
@@ -16,7 +16,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | H01 | Volumes: the collider's third size, `Volume`, the queries take it ⚑ | done | 63655c6 | 2026-12-17 | `JsonReader::numbers`; `CollisionComponent::offsetZ`/`sizeZ`; `world/Volume.h`; `CollisionQuery::volumeOf`/`spanOf`; `isBlocked(const Volume &, …)`; no behaviour change |
-| H02 | Clip offsets in `AnimationSet` (engine); the importer fixes every clip's pivot ⚑ | done, tests pending | | 2026-12-17 | `Clip::offset`/`frameOffsets`/`offsetOf`; `SpriteFrameComponent::offset`; GameplayRenderer and the bar's frame-top fallback add it; the importer writes each clip's `offset`; the 10 sets regenerated |
+| H02 | Clip offsets in `AnimationSet` (engine); the importer fixes every clip's pivot ⚑ | done | b239d3f | 2026-12-17 | `Clip::offset`/`frameOffsets`/`offsetOf`; `SpriteFrameComponent::offset`; GameplayRenderer and the bar's frame-top fallback add it; the importer writes each clip's `offset`; the 10 sets regenerated |
 | H03 | Elevation: `ElevationComponent`, `VerticalMotion`, z in `MovementSystem`, the floor, the player's take-off | todo | | | |
 | H04 | Draw at `y − z`; the depth rule; the shadow; bars and markers follow ⚑ | todo | | | |
 | H05 | The jump clip: the importer's Hop, driven clips (engine) ⚑ | todo | | | |
@@ -41,6 +41,7 @@ Newest first. One entry per session.
 
 | Date | Step | Summary |
 |---|---|---|
+| 2026-12-17 | H02 | Owner: tests pass. Marked done |
 | 2026-12-17 | H02 | Engine: `AnimationSet::Clip` gets `offset` (`[dx, dy]`, image px, +y down) and `frameOffsets` (one per frame or none; a wrong count is "needs one offset per frame (N), has M"), `offsetOf(frame)` (clamped like the rest); a copy keeps both (and can't give its own: unknown key). `SpriteFrameComponent::offset` (0 for sheets), written by `AnimationSystem` and by the `sprite` spawn for the initial frame. Game: `GameplayRenderer` draws at the position + offset × render scale (depth and debug box stay at the position); `HealthBarRenderer::anchorHeight`'s frame-top fallback is (height − offset.y) × scale. `import_pokemon.py`: `feet()` reads each clip's `-Shadow.png` white pixel (first frame, facing down), and each clip gets the `offset` that puts its feet on Idle's, written only when not `[0, 0]`; `--check` covers it. The 10 sets regenerated (all x 0; e.g. Squirtle attack `[0, 21]`, hurt `[0, 14]`, sleep `[0, -4]`; Charizard attack `[0, 21]`; Politoed walk `[0, -4]`). Measured every direction row and frame: four issues logged. Tests: AnimationSet +3, AnimationSystem +1, EngineComponents (one extended), HealthBar +1, GameplayRenderer +2 (fixture `clip_offsets/`). FORMAT clip rows, notes and §5.1; engine-assets, engine-ecs, engine-render, game-state-ui notes; the assets *Pokemon folders* issue closed. Debug and Release clean, boundary and layer checks pass. Tests pending (owner) |
 | 2026-12-17 | H01 | Owner: tests pass. Marked done |
 | 2026-12-17 | H01 | Owner accepted D79–D88 as recommended; branch `height` from `feedback-fixes` (`e33beda`). Engine: `JsonReader::numbers(key, min, max[, default])` (generic, "expected 2 or 3 numbers"); `ColliderDef`/`CollisionComponent` get `offsetZ` (0) and `sizeZ` (+inf), from the third number of `offset`/`size`, scaled like the rest; the check reports a height ≤ 0, and the footprint message is now "width and depth must be > 0" (one engine test expectation follows). Game: `world/Volume.h` (`kUnbounded`, `ZSpan`, `Volume` with an explicit constructor from an `AABB`); `CollisionQuery::volumeOf`/`spanOf`; `INavigationQuery::isBlocked`, `SessionNavigation` and `CollisionQuery::isAreaBlocked` take a `Volume`; MovementSystem, FreeSpot and MoveMotionSystem pass volumes at z = 0 (MoveMotion keeps its box arithmetic). Tests: `VolumeTests.cpp` (new, 4), CollisionQuery +4, EngineComponents +2 (and one extended), JsonReader +1; five test doubles and two callers take `Volume`. FORMAT §7 collider notes; game-ecs, game-session, game-world, engine-ecs, engine-assets notes. Debug and Release clean, boundary and layer checks pass. Tests pending (owner) |
