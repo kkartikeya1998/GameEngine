@@ -1,8 +1,11 @@
 // Tests for VerticalMotion (pokemon_rpg/ecs/movement/VerticalMotion.h): the arc in
-// closed form, take-off, landing, falls, the kept press and the recovery (docs/height, H03, D84).
+// closed form, take-off, landing, falls, the kept press and the recovery (docs/height, H03, D84);
+// a flyer's hover (docs/actor_state, M07a, D111).
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <cmath>
+#include <variant>
 
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
@@ -15,6 +18,10 @@ namespace
     constexpr float kAirTime = 0.5f; // s
     // Times that are exact in binary, so the timers reach exactly 0.
     const VerticalMotion::Jump kJump{VerticalMotion::arcOf(kHeight, kAirTime), 0.125f, 0.25f};
+
+    constexpr float kStep = 1.f / 60.f;
+    // Up to 96 px at 6 /s, no bob.
+    const VerticalMotion::Hover kSteadyHover{96.f, 12.f, 6.f, 0.f, 1.2f};
 
     ElevationComponent jumped()
     {
@@ -185,15 +192,100 @@ TEST_SUITE("VerticalMotion")
         CHECK(std::get<Airborne>(elevation.mode).v0 == kJump.arc.v0);
     }
 
-    TEST_CASE("Flying is left alone")
+    TEST_CASE("hoverOf turns the flight's tiles into world px")
+    {
+        FlightConfig config; // 0.75, 0.1, ease 6, bob 0.04, period 1.2
+        const VerticalMotion::Hover hover = VerticalMotion::hoverOf(config, 128.f);
+        CHECK(hover.height == doctest::Approx(96.f));
+        CHECK(hover.battleHeight == doctest::Approx(12.8f));
+        CHECK(hover.ease == 6.f);
+        CHECK(hover.bob == doctest::Approx(5.12f));
+        CHECK(hover.bobPeriod == 1.2f);
+    }
+
+    TEST_CASE("a hover from the ground eases up to its height and holds it; no jump meanwhile")
+    {
+        ElevationComponent elevation;
+        elevation.recovery = 0.1f;
+        elevation.jumpBuffer = 0.1f;
+        VerticalMotion::hover(elevation, kSteadyHover, 96.f, Floor{}, kStep);
+        CHECK(elevation.hovering());
+        CHECK(elevation.recovery == 0.f);
+        CHECK(elevation.jumpBuffer == 0.f);
+        for (int i = 1; i < 60; ++i) // 1 s in all
+            VerticalMotion::hover(elevation, kSteadyHover, 96.f, Floor{}, kStep);
+        CHECK(elevation.z == doctest::Approx(96.f * (1.f - std::exp(-6.f))).epsilon(0.001));
+        for (int i = 0; i < 180; ++i)
+            VerticalMotion::hover(elevation, kSteadyHover, 96.f, Floor{}, kStep);
+        CHECK(elevation.z == doctest::Approx(96.f).epsilon(0.001));
+        CHECK_FALSE(VerticalMotion::takeOff(elevation, kJump, true)); // not grounded
+        CHECK(elevation.hovering());
+    }
+
+    TEST_CASE("the bob moves z up and down by at most bob around the base")
+    {
+        const VerticalMotion::Hover bobbing{96.f, 12.f, 6.f, 5.f, 1.2f};
+        ElevationComponent elevation;
+        elevation.z = 96.f;
+        elevation.mode = Hovering{96.f, 0.f};
+        float low = 96.f, high = 96.f;
+        for (int i = 0; i < 72; ++i) // one period
+        {
+            VerticalMotion::hover(elevation, bobbing, 96.f, Floor{}, kStep);
+            low = std::min(low, elevation.z);
+            high = std::max(high, elevation.z);
+            CHECK(std::get<Hovering>(elevation.mode).base == doctest::Approx(96.f));
+        }
+        CHECK(high == doctest::Approx(101.f).epsilon(0.001));
+        CHECK(low == doctest::Approx(91.f).epsilon(0.001));
+    }
+
+    TEST_CASE("a hover follows the floor: over a top it rises by it, and is never below the floor")
+    {
+        ElevationComponent elevation;
+        elevation.z = 96.f;
+        elevation.mode = Hovering{96.f, 0.f};
+        const Floor top{30.f, 200.f};
+        for (int i = 0; i < 240; ++i)
+            VerticalMotion::hover(elevation, kSteadyHover, 96.f, top, kStep);
+        CHECK(elevation.z == doctest::Approx(126.f).epsilon(0.001));
+        CHECK(elevation.floor.z == 30.f);
+
+        ElevationComponent low;
+        low.z = 10.f;
+        low.mode = Hovering{10.f, 0.f};
+        VerticalMotion::hover(low, kSteadyHover, 96.f, Floor{50.f, 0.f}, kStep);
+        CHECK(low.z >= 50.f);
+        CHECK(std::get<Hovering>(low.mode).base >= 50.f);
+    }
+
+    TEST_CASE("a hover takes over from an arc at its z")
+    {
+        ElevationComponent elevation = jumped();
+        VerticalMotion::step(elevation, kJump, Floor{}, kAirTime / 4.f);
+        const float z = elevation.z;
+        REQUIRE(z > 0.f);
+        VerticalMotion::hover(elevation, VerticalMotion::Hover{}, 96.f, Floor{}, kStep); // ease 0: the base stays
+        REQUIRE(elevation.hovering());
+        CHECK(std::get<Hovering>(elevation.mode).base == z);
+        CHECK(elevation.z == z);
+    }
+
+    TEST_CASE("step on a hovering actor (a ballistic model again) starts a fall from its z, and lands")
     {
         ElevationComponent elevation;
         elevation.z = 50.f;
-        elevation.mode = Flying{};
-        VerticalMotion::step(elevation, kJump, Floor{}, 1.f);
-        CHECK(elevation.z == 50.f);
-        CHECK(std::holds_alternative<Flying>(elevation.mode));
-        CHECK_FALSE(VerticalMotion::takeOff(elevation, kJump, true));
+        elevation.mode = Hovering{50.f, 0.3f};
+        VerticalMotion::step(elevation, kJump, Floor{}, kStep);
+        REQUIRE(elevation.airborne());
+        CHECK(std::get<Airborne>(elevation.mode).z0 == 50.f);
+        CHECK(std::get<Airborne>(elevation.mode).v0 == 0.f);
+        CHECK(elevation.z < 50.f);
+        for (int i = 0; i < 60 && !elevation.grounded(); ++i)
+            VerticalMotion::step(elevation, kJump, Floor{}, kStep);
+        CHECK(elevation.grounded());
+        CHECK(elevation.z == 0.f);
+        CHECK(elevation.recovery == kJump.recovery);
     }
 }
 

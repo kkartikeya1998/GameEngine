@@ -76,7 +76,7 @@ assets/
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
 the battle health bars, the aim marker and the player HUD, the battle's attack buffer, the pace of levelling, the
-evolution animation's timing, the jump and the shadow, which are optional:
+evolution animation's timing, the jump, the flyers' hover and the shadow, which are optional:
 
 ```json
 {
@@ -93,6 +93,7 @@ evolution animation's timing, the jump and the shadow, which are optional:
   "battle": { "attackBuffer": 0.25, "hurtTime": 0.2 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
+  "flight": { "height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2 },
   "shadow": { "sheet": "fx", "frame": "shadow" },
   "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] },
   "playerHud": {
@@ -128,6 +129,11 @@ evolution animation's timing, the jump and the shadow, which are optional:
   `height`) is the highest top a walker is meant to be stopped by and a jumper to clear. A press that can't take off is
   kept: one in the air for `buffer` seconds, and once landed it waits out the `recovery` (seconds after every landing
   in which no jump starts), then jumps.
+- `flight` (docs/actor_state M07, D111, D114): one hover for every flyer (a mover whose `locomotion` mode is
+  `flying`); every key optional, with the values above as built-in ones. Out of a battle a flyer hovers `height` tiles
+  above its floor (a top under it raises it), in a battle `battleHeight` (below `height`; inside a dash's `reach`, so
+  it can be hit). Its height moves towards the goal at `ease` per second (1 − e^(−ease·dt) of the way each step), and it
+  bobs `bob` tiles up and down every `bobPeriod` seconds. Each > 0, except `bob` (>= 0).
 - `shadow` (docs/height H04, D87): the frame drawn under every creature (every entity with an elevation), on the floor
   under it: as wide as its collider's footprint and centred on it, shrinking to half size at `jump.height` above that
   floor. Without it no shadow is drawn; given, both keys are required: `sheet` (a sheet id) and `frame` (one of its
@@ -410,6 +416,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `animation` | `set`, `initial` | `AnimationComponent` | engine |
 | `collider` | `offset`, `size`, `solid`, `unit` | `CollisionComponent` | engine |
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot; what it crosses and whether it jumps come from its mode's profile, D109) | game |
+| `locomotion` | `mode` (`"onFoot"` or `"flying"`), `modes` (the modes it may enter; absent: just `mode`; must include it) | nothing itself: it sets the start mode and the unlock of the mover's `LocomotionComponent` (D110). Needs `movement` or `wander`. A flyer crosses ground and water (never walls), passes over finite tops, is blocked by boxes without a height, never jumps, and hovers by `game.json` `flight` | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot) | game |
 | `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |

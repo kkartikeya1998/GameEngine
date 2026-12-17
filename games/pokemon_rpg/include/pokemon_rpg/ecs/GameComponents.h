@@ -6,6 +6,7 @@
 #include "engine/math/Range.h"
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 
 namespace engine { class Random; }
 
@@ -18,11 +19,22 @@ namespace pokemon_rpg
 // "movement": moves freely, driven by input. Adds FreeMovementComponent and
 // what moving needs: velocity, direction (down), movement state, an
 // ActorIntentComponent (what it is moved by, D94) and a LocomotionComponent
-// (on foot, D109).
+// (on foot unless "locomotion" says otherwise, D109, D110).
 struct MovementDef
 {
     float speed = 0.f; // world px/s
     float sprintMultiplier = 1.5f;
+};
+
+// "locomotion": how a mover starts and what it may become (D110): `mode`
+// ("onFoot" or "flying") and `modes` (the kinds it may enter; absent: just
+// `mode`; must include it). Needs "movement" or "wander", whose spawn reads it
+// into the mover's LocomotionComponent; it adds nothing itself.
+struct LocomotionDef
+{
+    LocomotionKind mode = LocomotionKind::OnFoot;
+    LocomotionKinds modes{LocomotionKind::OnFoot};
+    bool modeListed = true; // modes includes mode (checked)
 };
 
 // "wander": walks around by itself. Adds WanderAIComponent, what moving needs

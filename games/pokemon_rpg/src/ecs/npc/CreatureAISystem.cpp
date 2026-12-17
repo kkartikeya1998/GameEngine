@@ -5,6 +5,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -39,14 +40,16 @@ namespace
         ai.movingElapsed = 0.f;
     }
 
-    // Whether a jump press would take off at once (VerticalMotion::takeOff's
-    // own condition): it has an elevation, is grounded and out of its landing
-    // recovery. The hop presses only then, so the press is used up by its
-    // take-off and never kept in jumpBuffer for later.
+    // Whether a jump press would take off at once: ActorRules allows a jump
+    // (not a flyer, D113) and VerticalMotion::takeOff's own condition holds:
+    // it has an elevation, is grounded and out of its landing recovery. The
+    // hop presses only then, so the press is used up by its take-off and
+    // never kept in jumpBuffer for later.
     bool canHop(const engine::Registry &registry, engine::EntityID id)
     {
         const auto *elevation = registry.get<ElevationComponent>(id);
-        return elevation && elevation->grounded() && elevation->recovery <= 0.f;
+        return elevation && elevation->grounded() && elevation->recovery <= 0.f &&
+               ActorRules::constraintsOf(registry, id).jumpAllowed;
     }
 
     void pickNewTarget(const engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,

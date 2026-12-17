@@ -20,19 +20,24 @@ struct Airborne
     float t = 0.f;
 };
 
-// Declared for later (docs/height, *Afterwards*): nothing enters it yet.
-struct Flying
+// Held up by its wings (docs/actor_state, D111): `base` eases to its hover
+// height above the floor, and z bobs around it, `t` s into the bob's period.
+// Entered and left only by VerticalMotion, by the locomotion profile's model.
+struct Hovering
 {
+    float base = 0.f; // world px above the map's ground
+    float t = 0.f;
 };
 
-using ElevationMode = std::variant<Grounded, Airborne, Flying>;
+using ElevationMode = std::variant<Grounded, Airborne, Hovering>;
 
 // ---------------------------------------------------------------------------
 // ElevationComponent — where a creature is vertically (docs/height, D79, D83).
 // Runtime only: the creature component's spawn adds it, so every creature has
 // one, and a content file never names it. z is absolute, world px above the
 // map's ground; the collider's span starts there (CollisionQuery::volumeOf).
-// Only VerticalMotion changes mode; MovementSystem calls it once per step.
+// Only VerticalMotion changes mode; MovementSystem calls it once per step
+// (step for a ballistic locomotion model, hover for a flyer's).
 // ---------------------------------------------------------------------------
 struct ElevationComponent
 {
@@ -47,6 +52,7 @@ struct ElevationComponent
 
     bool grounded() const { return std::holds_alternative<Grounded>(mode); }
     bool airborne() const { return std::holds_alternative<Airborne>(mode); }
+    bool hovering() const { return std::holds_alternative<Hovering>(mode); }
 };
 
 } // namespace pokemon_rpg

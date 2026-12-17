@@ -3,7 +3,7 @@
 // arc (docs/height, H05, D81), and the hurt clip (actor_state M05b, D108). The
 // sets come from fixtures/jump_clip/: "hopper" has "jump" (four frames of equal
 // length: [0, 0.25), [0.25, 0.5), [0.5, 0.75), [0.75, 1]) and "hurt" (two
-// frames, not looping), "walker" has neither. The arc rises for 0.5 s and lands after 1 s.
+// frames, not looping) and "hover" (actor_state M07a), "walker" has none of them. The arc rises for 0.5 s and lands after 1 s.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -20,6 +20,7 @@
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 
@@ -237,6 +238,29 @@ TEST_SUITE("MovementAnimationSystem")
         CHECK(f.clip(e).currentAnimation == "walk");
         CHECK(f.clip(e).playing);
         CHECK_FALSE(f.clip(e).driven);
+    }
+
+    TEST_CASE("a flyer plays hover standing and moving, or its on-foot clips without one (D115)")
+    {
+        Fixture f;
+        const EntityID hopper = f.spawn("hopper");
+        const EntityID walker = f.spawn("walker");
+        for (EntityID id : {hopper, walker})
+        {
+            f.registry.add<LocomotionComponent>(id, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+            f.registry.get<ElevationComponent>(id)->mode = Hovering{40.f, 0.f};
+        }
+        f.update();
+        CHECK(f.clip(hopper).currentAnimation == "hover");
+        CHECK(f.clip(walker).currentAnimation == "idle");
+        f.moving(hopper, MovementState::Walking);
+        f.moving(walker, MovementState::Walking);
+        f.update();
+        CHECK(f.clip(hopper).currentAnimation == "hover");
+        CHECK(f.clip(walker).currentAnimation == "walk");
+        f.moving(hopper, MovementState::Sprinting);
+        f.update();
+        CHECK(f.clip(hopper).currentAnimation == "hover");
     }
 }
 

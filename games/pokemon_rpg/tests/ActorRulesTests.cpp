@@ -7,6 +7,7 @@
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 
 namespace pokemon_rpg
 {
@@ -124,6 +125,31 @@ TEST_SUITE("ActorRules")
         ActorAction::finish(*registry.get<ActionComponent>(id));
         CHECK_FALSE(ActorRules::constraintsOf(registry, id).motionDriven);
         CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
+    }
+
+    TEST_CASE("a jump is allowed on foot, not flying, hurt or dashing (D113)")
+    {
+        Registry registry;
+        const EntityID walker = registry.create();
+        registry.add<ElevationComponent>(walker);
+        registry.add<ActionComponent>(walker);
+        CHECK(ActorRules::constraintsOf(registry, walker).jumpAllowed); // no LocomotionComponent: on foot
+        registry.add<LocomotionComponent>(walker);
+        CHECK(ActorRules::constraintsOf(registry, walker).jumpAllowed);
+
+        registry.get<ActionComponent>(walker)->state = hurt().state;
+        CHECK_FALSE(ActorRules::constraintsOf(registry, walker).jumpAllowed);
+        registry.get<ActionComponent>(walker)->state = dashing().state;
+        CHECK_FALSE(ActorRules::constraintsOf(registry, walker).jumpAllowed);
+
+        const EntityID flyer = registry.create();
+        registry.add<ElevationComponent>(flyer);
+        registry.add<ActionComponent>(flyer);
+        registry.add<LocomotionComponent>(flyer, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        const ActorConstraints constraints = ActorRules::constraintsOf(registry, flyer);
+        CHECK_FALSE(constraints.jumpAllowed);
+        CHECK_FALSE(constraints.moveLocked); // it still flies where it likes
+        CHECK(constraints.canStartAction()); // grounded here
     }
 
     TEST_CASE("the dash's locks: it drives its user's motion")

@@ -491,6 +491,42 @@ TEST_SUITE("GameComponents")
         CHECK(f.errors(R"({"inventory": {"items": []}})") == Errors{"components.inventory.items: unknown key"});
     }
 
+    TEST_CASE("locomotion sets a mover's start mode and the modes it may enter (D110)")
+    {
+        Fixture f;
+        const EntityID flyer = f.spawn(R"({"wander": {"speed": 60}, "locomotion": {"mode": "flying"}})");
+        const auto *locomotion = f.registry.get<LocomotionComponent>(flyer);
+        REQUIRE(locomotion != nullptr);
+        CHECK(std::holds_alternative<Flying>(locomotion->mode));
+        CHECK(locomotion->modes == LocomotionKinds{LocomotionKind::Flying}); // just its mode
+
+        const EntityID both = f.spawn(
+            R"({"movement": {"speed": 90}, "locomotion": {"mode": "flying", "modes": ["onFoot", "flying"]}})");
+        const auto *two = f.registry.get<LocomotionComponent>(both);
+        REQUIRE(two != nullptr);
+        CHECK(std::holds_alternative<Flying>(two->mode));
+        CHECK(two->modes.has(LocomotionKind::OnFoot));
+        CHECK(two->modes.has(LocomotionKind::Flying));
+
+        const EntityID walker = f.spawn(R"({"wander": {"speed": 60}, "locomotion": {"mode": "onFoot"}})");
+        CHECK(std::holds_alternative<OnFoot>(f.registry.get<LocomotionComponent>(walker)->mode));
+    }
+
+    TEST_CASE("locomotion names known modes, lists its own, and needs a mover")
+    {
+        Fixture f;
+        const std::string expected = "expected \"onFoot\" or \"flying\", got ";
+        CHECK(f.errors(R"({"wander": {"speed": 60}, "locomotion": {"mode": "swimming"}})") ==
+              Errors{"components.locomotion.mode: " + expected + "\"swimming\""});
+        CHECK(f.errors(R"({"wander": {"speed": 60}, "locomotion": {"mode": "flying", "modes": ["onFoot", "digging"]}})") ==
+              Errors{"components.locomotion.modes[1]: " + expected + "\"digging\""});
+        CHECK(f.errors(R"({"wander": {"speed": 60}, "locomotion": {"mode": "flying", "modes": ["onFoot"]}})") ==
+              Errors{"components.locomotion.modes: must include its \"mode\""});
+        CHECK(f.errors(R"({"locomotion": {"mode": "flying"}})") ==
+              Errors{"components.locomotion: needs \"movement\" or \"wander\": only a mover has a locomotion"});
+        CHECK(f.errors(R"({"wander": {"speed": 60}, "locomotion": {}})").size() == 1); // mode is required
+    }
+
     TEST_CASE("traversal is gone: the locomotion profile says what a mover crosses (D109)")
     {
         Fixture f;

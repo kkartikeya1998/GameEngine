@@ -1,5 +1,6 @@
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include <format>
+#include <optional>
 #include <unordered_set>
 #include "engine/ecs/EngineComponents.h"
 #include "engine/ecs/components/DirectionComponent.h"
@@ -65,7 +66,57 @@ namespace
         ctx.ensure<MovementStateComponent>();
         ctx.add<DirectionComponent>(Direction::DOWN);
         ctx.add<ActorIntentComponent>();
-        ctx.add<LocomotionComponent>();
+        const LocomotionDef walker;
+        const LocomotionDef &locomotion = ctx.def<LocomotionDef>() ? *ctx.def<LocomotionDef>() : walker;
+        ctx.add<LocomotionComponent>(modeOf(locomotion.mode), locomotion.modes);
+    }
+
+    // "onFoot" or "flying"; anything else is reported at `key`.
+    std::optional<LocomotionKind> kindNamed(JsonReader &in, const std::string &key, const std::string &name)
+    {
+        if (name == "onFoot")
+            return LocomotionKind::OnFoot;
+        if (name == "flying")
+            return LocomotionKind::Flying;
+        in.error(key, std::format("expected \"onFoot\" or \"flying\", got \"{}\"", name));
+        return std::nullopt;
+    }
+
+    LocomotionDef parseLocomotion(JsonReader &in)
+    {
+        LocomotionDef def;
+        const std::string mode = in.required<std::string>("mode");
+        if (!in.ok())
+            return def; // reported: no mode to check the list against
+        if (const auto kind = kindNamed(in, "mode", mode))
+            def.mode = *kind;
+        def.modes = LocomotionKinds{def.mode};
+        if (!in.contains("modes"))
+            return def;
+        const auto modes = in.required<std::vector<std::string>>("modes");
+        if (!in.ok())
+            return def; // the list itself was reported
+        LocomotionKinds kinds;
+        bool named = true; // else the missing mode may be the one reported
+        for (std::size_t i = 0; i < modes.size(); ++i)
+        {
+            if (const auto kind = kindNamed(in, std::format("modes[{}]", i), modes[i]))
+                kinds.add(*kind);
+            else
+                named = false;
+        }
+        def.modeListed = !named || kinds.has(def.mode);
+        def.modes = kinds;
+        def.modes.add(def.mode);
+        return def;
+    }
+
+    void checkLocomotion(const LocomotionDef &def, ComponentCheck &check)
+    {
+        if (!def.modeListed)
+            check.errorAt("modes", "must include its \"mode\"");
+        if (!check.def<MovementDef>() && !check.def<WanderDef>())
+            check.error("needs \"movement\" or \"wander\": only a mover has a locomotion");
     }
 
     MovementDef parseMovement(JsonReader &in)
@@ -330,6 +381,8 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
 {
     components.add<MovementDef>("movement", parseMovement, checkMovement, spawnMovement);
     components.add<WanderDef>("wander", parseWander, checkWander, spawnWander);
+    components.add<LocomotionDef>("locomotion", parseLocomotion, checkLocomotion,
+                                  [](const LocomotionDef &, SpawnContext &) {}); // read by addMotion
     components.add<CreatureDef>("creature", parseCreature, checkCreature,
                                 [&random](const CreatureDef &def, SpawnContext &ctx) { spawnCreature(def, ctx, random); });
     components.add<WildDef>(

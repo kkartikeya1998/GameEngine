@@ -5,6 +5,7 @@
     "walk": {"image": "assets://hopper/Walk-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [6, 6]},
     "jump": {"image": "assets://hopper/Hop-Anim.png", "frame": [32, 64], "layout": "rows8", "durations": [6, 6, 6, 6], "loop": false, "frameOffsets": [[0, 0], [0, 10], [0, 20], [0, 0]]},
     "hurt": {"image": "assets://hopper/Hurt-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [2, 8], "loop": false},
+    "hover": {"image": "assets://hopper/Hover-Anim.png", "frame": [32, 48], "layout": "rows8", "durations": [4, 4]},
     "run": {"copy": "walk", "speed": 2}
   }
 }

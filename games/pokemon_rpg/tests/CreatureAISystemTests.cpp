@@ -22,6 +22,7 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -80,7 +81,7 @@ namespace
     // AIMovement: MovementSystem by the intent, then the presses go (ConsumeInputPresses).
     void aiMovement(Registry &registry, EntityID id, const INavigationQuery &navigation, float dt)
     {
-        MovementSystem::update(registry, id, navigation, kJump, dt);
+        MovementSystem::update(registry, id, navigation, kJump, VerticalMotion::Hover{}, dt);
         registry.get<ActorIntentComponent>(id)->clearPresses();
     }
 
@@ -393,6 +394,16 @@ TEST_SUITE("CreatureAISystem")
             w.move();
         CHECK(elevation.grounded());
         CHECK(elevation.z == 0.f);
+    }
+
+    TEST_CASE("a flyer never hops: the roll idles again and presses nothing (D113)")
+    {
+        HopWorld w;
+        w.registry.add<LocomotionComponent>(w.creature, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        REQUIRE(rollHop(w.registry, w.creature, w.random));
+        CHECK(w.ai().state == CreatureState::Idle);
+        CHECK(w.ai().stateTimer == doctest::Approx(CreatureAISystem::IDLE_TIMER_MIN));
+        CHECK_FALSE(intentOf(w.registry, w.creature).jump);
     }
 
     TEST_CASE("without an elevation the hop ends at once and it idles for the minimum idle time")

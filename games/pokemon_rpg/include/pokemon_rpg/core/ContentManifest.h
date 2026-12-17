@@ -52,6 +52,9 @@ struct ContentManifest
     // attack press is kept (D99) and how long a hit stops its target (D101),
     // the same way (copied into GameConfig::battle).
     BattleTuning battle;
+    // "flight": the hover of every flyer (D111), the same way (copied into
+    // GameConfig::flight).
+    FlightConfig flight;
 };
 
 } // namespace pokemon_rpg

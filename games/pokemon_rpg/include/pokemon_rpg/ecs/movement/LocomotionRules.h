@@ -14,6 +14,7 @@ namespace pokemon_rpg
 enum class VerticalModel : std::uint8_t
 {
     Ballistic, // on its floor, or in a jump's or a fall's arc (VerticalMotion::step)
+    Hover,     // held at a height above its floor (VerticalMotion::hover, D111)
 };
 
 // The clips a mode's gait plays (MovementAnimationSystem): standing, walking, sprinting.
@@ -37,12 +38,18 @@ struct LocomotionProfile
 // ---------------------------------------------------------------------------
 // LocomotionRules — the profile of each locomotion mode. Pure; read by
 // MovementSystem, the dash (MoveMotionSystem), FreeSpot and
-// MovementAnimationSystem. No function changes a mode yet.
+// MovementAnimationSystem, and by ActorRules (jumpAllowed). No function
+// changes a mode yet.
 // ---------------------------------------------------------------------------
 namespace LocomotionRules
 {
     // On foot: walking tiles, may jump, ballistic, idle / walk / run.
     LocomotionProfile profileOf(const OnFoot &);
+
+    // Flying: walking and flying tiles (ground and water, never walls; D112),
+    // no jump (D113), hover, "hover" standing and moving (D115; a set
+    // without one plays its on-foot clips, MovementAnimationSystem).
+    LocomotionProfile profileOf(const Flying &);
 
     // The profile of whichever mode it is (a mode without a profileOf overload doesn't compile).
     LocomotionProfile profileOf(const LocomotionMode &mode);

@@ -125,6 +125,19 @@ TEST_SUITE("FreeSpot")
         CHECK(FreeSpot::settle(registry, walker, navigation, 32.f));
         CHECK(registry.get<PositionComponent>(walker)->x == 90.f);
     }
+
+    TEST_CASE("settle lets a flyer stay over tiles only a flyer may cross")
+    {
+        FakeNavigation navigation;
+        navigation.wallLeft = true;
+        Registry registry;
+        const EntityID flier = registry.create();
+        registry.add<PositionComponent>(flier, 88.f, 40.f);
+        registry.add<CollisionComponent>(flier, kCollider);
+        registry.add<LocomotionComponent>(flier, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        CHECK_FALSE(FreeSpot::settle(registry, flier, navigation, 32.f)); // free for a flier
+        CHECK(registry.get<PositionComponent>(flier)->x == 88.f);
+    }
 }
 
 } // namespace pokemon_rpg

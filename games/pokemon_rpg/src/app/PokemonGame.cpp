@@ -38,6 +38,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.evolution = content_.evolution;        // and the evolution animation's timing (E08)
     config_.jump = content_.jump;                  // and the jump's arc (docs/height, D82)
     config_.shadow = content_.shadow;              // and the shadow's frame (D87)
+    config_.flight = content_.flight;              // and the flyers' hover (D111)
     registerEngineComponents(components_);
     registerGameComponents(components_, random_);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));

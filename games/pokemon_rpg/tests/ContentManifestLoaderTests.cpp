@@ -7,7 +7,8 @@
 // fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
 // optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution"),
 // fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
-// optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle").
+// optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle"), fixtures/flight/ and
+// fixtures/broken/flight/ (the optional "flight").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -291,6 +292,38 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "jump.recovery: must be > 0" +
               "\n  " + at + "jump.low: must be below height" +
               "\n  " + at + "jump.gravity: unknown key");
+    }
+
+    TEST_CASE("flight sets the hover, and a key it leaves out keeps its built-in value (D111)")
+    {
+        const FlightConfig builtIn; // 0.75, 0.1, 6, 0.04, 1.2
+        const FlightConfig none =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).flight;
+        CHECK(none.height == builtIn.height);
+        CHECK(none.battleHeight == builtIn.battleHeight);
+        CHECK(none.ease == builtIn.ease);
+        CHECK(none.bob == builtIn.bob);
+        CHECK(none.bobPeriod == builtIn.bobPeriod);
+
+        const FlightConfig set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("flight"))).flight;
+        CHECK(set.height == 1.f);
+        CHECK(set.bob == 0.f); // no bob is allowed
+        CHECK(set.bobPeriod == 2.f);
+        CHECK(set.battleHeight == builtIn.battleHeight);
+        CHECK(set.ease == builtIn.ease);
+    }
+
+    TEST_CASE("a broken flight section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/flight").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 5 errors:"
+              "\n  " + at + "flight.ease: must be > 0" +
+              "\n  " + at + "flight.bob: must be >= 0" +
+              "\n  " + at + "flight.bobPeriod: must be > 0" +
+              "\n  " + at + "flight.battleHeight: must be below height" +
+              "\n  " + at + "flight.speed: unknown key");
     }
 
     TEST_CASE("without a shadow section there is none, and shadow names its sheet and frame")

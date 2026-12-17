@@ -36,7 +36,8 @@ namespace CreatureAISystem
     constexpr float IDLE_AFTER_TIMEOUT = 0.5f;
     /// When an idle time ends, the creature hops with a chance of 1 in this.
     /// It hops only when grounded and out of its landing recovery, with an
-    /// ElevationComponent; otherwise it idles again for IDLE_TIMER_MIN.
+    /// ElevationComponent, and allowed to jump (ActorRules: not a flyer,
+    /// D113); otherwise it idles again for IDLE_TIMER_MIN.
     constexpr int JUMP_CHANCE_DENOMINATOR = 5;
 
     /// Advances every creature with a WanderAIComponent by `dt` seconds: sets

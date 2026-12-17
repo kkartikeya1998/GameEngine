@@ -122,6 +122,21 @@ struct JumpConfig
     float recovery = 0.15f;
 };
 
+// The hover of a flyer (docs/actor_state, D111, D114): one for every flyer.
+// game.json's "flight" sets these; the values here are what it leaves out.
+// Heights are tiles above the floor, times seconds. Out of a battle a flyer
+// hovers at `height`, in one at `battleHeight` (within a dash's reach); its
+// height eases to the goal at `ease` per second (1 − e^(−ease·dt) of the way a
+// step) and bobs `bob` up and down every `bobPeriod` s.
+struct FlightConfig
+{
+    float height = 0.75f;
+    float battleHeight = 0.1f;
+    float ease = 6.f;
+    float bob = 0.04f;
+    float bobPeriod = 1.2f;
+};
+
 // The shadow under every entity with an elevation (docs/height, D87): a frame
 // of a sheet, named by game.json's "shadow" ({"sheet", "frame"}, checked
 // against the sheets by SessionContent::load). Left empty, no shadow is drawn.
@@ -139,7 +154,7 @@ struct ShadowConfig
 // are in the prefabs; the look of the health bars and the aim marker is in
 // game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
 // into battle, D58, D59), and so are the player HUD's (::playerHud), the evolution animation's (::evolution)
-// and the jump's (::jump) and the shadow's (::shadow). Built once by PokemonGame, which
+// and the jump's (::jump), the shadow's (::shadow) and the flight's (::flight). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -166,6 +181,7 @@ struct GameConfig
     EvolutionConfig evolution;
     JumpConfig jump;
     ShadowConfig shadow;
+    FlightConfig flight;
 
     float visibleTilesX() const { return static_cast<float>(resolutionWidth) / tileSize; }
     float visibleTilesY() const { return static_cast<float>(resolutionHeight) / tileSize; }
