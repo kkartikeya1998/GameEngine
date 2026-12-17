@@ -2,7 +2,7 @@
 // against a fake INavigationQuery and a real SpatialIndex (B09, D52). The
 // attacker stands at (100, 100) with a 16 x 16 box (x 92–108); a dash is
 // 192 px long at 896 px/s (Tackle: 3 tiles at 14 tiles/s, 64 px tiles).
-// The reach (docs/height, H08) runs against the session's real navigation, so
+// The reach (docs/10_height, H08) runs against the session's real navigation, so
 // a target's body blocks at its elevation.
 #include <doctest/doctest.h>
 

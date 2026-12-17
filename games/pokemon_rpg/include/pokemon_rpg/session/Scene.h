@@ -10,7 +10,7 @@
 namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
-// Scene — one scene file (docs/assets/FORMAT.md §6), checked and compiled:
+// Scene — one scene file (docs/04_assets/FORMAT.md §6), checked and compiled:
 // entering it needs no JSON and can't fail. SceneParser makes it,
 // SceneSpawner creates its entities. Positions are world pixels.
 // ---------------------------------------------------------------------------

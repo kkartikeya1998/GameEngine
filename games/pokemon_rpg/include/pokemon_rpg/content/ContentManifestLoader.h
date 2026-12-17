@@ -7,7 +7,7 @@ namespace pokemon_rpg
 {
 
 // ---------------------------------------------------------------------------
-// Reads assets/game.json (docs/assets/FORMAT.md §2):
+// Reads assets/game.json (docs/04_assets/FORMAT.md §2):
 //   { "startScene": "route_1", "player": "characters/player",
 //     "fonts": { "ui": "assets://fonts/x.otf" },
 //     "healthBar": { "size": [64, 4], "border": 1, "margin": 2, "easeRate": 1,

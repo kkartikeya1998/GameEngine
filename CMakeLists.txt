@@ -77,7 +77,7 @@ add_custom_target(check_layers ALL
     VERBATIM
 )
 
-# The same check for Flappy's layers (docs/flappy/PLAN.md).
+# The same check for Flappy's layers (docs/03_flappy/PLAN.md).
 add_custom_target(check_flappy_layers ALL
     COMMAND ${CMAKE_COMMAND} -DGAME=flappy -DGAME_DIR=${CMAKE_SOURCE_DIR}/games/flappy
             -P ${CMAKE_SOURCE_DIR}/tools/check_layers.cmake

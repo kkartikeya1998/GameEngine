@@ -1,7 +1,7 @@
 // Tests for MovementSystem (pokemon_rpg/ecs/movement/MovementSystem.h) against a fake
 // INavigationQuery: what it asks the port, and one path for every mover, the
-// player and the AI alike, moved by its ActorIntentComponent (docs/actor_state,
-// M03a; a blocked axis is zeroed for everyone, D98). The jump (docs/height,
+// player and the AI alike, moved by its ActorIntentComponent (docs/11_actor_state,
+// M03a; a blocked axis is zeroed for everyone, D98). The jump (docs/10_height,
 // H03) against the session's real navigation: boxes with and without a top,
 // through CollisionQuery and the spatial index.
 #include <doctest/doctest.h>

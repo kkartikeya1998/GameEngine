@@ -1,7 +1,7 @@
 // Tests for CreatureAISystem (pokemon_rpg/ecs/npc/CreatureAISystem.h). Every random
 // choice comes from the injected Random (S05). Most tests assert properties
 // that hold for any sequence; "the same seed gives the same wander path"
-// checks determinism. The AI writes the creature's intent only (docs/actor_state,
+// checks determinism. The AI writes the creature's intent only (docs/11_actor_state,
 // M03a): where it moves, and its hop, are checked after the real MovementSystem,
 // as AIMovement runs it (the hop over the session's navigation, H07).
 #include <doctest/doctest.h>

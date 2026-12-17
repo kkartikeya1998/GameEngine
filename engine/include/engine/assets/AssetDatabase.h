@@ -28,7 +28,7 @@ namespace engine
 //   1. Register the asset kinds. The engine registers its own (Sheet,
 //      AnimationSet) in the ctor; the game registers the rest.
 //        registerFiles<T>    one file per asset, found by folder and suffix
-//                            (docs/assets/FORMAT.md)
+//                            (docs/04_assets/FORMAT.md)
 //        registerSection<T>  many entries in one file, see below
 //   2. loadFolder(root, source) loads the files of every registerFiles() kind.
 //      loadFile(path, source) loads one file with sections.

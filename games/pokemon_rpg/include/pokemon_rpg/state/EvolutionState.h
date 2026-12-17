@@ -26,7 +26,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// EvolutionState — the evolution screen (docs/exp_evo ARCHITECTURE §9, E09):
+// EvolutionState — the evolution screen (docs/06_exp_evo ARCHITECTURE §9, E09):
 // an overlay that freezes the world and lets it render, while an
 // EvolutionAnimation turns the creature white, swaps its forms faster and
 // faster and fades it back in evolved, then commits. A cancel press before the

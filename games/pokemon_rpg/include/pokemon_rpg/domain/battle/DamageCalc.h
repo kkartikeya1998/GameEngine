@@ -8,7 +8,7 @@ namespace pokemon_rpg
 {
 struct TypeInfo;
 
-// What one hit's damage depends on (docs/battle/ARCHITECTURE §5.3). attack
+// What one hit's damage depends on (docs/05_battle/ARCHITECTURE §5.3). attack
 // and defense are Attack/Defense for a physical move, Sp. Attack/Sp. Defense
 // for a special one.
 struct DamageInput

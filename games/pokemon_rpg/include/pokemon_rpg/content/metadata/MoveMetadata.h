@@ -9,7 +9,7 @@
 
 namespace pokemon_rpg
 {
-// Which stats a move's damage uses (docs/battle §5.3): physical → Attack and
+// Which stats a move's damage uses (docs/05_battle §5.3): physical → Attack and
 // Defense, special → Sp. Attack and Sp. Defense. "status" is reserved.
 enum class MoveCategory { Physical, Special };
 

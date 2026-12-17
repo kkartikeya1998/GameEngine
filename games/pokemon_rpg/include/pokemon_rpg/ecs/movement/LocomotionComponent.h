@@ -69,7 +69,7 @@ private:
 };
 
 // ---------------------------------------------------------------------------
-// LocomotionComponent — how an actor traverses the world (docs/actor_state,
+// LocomotionComponent — how an actor traverses the world (docs/11_actor_state,
 // D90, D109): a behavioural mode, not physics. Its profile
 // (LocomotionRules::profileOf) says what it may cross, whether it may jump,
 // how its z moves and which clips its gait plays. Runtime only: every mover

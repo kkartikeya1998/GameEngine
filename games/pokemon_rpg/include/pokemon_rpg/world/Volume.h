@@ -6,7 +6,7 @@
 
 namespace pokemon_rpg
 {
-// The top of a box that has no height (docs/height, D80): it reaches every z.
+// The top of a box that has no height (docs/10_height, D80): it reaches every z.
 inline constexpr float kUnbounded = std::numeric_limits<float>::infinity();
 
 // A vertical extent, in world px above the map's ground (D79). Spans that only

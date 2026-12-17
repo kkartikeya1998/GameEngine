@@ -15,7 +15,7 @@ struct AttackRequest
     engine::Vec2f aim{0.f, 0.f};
 };
 
-// What an actor asks for this step (docs/actor_state, D95): a request, never a
+// What an actor asks for this step (docs/11_actor_state, D95): a request, never a
 // result. The player's is copied from the session's input by the PlayerIntent
 // stage; a brain (CreatureAISystem, BattleAISystem) writes its creature's.
 // MovementSystem moves by it, BattleDirector uses its attack, InteractionSystem

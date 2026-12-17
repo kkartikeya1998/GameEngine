@@ -69,7 +69,7 @@ void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &regis
     {
         const float above = anchorHeight(registry.get<SpriteFrameComponent>(id), registry.get<SpriteAssetComponent>(id),
                                          registry.get<HealthBarAnchorComponent>(id));
-        // Over the sprite, which is drawn raised by its z (docs/height H04).
+        // Over the sprite, which is drawn raised by its z (docs/10_height H04).
         const auto *elevation = registry.get<ElevationComponent>(id);
         const float z = elevation ? elevation->z : 0.f;
         const BarRects rects = barRects({pos.x, pos.y - z}, above, bar.shown, config);

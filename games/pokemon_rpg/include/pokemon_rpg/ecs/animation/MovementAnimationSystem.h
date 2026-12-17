@@ -17,7 +17,7 @@ namespace pokemon_rpg
 /// Picks the clip of every entity with a movement state and an animation.
 namespace MovementAnimationSystem {
 
-/// The clip a jump drives (docs/height, D81).
+/// The clip a jump drives (docs/10_height, D81).
 inline constexpr const char *kJumpClip = "jump";
 /// The clip a hurt actor plays (actor_state M05b, D108).
 inline constexpr const char *kHurtClip = "hurt";

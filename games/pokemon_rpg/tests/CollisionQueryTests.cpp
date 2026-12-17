@@ -1,6 +1,6 @@
 // Tests for CollisionQuery (pokemon_rpg/ecs/collision/CollisionQuery.h): volumeOf, and
 // isAreaBlocked over the spatial index, which must give the brute-force answer (S29, D39)
-// and compare heights (docs/height, H01); floorUnder, and other entities' elevation (H03).
+// and compare heights (docs/10_height, H01); floorUnder, and other entities' elevation (H03).
 #include <doctest/doctest.h>
 
 #include <limits>

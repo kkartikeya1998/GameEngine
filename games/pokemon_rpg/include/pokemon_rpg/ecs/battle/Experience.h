@@ -4,7 +4,7 @@
 namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
-// Experience — the classic exp curves and the wild yield (docs/exp_evo
+// Experience — the classic exp curves and the wild yield (docs/06_exp_evo
 // ARCHITECTURE §5.1, D65). Pure, integer maths as the formulas are usually
 // given. n is the level:
 //   fast        4n³/5

@@ -6,7 +6,7 @@ struct EvolutionConfig;
 
 // ---------------------------------------------------------------------------
 // EvolutionTimeline — what the evolution animation shows `t` seconds in
-// (docs/exp_evo ARCHITECTURE §5.4). Pure.
+// (docs/06_exp_evo ARCHITECTURE §5.4). Pure.
 //
 //   white  0 ─fadeIn─▶ 1 ═══ swaps ═══ 1 ─hold─ 1 ─fadeOut─▶ 0
 //   form   old           alternating,    new      new

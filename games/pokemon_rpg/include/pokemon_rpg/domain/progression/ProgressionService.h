@@ -18,7 +18,7 @@ struct GameConfig;
 
 // ---------------------------------------------------------------------------
 // ProgressionService — the only code that changes a creature's exp and level
-// (docs/exp_evo ARCHITECTURE §5.2, D65).
+// (docs/06_exp_evo ARCHITECTURE §5.2, D65).
 //
 // It subscribes to BattleEnded: a battle the player Won against a wild
 // opponent gives the player the opponent's yield (Experience::yield of its

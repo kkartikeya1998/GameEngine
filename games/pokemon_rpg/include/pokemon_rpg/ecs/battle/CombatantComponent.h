@@ -14,7 +14,7 @@ enum class BattleSide : std::uint8_t
 // start and removes it when the battle ends, so systems ask has<> to change
 // behaviour (CreatureAISystem skips combatants). `cooldown` is the seconds
 // before the next move, counted down by the director. What it wants to do is
-// its ActorIntentComponent's `attack` (docs/actor_state, D95).
+// its ActorIntentComponent's `attack` (docs/11_actor_state, D95).
 struct CombatantComponent
 {
     BattleSide side = BattleSide::Player;

@@ -5,7 +5,7 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // EvolutionAnimation — the evolution screen's timeline, without input or a
-// state stack (docs/exp_evo ARCHITECTURE §9, E09). It plays
+// state stack (docs/06_exp_evo ARCHITECTURE §9, E09). It plays
 // EvolutionTimeline through a Driver: the sprite fades to white on the old
 // form, the forms swap, it holds and fades back on the new form, then commit
 // once. A cancel before the commit (D70 Q3) shows the old form and fades the

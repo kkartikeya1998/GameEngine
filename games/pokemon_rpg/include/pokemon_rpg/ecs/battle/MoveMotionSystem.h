@@ -14,7 +14,7 @@ class SpatialIndex;
 struct MoveHit;
 
 // ---------------------------------------------------------------------------
-// MoveMotionSystem — advances every move in motion (D52, docs/battle §8.5):
+// MoveMotionSystem — advances every move in motion (D52, docs/05_battle §8.5):
 // the motion of each ActionComponent that is UsingMove (D91). Today that is
 // the dash (DashState):
 //   - Windup: stands at the origin, facing along `dir`, for `windup` s; the

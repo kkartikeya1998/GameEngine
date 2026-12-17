@@ -8,21 +8,21 @@ This document describes the design the code follows: the refactor (S01–S30), t
 (B01–B12) and experience-and-evolution (E01–E10) plans, then the restructure (R01–R15: layout, namespaces, names and a
 few shared abstractions), then height and jumping (H01–H09) and actor state (M01–M07d: action, intent, rules,
 locomotion and flying). Every plan is finished. Where a line is marked *Not implemented*, the code doesn't do it.
-Signatures shown are the current ones. For how the code works in detail, see [docs/architecture/](docs/architecture/README.md).
+Signatures shown are the current ones. For how the code works in detail, see [docs/01_architecture/](docs/01_architecture/README.md).
 
 | Document | Describes |
 |---|---|
 | **This file** | Design, layering rules, ownership rules, old code → current design mapping |
-| [docs/refactor/PLAN.md](docs/refactor/PLAN.md) | The step-by-step migration (one session per step) and the general step rules |
-| [docs/refactor/PROGRESS.md](docs/refactor/PROGRESS.md) | The finished refactor: its steps and session log |
-| [docs/restructure/](docs/restructure/README.md) | The finished restructure (R01–R15, R19): its design, plan, progress, and the steps rejected |
-| [docs/battle/](docs/battle/README.md) | The battle system (finished): its design, plan (B01–B12) and progress |
-| [docs/exp_evo/PROGRESS.md](docs/exp_evo/PROGRESS.md) | The finished experience-and-evolution plan (E01–E10) |
-| [docs/height/](docs/height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
-| [docs/actor_state/](docs/actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
-| [docs/assets/PROGRESS.md](docs/assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
-| [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions (D1–D117), open questions for the owner |
-| [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams |
+| [docs/02_refactor/PLAN.md](docs/02_refactor/PLAN.md) | The step-by-step migration (one session per step) and the general step rules |
+| [docs/02_refactor/PROGRESS.md](docs/02_refactor/PROGRESS.md) | The finished refactor: its steps and session log |
+| [docs/07_restructure/](docs/07_restructure/README.md) | The finished restructure (R01–R15, R19): its design, plan, progress, and the steps rejected |
+| [docs/05_battle/](docs/05_battle/README.md) | The battle system (finished): its design, plan (B01–B12) and progress |
+| [docs/06_exp_evo/PROGRESS.md](docs/06_exp_evo/PROGRESS.md) | The finished experience-and-evolution plan (E01–E10) |
+| [docs/10_height/](docs/10_height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
+| [docs/11_actor_state/](docs/11_actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
+| [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
+| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D117), open questions for the owner |
+| [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
 
 The version of this file before the restructure is in git history at `ec76273`; the one before the refactor
 (engine/game split, steps 1–8) at `1c2d215`.
@@ -137,7 +137,7 @@ flowchart TB
 ```
 
 Flappy has the same shape without `world` and `ui`: `core ← events ← content ← ecs ← domain ← session ← state ← app`
-([flappy](docs/architecture/modules/flappy.md)). Neither game includes the other; the engine is their only shared code.
+([flappy](docs/01_architecture/modules/flappy.md)). Neither game includes the other; the engine is their only shared code.
 
 ### 3.2 Game include rules (enforced by `check_layers`)
 
@@ -337,7 +337,7 @@ struct ValidationContext {                     // passed to validators
   `AssetDatabase` owns a `FileSystemAssetResolver(EngineConfig::assetRoot)`; image paths are resolved when a file
   is parsed, the font when `game.json` is read. There are no `PROJECT_ROOT` paths at runtime, and the log goes to
   `<exe dir>/game.log` (or `--log`).
-- **Files (D42).** The format is [docs/assets/FORMAT.md](docs/assets/FORMAT.md). `games/pokemon_rpg/assets/game.json`
+- **Files (D42).** The format is [docs/04_assets/FORMAT.md](docs/04_assets/FORMAT.md). `games/pokemon_rpg/assets/game.json`
   names the start scene, the player's prefab and the font (`ContentManifest` in `core/`, read by
   `content/ContentManifestLoader`). Every other file is found by folder and suffix, its path is its id, and names
   starting with `_` are skipped. Scenes are generated from `games/pokemon_rpg/maps/*.tmj` and Pokemon forms from
@@ -513,10 +513,10 @@ frame `dt`.
 | `InventoryService` (S04) | domain | `grant(owner, item, qty) → Result<int, InventoryError>`, `use(owner, item) → Result<UseOutcome, InventoryError>`. Publishes facts `ItemGranted`, `ItemUsed`. The only code that mutates `InventoryComponent` (its pure rules are `InventoryRules`) |
 | `ItemEffectRegistry` (S22) | content + domain | `"effects": [{"type":"heal","amount":20}, {"type":"interaction","interaction":"..."}]` parsed by `ItemEffectRegistry` (content, keyed by `"type"`), applied by `ItemEffectHandlers` (domain, an `engine::TypeDispatcher` keyed by C++ type) in `InventoryService::use` (D32) |
 | `InteractionDirector` (S14, S21) | domain | Runs one script at a time. Steps are types (`DialogueStep`, `WaitStep`, `GrantItemStep`, `BattleStep`, `AnimationStep`, `ChoiceStep`, `IfStep`, ...) created by a `StepRegistry` (content) keyed by `"type"` and run by `StepHandlers` (domain, an `engine::TypeDispatcher`) (D31). Interactions run once per target (map placement) by default; `"repeatable": true` opts in (D6). *A11:* `choice` and `if` hold step lists; the director runs a stack of them (D46) |
-| `BattleDirector` (battle B06–B11) | domain | The only code that starts or ends a battle and that changes HP in one (D50, D51): `start(setup, onDone)`, `useMove(user, slot, aim)`, `update(dt)` (cooldowns, the end checks, then each combatant's `ActorIntentComponent::attack`, actor_state M03b, or the press it kept, M04), `resolveHits(hits)` (`DamageCalc`). Publishes `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`. Owned by `GameSession`; started only by a script's `battle` step. Moves start through `MoveRunner` (an `engine::TypeDispatcher` over motions, D52). See [game-battle](docs/architecture/modules/game-battle.md) |
+| `BattleDirector` (battle B06–B11) | domain | The only code that starts or ends a battle and that changes HP in one (D50, D51): `start(setup, onDone)`, `useMove(user, slot, aim)`, `update(dt)` (cooldowns, the end checks, then each combatant's `ActorIntentComponent::attack`, actor_state M03b, or the press it kept, M04), `resolveHits(hits)` (`DamageCalc`). Publishes `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded`. Owned by `GameSession`; started only by a script's `battle` step. Moves start through `MoveRunner` (an `engine::TypeDispatcher` over motions, D52). See [game-battle](docs/01_architecture/modules/game-battle.md) |
 | `IInteractionPresenter` (S14) | domain (port) | `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen)` (A11; also the pick menu when several interactions are in reach, battle B04, D53). A battle is not UI and has no port method. Implemented by `StateStackPresenter` in `state/` |
 | `HealthService` (exp_evo E04) | domain | The only code that changes `HealthComponent` after spawn (D66): `damage`, `heal`, `restore`, `setMax` (keeps the damage). Held by `BattleDirector`, `InventoryService` (heal effect), `ProgressionService` and `EvolutionService` |
-| `ProgressionService` (exp_evo E05, E08) | domain | The only code that changes exp and level (D65): exp for a `Won` against a wild opponent (`BattleEnded`), `grant(entity, n)` (levels, stats, max HP), publishes `ExperienceGained`, `LeveledUp`; marks a creature that can evolve and shows it through `IEvolutionPresenter` from `update(busy)` (stage `EvolutionCheck`), one at a time (D69). See [game-progression](docs/architecture/modules/game-progression.md) |
+| `ProgressionService` (exp_evo E05, E08) | domain | The only code that changes exp and level (D65): exp for a `Won` against a wild opponent (`BattleEnded`), `grant(entity, n)` (levels, stats, max HP), publishes `ExperienceGained`, `LeveledUp`; marks a creature that can evolve and shows it through `IEvolutionPresenter` from `update(busy)` (stage `EvolutionCheck`), one at a time (D69). See [game-progression](docs/01_architecture/modules/game-progression.md) |
 | `EvolutionService` (exp_evo E08) | domain | The only code that changes a creature's species: `prepare`, `setWhite`, `showForm`, `commit` (species, stats, max HP, the form, publishes `Evolved`), `cancel`. Forms (`prefabs/forms/<id>`, D64) through `FormApplyFn`, bound by `GameSession` (apply, then `FreeSpot::settle`) |
 | `IEvolutionPresenter` (exp_evo E08) | domain (port) | `showEvolution(evolution, view, onDone(evolved))`. Implemented by `StateStackPresenter`: two dialogue lines around `EvolutionState` (E09) |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(Volume, EntityID self)` (H01), `floorUnder(Volume, EntityID self)` → `Floor` (H03). Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement |
@@ -638,7 +638,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | one interaction per entity | `InteractableComponent::options` and the pick menu ✔ (battle B04, D53), the `proximity` trigger ✔ (B05) | B04, B05 |
 | `HealthComponent::Heal`/`Damage` called from anywhere | `HealthService`, the one writer ✔ (exp_evo E04, D66) | E04 |
 | fixed level, no exp, a sheet sprite for the player | the player is a level 5 Squirtle (forms from `import_pokemon.py`, D64) ✔, exp and levels (`ProgressionService`, `Experience` curves, D65, D68) ✔, the HUD ✔, evolution with its screen (`EvolutionService`, `EvolutionState`, D67, D69) ✔, wild Pokemon for it on both maps ✔ (exp_evo E01–E10), flying ones in viridian_forest ✔ (actor_state M07d) | E01–E10, M07d |
-| in-source CMake leftovers at the root, `pokemon_docs/`, `archive/`, targets written out in the root `CMakeLists.txt` | leftovers deleted, `docs/pokemon_rpg/design/`, `docs/archive/` (D71); `cmake/ProjectHelpers.cmake` ✔ (R01, 332a030) | R01 |
+| in-source CMake leftovers at the root, `pokemon_docs/`, `archive/`, targets written out in the root `CMakeLists.txt` | leftovers deleted, `docs/09_pokemon_rpg/design/`, `docs/08_archive/` (D71); `cmake/ProjectHelpers.cmake` ✔ (R01, 332a030) | R01 |
 | `tests/engine/**`, `tests/TestMain.cpp` | `engine/tests/` + `engine_test_support`, `cmake/doctest_main.cpp`; the boundary check scans the engine's tests ✔ (R02, 93099be) | R02 |
 | `include/game`, `src/game`, `src/main.cpp`, `tests/game`; `assets/`, `maps/`, `scripts/` at the root; targets `game`, `PokemonProject`, `game_tests` | `games/pokemon_rpg/{include/pokemon_rpg,src,app,tests,assets,maps,scripts}`, `"pokemon_rpg/..."` includes; targets `pokemon_rpg`, `PokemonRPG`, `pokemon_rpg_tests`; `games/pokemon_rpg/layers.cmake`, generic `check_layers` ✔ (R03a d4dba36, R03b beee1cc) | R03 |
 | `include/flappy`, `src/flappy`, `src/flappy_main.cpp`, `tests/flappy`, `flappy_assets/` | `games/flappy/` (same shape, its own CMake lists and `layers.cmake`; target names unchanged) ✔ (R04, b40069f) | R04 |
@@ -666,9 +666,9 @@ refactor rows uses the names of the time (before R03 and R06).
 - Replacing SFML or the custom ECS with a third-party library.
 - A general tilemap module in the engine (only one game uses it).
 - Gameplay features beyond battles and evolution (surfing, trainer battles, saving). Stubs stay stubs, but they plug
-  in through the registries. Battles: [docs/battle/ARCHITECTURE.md](docs/battle/ARCHITECTURE.md) is their design,
-  [game-battle](docs/architecture/modules/game-battle.md) how the code does it.
-- Rejected in the restructure (owner, 2026-12-17; [PLAN *Scope*](docs/restructure/PLAN.md#scope-owner-2026-12-17)):
+  in through the registries. Battles: [docs/05_battle/ARCHITECTURE.md](docs/05_battle/ARCHITECTURE.md) is their design,
+  [game-battle](docs/01_architecture/modules/game-battle.md) how the code does it.
+- Rejected in the restructure (owner, 2026-12-17; [PLAN *Scope*](docs/07_restructure/PLAN.md#scope-owner-2026-12-17)):
   an `engine::System` concept and schedule descriptors (R08, R09, D74), an engine `IRenderPass`/`RenderPipeline`
   (R12 original), splitting `GameplayState`'s input and debug keys out (R13 original), the `GameSession` split into
   `SessionServices`/`SessionWorldIndex`/`SessionState` (R14), and a reference-documentation pass or `docs` target

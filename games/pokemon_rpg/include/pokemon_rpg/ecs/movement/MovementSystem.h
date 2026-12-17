@@ -15,8 +15,8 @@ namespace pokemon_rpg
 {
 namespace MovementSystem
 {
-    // One step of one mover, the player and the AI alike (docs/actor_state,
-    // M03a), on three axes (docs/height, *The model* 4): the take-off (an
+    // One step of one mover, the player and the AI alike (docs/11_actor_state,
+    // M03a), on three axes (docs/10_height, *The model* 4): the take-off (an
     // ElevationComponent and its intent's jump press, or a kept press, when
     // ActorRules allows a jump), then x, then y, each against the volume at
     // the entity's z, then z over navigation.floorUnder where it ended up, by

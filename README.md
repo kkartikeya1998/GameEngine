@@ -3,7 +3,7 @@
 A creature-collecting 2D RPG in C++20, built on its own small engine over SFML 3.1. The player walks a tile map,
 meets wandering creatures, picks up and uses items, and talks to objects that run scripted interactions.
 
-<img src="./docs/pokemon_rpg/design/GameDemoItemPickupAndConsume.gif">
+<img src="./docs/09_pokemon_rpg/design/GameDemoItemPickupAndConsume.gif">
 
 ## Build
 
@@ -43,7 +43,7 @@ Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to inte
 
 The scene files in `games/pokemon_rpg/assets/scenes/` are generated: **edit the Tiled map in `games/pokemon_rpg/maps/`, not the scene file**, then run
 `python games/pokemon_rpg/scripts/import_tiled.py` (Python 3.9 or later). `python games/pokemon_rpg/scripts/import_tiled.py --check` fails if a scene
-differs from its map. What a map may contain is in the [format, §6.1](docs/assets/FORMAT.md#61-painting-a-scene-in-tiled).
+differs from its map. What a map may contain is in the [format, §6.1](docs/04_assets/FORMAT.md#61-painting-a-scene-in-tiled).
 
 ## Layout
 
@@ -51,9 +51,9 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 |---|---|
 | `engine/` | The engine (static library `engine`): application loop, ECS, rendering, assets, events, input |
 | `games/pokemon_rpg/` | The RPG: static library `pokemon_rpg` (`include/pokemon_rpg/<layer>`, `src/<layer>`), executable `PokemonRPG` (`app/main.cpp`), tests `pokemon_rpg_tests` with fixtures (`tests/`), layer table (`layers.cmake`) |
-| `games/pokemon_rpg/assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/assets/FORMAT.md)) |
+| `games/pokemon_rpg/assets/` | Content: `game.json` names the start scene, the player and the font. Every other file is found by its folder ([format](docs/04_assets/FORMAT.md)) |
 | `games/pokemon_rpg/maps/` | The [Tiled](https://www.mapeditor.org/) maps the scenes are generated from (not shipped) |
-| `docs/archive/` | Old content and metadata that the game doesn't read or ship |
+| `docs/08_archive/` | Old content and metadata that the game doesn't read or ship |
 | `games/flappy/` | A second game on the same engine: static library `flappy`, executable `Flappy`, tests `flappy_tests`, content `assets/` (copied next to the exe as `flappy_assets/`), the same shape as the RPG |
 | `tools/` | Build-time architecture checks |
 | `cmake/` | CMake helpers the targets share (warnings, test executables, asset copies) |
@@ -61,9 +61,9 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/asse
 
 ## Documentation
 
-- [docs/architecture/](docs/architecture/README.md): how the code works now, module by module, with diagrams.
-  Start with the [project overview](docs/architecture/project-overview.md).
+- [docs/01_architecture/](docs/01_architecture/README.md): how the code works now, module by module, with diagrams.
+  Start with the [project overview](docs/01_architecture/project-overview.md).
 - [ARCHITECTURE.md](ARCHITECTURE.md): the target design and the rules behind it.
-- [docs/refactor/](docs/refactor/): the architecture refactor's plan, progress log and decisions.
-- [docs/assets/](docs/assets/PLAN.md): the plan for the asset format, and the [format](docs/assets/FORMAT.md) itself.
-- [docs/pokemon_rpg/design/](docs/pokemon_rpg/design/): early design notes.
+- [docs/02_refactor/](docs/02_refactor/): the architecture refactor's plan, progress log and decisions.
+- [docs/04_assets/](docs/04_assets/PLAN.md): the plan for the asset format, and the [format](docs/04_assets/FORMAT.md) itself.
+- [docs/09_pokemon_rpg/design/](docs/09_pokemon_rpg/design/): early design notes.
