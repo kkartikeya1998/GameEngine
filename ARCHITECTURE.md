@@ -6,7 +6,8 @@ creature-collecting RPG (`games/pokemon_rpg/`, `namespace pokemon_rpg`) and a on
 
 This document describes the design the code follows: the refactor (S01–S30), then the asset format (A01–A12), battle
 (B01–B12) and experience-and-evolution (E01–E10) plans, then the restructure (R01–R15: layout, namespaces, names and a
-few shared abstractions). Every plan is finished. Where a line is marked *Not implemented*, the code doesn't do it.
+few shared abstractions), then height and jumping (H01–H09) and actor state (M01–M07d: action, intent, rules,
+locomotion and flying). Every plan is finished. Where a line is marked *Not implemented*, the code doesn't do it.
 Signatures shown are the current ones. For how the code works in detail, see [docs/architecture/](docs/architecture/README.md).
 
 | Document | Describes |
@@ -17,8 +18,10 @@ Signatures shown are the current ones. For how the code works in detail, see [do
 | [docs/restructure/](docs/restructure/README.md) | The finished restructure (R01–R15, R19): its design, plan, progress, and the steps rejected |
 | [docs/battle/](docs/battle/README.md) | The battle system (finished): its design, plan (B01–B12) and progress |
 | [docs/exp_evo/PROGRESS.md](docs/exp_evo/PROGRESS.md) | The finished experience-and-evolution plan (E01–E10) |
+| [docs/height/](docs/height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
+| [docs/actor_state/](docs/actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
 | [docs/assets/PROGRESS.md](docs/assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
-| [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions (D1–D77), open questions for the owner |
+| [docs/refactor/DECISIONS.md](docs/refactor/DECISIONS.md) | Design decisions (D1–D117), open questions for the owner |
 | [docs/architecture/](docs/architecture/README.md) | The code **as it is**, module by module, with diagrams |
 
 The version of this file before the restructure is in git history at `ec76273`; the one before the refactor
