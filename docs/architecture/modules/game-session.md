@@ -122,11 +122,11 @@ classDiagram
 flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
     B --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize, the intent): take-off, x, y, z; then reindex(player)"]
-    C --> D["CreatureAI: wander decisions (combatants skipped)"]
+    C --> D["CreatureAI: wander decisions; a hop takes off here (VerticalMotion::takeOff, H07), in place (combatants skipped)"]
     D --> BA["BattleAI: BattleAISystem::update: the opponent walks into its move's reach, then sets its attack intent on cooldown + jitter (D61)"]
     BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update (no take-off; z still steps), then reindex(it)"]
     E --> BC["BattleCommands: an attack press becomes the player's CombatantComponent::intent; BattleDirector::update (cooldowns; Won, Lost, Fled; then each intent → useMove, once); a destroyed opponent leaves the index"]
-    BC --> MM["MoveMotion: MoveMotionSystem::update: dashes out (sweep, contact → MoveHit, wall, range) and back; re-index"]
+    BC --> MM["MoveMotion: MoveMotionSystem::update: the windup, then dashes out (sweep, contact within the reach → MoveHit, wall or a body out of reach, range) and back; re-index (H08)"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
     BR --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
