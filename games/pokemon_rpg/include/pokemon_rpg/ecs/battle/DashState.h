@@ -1,10 +1,7 @@
 #pragma once
 #include <cstdint>
-#include <string>
 
-#include "engine/assets/AssetHandle.h"
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -17,12 +14,13 @@ enum class DashPhase : std::uint8_t
     Back, // returning to `origin`
 };
 
-// An entity mid-dash (Tackle, D52). Runtime only: added by MoveRunner's dash
-// handler (in Windup if the move has a windup, else Out), advanced by
-// MoveMotionSystem, removed when the entity is back at `origin` (or snapped
-// there when the battle ends). While it is there, MovementSystem leaves the
-// entity alone and the camera stays on `origin`.
-struct DashComponent
+// A dash under way (Tackle, D52): one motion of a UsingMove action
+// (ActionComponent, D91). Runtime only: built by MoveRunner's dash handler
+// (in Windup if the move has a windup, else Out), advanced by
+// MoveMotionSystem, which ends the action when the entity is back at `origin`
+// (or snapped there when the battle ends). While it runs, the actor is
+// motion-driven (ActorRules) and the camera stays on `origin` (ActorAction::homeOf).
+struct DashState
 {
     engine::Vec2f origin{0.f, 0.f}; // the position the dash started from
     engine::Vec2f dir{0.f, 1.f};    // unit vector towards the aim
@@ -32,9 +30,7 @@ struct DashComponent
     float windup = 0.f;       // s left standing before the rush
     DashPhase phase = DashPhase::Out;
     float travelled = 0.f; // world px along dir on the out leg
-    engine::AssetHandle<MoveMetadata> move;
-    bool hit = false;          // one hit per dash
-    std::string clip = "walk"; // the clip played meanwhile ("attack" if the set has one)
+    bool hit = false;      // one hit per dash
 };
 
 } // namespace pokemon_rpg

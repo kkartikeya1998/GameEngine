@@ -17,7 +17,7 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
@@ -194,12 +194,12 @@ TEST_SUITE("MovementAnimationSystem")
         CHECK(f.clip(e).currentAnimation == "walk");
     }
 
-    TEST_CASE("a dash plays its clip before the jump's")
+    TEST_CASE("a move plays its clip before the jump's")
     {
         Fixture f;
         const EntityID e = f.spawn("hopper");
         f.airborne(e, Airborne{0.f, kArc.v0, 0.3f});
-        f.registry.add<DashComponent>(e).clip = "walk";
+        f.registry.add<ActionComponent>(e, ActionComponent{UsingMove{{}, "walk", DashState{}}});
         f.update();
         CHECK(f.clip(e).currentAnimation == "walk");
         CHECK(f.clip(e).playing);

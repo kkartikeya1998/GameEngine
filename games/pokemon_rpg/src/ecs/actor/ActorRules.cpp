@@ -1,7 +1,10 @@
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 
+#include <variant>
+
 #include "engine/ecs/Registry.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
@@ -11,12 +14,16 @@ using engine::Registry;
 
 namespace ActorRules
 {
+    MotionLocks locksOf(const DashState &) { return MotionLocks{.motionDriven = true}; }
+
     ActorConstraints constraintsOf(const Registry &registry, EntityID id)
     {
         ActorConstraints constraints;
-        if (registry.has<DashComponent>(id))
+        if (const UsingMove *move = ActorAction::usingMove(registry.get<ActionComponent>(id)))
         {
-            constraints.motionDriven = true;
+            // A motion type without a locksOf overload doesn't compile.
+            constraints.motionDriven =
+                std::visit([](const auto &motion) { return locksOf(motion); }, move->motion).motionDriven;
             constraints.actionStart = ActionRefusal::Busy;
             return constraints;
         }

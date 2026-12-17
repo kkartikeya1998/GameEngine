@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "TestAssets.h"
@@ -17,6 +18,7 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
@@ -198,6 +200,16 @@ TEST_SUITE("GameComponents")
         CHECK(elevation->recovery == 0.f);
 
         CHECK_FALSE(f.registry.has<ElevationComponent>(f.spawn(R"({"movement": {"speed": 100}})")));
+    }
+
+    TEST_CASE("creature adds a Ready action (D94); nothing else does")
+    {
+        Fixture f;
+        const auto *action = f.registry.get<ActionComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}})"));
+        REQUIRE(action != nullptr);
+        CHECK(std::holds_alternative<Ready>(action->state));
+
+        CHECK_FALSE(f.registry.has<ActionComponent>(f.spawn(R"({"movement": {"speed": 100}})")));
     }
 
     TEST_CASE("creature adds its stats at the level, and full health with the max HP of those stats")

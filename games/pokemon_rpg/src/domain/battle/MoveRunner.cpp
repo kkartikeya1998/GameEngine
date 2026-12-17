@@ -7,7 +7,7 @@
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -41,11 +41,11 @@ namespace
         return {0.f, 1.f};
     }
 
-    bool beginDash(const DashMotion &motion, const MoveStart &start, Registry &registry)
+    std::optional<MotionState> beginDash(const DashMotion &motion, const MoveStart &start, const Registry &registry)
     {
         const auto *pos = registry.get<PositionComponent>(start.user);
         if (!pos)
-            return false;
+            return std::nullopt;
         Vec2f centre{pos->x, pos->y};
         if (const auto *collision = registry.get<CollisionComponent>(start.user))
         {
@@ -60,7 +60,7 @@ namespace
         else if (const auto *direction = registry.get<DirectionComponent>(start.user))
             dir = unitOf(direction->facing);
 
-        DashComponent dash;
+        DashState dash;
         dash.origin = {pos->x, pos->y};
         dash.dir = dir;
         dash.maxDistance = motion.range * start.tileSize;
@@ -68,19 +68,17 @@ namespace
         dash.reach = motion.reach ? *motion.reach * start.tileSize : kUnbounded;
         dash.windup = motion.windup;
         dash.phase = motion.windup > 0.f ? DashPhase::Windup : DashPhase::Out;
-        dash.move = start.move;
-        dash.clip = start.clip;
-        registry.add<DashComponent>(start.user, dash); // pos isn't used after: another pool anyway
-        return true;
+        return MotionState{dash};
     }
 }
 
-bool MoveRunner::begin(const MoveMetadata &move, const MoveStart &start, Registry &registry) const
+std::optional<MotionState> MoveRunner::prepare(const MoveMetadata &move, const MoveStart &start,
+                                               const Registry &registry) const
 {
     if (!move.motion)
-        return false;
+        return std::nullopt;
     const AnyHandler *handler = find(*move.motion);
-    return handler && (*handler)(*move.motion, start, registry);
+    return handler ? (*handler)(*move.motion, start, registry) : std::nullopt;
 }
 
 MoveRunner MoveRunner::withBuiltinMotions()

@@ -14,8 +14,9 @@ class SpatialIndex;
 struct MoveHit;
 
 // ---------------------------------------------------------------------------
-// MoveMotionSystem — advances every move in motion (D52, docs/battle §8.5).
-// Today that is the dash (DashComponent):
+// MoveMotionSystem — advances every move in motion (D52, docs/battle §8.5):
+// the motion of each ActionComponent that is UsingMove (D91). Today that is
+// the dash (DashState):
 //   - Windup: stands at the origin, facing along `dir`, for `windup` s; the
 //     rest of the step that ends it goes to Out.
 //   - Out: moves `speed · dt` along `dir`, swept in sub-steps of at most half
@@ -28,14 +29,16 @@ struct MoveHit;
 //     blocks the dash like a wall, so it turns back with no hit. A wall, the
 //     map's edge or a solid non-combatant (INavigationQuery, the dasher's
 //     volume at its z) stops it just before. At `maxDistance` it turns back. Either way: Back.
-//   - Back: moves towards `origin` at `speed`, and at it the component is
-//     removed. The way back retraces a path that was free; it isn't checked.
+//   - Back: moves towards `origin` at `speed`, and at it the action is
+//     finished (ActorAction::finish: Ready). The way back retraces a path
+//     that was free; it isn't checked.
 //   - An entity that is no longer a combatant (the battle ended) is snapped
-//     to its origin and the dash removed.
+//     to its origin and its action finished; one without a position too.
 // Each move re-indexes the entity in `spatial` at its collider, so later
 // queries in the step see where it is. Velocity is set along `dir` for
 // facing only (DirectionSystem runs after) on entities moved by
-// MovementSystem, and zeroed at the end. Pure: no events, no statics.
+// MovementSystem, and zeroed at the end. Adds and removes no component (it
+// walks the actions with `each`). Pure: no events, no statics.
 // ---------------------------------------------------------------------------
 namespace MoveMotionSystem
 {

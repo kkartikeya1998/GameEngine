@@ -8,11 +8,13 @@ namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
+struct DashState;
+
 // Why an actor may not start an action (a move) now.
 enum class ActionRefusal : std::uint8_t
 {
     None,
-    Busy,     // already doing one (mid-dash)
+    Busy,     // already using one (its ActionComponent is UsingMove)
     Airborne, // not on its floor: no move starts in the air (D85)
 };
 
@@ -29,19 +31,30 @@ struct ActorConstraints
     bool canStartAction() const { return actionStart == ActionRefusal::None; }
 };
 
+// What a running motion takes from its actor. Each motion type says its own
+// (locksOf), so a later motion doesn't inherit the dash's (D91).
+struct MotionLocks
+{
+    bool motionDriven = false; // the motion moves it: see ActorConstraints::motionDriven
+};
+
 // ---------------------------------------------------------------------------
 // ActorRules — the one place that says what an actor's state forbids. Pure:
 // computed where it is used, never cached, as an action can start and a
 // landing happen in the middle of a step (D93). The sources today are the
-// running dash and the elevation; a new source (locomotion, a stun, a script
+// action (ActionComponent) and the elevation; a new source (locomotion, a stun, a script
 // lock) is added here and its consumers don't change.
 // ---------------------------------------------------------------------------
 namespace ActorRules
 {
     // An entity without the components a source needs gets nothing from that
-    // source: no dash is not busy, no elevation is on the ground. Busy wins
+    // source: no action is not busy, no elevation is on the ground. Using a
+    // move is Busy, and motion-driven as its motion's locks say. Busy wins
     // over Airborne.
     ActorConstraints constraintsOf(const engine::Registry &registry, engine::EntityID id);
+
+    // The dash moves its user on both legs and in the windup (it stands): motion-driven.
+    MotionLocks locksOf(const DashState &dash);
 }
 
 } // namespace pokemon_rpg

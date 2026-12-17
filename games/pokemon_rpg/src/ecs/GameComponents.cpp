@@ -10,6 +10,7 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
@@ -178,6 +179,7 @@ namespace
 
         ctx.add<CreatureComponent>(handle, level);
         ctx.add<ElevationComponent>(); // every creature can leave the ground (D83), grounded at z 0
+        ctx.add<ActionComponent>();    // and can use a move (D94): Ready
         ctx.add<ExperienceComponent>(Experience::at(species.growth, level));
         StatsComponent &battleStats =
             ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);

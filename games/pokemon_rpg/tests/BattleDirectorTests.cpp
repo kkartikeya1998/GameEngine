@@ -8,7 +8,9 @@
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 #include "TestAssets.h"
@@ -28,11 +30,13 @@
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
@@ -74,6 +78,13 @@ namespace
         return c; // battle.fleeDistance: 6 tiles
     }
 
+    // `id`'s dash, or nullptr when it isn't dashing.
+    const DashState *dashOf(const Registry &registry, EntityID id)
+    {
+        return ActorAction::motion<DashState>(registry.get<ActionComponent>(id));
+    }
+    bool dashing(const Registry &registry, EntityID id) { return dashOf(registry, id) != nullptr; }
+
     // Nothing blocks anywhere.
     struct OpenNavigation final : INavigationQuery
     {
@@ -106,6 +117,7 @@ namespace
             registry.add<VelocityComponent>(id, 3.f, 4.f);
             registry.add<MovementStateComponent>(id).current = MovementState::Walking;
             registry.add<CreatureComponent>(id);
+            registry.add<ActionComponent>(id); // the creature spawn's (D94)
             registry.add<HealthComponent>(id, hp, hp);
             return id;
         }
@@ -632,14 +644,14 @@ TEST_SUITE("BattleDirector")
         f.startWild();
         // The wild one's box centre: (128, -8); the player's dash is 3 tiles of 64 px, 2 tiles away.
         REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
-        REQUIRE(f.registry.has<DashComponent>(f.player));
+        REQUIRE(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f)); // Tackle's
 
         std::size_t hits = 0;
-        for (int i = 0; i < 120 && f.registry.has<DashComponent>(f.player); ++i)
+        for (int i = 0; i < 120 && dashing(f.registry, f.player); ++i)
             hits += f.step();
         CHECK(hits == 1);
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<PositionComponent>(f.player)->x == 0.f);
         CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
         CHECK(f.hp(f.wild) < 19);
@@ -658,14 +670,14 @@ TEST_SUITE("BattleDirector")
         CHECK(f.director->useMove(f.player, 1, {2 * kTile, 0.f}).error() == BattleError::NoSuchMove);
         CHECK(f.director->useMove(f.player, 7, {2 * kTile, 0.f}).error() == BattleError::NoSuchMove);
         CHECK(f.director->useMove(f.wild, 0, {0.f, 0.f}).error() == BattleError::NoSuchMove); // it has no moveset here
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
 
         REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).error() == BattleError::Busy);
-        for (int i = 0; i < 120 && f.registry.has<DashComponent>(f.player); ++i)
+        for (int i = 0; i < 120 && dashing(f.registry, f.player); ++i)
             f.step();
-        REQUIRE_FALSE(f.registry.has<DashComponent>(f.player));
+        REQUIRE_FALSE(dashing(f.registry, f.player));
         REQUIRE(f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f); // the dash is shorter than 0.8 s
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).error() == BattleError::OnCooldown);
 
@@ -687,14 +699,14 @@ TEST_SUITE("BattleDirector")
         REQUIRE_FALSE(refused.ok());
         CHECK(refused.error() == BattleError::Airborne);
         CHECK(describe(BattleError::Airborne) == "the user is in the air");
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f); // unchanged
 
         // The intent path drops it as on cooldown: consumed, not retried.
         f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
         f.director->update(kStep);
         CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
 
         elevation.z = 0.f;
@@ -708,20 +720,20 @@ TEST_SUITE("BattleDirector")
         f.readyToFight();
         f.startWild();
         REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // straight down from the centre (0, -8)
-        const auto *dash = f.registry.get<DashComponent>(f.player);
+        const auto *dash = dashOf(f.registry, f.player);
         REQUIRE(dash != nullptr);
+        CHECK(ActorAction::usingMove(f.registry.get<ActionComponent>(f.player))->clip == "walk"); // no animation set
         CHECK(dash->dir.x == doctest::Approx(0.f));
         CHECK(dash->dir.y == doctest::Approx(1.f));
         CHECK(dash->maxDistance == doctest::Approx(3 * kTile));
         CHECK(dash->speed == doctest::Approx(14 * kTile));
         CHECK(dash->origin == Vec2f{0.f, 0.f});
-        CHECK(dash->clip == "walk"); // no animation set
         CHECK(dash->reach == kUnbounded); // the fixture's Tackle has no reach and no windup
         CHECK(dash->windup == 0.f);
         CHECK(dash->phase == DashPhase::Out);
     }
 
-    TEST_CASE("a dash with a reach and a windup starts in Windup, its reach in world px")
+    TEST_CASE("a dash with a reach and a windup starts in Windup, its reach in world px; the runner adds nothing")
     {
         auto motion = std::make_shared<DashMotion>();
         motion->range = 1.f;
@@ -734,13 +746,34 @@ TEST_SUITE("BattleDirector")
         const EntityID user = registry.create();
         registry.add<PositionComponent>(user, 0.f, 0.f);
 
-        REQUIRE(MoveRunner::withBuiltinMotions().begin(move, MoveStart{user, {}, {kTile, 0.f}, kTile}, registry));
-        const auto *dash = registry.get<DashComponent>(user);
+        const std::optional<MotionState> motionState =
+            MoveRunner::withBuiltinMotions().prepare(move, MoveStart{user, {}, {kTile, 0.f}, kTile}, registry);
+        REQUIRE(motionState.has_value());
+        const auto *dash = std::get_if<DashState>(&*motionState);
         REQUIRE(dash != nullptr);
         CHECK(dash->reach == doctest::Approx(0.25f * kTile));
         CHECK(dash->windup == doctest::Approx(0.35f));
         CHECK(dash->phase == DashPhase::Windup);
         CHECK(dash->maxDistance == doctest::Approx(kTile));
+        CHECK_FALSE(registry.has<ActionComponent>(user)); // prepare only builds the state (D92)
+
+        Registry nowhere; // a user without a position can't dash
+        const EntityID ghost = nowhere.create();
+        CHECK_FALSE(MoveRunner::withBuiltinMotions().prepare(move, MoveStart{ghost, {}, {kTile, 0.f}, kTile}, nowhere).has_value());
+    }
+
+    TEST_CASE("useMove refuses a combatant without an ActionComponent (CannotAct) and gives it none")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        f.registry.remove<ActionComponent>(f.player);
+        const auto refused = f.director->useMove(f.player, 0, {2 * kTile, -8.f});
+        REQUIRE_FALSE(refused.ok());
+        CHECK(refused.error() == BattleError::CannotAct);
+        CHECK(describe(BattleError::CannotAct) == "the user has no action state");
+        CHECK_FALSE(f.registry.has<ActionComponent>(f.player));
+        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
     }
 
     TEST_CASE("a battle that ends mid-dash snaps the dasher back to its origin")
@@ -756,7 +789,7 @@ TEST_SUITE("BattleDirector")
         f.step();           // the end: the combatant components go
         f.step();           // the dash sees it
         CHECK_FALSE(f.director->isRunning());
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
     }
 
@@ -769,7 +802,7 @@ TEST_SUITE("BattleDirector")
         f.startWild();
         f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 0, {2 * kTile, -8.f}};
         f.director->update(kStep);
-        CHECK(f.registry.has<DashComponent>(f.player));
+        CHECK(dashing(f.registry, f.player));
         CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
         CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
     }
@@ -782,8 +815,8 @@ TEST_SUITE("BattleDirector")
         f.registry.get<CombatantComponent>(f.player)->intent = CombatIntent{true, 2, {2 * kTile, -8.f}}; // empty slot
         f.registry.get<CombatantComponent>(f.wild)->intent = CombatIntent{true, 0, {0.f, -8.f}}; // no moveset here
         f.director->update(kStep);
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
-        CHECK_FALSE(f.registry.has<DashComponent>(f.wild));
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK_FALSE(dashing(f.registry, f.wild));
         CHECK_FALSE(f.registry.get<CombatantComponent>(f.player)->intent.attack);
         CHECK_FALSE(f.registry.get<CombatantComponent>(f.wild)->intent.attack);
     }
@@ -797,7 +830,7 @@ TEST_SUITE("BattleDirector")
         f.setHP(f.wild, 0);
         f.director->update(kStep);
         CHECK_FALSE(f.director->isRunning());
-        CHECK_FALSE(f.registry.has<DashComponent>(f.player));
+        CHECK_FALSE(dashing(f.registry, f.player));
     }
 
     TEST_CASE("start gives the opponent's AI the reach of its slot-0 dash in world px, and its wander speed")

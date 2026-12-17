@@ -17,6 +17,7 @@ add_library(pokemon_rpg STATIC
     src/world/SpatialIndex.cpp
 
     src/ecs/GameComponents.cpp
+    src/ecs/actor/ActorAction.cpp
     src/ecs/actor/ActorRules.cpp
     src/ecs/movement/MovementSystem.cpp
     src/ecs/movement/FreeSpot.cpp

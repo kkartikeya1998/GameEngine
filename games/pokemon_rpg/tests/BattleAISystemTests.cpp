@@ -15,10 +15,11 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/utility/Random.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
@@ -243,7 +244,7 @@ TEST_SUITE("BattleAISystem")
     {
         Fixture f;
         const EntityID wild = f.opponent(40.f);
-        f.registry.add<DashComponent>(wild);
+        f.registry.add<ActionComponent>(wild, ActionComponent{UsingMove{{}, "walk", DashState{}}});
         f.update();
         CHECK(f.velocity(wild).vx == 3.f);
         CHECK(f.velocity(wild).vy == 4.f);

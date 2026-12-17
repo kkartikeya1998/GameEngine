@@ -9,8 +9,10 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -91,14 +93,16 @@ namespace
         }
     }
 
-    // The dash is over: at the origin, stopped, the component gone.
-    void endDash(Registry &registry, SpatialIndex &spatial, EntityID id, PositionComponent &pos, Vec2f origin)
+    // The dash is over: at the origin, stopped, the action finished (Ready).
+    // `origin` is a copy: finishing destroys the DashState.
+    void endDash(Registry &registry, SpatialIndex &spatial, EntityID id, PositionComponent &pos,
+                 ActionComponent &action, Vec2f origin)
     {
         pos.x = origin.x;
         pos.y = origin.y;
         reindex(spatial, registry.get<CollisionComponent>(id), id, pos);
         face(registry, id, {0.f, 0.f});
-        registry.remove<DashComponent>(id); // pos stays valid: another pool
+        ActorAction::finish(action);
     }
 
     // An entity's z: its ElevationComponent's, or 0 without one.
@@ -150,8 +154,8 @@ namespace
     }
 
     void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
-                    std::vector<MoveHit> &hits, EntityID id, PositionComponent &pos, DashComponent &dash,
-                    BattleSide side, float dt)
+                    std::vector<MoveHit> &hits, EntityID id, PositionComponent &pos, DashState &dash,
+                    engine::AssetHandle<MoveMetadata> move, BattleSide side, float dt)
     {
         const auto *collision = registry.get<CollisionComponent>(id);
         const auto *capability = registry.get<MovementCapabilityComponent>(id);
@@ -197,7 +201,7 @@ namespace
                     pos.y = at.y;
                     dash.travelled += d * contact->t;
                     dash.hit = true;
-                    hits.push_back(MoveHit{id, contact->target, dash.move});
+                    hits.push_back(MoveHit{id, contact->target, move});
                 }
                 turn = true;
             }
@@ -235,21 +239,23 @@ float MoveMotionSystem::sweepEntry(const AABB &a, Vec2f delta, const AABB &b)
 void MoveMotionSystem::update(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
                               std::vector<MoveHit> &hits, float dt)
 {
-    // collect: a finished dash removes its component.
-    for (EntityID id : registry.collect<DashComponent>())
+    // each: a dash adds and removes nothing; it ends by finishing the action (ActorAction).
+    registry.each<ActionComponent>([&](EntityID id, ActionComponent &action)
     {
+        auto *dash = ActorAction::motion<DashState>(&action);
+        if (!dash)
+            return;
         auto *pos = registry.get<PositionComponent>(id);
-        auto *dash = registry.get<DashComponent>(id);
         if (!pos)
         {
-            registry.remove<DashComponent>(id);
-            continue;
+            ActorAction::finish(action);
+            return;
         }
         const auto *combatant = registry.get<CombatantComponent>(id);
         if (!combatant)
         {
-            endDash(registry, spatial, id, *pos, dash->origin); // the battle ended mid-dash
-            continue;
+            endDash(registry, spatial, id, *pos, action, dash->origin); // the battle ended mid-dash
+            return;
         }
         const Vec2f facing{dash->dir.x * dash->speed, dash->dir.y * dash->speed}; // on both legs: it backs off
 
@@ -260,7 +266,7 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
             if (dash->windup > 0.f)
             {
                 face(registry, id, facing); // stands, facing the aim
-                continue;
+                return;
             }
             // The rush starts within this step, with what is left of it.
             outDt = -dash->windup;
@@ -270,9 +276,10 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
 
         if (dash->phase == DashPhase::Out)
         {
-            advanceOut(registry, navigation, spatial, hits, id, *pos, *dash, combatant->side, outDt);
+            advanceOut(registry, navigation, spatial, hits, id, *pos, *dash, ActorAction::usingMove(&action)->move,
+                       combatant->side, outDt);
             face(registry, id, facing);
-            continue;
+            return;
         }
 
         const Vec2f toOrigin{dash->origin.x - pos->x, dash->origin.y - pos->y};
@@ -280,14 +287,14 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
         const float step = dash->speed * dt;
         if (distance <= step)
         {
-            endDash(registry, spatial, id, *pos, dash->origin);
-            continue;
+            endDash(registry, spatial, id, *pos, action, dash->origin);
+            return;
         }
         pos->x += toOrigin.x / distance * step;
         pos->y += toOrigin.y / distance * step;
         reindex(spatial, registry.get<CollisionComponent>(id), id, *pos);
         face(registry, id, facing);
-    }
+    });
 }
 
 } // namespace pokemon_rpg

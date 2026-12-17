@@ -1,10 +1,11 @@
 // Tests for ActorRules (pokemon_rpg/ecs/actor/ActorRules.h): what an actor's
-// state forbids, from its dash and its elevation (docs/actor_state, M01, D93).
+// state forbids, from its action and its elevation (docs/actor_state, M01, M02, D93).
 #include <doctest/doctest.h>
 
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
-#include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
@@ -21,11 +22,14 @@ namespace
         elevation.mode = Airborne{0.f, 100.f, 0.1f};
         return elevation;
     }
+
+    // An ActionComponent using a dash.
+    ActionComponent dashing() { return ActionComponent{UsingMove{{}, "walk", DashState{}}}; }
 }
 
 TEST_SUITE("ActorRules")
 {
-    TEST_CASE("an entity with neither a dash nor an elevation is free")
+    TEST_CASE("an entity with neither an action nor an elevation is free")
     {
         Registry registry;
         const EntityID id = registry.create();
@@ -40,6 +44,7 @@ TEST_SUITE("ActorRules")
         Registry registry;
         const EntityID id = registry.create();
         registry.add<ElevationComponent>(id);
+        registry.add<ActionComponent>(id); // Ready
         const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
         CHECK_FALSE(constraints.motionDriven);
         CHECK(constraints.canStartAction());
@@ -50,7 +55,7 @@ TEST_SUITE("ActorRules")
         Registry registry;
         const EntityID id = registry.create();
         registry.add<ElevationComponent>(id);
-        registry.add<DashComponent>(id);
+        registry.add<ActionComponent>(id, dashing());
         const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
         CHECK(constraints.motionDriven);
         CHECK(constraints.actionStart == ActionRefusal::Busy);
@@ -72,7 +77,7 @@ TEST_SUITE("ActorRules")
         Registry registry;
         const EntityID id = registry.create();
         registry.add<ElevationComponent>(id, airborne());
-        registry.add<DashComponent>(id);
+        registry.add<ActionComponent>(id, dashing());
         const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
         CHECK(constraints.motionDriven);
         CHECK(constraints.actionStart == ActionRefusal::Busy);
@@ -82,11 +87,16 @@ TEST_SUITE("ActorRules")
     {
         Registry registry;
         const EntityID id = registry.create();
-        registry.add<DashComponent>(id);
+        registry.add<ActionComponent>(id, dashing());
         REQUIRE(ActorRules::constraintsOf(registry, id).motionDriven);
-        registry.remove<DashComponent>(id);
+        ActorAction::finish(*registry.get<ActionComponent>(id));
         CHECK_FALSE(ActorRules::constraintsOf(registry, id).motionDriven);
         CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
+    }
+
+    TEST_CASE("the dash's locks: it drives its user's motion")
+    {
+        CHECK(ActorRules::locksOf(DashState{}).motionDriven);
     }
 }
 
