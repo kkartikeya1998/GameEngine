@@ -6,9 +6,11 @@
 // through CollisionQuery and the spatial index.
 #include <doctest/doctest.h>
 
+#include <optional>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
@@ -382,6 +384,38 @@ TEST_SUITE("MovementSystem")
             MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
         CHECK(w.elevation().grounded());
         CHECK(w.elevation().z == 0.f);
+    }
+
+    TEST_CASE("a hurt mover stands: no walk, no take-off, idle (D105)")
+    {
+        JumpWorld w;
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{1.f}, std::nullopt});
+        w.registry.get<VelocityComponent>(w.player)->vx = 50.f; // walking when it was hit
+        w.registry.get<MovementStateComponent>(w.player)->current = MovementState::Walking;
+        w.walk(1, true);
+        CHECK(w.x() == 124.f);
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vx == 0.f);
+        CHECK(w.registry.get<MovementStateComponent>(w.player)->current == MovementState::Idle);
+        CHECK(w.elevation().grounded()); // the jump press is dropped
+        CHECK(w.elevation().jumpBuffer == 0.f);
+    }
+
+    TEST_CASE("a mover hurt in the air keeps falling and lands, without steering (D105)")
+    {
+        JumpWorld w;
+        w.walk(1, true); // takes off, moving right
+        REQUIRE(w.elevation().airborne());
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{10.f}, std::nullopt});
+        const float x = w.x();
+        const float z = w.elevation().z;
+        w.walk(1);
+        CHECK(w.elevation().z != z); // the arc goes on
+        CHECK(w.x() == x);
+        for (int i = 0; i < 60 && w.elevation().airborne(); ++i)
+            w.walk(1);
+        CHECK(w.elevation().grounded());
+        CHECK(w.elevation().z == 0.f);
+        CHECK(w.x() == x);
     }
 
     TEST_CASE("a jump press in the intent takes any mover off, the same as the player's")

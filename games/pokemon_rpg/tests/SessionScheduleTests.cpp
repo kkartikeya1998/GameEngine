@@ -389,6 +389,28 @@ TEST_SUITE("SessionSchedule")
                               [&](EntityID id) { return id == f.player; }));
     }
 
+    TEST_CASE("a hurt player stands until BattleCommands runs its Hurt out, and walks from the next step (D105)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.registry.add<VelocityComponent>(f.player);
+        f.registry.add<DirectionComponent>(f.player);
+        f.registry.add<MovementStateComponent>(f.player);
+        f.registry.add<FreeMovementComponent>(f.player, 60.f);
+        f.registry.get<ActionComponent>(f.player)->state = Hurt{2.5f / 60.f}; // ends in its third step
+        f.intent.move = {-1.f, 0.f};
+        const float x = f.registry.get<PositionComponent>(f.player)->x;
+        auto hurt = [&] { return ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)); };
+
+        f.scheduler.runFrame(f.ctx, frame(2));
+        CHECK(hurt());
+        f.scheduler.runFrame(f.ctx, frame(1)); // its third step: it ends in BattleCommands, after PlayerMovement
+        CHECK_FALSE(hurt());
+        CHECK(f.registry.get<PositionComponent>(f.player)->x == x);
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK(f.registry.get<PositionComponent>(f.player)->x < x);
+    }
+
     TEST_CASE("after a fixed step the index holds the moved player at its new box")
     {
         Fixture f;

@@ -19,10 +19,14 @@ namespace MovementAnimationSystem {
 
 /// The clip a jump drives (docs/height, D81).
 inline constexpr const char *kJumpClip = "jump";
+/// The clip a hurt actor plays (actor_state M05b, D108).
+inline constexpr const char *kHurtClip = "hurt";
 
 /// For every entity with a MovementStateComponent and an AnimationComponent:
 /// - using a move (ActionComponent): plays its UsingMove::clip, which is not
 ///   restarted once it has finished (an attack clip doesn't loop);
+/// - hurt (ActionComponent): plays "hurt" the same way, also in the air, or
+///   "idle" if its set has none;
 /// - airborne (ElevationComponent), if its set has "jump" (`clips`, the
 ///   session's AnimationSystem): drives it at VerticalMotion::progress with
 ///   the jump's `arc`, held before its last frame until touchdown (a fall

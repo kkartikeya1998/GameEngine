@@ -244,12 +244,14 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "evolution.flashes: unknown key");
     }
 
-    TEST_CASE("without a battle section the attack buffer is 0.25 s, and battle.attackBuffer sets it")
+    TEST_CASE("without a battle section the attack buffer is 0.25 s and the hurt time 0.2 s; battle sets them")
     {
-        CHECK(ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle.attackBuffer ==
-              doctest::Approx(0.25f));
-        CHECK(ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle.attackBuffer ==
-              doctest::Approx(0.4f));
+        const BattleTuning none = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle;
+        CHECK(none.attackBuffer == doctest::Approx(0.25f));
+        CHECK(none.hurtTime == doctest::Approx(0.2f));
+        const BattleTuning set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle;
+        CHECK(set.attackBuffer == doctest::Approx(0.4f));
+        CHECK(set.hurtTime == doctest::Approx(0.3f));
     }
 
     TEST_CASE("a broken battle section lists every problem")
@@ -257,8 +259,9 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 2 errors:"
+              "ContentManifest: 3 errors:"
               "\n  " + at + "battle.attackBuffer: must be > 0" +
+              "\n  " + at + "battle.hurtTime: must be > 0" +
               "\n  " + at + "battle.fleeDistance: unknown key");
     }
 

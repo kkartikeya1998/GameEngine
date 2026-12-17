@@ -25,6 +25,9 @@ namespace
 
     // An ActionComponent using a dash.
     ActionComponent dashing() { return ActionComponent{UsingMove{{}, "walk", DashState{}}, std::nullopt}; }
+
+    // An ActionComponent hurt for a while.
+    ActionComponent hurt() { return ActionComponent{Hurt{0.2f}, std::nullopt}; }
 }
 
 TEST_SUITE("ActorRules")
@@ -70,6 +73,35 @@ TEST_SUITE("ActorRules")
         const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
         CHECK_FALSE(constraints.motionDriven);
         CHECK(constraints.actionStart == ActionRefusal::Airborne);
+    }
+
+    TEST_CASE("a hurt entity is move-locked, not motion-driven, and refused as Hurt (D105)")
+    {
+        Registry registry;
+        const EntityID id = registry.create();
+        registry.add<ElevationComponent>(id);
+        registry.add<ActionComponent>(id, hurt());
+        const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
+        CHECK(constraints.moveLocked);
+        CHECK_FALSE(constraints.motionDriven); // its z still falls
+        CHECK(constraints.actionStart == ActionRefusal::Hurt);
+        CHECK_FALSE(constraints.canStartAction());
+    }
+
+    TEST_CASE("hurt wins over airborne; a dash and Ready are not move-locked")
+    {
+        Registry registry;
+        const EntityID id = registry.create();
+        registry.add<ElevationComponent>(id, airborne());
+        registry.add<ActionComponent>(id, hurt());
+        CHECK(ActorRules::constraintsOf(registry, id).actionStart == ActionRefusal::Hurt);
+        CHECK(ActorRules::constraintsOf(registry, id).moveLocked);
+
+        registry.get<ActionComponent>(id)->state = Ready{};
+        CHECK_FALSE(ActorRules::constraintsOf(registry, id).moveLocked);
+        CHECK(ActorRules::constraintsOf(registry, id).actionStart == ActionRefusal::Airborne);
+        registry.get<ActionComponent>(id)->state = dashing().state;
+        CHECK_FALSE(ActorRules::constraintsOf(registry, id).moveLocked);
     }
 
     TEST_CASE("busy wins over airborne")

@@ -1248,6 +1248,43 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<HealthComponent>(wild)->currentHP == 19); // the player never attacked
     }
 
+    TEST_CASE("an exchange: the opponent's Tackle hurts the player, who stands for the hurt time, then walks and attacks (M05b)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        armForBattle(*session, f.loaded.assets, wild);
+        MovesetComponent &moves = registry.add<MovesetComponent>(wild); // before the start, which reads its reach
+        moves.slots[0] = f.loaded.assets.handle<MoveMetadata>("tackle");
+        moves.count = 1;
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        const EntityID player = session->player();
+        registry.get<PositionComponent>(wild)->x += 5 * f.config.tileSize;
+        auto hurt = [&] { return ActorAction::isHurt(registry.get<ActionComponent>(player)); };
+
+        // The opponent walks up and tackles; the player stands.
+        CHECK(tickUntil(*session, f.events, ActorIntentComponent{}, hurt, 60 * 10) < 60 * 10);
+        REQUIRE(session->battles().isRunning());
+
+        // Hurt (0.2 s, 12 steps): walking does nothing for a while...
+        const float x = playerX(*session);
+        for (int i = 0; i < 5; ++i)
+            session->tick(frame(1.0 / 60.0), walking(-1.f, 0.f));
+        CHECK(hurt());
+        CHECK(playerX(*session) == x);
+        // ...then it ends, and the player walks away.
+        CHECK(tickUntil(*session, f.events, walking(-1.f, 0.f), [&] { return !hurt(); }) <= 8);
+        for (int i = 0; i < 10; ++i)
+            session->tick(frame(1.0 / 60.0), walking(-1.f, 0.f));
+        CHECK(playerX(*session) < x);
+
+        // And attacks: a fresh press starts its Tackle in the next fixed step.
+        session->tick(frame(1.0 / 60.0), attacking(0, boxCentre(registry, wild)));
+        CHECK(dashing(registry, player));
+    }
+
     TEST_CASE("an attack press outside a battle, or on an empty slot, does nothing")
     {
         Fixture f;

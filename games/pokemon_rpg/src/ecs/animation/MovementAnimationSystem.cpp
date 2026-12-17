@@ -71,10 +71,19 @@ void update(Registry &registry, const engine::AnimationSystem &clips, const Vert
         [&](EntityID id, const MovementStateComponent &movement, AnimationComponent &animation)
     {
         // A move plays its clip once (an attack clip doesn't loop): don't restart it when it has finished.
-        if (const UsingMove *move = ActorAction::usingMove(registry.get<ActionComponent>(id)))
+        const ActionComponent *action = registry.get<ActionComponent>(id);
+        if (const UsingMove *move = ActorAction::usingMove(action))
         {
             if (animation.currentAnimation != move->clip)
                 animation.play(move->clip);
+            return;
+        }
+        // Hurt plays its clip once too, or stands if the set has none (D108).
+        if (ActorAction::isHurt(action))
+        {
+            const char *clip = clips.clipOf(registry, id, kHurtClip) ? kHurtClip : "idle";
+            if (animation.currentAnimation != clip)
+                animation.play(clip);
             return;
         }
         if (driveJump(registry, id, movement, animation, clips, arc))

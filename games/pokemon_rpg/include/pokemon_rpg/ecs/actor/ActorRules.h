@@ -15,6 +15,7 @@ enum class ActionRefusal : std::uint8_t
 {
     None,
     Busy,     // already using one (its ActionComponent is UsingMove)
+    Hurt,     // stopped by a hit (ActionComponent: Hurt, D105)
     Airborne, // not on its floor: no move starts in the air (D85)
 };
 
@@ -26,6 +27,9 @@ struct ActorConstraints
     // Its action moves it (a dash): MovementSystem leaves it alone, its jump
     // press is dropped and its z waits, and its brain doesn't steer it.
     bool motionDriven = false;
+    // Its move and jump requests are ignored (it stands), but its z still
+    // falls and lands: a hurt actor (D105). Its brain doesn't steer it.
+    bool moveLocked = false;
     ActionRefusal actionStart = ActionRefusal::None;
 
     bool canStartAction() const { return actionStart == ActionRefusal::None; }
@@ -49,8 +53,8 @@ namespace ActorRules
 {
     // An entity without the components a source needs gets nothing from that
     // source: no action is not busy, no elevation is on the ground. Using a
-    // move is Busy, and motion-driven as its motion's locks say. Busy wins
-    // over Airborne.
+    // move is Busy, and motion-driven as its motion's locks say. Hurt is
+    // move-locked and refused as Hurt. The action wins over Airborne.
     ActorConstraints constraintsOf(const engine::Registry &registry, engine::EntityID id);
 
     // The dash moves its user on both legs and in the windup (it stands): motion-driven.

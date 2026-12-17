@@ -2,5 +2,5 @@
   "startScene": "start",
   "player": "player",
   "fonts": { "ui": "assets://fonts/ui.otf" },
-  "battle": { "attackBuffer": 0.4 }
+  "battle": { "attackBuffer": 0.4, "hurtTime": 0.3 }
 }

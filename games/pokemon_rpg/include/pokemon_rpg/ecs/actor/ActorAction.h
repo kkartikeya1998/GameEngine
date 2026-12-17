@@ -10,8 +10,8 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // ActorAction — the only code that changes an actor's action (D92): start,
-// finish and interrupt, and the kept attack press (D99), which none of them
-// touches. The queries take a
+// finish, interrupt, hurt and recover, and the kept attack press (D99), which
+// none of them touches. The queries take a
 // pointer, so a caller passes registry.get<ActionComponent>(id) as it is: an
 // entity without one is doing nothing.
 // ---------------------------------------------------------------------------
@@ -28,6 +28,14 @@ namespace ActorAction
     // at its origin), for the caller to put it there; none if it used no move.
     [[nodiscard]] std::optional<engine::Vec2f> interrupt(ActionComponent &action, InterruptReason reason);
 
+    // A hit: interrupts the move it uses, if any (InterruptReason::Hit), then
+    // Hurt for `seconds`, from the start again if it was hurt already (D106).
+    // Returns what interrupt returned.
+    [[nodiscard]] std::optional<engine::Vec2f> hurt(ActionComponent &action, float seconds);
+
+    // A step of a Hurt: `dt` less left; Ready when none is. Nothing otherwise.
+    void recover(ActionComponent &action, float dt);
+
     // Keeps `attack`, replacing any kept one.
     void keep(ActionComponent &action, KeptAttack attack);
 
@@ -37,7 +45,10 @@ namespace ActorAction
     // Forgets the kept press, if any.
     void dropKept(ActionComponent &action);
 
-    // The move it is using, or nullptr (Ready, or no component).
+    // Whether it is hurt (false without a component).
+    bool isHurt(const ActionComponent *action);
+
+    // The move it is using, or nullptr (Ready, Hurt, or no component).
     const UsingMove *usingMove(const ActionComponent *action);
     UsingMove *usingMove(ActionComponent *action);
 

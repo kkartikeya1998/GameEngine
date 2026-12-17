@@ -27,6 +27,12 @@ namespace ActorRules
             constraints.actionStart = ActionRefusal::Busy;
             return constraints;
         }
+        if (ActorAction::isHurt(registry.get<ActionComponent>(id)))
+        {
+            constraints.moveLocked = true;
+            constraints.actionStart = ActionRefusal::Hurt;
+            return constraints;
+        }
         if (const auto *elevation = registry.get<ElevationComponent>(id); elevation && !elevation->grounded())
             constraints.actionStart = ActionRefusal::Airborne;
         return constraints;

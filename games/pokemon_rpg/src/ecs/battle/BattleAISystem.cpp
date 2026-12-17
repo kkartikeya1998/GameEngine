@@ -65,8 +65,11 @@ void BattleAISystem::update(Registry &registry, EntityID player, Random &random,
     registry.each<BattleAIComponent, CombatantComponent>(
         [&](EntityID id, BattleAIComponent &ai, CombatantComponent &combatant)
         {
-            if (id == player || ActorRules::constraintsOf(registry, id).motionDriven)
-                return; // mid-dash: MoveMotionSystem moves it and faces it
+            if (id == player)
+                return;
+            if (const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
+                constraints.motionDriven || constraints.moveLocked)
+                return; // mid-dash (MoveMotionSystem moves it and faces it) or hurt (it stands)
             if (combatant.cooldown <= 0.f)
                 ai.thinkTimer = std::max(0.f, ai.thinkTimer - dt);
             const std::optional<AABB> box = boxOf(registry, id);

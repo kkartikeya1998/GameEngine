@@ -1,8 +1,9 @@
 // Tests for MovementAnimationSystem (pokemon_rpg/ecs/animation/MovementAnimationSystem.h):
 // the clip chosen for a movement state, a dash, and the jump clip driven by the
-// arc (docs/height, H05, D81). The sets come from fixtures/jump_clip/: "hopper"
-// has "jump" (four frames of equal length: [0, 0.25), [0.25, 0.5), [0.5, 0.75),
-// [0.75, 1]), "walker" has none. The arc rises for 0.5 s and lands after 1 s.
+// arc (docs/height, H05, D81), and the hurt clip (actor_state M05b, D108). The
+// sets come from fixtures/jump_clip/: "hopper" has "jump" (four frames of equal
+// length: [0, 0.25), [0.25, 0.5), [0.5, 0.75), [0.75, 1]) and "hurt" (two
+// frames, not looping), "walker" has neither. The arc rises for 0.5 s and lands after 1 s.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -192,6 +193,38 @@ TEST_SUITE("MovementAnimationSystem")
         f.moving(e, MovementState::Walking);
         f.update();
         CHECK(f.clip(e).currentAnimation == "walk");
+    }
+
+    TEST_CASE("a hurt entity plays hurt once, also in the air, and isn't restarted when it has finished (D108)")
+    {
+        Fixture f;
+        const EntityID e = f.spawn("hopper");
+        f.airborne(e, Airborne{0.f, kArc.v0, 0.3f});
+        f.moving(e, MovementState::Walking);
+        f.registry.add<ActionComponent>(e, ActionComponent{Hurt{0.2f}, std::nullopt});
+        f.update();
+        CHECK(f.clip(e).currentAnimation == "hurt");
+        CHECK_FALSE(f.clip(e).driven);
+        f.update(1.f); // well past its 10 sixtieths: it holds its last frame
+        const int last = f.clip(e).currentFrame;
+        f.update(1.f);
+        CHECK(f.clip(e).currentAnimation == "hurt");
+        CHECK(f.clip(e).currentFrame == last);
+
+        f.registry.get<ActionComponent>(e)->state = Ready{};
+        f.registry.get<ElevationComponent>(e)->mode = Grounded{};
+        f.update();
+        CHECK(f.clip(e).currentAnimation == "walk");
+    }
+
+    TEST_CASE("a hurt entity whose set has no hurt clip stands: idle")
+    {
+        Fixture f;
+        const EntityID e = f.spawn("walker");
+        f.moving(e, MovementState::Walking);
+        f.registry.add<ActionComponent>(e, ActionComponent{Hurt{0.2f}, std::nullopt});
+        f.update();
+        CHECK(f.clip(e).currentAnimation == "idle");
     }
 
     TEST_CASE("a move plays its clip before the jump's")

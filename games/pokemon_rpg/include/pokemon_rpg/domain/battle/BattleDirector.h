@@ -36,6 +36,7 @@ enum class BattleError : std::uint8_t
     NotInBattle,    // useMove: no battle runs, or the user isn't in it
     CannotAct,      // useMove: the user has no ActionComponent (not a creature)
     Busy,           // useMove: the user is still using a move (ActionComponent: UsingMove)
+    Hurt,           // useMove: the user is hurt (ActionComponent: Hurt, D105)
     OnCooldown,     // useMove: the user's cooldown hasn't run out
     Airborne,       // useMove: the user isn't on the ground (jumping or falling, D85)
     NoSuchMove,     // useMove: the slot holds no move
@@ -64,8 +65,11 @@ struct BattleSetup
 // with the motion MoveRunner builds) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
-// has no HP left CombatantFainted and the end. update(), once per fixed step,
-// counts the combatants' cooldowns down, ends the battle (D54, D56 Q2) when
+// has no HP left CombatantFainted and the end. A target left with HP is hurt
+// for GameConfig::battle.hurtTime s (ActorAction::hurt, D101, D106): the move
+// it was using is interrupted (a dash put back at its origin) and gives its
+// cooldown back (D107). update(), once per fixed step, counts the combatants'
+// cooldowns and Hurt down, ends the battle (D54, D56 Q2) when
 //   - the opponent has no HP left: Won (a wild opponent is destroyed);
 //   - the player has none: Lost (the player's HP goes back to max);
 //   - the player is farther than GameConfig::battle.fleeDistance tiles from
@@ -73,7 +77,7 @@ struct BattleSetup
 //   - a side stopped existing: Aborted;
 // and, if it goes on, uses each side's ActorIntentComponent::attack (D59, D95:
 // the player's copied from its press by PlayerIntent, the opponent's set by
-// BattleAI). A press refused for a moment (busy, on cooldown, in the air) is
+// BattleAI). A press refused for a moment (busy, hurt, on cooldown, in the air) is
 // kept in the side's ActionComponent and tried again each step for
 // battle.attackBuffer s (D99); the end drops it.
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
@@ -112,16 +116,16 @@ public:
 
     // `user` uses the move in `slot` (0–3, MovesetComponent) aimed at `aim`
     // (world px): checks, in order, that the user is a combatant of the
-    // running battle, has an ActionComponent, isn't using a move, is off
-    // cooldown, is on the ground (its ElevationComponent, if it has one, is
-    // grounded) and has a move in the slot (ActorRules gives busy and the
-    // air), then builds the move's motion (MoveRunner::prepare), starts the
+    // running battle, has an ActionComponent, isn't using a move, isn't hurt,
+    // is off cooldown, is on the ground (its ElevationComponent, if it has one, is
+    // grounded) and has a move in the slot (ActorRules gives busy, hurt and
+    // the air), then builds the move's motion (MoveRunner::prepare), starts the
     // action with it (ActorAction::start) and sets the user's cooldown to the
     // move's. The motion system delivers any hit and finishes the action.
     // Fails without side effects.
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
-    // One fixed step of the running battle: cooldowns, then the end checks,
+    // One fixed step of the running battle: cooldowns and Hurt, then the end checks,
     // then each side's attack: a fresh press (its ActorIntentComponent's) or
     // the one kept from an earlier step, tried with useMove; a press refused
     // for a moment is kept for GameConfig::battle.attackBuffer s (D99, useIntent).
@@ -132,7 +136,9 @@ public:
     // target is dead, not a combatant or out of HP, when both are on the same
     // side, or when the move or a side's creature data is missing. Each applied
     // hit lowers the target's HP and publishes CombatantDamaged; a target left
-    // with no HP publishes CombatantFainted and ends the battle (Won or Lost).
+    // with no HP publishes CombatantFainted and ends the battle (Won or Lost),
+    // one left with HP is hurt. Every hit of the step is applied, also one by an
+    // attacker an earlier hit hurt: they are simultaneous (D106).
     void resolveHits(std::vector<MoveHit> &hits);
 
     bool isRunning() const { return running_; }
@@ -150,10 +156,13 @@ private:
     // the motion leaves it, stopped. Nothing if it uses no move. Moves only
     // the position: the session re-indexes the combatants after the step.
     void interrupt(engine::EntityID id, InterruptReason reason);
+    // A hit that left `id` with HP: Hurt (interrupting its move, which gives
+    // its cooldown back), put where the move leaves it and stopped.
+    void hurt(engine::EntityID id);
     bool fled() const;
     // `id`'s attack this step (D99): a fresh press (its ActorIntentComponent's,
     // cleared) replaces the kept one, then the kept one is tried with useMove.
-    // It fires: dropped. Busy, OnCooldown or Airborne: kept, `dt` less left,
+    // It fires: dropped. Busy, Hurt, OnCooldown or Airborne: kept, `dt` less left,
     // dropped when none is. Any other refusal: dropped.
     void useIntent(engine::EntityID id, float dt);
 

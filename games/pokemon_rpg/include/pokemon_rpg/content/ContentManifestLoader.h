@@ -16,7 +16,7 @@ namespace pokemon_rpg
 //                                "high": ..., "mid": ..., "low": ... } },
 //     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] },
 //     "experience": { "scale": 1 },
-//     "battle": { "attackBuffer": 0.25 },
+//     "battle": { "attackBuffer": 0.25, "hurtTime": 0.2 },
 //     "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8,
 //                    "hold": 0.5, "fadeOut": 0.6 },
 //     "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },

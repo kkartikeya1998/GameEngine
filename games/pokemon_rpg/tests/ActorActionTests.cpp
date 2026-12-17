@@ -156,6 +156,64 @@ TEST_SUITE("ActorAction")
         CHECK(action.kept.has_value());
     }
 
+    TEST_CASE("hurt from Ready: Hurt for its time, using nothing, with no home, and nowhere to be put")
+    {
+        ActionComponent action;
+        CHECK_FALSE(ActorAction::hurt(action, 0.2f).has_value());
+        REQUIRE(ActorAction::isHurt(&action));
+        CHECK(std::get<Hurt>(action.state).left == doctest::Approx(0.2f));
+        CHECK(ActorAction::usingMove(&action) == nullptr);
+        CHECK_FALSE(ActorAction::homeOf(&action).has_value());
+        CHECK_FALSE(ActorAction::start(action, dashFrom({0.f, 0.f}))); // no move while hurt
+        CHECK(ActorAction::isHurt(&action));
+    }
+
+    TEST_CASE("hurt while using a move interrupts it: it is left at the dash's origin (D103)")
+    {
+        ActionComponent action;
+        REQUIRE(ActorAction::start(action, dashFrom({16.f, 24.f})));
+        const std::optional<Vec2f> at = ActorAction::hurt(action, 0.2f);
+        REQUIRE(at.has_value());
+        CHECK(*at == Vec2f{16.f, 24.f});
+        CHECK(ActorAction::isHurt(&action));
+    }
+
+    TEST_CASE("a hit while hurt starts the time again (D106)")
+    {
+        ActionComponent action;
+        (void)ActorAction::hurt(action, 0.2f); // from Ready: nowhere to be put
+        ActorAction::recover(action, 0.15f);
+        REQUIRE(std::get<Hurt>(action.state).left == doctest::Approx(0.05f));
+        (void)ActorAction::hurt(action, 0.2f);
+        CHECK(std::get<Hurt>(action.state).left == doctest::Approx(0.2f));
+    }
+
+    TEST_CASE("recover runs Hurt down and ends it Ready; it does nothing to Ready or a move")
+    {
+        ActionComponent action;
+        (void)ActorAction::hurt(action, 0.2f);
+        ActorAction::recover(action, 0.1f);
+        CHECK(ActorAction::isHurt(&action));
+        ActorAction::recover(action, 0.1f);
+        CHECK(std::holds_alternative<Ready>(action.state));
+        ActorAction::recover(action, 1.f);
+        CHECK(std::holds_alternative<Ready>(action.state));
+
+        REQUIRE(ActorAction::start(action, dashFrom({0.f, 0.f})));
+        ActorAction::recover(action, 1.f);
+        CHECK(ActorAction::usingMove(&action) != nullptr);
+        CHECK_FALSE(ActorAction::isHurt(nullptr));
+    }
+
+    TEST_CASE("hurt and recover leave the kept press alone")
+    {
+        ActionComponent action;
+        ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
+        (void)ActorAction::hurt(action, 0.2f);
+        ActorAction::recover(action, 0.2f);
+        CHECK(action.kept.has_value());
+    }
+
     TEST_CASE("start and finish leave the kept press alone")
     {
         ActionComponent action;
