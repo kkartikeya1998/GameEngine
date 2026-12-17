@@ -6,6 +6,7 @@
     "attack": {"image": "assets://textures/pokemon/ivysaur/Attack-Anim.png", "frame": [64, 64], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 4], "loop": false, "offset": [0, 16]},
     "sleep": {"image": "assets://textures/pokemon/ivysaur/Sleep-Anim.png", "frame": [24, 32], "layout": "rows8", "durations": [30, 35]},
     "hurt": {"image": "assets://textures/pokemon/ivysaur/Hurt-Anim.png", "frame": [48, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 14]},
+    "jump": {"image": "assets://textures/pokemon/ivysaur/Hop-Anim.png", "frame": [32, 80], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 22], [0, 21], [0, 17], [0, 11], [0, 0]]},
     "run": {"copy": "walk", "speed": 2}
   }
 }

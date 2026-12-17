@@ -113,6 +113,27 @@ float AnimationSet::Clip::duration(int frame) const
     return durations.at(std::clamp(frame, 0, frameCount() - 1));
 }
 
+float AnimationSet::Clip::startOf(int frame) const
+{
+    // Summed in the same order as frameAt, so the boundaries agree exactly.
+    float total = 0.f;
+    for (float seconds : durations)
+        total += seconds;
+    float start = 0.f;
+    for (int k = 0; k < std::clamp(frame, 0, frameCount() - 1); ++k)
+        start += durations[k];
+    return total > 0.f ? start / total : 0.f;
+}
+
+int AnimationSet::Clip::frameAt(float progress) const
+{
+    const float clamped = std::clamp(progress, 0.f, 1.f);
+    for (int k = 0; k + 1 < frameCount(); ++k)
+        if (clamped < startOf(k + 1))
+            return k;
+    return std::max(0, frameCount() - 1);
+}
+
 IntRect AnimationSet::Clip::frameRect(Direction direction, int frame) const
 {
     const int index = firstFrames[Rows8::rowFor(direction)] + std::clamp(frame, 0, frameCount() - 1);

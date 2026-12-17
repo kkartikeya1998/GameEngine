@@ -7,6 +7,7 @@
     "sleep": {"image": "assets://textures/pokemon/squirtle/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
     "hurt": {"image": "assets://textures/pokemon/squirtle/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 14]},
     "faint": {"image": "assets://textures/pokemon/squirtle/Faint-Anim.png", "frame": [40, 32], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false},
+    "jump": {"image": "assets://textures/pokemon/squirtle/Hop-Anim.png", "frame": [32, 72], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 23], [0, 21], [0, 17], [0, 11], [0, 0]]},
     "run": {"copy": "walk", "speed": 2}
   }
 }

@@ -1,0 +1,7 @@
+{
+  "pixelsPerTile": 32,
+  "clips": {
+    "idle": {"image": "assets://walker/Idle-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [6]},
+    "walk": {"image": "assets://walker/Walk-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [6, 6]}
+  }
+}

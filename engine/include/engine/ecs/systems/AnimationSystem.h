@@ -16,7 +16,8 @@ namespace engine
 // AnimationSystem — advances AnimationComponent playback and writes the
 // current frame (its image, rect and offset) into SpriteFrameComponent, for
 // every entity with Animation + SpriteFrame + SpriteAsset. One without a
-// direction faces down.
+// direction faces down. A driven clip (AnimationComponent::drive) isn't
+// advanced: its frame is the clip's frameAt(progress).
 //
 // Clips come from the AnimationSet that AnimationComponent::clipSet names (the
 // sprite's asset id when that is empty). A missing clip is logged once and
@@ -31,7 +32,14 @@ public:
 
     void update(Registry &registry, float dt);
 
+    // The clip `animationName` of the set the entity's AnimationComponent
+    // plays from (as update looks it up), or null: no such clip or set, or
+    // the entity lacks an AnimationComponent or a SpriteAssetComponent. Logs
+    // nothing, so a caller can check for an optional clip.
+    const AnimationSet::Clip *clipOf(const Registry &registry, EntityID id, const std::string &animationName) const;
+
 private:
+    static const std::string &clipSetOf(const AnimationComponent &animation, const SpriteAssetComponent &sprite);
     const AnimationSet::Clip *findClip(const std::string &clipSet, const std::string &animationName) const;
     static void advance(AnimationComponent &animation, float dt, const AnimationSet::Clip &clip);
     static void writeSpriteFrame(SpriteFrameComponent &frame, const AnimationComponent &animation,

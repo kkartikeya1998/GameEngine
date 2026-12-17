@@ -11,11 +11,10 @@ void AnimationSystem::update(Registry &registry, float dt)
         [this, &registry, dt](EntityID id, AnimationComponent &animation, SpriteFrameComponent &frame,
                               const SpriteAssetComponent &spriteAsset)
     {
-        const auto *asset = &spriteAsset;
         // Something that never turns (an animated prop) has no direction.
         const auto *direction = registry.get<DirectionComponent>(id);
         const Direction facing = direction ? direction->facing : Direction::DOWN;
-        const std::string &clipSet = animation.clipSet.empty() ? asset->assetId : animation.clipSet;
+        const std::string &clipSet = clipSetOf(animation, spriteAsset);
 
         const AnimationSet::Clip *clip = findClip(clipSet, animation.currentAnimation);
         if (!clip)
@@ -29,9 +28,27 @@ void AnimationSystem::update(Registry &registry, float dt)
             return;
         }
 
-        advance(animation, dt, *clip);
+        if (animation.driven)
+            animation.currentFrame = clip->frameAt(animation.progress);
+        else
+            advance(animation, dt, *clip);
         writeSpriteFrame(frame, animation, *clip, facing);
     });
+}
+
+const AnimationSet::Clip *AnimationSystem::clipOf(const Registry &registry, EntityID id,
+                                                  const std::string &animationName) const
+{
+    const auto *animation = registry.get<AnimationComponent>(id);
+    const auto *sprite = registry.get<SpriteAssetComponent>(id);
+    if (!animation || !sprite)
+        return nullptr;
+    return findClip(clipSetOf(*animation, *sprite), animationName);
+}
+
+const std::string &AnimationSystem::clipSetOf(const AnimationComponent &animation, const SpriteAssetComponent &sprite)
+{
+    return animation.clipSet.empty() ? sprite.assetId : animation.clipSet;
 }
 
 const AnimationSet::Clip *AnimationSystem::findClip(const std::string &clipSet, const std::string &animationName) const

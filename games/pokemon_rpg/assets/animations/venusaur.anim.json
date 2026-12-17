@@ -6,6 +6,7 @@
     "attack": {"image": "assets://textures/pokemon/venusaur/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4], "loop": false, "offset": [0, 20]},
     "sleep": {"image": "assets://textures/pokemon/venusaur/Sleep-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [30, 35]},
     "hurt": {"image": "assets://textures/pokemon/venusaur/Hurt-Anim.png", "frame": [48, 48], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/venusaur/Hop-Anim.png", "frame": [40, 80], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 22], [0, 21], [0, 17], [0, 11], [0, 0]]},
     "run": {"copy": "walk", "speed": 2}
   }
 }

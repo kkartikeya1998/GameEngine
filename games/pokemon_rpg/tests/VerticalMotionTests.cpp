@@ -40,6 +40,19 @@ TEST_SUITE("VerticalMotion")
         CHECK(jump.recovery == config.recovery);
     }
 
+    TEST_CASE("progress is 0 at the take-off, 0.5 at the apex and 1 back at its height; a fall starts at 0.5")
+    {
+        const VerticalMotion::Arc &arc = kJump.arc; // lands at kAirTime
+        CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, 0.f}, arc) == 0.f);
+        CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, kAirTime / 4.f}, arc) == doctest::Approx(0.25f));
+        CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, kAirTime / 2.f}, arc) == doctest::Approx(0.5f));
+        CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, kAirTime}, arc) == doctest::Approx(1.f));
+        CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, 2.f * kAirTime}, arc) == doctest::Approx(2.f)); // not clamped
+        CHECK(VerticalMotion::progress(Airborne{40.f, 0.f, 0.f}, arc) == doctest::Approx(0.5f)); // off a top
+        CHECK(VerticalMotion::progress(Airborne{40.f, 0.f, kAirTime / 2.f}, arc) == doctest::Approx(1.f));
+        CHECK(VerticalMotion::progress(Airborne{0.f, 0.f, 1.f}, VerticalMotion::Arc{}) == 0.5f); // no arc
+    }
+
     TEST_CASE("a take-off from the ground reaches exactly the height at T/2 and lands at T, into recovery")
     {
         ElevationComponent elevation = jumped();

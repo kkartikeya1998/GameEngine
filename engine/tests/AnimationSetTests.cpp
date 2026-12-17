@@ -141,6 +141,46 @@ TEST_SUITE("AnimationSet")
         CHECK(clips.at("still").offsetOf(1) == Vec2f{});
     }
 
+    TEST_CASE("frameAt is the frame whose share of the clip's duration contains the progress")
+    {
+        AnimationSet::Clip clip;
+        clip.durations = {0.1f, 0.2f, 0.1f}; // shares [0, 0.25), [0.25, 0.75), [0.75, 1]
+        CHECK(clip.startOf(0) == 0.f);
+        CHECK(clip.startOf(1) == doctest::Approx(0.25f));
+        CHECK(clip.startOf(2) == doctest::Approx(0.75f));
+        CHECK(clip.startOf(7) == clip.startOf(2)); // past the end
+        CHECK(clip.startOf(-1) == 0.f);
+
+        CHECK(clip.frameAt(0.f) == 0);
+        CHECK(clip.frameAt(0.24f) == 0);
+        CHECK(clip.frameAt(clip.startOf(1)) == 1); // a boundary starts the next frame
+        CHECK(clip.frameAt(0.5f) == 1);
+        CHECK(clip.frameAt(0.74f) == 1);
+        CHECK(clip.frameAt(clip.startOf(2)) == 2);
+        CHECK(clip.frameAt(1.f) == 2); // the end is the last frame
+        CHECK(clip.frameAt(-0.5f) == 0); // clamped
+        CHECK(clip.frameAt(3.f) == 2);
+
+        AnimationSet::Clip one;
+        one.durations = {0.1f};
+        CHECK(one.frameAt(0.f) == 0);
+        CHECK(one.frameAt(1.f) == 0);
+        CHECK(one.startOf(0) == 0.f);
+    }
+
+    TEST_CASE("frameAt(startOf(k)) is k for every frame, with uneven ticks")
+    {
+        AnimationSet::Clip clip;
+        for (int ticks : {2, 1, 2, 3, 4, 4, 3, 2, 1, 2})
+            clip.durations.push_back(static_cast<float>(ticks) / 60.f);
+        for (int frame = 0; frame < clip.frameCount(); ++frame)
+        {
+            CAPTURE(frame);
+            CHECK(clip.frameAt(clip.startOf(frame)) == frame);
+        }
+        CHECK(clip.frameAt(0.5f) == 5); // 12 of 24 ticks: the start of the sixth frame
+    }
+
     TEST_CASE("a copy keeps its source's offset and frameOffsets")
     {
         Fixture f("copy_offsets");
