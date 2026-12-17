@@ -9,16 +9,15 @@ enum class CreatureState {
     Jumping
 };
 
-// AI-driven counterpart to PlayerControlComponent: this is what
-// decides velocity/direction each frame for a non-player creature.
-// Pure state — all logic lives in CreatureAISystem.
+// The wander AI's state (CreatureAISystem): what it is doing and where it
+// heads. It decides the creature's intent; its speed is the creature's
+// FreeMovementComponent's (D97). Pure state: all logic lives in CreatureAISystem.
 struct WanderAIComponent {
     CreatureState state = CreatureState::Idle;
     float stateTimer = 0.f;
     float targetX = 0.f;
     float targetY = 0.f;
     float movingElapsed = 0.f;
-    float wanderSpeed = 0.f; // px/s, per entity, from its prefab
 
     WanderAIComponent() = default;
 };

@@ -31,7 +31,7 @@ changed).
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
 | `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. `intent` is what the combatant wants this step (D59). |
 | `CombatIntent` | `{attack, slot, aim}`. Set by `BattleCommands` from the player's press and by `BattleAISystem` for the opponent; used once by `BattleDirector::update`. |
-| `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px) and `speed`, filled by the director at start (D61). |
+| `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px), filled by the director at start (D61). It walks at its `FreeMovementComponent` speed (D97). |
 | `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready` or `UsingMove {move, clip, MotionState motion}`. Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. While it runs the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
 | `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
@@ -127,7 +127,7 @@ sequenceDiagram
     end
     ID->>BS: run the battle step
     BS->>BD: start({actor, target}, onOutcome)
-    BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (reach, speed)
+    BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (reach)
     BD-->>ID: BattleStarted (published); the step is Running
 ```
 

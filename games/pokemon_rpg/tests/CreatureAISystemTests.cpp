@@ -1,8 +1,9 @@
 // Tests for CreatureAISystem (pokemon_rpg/ecs/npc/CreatureAISystem.h). Every random
 // choice comes from the injected Random (S05). Most tests assert properties
 // that hold for any sequence; "the same seed gives the same wander path"
-// checks determinism. The hop (docs/height, H07) runs with the real
-// MovementSystem over the session's navigation, as AIMovement does.
+// checks determinism. The AI writes the creature's intent only (docs/actor_state,
+// M03a): where it moves, and its hop, are checked after the real MovementSystem,
+// as AIMovement runs it (the hop over the session's navigation, H07).
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -17,8 +18,10 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -35,23 +38,50 @@ using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Random;
+using engine::AABB;
 using engine::Registry;
+using engine::Vec2f;
 using engine::VelocityComponent;
 
 namespace
 {
     const GameConfig kConfig{};
     const float T = kConfig.tileSize;
+    const VerticalMotion::Jump kJump = VerticalMotion::jumpOf(kConfig.jump, T);
 
+    // Nothing blocks anywhere.
+    struct OpenNavigation final : INavigationQuery
+    {
+        bool inBounds(const AABB &) const override { return true; }
+        bool isPassable(const AABB &, Traversal) const override { return true; }
+        bool isBlocked(const Volume &, EntityID) const override { return false; }
+        Floor floorUnder(const Volume &, EntityID) const override { return {}; }
+    };
+
+    // What the "wander" spawn gives a creature: the AI, its intent and a speed of 60 px/s.
     EntityID spawnCreature(Registry &registry, float x, float y)
     {
         EntityID id = registry.create();
         registry.add<PositionComponent>(id, x, y);
-        registry.add<VelocityComponent>(id, 5.f, 5.f);
+        registry.add<VelocityComponent>(id);
         registry.add<DirectionComponent>(id);
         registry.add<MovementStateComponent>(id);
-        registry.add<WanderAIComponent>(id).wanderSpeed = 60.f;
+        registry.add<ActorIntentComponent>(id);
+        registry.add<FreeMovementComponent>(id, 60.f, 1.f);
+        registry.add<WanderAIComponent>(id);
         return id;
+    }
+
+    const ActorIntentComponent &intentOf(const Registry &registry, EntityID id)
+    {
+        return *registry.get<ActorIntentComponent>(id);
+    }
+
+    // AIMovement: MovementSystem by the intent, then the presses go (ConsumeInputPresses).
+    void aiMovement(Registry &registry, EntityID id, const INavigationQuery &navigation, float dt)
+    {
+        MovementSystem::update(registry, id, navigation, kJump, dt);
+        registry.get<ActorIntentComponent>(id)->clearPresses();
     }
 
     struct PathPoint
@@ -62,23 +92,22 @@ namespace
         bool operator==(const PathPoint &) const = default;
     };
 
-    // Runs one creature for `frames` frames of 0.1 s with its own Random, moving
-    // it by its velocity (what VelocityIntegrationSystem does), and records
-    // its state, position and target each frame.
+    // Runs one creature for `frames` steps of 0.1 s with its own Random,
+    // moving it by its intent (AIMovement, nothing in the way), and records
+    // its state, position and target each step.
     std::vector<PathPoint> wanderPath(std::uint32_t seed, int frames)
     {
         Random random{seed};
         Registry registry;
+        const OpenNavigation navigation;
         EntityID id = spawnCreature(registry, 5 * T + T * 0.5f, 5 * T + T * 0.5f);
 
         std::vector<PathPoint> path;
         for (int frame = 0; frame < frames; ++frame)
         {
             CreatureAISystem::update(registry, kConfig, random, 0.1f);
-            auto &pos = *registry.get<PositionComponent>(id);
-            const auto &vel = *registry.get<VelocityComponent>(id);
-            pos.x += vel.vx * 0.1f;
-            pos.y += vel.vy * 0.1f;
+            aiMovement(registry, id, navigation, 0.1f);
+            const auto &pos = *registry.get<PositionComponent>(id);
             const auto &ai = *registry.get<WanderAIComponent>(id);
             path.push_back({ai.state, pos.x, pos.y, ai.targetX, ai.targetY});
         }
@@ -108,12 +137,12 @@ namespace
 
 // A 20 x 10 map of the config's tiles, all ground, and a wanderer with a
 // 32 x 16 footprint and an elevation at a tile centre, right beside a low box
-// (16 px tall, below jump.low). steps() runs the fixed step's order:
-// CreatureAI, then AIMovement (MovementSystem without input).
+// (16 px tall, below jump.low). step() runs the fixed step's order:
+// CreatureAI, then AIMovement (MovementSystem by the intent), then the
+// presses are cleared.
 struct HopWorld
 {
     static constexpr float kStep = 1.f / 60.f;
-    const VerticalMotion::Jump jump = VerticalMotion::jumpOf(kConfig.jump, T);
 
     Map map{20, 10, T};
     Registry registry;
@@ -138,7 +167,13 @@ struct HopWorld
     void step()
     {
         CreatureAISystem::update(registry, kConfig, random, kStep);
-        MovementSystem::update(registry, creature, navigation, jump, kStep);
+        move();
+    }
+
+    // AIMovement alone.
+    void move()
+    {
+        aiMovement(registry, creature, navigation, kStep);
         SessionSpatial::reindex(index, registry, creature, T);
     }
 
@@ -161,9 +196,8 @@ TEST_SUITE("CreatureAISystem")
         auto &ai = *registry.get<WanderAIComponent>(id);
         CHECK(ai.state == CreatureState::Idle);
         CHECK(ai.stateTimer == doctest::Approx(0.75f));
-        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
-        CHECK(registry.get<VelocityComponent>(id)->vy == 0.f);
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
+        CHECK(intentOf(registry, id).move == Vec2f{0.f, 0.f});
+        CHECK_FALSE(intentOf(registry, id).jump);
     }
 
     TEST_CASE("Idle expiry either jumps or picks a tile-centre target within the wander radius")
@@ -186,6 +220,11 @@ TEST_SUITE("CreatureAISystem")
             if (ai.state == CreatureState::Jumping)
             {
                 sawJump = true;
+                CHECK(intentOf(registry, id).jump); // a request: still on the ground
+                CHECK(intentOf(registry, id).move == Vec2f{0.f, 0.f});
+                CHECK(registry.get<ElevationComponent>(id)->grounded());
+
+                aiMovement(registry, id, OpenNavigation{}, 0.1f);
                 CHECK(registry.get<ElevationComponent>(id)->airborne()); // took off
                 CHECK(registry.get<ElevationComponent>(id)->jumpBuffer == 0.f);
                 CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
@@ -225,7 +264,7 @@ TEST_SUITE("CreatureAISystem")
         }
     }
 
-    TEST_CASE("Moving steers toward the target at wanderSpeed and walks")
+    TEST_CASE("Moving asks to move towards the target; AIMovement walks it there at its speed")
     {
         Random random{1}; // unused by this path
         Registry registry;
@@ -234,15 +273,19 @@ TEST_SUITE("CreatureAISystem")
         ai.state = CreatureState::Moving;
         ai.targetX = 100.f;
         ai.targetY = 0.f;
-        ai.wanderSpeed = 60.f;
 
         CreatureAISystem::update(registry, kConfig, random, 0.1f);
 
-        CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(60.f));
-        CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(0.f));
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Walking);
+        CHECK(intentOf(registry, id).move.x == doctest::Approx(1.f));
+        CHECK(intentOf(registry, id).move.y == doctest::Approx(0.f));
+        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f); // the AI writes no velocity (D95)
         CHECK(ai.state == CreatureState::Moving);
         CHECK(ai.movingElapsed == doctest::Approx(0.1f));
+
+        aiMovement(registry, id, OpenNavigation{}, 0.1f);
+        CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(60.f)); // its FreeMovementComponent's
+        CHECK(registry.get<PositionComponent>(id)->x == doctest::Approx(6.f));
+        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Walking);
     }
 
     TEST_CASE("Moving within the arrive threshold stops and idles for 2 to 4 seconds")
@@ -262,8 +305,7 @@ TEST_SUITE("CreatureAISystem")
         CHECK(ai.stateTimer >= CreatureAISystem::IDLE_TIMER_MIN);
         CHECK(ai.stateTimer < CreatureAISystem::IDLE_TIMER_MIN + CreatureAISystem::IDLE_TIMER_MAX_ADD);
         CHECK(ai.movingElapsed == 0.f);
-        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
+        CHECK(intentOf(registry, id).move == Vec2f{0.f, 0.f});
     }
 
     TEST_CASE("Moving for longer than the timeout gives up and idles briefly")
@@ -280,7 +322,7 @@ TEST_SUITE("CreatureAISystem")
 
         CHECK(ai.state == CreatureState::Idle);
         CHECK(ai.stateTimer == doctest::Approx(CreatureAISystem::IDLE_AFTER_TIMEOUT));
-        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
+        CHECK(intentOf(registry, id).move == Vec2f{0.f, 0.f});
     }
 
     TEST_CASE("a hop rises, lands where it took off, then idles for the minimum idle time")
@@ -290,11 +332,13 @@ TEST_SUITE("CreatureAISystem")
         const float y0 = w.pos().y;
         REQUIRE(rollHop(w.registry, w.creature, w.random));
         REQUIRE(w.ai().state == CreatureState::Jumping);
+        CHECK(intentOf(w.registry, w.creature).jump);
+        CHECK(w.elevation().grounded());
+
+        // The take-off step's AIMovement: the press takes off, up from the ground.
+        w.move();
         CHECK(w.elevation().airborne());
         CHECK(w.elevation().jumpBuffer == 0.f);
-
-        // The take-off step's AIMovement: up from the ground.
-        MovementSystem::update(w.registry, w.creature, w.navigation, w.jump, HopWorld::kStep);
         CHECK(w.elevation().z > 0.f);
 
         float apex = 0.f;
@@ -326,7 +370,7 @@ TEST_SUITE("CreatureAISystem")
         HopWorld w;
         REQUIRE(rollHop(w.registry, w.creature, w.random));
         REQUIRE(w.ai().state == CreatureState::Jumping);
-        MovementSystem::update(w.registry, w.creature, w.navigation, w.jump, HopWorld::kStep);
+        w.move();
         w.step(); // the next step's CreatureAI sees it airborne
         CHECK(w.ai().state == CreatureState::Jumping);
         CHECK(w.elevation().airborne());
@@ -341,11 +385,12 @@ TEST_SUITE("CreatureAISystem")
         CHECK(w.ai().state == CreatureState::Idle);
         CHECK(w.ai().stateTimer == doctest::Approx(CreatureAISystem::IDLE_TIMER_MIN));
         CHECK(elevation.grounded());
+        CHECK_FALSE(intentOf(w.registry, w.creature).jump); // no press at all
         CHECK(elevation.jumpBuffer == 0.f);
 
         // The recovery runs out and still nothing takes off: no press was kept.
         for (int i = 0; i < 30; ++i)
-            MovementSystem::update(w.registry, w.creature, w.navigation, w.jump, HopWorld::kStep);
+            w.move();
         CHECK(elevation.grounded());
         CHECK(elevation.z == 0.f);
     }
@@ -364,8 +409,8 @@ TEST_SUITE("CreatureAISystem")
         CreatureAISystem::update(registry, kConfig, random, 0.1f);
         CHECK(ai.state == CreatureState::Idle);
         CHECK(ai.stateTimer == doctest::Approx(CreatureAISystem::IDLE_TIMER_MIN));
-        CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
-        CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Idle);
+        CHECK(intentOf(registry, id).move == Vec2f{0.f, 0.f});
+        CHECK_FALSE(intentOf(registry, id).jump);
     }
 
     TEST_CASE("a creature mid-hop when its battle starts still lands, and idles when the battle ends")
@@ -373,6 +418,7 @@ TEST_SUITE("CreatureAISystem")
         HopWorld w;
         REQUIRE(rollHop(w.registry, w.creature, w.random));
         REQUIRE(w.ai().state == CreatureState::Jumping);
+        w.move(); // the take-off
         w.registry.add<CombatantComponent>(w.creature).side = BattleSide::Opponent;
         for (int i = 0; i < 60; ++i)
             w.step(); // CreatureAI skips it; AIMovement still steps z
@@ -400,11 +446,12 @@ TEST_SUITE("CreatureAISystem")
         CHECK(registry.get<WanderAIComponent>(id)->stateTimer == 0.f);
     }
 
-    TEST_CASE("a combatant does not wander: its velocity and wander state are left as they are")
+    TEST_CASE("a combatant does not wander: its intent and wander state are left as they are")
     {
         Random random{1};
         Registry registry;
         EntityID id = spawnCreature(registry, 5 * T, 5 * T);
+        registry.get<ActorIntentComponent>(id)->move = {0.5f, 0.f}; // the battle AI's
         auto &ai = *registry.get<WanderAIComponent>(id);
         ai.state = CreatureState::Idle;
         ai.stateTimer = 0.1f; // would expire in this update
@@ -414,7 +461,7 @@ TEST_SUITE("CreatureAISystem")
 
         CHECK(registry.get<WanderAIComponent>(id)->state == CreatureState::Idle);
         CHECK(registry.get<WanderAIComponent>(id)->stateTimer == doctest::Approx(0.1f));
-        CHECK(registry.get<VelocityComponent>(id)->vx == 5.f); // what spawnCreature set: untouched
+        CHECK(intentOf(registry, id).move == Vec2f{0.5f, 0.f}); // untouched
 
         registry.remove<CombatantComponent>(id); // the battle ended
         CreatureAISystem::update(registry, kConfig, random, 1.f);

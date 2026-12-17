@@ -402,9 +402,9 @@ The registered names, the data an author writes and the ECS components they prod
 | `sprite` | `sheet`, `frame`, `scale`, `layer`, `sortOffset` | `SpriteAssetComponent`, `SpriteFrameComponent` | engine |
 | `animation` | `set`, `initial` | `AnimationComponent` | engine |
 | `collider` | `offset`, `size`, `solid`, `unit` | `CollisionComponent` | engine |
-| `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state | game |
+| `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent` | game |
 | `traversal` | `modes` | `MovementCapabilityComponent` | game |
-| `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `TileRestrictionComponent`, velocity, direction, movement state | game |
+| `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent` | game |
 | `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
 | `health` | `max` | `HealthComponent` | game |
@@ -437,7 +437,8 @@ The registered names, the data an author writes and the ECS components they prod
   (52 px: art made by `games/pokemon_rpg/scripts/make_low_fence.py`, `sheets/wooden_fence_low`) and `props/rock_02`
   to `rock_05` (35–51 px). Every other prop, the other fences and `rock_01` included, has none (D86).
 - `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
-  defaults to 1.5.
+  defaults to 1.5. `wander.speed` is the mover's speed, also in a battle (a wanderer never sprints, D97). An entity
+  can't have both `movement` and `wander` (a load error).
 - `traversal.modes` lists at least one of `walking`, `surfing`, `flying`. Without the component an entity only walks.
 - `wander.allowedTiles` is a list of `[x, y]` cells. Left out or empty, the creature may go anywhere.
 - `creature.species` names a species (required). `creature.level` is `[min, max]`, both included, and defaults to

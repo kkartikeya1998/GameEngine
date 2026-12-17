@@ -6,7 +6,7 @@ Before this: the [height plan](../height/PROGRESS.md) (H01–H09), finished.
 
 ## Next step
 
-M03a (the intent for move, sprint and jump, ⚑).
+M03a's tests and smoke test (item 2: a wanderer against a wall stops and idles) are the owner's (see its row); then M03b (the intent for attack and interact).
 
 ## Status
 
@@ -16,7 +16,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | M01 | `ActorRules` over today's data | done | 1c4d3eb | 2026-12-17 | `ecs/actor/ActorRules` (`ActionRefusal`, `ActorConstraints {motionDriven, actionStart}`, `constraintsOf`); asked by MovementSystem, BattleAISystem, `BattleDirector::useMove` (order Busy, cooldown, Airborne kept); no behaviour change |
 | M02 | `ActionComponent` replaces `DashComponent` ⚑ | done | c263d55 | 2026-12-17 | `DashState.h` (renamed, no `move`/`clip`); `ecs/actor/ActionComponent.h` (`Ready \| UsingMove {move, clip, MotionState}`), `ActorAction` (`start` from Ready, `finish`, `usingMove`, `motion<T>`, `homeOf`); `ActorRules::locksOf(DashState)` via `std::visit`; `MoveRunner::prepare` (was `begin`) returns `optional<MotionState>` from a `const Registry &`; `useMove` order NotInBattle → CannotAct → Busy → OnCooldown → Airborne → NoSuchMove → NoMotion; `MoveMotionSystem` over `each<ActionComponent>`; `creature` and `PlayerCarryOver` add a Ready action |
-| M03a | The intent for move, sprint and jump ⚑ | todo | | | |
+| M03a | The intent for move, sprint and jump ⚑ | done, tests pending | (this commit) | 2026-12-17 | `ecs/actor/ActorIntentComponent` (`move`, `sprint`, `jump`, `clearPresses`), added by `addMotion`; `wander` adds `FreeMovementComponent{speed, 1}`, `wanderSpeed` and `BattleAIComponent::speed` gone, `movement` + `wander` a load error; `MovementSystem::update` without `input`, one path for every mover; `PlayerIntent` stage; `ConsumeInputPresses` clears every intent's presses; CreatureAI and BattleAI write intents only. Behaviour change D98 |
 | M03b | The intent for attack and interact | todo | | | |
 | M04 | The kept attack press ⚑ | todo | | | |
 | M05 | Hurt and interruption | later | | | with hit reactions |
@@ -34,6 +34,7 @@ Newest first. One entry per session.
 
 | Date | Step | Summary |
 |---|---|---|
+| 2026-12-17 | M03a | `ActorIntentComponent` for every mover (D94, D95). `MovementSystem` moves the player and the AI by intent × `FreeMovementComponent` speed, zeroes a blocked axis and writes the gait for everyone (D98), and takes off from the intent's `jump` for any mover. `PlayerIntent` (new stage after `SpatialIndex`, D96) copies the session's move, sprint and jump; `ConsumeInputPresses` calls `clearPresses` on every intent. `CreatureAISystem` writes `move` (unit direction or zero) and, for a hop, `jump` only when the take-off can happen at once; `takeOffHop` and its velocity and gait writes went. `BattleAISystem` walks and stands by `move`. `wander` gives the speed (D97), so `BattleDirector::start` no longer copies it; `movement` with `wander` is a load error. Removed the skill's "input non-null is the player" pitfall (the skill file is git-ignored, so that edit is local). Tests: MovementSystem rewritten around intents (one path; scaled move and sprint; no intent or speed does nothing; blocked on both axes or one; any mover's jump press), CreatureAISystem (intents, hop airborne after AIMovement, wander path through MovementSystem), BattleAISystem (move intents), SessionSchedule (the new stage; the copied press takes off and is cleared), GameComponents (intent, wander speed, the conflict error), BattleDirector, GameSession, ShippedContent, MoveMotion migrated. Debug and Release build clean, layer and boundary checks pass; tests not run (the owner's) |
 | 2026-12-17 | M02 | Tests and smoke test passed (owner). Marked done |
 | 2026-12-17 | M02 | `DashComponent` → `DashState` nested in `ActionComponent`'s `UsingMove` (D91); `ActorAction` the only writer of the action (D92); `MoveRunner::prepare` builds the motion and adds nothing, `useMove` commits it (`CannotAct` without an action, checked right after `NotInBattle`) and drops its combatant re-lookup; `MoveMotionSystem` walks `each<ActionComponent>` and finishes the action at the origin (also a dasher without a position or no longer a combatant); animation plays `UsingMove::clip`, the camera holds `homeOf`; `creature` spawn and `PlayerCarryOver` add a Ready `ActionComponent` (D94). One ordering detail: of two dashes in one step, they advance in `ActionComponent` pool order (spawn order) where they advanced in dash-start order (the old pool's add order), which only matters when both connect in the same step. Tests: `ActorActionTests` (7), `ActorRulesTests` migrated (+ `locksOf`), new `CannotAct` and a carried player arriving Ready, `creature` adds a Ready action; MoveMotion, BattleDirector, BattleAISystem, MovementAnimationSystem, GameSession, SessionSchedule migrated. Debug and Release build clean, layer and boundary checks pass; tests not run (the owner's) |
 | 2026-12-17 | M01 | Tests passed (owner). Marked done |

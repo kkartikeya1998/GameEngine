@@ -7,15 +7,14 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/VelocityComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
 #include "engine/utility/Random.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
-#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
 {
@@ -26,7 +25,6 @@ using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
 using engine::Vec2f;
-using engine::VelocityComponent;
 
 namespace
 {
@@ -43,18 +41,15 @@ namespace
 
     Vec2f centreOf(const AABB &box) { return {box.x + box.width / 2.f, box.y + box.height / 2.f}; }
 
-    void walk(Registry &registry, EntityID id, Vec2f velocity, MovementState state)
+    // Asks to move along `dir` (a unit vector, or zero to stand): AIMovement
+    // moves it at its speed and writes its gait.
+    void walk(Registry &registry, EntityID id, Vec2f dir)
     {
-        if (auto *v = registry.get<VelocityComponent>(id))
-        {
-            v->vx = velocity.x;
-            v->vy = velocity.y;
-        }
-        if (auto *moveState = registry.get<MovementStateComponent>(id))
-            moveState->current = state;
+        if (auto *intent = registry.get<ActorIntentComponent>(id))
+            intent->move = dir;
     }
 
-    void stand(Registry &registry, EntityID id) { walk(registry, id, {0.f, 0.f}, MovementState::Idle); }
+    void stand(Registry &registry, EntityID id) { walk(registry, id, {0.f, 0.f}); }
 }
 
 void BattleAISystem::update(Registry &registry, EntityID player, Random &random, float dt)
@@ -89,8 +84,7 @@ void BattleAISystem::update(Registry &registry, EntityID player, Random &random,
             const float t = MoveMotionSystem::sweepEntry(*box, {dir.x * reach, dir.y * reach}, *playerBox);
             if (t < 0.f)
             {
-                walk(registry, id, {dir.x * ai.speed, dir.y * ai.speed},
-                     ai.speed > 0.f ? MovementState::Walking : MovementState::Idle);
+                walk(registry, id, dir);
                 return;
             }
 

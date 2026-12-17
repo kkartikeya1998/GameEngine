@@ -38,6 +38,7 @@
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
@@ -212,15 +213,15 @@ namespace
         for (int step = 0; step < 120; ++step)
         {
             const float before = registry.get<PositionComponent>(player.value())->y;
-            PlayerControlComponent input;
-            input.move = {0.f, -1.f};
-            MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f, &input);
+            auto &intent = *registry.get<ActorIntentComponent>(player.value()); // the prefab's "movement" adds it
+            intent.move = {0.f, -1.f};
+            MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f);
             const bool stuck = registry.get<PositionComponent>(player.value())->y == before;
             if (jump && stuck && !jumped)
             {
-                PlayerControlComponent press = input;
-                press.jumpRequested = true;
-                MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f, &press);
+                intent.jump = true;
+                MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f);
+                intent.clearPresses();
                 jumped = true;
             }
         }
@@ -456,7 +457,9 @@ TEST_SUITE("ShippedContent")
         Fixture f;
         const EntityID wild = f.spawn("pokemon/bulbasaur");
         REQUIRE(f.registry.has<WanderAIComponent>(wild));
-        CHECK(f.registry.get<WanderAIComponent>(wild)->wanderSpeed == 60.f);
+        REQUIRE(f.registry.has<FreeMovementComponent>(wild)); // its speed (D97)
+        CHECK(f.registry.get<FreeMovementComponent>(wild)->speed == 60.f);
+        CHECK(f.registry.has<ActorIntentComponent>(wild));
         CHECK(f.registry.has<WildComponent>(wild));
         const auto *creature = f.registry.get<CreatureComponent>(wild);
         REQUIRE(creature != nullptr);

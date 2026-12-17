@@ -4,7 +4,8 @@ namespace pokemon_rpg
 {
 // The battle AI of a non-player combatant (BattleAISystem, B11). Runtime
 // only: added to the opponent by BattleDirector at start, which fills
-// `preferredRange` and `speed`, and removed when the battle ends.
+// `preferredRange`, and removed when the battle ends. It walks at its
+// FreeMovementComponent's speed (D97).
 struct BattleAIComponent
 {
     // Seconds of jitter (0–0.5 s, D54) still to wait before the next attack.
@@ -15,8 +16,6 @@ struct BattleAIComponent
     // closes until a dash this long would touch the player. 0 (no dash move):
     // it neither approaches nor attacks (D61).
     float preferredRange = 0.f;
-    // Walking speed while approaching (world px/s): the creature's wander speed.
-    float speed = 0.f;
 };
 
 } // namespace pokemon_rpg

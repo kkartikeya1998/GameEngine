@@ -23,6 +23,7 @@
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
@@ -77,14 +78,27 @@ namespace
         return VerticalMotion::jumpOf(ctx.config.jump, ctx.config.tileSize);
     }
 
+    // The session's input (move, sprint, the jump press) becomes the player's
+    // intent (D95): from here on the player is moved like any other mover.
+    void playerIntent(SessionContext &ctx)
+    {
+        if (auto *intent = ctx.registry.get<ActorIntentComponent>(ctx.player))
+        {
+            intent->move = ctx.intent.move;
+            intent->sprint = ctx.intent.sprinting;
+            intent->jump = ctx.intent.jumpRequested;
+        }
+    }
+
     void playerMovement(SessionContext &ctx, float dt)
     {
-        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, jumpOf(ctx), dt, &ctx.intent);
+        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, jumpOf(ctx), dt);
         SessionSpatial::reindex(ctx.spatial, ctx.registry, ctx.player, ctx.map.getTileSize());
     }
 
     // Moves every wanderer, then every battle AI that doesn't wander (D61):
-    // the opponent needs no WanderAIComponent to walk up to the player.
+    // the opponent needs no WanderAIComponent to walk up to the player. The
+    // same call as the player's: each moves by its intent (M03a).
     void aiMovement(SessionContext &ctx, float dt)
     {
         const VerticalMotion::Jump jump = jumpOf(ctx);
@@ -191,12 +205,14 @@ void buildSessionSchedule(SessionScheduler &s)
     // First: collision and detection below query the index; movers re-index themselves.
     s.add(Stage::FixedUpdate, "SpatialIndex",
           [](SessionContext &ctx, float) { SessionSpatial::rebuild(ctx.spatial, ctx.registry, ctx.map); });
+    // Before every mover: the player moves first (D96), by its intent.
+    s.add(Stage::FixedUpdate, "PlayerIntent", [](SessionContext &ctx, float) { playerIntent(ctx); });
     s.add(Stage::FixedUpdate, "PlayerMovement", playerMovement);
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     // After CreatureAI, which skips combatants, and before AIMovement, which
-    // moves the opponent by the velocity it sets. Its intent is used by
-    // BattleCommands in the same step.
+    // moves the opponent by the move intent it sets. Its attack intent is
+    // used by BattleCommands in the same step.
     s.add(Stage::FixedUpdate, "BattleAI", [](SessionContext &ctx, float dt)
           { BattleAISystem::update(ctx.registry, ctx.player, ctx.random, dt); });
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
@@ -231,12 +247,16 @@ void buildSessionSchedule(SessionScheduler &s)
           { InteractionSystem::updateProximity(ctx.registry, ctx.player, ctx.events); });
     s.add(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
-    // however many steps the frame runs (a frame with none keeps it).
+    // however many steps the frame runs (a frame with none keeps it). Every
+    // actor's presses last one step too (D95); a refused one lives on only in
+    // its acceptor's buffer (the jump buffer).
     s.add(Stage::FixedUpdate, "ConsumeInputPresses", [](SessionContext &ctx, float)
           {
               ctx.intent.interactRequested = false;
               ctx.intent.jumpRequested = false;
               ctx.intent.attackRequested = false;
+              ctx.registry.each<ActorIntentComponent>([](EntityID, ActorIntentComponent &intent)
+                                                      { intent.clearPresses(); });
           });
 
     // Update: timed interaction steps, once per frame with the frame dt.

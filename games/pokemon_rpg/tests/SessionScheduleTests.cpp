@@ -35,6 +35,7 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
@@ -42,6 +43,7 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
@@ -163,13 +165,13 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerMovement", "CreatureAI", "BattleAI", "AIMovement", "BattleCommands", "MoveMotion", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "CreatureAI", "BattleAI", "AIMovement", "BattleCommands", "MoveMotion", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 24);
+        CHECK(f.scheduler.size() == 25);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")
@@ -288,6 +290,36 @@ TEST_SUITE("SessionSchedule")
         CHECK_FALSE(f.dashing());
     }
 
+    TEST_CASE("PlayerIntent copies the session's move, sprint and jump press to the player; every press lasts one step")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.player = f.registry.create();
+        f.registry.add<PositionComponent>(f.player, T * 2.5f, T * 2.5f);
+        f.registry.add<VelocityComponent>(f.player);
+        f.registry.add<DirectionComponent>(f.player);
+        f.registry.add<MovementStateComponent>(f.player);
+        f.registry.add<FreeMovementComponent>(f.player, 60.f, 2.f);
+        f.registry.add<ElevationComponent>(f.player);
+        auto &intent = f.registry.add<ActorIntentComponent>(f.player);
+        const EntityID other = f.registry.create(); // an AI's, pressed by its brain
+        f.registry.add<ActorIntentComponent>(other).jump = true;
+        f.intent.move = {0.f, -1.f};
+        f.intent.sprinting = true;
+        f.intent.jumpRequested = true;
+
+        f.scheduler.runFrame(f.ctx, frame(1));
+
+        CHECK(intent.move == Vec2f{0.f, -1.f}); // held: kept until the input changes
+        CHECK(intent.sprint);
+        CHECK(f.registry.get<VelocityComponent>(f.player)->vy == doctest::Approx(-120.f)); // moved by it, sprinting
+        CHECK(f.registry.get<MovementStateComponent>(f.player)->current == MovementState::Sprinting);
+        CHECK(f.registry.get<ElevationComponent>(f.player)->airborne()); // the press reached MovementSystem
+        CHECK_FALSE(intent.jump); // and was cleared at the end of the step
+        CHECK_FALSE(f.registry.get<ActorIntentComponent>(other)->jump);
+        CHECK_FALSE(f.intent.jumpRequested);
+    }
+
     TEST_CASE("after a fixed step the index holds the moved player at its new box")
     {
         Fixture f;
@@ -298,6 +330,7 @@ TEST_SUITE("SessionSchedule")
         f.registry.add<DirectionComponent>(f.player);
         f.registry.add<MovementStateComponent>(f.player);
         f.registry.add<FreeMovementComponent>(f.player, 1.5f * T * 60.f); // 1.5 tiles per step
+        f.registry.add<ActorIntentComponent>(f.player);
         f.registry.add<CollisionComponent>(f.player, 0.f, 0.f, 32.f, 32.f);
         f.intent.move = {1.f, 0.f};
 
@@ -321,11 +354,12 @@ TEST_SUITE("SessionSchedule")
         f.registry.add<DirectionComponent>(creature);
         f.registry.add<MovementStateComponent>(creature);
         f.registry.add<CollisionComponent>(creature, 0.f, 0.f, 32.f, 32.f);
+        f.registry.add<ActorIntentComponent>(creature);
+        f.registry.add<FreeMovementComponent>(creature, 1.5f * T * 60.f, 1.f); // 1.5 tiles per step
         auto &ai = f.registry.add<WanderAIComponent>(creature);
         ai.state = CreatureState::Moving; // heading for a target 3 tiles right
         ai.targetX = T * 3.5f;
         ai.targetY = T;
-        ai.wanderSpeed = 1.5f * T * 60.f; // 1.5 tiles per step
 
         f.scheduler.runFrame(f.ctx, frame(1));
 

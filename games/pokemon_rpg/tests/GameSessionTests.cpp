@@ -22,6 +22,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
@@ -44,6 +45,7 @@
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
@@ -181,7 +183,9 @@ namespace
         registry.add<VelocityComponent>(id);
         registry.add<DirectionComponent>(id);
         registry.add<MovementStateComponent>(id);
-        registry.add<WanderAIComponent>(id).wanderSpeed = 60.f;
+        registry.add<ActorIntentComponent>(id); // what "wander" adds (D94, D97)
+        registry.add<FreeMovementComponent>(id, 60.f, 1.f);
+        registry.add<WanderAIComponent>(id);
         return id;
     }
 

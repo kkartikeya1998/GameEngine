@@ -113,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerMovement` (+ re-index) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a: the session's move, sprint and jump into the player's `ActorIntentComponent`) → `PlayerMovement` (+ re-index) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(battle or script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` (follows the player; while it uses a move, `ActorAction::homeOf`: the dash's origin, D60) |
@@ -121,10 +121,11 @@ classDiagram
 ```mermaid
 flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
-    B --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize, the intent): take-off, x, y, z; then reindex(player)"]
-    C --> D["CreatureAI: wander decisions; a hop takes off here (VerticalMotion::takeOff, H07), in place (combatants skipped)"]
+    B --> PI["PlayerIntent: ctx.intent (move, sprint, jump) into the player's ActorIntentComponent (M03a)"]
+    PI --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize): by its intent: take-off, x, y, z; then reindex(player)"]
+    C --> D["CreatureAI: wander decisions into each wanderer's intent (move; a hop presses jump, H07, M03a), in place (combatants skipped)"]
     D --> BA["BattleAI: BattleAISystem::update: the opponent walks into its move's reach, then sets its attack intent on cooldown + jitter (D61)"]
-    BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update (no take-off; z still steps), then reindex(it)"]
+    BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update by its intent, as the player's (a hop takes off here), then reindex(it)"]
     E --> BC["BattleCommands: an attack press becomes the player's CombatantComponent::intent; BattleDirector::update (cooldowns; Won, Lost, Fled; then each intent → useMove, once); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: the windup, then dashes out (sweep, contact within the reach → MoveHit, wall or a body out of reach, range) and back; re-index (H08)"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
@@ -135,7 +136,7 @@ flowchart TD
     H --> T["TouchDetect: player entered a touch option's box? publish InteractionRequested"]
     T --> P["ProximityDetect: player entered a proximity option's zone (box + radius)? publish InteractionRequested"]
     P --> I["Lifetime: destroy expired entities"]
-    I --> J["ConsumeInputPresses: clear interact, jump and attack presses"]
+    I --> J["ConsumeInputPresses: clear interact, jump and attack presses, and every ActorIntentComponent's presses"]
 ```
 
 `isBlocked` (asked by `MovementSystem` through `SessionNavigation`) queries the index, so each mover must be
