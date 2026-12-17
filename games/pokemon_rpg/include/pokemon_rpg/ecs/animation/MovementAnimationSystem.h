@@ -34,7 +34,9 @@ inline constexpr const char *kHurtClip = "hurt";
 /// - grounded in its landing recovery and Idle, with "jump": its last frame
 ///   (the landing crouch);
 /// - otherwise plays its locomotion profile's clip for the gait (on foot
-///   "walk", "run" or "idle" for Walking, Sprinting, anything else; D109).
+///   "walk", "run" or "idle" for Walking, Sprinting, anything else, D109;
+///   flying "hover" for all three, D115), or the on-foot clip if its set has
+///   none.
 ///   A set without "jump" keeps them in the air too, and nothing is logged.
 /// Reads and writes components only.
 void update(engine::Registry &registry, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc);

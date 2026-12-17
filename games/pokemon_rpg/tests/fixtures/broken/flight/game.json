@@ -1,0 +1,6 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "flight": { "height": 0.5, "battleHeight": 0.6, "ease": 0, "bob": -0.1, "bobPeriod": 0, "speed": 2 }
+}

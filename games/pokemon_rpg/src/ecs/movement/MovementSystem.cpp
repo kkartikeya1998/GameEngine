@@ -20,7 +20,7 @@ namespace MovementSystem
 {
 
     void update(Registry &registry, EntityID id, const INavigationQuery &navigation, const VerticalMotion::Jump &jump,
-                float dt)
+                const VerticalMotion::Hover &hover, float dt)
     {
         auto *position = registry.get<PositionComponent>(id);
         auto *velocity = registry.get<VelocityComponent>(id);
@@ -38,8 +38,8 @@ namespace MovementSystem
         // Only components of this entity are read and written below, so the
         // pointers stay valid (nothing is added or removed).
         auto *elevation = registry.get<ElevationComponent>(id);
-        if (elevation && !constraints.moveLocked)
-            VerticalMotion::takeOff(*elevation, jump, intent->jump); // a move-locked one's press is dropped
+        if (elevation && constraints.jumpAllowed)
+            VerticalMotion::takeOff(*elevation, jump, intent->jump); // else the press is dropped (hurt, flying)
         const float z = elevation ? elevation->z : 0.f;
 
         const LocomotionProfile profile = LocomotionRules::profileOf(registry, id);
@@ -87,7 +87,10 @@ namespace MovementSystem
         if (elevation)
         {
             const Floor floor = navigation.floorUnder(CollisionQuery::volumeOf(collision, position->x, position->y, z), id);
-            VerticalMotion::step(*elevation, jump, floor, dt);
+            if (profile.vertical == VerticalModel::Hover)
+                VerticalMotion::hover(*elevation, hover, hover.height, floor, dt);
+            else
+                VerticalMotion::step(*elevation, jump, floor, dt);
         }
 
         state->current = !moved ? MovementState::Idle

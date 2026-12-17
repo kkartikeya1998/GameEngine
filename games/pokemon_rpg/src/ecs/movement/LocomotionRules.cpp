@@ -11,6 +11,14 @@ namespace LocomotionRules
 {
     LocomotionProfile profileOf(const OnFoot &) { return LocomotionProfile{}; }
 
+    LocomotionProfile profileOf(const Flying &)
+    {
+        return LocomotionProfile{.passable = Traversal::Walking | Traversal::Flying,
+                                 .jumpAllowed = false,
+                                 .vertical = VerticalModel::Hover,
+                                 .clips = LocomotionClips{"hover", "hover", "hover"}};
+    }
+
     LocomotionProfile profileOf(const LocomotionMode &mode)
     {
         return std::visit([](const auto &alternative) { return profileOf(alternative); }, mode);

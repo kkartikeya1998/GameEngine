@@ -77,6 +77,12 @@ namespace
         return VerticalMotion::jumpOf(ctx.config.jump, ctx.config.tileSize);
     }
 
+    // The flyers' hover in world units, for MovementSystem (D111).
+    VerticalMotion::Hover hoverOf(const SessionContext &ctx)
+    {
+        return VerticalMotion::hoverOf(ctx.config.flight, ctx.config.tileSize);
+    }
+
     // The session's input (move, sprint and the presses) becomes the player's
     // intent (D95): from here on the player moves, attacks and interacts like
     // any other actor.
@@ -88,7 +94,7 @@ namespace
 
     void playerMovement(SessionContext &ctx, float dt)
     {
-        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, jumpOf(ctx), dt);
+        MovementSystem::update(ctx.registry, ctx.player, ctx.navigation, jumpOf(ctx), hoverOf(ctx), dt);
         SessionSpatial::reindex(ctx.spatial, ctx.registry, ctx.player, ctx.map.getTileSize());
     }
 
@@ -98,9 +104,10 @@ namespace
     void aiMovement(SessionContext &ctx, float dt)
     {
         const VerticalMotion::Jump jump = jumpOf(ctx);
-        auto move = [&ctx, &jump, dt](EntityID id)
+        const VerticalMotion::Hover hover = hoverOf(ctx);
+        auto move = [&ctx, &jump, &hover, dt](EntityID id)
         {
-            MovementSystem::update(ctx.registry, id, ctx.navigation, jump, dt);
+            MovementSystem::update(ctx.registry, id, ctx.navigation, jump, hover, dt);
             // Before the next creature moves, so it collides with where this one is now.
             SessionSpatial::reindex(ctx.spatial, ctx.registry, id, ctx.map.getTileSize());
         };

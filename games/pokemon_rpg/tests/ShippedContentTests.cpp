@@ -215,12 +215,12 @@ namespace
             const float before = registry.get<PositionComponent>(player.value())->y;
             auto &intent = *registry.get<ActorIntentComponent>(player.value()); // the prefab's "movement" adds it
             intent.move = {0.f, -1.f};
-            MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f);
+            MovementSystem::update(registry, player.value(), navigation, arc, VerticalMotion::Hover{}, 1.f / 60.f);
             const bool stuck = registry.get<PositionComponent>(player.value())->y == before;
             if (jump && stuck && !jumped)
             {
                 intent.jump = true;
-                MovementSystem::update(registry, player.value(), navigation, arc, 1.f / 60.f);
+                MovementSystem::update(registry, player.value(), navigation, arc, VerticalMotion::Hover{}, 1.f / 60.f);
                 intent.clearPresses();
                 jumped = true;
             }

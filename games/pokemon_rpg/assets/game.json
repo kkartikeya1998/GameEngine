@@ -39,6 +39,13 @@
     "buffer": 0.1,
     "recovery": 0.15
   },
+  "flight": {
+    "height": 0.75,
+    "battleHeight": 0.1,
+    "ease": 6,
+    "bob": 0.04,
+    "bobPeriod": 1.2
+  },
   "shadow": { "sheet": "fx", "frame": "shadow" },
   "aimMarker": {
     "size": [10, 10],

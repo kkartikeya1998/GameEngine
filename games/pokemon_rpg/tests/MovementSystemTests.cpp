@@ -56,6 +56,7 @@ namespace
 
     constexpr float kDt = 0.5f;
     const VerticalMotion::Jump kNoJump{}; // for movers without an elevation
+    const VerticalMotion::Hover kNoHover{}; // for movers that don't fly
 
     // A mover at (10, 20) with a 16 x 16 box, at `speed` px/s (sprint × 2),
     // asking to move along `move`.
@@ -83,6 +84,8 @@ struct JumpWorld
     static constexpr float kTile = 64.f;
     static constexpr float kStep = 1.f / 60.f;
     const VerticalMotion::Jump jump{VerticalMotion::arcOf(64.f, 0.5f), 0.125f, 0.25f};
+    // A flyer hovers 48 px up, easing at 6 /s, without a bob.
+    const VerticalMotion::Hover hover{48.f, 8.f, 6.f, 0.f, 1.2f};
 
     Map map{20, 10, kTile};
     Registry registry;
@@ -124,10 +127,26 @@ struct JumpWorld
             auto &intent = *registry.get<ActorIntentComponent>(player);
             intent.move = {1.f, 0.f};
             intent.jump = jumpFirst && i == 0;
-            MovementSystem::update(registry, player, navigation, jump, kStep);
+            MovementSystem::update(registry, player, navigation, jump, hover, kStep);
             intent.clearPresses(); // what ConsumeInputPresses does
         }
     }
+
+    // `steps` steps standing, pressing jump in the first if `jumpFirst`.
+    void stand(int steps, bool jumpFirst = false)
+    {
+        for (int i = 0; i < steps; ++i)
+        {
+            auto &intent = *registry.get<ActorIntentComponent>(player);
+            intent.move = {0.f, 0.f};
+            intent.jump = jumpFirst && i == 0;
+            MovementSystem::update(registry, player, navigation, jump, hover, kStep);
+            intent.clearPresses();
+        }
+    }
+
+    // The player flies from now on (D110).
+    void fly() { registry.add<LocomotionComponent>(player, Flying{}, LocomotionKinds{LocomotionKind::Flying}); }
 
     float x() const { return registry.get<PositionComponent>(player)->x; }
     const ElevationComponent &elevation() const { return *registry.get<ElevationComponent>(player); }
@@ -141,7 +160,7 @@ TEST_SUITE("MovementSystem")
         FakeNavigation nav;
         EntityID id = makeMover(registry, {0.8f, -0.4f}, 10.f);
 
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
 
         CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(8.f));
         CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(-4.f));
@@ -156,13 +175,13 @@ TEST_SUITE("MovementSystem")
         FakeNavigation nav;
         EntityID id = makeMover(registry, {3.f, 4.f}, 10.f); // length 5
 
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
         CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(6.f));
         CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(8.f));
 
         intentOf(registry, id).move = {1.f, 0.f};
         intentOf(registry, id).sprint = true;
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
         CHECK(registry.get<VelocityComponent>(id)->vx == doctest::Approx(20.f)); // the multiplier 2
         CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Sprinting);
     }
@@ -175,7 +194,7 @@ TEST_SUITE("MovementSystem")
         registry.get<VelocityComponent>(id)->vx = 5.f; // whatever it was: the intent decides
         registry.get<MovementStateComponent>(id)->current = MovementState::Walking;
 
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
 
         CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
         CHECK(registry.get<PositionComponent>(id)->x == 10.f);
@@ -192,8 +211,8 @@ TEST_SUITE("MovementSystem")
         registry.remove<FreeMovementComponent>(noSpeed);
         registry.get<VelocityComponent>(noSpeed)->vx = 3.f;
 
-        MovementSystem::update(registry, noIntent, nav, kNoJump, kDt);
-        MovementSystem::update(registry, noSpeed, nav, kNoJump, kDt);
+        MovementSystem::update(registry, noIntent, nav, kNoJump, kNoHover, kDt);
+        MovementSystem::update(registry, noSpeed, nav, kNoJump, kNoHover, kDt);
 
         CHECK(registry.get<PositionComponent>(noIntent)->x == 10.f);
         CHECK(registry.get<PositionComponent>(noSpeed)->x == 10.f);
@@ -207,7 +226,7 @@ TEST_SUITE("MovementSystem")
         FakeNavigation nav;
         EntityID id = makeMover(registry, {1.f, -1.f});
 
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
 
         REQUIRE(nav.blockedSelf.size() == 2);
         CHECK(nav.blockedSelf[0] == id);
@@ -221,11 +240,11 @@ TEST_SUITE("MovementSystem")
         registry.get<MovementStateComponent>(id)->current = MovementState::Walking;
 
         SUBCASE("blocked by an entity") { FakeNavigation nav; nav.blocked = true;
-            MovementSystem::update(registry, id, nav, kNoJump, kDt); }
+            MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt); }
         SUBCASE("out of bounds") { FakeNavigation nav; nav.bounds = false;
-            MovementSystem::update(registry, id, nav, kNoJump, kDt); }
+            MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt); }
         SUBCASE("impassable tiles") { FakeNavigation nav; nav.passable = false;
-            MovementSystem::update(registry, id, nav, kNoJump, kDt); }
+            MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt); }
 
         CHECK(registry.get<PositionComponent>(id)->x == 10.f);
         CHECK(registry.get<PositionComponent>(id)->y == 20.f);
@@ -249,7 +268,7 @@ TEST_SUITE("MovementSystem")
         Registry registry;
         EntityID id = makeMover(registry, {0.6f, 0.8f}, 10.f);
 
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
 
         CHECK(registry.get<VelocityComponent>(id)->vx == 0.f);
         CHECK(registry.get<VelocityComponent>(id)->vy == doctest::Approx(8.f));
@@ -265,7 +284,7 @@ TEST_SUITE("MovementSystem")
         nav.bounds = false;
         EntityID id = makeMover(registry, {1.f, -1.f});
 
-        MovementSystem::update(registry, id, nav, kNoJump, kDt);
+        MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
 
         CHECK(nav.passableAsked.empty());
     }
@@ -278,14 +297,14 @@ TEST_SUITE("MovementSystem")
 
         SUBCASE("no LocomotionComponent: on foot")
         {
-            MovementSystem::update(registry, id, nav, kNoJump, kDt);
+            MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
             REQUIRE(nav.passableAsked.size() == 1);
             CHECK(nav.passableAsked[0] == Traversal::Walking);
         }
         SUBCASE("on foot")
         {
             registry.add<LocomotionComponent>(id);
-            MovementSystem::update(registry, id, nav, kNoJump, kDt);
+            MovementSystem::update(registry, id, nav, kNoJump, kNoHover, kDt);
             REQUIRE(nav.passableAsked.size() == 1);
             CHECK(nav.passableAsked[0] == Traversal::Walking);
         }
@@ -378,11 +397,11 @@ TEST_SUITE("MovementSystem")
         JumpWorld w;
         auto &elevation = *w.registry.get<ElevationComponent>(w.player);
         elevation.z = 16.f; // on a top that isn't there: it falls
-        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, kNoHover, JumpWorld::kStep);
         CHECK(w.elevation().airborne());
         CHECK(w.elevation().z < 16.f);
         for (int i = 0; i < 60; ++i)
-            MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
+            MovementSystem::update(w.registry, w.player, w.navigation, w.jump, kNoHover, JumpWorld::kStep);
         CHECK(w.elevation().grounded());
         CHECK(w.elevation().z == 0.f);
     }
@@ -423,10 +442,70 @@ TEST_SUITE("MovementSystem")
     {
         JumpWorld w;
         w.registry.get<ActorIntentComponent>(w.player)->jump = true;
-        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, JumpWorld::kStep);
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, kNoHover, JumpWorld::kStep);
         CHECK(w.elevation().airborne());
         CHECK(w.elevation().z > 0.f);
         CHECK(w.elevation().jumpBuffer == 0.f); // used up by the take-off
+    }
+
+    TEST_CASE("a flyer rises to its hover height and holds it; a jump press does nothing (D111, D113)")
+    {
+        JumpWorld w;
+        w.fly();
+        w.stand(1, true);
+        CHECK(w.elevation().hovering());
+        CHECK(w.elevation().jumpBuffer == 0.f); // the press was dropped, not kept
+        w.stand(179); // 3 s in all
+        CHECK(w.elevation().z == doctest::Approx(48.f).epsilon(0.001));
+        CHECK(w.registry.get<MovementStateComponent>(w.player)->current == MovementState::Idle);
+        w.stand(1, true);
+        CHECK(w.elevation().hovering());
+    }
+
+    TEST_CASE("a flyer passes over a low box, its height rising with the top (D112)")
+    {
+        JumpWorld w;
+        w.addBox(140.f, 160.f, 16.f); // x 140..300, 16 px tall
+        w.fly();
+        w.stand(120); // up first: 48 px over the ground
+        w.walk(60);   // 1 s at 100 px/s: x 224, over the box
+        CHECK(w.x() > 200.f);
+        CHECK(w.elevation().floor.z == 16.f);
+        w.stand(120);
+        CHECK(w.elevation().z == doctest::Approx(64.f).epsilon(0.001));
+        CHECK(w.elevation().hovering());
+    }
+
+    TEST_CASE("a box without a height blocks a flyer at any height (D112)")
+    {
+        JumpWorld w;
+        w.addBox(140.f, 16.f);
+        w.fly();
+        w.stand(120);
+        w.walk(60);
+        CHECK(w.x() <= 132.f);
+    }
+
+    TEST_CASE("a flyer crosses water, a walker doesn't (D112)")
+    {
+        // The player's box (x 116..132, y 192..200) is in row 3; tiles x 3..4 of it are water.
+        SUBCASE("a walker stops at the shore")
+        {
+            JumpWorld w;
+            w.map.tile_at(3, 3).setTerrain(TerrainType::Water);
+            w.map.tile_at(4, 3).setTerrain(TerrainType::Water);
+            w.walk(60);
+            CHECK(w.x() <= 184.f);
+        }
+        SUBCASE("a flyer crosses it")
+        {
+            JumpWorld w;
+            w.map.tile_at(3, 3).setTerrain(TerrainType::Water);
+            w.map.tile_at(4, 3).setTerrain(TerrainType::Water);
+            w.fly();
+            w.walk(90);
+            CHECK(w.x() > 260.f); // its box over the water
+        }
     }
 }
 

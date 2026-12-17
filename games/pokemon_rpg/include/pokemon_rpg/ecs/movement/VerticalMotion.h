@@ -5,11 +5,12 @@
 
 namespace pokemon_rpg
 {
+struct FlightConfig;
 struct JumpConfig;
 
 // ---------------------------------------------------------------------------
 // VerticalMotion — the third axis of a move (docs/height, *The model* 3–5):
-// take-off, the arc, falls and landings. Pure functions of an
+// take-off, the arc, falls and landings, and a flyer's hover. Pure functions of an
 // ElevationComponent; MovementSystem calls takeOff before the move along the
 // ground and step after it, with the floor under where it ended up.
 // ---------------------------------------------------------------------------
@@ -58,8 +59,30 @@ namespace VerticalMotion
     // starts (Airborne, v0 = 0) and is integrated in this step, else z is the
     // floor's. Airborne: t advances, the kept press runs down, and z follows
     // the arc; when it reaches the floor it lands there (Grounded, recovery =
-    // jump.recovery). z never ends below the floor. Flying: nothing yet.
+    // jump.recovery). z never ends below the floor. Hovering (a flyer whose
+    // model is ballistic again): a fall starts from its z.
     void step(ElevationComponent &elevation, const Jump &jump, const Floor &floor, float dt);
+
+    // The hover in world units: game.json's "flight" (tiles, 1/s and seconds)
+    // at `tileSize` world px per tile (D111).
+    struct Hover
+    {
+        float height = 0.f;       // world px above the floor, out of a battle
+        float battleHeight = 0.f; // world px above the floor, in one
+        float ease = 0.f;         // 1/s
+        float bob = 0.f;          // world px, up and down
+        float bobPeriod = 1.f;    // s
+    };
+
+    Hover hoverOf(const FlightConfig &config, float tileSize);
+
+    // One step of `dt` s of a hover `aboveFloor` world px over `floor`
+    // (stored in elevation.floor). From Grounded or Airborne it becomes
+    // Hovering from its z (the jump buffer and recovery cleared). The base
+    // eases to floor.z + aboveFloor, 1 − e^(−hover.ease·dt) of the way, never
+    // below the floor; z is the base plus hover.bob·sin(2π t / bobPeriod),
+    // never below the floor.
+    void hover(ElevationComponent &elevation, const Hover &hover, float aboveFloor, const Floor &floor, float dt);
 }
 
 } // namespace pokemon_rpg

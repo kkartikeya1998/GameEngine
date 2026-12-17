@@ -31,6 +31,10 @@ struct ActorConstraints
     // falls and lands: a hurt actor (D105). Its brain doesn't steer it.
     bool moveLocked = false;
     ActionRefusal actionStart = ActionRefusal::None;
+    // A jump press may take off (whether it can now is VerticalMotion's):
+    // not while motion-driven or move-locked, nor in a mode whose profile
+    // forbids it (flying, D113).
+    bool jumpAllowed = true;
 
     bool canStartAction() const { return actionStart == ActionRefusal::None; }
 };
@@ -46,15 +50,17 @@ struct MotionLocks
 // ActorRules — the one place that says what an actor's state forbids. Pure:
 // computed where it is used, never cached, as an action can start and a
 // landing happen in the middle of a step (D93). The sources today are the
-// action (ActionComponent) and the elevation; a new source (locomotion, a stun, a script
-// lock) is added here and its consumers don't change.
+// action (ActionComponent), the elevation and the locomotion profile
+// (jumpAllowed, D113); a new source (a stun, a script lock) is added here and
+// its consumers don't change.
 // ---------------------------------------------------------------------------
 namespace ActorRules
 {
     // An entity without the components a source needs gets nothing from that
     // source: no action is not busy, no elevation is on the ground. Using a
     // move is Busy, and motion-driven as its motion's locks say. Hurt is
-    // move-locked and refused as Hurt. The action wins over Airborne.
+    // move-locked and refused as Hurt. The action wins over Airborne. No
+    // jump while motion-driven, move-locked or in a mode without one.
     ActorConstraints constraintsOf(const engine::Registry &registry, engine::EntityID id);
 
     // The dash moves its user on both legs and in the windup (it stands): motion-driven.

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <variant>
 
 #include "engine/assets/metadata/AnimationSet.h"
@@ -90,7 +91,13 @@ void update(Registry &registry, const engine::AnimationSystem &clips, const Vert
         }
         if (driveJump(registry, id, movement, animation, clips, arc))
             return;
-        animation.play(clipNameFor(movement.current, LocomotionRules::profileOf(registry, id).clips));
+        // The mode's clip, or the on-foot one if the set has none (a flyer without "hover", D115).
+        const LocomotionClips onFoot;
+        const char *clip = clipNameFor(movement.current, LocomotionRules::profileOf(registry, id).clips);
+        if (const char *fallback = clipNameFor(movement.current, onFoot);
+            std::string_view(clip) != fallback && !clips.clipOf(registry, id, clip))
+            clip = fallback;
+        animation.play(clip);
     });
 }
 } // namespace MovementAnimationSystem

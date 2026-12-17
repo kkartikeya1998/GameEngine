@@ -143,6 +143,27 @@ namespace
             in.error("low", "must be below height");
     }
 
+    // Heights, ease and period > 0, the bob >= 0, the battle's height below
+    // the cruise's (D111, D114).
+    void readFlight(JsonReader &in, FlightConfig &flight)
+    {
+        auto read = [&in](std::string_view key, float &value, bool zeroAllowed)
+        {
+            const float got = in.optional(key, value);
+            if (zeroAllowed ? got >= 0.f : got > 0.f)
+                value = got;
+            else
+                in.error(key, zeroAllowed ? "must be >= 0" : "must be > 0");
+        };
+        read("height", flight.height, false);
+        read("battleHeight", flight.battleHeight, false);
+        read("ease", flight.ease, false);
+        read("bob", flight.bob, true);
+        read("bobPeriod", flight.bobPeriod, false);
+        if (!(flight.battleHeight < flight.height))
+            in.error("battleHeight", "must be below height");
+    }
+
     // Both keys required, neither empty: what they name is checked later.
     void readShadow(JsonReader &in, ShadowConfig &shadow, const std::vector<std::string> &errors)
     {
@@ -293,6 +314,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (jump.ok())
                 readJump(jump, manifest.jump);
             jump.finish();
+        }
+        if (in.contains("flight"))
+        {
+            JsonReader flight = in.child("flight");
+            if (flight.ok())
+                readFlight(flight, manifest.flight);
+            flight.finish();
         }
         if (in.contains("shadow"))
         {

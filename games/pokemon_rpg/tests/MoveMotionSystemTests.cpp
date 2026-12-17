@@ -297,7 +297,7 @@ TEST_SUITE("MoveMotion")
         f.dash({1.f, 0.f});
         ActorAction::usingMove(f.registry.get<ActionComponent>(f.attacker))->clip = "attack";
 
-        MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, 1.f);
+        MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, VerticalMotion::Hover{}, 1.f);
         CHECK(f.at() == kOrigin);
         CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx == 50.f); // not even its velocity
 
