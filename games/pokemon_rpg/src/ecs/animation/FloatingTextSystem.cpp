@@ -8,11 +8,22 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
 namespace FloatingTextSystem
 {
+namespace
+{
+    // How high `owner` is drawn above its position: its elevation's z, else 0.
+    float heightOf(const engine::Registry &registry, engine::EntityID owner)
+    {
+        const auto *elevation = registry.get<ElevationComponent>(owner);
+        return elevation ? elevation->z : 0.f;
+    }
+}
+
 engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
                       engine::Color color)
 {
@@ -29,6 +40,7 @@ engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engin
 engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition,
                              engine::Vec2f offset, std::string text, engine::Color color, float seconds)
 {
+    ownerPosition.y -= heightOf(registry, owner); // where the owner is drawn
     const engine::EntityID marker = registry.create();
     registry.add<engine::PositionComponent>(marker, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
     registry.add<TextRenderComponent>(marker, std::move(text), color, kMarkerCharacterSize,
@@ -37,6 +49,7 @@ engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner,
     FloatingTextComponent &floating = registry.add<FloatingTextComponent>(marker, owner, offset, 0.f, seconds);
     floating.ownerPosition = ownerPosition;
     floating.fades = false;
+    floating.followsHeight = true;
     return marker;
 }
 
@@ -48,7 +61,9 @@ void update(engine::Registry &registry)
     {
         // Owner gone (a fainted wild creature): rise and fade from where it was.
         if (const auto *ownerPos = registry.get<engine::PositionComponent>(floating.owner))
-            floating.ownerPosition = {ownerPos->x, ownerPos->y};
+            floating.ownerPosition = {ownerPos->x, ownerPos->y - (floating.followsHeight
+                                                                      ? heightOf(registry, floating.owner)
+                                                                      : 0.f)};
 
         float elapsed = std::max(0.f, floating.totalSeconds - lifetime.remainingSeconds);
 

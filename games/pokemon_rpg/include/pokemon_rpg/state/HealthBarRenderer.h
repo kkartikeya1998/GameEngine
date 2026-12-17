@@ -46,7 +46,8 @@ namespace HealthBarRenderer
     // above the anchor. `shown` is clamped to 0..1.
     BarRects barRects(engine::Vec2f position, float anchorHeight, float shown, const HealthBarConfig &config);
 
-    // Submits every combatant's bar, above its anchorHeight.
+    // Submits every combatant's bar, above its anchorHeight over its position
+    // raised by its elevation's z (where its sprite is drawn, docs/height H04).
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const HealthBarConfig &config);
 }
 

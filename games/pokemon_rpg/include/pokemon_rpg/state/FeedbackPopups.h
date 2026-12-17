@@ -18,7 +18,7 @@ class GameSession;
 /// - ExperienceGained: GameSession::popUp of "+N Exp", light blue (E05);
 /// - Alerted: GameSession::mark of a yellow "!" over the entity's head (its
 ///   health bar's anchor, HealthBarRenderer::anchorHeight), held for the
-///   event's seconds.
+///   event's seconds; it follows the head up a jump.
 /// A level up is not a popup here: LevelUpNotice shows it in the HUD, so it
 /// doesn't cover the "+N Exp" line.
 /// The popups appear when the bus dispatches the event, not when it is published.

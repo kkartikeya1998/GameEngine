@@ -59,6 +59,7 @@ add_library(pokemon_rpg STATIC
     src/state/MapRenderer.cpp
     src/state/HealthBarRenderer.cpp
     src/state/AimMarkerRenderer.cpp
+    src/state/ShadowRenderer.cpp
     src/state/PlayerHudRenderer.cpp
     src/state/EvolutionAnimation.cpp
     src/state/EvolutionState.cpp

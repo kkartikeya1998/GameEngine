@@ -33,9 +33,9 @@ struct SessionContent
     // Loads prefabs/ and scenes/ under `assetRoot` and resolves what `manifest`
     // names. Throws AssetLoadException listing every problem of one stage:
     // first the prefabs, then the evolution chains (checkEvolutions), then the
-    // forms, then the scenes and the manifest, because a scene can't be
-    // checked against a broken prefab. `components` and `assets`
-    // (finalized) must outlive the result.
+    // forms, then the scenes and the manifest (its start scene, player and
+    // shadow frame), because a scene can't be checked against a broken
+    // prefab. `components` and `assets` (finalized) must outlive the result.
     static SessionContent load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
                                const engine::IMetadataSource &source, const engine::ComponentRegistry &components,
                                const engine::AssetDatabase &assets);

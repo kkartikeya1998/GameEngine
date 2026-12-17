@@ -13,6 +13,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
@@ -68,8 +69,11 @@ void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &regis
     {
         const float above = anchorHeight(registry.get<SpriteFrameComponent>(id), registry.get<SpriteAssetComponent>(id),
                                          registry.get<HealthBarAnchorComponent>(id));
-        const BarRects rects = barRects({pos.x, pos.y}, above, bar.shown, config);
-        // z = the entity's y, as for sprites: a lower combatant's bar draws over a higher one's.
+        // Over the sprite, which is drawn raised by its z (docs/height H04).
+        const auto *elevation = registry.get<ElevationComponent>(id);
+        const float z = elevation ? elevation->z : 0.f;
+        const BarRects rects = barRects({pos.x, pos.y - z}, above, bar.shown, config);
+        // Depth = the entity's ground y, as for sprites: a lower combatant's bar draws over a higher one's.
         // Same z for the three rects: they draw in submission order, outline first.
         if (config.border > 0.f)
             renderSystem.submitRect(RenderLayer::ForegroundEffects, pos.y, rects.border.position.x,

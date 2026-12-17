@@ -1,0 +1,5 @@
+{
+  "image": "assets://fx.png",
+  "pixelsPerTile": 64,
+  "frames": { "shadow": [0, 0, 20, 8] }
+}

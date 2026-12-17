@@ -36,9 +36,12 @@ engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engin
 /// A marker's character size, in px.
 inline constexpr unsigned int kMarkerCharacterSize = 28;
 
-/// Spawns a marker (the "!" of an alert) `offset` from `ownerPosition`: it
-/// follows `owner` as a popup does, but doesn't rise or fade, and
-/// LifetimeSystem destroys it after `seconds`. Returns the new entity.
+/// Spawns a marker (the "!" of an alert) `offset` from `ownerPosition` raised
+/// by the owner's elevation (its ElevationComponent's z, so it is over the
+/// sprite, docs/height H04): it follows `owner` as a popup does, raised the
+/// same way, but doesn't rise or fade, and LifetimeSystem destroys it after
+/// `seconds`. Returns the new entity. A popup follows the owner's position on
+/// the ground.
 engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition,
                              engine::Vec2f offset, std::string text, engine::Color color, float seconds);
 

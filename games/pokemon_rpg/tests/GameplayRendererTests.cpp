@@ -3,7 +3,8 @@
 // of fixtures/session/ (see TestSession.h), through a RenderSystem with a
 // recording backend. The fixture's images (and the player's "player.png") don't
 // exist, so tiles and sprites use the cache's placeholder texture. The clip
-// offsets use the set "hero" of fixtures/clip_offsets/.
+// offsets use the set "hero" of fixtures/clip_offsets/; the shadow is the frame
+// "shadow" (20 x 8 px) of the fixture's sheet "fx".
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -17,6 +18,7 @@
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/ecs/components/AnimationComponent.h"
 #include "engine/ecs/components/CameraComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
@@ -31,8 +33,11 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
+#include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/session/GameSession.h"
+#include "pokemon_rpg/world/Volume.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
 
 namespace pokemon_rpg
@@ -41,10 +46,12 @@ using engine::AnimationComponent;
 using engine::AnimationSystem;
 using engine::CameraComponent;
 using engine::CameraView;
+using engine::CollisionComponent;
 using engine::Color;
 using engine::EntityID;
 using engine::EventBus;
 using engine::FileSystemAssetResolver;
+using engine::FloatRect;
 using engine::FontHandle;
 using engine::InputManager;
 using engine::IntRect;
@@ -73,6 +80,9 @@ namespace
         CameraView worldView;
         std::vector<float> spriteFlash; // of the CenterBottom sprites (entities), in order
         std::vector<Vec2f> spritePositions; // of the same sprites, in order
+        std::vector<SpriteDraw> sprites;    // the same sprites, whole
+        std::vector<FloatRect> bars;        // the world rects that aren't the aim marker, in order
+        std::vector<FloatRect> debugRects;  // in order
 
         void add(const std::string &call)
         {
@@ -105,12 +115,19 @@ namespace
                 frame_.add("sprite");
                 frame_.spriteFlash.push_back(sprite.flash);
                 frame_.spritePositions.push_back(sprite.position);
+                frame_.sprites.push_back(sprite);
             }
         }
-        void drawDebugRect(float, float, float, float) override { frame_.add("debug"); }
-        void drawRect(float, float, float, float, Color color, bool screenSpace) override
+        void drawDebugRect(float x, float y, float width, float height) override
+        {
+            frame_.add("debug");
+            frame_.debugRects.push_back(FloatRect{{x, y}, {width, height}});
+        }
+        void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) override
         {
             frame_.add(screenSpace ? "hud" : color == kAimColor ? "aim" : "bar");
+            if (!screenSpace && color != kAimColor)
+                frame_.bars.push_back(FloatRect{{x, y}, {width, height}});
         }
         void drawText(const ResolvedText &) override { frame_.add(screen_ ? "hud text" : "text"); }
         Vec2f viewportSize() const override { return {1024.f, 576.f}; }
@@ -185,6 +202,44 @@ namespace
         PositionComponent playerPosition() const
         {
             return *session->world().registry().get<PositionComponent>(session->player());
+        }
+
+        // A box in front of the player (its depth 10 px more), a 30 x 10 frame;
+        // `sizeZ` its collider's height (a 20 x 10 px footprint). Returns its depth.
+        float addBox(float sizeZ = kUnbounded)
+        {
+            Registry &registry = session->world().registry();
+            const PositionComponent at = playerPosition();
+            const EntityID box = registry.create();
+            registry.add<PositionComponent>(box, at.x, at.y + 10.f);
+            registry.add<SpriteAssetComponent>(box, "box", RenderLayer::Characters);
+            registry.add<SpriteFrameComponent>(box, "box", "box.png", IntRect{{0, 0}, {30, 10}}, 16);
+            registry.add<CollisionComponent>(box, 0.f, 0.f, 20.f, 10.f).sizeZ = sizeZ;
+            return spriteDepth(*registry.get<SpriteAssetComponent>(box), *registry.get<PositionComponent>(box));
+        }
+
+        // The sprites of a frame drawn now, in the order drawn, named by their
+        // frame's width: "player" (16), "box" (30), "shadow" (20).
+        std::vector<std::string> drawnOrder()
+        {
+            draw(FontHandle{});
+            std::vector<std::string> names;
+            for (const SpriteDraw &sprite : frame.sprites)
+                names.push_back(sprite.textureRect.size.x == 16   ? "player"
+                                : sprite.textureRect.size.x == 30 ? "box"
+                                : sprite.textureRect.size.x == 20 ? "shadow"
+                                                                  : "?");
+            return names;
+        }
+
+        // The shadow's draw in the frame drawn last.
+        const SpriteDraw &shadow() const
+        {
+            for (const SpriteDraw &sprite : frame.sprites)
+                if (sprite.textureRect.size.x == 20)
+                    return sprite;
+            FAIL("no shadow drawn");
+            return frame.sprites.front();
         }
 
         // Where the player's sprite was drawn in a frame drawn now.
@@ -286,6 +341,126 @@ TEST_SUITE("GameplayRenderer")
 #endif
         CHECK(fixture.frame.calls == expected);
     }
+
+    TEST_CASE("a sprite with an elevation is drawn raised by its z, at its ground depth while over the ground")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const EntityID player = fixture.session->player();
+        const PositionComponent position = fixture.playerPosition();
+        fixture.addBox();
+        ElevationComponent &elevation = registry.add<ElevationComponent>(player);
+
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"}); // z 0: as without one
+        CHECK(fixture.frame.sprites[0].position == Vec2f{position.x, position.y});
+
+        elevation.z = 20.f;
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"}); // the box is still in front
+        CHECK(fixture.frame.sprites[0].position == Vec2f{position.x, position.y - 20.f});
+    }
+
+    TEST_CASE("a sprite over a box, or on its top, is drawn in front of the box")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const EntityID player = fixture.session->player();
+        const float boxDepth = fixture.addBox();
+        ElevationComponent &elevation = registry.add<ElevationComponent>(player);
+        elevation.floor = Floor{12.f, boxDepth}; // what MovementSystem finds over the box's top
+
+        elevation.z = 30.f; // in the air above it
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"box", "player"});
+        elevation.z = 12.f; // standing on it
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"box", "player"});
+    }
+
+    TEST_CASE("the shadow is drawn at the floor under its entity, as wide as its footprint, half as wide at the jump's height")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        Registry &registry = fixture.session->world().registry();
+        const EntityID player = fixture.session->player();
+        const PositionComponent position = fixture.playerPosition();
+        const float boxDepth = fixture.addBox();
+        ElevationComponent &elevation = registry.add<ElevationComponent>(player);
+        // The player's footprint: 16 x 16 px, centred 8 px left of and 24 px above its position.
+        const Vec2f centre{position.x - 8.f, position.y - 24.f};
+        const float jumpHeight = fixture.config.jump.height * TestSession::kTileSize; // 32 px
+
+        // On the ground: under every character, its frame's centre on the footprint's.
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"shadow", "player", "box"});
+        CHECK(fixture.shadow().scale == doctest::Approx(0.8f)); // 16 px wide
+        CHECK(fixture.shadow().bounds().position.x == doctest::Approx(centre.x - 8.f));
+        CHECK(fixture.shadow().bounds().position.y == doctest::Approx(centre.y - 3.2f));
+
+        // In the air it stays on the ground and shrinks: 3/4 at half the jump's height, 1/2 at it and above.
+        elevation.z = jumpHeight / 2.f;
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"shadow", "player", "box"});
+        CHECK(fixture.shadow().scale == doctest::Approx(0.6f));
+        CHECK(fixture.shadow().bounds().position.y + fixture.shadow().bounds().size.y / 2.f ==
+              doctest::Approx(centre.y));
+        elevation.z = jumpHeight;
+        fixture.draw(FontHandle{});
+        CHECK(fixture.shadow().scale == doctest::Approx(0.4f));
+        elevation.z = 2.f * jumpHeight;
+        fixture.draw(FontHandle{});
+        CHECK(fixture.shadow().scale == doctest::Approx(0.4f));
+
+        // On a top: raised to it, in front of the box and behind its entity.
+        elevation.floor = Floor{12.f, boxDepth};
+        elevation.z = 12.f;
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"box", "shadow", "player"});
+        CHECK(fixture.shadow().scale == doctest::Approx(0.8f));
+        CHECK(fixture.shadow().bounds().position.y + fixture.shadow().bounds().size.y / 2.f ==
+              doctest::Approx(centre.y - 12.f));
+    }
+
+    TEST_CASE("an entity without an elevation has no shadow, and there is none without a configured one")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        fixture.addBox();
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"}); // the player has none yet
+
+        fixture.session->world().registry().add<ElevationComponent>(fixture.session->player());
+        fixture.config.shadow = ShadowConfig{};
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"});
+    }
+
+    TEST_CASE("the health bar follows the sprite up by its z")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        ElevationComponent &elevation = registry.add<ElevationComponent>(fixture.session->player());
+        fixture.draw(FontHandle{});
+        const std::vector<FloatRect> grounded = fixture.frame.bars;
+        REQUIRE(grounded.size() == 3); // outline, background, fill
+
+        elevation.z = 20.f;
+        fixture.draw(FontHandle{});
+        REQUIRE(fixture.frame.bars.size() == 3);
+        for (std::size_t i = 0; i < 3; ++i)
+        {
+            CHECK(fixture.frame.bars[i].position.x == grounded[i].position.x);
+            CHECK(fixture.frame.bars[i].position.y == doctest::Approx(grounded[i].position.y - 20.f));
+            CHECK(fixture.frame.bars[i].size == grounded[i].size);
+        }
+    }
+
+#ifdef ENGINE_DEBUG
+    TEST_CASE("in Debug a collider's footprint is outlined, and its top too when it has a height")
+    {
+        Fixture fixture;
+        const PositionComponent position = fixture.playerPosition();
+        fixture.addBox(6.f);
+        fixture.draw(FontHandle{});
+        // The player's (unbounded), then the box's footprint and its top 6 px up.
+        const FloatRect box{{position.x - 10.f, position.y + 10.f - 10.f}, {20.f, 10.f}};
+        REQUIRE(fixture.frame.debugRects.size() == 3);
+        CHECK(fixture.frame.debugRects[1] == box);
+        CHECK(fixture.frame.debugRects[2] == FloatRect{box.position - Vec2f{0.f, 6.f}, box.size});
+    }
+#endif
 }
 
 } // namespace pokemon_rpg

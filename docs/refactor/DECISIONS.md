@@ -1260,5 +1260,10 @@ on landing. Creatures keep colliders without a height, so a jump never clears on
 At the floor under the entity, as wide as its footprint, smaller the higher it is: nothing pops in at take-off, and the
 shadow shows where the jump lands. This changes the look of every creature.
 
+*Clarified (H04, 2026-12-17):* the shadow is the frame `game.json` `"shadow"` names (`{"sheet", "frame"}`); the key is
+optional, and without it nothing draws one (the test fixtures' manifests), so "always" holds for any `game.json` that
+names a shadow, as the shipped one does. Its image is made from the PMD sprites' own `-Shadow.png` rings (the owner's
+choice: the art is already there), by `scripts/make_shadow.py`, not drawn by hand.
+
 ### D88: Pickups, warps and triggers stay 2D · **Accepted** (owner, 2026-12-17) · height
 They fire in the air, as today. A script that starts mid-jump freezes the player in the air while its dialogue is up.

@@ -55,7 +55,7 @@ Adding content then costs:
 assets/
   game.json
   fonts/        textures/                       raw files (textures/pokemon/<id>/: a downloaded sprite folder)
-  sheets/       summer_objects.sheet.json
+  sheets/       summer_objects.sheet.json, fx.sheet.json
   tilesets/     summer.tileset.json
   animations/   bulbasaur.anim.json
   items/        potion.item.json
@@ -75,8 +75,8 @@ assets/
   the `assets://` form.
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
-the battle health bars, the aim marker and the player HUD, the pace of levelling, the evolution animation's timing and
-the jump, which are optional:
+the battle health bars, the aim marker and the player HUD, the pace of levelling, the evolution animation's timing, the
+jump and the shadow, which are optional:
 
 ```json
 {
@@ -92,6 +92,7 @@ the jump, which are optional:
   "experience": { "scale": 1 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
+  "shadow": { "sheet": "fx", "frame": "shadow" },
   "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] },
   "playerHud": {
     "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4], "border": 1,
@@ -120,6 +121,12 @@ the jump, which are optional:
   `height`) is the highest top a walker is meant to be stopped by and a jumper to clear. A press that can't take off is
   kept: one in the air for `buffer` seconds, and once landed it waits out the `recovery` (seconds after every landing
   in which no jump starts), then jumps.
+- `shadow` (docs/height H04, D87): the frame drawn under every creature (every entity with an elevation), on the floor
+  under it: as wide as its collider's footprint and centred on it, shrinking to half size at `jump.height` above that
+  floor. Without it no shadow is drawn; given, both keys are required: `sheet` (a sheet id) and `frame` (one of its
+  frames), checked once the sheets are loaded. The shipped one is `sheets/fx.sheet.json`'s `shadow`, the 22 x 8 px
+  `textures/fx/shadow.png`, made from the PMD sprites' own shadow rings by `games/pokemon_rpg/scripts/make_shadow.py`
+  (`--check` tells whether it is up to date). Any frame will do: it is scaled to each footprint, keeping its aspect.
 - `playerHud` (exp_evo E06): the player's Pokemon's name and level ("Squirtle  Lv. 5") and a thin exp bar under them,
   at the bottom left of the screen. Every key is optional, with the values above as built-in ones; sizes are screen
   pixels. `margin` is `[x, y]` from the left and bottom edges to the bar's outline (>= 0), `barSize` the box of a full
