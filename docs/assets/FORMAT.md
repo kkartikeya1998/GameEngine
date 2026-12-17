@@ -325,8 +325,8 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
      `<Name>-Shadow.png`, first frame facing down) where `Idle`'s are; it is written only when it isn't `[0, 0]`.
      Without it, Squirtle's body would jump 21 image px up whenever it attacks. PMD's `Hop` becomes `jump`
      (`loop: false`), with `frameOffsets` that move each frame down by the rise drawn into it (its lowest opaque row,
-     facing down, against frame 0's): the game raises a jumper by its height itself, so the art mustn't add its own
-     21–28 px. PMD's `Hover` becomes `hover` (looping), the clip a flyer plays whatever it does in the air (D115);
+     facing down, against frame 0's; a frame reaching lower, like Fearow's landing, isn't moved up): the game raises
+     a jumper by its height itself, so the art mustn't add its own 21–28 px. PMD's `Hover` becomes `hover` (looping), the clip a flyer plays whatever it does in the air (D115);
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
      pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring),
