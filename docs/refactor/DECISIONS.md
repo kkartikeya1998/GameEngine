@@ -1425,3 +1425,74 @@ it (the counter is punished harder). Timelines E1 and E2 in PLAN *M05 timing*.
 (`animations/fox`, the test sets). The clip is chosen by presentation, not stored in Hurt. `homeOf(Hurt)` is none: the
 camera follows the position, where it already held. The `faint` clip is not used here (a defeated wild opponent is
 destroyed at once).
+
+### D109: Locomotion is a component and a profile; `traversal` goes · **Accepted** (owner, 2026-12-17) · actor_state M06
+`LocomotionComponent { variant<OnFoot, Flying> mode }` (Flying from M07a; Surfing only with surfing) comes with every
+mover (`addMotion`). `LocomotionRules::profileOf` gives `LocomotionProfile { passable, jumpAllowed, vertical, clips }`;
+read by `MovementSystem`, the dash's `isFree`, `FreeSpot::settle`, `ActorRules` (jumpAllowed) and
+`MovementAnimationSystem` (clips). No speed scale until surfing (no source differs in speed). No writer function in M06;
+the first run-time transition (M07b's take-off and landing, D110) brings `LocomotionRules::request`, the only one (D92). `MovementCapabilityComponent` and
+the `"traversal"` key go (no shipped prefab uses it): the profile is the one source of what an actor may cross.
+The unlock (the modes an actor may enter) moves to `locomotion.modes` (D110). *Alternative:* keep `traversal` as
+the unlock.
+
+### D110: A flyer takes off and lands; its modes are the unlock · **Accepted** (owner, 2026-12-17: take-off and landing now, over the proposed "always flying") · actor_state M07a, M07b
+`"locomotion": {"mode": "onFoot" | "flying", "modes": [...]}`: the start mode and the kinds it may enter (the unlock
+that replaces `traversal`, D109; `modes` defaults to `[mode]`, absent: onFoot only; needs `movement` or `wander`). A
+brain asks through its intent (`ActorIntentComponent::locomotion`, a one-step request, D95); `MovementSystem` accepts it
+through `LocomotionRules::request`, the only writer of the mode (D92): a kind not in `modes` is refused; a take-off
+only from the ground (not mid-jump), then it rises; a landing is `Flying{landing}`, easing down without the bob, and
+OnFoot at touchdown (`LocomotionRules::touchDown`); refused where a walker couldn't stand (water). Not while
+motion-driven or move-locked. The wander AI of a creature with both kinds, at the end of an idle, asks for the other
+mode with a chance of 1 in 4, so a Spearow lands, hop-walks and takes off again; only such creatures roll, so other
+wanderers' random choices are unchanged. *Rejected:* flying always from a prefab key (the recommendation: no
+transitions until a player's Fly).
+
+### D111: The hover is an elevation mode, `Hovering`, with `game.json` values · **Accepted** (owner, 2026-12-17) · actor_state M07a
+`ElevationMode`'s placeholder `Flying` becomes `Hovering { base, t }`, written only by `VerticalMotion::hover`: `base`
+eases to `floor.z + height` (`1 − e^(−ease·dt)` a step, so it rises over a low top and never jumps), `z = base +
+bob·sin(2π t / bobPeriod)`, never below the floor. The profile's `VerticalModel` (Ballistic or Hover) picks `step` or
+`hover`. `game.json` `"flight": {"height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2}` (tiles,
+1/s, seconds), one for every flyer as the jump is (D82). The bob is in z (z is the only truth about height, D81).
+Supersedes D89's "Flying leaves the variant": the mode stays physical state, the profile only chooses the model.
+*Alternatives:* Flying out of `ElevationMode` (then a hoverer is neither Grounded nor Airborne, and every `grounded()`
+reader needs a third answer from elsewhere); per-prefab values (no flyer differs yet; a prefab override can come later).
+
+### D112: A flyer crosses ground and water, over low tops, and is blocked by bodies · **Accepted** (owner, 2026-12-17) · actor_state M07a
+Flying's `passable` is `Walking | Flying`: ground (every tile's flag is Walking) and water, never walls; `Map` doesn't
+change. Its collider keeps no height, so its span is `[z, +inf)`: it passes over a finite top below it (the low rocks;
+its goal rises with the floor) and is blocked by every unbounded box (trees, houses, other creatures, the player), as
+D86 keeps them. No ledges exist. *Alternative:* give tall props tops so flyers cross them (content work, D86's rule).
+
+### D113: No jump while flying: `ActorConstraints::jumpAllowed` · **Accepted** (owner, 2026-12-17) · actor_state M07a
+The first source D93 waited for. `jumpAllowed` is false when motion-driven, move-locked or the profile forbids it;
+`MovementSystem` takes off only when it holds, and `CreatureAISystem::canHop` asks it, so a flyer's hop roll idles
+again (as a creature that can't hop does today).
+
+### D114: In a battle a flyer comes down within reach and fights in the air · **Accepted** (owner, 2026-12-17) · actor_state M07c
+A combatant flyer hovers at `flight.battleHeight` (0.1 tile ± bob: inside Tackle's 0.25 reach), back to `height` when
+the battle ends. It may start a move while hovering (`Airborne` refuses only a ballistic arc); its dash keeps its z
+(the hover pauses while motion-driven), hitting `[z, z + reach]`, so the player's jump clears it for ~0.26 s of 0.55 s
+(against ~0.39 s for a grounded Tackle). Hurt, it hovers on (D105). ShippedContent checks `battleHeight + bob` is below
+every dash's reach. With `ease` 6 it is in reach ~0.3 s after the start, before a Tackle pressed at once connects
+(PLAN *M07 heights and timing*). *Alternatives:* it lands for the battle (OnFoot, then takes off again: needs the
+transitions of D110); the reach rule changes for flyers (a move hits any height: the dodge goes); flyers can't be
+battled.
+
+### D115: A flyer plays `hover`; shadow, depth and camera unchanged · **Accepted** (owner, 2026-12-17) · actor_state M07a, M07d
+`import_pokemon.py` imports PMD `Hover` as `hover` (looping); Flying's clips are `hover` standing and moving (Spearow's
+`Walk` is a hop on the ground), each the OnFoot clip when the set has none. Attack and hurt clips as on foot. The
+shadow stays at the floor, half size above the jump's height (D87); draw depth stays position + sortOffset against the
+floor's (H04), so a flyer behind a tree is drawn behind it; the health bar is raised by z as for a jump; the camera
+follows the player only.
+
+### D116: Pickups, warps and triggers stay 2D for a flyer · **Accepted** (owner, 2026-12-17) · actor_state M07d
+D88 holds: a proximity ambush measures footprints, so a Spearow overhead ambushes as one on the ground would.
+
+### D117: Spearow and Fearow, a flock in viridian_forest · **Accepted** (owner, 2026-12-17) · actor_state M07d
+Their species from the canon base stats (Spearow 40/60/30/31/31/70, baseExp 52; Fearow 65/90/65/61/61/100, baseExp
+155; both normal/flying, mediumFast, Tackle). Four Spearow ambush (radius 1.25, levels 3–5) and wander in one block of
+tiles (`wander.allowedTiles`), so they stay together; one Fearow (`wild_battle`, levels 6–8) apart. `locomotion` is set
+in the map's placements (the wild prefabs are generated). No flocking AI (cohesion, a leader): each wanders on its own
+inside the block. *Alternative:* a `flock` behaviour in `CreatureAISystem` (followers pick targets near a leader), a
+step of its own.

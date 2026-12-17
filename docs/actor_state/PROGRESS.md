@@ -1,12 +1,12 @@
 # Actor state progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../refactor/DECISIONS.md) (D89–D108, accepted 2026-12-17).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../refactor/DECISIONS.md) (D89–D117, accepted 2026-12-17).
 Before this: the [height plan](../height/PROGRESS.md) (H01–H09), finished.
 
 ## Next step
 
-M06 (locomotion) and M07 (flying), when flying is taken up: M07 needs M06's `LocomotionComponent` and profile, so the next session details both first (flying before surfing; the first flyer an NPC, not the player). M06 and M07 wait for surfing and flying.
+M06: Locomotion, flying's part (PLAN *M06*, D109), then M07a–M07d (D110–D117).
 
 ## Status
 
@@ -22,8 +22,12 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | M05 | Hurt and interruption | split → M05a/M05b, done | | 2026-12-17 | D101–D108 accepted (hurtTime 0.2 s) |
 | M05a | The interruption | done | 42d548b | 2026-12-17 | `InterruptReason {BattleEnded, Hit}`; `ActorAction::interrupt` → Ready and where the motion leaves the actor (`restOf(DashState, reason)`: the origin); `BattleDirector::release` interrupts (private `interrupt`: position, `stop`); the session's `afterCombatantsStep` (was `forgetDestroyedCombatants`) re-indexes the combatants; `MoveMotionSystem`'s no-combatant path a fallback through `interrupt`. Behaviour change D104 |
 | M05b | Hurt ⚑ | done | 3b056dd, d80bc04 | 2026-12-17 | `Hurt {left}` in `ActionState`; `ActorAction::hurt` (interrupt(Hit), then Hurt; restarts), `recover`, `isHurt`; `game.json` `battle.hurtTime` (0.2 s, > 0) → `BattleTuning` → `GameConfig::battle.hurtTime`; `BattleDirector::apply` hurts a target left with HP (placed, stopped, cooldown back if it was using a move), `update` recovers with the cooldowns; `ActorConstraints::moveLocked`, `ActionRefusal::Hurt` → `BattleError::Hurt` (after Busy, momentary); `MovementSystem` stands a move-locked mover but steps z; `BattleAISystem` skips it; `MovementAnimationSystem` plays `hurt` once (idle without one). Behaviour change: a hit stops its target and cancels its move |
-| M06 | Locomotion and surfing | later | | | with surfing |
-| M07 | Flying | later | | | with flying |
+| M06 | Locomotion, flying's part ⚑ | todo | | | D109; surfing later |
+| M07 | Flying | split → M07a–M07d | | | D110–D117 accepted 2026-12-17 |
+| M07a | Flying and the hover model ⚑ | todo | | | |
+| M07b | Take-off and landing | todo | | | |
+| M07c | A flyer in a battle | todo | | | |
+| M07d | Spearow, Fearow and the flock ⚑ | todo | | | |
 
 ## Discovered issues
 
@@ -36,6 +40,7 @@ Newest first. One entry per session.
 
 | Date | Step | Summary |
 |---|---|---|
+| 2026-12-17 | M06, M07 | Detailed for flying (the first flyers wild Pokemon; surfing stays out of the variant) and settled with the owner: D109–D117 as recommended, except D110: take-off and landing now instead of "always flying" (the modes a creature may enter are `locomotion.modes`, the unlock that replaces `traversal`; the wander AI of a two-mode creature lands and takes off with a 1-in-4 roll). M07 split into M07a (hover), M07b (take-off and landing), M07c (battle), M07d (content). PLAN *M07 heights and timing* drawn for `flight` 0.75 / 0.1 / ease 6 |
 | 2026-12-17 | M05 | Tests and the hurt smoke test passed (owner). M05a and M05b marked done |
 | 2026-12-17 | M05b | Owner's run of the touched suites: 205 of 206 cases passed; "the battle's end leaves a hurt side Ready" failed. A real bug: `ActorAction::interrupt` ended only a `UsingMove`, so a side hurt when the battle ended stayed hurt, and with nothing to run Hurt down outside a battle it could never move again. Fixed: `interrupt` ends a Hurt too (back to Ready, nowhere to be put); new ActorAction case. Debug and Release build clean (the first Debug link failed once on `PokemonRPG.exe`, most likely held open by a running game; the rebuild linked), checks pass; tests not re-run (the owner's) |
 | 2026-12-17 | M05b | Hurt (D101, D105–D108): `Hurt {left}` the third `ActionState` alternative (none of the code visits `ActionState`, so nothing else had to change); `ActorAction::hurt`, `recover`, `isHurt`; `battle.hurtTime` in `game.json` (shipped explicitly, 0.2), `BattleTuning` and `BattleConfig` (each a new last member; no positional initialiser of either needed a change). `BattleDirector`: `apply` hurts a target left with HP (a fainting one is not), `hurt` puts it where its move leaves it, stops it and gives a cut move's cooldown back; `update` recovers before the end checks; `useMove` refuses `Hurt` after Busy; `isMomentary` keeps it. `ActorRules`: `moveLocked` (not `motionDriven`, which would freeze z); `MovementSystem` zeroes the move and skips the take-off, still steps z; `BattleAISystem` skips. `MovementAnimationSystem`: `kHurtClip`, played once, `idle` without one, ahead of the jump. Docs: FORMAT `battle`, ARCHITECTURE §5.3 (`BattleCommands`, `BattleResolve`) and a §9 row, game-battle, game-domain, game-ecs, game-core; PLAN smoke test item 8. Tests: ActorAction (hurt from Ready, from a dash, restart, recover, kept press), ActorRules (moveLocked, not motionDriven, Hurt over Airborne), MovementSystem (stands, drops the jump; hurt in the air falls and lands without steering), BattleAISystem (a hurt opponent left alone, attacks once Ready), BattleDirector (either side hurt for hurtTime and stopped; runs down to Ready; a hit mid-dash: origin, hurt, cooldown back; no move: cooldown kept; a trade hurts both; a faint isn't hurt; the end leaves Ready; useMove → Hurt; a press while hurt fires as it ends), MovementAnimationSystem (hurt once, also in the air; idle without one; fixture `hopper` gains a `hurt` clip), ContentManifestLoader (hurtTime default and set; the broken fixture gains `hurtTime: -1`, 3 errors), SessionSchedule (a hurt player stands until BattleCommands ends it, walks the next step), GameSession (an exchange: hurt by the opponent's Tackle, stands, walks, attacks). Debug and Release build clean, layer and boundary checks pass; tests not run (the owner's) |

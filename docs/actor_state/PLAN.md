@@ -1,7 +1,7 @@
 # Actor state plan
 
 Status: **accepted** (owner, 2026-12-17: D89–D100 as recommended). Progress: [PROGRESS.md](PROGRESS.md). Decisions:
-[DECISIONS.md](../refactor/DECISIONS.md) D89–D108. Branch: `actor_state` (from `height`, `b360fde`). Commits:
+[DECISIONS.md](../refactor/DECISIONS.md) D89–D117. Branch: `actor_state` (from `height`, `b360fde`). Commits:
 `[Actor MNN] <summary>`. ⚑ marks a public API or content format change. The general step rules (definition of done,
 sizes) are in [docs/refactor/PLAN.md](../refactor/PLAN.md). The review behind this plan is the owner's architecture page
 "Actor state architecture" (claude.ai artifact, 2026-12-17); this file is the record.
@@ -434,15 +434,199 @@ M05a          MoveMotion: hit . BattleResolve: faint, end   PlayerMovement: walk
               the session re-indexes . Warp: at its origin
 ```
 
+### M06: Locomotion, flying's part (D109) ⚑ `[S–M]`
+
+Detailed 2026-12-17 for flying (the first flyer is a wild Pokemon, not the player). Surfing stays out: no `Surfing`
+alternative until surfing is taken up (*Not in the model*: no one-alternative variant before its feature is planned;
+flying is planned now, so M06's `OnFoot`-only variant gets `Flying` in M07a of the same session).
+
+What is there today (checked against the source, 2026-12-17):
+
+- `MovementCapabilityComponent { Traversal flags }` comes from content `"traversal": {"modes": [...]}`, which no shipped
+  prefab uses. Three readers: `MovementSystem` (`isPassable` of each axis), `MoveMotionSystem`'s `isFree` (the dash)
+  and `FreeSpot::settle` (an evolution's move-out); without one, `Walking`.
+- `Map::isPassable` (tested in `MapTests`, `SessionNavigationTests`): walls block every mode; water needs `Surfing` or
+  `Flying`; any other tile needs one of the tile's flags, which are `Walking` on every tile (no loader sets them). So
+  `Traversal::Flying` alone cannot cross ground; `Walking | Flying` crosses ground and water.
+- The clips movement plays are fixed in `MovementAnimationSystem::clipNameFor` (`idle`, `walk`, `run`).
+
+Scope:
+
+- `ecs/movement/LocomotionComponent.h`: `struct OnFoot {}`, `using LocomotionMode = std::variant<OnFoot>`,
+  `struct LocomotionComponent { LocomotionMode mode; }`. `addMotion` (`GameComponents.cpp`) adds it to every mover,
+  OnFoot (D94's reasoning: it is what `MovementSystem` moves by). Runtime only in M06; M07a gives it a content key.
+- `ecs/movement/LocomotionRules.h/.cpp`: `enum class VerticalModel : std::uint8_t { Ballistic }` (Hover in M07a),
+  `struct LocomotionClips { const char *idle, *walk, *run; }`,
+  `struct LocomotionProfile { Traversal passable; bool jumpAllowed; VerticalModel vertical; LocomotionClips clips; }`;
+  `LocomotionRules::profileOf(const LocomotionMode &)` (one overload per alternative through `std::visit`, so a new mode
+  without a profile doesn't compile) and `profileOf(const Registry &, EntityID)` (OnFoot without a component).
+  OnFoot: `Walking`, jump allowed, Ballistic, `idle`/`walk`/`run`. No speed scale: nothing differs in speed until
+  surfing (D93's rule: a field comes with its first source). No writer function yet: M07b's take-off and landing
+  bring `LocomotionRules::request`, the only writer (D92, D110).
+- Readers switch to `profile.passable`: `MovementSystem`, `MoveMotionSystem::isFree` (via `advanceOut`),
+  `FreeSpot::settle`. `MovementAnimationSystem` plays `profile.clips`.
+- `MovementCapabilityComponent`, `TraversalDef` and the `"traversal"` key go (⚑ FORMAT §7): the profile is the one
+  source of what an actor may cross. `Traversal` stays the tiles' vocabulary. The unlock (the modes an actor may
+  enter) comes back with the first transition.
+- Docs: FORMAT §7 (`traversal` row removed), `game-ecs.md`, ARCHITECTURE §9 row.
+- Tests: new `LocomotionRulesTests` (OnFoot's profile; no component is OnFoot); GameComponents (`movement` and
+  `wander` add an OnFoot `LocomotionComponent`; the `traversal` cases go; `"traversal"` is now an unknown key);
+  FreeSpot (`settle` walks by the profile; its flier case moves to M07a); MovementSystem, MoveMotionSystem and
+  MovementAnimationSystem pass unchanged.
+- No behaviour change for shipped content (no prefab uses `traversal`).
+
+### M07: Flying (D110–D117)
+
+Settled with the owner 2026-12-17: D109–D117 as recommended, except D110: take-off and landing now (not "always
+flying"). Split: M07a (the hover model and a flying mode, ⚑ `game.json` `flight` and prefab `locomotion`), M07b
+(take-off and landing), M07c (a flyer in a battle), M07d (Spearow, Fearow and the flock in viridian_forest, ⚑ the
+importer's `hover` clip).
+
+What is there today (checked against the source, 2026-12-17):
+
+- `ElevationMode = variant<Grounded, Airborne, Flying>`; `Flying` is entered by nothing, and `VerticalMotion::step`
+  returns on it (`VerticalMotionTests` "Flying is left alone"). Only `VerticalMotion` writes elevation (D92).
+- `ActorRules::constraintsOf`: `motionDriven`, `moveLocked`, `actionStart` (None, Busy, Hurt, Airborne); Airborne is
+  `!elevation->grounded()`. No `jumpAllowed`. `MovementSystem` takes off unless `moveLocked`; `CreatureAISystem`'s
+  `canHop` checks grounded and recovery only.
+- Every creature's collider has no height (D86): its span is `[z, +inf)`, so it blocks a body at any height; finite
+  tops are the low rocks and the low fence.
+- The dash's hit span is `[z, z + reach]` from the dasher's z (D85; Tackle 0.25 tile), and `advanceOut` assumes the
+  dasher is grounded. A target is hit when its span overlaps.
+- Shadows (D87): at the floor under the entity, `1 − 0.5·clamp(height / jump.height)` of its width. Sprites and the
+  health bar are drawn raised by z; draw depth is `max(position + sortOffset, floor depth + 1)` (H04).
+- Proximity triggers, warps and pickups compare footprints only (D88).
+- PMD Spearow's `Idle` and `Walk` stand and hop on the ground; its `Hover` flaps in place. Fearow's `Idle`, `Walk` and
+  `Hover` all flap. `import_pokemon.py` imports neither's `Hover`.
+
+#### M07a: Flying and the hover model ⚑ `[M]`
+
+- `LocomotionMode = std::variant<OnFoot, Flying>`, `Flying { bool landing; }` (landing from M07b);
+  `enum class LocomotionKind { OnFoot, Flying }` names a mode in content and requests. `LocomotionComponent` gains
+  `modes` (the kinds it may enter: the unlock, D110). Prefab key `"locomotion": {"mode": "onFoot" | "flying",
+  "modes": [...]}` (absent: onFoot only; `modes` defaults to `[mode]` and must include it; needs `movement` or
+  `wander`, else a load error), read by `addMotion` through `ctx.def<LocomotionDef>()`. Flying's profile: passable `Walking | Flying` (ground and water, never walls; `Map` unchanged), jump not
+  allowed, `VerticalModel::Hover`, clips `hover`/`hover`/`hover` (D112, D113, D115).
+- `ElevationMode`: `Flying` becomes `Hovering { float base; float t; }` (D111): physical state, written only by
+  `VerticalMotion`. `VerticalMotion::Hover { height, battleHeight, ease, bob, bobPeriod }` in world px, s and 1/s, from
+  `game.json` `"flight"` (tiles and seconds; `ContentManifest::flight` → `GameConfig::flight`, each a new last member).
+  `VerticalMotion::hover(elevation, hover, aboveFloor, floor, dt)`: from Grounded or Airborne it becomes Hovering
+  from its z (the jump buffer and recovery cleared); `base` eases to `floor.z + aboveFloor`
+  (`base += (goal − base)·(1 − e^(−ease·dt))`); `z = max(floor.z, base + bob·sin(2π·t / bobPeriod))`. `step` on a
+  Hovering actor (a Ballistic profile, reached by no shipped content) starts a fall from its z.
+- `MovementSystem`: z by the profile's model (`step` or `hover`, at `hover.height`); a take-off only when
+  `constraints.jumpAllowed`.
+- `ActorConstraints::jumpAllowed` (D113, D93's first source): false when motion-driven, move-locked or the profile
+  forbids it. `CreatureAISystem::canHop` asks it, so a flyer's hop roll idles again (as an actor that can't hop today).
+- `MovementAnimationSystem`: the profile's clip for the gait, or the OnFoot clip if the set has none (a set without
+  `hover` flies with `idle`/`walk`/`run`).
+- Docs: FORMAT §2 (`game.json` `flight`) and §7 (`locomotion` row), `game-ecs.md`, `game-core.md`, ARCHITECTURE §5.3
+  (`PlayerMovement`/`AIMovement`) and a §9 row; D89's last sentence superseded by D111.
+- Tests: VerticalMotion (hover eases from the ground to the height, bobs within ±bob, follows a top below it, never
+  below the floor; from Airborne it takes over; `step` on Hovering falls; "Flying is left alone" goes), LocomotionRules
+  (Flying's profile), ActorRules (`jumpAllowed`: OnFoot yes, Flying no, hurt or dashing no), MovementSystem (a flyer
+  rises and holds, crosses water, passes over a low top and is blocked by an unbounded box, a jump press does nothing),
+  CreatureAISystem (a flyer never hops), MovementAnimationSystem (Flying plays `hover`; without one, `idle`/`walk`),
+  GameComponents (`locomotion` flying, onFoot, an unknown mode, without a mover), ContentManifestLoader (`flight`
+  default, set, errors), FreeSpot (the flier case back, by its profile).
+- Behaviour change: none for shipped content (nothing flies until M07c).
+
+#### M07b: Take-off and landing `[M]`
+
+- `ActorIntentComponent::locomotion`: `std::optional<LocomotionKind>`, a one-step request (cleared by
+  `clearPresses`, D95). No brain writes the mode.
+- `LocomotionRules` (the only writer, D92): `request(component, kind, grounded)` → whether it was taken: a kind not in
+  `modes` is refused; OnFoot → Flying only when grounded (not mid-jump), then `Flying{}`; Flying → OnFoot becomes
+  `Flying{landing = true}`; Flying{landing} → Flying cancels the landing. `touchDown(component)`: a landing Flying →
+  OnFoot.
+- `MovementSystem`, before the take-off: a request is tried unless motion-driven or move-locked; a landing is refused
+  where a walker couldn't stand (`isPassable` of the footprint with OnFoot's `passable`: not over water).
+  `VerticalMotion::hover` with `aboveFloor` 0 (a landing) eases down without the bob and touches down within 1 world px
+  of the floor: Grounded at the floor's z (no recovery), returns true; `MovementSystem` then calls `touchDown`.
+  A take-off from the ground is Grounded → Hovering from z: it rises.
+- `CreatureAISystem`: a creature whose `modes` has both kinds, at the end of an idle, asks for the other mode with a
+  chance of 1 in `MODE_CHANGE_CHANCE_DENOMINATOR` (4), then idles again for `IDLE_TIMER_MIN`; else as today (hop or
+  move). Only two-mode creatures roll, so every other wanderer's random sequence is unchanged. A landed Spearow walks
+  and hops as any walker (its `Walk` is a hop on the ground).
+- Docs: `game-ecs.md`, ARCHITECTURE §5.3 (`CreatureAI`, `AIMovement`), FORMAT `locomotion`.
+- Tests: LocomotionRules (each request and refusal, touchDown), VerticalMotion (a landing eases down without the bob
+  and touches down; from the ground a hover rises), MovementSystem (a land request: down, then OnFoot and Grounded;
+  refused over water; a take-off request: only grounded, then rises; ignored mid-dash or hurt; a kind not in `modes`
+  ignored), CreatureAISystem (a two-mode flyer lands and takes off by the roll; a one-mode one never asks).
+- Behaviour change: none for shipped content.
+
+#### M07c: A flyer in a battle `[S]`
+
+- `LocomotionRules::hoverHeightOf(registry, id, hover)`: a landing flyer 0, a combatant flyer
+  `flight.battleHeight` (0.1 tile, inside Tackle's reach), others `flight.height` (0.75) (D114). `MovementSystem`
+  passes it to `hover`. A flyer that landed fights on foot (its brain doesn't run in a battle, D114).
+- `ActorRules`: `actionStart = Airborne` only for a ballistic `Airborne`; a hoverer may start a move. The dash keeps
+  its z (motion-driven: `MovementSystem` skips it, so the hover pauses), and its hit span is `[z, z + reach]` from its
+  hover z (`advanceOut`'s comment corrected). A hurt flyer hovers on (moveLocked steps z, D105).
+- `ShippedContentTests`: `flight.battleHeight + flight.bob` is below every dash's `reach` (so every move can hit a
+  flyer in a battle); `flight.height − flight.bob` is above `jump.height` (out of a fight it is over every jumper).
+- Docs: `game-battle.md`, ARCHITECTURE §5.3 (`BattleCommands`: Airborne is ballistic only), FORMAT `flight`.
+- Tests: ActorRules (Hovering: may start a move), MovementSystem (a combatant flyer eases down to the battle height,
+  back up after), BattleDirector (a flyer uses Tackle while hovering; the player's Tackle hits a flyer at the battle
+  height and misses one at cruise height), SessionSchedule (the battle starts: the flyer is within the reach after
+  0.3 s).
+- Behaviour change: none for shipped content (still nothing flies).
+
+#### M07d: Spearow, Fearow and the flock ⚑ `[S]`
+
+- `import_pokemon.py`: `Hover` → clip `hover` (looping; its offset puts its feet on Idle's). Only Spearow and Fearow
+  have one, so no shipped set changes.
+- Run the importer: `animations/spearow|fearow`, `prefabs/forms/…`, `prefabs/pokemon/…`, species stubs, filled in
+  (D117): Spearow normal/flying, base 40/60/30/31/31/70, baseExp 52, mediumFast; Fearow normal/flying, base
+  65/90/65/61/61/100, baseExp 155, mediumFast; both `["tackle"]`. No evolution (wild only).
+- The flock: wild prefabs can't be hand-edited, so the map placements set `locomotion` (`mode` flying, `modes`
+  flying and onFoot: they land and take off). viridian_forest:
+  four Spearow (`wild_ambush`, proximity radius 1.25, levels [3, 5]) in the north-east, each held to the same block of
+  tiles by `wander.allowedTiles`; one Fearow (`wild_battle`, levels [6, 8]) in the north-west. Re-run `import_tiled.py`.
+- Docs: FORMAT §5.1 (the `hover` clip), the add-a-Pokemon recipe (a flyer's placement), PROGRESS.
+- Tests: ShippedContent (the two species' types and stats; viridian_forest's flyers fly and start in open ground);
+  `import_pokemon.py --check` and `import_tiled.py --check` pass.
+- Behaviour change (intended): viridian_forest has five flying wild Pokemon.
+
+#### M07 heights and timing (D111, D114)
+
+Numbers: `tileSize` 128 world px, the jump 0.5 tile over 0.55 s, Tackle's `reach` 0.25 and `windup` 0.35 s, and the
+proposed `flight`: `height` 0.75, `battleHeight` 0.1, `bob` 0.04 (tiles), `bobPeriod` 1.2 s, `ease` 6 /s.
+
+```
+Heights above the floor (tiles)        out of a battle              in a battle
+ 0.79 ┤                                ┐ flyer 0.75 ± 0.04:
+ 0.75 ┤  ~~~F~~~                       ┘ above every jump and reach
+ 0.50 ┤  player's jump apex (0.5)
+ 0.39 ┤                                                              ┐ the flyer's own Tackle reaches
+      │                                                              │ [z, z + 0.25]: the player clears
+      │                                                              ┘ it in ~0.26 s of a 0.55 s jump
+ 0.25 ┤  Tackle's reach from the ground (D85) ─────────────────────────────
+ 0.14 ┤                                                              ┐ flyer 0.1 ± 0.04:
+ 0.10 ┤                                                   ~~~F~~~    ┘ inside the reach: it can be hit
+ 0.00 ┴  floor (the shadow is here, half size above 0.5)
+```
+
+```
+The battle starts at 0: base = 0.1 + 0.65·e^(−6t) (tiles; + bob)
+              0    100  200  300  400  500  600  700  800 ms
+              |....|....|....|....|....|....|....|....|
+z  > 0.25     ^^^^^^^^^^^^^^^                               out of reach (a dash meets the body, no hit)
+z <= 0.25                    ..........................     within the reach, bob included, from ~0.3 s
+player        P wwwwwwwwwwwwwwwwww>>*                       a Tackle pressed at 0 connects at ~0.4 s: a hit
+              Ease 4 /s would reach it only at ~0.44 s, so a Tackle pressed at once could pass over it.
+```
+
+Out of a battle, a flyer rises from the ground in the first steps after the map loads (95 % of the way in 0.5 s): the
+spawn has no `GameConfig`, so it starts grounded at z 0.
+
 ### Later, with their feature
 
 - **A move's interrupt policy** (from M05, D102): with the first move that must not be interrupted in some phase.
   `"interrupt": "always" | "windup" | "never"` on the move (absent: always); `never` takes the damage without Hurt.
-- **M06 Locomotion and surfing.** `LocomotionComponent { variant<OnFoot, Surfing, Flying> }`,
-  `LocomotionRules::profileOf(mode, config)` → passable `Traversal`, speed scale, jump allowed, vertical model, clips.
-  `MovementSystem` and the dash's `isFree` read `profile.passable`. `MovementCapabilityComponent` becomes the modes it
-  may enter (an unlock); `Traversal` stays the tiles' vocabulary. Surf's way on and off.
-- **M07 Flying.** `Flying` leaves `ElevationMode` for a hover model (z eases to a target) chosen by the profile.
+- **Surfing** (after M06, D109): a `Surfing` alternative and its profile (passable water, a speed scale, no jump),
+  surf's way on and off (`LocomotionRules::enter`, the first writer of the mode), the unlock of the modes an actor may
+  enter.
 - **A leap attack.** `VerticalMotion::launch(elevation, arc)`, and an air permission for that motion in `ActorRules`.
 
 ## Risks
