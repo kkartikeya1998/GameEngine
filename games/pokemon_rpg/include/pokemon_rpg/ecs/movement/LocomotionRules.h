@@ -4,6 +4,7 @@
 
 #include "engine/ecs/EntityID.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 #include "pokemon_rpg/world/Traversal.h"
 
 namespace engine { class Registry; }
@@ -72,8 +73,9 @@ namespace LocomotionRules
     bool isLanding(const LocomotionComponent *locomotion);
 
     // How far above its floor a hovering entity holds (world px): 0 while
-    // landing, else hover.height.
-    float hoverHeightOf(const engine::Registry &registry, engine::EntityID id, float height);
+    // landing; in a battle (a CombatantComponent) hover.battleHeight, within a
+    // dash's reach (D114); else hover.height.
+    float hoverHeightOf(const engine::Registry &registry, engine::EntityID id, const VerticalMotion::Hover &hover);
 }
 
 } // namespace pokemon_rpg

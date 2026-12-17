@@ -1,6 +1,7 @@
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 
 #include "engine/ecs/Registry.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 
 namespace pokemon_rpg
 {
@@ -60,9 +61,11 @@ namespace LocomotionRules
         return flying && flying->landing;
     }
 
-    float hoverHeightOf(const Registry &registry, EntityID id, float height)
+    float hoverHeightOf(const Registry &registry, EntityID id, const VerticalMotion::Hover &hover)
     {
-        return isLanding(registry.get<LocomotionComponent>(id)) ? 0.f : height;
+        if (isLanding(registry.get<LocomotionComponent>(id)))
+            return 0.f;
+        return registry.has<CombatantComponent>(id) ? hover.battleHeight : hover.height;
     }
 }
 

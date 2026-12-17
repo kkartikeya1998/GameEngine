@@ -6,6 +6,7 @@
 #include <variant>
 
 #include "engine/ecs/Registry.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 
 namespace pokemon_rpg
@@ -108,13 +109,18 @@ TEST_SUITE("LocomotionRules")
         CHECK_FALSE(LocomotionRules::isLanding(&always));
     }
 
-    TEST_CASE("hoverHeightOf: 0 while landing, else the height")
+    TEST_CASE("hoverHeightOf: the height, the battle's in a battle, 0 while landing (D114)")
     {
+        const VerticalMotion::Hover hover{96.f, 12.f, 6.f, 5.f, 1.2f};
         Registry registry;
         const EntityID bird = registry.create();
-        CHECK(LocomotionRules::hoverHeightOf(registry, bird, 96.f) == 96.f); // no component
-        registry.add<LocomotionComponent>(bird, Flying{true}, LocomotionKinds{LocomotionKind::Flying});
-        CHECK(LocomotionRules::hoverHeightOf(registry, bird, 96.f) == 0.f);
+        CHECK(LocomotionRules::hoverHeightOf(registry, bird, hover) == 96.f); // no component
+        registry.add<LocomotionComponent>(bird, Flying{}, LocomotionKinds{LocomotionKind::Flying});
+        CHECK(LocomotionRules::hoverHeightOf(registry, bird, hover) == 96.f);
+        registry.add<CombatantComponent>(bird);
+        CHECK(LocomotionRules::hoverHeightOf(registry, bird, hover) == 12.f);
+        registry.get<LocomotionComponent>(bird)->mode = Flying{true};
+        CHECK(LocomotionRules::hoverHeightOf(registry, bird, hover) == 0.f); // landing, even in a battle
     }
 }
 

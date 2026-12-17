@@ -16,7 +16,7 @@ enum class ActionRefusal : std::uint8_t
     None,
     Busy,     // already using one (its ActionComponent is UsingMove)
     Hurt,     // stopped by a hit (ActionComponent: Hurt, D105)
-    Airborne, // not on its floor: no move starts in the air (D85)
+    Airborne, // in a jump's or a fall's arc: no move starts there (D85); a hoverer may (D114)
 };
 
 // What an actor may try this step, from its state (docs/actor_state, D93).

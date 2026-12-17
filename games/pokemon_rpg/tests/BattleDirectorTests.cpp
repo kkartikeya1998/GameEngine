@@ -714,6 +714,18 @@ TEST_SUITE("BattleDirector")
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
     }
 
+    TEST_CASE("a hovering user may use a move (D114)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        auto &elevation = f.registry.add<ElevationComponent>(f.player);
+        elevation.z = 12.f;
+        elevation.mode = Hovering{12.f, 0.f};
+        CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
+        CHECK(dashing(f.registry, f.player));
+    }
+
     TEST_CASE("the dash goes towards the aim from the box's centre, and plays walk without an attack clip")
     {
         Fixture f;

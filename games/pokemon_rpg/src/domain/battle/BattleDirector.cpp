@@ -185,8 +185,9 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
     if (!action)
         return R::Err(BattleError::CannotAct); // refused, never given one (D92)
     // The action (busy, hurt), then the cooldown, then the air: no move starts
-    // in the air (D85), as a dash keeps z as it is and the aim is taken from the
-    // ground position.
+    // in a jump's or a fall's arc (D85), as a dash keeps z as it is and the aim
+    // is taken from the ground position. A hoverer may start one (D114): its
+    // z holds while it dashes.
     const ActionRefusal refusal = ActorRules::constraintsOf(registry_, user).actionStart;
     if (refusal == ActionRefusal::Busy)
         return R::Err(BattleError::Busy);
