@@ -16,12 +16,18 @@ struct MoveHit;
 // ---------------------------------------------------------------------------
 // MoveMotionSystem — advances every move in motion (D52, docs/battle §8.5).
 // Today that is the dash (DashComponent):
+//   - Windup: stands at the origin, facing along `dir`, for `windup` s; the
+//     rest of the step that ends it goes to Out.
 //   - Out: moves `speed · dt` along `dir`, swept in sub-steps of at most half
 //     the box's smallest side, so it can't pass through a thin collider. The
 //     first opposing combatant it touches (earliest along the sweep, lower
-//     id on a tie) stops it exactly at contact and appends one MoveHit. A
-//     wall, the map's edge or a solid non-combatant (INavigationQuery) stops
-//     it just before. At `maxDistance` it turns back. Either way: Back.
+//     id on a tie) stops it exactly at contact and appends one MoveHit. It
+//     hits only a target whose span (CollisionQuery::spanOf at its
+//     ElevationComponent's z) overlaps [z, z + reach] above the dasher's
+//     feet (D85): one that jumped higher is missed, and its body, unbounded,
+//     blocks the dash like a wall, so it turns back with no hit. A wall, the
+//     map's edge or a solid non-combatant (INavigationQuery, the dasher's
+//     volume at its z) stops it just before. At `maxDistance` it turns back. Either way: Back.
 //   - Back: moves towards `origin` at `speed`, and at it the component is
 //     removed. The way back retraces a path that was free; it isn't checked.
 //   - An entity that is no longer a combatant (the battle ended) is snapped

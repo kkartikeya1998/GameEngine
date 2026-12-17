@@ -22,6 +22,7 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/DashComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
@@ -105,6 +106,7 @@ std::string_view describe(BattleError error)
     case BattleError::NotInBattle: return "the user is not in a running battle";
     case BattleError::Busy: return "the user is still in a move";
     case BattleError::OnCooldown: return "the user's move is on cooldown";
+    case BattleError::Airborne: return "the user is in the air";
     case BattleError::NoSuchMove: return "the slot holds no move";
     case BattleError::NoMotion: return "the move's motion can't start";
     }
@@ -181,6 +183,10 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
         return R::Err(BattleError::Busy);
     if (combatant->cooldown > 0.f)
         return R::Err(BattleError::OnCooldown);
+    // No move starts in the air (D85): a dash keeps z as it is, and the aim is
+    // taken from the ground position.
+    if (const auto *elevation = registry_.get<ElevationComponent>(user); elevation && !elevation->grounded())
+        return R::Err(BattleError::Airborne);
     const auto *moveset = registry_.get<MovesetComponent>(user);
     if (!moveset || slot >= moveset->count || !moveset->slots[slot].valid())
         return R::Err(BattleError::NoSuchMove);

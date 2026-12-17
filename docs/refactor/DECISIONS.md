@@ -1252,6 +1252,13 @@ A dash hits with its footprint × `[0, reach]` (tiles; absent = unbounded, today
 place (the tell). Tackle: `reach: 0.25`, `windup: 0.35`. An airborne user can't start a move (`BattleError::Airborne`,
 dropped like a press on cooldown); a jump press while dashing is dropped; the opponent doesn't jump.
 
+*Clarified (H08, 2026-12-17):* the hit span is `[z, z + reach]` from the dasher's own z, which is its floor's, as it
+is grounded (on the map's ground, `[0, reach]`; on a low top it reaches as far above that). A target is hit when its
+collider's span at its z overlaps it; spans that only touch don't overlap, so feet exactly at the reach are missed. A
+given `reach` must be > 0 (a dash that can hit nothing has no use); a given `windup` must be ≥ 0 (0 is the same as
+none, so a file can state it). The rest of the step in which the windup ends goes to the rush, so the rush starts
+exactly `windup` s late.
+
 ### D86: Every solid box with a finite top can be stood on; creatures stay unbounded · **Accepted** (owner, 2026-12-17) · height H03
 `MovementSystem` resolves x, y, then z: coming down over a box lands on its top, walking off a top falls. No `FreeSpot`
 on landing. Creatures keep colliders without a height, so a jump never clears one and nobody lands on one.

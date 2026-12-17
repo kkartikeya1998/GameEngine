@@ -45,7 +45,8 @@ public:
 
     /// dash: a DashComponent from the user's position along normalize(aim −
     /// the centre of its box) (its facing if the aim is on the centre), with
-    /// the motion's range and speed in world px.
+    /// the motion's range, speed and reach in world px (an absent reach:
+    /// kUnbounded) and its windup (Windup first if it is > 0).
     static MoveRunner withBuiltinMotions();
 };
 

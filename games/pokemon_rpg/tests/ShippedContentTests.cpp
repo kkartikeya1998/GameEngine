@@ -422,6 +422,9 @@ TEST_SUITE("ShippedContent")
         REQUIRE(dash != nullptr);
         CHECK(dash->range == 1.f); // tiles (D60)
         CHECK(dash->speed == 14.f);
+        REQUIRE(dash->reach.has_value()); // the dodge (D85): a jump at the tell clears it
+        CHECK(*dash->reach == 0.25f);
+        CHECK(dash->windup == 0.35f);
 
         const auto tackleHandle = f.assets.handle<MoveMetadata>("tackle");
         const auto knowsTackle = [&](const Registry &registry, EntityID entity)

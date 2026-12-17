@@ -16,12 +16,18 @@ MotionRegistry MotionRegistry::withBuiltinMotions()
             DashMotion m;
             m.range = in.required<float>("range");
             m.speed = in.required<float>("speed");
+            if (in.contains("reach"))
+                m.reach = in.required<float>("reach");
+            m.windup = in.optional<float>("windup", 0.f);
             return m;
         },
         [](const DashMotion &m, MotionCheck &check)
         {
             check.expect(m.range > 0.f, "range", std::format("must be > 0 (got {})", m.range));
             check.expect(m.speed > 0.f, "speed", std::format("must be > 0 (got {})", m.speed));
+            if (m.reach)
+                check.expect(*m.reach > 0.f, "reach", std::format("must be > 0 (got {})", *m.reach));
+            check.expect(m.windup >= 0.f, "windup", std::format("must be >= 0 (got {})", m.windup));
         });
     return motions;
 }
