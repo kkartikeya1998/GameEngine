@@ -29,6 +29,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     TextWrapTests.cpp
     ActorActionTests.cpp
     ActorRulesTests.cpp
+    LocomotionRulesTests.cpp
     MovementSystemTests.cpp
     MovementAnimationSystemTests.cpp
     VerticalMotionTests.cpp

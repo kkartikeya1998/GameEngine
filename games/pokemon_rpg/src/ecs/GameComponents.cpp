@@ -27,7 +27,7 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
@@ -58,13 +58,14 @@ namespace
     }
 
     // What every moving entity has, whoever decides where it goes: the
-    // intent is what MovementSystem moves it by (D94).
+    // intent is what MovementSystem moves it by (D94), on foot (D109).
     void addMotion(SpawnContext &ctx)
     {
         ctx.ensure<VelocityComponent>();
         ctx.ensure<MovementStateComponent>();
         ctx.add<DirectionComponent>(Direction::DOWN);
         ctx.add<ActorIntentComponent>();
+        ctx.add<LocomotionComponent>();
     }
 
     MovementDef parseMovement(JsonReader &in)
@@ -87,37 +88,6 @@ namespace
     {
         addMotion(ctx);
         ctx.add<FreeMovementComponent>(def.speed, def.sprintMultiplier);
-    }
-
-    TraversalDef parseTraversal(JsonReader &in)
-    {
-        TraversalDef def;
-        const auto modes = in.required<std::vector<std::string>>("modes");
-        const bool readable = in.ok(); // else an element may stand for one already reported
-        for (std::size_t i = 0; i < modes.size(); ++i)
-        {
-            if (modes[i] == "walking")
-                def.modes = def.modes | Traversal::Walking;
-            else if (modes[i] == "surfing")
-                def.modes = def.modes | Traversal::Surfing;
-            else if (modes[i] == "flying")
-                def.modes = def.modes | Traversal::Flying;
-            else if (readable)
-                in.error(std::format("modes[{}]", i),
-                         std::format("expected one of \"walking\", \"surfing\", \"flying\", got \"{}\"", modes[i]));
-        }
-        return def;
-    }
-
-    void checkTraversal(const TraversalDef &def, ComponentCheck &check)
-    {
-        if (!any(def.modes))
-            check.errorAt("modes", "needs at least one mode");
-    }
-
-    void spawnTraversal(const TraversalDef &def, SpawnContext &ctx)
-    {
-        ctx.add<MovementCapabilityComponent>(def.modes);
     }
 
     WanderDef parseWander(JsonReader &in)
@@ -359,7 +329,6 @@ namespace
 void registerGameComponents(ComponentRegistry &components, Random &random)
 {
     components.add<MovementDef>("movement", parseMovement, checkMovement, spawnMovement);
-    components.add<TraversalDef>("traversal", parseTraversal, checkTraversal, spawnTraversal);
     components.add<WanderDef>("wander", parseWander, checkWander, spawnWander);
     components.add<CreatureDef>("creature", parseCreature, checkCreature,
                                 [&random](const CreatureDef &def, SpawnContext &ctx) { spawnCreature(def, ctx, random); });

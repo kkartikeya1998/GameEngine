@@ -6,7 +6,7 @@ Before this: the [height plan](../height/PROGRESS.md) (H01–H09), finished.
 
 ## Next step
 
-M06: Locomotion, flying's part (PLAN *M06*, D109), then M07a–M07d (D110–D117).
+M07a: Flying and the hover model (PLAN *M07a*, D110–D113, D115), then M07b–M07d.
 
 ## Status
 
@@ -22,7 +22,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | M05 | Hurt and interruption | split → M05a/M05b, done | | 2026-12-17 | D101–D108 accepted (hurtTime 0.2 s) |
 | M05a | The interruption | done | 42d548b | 2026-12-17 | `InterruptReason {BattleEnded, Hit}`; `ActorAction::interrupt` → Ready and where the motion leaves the actor (`restOf(DashState, reason)`: the origin); `BattleDirector::release` interrupts (private `interrupt`: position, `stop`); the session's `afterCombatantsStep` (was `forgetDestroyedCombatants`) re-indexes the combatants; `MoveMotionSystem`'s no-combatant path a fallback through `interrupt`. Behaviour change D104 |
 | M05b | Hurt ⚑ | done | 3b056dd, d80bc04 | 2026-12-17 | `Hurt {left}` in `ActionState`; `ActorAction::hurt` (interrupt(Hit), then Hurt; restarts), `recover`, `isHurt`; `game.json` `battle.hurtTime` (0.2 s, > 0) → `BattleTuning` → `GameConfig::battle.hurtTime`; `BattleDirector::apply` hurts a target left with HP (placed, stopped, cooldown back if it was using a move), `update` recovers with the cooldowns; `ActorConstraints::moveLocked`, `ActionRefusal::Hurt` → `BattleError::Hurt` (after Busy, momentary); `MovementSystem` stands a move-locked mover but steps z; `BattleAISystem` skips it; `MovementAnimationSystem` plays `hurt` once (idle without one). Behaviour change: a hit stops its target and cancels its move |
-| M06 | Locomotion, flying's part ⚑ | todo | | | D109; surfing later |
+| M06 | Locomotion, flying's part ⚑ | done, tests pending | | 2026-12-17 | `ecs/movement/LocomotionComponent` (`variant<OnFoot>`, added by `addMotion`), `LocomotionRules::profileOf` (`LocomotionProfile {passable, jumpAllowed, VerticalModel, LocomotionClips}`); `MovementSystem`, the dash's `isFree`, `FreeSpot::settle` read `passable`, `MovementAnimationSystem` the clips; `MovementCapabilityComponent` and `traversal` removed. No behaviour change |
 | M07 | Flying | split → M07a–M07d | | | D110–D117 accepted 2026-12-17 |
 | M07a | Flying and the hover model ⚑ | todo | | | |
 | M07b | Take-off and landing | todo | | | |
@@ -40,6 +40,7 @@ Newest first. One entry per session.
 
 | Date | Step | Summary |
 |---|---|---|
+| 2026-12-17 | M06 | `LocomotionComponent` with every mover (OnFoot) and `LocomotionRules` (D109); the three passability readers and the gait's clips go through the profile; `traversal`, `TraversalDef` and `MovementCapabilityComponent` removed (no shipped prefab used it; now an unknown component). Docs: FORMAT §7, game-ecs, prefabs-and-components, ARCHITECTURE §9. Tests: new LocomotionRules (2); GameComponents (every mover on foot; `traversal` unknown), MovementSystem and FreeSpot (by the profile), PokemonGame (component list). Debug and Release build clean, layer and boundary checks pass; tests not run (the owner's) |
 | 2026-12-17 | M06, M07 | Detailed for flying (the first flyers wild Pokemon; surfing stays out of the variant) and settled with the owner: D109–D117 as recommended, except D110: take-off and landing now instead of "always flying" (the modes a creature may enter are `locomotion.modes`, the unlock that replaces `traversal`; the wander AI of a two-mode creature lands and takes off with a 1-in-4 roll). M07 split into M07a (hover), M07b (take-off and landing), M07c (battle), M07d (content). PLAN *M07 heights and timing* drawn for `flight` 0.75 / 0.1 / ease 6 |
 | 2026-12-17 | M05 | Tests and the hurt smoke test passed (owner). M05a and M05b marked done |
 | 2026-12-17 | M05b | Owner's run of the touched suites: 205 of 206 cases passed; "the battle's end leaves a hurt side Ready" failed. A real bug: `ActorAction::interrupt` ended only a `UsingMove`, so a side hurt when the battle ended stayed hurt, and with nothing to run Hurt down outside a battle it could never move again. Fixed: `interrupt` ends a Hurt too (back to Ready, nowhere to be put); new ActorAction case. Debug and Release build clean (the first Debug link failed once on `PokemonRPG.exe`, most likely held open by a running game; the rebuild linked), checks pass; tests not re-run (the owner's) |

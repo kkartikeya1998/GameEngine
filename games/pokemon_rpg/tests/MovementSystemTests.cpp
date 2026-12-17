@@ -12,6 +12,7 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
@@ -269,24 +270,24 @@ TEST_SUITE("MovementSystem")
         CHECK(nav.passableAsked.empty());
     }
 
-    TEST_CASE("traversal comes from MovementCapabilityComponent, else walking")
+    TEST_CASE("the tiles it may cross come from its locomotion profile (D109)")
     {
         Registry registry;
         FakeNavigation nav;
         EntityID id = makeMover(registry, {1.f, 0.f});
 
-        SUBCASE("no capability")
+        SUBCASE("no LocomotionComponent: on foot")
         {
             MovementSystem::update(registry, id, nav, kNoJump, kDt);
             REQUIRE(nav.passableAsked.size() == 1);
             CHECK(nav.passableAsked[0] == Traversal::Walking);
         }
-        SUBCASE("surf and fly")
+        SUBCASE("on foot")
         {
-            registry.add<MovementCapabilityComponent>(id, Traversal::Surfing | Traversal::Flying);
+            registry.add<LocomotionComponent>(id);
             MovementSystem::update(registry, id, nav, kNoJump, kDt);
             REQUIRE(nav.passableAsked.size() == 1);
-            CHECK(nav.passableAsked[0] == (Traversal::Surfing | Traversal::Flying));
+            CHECK(nav.passableAsked[0] == Traversal::Walking);
         }
     }
 

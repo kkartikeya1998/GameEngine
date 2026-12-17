@@ -16,7 +16,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementCapabilityComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -164,8 +164,7 @@ namespace
                     engine::AssetHandle<MoveMetadata> move, BattleSide side, float dt)
     {
         const auto *collision = registry.get<CollisionComponent>(id);
-        const auto *capability = registry.get<MovementCapabilityComponent>(id);
-        const Traversal modes = capability ? capability->flags : Traversal::Walking;
+        const Traversal modes = LocomotionRules::profileOf(registry, id).passable;
         // A dasher is grounded (BattleDirector refuses a move in the air), so z is its floor's.
         const float z = zOf(registry, id);
         const ZSpan hitSpan{z, z + dash.reach};

@@ -6,7 +6,6 @@
 #include "engine/math/Range.h"
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
-#include "pokemon_rpg/world/Traversal.h"
 
 namespace engine { class Random; }
 
@@ -17,19 +16,13 @@ namespace pokemon_rpg
 // also hold runtime state, which a file can't set.
 
 // "movement": moves freely, driven by input. Adds FreeMovementComponent and
-// what moving needs: velocity, direction (down), movement state and an
-// ActorIntentComponent (what it is moved by, D94).
+// what moving needs: velocity, direction (down), movement state, an
+// ActorIntentComponent (what it is moved by, D94) and a LocomotionComponent
+// (on foot, D109).
 struct MovementDef
 {
     float speed = 0.f; // world px/s
     float sprintMultiplier = 1.5f;
-};
-
-// "traversal": the terrain the entity can cross. Without it, walking only.
-// Adds MovementCapabilityComponent.
-struct TraversalDef
-{
-    Traversal modes = Traversal::None;
 };
 
 // "wander": walks around by itself. Adds WanderAIComponent, what moving needs

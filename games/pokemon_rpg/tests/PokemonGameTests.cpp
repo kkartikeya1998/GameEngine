@@ -99,7 +99,7 @@ TEST_SUITE("PokemonGame")
     TEST_CASE("a prefab may use the engine's and the game's components")
     {
         PokemonGame game(TestAssets::fixture("content"));
-        for (const char *name : {"sprite", "animation", "collider", "movement", "traversal", "wander", "creature",
+        for (const char *name : {"sprite", "animation", "collider", "movement", "wander", "creature",
                                  "wild", "health", "inventory", "playerControl", "interactable", "worldItem"})
         {
             CAPTURE(name);
