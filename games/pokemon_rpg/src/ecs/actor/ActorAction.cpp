@@ -11,6 +11,11 @@ namespace ActorAction
     namespace
     {
         Vec2f homeOfMotion(const DashState &dash) { return dash.origin; }
+
+        // Where an interrupted motion leaves its actor, one overload per motion
+        // type (D103). The dash snaps to its origin, whatever the reason: where
+        // it stood (its legs aren't all collision-checked) and the camera held.
+        Vec2f restOf(const DashState &dash, InterruptReason) { return dash.origin; }
     }
 
     bool start(ActionComponent &action, UsingMove move)
@@ -22,6 +27,16 @@ namespace ActorAction
     }
 
     void finish(ActionComponent &action) { action.state = Ready{}; }
+
+    std::optional<Vec2f> interrupt(ActionComponent &action, InterruptReason reason)
+    {
+        const UsingMove *move = usingMove(&action);
+        if (!move)
+            return std::nullopt;
+        const Vec2f at = std::visit([reason](const auto &motion) { return restOf(motion, reason); }, move->motion);
+        action.state = Ready{};
+        return at;
+    }
 
     void keep(ActionComponent &action, KeptAttack attack) { action.kept = attack; }
 

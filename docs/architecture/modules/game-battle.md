@@ -101,8 +101,11 @@ classDiagram
   `InteractionDirector`, which reaches it through `StepContext::battles()`. Nothing outside the session can start a
   battle: `GameSession` exposes only `battles() const`.
 - The battle's components exist only while it runs. The end removes `CombatantComponent`, `HealthBarComponent` and
-  `BattleAIComponent` from every live side and stops the opponent. A dash still running is snapped back to its origin
-  by `MoveMotionSystem` once its entity is no longer a combatant.
+  `BattleAIComponent` from every live side and stops the opponent. First it interrupts each side's move
+  (`ActorAction::interrupt(BattleEnded)`, actor_state M05a, D104): a dash still running is put back at its origin and
+  stopped in the step the battle ends, and the session's battle-stage wrapper re-indexes the combatants afterwards
+  (the director has no `SpatialIndex`). `MoveMotionSystem` still snaps a dasher that is no longer a combatant, as a
+  fallback for a component removed by other code.
 - `onDone` is guarded by a liveness token and the battle's serial, as `InteractionDirector` guards its callbacks: a
   call after the director is gone, or for an aborted battle, does nothing. `MapLoaded` aborts without calling it,
   because the script is aborted by the same event.

@@ -42,6 +42,7 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
@@ -359,6 +360,33 @@ TEST_SUITE("SessionSchedule")
 
         f.scheduler.runFrame(f.ctx, frame(1)); // no new press: nothing more
         CHECK(TestEvents::drain<InteractionRequested>(f.events).empty());
+    }
+
+    TEST_CASE("a faint in BattleResolve puts the dasher back at its origin, indexed there, in that step (D104)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID wild = f.readyToFight();
+        const StatsComponent stats{10, 10, 10, 10, 10, {}};
+        for (EntityID id : {f.player, wild})
+        {
+            f.registry.get<CreatureComponent>(id)->species = f.assets->handle<Species>("bulbasaur");
+            f.registry.get<CreatureComponent>(id)->level = 5;
+            f.registry.add<StatsComponent>(id, stats);
+        }
+        f.registry.get<HealthComponent>(wild)->currentHP = 1; // the first hit faints it
+        const Vec2f origin{T * 0.5f, T * 2.f};
+        f.pressAttack(0, {T * 2.5f - 8.f, T * 2.f - 24.f});
+        for (int i = 0; i < 120 && f.battles.isRunning(); ++i)
+            f.scheduler.runFrame(f.ctx, frame(1));
+
+        REQUIRE_FALSE(f.battles.isRunning()); // won by the hit, in BattleResolve
+        CHECK_FALSE(f.dashing());
+        const auto *pos = f.registry.get<PositionComponent>(f.player);
+        CHECK(pos->x == origin.x);
+        CHECK(pos->y == origin.y);
+        CHECK(f.spatial.query(AABB{origin.x - 1.f, origin.y - 1.f, 2.f, 2.f},
+                              [&](EntityID id) { return id == f.player; }));
     }
 
     TEST_CASE("after a fixed step the index holds the moved player at its new box")

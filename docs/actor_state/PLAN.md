@@ -1,7 +1,7 @@
 # Actor state plan
 
 Status: **accepted** (owner, 2026-12-17: D89–D100 as recommended). Progress: [PROGRESS.md](PROGRESS.md). Decisions:
-[DECISIONS.md](../refactor/DECISIONS.md) D89–D100. Branch: `actor_state` (from `height`, `b360fde`). Commits:
+[DECISIONS.md](../refactor/DECISIONS.md) D89–D108. Branch: `actor_state` (from `height`, `b360fde`). Commits:
 `[Actor MNN] <summary>`. ⚑ marks a public API or content format change. The general step rules (definition of done,
 sizes) are in [docs/refactor/PLAN.md](../refactor/PLAN.md). The review behind this plan is the owner's architecture page
 "Actor state architecture" (claude.ai artifact, 2026-12-17); this file is the record.
@@ -276,11 +276,168 @@ So for Tackle, a press during the dash never fires (A): the cooldown ends about 
 buffer. The press that counts is the one made in the last 0.25 s of the cooldown (B). "Fired when the dash ends" needs
 a move whose cooldown ends before its dash does; the test uses one.
 
+### M05: Hurt and interruption (D101–D108)
+
+Detailed 2026-12-17 from the outline and settled with the owner (D101–D108 as recommended, with `hurtTime` 0.2 s).
+Split: M05a (the interruption, no format change), then M05b (Hurt, ⚑ `game.json`). The interrupt policy on the move
+waits for a move that needs one (D102).
+
+What is there today (checked against the source, 2026-12-17):
+
+- The only interruption is the battle's end mid-dash: `BattleDirector::release` removes `CombatantComponent`, and
+  `MoveMotionSystem` sees no combatant in the *next* `MoveMotion` and calls `endDash` (snap to the origin, re-index,
+  `ActorAction::finish`). A battle that ends in `BattleCommands` (flee, HP checks) is snapped in the same step, as
+  `MoveMotion` comes after; one that ends in `BattleResolve` (a faint) a step later.
+- `MovementSystem` returns on `motionDriven` *before* `VerticalMotion::step`: a motion-driven actor's z waits. Harmless
+  for the dash (a dasher is grounded), but an actor hit in the air would hang there if Hurt were motion-driven.
+- A dash can hit an airborne target: the hit span is `[z, z + reach]` from the dasher's floor (D85) and creatures'
+  colliders are unbounded above (D86), so a target below `reach` (0.25 tile: the first and last ~80 ms of a 0.5-tile
+  jump) is hit.
+- `BattleAISystem` presses on cooldown + 0..500 ms jitter (D54); its think timer runs only while the cooldown is 0.
+- Every PMD set has a non-looping `hurt` clip (2 + 8 sixtieths, about 0.17 s); `animations/fox` has none.
+- Only `BattleDirector::resolveHits` → `apply` damages (D51); `apply` publishes `CombatantDamaged`, then on 0 HP
+  `CombatantFainted` and `finish`.
+
+#### M05a: The interruption `[S]`
+
+- `ecs/actor/ActionComponent.h`: `enum class InterruptReason : std::uint8_t { BattleEnded, Hit }` (Hit is first used in
+  M05b).
+- `ActorAction::interrupt(ActionComponent &, InterruptReason) -> std::optional<Vec2f>`: ends a `UsingMove` (→ Ready)
+  and returns where its motion leaves the actor; from Ready, nothing (none). The kept press is not touched (`release`
+  drops it, as now). Each motion decides through an overload, as `locksOf` does: `restOf(const DashState &,
+  InterruptReason)` → the origin, for both reasons (D103). A motion without one doesn't compile.
+- `BattleDirector::release` calls `interrupt(id, BattleEnded)` (a private helper: `ActorAction::interrupt`, then the
+  position set to the returned point and `stop`), so the dasher is at its origin in the step the battle ends (D104).
+- The session's battle-stage wrapper (`forgetDestroyedCombatants` in `SessionSchedule.cpp`, renamed
+  `afterCombatantsStep`) also re-indexes the combatants it collected that are still alive: an interrupt may have
+  moved them, and the director has no `SpatialIndex`.
+- `MoveMotionSystem`'s no-combatant path stays as a fallback and ends through the same `ActorAction::interrupt`
+  (unreachable from the director now; a test builds it by hand).
+- Behaviour change (D104): a battle that ends by a hit (a faint) snaps the dasher in that step, not the next. The
+  stages after `BattleResolve` (`Warp`, `ItemPickup`, interaction) see it at its origin, not mid-rush, and it can walk
+  from the next step. A battle that ends in `BattleCommands` is unchanged.
+- Docs: `game-battle.md`, `game-ecs.md`, ARCHITECTURE §5.3 (`BattleResolve`).
+- Tests: ActorAction (interrupt from UsingMove → Ready, returns the origin; from Ready → none; the kept press stays);
+  BattleDirector (a faint mid-dash leaves the dasher at its origin and Ready right after `resolveHits`, with no
+  `MoveMotion` step; a flee mid-dash the same); MoveMotionSystem (the no-combatant fallback still snaps);
+  SessionSchedule (after a faint in `BattleResolve` the dasher is at its origin and indexed there in the same step).
+
+#### M05b: Hurt ⚑ `[M]`
+
+- `struct Hurt { float left; }`; `ActionState = std::variant<Ready, UsingMove, Hurt>` (a new alternative at the end:
+  the tests' positional `ActionComponent{...}` keep their meaning). No knockback (D101).
+- `ActorAction::hurt(ActionComponent &, float seconds) -> std::optional<Vec2f>`: `interrupt(Hit)` if it uses a move,
+  then `Hurt{seconds}` (from Hurt it restarts). `ActorAction::recover(ActionComponent &, float dt)`: `left` −dt, Ready
+  at 0. `homeOf(Hurt)` is none.
+- `game.json` `battle.hurtTime` (seconds, > 0, default 0.2; D101) → `BattleTuning::hurtTime` (last) →
+  `GameConfig::battle.hurtTime`.
+- `BattleDirector::apply`: after `CombatantDamaged`, a target left with HP is hurt (`hurt`, placed, `stop`); a
+  target at 0 HP faints and is not hurt (the end interrupts it, D104). A move interrupted by a hit gives its cooldown
+  back (D107). Hits of one step are simultaneous: every one is applied, so a trade hurts both (D106).
+- `BattleDirector::update` runs down Hurt with the cooldowns (`recover`), before the end checks and the presses: a
+  press kept for Hurt fires in the step Hurt ends.
+- `ActorRules`: `ActorConstraints::moveLocked` (new, D105): its move and jump requests are ignored, its z still falls.
+  Hurt is `moveLocked`, not `motionDriven`. `ActionRefusal::Hurt`; Busy and Hurt can't both hold (one action), Hurt
+  wins over Airborne.
+- `MovementSystem`: on `moveLocked`, velocity 0, no take-off, `VerticalMotion::step` as usual, gait Idle.
+  `BattleAISystem` skips a `moveLocked` combatant as a `motionDriven` one (it neither walks nor presses).
+- `BattleError::Hurt`; `useMove` order NotInBattle → CannotAct → Busy → Hurt → OnCooldown → Airborne → NoSuchMove →
+  NoMotion; `isMomentary` includes Hurt (the press is kept, D99).
+- `MovementAnimationSystem`: Hurt plays `hurt` once (not restarted while it lasts), or `idle` if the set has none
+  (D108). The camera follows the position (`homeOf` none), which is where it already held.
+- Docs: FORMAT (`game.json` `battle.hurtTime`), `game-battle.md`, `game-ecs.md`, `game-domain.md`, ARCHITECTURE §5.3
+  (`BattleCommands`, `BattleResolve`) and a §9 row for M05.
+- Tests: ActorAction (hurt from Ready, from UsingMove (the origin returned), from Hurt (restarts); recover ends Ready;
+  the kept press survives); ActorRules (Hurt: moveLocked, not motionDriven, `ActionRefusal::Hurt`; Hurt in the air →
+  Hurt); MovementSystem (moveLocked: no walk, no take-off, an airborne one falls and lands, Idle); BattleAISystem (a
+  hurt opponent neither walks nor presses); BattleDirector (a hit hurts either side for `hurtTime`; a hit in the
+  windup ends the dash at the origin with its cooldown back; a trade hurts both; a faint is not hurt; `useMove` while
+  hurt → `Hurt`; a press while hurt is kept and fires when Hurt ends; the battle's end leaves Ready);
+  MovementAnimationSystem (the hurt clip, once; idle without one); ContentManifestLoader (`hurtTime` default, set,
+  ≤ 0 an error); SessionSchedule (Hurt runs down in `BattleCommands`; a hit in `BattleResolve` locks movement from the
+  next step); GameSession (an exchange: the opponent's Tackle hurts the player, who stands for `hurtTime`, then walks
+  and attacks).
+- Behaviour change (intended): a hit stops its target for `hurtTime` and cancels the move it was using.
+
+#### M05 timing (settled with the owner, D101, D105–D107)
+
+The numbers of *M04 timing*: Tackle (windup 0.35 s, out and back about 0.06 s each to a contact, cooldown 0.8 s), a
+fixed step of 1/60 s, `attackBuffer` 0.25 s, the jump 0.5 tile high over 0.55 s, and `hurtTime` 0.2 s (D101).
+Legend as there, plus `H` hurt. One character is 20 ms.
+
+Where it happens in one fixed step (M05b):
+
+```
+PlayerMovement   moveLocked: no walk, no take-off; z still steps (a hurt actor in the air falls and lands)
+BattleAI         skips a hurt opponent: no walk, no press
+BattleCommands   1. cooldowns and Hurt -dt (Hurt at 0 -> Ready)
+                 2. the end checks
+                 3. the presses: a press kept for Hurt fires in the step Hurt ends
+MoveMotion       a dash advances and appends its hits
+BattleResolve    each hit: damage; 0 HP -> faint, the battle ends (interrupt(BattleEnded): snap, Ready);
+                 else hurt (interrupt(Hit): a dash snaps to its origin, its cooldown back; Hurt{hurtTime})
+                 the session re-indexes the combatants
+```
+
+```
+E1. A counter in the windup, the cooldown kept (rejected): the first mover stays first
+              0    100  200  300  400  500  600  700  800  900  1000 1100 1200 1300 1400
+              |....|....|....|....|....|....|....|....|....|....|....|....|....|....|
+A action      wwwwwwwwwwwwwwwwww>>><<<                wwwwwwwwwwwwwwwwww>>><<<
+A cooldown    cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+B action           wwwwwwwwwwwwwwwHHHHHHHHHH               wwwwwwwwwwwwwwwHHHHHHHHHH
+B cooldown         ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+              A starts at 0, B at 100. A's rush hits B in its tell at 400: B is hurt to 600, but its
+              cooldown runs to 900, A's to 800. A starts again at 800 and hits B's next tell at 1200.
+              B gets out only by a jump at A's tell (D85), and the opponent never jumps: against
+              the AI this is a lock.
+
+E2. The same, the cooldown given back (D107): the hurt side gets the next chance
+              0    100  200  300  400  500  600  700  800  900  1000 1100 1200 1300 1400
+              |....|....|....|....|....|....|....|....|....|....|....|....|....|....|
+A action      wwwwwwwwwwwwwwwwww>>><<<                wwwwwwwwwwwHHHHHHHHHH
+A cooldown    ccccccccccccccccccccccccccccccccccccccccccccccccccc
+B action           wwwwwwwwwwwwwwwHHHHHHHHHHwwwwwwwwwwwwwwwwww>>><<<
+B cooldown         ccccccccccccccc          cccccccccccccccccccccccccccccccccccccccc
+              B's interrupted Tackle gives its cooldown back at 400. Free at 600, B starts at once
+              (the player's kept press; the AI after its 0..500 ms jitter) and hits A's tell at
+              1020; A gets its cooldown back. Who goes first next is a race, not a lock.
+
+F. Hit in the air: the arc goes on (D105)
+              0    100  200  300  400  500  600  700  800  900  1000
+              |....|....|....|....|....|....|....|....|....|....|
+A action      wwwwwwwwwwwwwwwwww>>><<<
+B elevation                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+B action                          HHHHHHHHHH
+motionDriven                   ^^^==========^^^^^^^^^^^^^^^^^^^^
+              B jumps at 340, too late: at 400 it is still below the reach and is hit. moveLocked:
+              it falls on, can't steer while hurt, steers again from 600, lands at 890. Were Hurt
+              motionDriven, MovementSystem would skip VerticalMotion::step and B would hang (=).
+
+G. A press while hurt: kept, it fires when Hurt ends (D105)
+              0    100  200  300  400  500  600  700  800  900  1000
+              |....|....|....|....|....|....|....|....|....|....|
+B action                          HHHHHHHHHH
+press 1                            Pkkkkkkkk*
+press 2                      PkkkkkkkkkkkX
+              Hurt 400-600. Press 1 at 420: refused (Hurt), kept; Hurt ends at 600 in BattleCommands
+              and the press fires in that step (its cooldown is back, D107). As Hurt (0.2 s) is
+              shorter than the buffer (0.25 s), every press made while hurt lasts to its end. Press 2,
+              made at 300 before the hit, keeps its own time and runs out at 550: dropped.
+
+H. The battle's end through interrupt (M05a, D104)
+              step N                                        step N+1
+today         MoveMotion: hit . BattleResolve: faint, end   PlayerMovement: skipped (UsingMove)
+              (release) . Warp, pickups: dasher mid-rush    MoveMotion: no combatant -> snap, Ready
+M05a          MoveMotion: hit . BattleResolve: faint, end   PlayerMovement: walks
+              (release -> interrupt: snap, Ready) .
+              the session re-indexes . Warp: at its origin
+```
+
 ### Later, with their feature
 
-- **M05 Hurt and interruption.** `Hurt` in `ActionState`; an interrupt policy on the move (`MoveMetadata`); BattleResolve
-  calls `ActorAction::interrupt(reason)`; each motion says how it ends when interrupted (the dash: snap to origin as on
-  the battle's end, or its return leg). The battle's end becomes `interrupt(BattleEnded)`.
+- **A move's interrupt policy** (from M05, D102): with the first move that must not be interrupted in some phase.
+  `"interrupt": "always" | "windup" | "never"` on the move (absent: always); `never` takes the damage without Hurt.
 - **M06 Locomotion and surfing.** `LocomotionComponent { variant<OnFoot, Surfing, Flying> }`,
   `LocomotionRules::profileOf(mode, config)` → passable `Traversal`, speed scale, jump allowed, vertical model, clips.
   `MovementSystem` and the dash's `isFree` read `profile.passable`. `MovementCapabilityComponent` becomes the modes it

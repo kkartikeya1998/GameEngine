@@ -428,6 +428,7 @@ void BattleDirector::release(EntityID id)
 {
     if (!registry_.alive(id))
         return;
+    interrupt(id, InterruptReason::BattleEnded); // D104: in the step the battle ends
     registry_.remove<CombatantComponent>(id);
     registry_.remove<HealthBarComponent>(id);
     if (auto *action = registry_.get<ActionComponent>(id))
@@ -435,6 +436,22 @@ void BattleDirector::release(EntityID id)
     if (registry_.has<BattleAIComponent>(id))
         stop(registry_, id); // the AI's last velocity; its wander AI, if any, takes over
     registry_.remove<BattleAIComponent>(id);
+}
+
+void BattleDirector::interrupt(EntityID id, InterruptReason reason)
+{
+    auto *action = registry_.get<ActionComponent>(id);
+    if (!action)
+        return;
+    const std::optional<Vec2f> at = ActorAction::interrupt(*action, reason);
+    if (!at)
+        return;
+    if (auto *pos = registry_.get<PositionComponent>(id))
+    {
+        pos->x = at->x;
+        pos->y = at->y;
+    }
+    stop(registry_, id);
 }
 
 } // namespace pokemon_rpg

@@ -1365,3 +1365,63 @@ made during the dash still runs out; the buffer catches the end of the cooldown 
 ### D100: Branch and commits · **Accepted** (owner, 2026-12-17) · all M steps
 Branch `actor_state` from `height` (`b360fde`); one commit per step, `[Actor MNN] <summary>`; never pushed; merged by
 the owner.
+
+### D101: Hurt is a timed stop, one `game.json` value, no knockback · **Accepted** (owner, 2026-12-17) · actor_state M05b
+`struct Hurt { float left; }`, a third `ActionState` alternative. Its length is `game.json` `battle.hurtTime` (s, > 0;
+0.2, the owner's choice over the proposed 0.3, for a smoother open-world fight): a design value for every move, as the
+jump's are (D82). 0.2 s is well under Tackle's cooldown less its windup, so the hurt side is free before the hitter
+can strike again; it is just longer than the `hurt` clip (about 0.17 s), which then holds its last frame; and it is
+shorter than the attack buffer (0.25 s), so a press made while hurt lasts to its end. No knockback: Hurt stops the actor where the hit leaves it. *Alternatives:* a
+`hitstun` key per move (no second move to differ yet; it can override the `game.json` value later), the clip's length
+(gameplay timed by art); a knockback motion inside Hurt (needs its own collision, like the dash's `isFree`; later, as
+`Hurt { left, std::optional<KnockbackState> }`). [docs/actor_state/PLAN.md](../actor_state/PLAN.md) *M05*.
+
+### D102: No interrupt policy on the move yet: every move is interruptible in every phase · **Accepted** (owner, 2026-12-17) · actor_state M05
+A hit interrupts whatever move the target is using. The policy key waits for a move that needs another one, as D93
+waits for a source before adding a flag: with Tackle `always` is right (hit in its windup: the counter; on its legs:
+only in a trade, where both are hit anyway). The shape when it comes: `"interrupt": "always" | "windup" | "never"`,
+absent = always; `never` takes the damage without Hurt (armour). D85's dodge is unchanged: a jump at the tell means no
+hit, so no Hurt. *Alternatives:* a bool `interruptible` now, or the enum now (a format key nothing sets).
+
+### D103: An interrupted motion says where it leaves its actor: the dash at its origin · **Accepted** (owner, 2026-12-17) · actor_state M05a
+`ActorAction::interrupt(action, reason)` ends the move and returns the point its motion chose, through an overload
+per motion type (`restOf(const DashState &, InterruptReason)`, as `locksOf`), so a motion without one doesn't compile.
+The dash returns its origin for both reasons, as the battle's end does today. The common case, a hit in the windup,
+is at the origin already; the origin is where the camera held (D60). The director places the actor and stops it; the
+session's battle-stage wrapper re-indexes the combatants (the director has no `SpatialIndex`). *Alternatives:* the
+`Back` leg (the actor would move while hurt: Hurt would have to carry a motion); stopping where it is (the `Back` leg
+isn't collision-checked, so that spot may overlap a body).
+
+### D104: The battle's end is `interrupt(BattleEnded)`, called by `release` · **Accepted** (owner, 2026-12-17) · actor_state M05a
+The dasher snaps in the step the battle ends. Behaviour change: after a faint (in `BattleResolve`) one step earlier,
+so `Warp`, `ItemPickup` and interaction in that step see it at its origin, and it walks from the next step; an end in
+`BattleCommands` (flee, HP checks) is snapped in the same step as today. `MoveMotionSystem`'s no-combatant path stays
+as a fallback through the same call (unreachable from the director). *Alternative:* keep the snap in
+`MoveMotionSystem` (no behaviour change, but two ways to end a move early).
+
+### D105: Hurt locks movement, not the elevation; a press while hurt is kept · **Accepted** (owner, 2026-12-17) · actor_state M05b
+A new `ActorConstraints::moveLocked`: `MovementSystem` sets velocity 0, takes no jump, writes Idle, and still steps
+z, so a target hit in the air falls and lands. Hurt is not `motionDriven`: that skips `VerticalMotion::step`, and an
+airborne target would hang. `BattleAISystem` skips a `moveLocked` combatant (no walk, no press). No separate
+`jumpAllowed`: no source yet leaves walking free but forbids jumping (D93). `ActionRefusal::Hurt` →
+`BattleError::Hurt`, checked after Busy (an actor is never both) and before OnCooldown, and momentary: the press is
+kept (D99) and fires in the step Hurt ends, which runs down in `BattleCommands` before the presses.
+
+### D106: A hit hurts its target unless it faints; hits of a step are simultaneous · **Accepted** (owner, 2026-12-17) · actor_state M05b
+Every applied hit (opposing sides, both alive; `apply`'s checks) hurts its target, the player or the opponent. A
+target brought to 0 HP faints and is not hurt: the battle ends and interrupts it (D104). A target in the air below the
+reach is hit and hurt (D85 decides the reach; its arc goes on, D105). A hit on a hurt target restarts its Hurt. Every
+hit of a step is applied, also one by an attacker an earlier hit of the step interrupted, so a trade hurts both and
+pool order decides nothing.
+
+### D107: A move interrupted by a hit gives its cooldown back · **Accepted** (owner, 2026-12-17) · actor_state M05b
+Kept, the side that started later is still on cooldown when its Hurt ends and the first mover strikes again in its
+next tell: a lock that only a jump at the tell breaks, and the opponent never jumps (D85). Given back, the hurt side is
+free to answer when its Hurt ends, and who goes first next is a race (with the AI's jitter, D54). *Alternative:* keep
+it (the counter is punished harder). Timelines E1 and E2 in PLAN *M05 timing*.
+
+### D108: Hurt plays the `hurt` clip once; the camera follows · **Accepted** (owner, 2026-12-17) · actor_state M05b
+`MovementAnimationSystem` plays `hurt` once per Hurt (not restarted while it lasts), or `idle` if the set has none
+(`animations/fox`, the test sets). The clip is chosen by presentation, not stored in Hurt. `homeOf(Hurt)` is none: the
+camera follows the position, where it already held. The `faint` clip is not used here (a defeated wild opponent is
+destroyed at once).
