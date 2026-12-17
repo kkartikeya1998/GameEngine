@@ -174,12 +174,17 @@ collision today, so the migrated file has no entries.
 | `layout: "rows8"` | One row per direction, clockwise from down (the PMD sheets) |
 | `strips` + `columns` | Or: the first frame index per direction in a packed grid (the fox) |
 | `loop` | Default `true` |
+| `offset` | Optional `[dx, dy]`, image px, +y down: where the whole clip is drawn from the position. Default `[0, 0]` |
+| `frameOffsets` | Optional `[[dx, dy], ...]`, image px: one per frame, added to `offset`, the same for every direction |
 | `copy` + `speed` | Or: another clip of this set, played `speed` times as fast (default 1) |
 
 - `strips` takes `down` (required), `downRight`, `right`, `upRight`, `up`, `upLeft`, `left` and `downLeft`. A direction
   without a strip plays `down`.
-- A `copy` has no other keys: it takes everything else, `loop` included, from the clip it names. That clip can't be a
-  copy itself.
+- A `copy` has no other keys: it takes everything else, `loop`, `offset` and `frameOffsets` included, from the clip it
+  names. That clip can't be a copy itself.
+- A frame is drawn bottom-centred at the position plus `offset` plus its `frameOffsets` entry, times the sprite's
+  scale. The offsets move the drawing only: the depth, the collider and every anchor stay at the position.
+  `frameOffsets` must have exactly one entry per frame (as many as `durations`), or the set doesn't load.
 - `games/pokemon_rpg/scripts/import_pokemon.py` writes the set of every Pokemon sprite folder ([§5.1](#51-adding-a-pokemon)); don't
   edit those sets by hand.
 
@@ -280,7 +285,10 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
    lower case, `_` for spaces (`mr_mime`).
 2. Run `python games/pokemon_rpg/scripts/import_pokemon.py`. For every folder it writes:
    - `animations/<id>.anim.json`: the clips `idle`, `walk`, `attack`, `sleep`, `hurt`, `faint` (those the folder has;
-     `Idle` and `Walk` are required) and `run` (walk at double speed);
+     `Idle` and `Walk` are required) and `run` (walk at double speed). PMD frames are centred on the body and each
+     clip has its own frame size, so each clip gets the `offset` that puts its feet (the white pixel of its
+     `<Name>-Shadow.png`, first frame facing down) where `Idle`'s are; it is written only when it isn't `[0, 0]`.
+     Without it, Squirtle's body would jump 21 image px up whenever it attacks;
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
      pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring),

@@ -37,7 +37,9 @@ public:
     ///   (no camera: the view is left as it is and every tile is submitted);
     /// - the map's tiles in that view plus one tile around it;
     /// - every sprite (SpriteAssetComponent, SpriteFrameComponent, PositionComponent),
-    ///   white by its SpriteFlashComponent if it has one; in Debug builds
+    ///   bottom-centred at its position plus the frame's offset times its scale,
+    ///   at the depth of its position, white by its SpriteFlashComponent if it
+    ///   has one; in Debug builds
     ///   (ENGINE_DEBUG) each one's collider box as a debug rect first;
     /// - the combatants' health bars;
     /// - the aim marker, at the mouse through this frame's view (during a battle);

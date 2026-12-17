@@ -35,9 +35,9 @@ namespace HealthBarRenderer
 
     // How far above its position (world px) an entity's bar goes: the anchor's
     // offset times the sprite's scale if it has a "healthBar" anchor, else the
-    // current frame's height times the scale (the top of the frame, as
-    // sprites are drawn bottom-centred at the position), else 0. Any pointer
-    // may be null.
+    // top of the current frame: its height less its offset's y, times the scale
+    // (sprites are drawn bottom-centred at the position plus the offset), else
+    // 0. Any pointer may be null.
     float anchorHeight(const engine::SpriteFrameComponent *frame, const engine::SpriteAssetComponent *asset,
                        const HealthBarAnchorComponent *anchor);
 

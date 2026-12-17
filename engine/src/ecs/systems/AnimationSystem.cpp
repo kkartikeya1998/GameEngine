@@ -75,6 +75,7 @@ void AnimationSystem::writeSpriteFrame(SpriteFrameComponent &frame, const Animat
     frame.texturePath = clip.imagePath;
     frame.textureRect = clip.frameRect(facing, animation.currentFrame);
     frame.sourceTileSize = clip.frameSize.x;
+    frame.offset = clip.offsetOf(animation.currentFrame);
 }
 
 } // namespace engine

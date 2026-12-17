@@ -14,8 +14,9 @@ namespace engine
 {
 // ---------------------------------------------------------------------------
 // AnimationSystem — advances AnimationComponent playback and writes the
-// current frame into SpriteFrameComponent, for every entity with
-// Animation + SpriteFrame + SpriteAsset. One without a direction faces down.
+// current frame (its image, rect and offset) into SpriteFrameComponent, for
+// every entity with Animation + SpriteFrame + SpriteAsset. One without a
+// direction faces down.
 //
 // Clips come from the AnimationSet that AnimationComponent::clipSet names (the
 // sprite's asset id when that is empty). A missing clip is logged once and

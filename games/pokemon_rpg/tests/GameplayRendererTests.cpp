@@ -2,7 +2,8 @@
 // order in which one gameplay frame reaches the backend, on the scene "start"
 // of fixtures/session/ (see TestSession.h), through a RenderSystem with a
 // recording backend. The fixture's images (and the player's "player.png") don't
-// exist, so tiles and sprites use the cache's placeholder texture.
+// exist, so tiles and sprites use the cache's placeholder texture. The clip
+// offsets use the set "hero" of fixtures/clip_offsets/.
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -12,11 +13,14 @@
 
 #include "TestPresenter.h"
 #include "TestSession.h"
+#include "TestAssets.h"
 #include "engine/assets/FileSystemAssetResolver.h"
+#include "engine/ecs/components/AnimationComponent.h"
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
+#include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/input/InputManager.h"
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderSystem.h"
@@ -33,6 +37,8 @@
 
 namespace pokemon_rpg
 {
+using engine::AnimationComponent;
+using engine::AnimationSystem;
 using engine::CameraComponent;
 using engine::CameraView;
 using engine::Color;
@@ -66,6 +72,7 @@ namespace
         std::vector<std::string> calls;
         CameraView worldView;
         std::vector<float> spriteFlash; // of the CenterBottom sprites (entities), in order
+        std::vector<Vec2f> spritePositions; // of the same sprites, in order
 
         void add(const std::string &call)
         {
@@ -97,6 +104,7 @@ namespace
             {
                 frame_.add("sprite");
                 frame_.spriteFlash.push_back(sprite.flash);
+                frame_.spritePositions.push_back(sprite.position);
             }
         }
         void drawDebugRect(float, float, float, float) override { frame_.add("debug"); }
@@ -174,9 +182,23 @@ namespace
             camera = CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
         }
 
+        PositionComponent playerPosition() const
+        {
+            return *session->world().registry().get<PositionComponent>(session->player());
+        }
+
+        // Where the player's sprite was drawn in a frame drawn now.
+        Vec2f drawnPlayer()
+        {
+            draw(FontHandle{});
+            REQUIRE(frame.spritePositions.size() == 1);
+            return frame.spritePositions.front();
+        }
+
         // One frame drawn with `font`; the view render returned.
         CameraView draw(FontHandle font)
         {
+            frame = Frame{};
             renderSystem.beginFrame();
             const CameraView view = renderer.render(renderSystem, *session, font);
             renderSystem.endFrame();
@@ -210,6 +232,46 @@ TEST_SUITE("GameplayRenderer")
 #endif
         CHECK(fixture.frame.calls == expected);
         CHECK(fixture.frame.spriteFlash == std::vector<float>{0.5f});
+    }
+
+    TEST_CASE("a sprite is drawn at its position plus its frame's offset times its scale")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const EntityID player = fixture.session->player();
+        const PositionComponent position = fixture.playerPosition();
+        CHECK(fixture.drawnPlayer() == Vec2f{position.x, position.y}); // a sheet's frame: no offset
+
+        registry.get<SpriteAssetComponent>(player)->renderScale = 2.f;
+        registry.get<SpriteFrameComponent>(player)->offset = Vec2f{3.f, -5.f}; // image px
+        CHECK(fixture.drawnPlayer() == Vec2f{position.x + 6.f, position.y - 10.f});
+    }
+
+    TEST_CASE("a set with offsets draws each clip, and each frame, where its offsets put it")
+    {
+        Fixture fixture;
+        const std::unique_ptr<engine::AssetDatabase> clips = TestAssets::makeAssets({"clip_offsets"});
+        AnimationSystem animation(*clips);
+        Registry &registry = fixture.session->world().registry();
+        const EntityID player = fixture.session->player();
+        registry.get<SpriteAssetComponent>(player)->renderScale = 2.f;
+        AnimationComponent &clip = registry.add<AnimationComponent>(player, "attack");
+        clip.clipSet = "hero";
+        const PositionComponent position = fixture.playerPosition();
+
+        animation.update(registry, 0.f); // frame 0: the clip's offset, [0, 21]
+        CHECK(fixture.drawnPlayer() == Vec2f{position.x, position.y + 42.f});
+
+        animation.update(registry, 0.15f); // frame 1: plus [2, -3]
+        CHECK(fixture.drawnPlayer() == Vec2f{position.x + 4.f, position.y + 36.f});
+
+        registry.get<AnimationComponent>(player)->play("lunge"); // a copy: the same offsets
+        animation.update(registry, 0.f);
+        CHECK(fixture.drawnPlayer() == Vec2f{position.x, position.y + 42.f});
+
+        registry.get<AnimationComponent>(player)->play("idle"); // none
+        animation.update(registry, 0.f);
+        CHECK(fixture.drawnPlayer() == Vec2f{position.x, position.y});
     }
 
     TEST_CASE("without a valid font no text is drawn, neither the entities' nor the HUD's")

@@ -1,0 +1,8 @@
+{
+  "pixelsPerTile": 32,
+  "clips": {
+    "idle": {"image": "assets://hero/Idle-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [6]},
+    "attack": {"image": "assets://hero/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [6, 6], "loop": false, "offset": [0, 21], "frameOffsets": [[0, 0], [2, -3]]},
+    "lunge": {"copy": "attack"}
+  }
+}

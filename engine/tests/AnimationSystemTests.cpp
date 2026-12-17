@@ -30,7 +30,9 @@ namespace
                 "walk": {"image": "hero.png", "frame": [16, 24], "layout": "rows8", "durations": [6, 6, 6]},
                 "uneven": {"image": "hero.png", "frame": [16, 24], "layout": "rows8", "durations": [6, 12]},
                 "faint": {"image": "hero.png", "frame": [16, 24], "layout": "rows8", "durations": [6, 6],
-                          "loop": false}}})");
+                          "loop": false},
+                "lunge": {"image": "hero.png", "frame": [16, 24], "layout": "rows8", "durations": [6, 6],
+                          "offset": [1, 10], "frameOffsets": [[0, 0], [2, -4]]}}})");
             root.write("animations/other.anim.json", R"({"pixelsPerTile": 16, "clips": {
                 "walk": {"image": "other.png", "frame": [16, 24], "layout": "rows8", "durations": [6]}}})");
             assets.loadFolder(root.path(), JsonMetadataSource{});
@@ -120,6 +122,26 @@ TEST_SUITE("AnimationSystem")
         f.registry.get<AnimationComponent>(e)->clipSet = "other";
         f.system.update(f.registry, 0.f);
         CHECK(f.frame(e).texturePath == "other.png");
+    }
+
+    TEST_CASE("the frame's offset is the clip's plus the current frame's, and 0 for a clip without one")
+    {
+        Fixture f("offset");
+        const EntityID e = f.makeAnimated("lunge");
+        f.system.update(f.registry, 0.f);
+        CHECK(f.frame(e).offset == Vec2f{1.f, 10.f});
+
+        f.system.update(f.registry, 0.15f); // frame 1
+        REQUIRE(f.animation(e).currentFrame == 1);
+        CHECK(f.frame(e).offset == Vec2f{3.f, 6.f});
+
+        f.registry.get<DirectionComponent>(e)->facing = Direction::UP; // the same in every direction
+        f.system.update(f.registry, 0.f);
+        CHECK(f.frame(e).offset == Vec2f{3.f, 6.f});
+
+        f.registry.get<AnimationComponent>(e)->play("walk");
+        f.system.update(f.registry, 0.f);
+        CHECK(f.frame(e).offset == Vec2f{});
     }
 
     TEST_CASE("an unknown clip or set keeps the frame")

@@ -25,7 +25,7 @@ namespace
 
     // A world of 128 px tiles and the sheet "props" (256 px per tile, so half
     // size) with the frame "tree". The animation set "hero" (64 px per tile, so
-    // double size) has the clips "idle" and "run".
+    // double size) has the clips "idle" (with offsets) and "run", its copy.
     struct Fixture
     {
         explicit Fixture(const std::string &name) : assets(config())
@@ -34,7 +34,8 @@ namespace
             root.write("sheets/props.sheet.json",
                        R"({"image": "props.png", "pixelsPerTile": 256, "frames": {"tree": [1, 2, 30, 40]}})");
             root.write("animations/hero.anim.json", R"({"pixelsPerTile": 64, "clips": {
-                "idle": {"image": "idle.png", "frame": [8, 9], "layout": "rows8", "durations": [6, 6]},
+                "idle": {"image": "idle.png", "frame": [8, 9], "layout": "rows8", "durations": [6, 6],
+                         "offset": [1, 2], "frameOffsets": [[3, 4], [5, 6]]},
                 "run": {"copy": "idle", "speed": 2}}})");
             assets.loadFolder(root.path(), JsonMetadataSource{});
             assets.finalize();
@@ -194,6 +195,7 @@ TEST_SUITE("EngineComponents")
         REQUIRE(frame != nullptr); // drawn right away, not only after the first update
         CHECK(frame->texturePath == "idle.png");
         CHECK(frame->textureRect == IntRect{{0, 0}, {8, 9}});
+        CHECK(frame->offset == Vec2f{4.f, 6.f}); // the first frame's, in image px: the copy keeps them
         const auto *animation = f.registry.get<AnimationComponent>(e);
         REQUIRE(animation != nullptr);
         CHECK(animation->clipSet == "hero");

@@ -53,6 +53,10 @@ namespace
         clip.frameSize = in.vec2<int>("frame");
         clip.durations = in.required<std::vector<float>>("durations");
         clip.loop = in.optional("loop", clip.loop);
+        clip.offset = in.vec2<float>("offset", clip.offset);
+        const bool frameOffsets = in.contains("frameOffsets");
+        if (frameOffsets)
+            clip.frameOffsets = in.required<std::vector<Vec2f>>("frameOffsets");
         const bool strips = hasKey(in, "strips");
         if (strips)
             readStrips(in, clip);
@@ -71,6 +75,9 @@ namespace
             in.error("durations", "needs at least one frame");
         if (std::ranges::any_of(clip.durations, [](float ticks) { return !(ticks > 0.f); }))
             in.error("durations", "every duration must be > 0");
+        if (frameOffsets && clip.frameOffsets.size() != clip.durations.size())
+            in.error("frameOffsets", std::format("needs one offset per frame ({}), has {}", clip.durations.size(),
+                                                 clip.frameOffsets.size()));
         if (strips && clip.columns <= 0)
             in.error("columns", "must be > 0");
         if (std::ranges::any_of(clip.firstFrames, [](int index) { return index < 0; }))
@@ -110,6 +117,13 @@ IntRect AnimationSet::Clip::frameRect(Direction direction, int frame) const
 {
     const int index = firstFrames[Rows8::rowFor(direction)] + std::clamp(frame, 0, frameCount() - 1);
     return IntRect{{index % columns * frameSize.x, index / columns * frameSize.y}, frameSize};
+}
+
+Vec2f AnimationSet::Clip::offsetOf(int frame) const
+{
+    if (frameOffsets.empty())
+        return offset;
+    return offset + frameOffsets.at(std::clamp(frame, 0, static_cast<int>(frameOffsets.size()) - 1));
 }
 
 AnimationSet AnimationSet::read(JsonReader &in, const IAssetResolver &resolver, int tileSize)

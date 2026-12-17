@@ -3,9 +3,9 @@
   "clips": {
     "idle": {"image": "assets://textures/pokemon/venusaur/Idle-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [30, 16, 12, 16]},
     "walk": {"image": "assets://textures/pokemon/venusaur/Walk-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [8, 16, 8, 16]},
-    "attack": {"image": "assets://textures/pokemon/venusaur/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4], "loop": false},
+    "attack": {"image": "assets://textures/pokemon/venusaur/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [4, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4], "loop": false, "offset": [0, 20]},
     "sleep": {"image": "assets://textures/pokemon/venusaur/Sleep-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [30, 35]},
-    "hurt": {"image": "assets://textures/pokemon/venusaur/Hurt-Anim.png", "frame": [48, 48], "layout": "rows8", "durations": [2, 8], "loop": false},
+    "hurt": {"image": "assets://textures/pokemon/venusaur/Hurt-Anim.png", "frame": [48, 48], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
     "run": {"copy": "walk", "speed": 2}
   }
 }

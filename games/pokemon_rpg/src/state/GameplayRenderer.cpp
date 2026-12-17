@@ -84,7 +84,10 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         }
 #endif
         const float z = spriteDepth(*asset, *pos);
-        ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale, pos->x, pos->y};
+        // The frame's offset (the clip's pivot, image px) moves the drawing, not the depth.
+        ResolvedSprite sprite{frame->texturePath, frame->textureRect, frame->sourceTileSize, asset->renderScale,
+                              pos->x + frame->offset.x * asset->renderScale,
+                              pos->y + frame->offset.y * asset->renderScale};
         if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
             sprite.flash = flash->white;
         renderSystem.submit(asset->layer, z, sprite, RenderAnchor::CenterBottom);

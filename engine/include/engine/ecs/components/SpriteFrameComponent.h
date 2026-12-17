@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include "engine/math/Rect.h"
+#include "engine/math/Vec2.h"
 
 namespace engine
 {
@@ -13,6 +14,10 @@ struct SpriteFrameComponent {
     std::string texturePath;
     IntRect textureRect;
     int sourceTileSize = 0;
+    // Image px from the position to where the frame's bottom centre is drawn
+    // (+y down): the clip's offset plus the frame's (AnimationSet::Clip::
+    // offsetOf). 0 for frames of a sheet. The renderer scales it like the frame.
+    Vec2f offset{};
 
     SpriteFrameComponent() = default;
     SpriteFrameComponent(std::string name, std::string texturePath, IntRect textureRect, int sourceTileSize)
