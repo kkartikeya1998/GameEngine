@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/spearow/Idle-Anim.png", "frame": [24, 40], "layout": "rows8", "durations": [40, 2, 3, 4, 3, 2]},
+    "walk": {"image": "assets://textures/pokemon/spearow/Walk-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [6, 4, 4, 4, 4]},
+    "attack": {"image": "assets://textures/pokemon/spearow/Attack-Anim.png", "frame": [64, 80], "layout": "rows8", "durations": [2, 2, 2, 4, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 20]},
+    "sleep": {"image": "assets://textures/pokemon/spearow/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/spearow/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/spearow/Hop-Anim.png", "frame": [32, 72], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 16], "frameOffsets": [[0, 0], [0, 11], [0, 17], [0, 21], [0, 22], [0, 24], [0, 23], [0, 19], [0, 13], [0, 1]]},
+    "hover": {"image": "assets://textures/pokemon/spearow/Hover-Anim.png", "frame": [24, 48], "layout": "rows8", "durations": [3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1], "offset": [0, 4]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

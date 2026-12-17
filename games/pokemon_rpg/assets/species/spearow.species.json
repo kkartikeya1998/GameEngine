@@ -1,0 +1,8 @@
+{
+  "name": "Spearow",
+  "types": ["normal", "flying"],
+  "base": { "hp": 40, "attack": 60, "defense": 30, "spAttack": 31, "spDefense": 31, "speed": 70 },
+  "moves": ["tackle"],
+  "baseExp": 52,
+  "growth": "mediumFast"
+}

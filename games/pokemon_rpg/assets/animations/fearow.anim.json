@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/fearow/Idle-Anim.png", "frame": [40, 72], "layout": "rows8", "durations": [40, 20, 4, 4, 4, 4, 4, 4, 4, 4]},
+    "walk": {"image": "assets://textures/pokemon/fearow/Walk-Anim.png", "frame": [40, 64], "layout": "rows8", "durations": [4, 5, 6, 4, 5, 6], "offset": [0, -4]},
+    "attack": {"image": "assets://textures/pokemon/fearow/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [2, 2, 2, 2, 2, 4, 1, 1, 2, 2, 2, 2, 2, 2, 2], "loop": false},
+    "sleep": {"image": "assets://textures/pokemon/fearow/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -24]},
+    "hurt": {"image": "assets://textures/pokemon/fearow/Hurt-Anim.png", "frame": [48, 72], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 2]},
+    "jump": {"image": "assets://textures/pokemon/fearow/Hop-Anim.png", "frame": [40, 104], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 16], "frameOffsets": [[0, 0], [0, 6], [0, 12], [0, 16], [0, 17], [0, 26], [0, 22], [0, 18], [0, 12], [0, -4]]},
+    "hover": {"image": "assets://textures/pokemon/fearow/Hover-Anim.png", "frame": [40, 72], "layout": "rows8", "durations": [2, 3, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}
