@@ -583,7 +583,9 @@ TEST_SUITE("MovementSystem")
             w.map.tile_at(3, 3).setTerrain(TerrainType::Water);
             w.map.tile_at(4, 3).setTerrain(TerrainType::Water);
             w.walk(60);
-            CHECK(w.x() <= 184.f);
+            // The box's right edge stops at the water's x 192; Map::isPassable lets a box touch a tile by 0.01 px.
+            CHECK(w.x() < 184.5f);
+            CHECK(w.x() > 180.f);
         }
         SUBCASE("a flyer crosses it")
         {

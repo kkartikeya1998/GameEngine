@@ -13,7 +13,7 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
   frame facing down) aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't
   0 (Idle's never is). Hop draws its rise into the frames, but the game raises a jumper by its height (z) itself:
   jump's "frameOffsets" move each frame down by its rise, the lowest opaque row of the frame (facing down) against
-  frame 0's, so every frame stands where frame 0 does.
+  frame 0's, so every frame stands where frame 0 does (a frame reaching lower than frame 0 isn't moved up).
 - prefabs/forms/<id>.prefab.json is written: the Pokemon's look, the components that come from its art (sprite,
   animation, collider, healthBar). The player's prefab extends one, and an evolution swaps them (D64).
   Where it stands, blocks and shows its health bar is read from the art:
@@ -82,7 +82,8 @@ def feet(folder: Path, raw_name: str, width: int, height: int, problems: Problem
 
 def rise(folder: Path, raw_name: str, width: int, height: int, frames: int, problems: Problems):
     """How far each frame of <raw_name>-Anim.png (facing down) is drawn above its first: frame 0's lowest opaque row
-    minus the frame's (image px, up). None if the sheet can't be read or a frame is empty."""
+    minus the frame's (image px, up), and 0 for a frame that reaches lower than frame 0 (Fearow's landing: its
+    wings below its feet), which is no rise. None if the sheet can't be read or a frame is empty."""
     try:
         image = Image.open(folder / f"{raw_name}-Anim.png").convert("RGBA")
     except OSError as error:
@@ -95,7 +96,7 @@ def rise(folder: Path, raw_name: str, width: int, height: int, frames: int, prob
             problems.add(folder.name, f"{raw_name}-Anim.png: frame {frame} (facing down) is empty")
             return None
         lowest.append(box[3] - 1)
-    return [lowest[0] - row for row in lowest]
+    return [max(0, lowest[0] - row) for row in lowest]
 
 
 def frame_size(anim) -> tuple:
