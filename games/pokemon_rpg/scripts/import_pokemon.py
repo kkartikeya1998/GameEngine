@@ -7,7 +7,8 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
 "<Name>-Anim.png", "<Name>-Shadow.png" (and "-Offsets.png") sheets. The folder name is the Pokemon's id. For each one:
 
 - animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
-  faint and jump, from Hop, when the folder has them) and "run", walk played twice as fast. PMD frames are centred on
+  faint, jump, from Hop, and hover, from Hover, the clip a flyer plays (docs/actor_state D115), when the folder has
+  them) and "run", walk played twice as fast. PMD frames are centred on
   the body, and each clip has its own frame size, so a clip's feet (the white pixel of its <Name>-Shadow.png, first
   frame facing down) aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't
   0 (Idle's never is). Hop draws its rise into the frames, but the game raises a jumper by its height (z) itself:
@@ -42,7 +43,7 @@ PIXELS_PER_TILE = 64  # image px per tile, as for every shipped set: the scale t
 
 CLIPS = {
     "Idle": "idle", "Walk": "walk", "Attack": "attack",
-    "Sleep": "sleep", "Hurt": "hurt", "Faint": "faint", "Hop": "jump",
+    "Sleep": "sleep", "Hurt": "hurt", "Faint": "faint", "Hop": "jump", "Hover": "hover",
 }  # PMD animations not listed here (Rotate, Charge, ...) aren't played
 NON_LOOPING = {"attack", "hurt", "faint", "jump"}
 CANCEL_RISE = {"jump"}  # MovementAnimationSystem drives it by the jump's arc; z draws the height

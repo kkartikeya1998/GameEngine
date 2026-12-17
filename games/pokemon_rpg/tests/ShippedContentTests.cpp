@@ -50,6 +50,7 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -240,7 +241,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 8}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 13}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -592,6 +593,88 @@ TEST_SUITE("ShippedContent")
             CHECK_FALSE(f.assets.find<Species>(last)->evolution.has_value());
     }
 
+    TEST_CASE("Spearow and Fearow are normal and flying, with their stats, yields and curve, and hover in the air")
+    {
+        const Fixture f;
+        struct Expected
+        {
+            const char *id;
+            BaseStats base;
+            int baseExp;
+        };
+        const std::vector<Expected> expected{{"spearow", {40, 60, 30, 31, 31, 70}, 52},
+                                             {"fearow", {65, 90, 65, 61, 61, 100}, 155}};
+        for (const Expected &bird : expected)
+        {
+            CAPTURE(bird.id);
+            const Species *species = f.assets.find<Species>(bird.id);
+            REQUIRE(species != nullptr);
+            CHECK(species->types == std::vector<std::string>{"normal", "flying"});
+            CHECK(species->base.hp == bird.base.hp);
+            CHECK(species->base.attack == bird.base.attack);
+            CHECK(species->base.defense == bird.base.defense);
+            CHECK(species->base.spAttack == bird.base.spAttack);
+            CHECK(species->base.spDefense == bird.base.spDefense);
+            CHECK(species->base.speed == bird.base.speed);
+            CHECK(species->moves == std::vector<std::string>{"tackle"});
+            CHECK(species->baseExp == bird.baseExp);
+            CHECK(species->growth == Growth::MediumFast);
+            CHECK_FALSE(species->evolution.has_value()); // no Spearow → Fearow yet (D117)
+
+            const AnimationSet *set = f.assets.find<AnimationSet>(bird.id);
+            REQUIRE(set != nullptr);
+            const auto hover = set->clips.find("hover"); // from Hover, by scripts/import_pokemon.py (D115)
+            REQUIRE(hover != set->clips.end());
+            CHECK(hover->second.loop);
+        }
+    }
+
+    // M07d: four Spearow held to one block of the north-east, a Fearow in the north-west; all of them fly, and
+    // land and take off again.
+    TEST_CASE("the flock of viridian_forest flies, the Spearow ambush and keep to one block, the Fearow battles")
+    {
+        const Fixture f;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
+        std::vector<std::string> flyers;
+        world.each<InteractableComponent>([&](EntityID id, const InteractableComponent &interactable)
+        {
+            const auto *locomotion = world.get<LocomotionComponent>(id);
+            if (!locomotion || kindOf(locomotion->mode) != LocomotionKind::Flying)
+                return;
+            CAPTURE(interactable.targetKey);
+            flyers.push_back(interactable.targetKey);
+            CHECK(locomotion->modes.has(LocomotionKind::OnFoot));
+            CHECK(world.has<WildComponent>(id));
+            REQUIRE(interactable.options.size() == 1);
+            const auto *creature = world.get<CreatureComponent>(id);
+            REQUIRE(creature != nullptr);
+            if (interactable.targetKey == "viridian_forest/fearow_1")
+            {
+                CHECK(creature->species == f.assets.handle<Species>("fearow"));
+                CHECK(interactable.options[0].interactionId == "wild_battle");
+                CHECK_FALSE(world.has<TileRestrictionComponent>(id));
+                return;
+            }
+            CHECK(creature->species == f.assets.handle<Species>("spearow"));
+            CHECK(interactable.options[0].interactionId == "wild_ambush");
+            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Proximity);
+            CHECK(interactable.options[0].radius == doctest::Approx(1.25f * GameConfig{}.tileSize));
+            const auto *tiles = world.get<TileRestrictionComponent>(id);
+            REQUIRE(tiles != nullptr);
+            CHECK(tiles->allowedTiles.size() == 10);
+            for (int x = 4; x <= 8; ++x)
+                for (int y = 0; y <= 1; ++y)
+                    CHECK(tiles->isAllowed(x, y));
+            CHECK_FALSE(tiles->isAllowed(3, 1));
+            CHECK_FALSE(tiles->isAllowed(6, 2));
+        });
+        std::ranges::sort(flyers);
+        CHECK(flyers == std::vector<std::string>{"viridian_forest/fearow_1", "viridian_forest/spearow_1",
+                                                 "viridian_forest/spearow_2", "viridian_forest/spearow_3",
+                                                 "viridian_forest/spearow_4"});
+    }
+
     TEST_CASE("the nine starters have their types, and Charizard flies")
     {
         const Fixture f;
@@ -859,13 +942,20 @@ TEST_SUITE("ShippedContent")
     }
 
     // E10: the wild Pokemon of a scene, as placed: id, species, level range.
-    TEST_CASE("each map has a wild Bulbasaur and a wild Charmander, the starters the player isn't")
+    TEST_CASE("each map has a wild Bulbasaur and a wild Charmander, the starters the player isn't, and viridian_forest its flock")
     {
         const Fixture f;
         using Wild = std::tuple<std::string, std::string, int, int>;
         const std::vector<std::pair<std::string, std::vector<Wild>>> expected{
             {"route_1", {{"bulbasaur_1", "bulbasaur", 3, 5}, {"charmander_2", "charmander", 3, 4}}},
-            {"viridian_forest", {{"charmander_1", "charmander", 3, 5}, {"bulbasaur_2", "bulbasaur", 3, 4}}}};
+            {"viridian_forest",
+             {{"charmander_1", "charmander", 3, 5},
+              {"bulbasaur_2", "bulbasaur", 3, 4},
+              {"spearow_1", "spearow", 3, 5},
+              {"spearow_2", "spearow", 3, 5},
+              {"spearow_3", "spearow", 3, 5},
+              {"spearow_4", "spearow", 3, 5},
+              {"fearow_1", "fearow", 6, 8}}}};
         for (const auto &[sceneId, wilds] : expected)
         {
             CAPTURE(sceneId);
@@ -881,9 +971,10 @@ TEST_SUITE("ShippedContent")
     }
 
     // E10: from a fresh start the first evolution takes a handful of wins: at
-    // their lowest levels the four wild Pokemon of one round trip are enough,
-    // and no two are, even at their highest.
-    TEST_CASE("the wins of one round trip take the starting Squirtle to its first evolution")
+    // their lowest levels the four wild starters of one round trip are enough,
+    // and no two are, even at their highest. The flock of viridian_forest (M07d)
+    // comes on top: a Fearow, the strongest wild Pokemon, is enough alone.
+    TEST_CASE("the wins over the wild starters of one round trip take the starting Squirtle to its first evolution")
     {
         const Fixture f;
         const Species &squirtle = *f.assets.find<Species>("squirtle");
@@ -897,6 +988,10 @@ TEST_SUITE("ShippedContent")
             {
                 const auto *creature = entity.components.find<CreatureDef>();
                 if (!entity.components.find<WildDef>() || !creature)
+                    continue;
+                if (creature->species == "fearow")
+                    CHECK(Experience::yield(f.assets.find<Species>("fearow")->baseExp, creature->level.min) >= needed);
+                if (creature->species != "bulbasaur" && creature->species != "charmander")
                     continue;
                 const int baseExp = f.assets.find<Species>(creature->species)->baseExp;
                 const auto scaled = [&](int level)

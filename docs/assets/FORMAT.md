@@ -319,14 +319,14 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
    `-Shadow.png` and `-Offsets.png` sheets) into `games/pokemon_rpg/assets/textures/pokemon/<id>/`, unchanged. The folder name is the id:
    lower case, `_` for spaces (`mr_mime`).
 2. Run `python games/pokemon_rpg/scripts/import_pokemon.py`. For every folder it writes:
-   - `animations/<id>.anim.json`: the clips `idle`, `walk`, `attack`, `sleep`, `hurt`, `faint`, `jump` (those the folder has;
+   - `animations/<id>.anim.json`: the clips `idle`, `walk`, `attack`, `sleep`, `hurt`, `faint`, `jump`, `hover` (those the folder has;
      `Idle` and `Walk` are required) and `run` (walk at double speed). PMD frames are centred on the body and each
      clip has its own frame size, so each clip gets the `offset` that puts its feet (the white pixel of its
      `<Name>-Shadow.png`, first frame facing down) where `Idle`'s are; it is written only when it isn't `[0, 0]`.
      Without it, Squirtle's body would jump 21 image px up whenever it attacks. PMD's `Hop` becomes `jump`
      (`loop: false`), with `frameOffsets` that move each frame down by the rise drawn into it (its lowest opaque row,
      facing down, against frame 0's): the game raises a jumper by its height itself, so the art mustn't add its own
-     21–28 px;
+     21–28 px. PMD's `Hover` becomes `hover` (looping), the clip a flyer plays whatever it does in the air (D115);
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
      pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring),
@@ -341,6 +341,9 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
    existing species file.
 4. Place `pokemon/<id>` in a map (`games/pokemon_rpg/maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
    (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python games/pokemon_rpg/scripts/import_tiled.py`.
+   A flyer is a placement too, since the wild prefab is the script's: give it the custom properties
+   `locomotion.mode` `flying` and `locomotion.modes` `["flying", "onFoot"]` (it hovers, and its wander AI lands and
+   takes off; `["flying"]` keeps it in the air), as viridian_forest's Spearow and Fearow do ([§7](#7-components)).
 
 The animation sets, `prefabs/forms/` and `prefabs/pokemon/` belong to the script: an edit there is lost at the next
 run, and `import_pokemon.py --check` reports it (with every folder whose files are missing or out of date, and every

@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -15 },
+    "animation": { "set": "spearow", "initial": "idle" },
+    "collider": { "offset": [0, -14], "size": [8, 4] },
+    "creature": { "species": "spearow" },
+    "healthBar": { "offset": 38 }
+  }
+}
