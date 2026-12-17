@@ -1,4 +1,4 @@
-"""Makes the low fence's art (docs/height H06) from the horizontal wooden fence of the summer objects sheet.
+"""Makes the low fence's art (docs/10_height H06) from the horizontal wooden fence of the summer objects sheet.
 
     python games/pokemon_rpg/scripts/make_low_fence.py           # write assets/textures/props/wooden_fence_low.png if out of date
     python games/pokemon_rpg/scripts/make_low_fence.py --check   # change nothing; exit 1 if it would change

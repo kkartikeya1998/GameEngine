@@ -116,7 +116,7 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
     // describes the previous map's entities.
     SessionSpatial::rebuild(spatial_, registry, world_.getActiveMap());
 
-    // An evolved player respawns as its evolved self (docs/exp_evo §4). After
+    // An evolved player respawns as its evolved self (docs/06_exp_evo §4). After
     // the rebuild: applyForm checks the new box against this scene.
     if (evolvedForm)
         evolution_.showForm(player_, false);

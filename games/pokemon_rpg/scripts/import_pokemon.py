@@ -1,4 +1,4 @@
-"""Turns every Pokemon sprite folder into game content (docs/assets/FORMAT.md, "Adding a Pokemon").
+"""Turns every Pokemon sprite folder into game content (docs/04_assets/FORMAT.md, "Adding a Pokemon").
 
     python games/pokemon_rpg/scripts/import_pokemon.py           # write what is missing or out of date
     python games/pokemon_rpg/scripts/import_pokemon.py --check   # change nothing; exit 1 if anything would change
@@ -7,7 +7,7 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
 "<Name>-Anim.png", "<Name>-Shadow.png" (and "-Offsets.png") sheets. The folder name is the Pokemon's id. For each one:
 
 - animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
-  faint, jump, from Hop, and hover, from Hover, the clip a flyer plays (docs/actor_state D115), when the folder has
+  faint, jump, from Hop, and hover, from Hover, the clip a flyer plays (docs/11_actor_state D115), when the folder has
   them) and "run", walk played twice as fast. PMD frames are centred on
   the body, and each clip has its own frame size, so a clip's feet (the white pixel of its <Name>-Shadow.png, first
   frame facing down) aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't

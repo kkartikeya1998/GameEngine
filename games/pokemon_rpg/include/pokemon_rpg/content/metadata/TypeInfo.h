@@ -8,7 +8,7 @@
 namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
-// TypeInfo — one creature type (types/<id>.type.json, docs/battle §3.1): how a
+// TypeInfo — one creature type (types/<id>.type.json, docs/05_battle §3.1): how a
 // move of this type does against each defending type. The type chart is the
 // union of every type file; a defending type in none of the lists takes ×1.
 // References are type ids (the file path), checked in the link phase.

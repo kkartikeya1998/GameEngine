@@ -13,7 +13,7 @@ namespace pokemon_rpg
 // can it cross the tiles under it, is it in another entity's way, and what
 // would it stand on. The map questions take the footprint; the entity questions
 // take the whole volume, so a box is only in the way at the heights it spans
-// (docs/height).
+// (docs/10_height).
 // Implemented in session/ (SessionNavigation, D25), so world/ stays free of
 // entities and ecs/ never sees Map.
 // ---------------------------------------------------------------------------

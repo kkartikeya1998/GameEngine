@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Flappy's layer table, read by tools/check_layers.cmake (docs/flappy/PLAN.md):
+# Flappy's layer table, read by tools/check_layers.cmake (docs/03_flappy/PLAN.md):
 # core <- events <- content <- ecs <- domain <- session <- state <- app.
 # allowed_<layer> lists the other layers it may include. A new layer folder
 # must be added here first.
@@ -13,4 +13,4 @@ set(allowed_session "core;content;ecs;events;domain")
 set(allowed_state   "core;content;ecs;events;domain;session")
 set(allowed_app     "core;content;ecs;events;domain;session;state")
 set(layers core events content ecs domain session state app)
-set(table_doc "docs/flappy/PLAN.md")
+set(table_doc "docs/03_flappy/PLAN.md")

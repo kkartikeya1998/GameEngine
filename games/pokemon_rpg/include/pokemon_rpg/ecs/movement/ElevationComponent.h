@@ -20,7 +20,7 @@ struct Airborne
     float t = 0.f;
 };
 
-// Held up by its wings (docs/actor_state, D111): `base` eases to its hover
+// Held up by its wings (docs/11_actor_state, D111): `base` eases to its hover
 // height above the floor, and z bobs around it, `t` s into the bob's period.
 // Entered and left only by VerticalMotion, by the locomotion profile's model.
 struct Hovering
@@ -32,7 +32,7 @@ struct Hovering
 using ElevationMode = std::variant<Grounded, Airborne, Hovering>;
 
 // ---------------------------------------------------------------------------
-// ElevationComponent — where a creature is vertically (docs/height, D79, D83).
+// ElevationComponent — where a creature is vertically (docs/10_height, D79, D83).
 // Runtime only: the creature component's spawn adds it, so every creature has
 // one, and a content file never names it. z is absolute, world px above the
 // map's ground; the collider's span starts there (CollisionQuery::volumeOf).

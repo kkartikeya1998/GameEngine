@@ -12,7 +12,7 @@ namespace engine { class Random; }
 
 namespace pokemon_rpg
 {
-// What a prefab can say about a game entity (docs/assets/FORMAT.md §7). Each
+// What a prefab can say about a game entity (docs/04_assets/FORMAT.md §7). Each
 // struct is the authored data of one component. The ECS components it adds
 // also hold runtime state, which a file can't set.
 

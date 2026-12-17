@@ -9,7 +9,7 @@ struct FlightConfig;
 struct JumpConfig;
 
 // ---------------------------------------------------------------------------
-// VerticalMotion — the third axis of a move (docs/height, *The model* 3–5):
+// VerticalMotion — the third axis of a move (docs/10_height, *The model* 3–5):
 // take-off, the arc, falls and landings, and a flyer's hover. Pure functions of an
 // ElevationComponent; MovementSystem calls takeOff before the move along the
 // ground and step after it, with the floor under where it ended up.

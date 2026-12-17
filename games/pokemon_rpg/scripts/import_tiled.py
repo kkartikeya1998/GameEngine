@@ -1,4 +1,4 @@
-"""Writes scenes (docs/assets/FORMAT.md, section 6) from Tiled maps (section 6.1).
+"""Writes scenes (docs/04_assets/FORMAT.md, section 6) from Tiled maps (section 6.1).
 
     python games/pokemon_rpg/scripts/import_tiled.py                                       # every maps/**/*.tmj
     python games/pokemon_rpg/scripts/import_tiled.py games/pokemon_rpg/maps/route_1.tmj    # one map

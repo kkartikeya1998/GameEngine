@@ -61,7 +61,7 @@ struct BattleConfig
     AimMarkerConfig aimMarker;
 };
 
-// Experience tuning (docs/exp_evo, D68): a win gives the classic yield times
+// Experience tuning (docs/06_exp_evo, D68): a win gives the classic yield times
 // `scale` (at least 1 exp). From game.json "experience" (PokemonGame copies
 // ContentManifest::experience).
 struct ExperienceConfig
@@ -69,7 +69,7 @@ struct ExperienceConfig
     float scale = 1.f;
 };
 
-// The evolution animation (docs/exp_evo ARCHITECTURE §5.4, EvolutionTimeline):
+// The evolution animation (docs/06_exp_evo ARCHITECTURE §5.4, EvolutionTimeline):
 // the sprite fades to white over `fadeIn` s, then the form alternates for
 // `swaps` intervals, the first `firstInterval` s long and each next one
 // `speedUp` times the one before, the last on the new form; it holds white
@@ -106,7 +106,7 @@ struct PlayerHudConfig
     engine::Color fill{72, 160, 248};
 };
 
-// The jump (docs/height, D82, D84): one arc for every form. game.json's "jump"
+// The jump (docs/10_height, D82, D84): one arc for every form. game.json's "jump"
 // sets these; the values here are what it leaves out. Heights are tiles, times
 // seconds. A jump rises `height` and lands `airTime` after its take-off. `low`
 // is the highest top a walker is meant to be stopped by and a jumper to clear
@@ -122,7 +122,7 @@ struct JumpConfig
     float recovery = 0.15f;
 };
 
-// The hover of a flyer (docs/actor_state, D111, D114): one for every flyer.
+// The hover of a flyer (docs/11_actor_state, D111, D114): one for every flyer.
 // game.json's "flight" sets these; the values here are what it leaves out.
 // Heights are tiles above the floor, times seconds. Out of a battle a flyer
 // hovers at `height`, in one at `battleHeight` (within a dash's reach); its
@@ -137,7 +137,7 @@ struct FlightConfig
     float bobPeriod = 1.2f;
 };
 
-// The shadow under every entity with an elevation (docs/height, D87): a frame
+// The shadow under every entity with an elevation (docs/10_height, D87): a frame
 // of a sheet, named by game.json's "shadow" ({"sheet", "frame"}, checked
 // against the sheets by SessionContent::load). Left empty, no shadow is drawn.
 struct ShadowConfig

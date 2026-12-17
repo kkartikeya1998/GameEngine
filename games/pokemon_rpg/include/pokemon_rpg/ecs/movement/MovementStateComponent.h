@@ -4,7 +4,7 @@
 namespace pokemon_rpg
 {
 // How a creature moves along the ground. Where it is vertically (a jump, a
-// fall) is ElevationComponent's, which varies independently (docs/height).
+// fall) is ElevationComponent's, which varies independently (docs/10_height).
 enum class MovementState {
     Idle,
     Walking,

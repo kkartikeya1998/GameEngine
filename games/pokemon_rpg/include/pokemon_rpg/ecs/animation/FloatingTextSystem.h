@@ -38,7 +38,7 @@ inline constexpr unsigned int kMarkerCharacterSize = 28;
 
 /// Spawns a marker (the "!" of an alert) `offset` from `ownerPosition` raised
 /// by the owner's elevation (its ElevationComponent's z, so it is over the
-/// sprite, docs/height H04): it follows `owner` as a popup does, raised the
+/// sprite, docs/10_height H04): it follows `owner` as a popup does, raised the
 /// same way, but doesn't rise or fade, and LifetimeSystem destroys it after
 /// `seconds`. Returns the new entity. A popup follows the owner's position on
 /// the ground.

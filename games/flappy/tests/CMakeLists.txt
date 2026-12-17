@@ -1,5 +1,5 @@
 # ---------------------------------------------------------------------------
-# Flappy's tests (docs/flappy/PLAN.md). Added by games/flappy/CMakeLists.txt
+# Flappy's tests (docs/03_flappy/PLAN.md). Added by games/flappy/CMakeLists.txt
 # when POKEMON_BUILD_TESTS is on; doctest is fetched by the root CMakeLists
 # (D3). Links only the flappy library (and so the engine).
 #

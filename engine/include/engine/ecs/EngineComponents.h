@@ -47,7 +47,7 @@ struct ColliderDef
     Unit unit = Unit::Pixels;
 };
 
-// Registers the components above (docs/assets/FORMAT.md §7).
+// Registers the components above (docs/04_assets/FORMAT.md §7).
 void registerEngineComponents(ComponentRegistry &components);
 
 } // namespace engine

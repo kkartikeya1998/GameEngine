@@ -9,7 +9,7 @@
 
 namespace pokemon_rpg
 {
-// A species' base stats (docs/battle §3.2). Each is 1–255.
+// A species' base stats (docs/05_battle §3.2). Each is 1–255.
 struct BaseStats
 {
     int hp = 0;
@@ -30,7 +30,7 @@ enum class Growth : std::uint8_t
     Slow,
 };
 
-// What a species evolves into, and at which level (docs/exp_evo §3.1).
+// What a species evolves into, and at which level (docs/06_exp_evo §3.1).
 struct Evolution
 {
     std::string into; // a species id

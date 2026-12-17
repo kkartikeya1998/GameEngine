@@ -3,7 +3,7 @@
 // jitter, the same choices for the same seed, and doing nothing outside a
 // battle or mid-dash. BattleDirector's part (using the intent, the cooldown)
 // is emulated by fightFor; the session tests run the real one. The AI writes
-// intents only (docs/actor_state, M03a): its walk is the intent's `move`, a
+// intents only (docs/11_actor_state, M03a): its walk is the intent's `move`, a
 // unit vector that AIMovement turns into velocity and gait.
 #include <doctest/doctest.h>
 

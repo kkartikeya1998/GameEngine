@@ -1,6 +1,6 @@
 // Tests for VerticalMotion (pokemon_rpg/ecs/movement/VerticalMotion.h): the arc in
-// closed form, take-off, landing, falls, the kept press and the recovery (docs/height, H03, D84);
-// a flyer's hover (docs/actor_state, M07a, D111).
+// closed form, take-off, landing, falls, the kept press and the recovery (docs/10_height, H03, D84);
+// a flyer's hover (docs/11_actor_state, M07a, D111).
 #include <doctest/doctest.h>
 
 #include <algorithm>

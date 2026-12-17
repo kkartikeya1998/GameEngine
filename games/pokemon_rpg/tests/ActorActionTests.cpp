@@ -1,5 +1,5 @@
 // Tests for ActorAction (pokemon_rpg/ecs/actor/ActorAction.h): the only writer
-// of an actor's action, and its queries (docs/actor_state, M02, D91, D92).
+// of an actor's action, and its queries (docs/11_actor_state, M02, D91, D92).
 #include <doctest/doctest.h>
 
 #include <optional>

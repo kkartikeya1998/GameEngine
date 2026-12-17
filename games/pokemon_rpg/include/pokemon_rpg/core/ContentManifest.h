@@ -41,7 +41,7 @@ struct ContentManifest
     // "evolution": the timing of the evolution animation (E08), the same way
     // (copied into GameConfig::evolution).
     EvolutionConfig evolution;
-    // "jump": the arc, buffer and recovery of a jump (docs/height, D82), the
+    // "jump": the arc, buffer and recovery of a jump (docs/10_height, D82), the
     // same way (copied into GameConfig::jump).
     JumpConfig jump;
     // "shadow": {"sheet", "frame"}, the frame drawn under every entity with an

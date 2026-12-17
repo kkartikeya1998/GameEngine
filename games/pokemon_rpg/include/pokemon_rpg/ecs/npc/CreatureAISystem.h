@@ -15,7 +15,7 @@ struct GameConfig;
 
 /// The wander state machine (WanderAIComponent): idle, then walk to a tile
 /// near where it stands, or hop in place. It writes the creature's
-/// ActorIntentComponent only (docs/actor_state, D95): MovementSystem
+/// ActorIntentComponent only (docs/11_actor_state, D95): MovementSystem
 /// (AIMovement) moves it by that at its FreeMovementComponent's speed. The hop
 /// is a real jump (a press of the intent, taken off with game.json's "jump"):
 /// it stands still while MovementSystem carries it up and down, and ends when

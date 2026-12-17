@@ -1,6 +1,6 @@
 // Tests for MovementAnimationSystem (pokemon_rpg/ecs/animation/MovementAnimationSystem.h):
 // the clip chosen for a movement state, a dash, and the jump clip driven by the
-// arc (docs/height, H05, D81), and the hurt clip (actor_state M05b, D108). The
+// arc (docs/10_height, H05, D81), and the hurt clip (actor_state M05b, D108). The
 // sets come from fixtures/jump_clip/: "hopper" has "jump" (four frames of equal
 // length: [0, 0.25), [0.25, 0.5), [0.5, 0.75), [0.75, 1]) and "hurt" (two
 // frames, not looping) and "hover" (actor_state M07a), "walker" has none of them. The arc rises for 0.5 s and lands after 1 s.

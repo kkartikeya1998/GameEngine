@@ -1,4 +1,4 @@
-"""Makes the shadow drawn under every creature (docs/height H04, D87) from the Pokemon sprites' own shadow art.
+"""Makes the shadow drawn under every creature (docs/10_height H04, D87) from the Pokemon sprites' own shadow art.
 
     python games/pokemon_rpg/scripts/make_shadow.py           # write assets/textures/fx/shadow.png if it is out of date
     python games/pokemon_rpg/scripts/make_shadow.py --check   # change nothing; exit 1 if it would change

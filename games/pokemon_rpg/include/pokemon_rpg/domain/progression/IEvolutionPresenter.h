@@ -8,7 +8,7 @@ struct EvolutionView;
 
 // ---------------------------------------------------------------------------
 // IEvolutionPresenter — the port through which ProgressionService shows an
-// evolution (docs/exp_evo ARCHITECTURE §5.2, §8.2). Declared in domain/,
+// evolution (docs/06_exp_evo ARCHITECTURE §5.2, §8.2). Declared in domain/,
 // implemented in state/ (StateStackPresenter), so progression never includes a
 // state or UI header.
 //

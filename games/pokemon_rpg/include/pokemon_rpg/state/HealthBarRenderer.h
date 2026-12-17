@@ -13,7 +13,7 @@ namespace pokemon_rpg
 struct HealthBarAnchorComponent;
 struct HealthBarConfig;
 
-// Draws the health bar of every combatant (B07, docs/battle/ARCHITECTURE §9):
+// Draws the health bar of every combatant (B07, docs/05_battle/ARCHITECTURE §9):
 // for each entity with CombatantComponent, HealthComponent, HealthBarComponent
 // and PositionComponent, an outline, the background box it frames (a full
 // bar) and a fill of HealthBarComponent::shown times the box's width, centred
@@ -47,7 +47,7 @@ namespace HealthBarRenderer
     BarRects barRects(engine::Vec2f position, float anchorHeight, float shown, const HealthBarConfig &config);
 
     // Submits every combatant's bar, above its anchorHeight over its position
-    // raised by its elevation's z (where its sprite is drawn, docs/height H04).
+    // raised by its elevation's z (where its sprite is drawn, docs/10_height H04).
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const HealthBarConfig &config);
 }
 

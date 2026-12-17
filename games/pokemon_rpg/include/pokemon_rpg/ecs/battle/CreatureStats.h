@@ -3,7 +3,7 @@
 
 namespace pokemon_rpg
 {
-// A creature's stats at a level, from its species' base stats (docs/battle
+// A creature's stats at a level, from its species' base stats (docs/05_battle
 // §5.3). Integer maths, as the formula is usually given:
 //   HP    = 2·base·level / 100 + level + 10
 //   other = 2·base·level / 100 + 5

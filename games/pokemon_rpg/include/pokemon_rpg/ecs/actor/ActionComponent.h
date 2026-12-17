@@ -14,7 +14,7 @@
 namespace pokemon_rpg
 {
 /// @file
-/// What an actor is doing (docs/actor_state, D90, D91). Changed only through
+/// What an actor is doing (docs/11_actor_state, D90, D91). Changed only through
 /// ActorAction (D92); MoveMotionSystem advances the motion inside a UsingMove,
 /// BattleDirector runs a Hurt down.
 

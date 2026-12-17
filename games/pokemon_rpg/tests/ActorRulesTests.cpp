@@ -1,5 +1,5 @@
 // Tests for ActorRules (pokemon_rpg/ecs/actor/ActorRules.h): what an actor's
-// state forbids, from its action and its elevation (docs/actor_state, M01, M02, D93).
+// state forbids, from its action and its elevation (docs/11_actor_state, M01, M02, D93).
 #include <doctest/doctest.h>
 
 #include "engine/ecs/Registry.h"

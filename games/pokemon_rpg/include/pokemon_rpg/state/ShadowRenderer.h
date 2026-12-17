@@ -12,7 +12,7 @@ namespace pokemon_rpg
 struct ElevationComponent;
 struct ShadowConfig;
 
-// Draws the shadow of every entity with an elevation (docs/height H04, D87):
+// Draws the shadow of every entity with an elevation (docs/10_height H04, D87):
 // for each one with ElevationComponent and PositionComponent, the frame
 // GameConfig::shadow names, at its floor under it, as wide as its footprint,
 // and smaller the higher it is above that floor. World pass: on the map's

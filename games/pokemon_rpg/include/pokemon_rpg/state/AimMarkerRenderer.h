@@ -10,7 +10,7 @@ namespace pokemon_rpg
 {
 struct AimMarkerConfig;
 
-// Draws the marker at the player's aim (B10, docs/battle/ARCHITECTURE §9):
+// Draws the marker at the player's aim (B10, docs/05_battle/ARCHITECTURE §9):
 // while `player` has a CombatantComponent, one rect of the configured size and
 // colour centred on the aim point; nothing otherwise. World pass, on
 // RenderLayer::ForegroundEffects, so it draws over every character.

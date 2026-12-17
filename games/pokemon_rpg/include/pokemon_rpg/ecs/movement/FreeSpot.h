@@ -13,7 +13,7 @@ class INavigationQuery;
 
 // ---------------------------------------------------------------------------
 // FreeSpot — where an entity whose box overlaps something can stand instead
-// (docs/exp_evo, E09). MovementSystem refuses every step whose box overlaps a
+// (docs/06_exp_evo, E09). MovementSystem refuses every step whose box overlaps a
 // solid entity or crosses a tile the entity can't, so an entity whose box
 // already does (an evolution that grew or moved its collider) could never move
 // again. Free means: in bounds, passable for `traversal`, blocked by no solid

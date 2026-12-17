@@ -1,5 +1,5 @@
 // Tests for LocomotionRules (pokemon_rpg/ecs/movement/LocomotionRules.h): the
-// profile of each locomotion mode (docs/actor_state, M06, D109).
+// profile of each locomotion mode (docs/11_actor_state, M06, D109).
 #include <doctest/doctest.h>
 
 #include <string>

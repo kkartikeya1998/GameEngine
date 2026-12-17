@@ -19,7 +19,7 @@ enum class ActionRefusal : std::uint8_t
     Airborne, // in a jump's or a fall's arc: no move starts there (D85); a hoverer may (D114)
 };
 
-// What an actor may try this step, from its state (docs/actor_state, D93).
+// What an actor may try this step, from its state (docs/11_actor_state, D93).
 // Permissions only: whether physics can do it now stays with the state's
 // owner (VerticalMotion checks grounded and recovery for a take-off).
 struct ActorConstraints
