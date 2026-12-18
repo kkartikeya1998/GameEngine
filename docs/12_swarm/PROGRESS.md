@@ -7,7 +7,7 @@ Before this: the [actor state plan](../11_actor_state/PROGRESS.md) (M01–M07d),
 
 ## Next step
 
-W02, once the owner has run W01's tests.
+W02.
 
 ## Status
 
@@ -15,8 +15,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| W01 | A swarm in content ⚑ | done, tests pending | (this commit) | 2026-12-18 | `SwarmComponent`, `SwarmMemberComponent` (`ecs/npc/SwarmComponent.h`); `"swarm"` (`SwarmDef`); `SceneParser`'s `checkSwarms`, after everything else in the scene is right; `SceneSpawner`'s `joinSwarm`; the template `swarms/flock`, placed nowhere yet. The leaderless rest timer moved to W03. No behaviour change |
-| W02 | A led swarm | todo | | | |
+| W01 | A swarm in content ⚑ | done | 59bfdcb | 2026-12-18 | `SwarmComponent`, `SwarmMemberComponent` (`ecs/npc/SwarmComponent.h`); `"swarm"` (`SwarmDef`); `SceneParser`'s `checkSwarms`, after everything else in the scene is right; `SceneSpawner`'s `joinSwarm`; the template `swarms/flock`, placed nowhere yet. The leaderless rest timer moved to W03. No behaviour change |
+| W02 | A led swarm | in progress | | | |
 | W03 | A leaderless swarm | todo | | | |
 | W04 | The swarm of viridian_forest ⚑ | todo | | | |
 | W05 | Landing and taking off together | todo | | | |
@@ -36,6 +36,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | W01 | Tests and the game passed (owner), no errors in the log. W01 marked done |
 | 2026-12-18 | W01 | A swarm in content. Tests: GameComponents (defaults, distances in world px, each bad value), SceneParser (unknown id, not a wanderer, listed twice, in two swarms, the territory, no follow-up error for a creature that doesn't compile), SceneSpawner (ids in order, placed before or after its creatures, led and leaderless, the focus). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | Plan | The owner accepted D118, D124 and D125 as recommended and changed D121: the next bird leads. That part moved from W03 to W02 |
 | 2026-12-18 | Plan | Read the wander AI, the intents, the battle and scene code; wrote the plan and proposed D118–D126. The tuning was checked in a throwaway simulation (PLAN *The numbers*). No code change |
