@@ -20,7 +20,7 @@ Signatures shown are the current ones. For how the code works in detail, see [do
 | [docs/06_exp_evo/PROGRESS.md](docs/06_exp_evo/PROGRESS.md) | The finished experience-and-evolution plan (E01–E10) |
 | [docs/10_height/](docs/10_height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
 | [docs/11_actor_state/](docs/11_actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
-| [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (active): wild Pokemon that stay together, with or without a leader (W01–W05) |
+| [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (finished): wild Pokemon that stay together, with or without a leader (W01–W05) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D126), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
