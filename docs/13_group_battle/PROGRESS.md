@@ -6,7 +6,7 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-**G04: A swarm that fights together** ⚑, once the owner's tests of G03 passed.
+**G04: A swarm that fights together** ⚑.
 
 G01–G05 give a playable flock battle. G06 and G07 add the HUD.
 
@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | G01 | A defeat is its own fact ⚑ | done | aa0f641 | 2026-12-18 | `OpponentDefeated`, published by the new `BattleDirector::defeat`; `BattleEnded` is `{player, outcome}`; `ProgressionService` subscribes to the former. No behaviour change |
 | G02 | Several opponents in the director ⚑ | done | e55b0f8 | 2026-12-18 | `BattleSetup {player, opponents, atOnce}`, `ReserveComponent`, `opponents()`, `NoOpponent`; `settle()` decides defeats, Won, Lost, Aborted and who joins. The battle step still passes one opponent. No behaviour change |
-| G03 | Taking turns ⚑ | done, tests pending | | 2026-12-18 | `BattleTurn` in `BattleAIComponent`, which reserves have too; `BattleAISystem::update` takes a `Tuning` (`tuningOf`); `game.json` `battle`: `attackers`, `circle`, `reserveCircle`, `linger`. No behaviour change: no shipped battle has more than one opponent |
+| G03 | Taking turns ⚑ | done | dbf2850, f42931b | 2026-12-18 | `BattleTurn` in `BattleAIComponent`, which reserves have too; `BattleAISystem::update` takes a `Tuning` (`tuningOf`); `game.json` `battle`: `attackers`, `circle`, `reserveCircle`, `linger`. No behaviour change: no shipped battle has more than one opponent |
 | G04 | A swarm that fights together ⚑ | todo | | | |
 | G05 | The flock of viridian_forest fights ⚑ | todo | | | The first playable flock battle |
 | G06 | The player's HP in the HUD ⚑ | todo | | | Independent of the others |
@@ -45,6 +45,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G03 | Tests passed (owner), after the battle_circles fixture got its font (f42931b). G03 marked done |
 | 2026-12-18 | G03 | Taking turns. Settled in the code: the circling state is in `BattleAIComponent`, so a reserve has one (its `ReserveComponent` stays empty) and is stopped at the end; blocked is read from the velocity `MovementSystem` zeroed, and turning round rests 0.5 s; a turn given up after 3 s has no linger; a move cut in the very step it began doesn't end the turn; one without a reach takes no turn. The PLAN's GameSession case (60 s, never two in a move at once) is in SessionSchedule, as a session can't start a group before G04. Tests: BattleAISystem (one opponent against a copy of the old code, step for step), BattleDirector, CreatureAISystem, SwarmSystem, ContentManifest, SessionSchedule. Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | G02 | Tests passed (owner). G02 marked done |
 | 2026-12-18 | G02 | Several opponents in the director. Settled in the code: `atOnce` 0 counts as 1; an entity named twice is `SameEntity`; a reserve whose HP other code took is defeated where it waits; `Fled` is checked after the reserves joined; a battle `onDone` starts isn't touched by the rest of the old one's step. `afterCombatantsStep` now gathers reserves too: one destroyed in the step would have stayed in the spatial index until the next. Tests: BattleDirector (the PLAN's list, every one-opponent case kept), SessionSchedule (the index when opponents are destroyed and another joins). Debug and Release build; tests not run (the owner's) |
