@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | W01 | A swarm in content ⚑ | done | 59bfdcb | 2026-12-18 | `SwarmComponent`, `SwarmMemberComponent` (`ecs/npc/SwarmComponent.h`); `"swarm"` (`SwarmDef`); `SceneParser`'s `checkSwarms`, after everything else in the scene is right; `SceneSpawner`'s `joinSwarm`; the template `swarms/flock`, placed nowhere yet. The leaderless rest timer moved to W03. No behaviour change |
 | W02 | A led swarm | done | 68c656a | 2026-12-18 | `SwarmSystem` (`update`, `placeOf`, `clampToTerritory`) and the `Swarm` stage before `CreatureAI`; succession (D121); `CreatureAISystem`: called creatures, targets around the focus with spacing, the leader kept to the territory, `WanderAIComponent::giveUpAfter`. Beyond the plan: the focus is kept in the territory, a leader outside it is called back like a member, `allowedTiles` on a swarm's creature is a load error. No shipped scene has a swarm yet, so no change in the game |
 | W03 | A leaderless swarm | done | e47a171 | 2026-12-18 | `SwarmComponent::rest`; `SwarmSystem::update` gets the config, `Random` and dt, and moves a leaderless swarm's focus every 6–10 s; `SwarmSystem::tileInTerritory`, taken from `CreatureAISystem` (its leader's targets, same draws). The plan was wrong that all members arrive before the next focus: the rest stays 6–10 s, and members turn in flight. No shipped scene has a swarm yet, so no change in the game |
-| W04 | The swarm of viridian_forest ⚑ | done | 197fc6b | 2026-12-18 | `maps/viridian_forest.tmj`: `forest_swarm` at (6.5, 1.25), `roam` [2.5, 0.75]; the Spearow lose `wander.allowedTiles`; the Fearow moves from (1.5, 2) to (6.5, 1.75) and leads (D125). No C++ outside the tests. New: [README.md](README.md). Behaviour change (intended): the birds move as one group and the Fearow is among the Spearow |
+| W04 | The swarm of viridian_forest ⚑ | done | 197fc6b | 2026-12-18 | `maps/viridian_forest.tmj`: `forest_swarm`; the Spearow lose `wander.allowedTiles`; the Fearow moves from (1.5, 2) to them and leads (D125). Then moved down and right, to (8, 2.75) with `roam` [2, 0.75]: hovering birds were drawn over the top edge. No C++ outside the tests. New: [README.md](README.md). Behaviour change (intended): the birds move as one group and the Fearow is among the Spearow |
 | W05 | Landing and taking off together | todo | | | |
 
 ## Discovered issues
@@ -36,6 +36,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | W04 | Fix: the swarm moved to x 6–10, y 2–3.5, where a hovering Fearow stays inside the map. Tests: ShippedContent (the territory, and that each bird's hover frame at its top edge is inside the map); not run (the owner's) |
 | 2026-12-18 | W04 | The game looks good (owner), except that flying birds are drawn over the map's top edge: fixed next. W04 marked done |
 | 2026-12-18 | W04 | The swarm of viridian_forest. Tests: ShippedContent (14 entities; the flock test of M07d rewritten: the Fearow leads the four, the territory, everyone starts in it, the arrival from route_1 is out of the Spearow's reach). `import_tiled.py --check` passes. Debug and Release build; tests and the game not run (the owner's) |
 | 2026-12-18 | W03 | Tests passed (owner). W03 marked done |

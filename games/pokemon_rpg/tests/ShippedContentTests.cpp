@@ -632,7 +632,7 @@ TEST_SUITE("ShippedContent")
         }
     }
 
-    // Swarm W04: four Spearow led by a Fearow in the north-east; all of them fly, and land and take off again.
+    // Swarm W04: four Spearow led by a Fearow in the east; all of them fly, and land and take off again.
     TEST_CASE("the swarm of viridian_forest flies, led by the Fearow, which battles; the Spearow ambush")
     {
         const Fixture f;
@@ -675,16 +675,28 @@ TEST_SUITE("ShippedContent")
               std::vector<EntityID>{flyers["viridian_forest/spearow_1"], flyers["viridian_forest/spearow_2"],
                                     flyers["viridian_forest/spearow_3"], flyers["viridian_forest/spearow_4"]});
 
-        // The territory is x 4-9, y 0.5-2 tiles, and everyone starts in it.
+        // The territory is x 6-10, y 2-3.5 tiles, and everyone starts in it.
         const auto inTerritory = [&](Vec2f point) { return SwarmSystem::clampToTerritory(world, swarms[0], point); };
-        CHECK(inTerritory({0.f, 0.f}) == Vec2f{4.f * tile, 0.5f * tile});
-        CHECK(inTerritory({11.f * tile, 7.f * tile}) == Vec2f{9.f * tile, 2.f * tile});
+        CHECK(inTerritory({0.f, 0.f}) == Vec2f{6.f * tile, 2.f * tile});
+        CHECK(inTerritory({11.f * tile, 7.f * tile}) == Vec2f{10.f * tile, 3.5f * tile});
         for (const auto &[key, id] : flyers)
         {
             CAPTURE(key);
             const auto &position = *world.get<PositionComponent>(id);
             const Vec2f at{position.x, position.y};
             CHECK(inTerritory(at) == at);
+        }
+
+        // At its top edge a hovering bird is still drawn inside the map: a frame stands on its bottom centre.
+        const FlightConfig &flight = f.manifest.flight;
+        for (const char *bird : {"fearow", "spearow"})
+        {
+            CAPTURE(bird);
+            const AnimationSet *set = f.assets.find<AnimationSet>(bird);
+            REQUIRE(set != nullptr);
+            const AnimationSet::Clip &hover = set->clips.at("hover");
+            const float head = (static_cast<float>(hover.frameSize.y) - hover.offset.y) * set->scale;
+            CHECK((flight.height + flight.bob) * tile + head <= inTerritory({0.f, 0.f}).y);
         }
 
         // No Spearow at rest can ambush a player who has just arrived.
