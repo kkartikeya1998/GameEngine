@@ -350,6 +350,69 @@ TEST_SUITE("ShippedContent")
         checkBattle(*ambush->steps[1]);
     }
 
+    // D135: the flock's own lines; otherwise the steps of wild_ambush and wild_battle.
+    TEST_CASE("swarm_battle and swarm_ambush are repeatable battles with the flock's lines, the ambush after a 1 s alert")
+    {
+        const Fixture f;
+        const auto lineOf = [](const StepList &list)
+        {
+            REQUIRE(list.size() == 1);
+            const auto *dialogue = dynamic_cast<const DialogueStep *>(list[0].get());
+            REQUIRE(dialogue != nullptr);
+            return dialogue->text;
+        };
+        for (const std::string id : {"swarm_battle", "swarm_ambush"})
+        {
+            CAPTURE(id);
+            const auto *script = f.assets.find<InteractionAssetMetadata>(id);
+            REQUIRE(script != nullptr);
+            CHECK(script->repeatable); // any survivor can start it again
+            const bool ambush = id == "swarm_ambush";
+            REQUIRE(script->steps.size() == (ambush ? 2u : 1u));
+            if (ambush)
+            {
+                const auto *alert = dynamic_cast<const AlertStep *>(script->steps[0].get());
+                REQUIRE(alert != nullptr);
+                CHECK(alert->seconds == 1.f);
+            }
+            const auto *battle = dynamic_cast<const BattleStep *>(script->steps.back().get());
+            REQUIRE(battle != nullptr);
+            CHECK(lineOf(battle->won) == "The flock is beaten!");
+            CHECK(lineOf(battle->lost) == "You ran back to safety...");
+            CHECK(lineOf(battle->fled) == "You got away from the flock!");
+        }
+    }
+
+    // D129, D137: who circles has to fly in before it can attack, and who waits to join stays near enough to see.
+    TEST_CASE("battle: the circle is out of every dash's reach, the reserves' circle farther out and inside the view")
+    {
+        Fixture f;
+        const BattleTuning &battle = f.manifest.battle;
+        const GameConfig game;
+        CHECK(battle.attackers == 1);
+
+        float longest = 0.f; // tiles
+        f.assets.repository<MoveMetadata>().forEach([&](const std::string &, const MoveMetadata &move)
+        {
+            if (const auto *dash = dynamic_cast<const DashMotion *>(move.motion.get()))
+                longest = std::max(longest, dash->range);
+        });
+        REQUIRE(longest > 0.f); // Tackle
+
+        // The circle is measured between the boxes' centres; no closer than this are the boxes of any two creatures.
+        float halfDiagonal = 0.f; // world px, of the largest form
+        for (const auto &[id, components] : f.content.forms)
+        {
+            const auto *box = f.registry.get<CollisionComponent>(f.spawn("forms/" + id));
+            REQUIRE(box != nullptr);
+            halfDiagonal = std::max(halfDiagonal, std::hypot(box->width, box->height) / 2.f);
+        }
+        CHECK((battle.circle * game.tileSize) - (2.f * halfDiagonal) > longest * game.tileSize);
+
+        CHECK(battle.reserveCircle > battle.circle);
+        CHECK(battle.reserveCircle * game.tileSize < game.cameraViewHeight() / 2.f);
+    }
+
     TEST_CASE("the player is a level 5 Squirtle, with its HP from the species and its look from its form")
     {
         Fixture f;
@@ -633,7 +696,8 @@ TEST_SUITE("ShippedContent")
     }
 
     // Swarm W04: four Spearow led by a Fearow in the east; all of them fly, and land and take off again.
-    TEST_CASE("the swarm of viridian_forest flies, led by the Fearow, which battles; the Spearow ambush")
+    // Group battle G05: they fight together, three at a time.
+    TEST_CASE("the swarm of viridian_forest flies and fights together, led by the Fearow, which battles; the Spearow ambush")
     {
         const Fixture f;
         Registry world;
@@ -657,11 +721,12 @@ TEST_SUITE("ShippedContent")
             if (interactable.targetKey == "viridian_forest/fearow_1")
             {
                 CHECK(creature->species == f.assets.handle<Species>("fearow"));
-                CHECK(interactable.options[0].interactionId == "wild_battle");
+                CHECK(interactable.options[0].interactionId == "swarm_battle");
+                CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Press); // D128
                 return;
             }
             CHECK(creature->species == f.assets.handle<Species>("spearow"));
-            CHECK(interactable.options[0].interactionId == "wild_ambush");
+            CHECK(interactable.options[0].interactionId == "swarm_ambush");
             CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Proximity);
             CHECK(interactable.options[0].radius == doctest::Approx(1.25f * tile));
         });
@@ -674,6 +739,7 @@ TEST_SUITE("ShippedContent")
         CHECK(swarm.members ==
               std::vector<EntityID>{flyers["viridian_forest/spearow_1"], flyers["viridian_forest/spearow_2"],
                                     flyers["viridian_forest/spearow_3"], flyers["viridian_forest/spearow_4"]});
+        CHECK(swarm.fightAtOnce == 3); // D127
 
         // The territory is x 6-10, y 2-3.5 tiles, and everyone starts in it.
         const auto inTerritory = [&](Vec2f point) { return SwarmSystem::clampToTerritory(world, swarms[0], point); };
@@ -983,11 +1049,11 @@ TEST_SUITE("ShippedContent")
             {"viridian_forest",
              {{"charmander_1", "charmander", 3, 5},
               {"bulbasaur_2", "bulbasaur", 3, 4},
-              {"spearow_1", "spearow", 3, 5},
-              {"spearow_2", "spearow", 3, 5},
-              {"spearow_3", "spearow", 3, 5},
-              {"spearow_4", "spearow", 3, 5},
-              {"fearow_1", "fearow", 6, 8}}}};
+              {"spearow_1", "spearow", 2, 4}, // the flock's: D133
+              {"spearow_2", "spearow", 2, 4},
+              {"spearow_3", "spearow", 2, 4},
+              {"spearow_4", "spearow", 2, 4},
+              {"fearow_1", "fearow", 6, 7}}}};
         for (const auto &[sceneId, wilds] : expected)
         {
             CAPTURE(sceneId);

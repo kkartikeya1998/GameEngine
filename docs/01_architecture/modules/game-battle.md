@@ -15,8 +15,8 @@ no HP; it goes back to max where they stand), `Fled` (the player is more than 6 
 `Aborted` (the player or the last opponent is gone, or the map changed).
 
 A battle can have several opponents: some fight, the others wait in reserve and join as the fighting ones leave
-(§5.4, group_battle G02). The `battle` step brings the target's swarm if that fights together (`swarm.battle`, G04). No
-shipped swarm says so yet, so no battle in the game has more than one.
+(§5.4, group_battle G02). The `battle` step brings the target's swarm if that fights together (`swarm.battle`, G04). In
+the game the flock of viridian_forest does, three at a time (G05); every other battle has one opponent.
 
 | Layer | Pieces |
 |---|---|
@@ -26,7 +26,7 @@ shipped swarm says so yet, so no battle in the game has more than one.
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` |
-| assets | `interactions/wild_battle`, `interactions/wild_ambush`; on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 3–5) led by a Fearow (press: Battle, level 6–8), so reaching the Fearow means passing the Spearow (swarm W04, D125) |
+| assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05) |
 
 ## 2. Important types
 
@@ -289,4 +289,4 @@ stateDiagram-v2
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
 | Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
-| Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |
+| Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `swarm_battle.interaction.json`, `swarm_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |

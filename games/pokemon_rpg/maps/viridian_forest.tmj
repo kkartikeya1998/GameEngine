@@ -336,12 +336,12 @@
       {
        "name": "creature.level",
        "type": "string",
-       "value": "[3, 5]"
+       "value": "[2, 4]"
       },
       {
        "name": "interactable.interaction",
        "type": "string",
-       "value": "wild_ambush"
+       "value": "swarm_ambush"
       },
       {
        "name": "interactable.trigger",
@@ -380,12 +380,12 @@
       {
        "name": "creature.level",
        "type": "string",
-       "value": "[3, 5]"
+       "value": "[2, 4]"
       },
       {
        "name": "interactable.interaction",
        "type": "string",
-       "value": "wild_ambush"
+       "value": "swarm_ambush"
       },
       {
        "name": "interactable.trigger",
@@ -424,12 +424,12 @@
       {
        "name": "creature.level",
        "type": "string",
-       "value": "[3, 5]"
+       "value": "[2, 4]"
       },
       {
        "name": "interactable.interaction",
        "type": "string",
-       "value": "wild_ambush"
+       "value": "swarm_ambush"
       },
       {
        "name": "interactable.trigger",
@@ -468,12 +468,12 @@
       {
        "name": "creature.level",
        "type": "string",
-       "value": "[3, 5]"
+       "value": "[2, 4]"
       },
       {
        "name": "interactable.interaction",
        "type": "string",
-       "value": "wild_ambush"
+       "value": "swarm_ambush"
       },
       {
        "name": "interactable.trigger",
@@ -512,7 +512,7 @@
       {
        "name": "creature.level",
        "type": "string",
-       "value": "[6, 8]"
+       "value": "[6, 7]"
       },
       {
        "name": "interactable.name",
@@ -522,7 +522,7 @@
       {
        "name": "interactable.interaction",
        "type": "string",
-       "value": "wild_battle"
+       "value": "swarm_battle"
       },
       {
        "name": "locomotion.mode",
@@ -562,6 +562,11 @@
        "name": "swarm.roam",
        "type": "string",
        "value": "[2, 0.75]"
+      },
+      {
+       "name": "swarm.battle.atOnce",
+       "type": "int",
+       "value": 3
       }
      ]
     }
