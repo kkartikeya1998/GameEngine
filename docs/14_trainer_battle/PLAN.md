@@ -1,6 +1,6 @@
 # Trainer battle plan
 
-Status: **built**, T01–T08 (the owner asked for T01 on 2026-12-18; the owner's answers of the same day are in the tables below).
+Status: **finished**, T01–T08 (the owner asked for T01 on 2026-12-18; the owner's answers of the same day are in the tables below).
 How to use it: [README.md](README.md).
 Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D141–D159. Branch:
 `trainer_battle`. Commits: `[Trainer TNN] <summary>`. ⚑ marks a public API or content format change. The general step
