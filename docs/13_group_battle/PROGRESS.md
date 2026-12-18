@@ -6,7 +6,8 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-The owner's run of GameplayRenderer (its G07 test is corrected) and of the engine's tests for G08. Then nothing is left but
+The owner's run of GameplayRenderer (its G07 test is corrected) and of the engine's tests for G08, and of
+BattleArea and BattleDirector for G09. Then nothing is left but
 the owner's calls under *Discovered issues* and on D139 and D140.
 
 The flock battle is the place to judge the numbers; all but the 3 s turn limit are content (see the [README](README.md)).
@@ -27,6 +28,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | G06 | The player's HP in the HUD ⚑ | done | 1a86b74 | 2026-12-18 | `PlayerHudRenderer` draws the HP bar between the name and the exp bar; `HudBar`, shared with G07; `game.json` `playerHud.hpBarSize`. **Behaviour change (intended): the HUD is one bar taller (12 px), also outside battles** |
 | G07 | The opponents' list ⚑ | done, tests pending | fa30453 | 2026-12-18 | `OpponentListRenderer`, drawn after the player HUD; `game.json` `opponentList`. **Behaviour change (intended): every battle shows its opponents at the bottom right** |
 | G08 | The battle's area ⚑ | done, tests pending | 43cf47f | 2026-12-18 | `BattleArea`, `BattleDirector::area`, `BattleAreaRenderer`; `game.json` `battle.areaMargin` and `battleArea`; `submitRing` in the engine. **Behaviour change (intended): every battle has a circle on the ground** |
+| G09 | A fixed area, also a rectangle ⚑ | done, tests pending | | 2026-12-18 | `BattleSetup::area`, `BattleArea::Shape`. No behaviour change: no shipped battle gives an area |
 
 ## Working rules
 
@@ -50,6 +52,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G09 | The owner's answer to D139: follow in the open world, a fixed rectangle for trainer battles later, so the code supports both. The test programs no longer print SFML's "Failed to load image" (fixtures name images that don't exist; the game's log has no such error). Tests: BattleArea, BattleDirector. Debug and Release build; tests and game not run (the owner's) |
 | 2026-12-18 | G07, G08 | Owner's run of the game's suites: 196 of 197 passed. The one that failed, also in the G07 run, was G07's GameplayRenderer case, and the test was wrong: it expected the HUD's bars and texts part by part, but at one depth rects come before texts (`SortKey`). Nothing overlaps, so the screen is right. It now checks the texts' order and the number of rects. The engine's suites weren't reported |
 | 2026-12-18 | G08 | The battle's area, the owner's wish after G07. Settled in the code (D139, D140): the circle is measured from the player's position, as the flee distance, and stays put during its dash, as the camera; its margin of 0.2 tiles keeps all of it in view (281.6 of 288 px); it is not used by any rule. A bird in reserve is drawn 0.75 tiles above its place, so at the top of its round it looks outside; its shadow is inside. Tests: the new BattleArea, RenderSystem, BattleDirector, GameplayRenderer, ContentManifestLoader, ShippedContent. Debug and Release build; tests and game not run (the owner's) |
 | 2026-12-18 | G07 | Owner's run: the game looks good, no errors in the log, tests pass "except the one mentioned before". No record of a failing test was found, so G07 stays pending until it is named |

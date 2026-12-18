@@ -1599,7 +1599,7 @@ wander AI doesn't. *Alternative:* it goes on wandering near the fight: its body 
 `main` fast-forwarded to `swarm`, then `group_battle` from `main`. One commit per step, `[Group GNN] <summary>`; never
 pushed; merged by the owner.
 
-### D139: The battle's area is a circle that goes with the player · **Proposed** (asked for by the owner, 2026-12-18; the details are the session's) · group_battle G08
+### D139: The battle's area is a circle that goes with the player · **Accepted** (owner, 2026-12-18, for fights in the open world; trainer battles: D141) · group_battle G08
 `BattleDirector::area()`: centred on the player's position (on its dash's origin during a dash, as the camera), the
 reserves' circle plus `battle.areaMargin` (0.2) in radius, so it goes round everyone and all of it is in view. The same
 against one opponent. It shows the battle and changes no rule: fleeing is still `fleeDistance` from the nearest fighting
@@ -1613,3 +1613,9 @@ look of `game.json` `battleArea`: `line`, `fill` and `outside`, a colour each. A
 the engine): a thin one, one without a hole, one from the edge to beyond the view. So dimming the rest of the game is
 a colour, and a rule or a renderer that shows something only inside asks `contains`. *Alternatives:* a texture (no art,
 and it can't dim the rest); a shader (more control, such as a soft edge, later if wanted); many small rects.
+
+### D141: A battle can be given a fixed area, a circle or a rectangle · **Accepted** (owner, 2026-12-18: trainer battles get a fixed rectangle) · group_battle G09
+`BattleSetup::area`, an optional `BattleArea`: given, it never moves; without one the circle of D139 goes with the
+player. `BattleArea` has a shape, and `contains` and the renderer take both. Nothing in content sets it yet. For the
+trainer battles' plan: how content names the field (a rectangle in the map, or a size around the two sides), and what
+its edge does. Today it does nothing: the player can walk out, and opponents circle the player, also beyond the edge.
