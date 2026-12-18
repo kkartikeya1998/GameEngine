@@ -6,7 +6,7 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-**G07: The opponents' list** ⚑, once the owner's tests of G06 passed. It draws its bars with `HudBar` (G06).
+**G07: The opponents' list** ⚑. It draws its bars with `HudBar` (G06).
 
 The flock battle is the place to judge the numbers; all but the 3 s turn limit are content (see the [README](README.md)).
 
@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | G03 | Taking turns ⚑ | done | dbf2850, f42931b | 2026-12-18 | `BattleTurn` in `BattleAIComponent`, which reserves have too; `BattleAISystem::update` takes a `Tuning` (`tuningOf`); `game.json` `battle`: `attackers`, `circle`, `reserveCircle`, `linger`. No behaviour change: no shipped battle has more than one opponent |
 | G04 | A swarm that fights together ⚑ | done | 42793f3 | 2026-12-18 | `swarm.battle.atOnce` (`SwarmComponent::fightAtOnce`), `SwarmQuery::partyOf`, `BattleDirector::setupAgainst`, used by the battle step. No behaviour change: no shipped swarm has the key yet |
 | G05 | The flock of viridian_forest fights ⚑ | done | 39e814b | 2026-12-18 | `swarm.battle.atOnce` 3, Spearow 2–4, Fearow 6–7, `swarm_ambush` and `swarm_battle`. Content only. **Behaviour change (intended): the flock fights together** |
-| G06 | The player's HP in the HUD ⚑ | done, tests pending | | 2026-12-18 | `PlayerHudRenderer` draws the HP bar between the name and the exp bar; `HudBar`, shared with G07; `game.json` `playerHud.hpBarSize`. **Behaviour change (intended): the HUD is one bar taller (12 px), also outside battles** |
+| G06 | The player's HP in the HUD ⚑ | done | 1a86b74 | 2026-12-18 | `PlayerHudRenderer` draws the HP bar between the name and the exp bar; `HudBar`, shared with G07; `game.json` `playerHud.hpBarSize`. **Behaviour change (intended): the HUD is one bar taller (12 px), also outside battles** |
 | G07 | The opponents' list ⚑ | todo | | | |
 
 ## Working rules
@@ -48,6 +48,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G06 | Tests passed (owner). G06 marked done |
 | 2026-12-18 | G06 | The player's HP in the HUD. Settled in the code: the HP bar uses the HUD's outline and background and the thresholds and colours of `healthBar`; `gap` is also the space between the bars; a player without HP data has an empty bar, as without exp. Tests: PlayerHud (the layout, the parts' order, the fraction and colour at full, half, low and no HP, the notice still above the name), ContentManifestLoader (`hpBarSize`). Debug and Release build; tests and game not run (the owner's) |
 | 2026-12-18 | G05 | Tests passed (owner). G05 marked done |
 | 2026-12-18 | G05 | The flock of viridian_forest fights. Content only: the map (imported), two scripts, no C++ but tests. New README. Tests: ShippedContent (the limit, levels and scripts; the two scripts' steps and lines; the circle out of every dash's reach for the largest boxes, the reserves' circle inside the view). Debug and Release build; tests and game not run (the owner's) |
