@@ -6,7 +6,7 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-**G03: Taking turns** ⚑, once the owner's tests of G02 passed.
+**G03: Taking turns** ⚑.
 
 G01–G05 give a playable flock battle. G06 and G07 add the HUD.
 
@@ -17,7 +17,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | G01 | A defeat is its own fact ⚑ | done | aa0f641 | 2026-12-18 | `OpponentDefeated`, published by the new `BattleDirector::defeat`; `BattleEnded` is `{player, outcome}`; `ProgressionService` subscribes to the former. No behaviour change |
-| G02 | Several opponents in the director ⚑ | done, tests pending | | 2026-12-18 | `BattleSetup {player, opponents, atOnce}`, `ReserveComponent`, `opponents()`, `NoOpponent`; `settle()` decides defeats, Won, Lost, Aborted and who joins. The battle step still passes one opponent. No behaviour change |
+| G02 | Several opponents in the director ⚑ | done | e55b0f8 | 2026-12-18 | `BattleSetup {player, opponents, atOnce}`, `ReserveComponent`, `opponents()`, `NoOpponent`; `settle()` decides defeats, Won, Lost, Aborted and who joins. The battle step still passes one opponent. No behaviour change |
 | G03 | Taking turns ⚑ | todo | | | |
 | G04 | A swarm that fights together ⚑ | todo | | | |
 | G05 | The flock of viridian_forest fights ⚑ | todo | | | The first playable flock battle |
@@ -45,6 +45,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G02 | Tests passed (owner). G02 marked done |
 | 2026-12-18 | G02 | Several opponents in the director. Settled in the code: `atOnce` 0 counts as 1; an entity named twice is `SameEntity`; a reserve whose HP other code took is defeated where it waits; `Fled` is checked after the reserves joined; a battle `onDone` starts isn't touched by the rest of the old one's step. `afterCombatantsStep` now gathers reserves too: one destroyed in the step would have stayed in the spatial index until the next. Tests: BattleDirector (the PLAN's list, every one-opponent case kept), SessionSchedule (the index when opponents are destroyed and another joins). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | G01 | Tests passed (owner). G01 marked done |
 | 2026-12-18 | G01 | A defeat is its own fact. Tests: BattleDirector (what `OpponentDefeated` carries, once, also for HP lowered by other code; the order of the four facts; a tame opponent; none on Lost, Fled, Aborted), ProgressionService (its cases use the new event; `BattleEnded` gives nothing; exp is kept when the battle is then lost). Debug and Release build; tests not run (the owner's) |
