@@ -8,7 +8,7 @@ Before this: the [actor state plan](../11_actor_state/PROGRESS.md) (M01–M07d),
 ## Next step
 
 None: W01–W05 are done. Open: how the player gets to fight the Fearow (*Discovered issues*, W05 smoke test), the
-owner's call.
+owner's call. Taken up by the [group battle plan](../13_group_battle/PROGRESS.md) (D127, D128).
 
 ## Status
 
