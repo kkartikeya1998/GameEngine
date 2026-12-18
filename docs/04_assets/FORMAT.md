@@ -278,8 +278,8 @@ id, the lists to empty. A move of this type does ×2 against the types in `stron
 **Move**: one move a creature can use. `name` defaults to the id; the rest is required. `type` names a type.
 `category` is `physical` (Attack against Defense) or `special` (Sp. Attack against Sp. Defense); `status` is reserved
 and an error for now. `power` is 1–250, `cooldown` the seconds (> 0) before the user's next move. `motion` is how the
-move moves, a typed object like a step: `dash` stands `windup` seconds in place playing the user's attack clip (the
-tell), then rushes up to `range` tiles towards the aim at `speed` tiles/s and comes back (both > 0). It hits the first
+move moves, a typed object like a step: `dash` plays the user's attack clip for `windup` seconds (the
+tell; the player may walk meanwhile, an opponent stands), then rushes up to `range` tiles towards the aim at `speed` tiles/s and comes back (both > 0). It hits the first
 opponent it touches whose feet are less than `reach` tiles above the dasher's; one that has jumped higher is missed, and
 its body turns the dash back without a hit (the dodge). `reach` is optional (> 0 when given; without it the dash hits at
 any height) and so is `windup` (≥ 0 when given, 0 = no tell, the default). An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`

@@ -15,7 +15,7 @@ using engine::Registry;
 
 namespace ActorRules
 {
-    MotionLocks locksOf(const DashState &) { return MotionLocks{.motionDriven = true}; }
+    MotionLocks locksOf(const DashState &dash) { return MotionLocks{.motionDriven = dash.phase != DashPhase::Windup}; }
 
     ActorConstraints constraintsOf(const Registry &registry, EntityID id)
     {

@@ -164,8 +164,11 @@ TEST_SUITE("ActorRules")
         CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
     }
 
-    TEST_CASE("the dash's locks: it drives its user's motion")
+    TEST_CASE("the dash's locks: it drives its user's motion, but not in the windup")
     {
+        DashState windingUp;
+        windingUp.phase = DashPhase::Windup;
+        CHECK_FALSE(ActorRules::locksOf(windingUp).motionDriven);
         CHECK(ActorRules::locksOf(DashState{}).motionDriven);
     }
 }
