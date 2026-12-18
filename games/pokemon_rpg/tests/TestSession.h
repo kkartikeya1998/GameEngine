@@ -42,7 +42,7 @@ private:
     bool evolutions_; // first: load() reads it
 
 public:
-    ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
+    ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
     engine::AssetDatabase assets;
     engine::Random random{1};
     engine::ComponentRegistry components;

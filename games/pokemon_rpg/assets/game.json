@@ -68,5 +68,13 @@
       "background": [64, 64, 64, 220],
       "fill": [72, 160, 248]
     }
+  },
+  "opponentList": {
+    "margin": [16, 16],
+    "textSize": 18,
+    "gap": 3,
+    "entryGap": 8,
+    "barSize": [180, 4],
+    "waitingAlpha": 0.45
   }
 }

@@ -11,6 +11,7 @@
 #include "pokemon_rpg/state/AimMarkerRenderer.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/MapRenderer.h"
+#include "pokemon_rpg/state/OpponentListRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/state/ShadowRenderer.h"
 
@@ -122,6 +123,8 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     // The player HUD (E06): screen space, bottom left; only the bars without a font.
     PlayerHudRenderer::submit(renderSystem, registry, assets_, session.player(), font,
                               config_.playerHud, config_.battle.healthBar, levelUp);
+    // Bottom right, the running battle's opponents (D134); none without a battle.
+    OpponentListRenderer::submit(renderSystem, registry, assets_, session.battles().opponents(), font, config_);
 
     return view;
 }

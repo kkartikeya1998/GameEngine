@@ -25,7 +25,7 @@ the game the flock of viridian_forest does, three at a time (G05); every other b
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
-| state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` |
+| state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05) |
 
 ## 2. Important types
@@ -288,5 +288,5 @@ stateDiagram-v2
 | Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
-| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
+| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `HealthBarRenderer`, `AimMarkerRenderer`, `PlayerHudRenderer`, `OpponentListRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
 | Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `swarm_battle.interaction.json`, `swarm_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |

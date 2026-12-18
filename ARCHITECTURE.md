@@ -7,8 +7,8 @@ creature-collecting RPG (`games/pokemon_rpg/`, `namespace pokemon_rpg`) and a on
 This document describes the design the code follows: the refactor (S01–S30), then the asset format (A01–A12), battle
 (B01–B12) and experience-and-evolution (E01–E10) plans, then the restructure (R01–R15: layout, namespaces, names and a
 few shared abstractions), then height and jumping (H01–H09) and actor state (M01–M07d: action, intent, rules,
-locomotion and flying). Every plan is finished but the group battles. Where a line is marked *Not implemented*, the code doesn't do it.
-Signatures shown are the current ones. For how the code works in detail, see [docs/01_architecture/](docs/01_architecture/README.md).
+locomotion and flying). Then came swarms (W01–W05) and group battles (G01–G07). Every plan is finished. Where a line is
+marked *Not implemented*, the code doesn't do it. Signatures shown are the current ones. For how the code works in detail, see [docs/01_architecture/](docs/01_architecture/README.md).
 
 | Document | Describes |
 |---|---|
@@ -21,7 +21,7 @@ Signatures shown are the current ones. For how the code works in detail, see [do
 | [docs/10_height/](docs/10_height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
 | [docs/11_actor_state/](docs/11_actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
 | [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (finished): wild Pokemon that stay together, with or without a leader (W01–W05) |
-| [docs/13_group_battle/](docs/13_group_battle/README.md) | Group battles (in progress): a swarm fights the player together (G01–G07; G07, the opponents' list, is open) |
+| [docs/13_group_battle/](docs/13_group_battle/README.md) | Group battles (finished): a swarm fights the player together, and the HUD shows everyone's HP (G01–G07) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D138), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
@@ -544,7 +544,7 @@ frame `dt`.
     submits the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an
     evolution, `SpriteFlashComponent` → `SpriteDraw::flash`, a shader in `SFMLRenderer`, D67; Debug: collider boxes),
     the health bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), entity text and the player HUD
-    (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar), and **returns** the camera view. It holds four references from
+    (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar) and the opponents' list (`OpponentListRenderer`, G07), and **returns** the camera view. It holds four references from
     `GameContext` and no state; `GameplayState` keeps the view in `lastView_` to turn the next update's mouse into
     the aim. `GameplayRendererTests` pins the order that reaches the backend.
   - **`FeedbackPopups`** (R13) subscribes to `CombatantDamaged` (damage numbers, `DamagePopup`), `ExperienceGained`

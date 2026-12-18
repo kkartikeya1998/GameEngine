@@ -8,7 +8,8 @@
 // optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution"),
 // fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
 // optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle"), fixtures/flight/ and
-// fixtures/broken/flight/ (the optional "flight").
+// fixtures/broken/flight/ (the optional "flight"), fixtures/opponent_list/ and fixtures/broken/opponent_list/ (the
+// optional "opponentList").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -215,6 +216,42 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "playerHud.colors.fill: expected [r, g, b] or [r, g, b, a]" +
               "\n  " + at + "playerHud.colors.shadow: unknown key" +
               "\n  " + at + "playerHud.position: unknown key");
+    }
+
+    TEST_CASE("opponentList sets the list's look, and what it leaves out keeps its built-in value")
+    {
+        const OpponentListConfig builtIn;
+        const OpponentListConfig none =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).opponentList;
+        CHECK(none.textSize == 18u);
+        CHECK(none.barWidth == builtIn.barWidth);
+        CHECK(none.waitingAlpha == builtIn.waitingAlpha);
+
+        const OpponentListConfig set =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("opponent_list"))).opponentList;
+        CHECK(set.marginX == 20.f);
+        CHECK(set.marginY == 10.f);
+        CHECK(set.textSize == 14u);
+        CHECK(set.entryGap == 0.f);
+        CHECK(set.barWidth == 120.f);
+        CHECK(set.barHeight == 3.f);
+        CHECK(set.waitingAlpha == 1.f);
+        CHECK(set.gap == builtIn.gap);
+    }
+
+    TEST_CASE("a broken opponentList lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/opponent_list").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 7 errors:"
+              "\n  " + at + "opponentList.margin: must be >= 0" +
+              "\n  " + at + "opponentList.textSize: must be > 0" +
+              "\n  " + at + "opponentList.gap: must be >= 0" +
+              "\n  " + at + "opponentList.entryGap: must be >= 0" +
+              "\n  " + at + "opponentList.barSize: width and height must be > 0" +
+              "\n  " + at + "opponentList.waitingAlpha: must be > 0 and <= 1" +
+              "\n  " + at + "opponentList.position: unknown key");
     }
 
     TEST_CASE("evolution sets the animation's timing, and a key it leaves out keeps its built-in value")

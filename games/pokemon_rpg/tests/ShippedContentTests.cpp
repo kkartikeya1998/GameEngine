@@ -74,6 +74,7 @@
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
+#include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
@@ -1142,6 +1143,24 @@ TEST_SUITE("ShippedContent")
         CHECK(trade->repeatable);
         REQUIRE(trade->steps.size() == 1);
         CHECK(trade->steps[0]->type == "choice");
+    }
+
+    TEST_CASE("the opponents' list has room for every species' name at any level")
+    {
+        Fixture f;
+        FileSystemAssetResolver resolver(GAME_ASSETS_DIR);
+        ResourceCache cache(resolver);
+        const FontHandle font = cache.font(f.manifest.uiFont.generic_string());
+        REQUIRE_FALSE(cache.isPlaceholder(font));
+        const OpponentListConfig &list = f.manifest.opponentList;
+        // From the bar's left edge to the edge of the screen.
+        const float room = list.barWidth + 2.f * f.manifest.playerHud.border + list.marginX;
+        f.assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
+        {
+            CAPTURE(id);
+            const std::string label = PlayerHudRenderer::label(species.name, Experience::kMaxLevel);
+            CHECK(cache.textWidth(font, label, list.textSize) <= room);
+        });
     }
 
     TEST_CASE("the UI font measures text, and the longest evolution line wraps inside the dialogue box")

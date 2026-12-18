@@ -21,7 +21,7 @@ struct GameConfig;
 
 /// Submits a session's world and HUD to a RenderSystem, through the renderers
 /// that draw each part (MapRenderer, ShadowRenderer, HealthBarRenderer,
-/// AimMarkerRenderer, PlayerHudRenderer). Holds only references, so it has no
+/// AimMarkerRenderer, PlayerHudRenderer, OpponentListRenderer). Holds only references, so it has no
 /// state of its own and is cheap to keep as a member.
 class GameplayRenderer
 {
@@ -48,7 +48,8 @@ public:
     /// - the combatants' health bars;
     /// - the aim marker, at the mouse through this frame's view (during a battle);
     /// - every TextRenderComponent, only if `font` is valid;
-    /// - the player HUD, with `levelUp` if given (its text only if `font` is valid).
+    /// - the player HUD, with `levelUp` if given (its text only if `font` is valid);
+    /// - the list of the running battle's opponents (its text likewise).
     /// Only reads the session. The texture cache may load the images it names.
     /// @return the camera view used (default-constructed without a camera).
     ///         GameplayState keeps it to turn the next update's mouse into the aim.

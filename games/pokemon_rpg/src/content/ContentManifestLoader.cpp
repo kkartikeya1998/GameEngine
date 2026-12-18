@@ -208,44 +208,67 @@ namespace
         name("frame", shadow.frame);
     }
 
-    void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
+    // [width, height], each > 0, into the two values; they stay if it is absent or wrong.
+    void readSize(JsonReader &in, std::string_view key, float &width, float &height)
     {
-        const Vec2f margin = in.vec2("margin", Vec2f{hud.marginX, hud.marginY});
+        const Vec2f size = in.vec2(key, Vec2f{width, height});
+        if (!(size.x > 0.f && size.y > 0.f))
+            in.error(key, "width and height must be > 0");
+        else
+        {
+            width = size.x;
+            height = size.y;
+        }
+    }
+
+    // A length >= 0.
+    void readLength(JsonReader &in, std::string_view key, float &value)
+    {
+        const float given = in.optional(key, value);
+        if (given >= 0.f)
+            value = given;
+        else
+            in.error(key, "must be >= 0");
+    }
+
+    // What both parts of the HUD have: "margin", [x, y], each >= 0, and "textSize", an integer > 0.
+    void readPlacement(JsonReader &in, float &marginX, float &marginY, unsigned int &textSize)
+    {
+        const Vec2f margin = in.vec2("margin", Vec2f{marginX, marginY});
         if (!(margin.x >= 0.f && margin.y >= 0.f))
             in.error("margin", "must be >= 0");
         else
         {
-            hud.marginX = margin.x;
-            hud.marginY = margin.y;
+            marginX = margin.x;
+            marginY = margin.y;
         }
-        const int textSize = in.optional("textSize", static_cast<int>(hud.textSize));
-        if (textSize > 0)
-            hud.textSize = static_cast<unsigned int>(textSize);
+        const int size = in.optional("textSize", static_cast<int>(textSize));
+        if (size > 0)
+            textSize = static_cast<unsigned int>(size);
         else
             in.error("textSize", "must be > 0");
-        const float gap = in.optional("gap", hud.gap);
-        if (gap >= 0.f)
-            hud.gap = gap;
+    }
+
+    void readOpponentList(JsonReader &in, OpponentListConfig &list)
+    {
+        readPlacement(in, list.marginX, list.marginY, list.textSize);
+        readLength(in, "gap", list.gap);
+        readLength(in, "entryGap", list.entryGap);
+        readSize(in, "barSize", list.barWidth, list.barHeight);
+        const float alpha = in.optional("waitingAlpha", list.waitingAlpha);
+        if (alpha > 0.f && alpha <= 1.f)
+            list.waitingAlpha = alpha;
         else
-            in.error("gap", "must be >= 0");
-        const auto readSize = [&in](std::string_view key, float &width, float &height)
-        {
-            const Vec2f size = in.vec2(key, Vec2f{width, height});
-            if (!(size.x > 0.f && size.y > 0.f))
-                in.error(key, "width and height must be > 0");
-            else
-            {
-                width = size.x;
-                height = size.y;
-            }
-        };
-        readSize("hpBarSize", hud.hpBarWidth, hud.hpBarHeight);
-        readSize("barSize", hud.barWidth, hud.barHeight);
-        const float border = in.optional("border", hud.border);
-        if (border >= 0.f)
-            hud.border = border;
-        else
-            in.error("border", "must be >= 0");
+            in.error("waitingAlpha", "must be > 0 and <= 1");
+    }
+
+    void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
+    {
+        readPlacement(in, hud.marginX, hud.marginY, hud.textSize);
+        readLength(in, "gap", hud.gap);
+        readSize(in, "hpBarSize", hud.hpBarWidth, hud.hpBarHeight);
+        readSize(in, "barSize", hud.barWidth, hud.barHeight);
+        readLength(in, "border", hud.border);
 
         if (in.contains("colors"))
         {
@@ -355,6 +378,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (hud.ok())
                 readPlayerHud(hud, manifest.playerHud, errors);
             hud.finish();
+        }
+        if (in.contains("opponentList"))
+        {
+            JsonReader list = in.child("opponentList");
+            if (list.ok())
+                readOpponentList(list, manifest.opponentList);
+            list.finish();
         }
         in.finish();
     }

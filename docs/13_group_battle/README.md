@@ -11,7 +11,7 @@ does so, and how many at a time, is content.
 | [DECISIONS.md](../02_refactor/DECISIONS.md) | D127–D138 (shared log) |
 
 How the code does it now: [game-battle](../01_architecture/modules/game-battle.md) §5.4 (the roster) and §5.5 (the
-turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`), §7 (`swarm`) and §8.6 (the `battle` step).
+turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`, `playerHud`, `opponentList`), §7 (`swarm`) and §8.6 (the `battle` step).
 
 ## In short
 
@@ -22,6 +22,8 @@ turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`), §7
 - **The end:** won when all have fainted, fled from the nearest that fights. Survivors keep their damage. Exp comes as
   each one faints.
 - One opponent, or the last one left, fights as a single wild Pokemon does.
+- **The screen:** bottom right every opponent's name, level and HP, the waiting ones dimmed (`OpponentListRenderer`);
+  bottom left the player's HP, also outside battles (`PlayerHudRenderer`).
 
 ## The shipped flock
 
@@ -32,6 +34,7 @@ turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`), §7
 |---|---|
 | How many fight at a time, the levels, the scripts | `games/pokemon_rpg/maps/viridian_forest.tmj`, then `python games/pokemon_rpg/scripts/import_tiled.py` |
 | How many attack at a time, both circles, how long an attacker stands | `battle` in `games/pokemon_rpg/assets/game.json` |
+| The look of the HUD | `playerHud` and `opponentList` in `games/pokemon_rpg/assets/game.json` |
 | The lines | `games/pokemon_rpg/assets/interactions/swarm_ambush.interaction.json`, `swarm_battle.interaction.json` |
 
 ## Make a swarm fight together

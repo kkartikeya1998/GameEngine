@@ -39,6 +39,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.battle.linger = content_.battle.linger;
     config_.experience = content_.experience;      // and the pace of levelling (D68)
     config_.playerHud = content_.playerHud;        // and the player HUD's look (E06)
+    config_.opponentList = content_.opponentList;  // and the opponents' list's (D134)
     config_.evolution = content_.evolution;        // and the evolution animation's timing (E08)
     config_.jump = content_.jump;                  // and the jump's arc (docs/10_height, D82)
     config_.shadow = content_.shadow;              // and the shadow's frame (D87)
