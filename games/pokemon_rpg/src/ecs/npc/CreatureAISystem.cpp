@@ -1,6 +1,9 @@
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 
+#include <algorithm>
 #include <cmath>
+#include <limits>
+#include <numbers>
 #include <optional>
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -8,7 +11,10 @@
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
@@ -17,6 +23,7 @@
 namespace pokemon_rpg
 {
 using engine::Random;
+using engine::Vec2f;
 
 namespace CreatureAISystem
 {
@@ -74,7 +81,7 @@ namespace
         int baseTileY = toTile(pos.y, tileSize);
         const auto *restriction = registry.get<TileRestrictionComponent>(id);
 
-        for (int attempt = 0; attempt < 8; ++attempt)
+        for (int attempt = 0; attempt < TARGET_TRIES; ++attempt)
         {
             int dx = random.range(-radius, radius);
             int dy = random.range(-radius, radius);
@@ -92,6 +99,126 @@ namespace
         ai.targetY = pos.y;
     }
 
+    float distance(Vec2f a, Vec2f b)
+    {
+        return std::hypot(a.x - b.x, a.y - b.y);
+    }
+
+    // A creature's part in its swarm; `swarm` is null for one without.
+    struct SwarmPart
+    {
+        const SwarmComponent *swarm = nullptr;
+        engine::EntityID id{}; // the swarm's entity
+        bool leads = false;
+    };
+
+    SwarmPart swarmPartOf(const engine::Registry &registry, engine::EntityID id)
+    {
+        const auto *member = registry.get<SwarmMemberComponent>(id);
+        if (!member)
+            return SwarmPart{};
+        const auto *swarm = registry.get<SwarmComponent>(member->swarm);
+        return SwarmPart{swarm, member->swarm, swarm && swarm->leader == id};
+    }
+
+    // Whether its swarm calls it: its place is too far from the focus or, for
+    // the leader, outside the territory. A target picked below never is.
+    bool isCalled(const engine::Registry &registry, const GameConfig &config, engine::EntityID id,
+                  const SwarmPart &part)
+    {
+        if (!part.swarm)
+            return false;
+        const std::optional<Vec2f> place = SwarmSystem::placeOf(registry, id);
+        if (!place)
+            return false;
+        const float slack = SWARM_SLACK_TILES * config.tileSize;
+        if (part.leads)
+            return distance(*place, SwarmSystem::clampToTerritory(registry, part.id, *place)) > slack;
+        return distance(*place, part.swarm->focus) > part.swarm->spread + slack;
+    }
+
+    // The leader's next target: a tile near it, as any wanderer's, but in the territory.
+    Vec2f leaderTarget(const engine::Registry &registry, const GameConfig &config, Random &random,
+                       const SwarmPart &part, Vec2f from)
+    {
+        const float tileSize = config.tileSize;
+        const int radius = static_cast<int>(WANDER_RADIUS_TILES);
+        for (int attempt = 0; attempt < TARGET_TRIES; ++attempt)
+        {
+            const int tileX = toTile(from.x, tileSize) + random.range(-radius, radius);
+            const int tileY = toTile(from.y, tileSize) + random.range(-radius, radius);
+            const Vec2f target{(static_cast<float>(tileX) + 0.5f) * tileSize,
+                               (static_cast<float>(tileY) + 0.5f) * tileSize};
+            const Vec2f inside = SwarmSystem::clampToTerritory(registry, part.id, target);
+            if (distance(inside, target) < 0.5f) // px: on the edge but for rounding
+                return inside;
+        }
+        return SwarmSystem::clampToTerritory(registry, part.id, from); // back in, or stay put
+    }
+
+    // The room around `point`: how far the nearest place of the swarm's other creatures is.
+    float roomAt(const engine::Registry &registry, const SwarmComponent &swarm, engine::EntityID self, Vec2f point)
+    {
+        float room = std::numeric_limits<float>::infinity();
+        const auto measure = [&](engine::EntityID other)
+        {
+            if (other == self)
+                return;
+            if (const std::optional<Vec2f> place = SwarmSystem::placeOf(registry, other))
+                room = std::min(room, distance(point, *place));
+        };
+        measure(swarm.leader); // none has no place
+        for (engine::EntityID member : swarm.members)
+            measure(member);
+        return room;
+    }
+
+    // A member's next target: a point around the focus with room for it.
+    Vec2f memberTarget(const engine::Registry &registry, Random &random, engine::EntityID id, const SwarmPart &part)
+    {
+        const SwarmComponent &swarm = *part.swarm;
+        Vec2f best = swarm.focus;
+        float bestRoom = -1.f;
+        for (int attempt = 0; attempt < TARGET_TRIES; ++attempt)
+        {
+            const float angle = random.uniform(0.f, 2.f * std::numbers::pi_v<float>);
+            const float radius = swarm.spread * std::sqrt(random.uniform(0.f, 1.f)); // even over the disc
+            // The focus is in the territory, so a point pulled into it comes no further from the focus.
+            const Vec2f point = SwarmSystem::clampToTerritory(
+                registry, part.id, swarm.focus + Vec2f{std::cos(angle), std::sin(angle)} * radius);
+            const float room = roomAt(registry, swarm, id, point);
+            if (room >= swarm.spacing)
+                return point;
+            if (room > bestRoom)
+            {
+                best = point;
+                bestRoom = room;
+            }
+        }
+        return best;
+    }
+
+    // Picks the creature's next target and sets off.
+    void startWalk(const engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
+                   const SwarmPart &part, WanderAIComponent &ai, const engine::PositionComponent &pos)
+    {
+        ai.giveUpAfter.reset();
+        if (part.swarm)
+        {
+            const Vec2f from{pos.x, pos.y};
+            const Vec2f target = part.leads ? leaderTarget(registry, config, random, part, from)
+                                            : memberTarget(registry, random, id, part);
+            ai.targetX = target.x;
+            ai.targetY = target.y;
+            if (const auto *movement = registry.get<FreeMovementComponent>(id); movement && movement->speed > 0.f)
+                ai.giveUpAfter = distance(from, target) / movement->speed * SWARM_WALK_FACTOR + SWARM_WALK_EXTRA;
+        }
+        else
+            pickNewTarget(registry, config, random, id, ai, pos);
+        ai.movingElapsed = 0.f;
+        ai.state = CreatureState::Moving;
+    }
+
     void updateOne(engine::Registry &registry, const GameConfig &config, Random &random, engine::EntityID id,
                    WanderAIComponent &ai, float dt)
     {
@@ -102,16 +229,22 @@ namespace
 
         const auto &pos = *posPtr;
         auto &intent = *intentPtr;
+        const SwarmPart part = swarmPartOf(registry, id);
 
         switch (ai.state)
         {
         case CreatureState::Idle:
         {
             intent.move = {0.f, 0.f};
+            const bool called = isCalled(registry, config, id, part);
+            if (called && ai.stateTimer > SWARM_CALL_DELAY)
+                ai.stateTimer = random.uniform(0.f, SWARM_CALL_DELAY);
             ai.stateTimer -= dt;
             if (ai.stateTimer <= 0.f)
             {
-                if (const auto other = otherMode(registry, id);
+                if (called)
+                    startWalk(registry, config, random, id, part, ai, pos);
+                else if (const auto other = otherMode(registry, id);
                     other && random.chance(MODE_CHANGE_CHANCE_DENOMINATOR))
                 {
                     intent.locomotion = *other; // AIMovement lands it or takes it off in this step
@@ -128,15 +261,15 @@ namespace
                         ai.stateTimer = IDLE_TIMER_MIN; // can't hop: idle again
                 }
                 else
-                {
-                    pickNewTarget(registry, config, random, id, ai, pos);
-                    ai.state = CreatureState::Moving;
-                }
+                    startWalk(registry, config, random, id, part, ai, pos);
             }
             break;
         }
         case CreatureState::Moving:
         {
+            if (isCalled(registry, config, id, part)) // the swarm has gone on: turn to it
+                startWalk(registry, config, random, id, part, ai, pos);
+
             float toX = ai.targetX - pos.x;
             float toY = ai.targetY - pos.y;
             float dist = std::sqrt(toX * toX + toY * toY);
@@ -148,7 +281,7 @@ namespace
             }
 
             ai.movingElapsed += dt;
-            if (ai.movingElapsed > MOVING_TIMEOUT)
+            if (ai.movingElapsed > ai.giveUpAfter.value_or(MOVING_TIMEOUT))
             { // gave up trying — target unreachable
                 stopAndEnterIdle(intent, ai, IDLE_AFTER_TIMEOUT);
                 break;

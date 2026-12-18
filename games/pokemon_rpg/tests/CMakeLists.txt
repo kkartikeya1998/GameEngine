@@ -42,6 +42,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     InteractionSystemTests.cpp
     WarpSystemTests.cpp
     CreatureAISystemTests.cpp
+    SwarmSystemTests.cpp
     SceneParserTests.cpp
     SceneLibraryTests.cpp
     SessionContentTests.cpp

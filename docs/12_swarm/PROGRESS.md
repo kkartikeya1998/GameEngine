@@ -7,7 +7,7 @@ Before this: the [actor state plan](../11_actor_state/PROGRESS.md) (M01–M07d),
 
 ## Next step
 
-W02.
+W03, once the owner has run W02's tests.
 
 ## Status
 
@@ -16,7 +16,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | W01 | A swarm in content ⚑ | done | 59bfdcb | 2026-12-18 | `SwarmComponent`, `SwarmMemberComponent` (`ecs/npc/SwarmComponent.h`); `"swarm"` (`SwarmDef`); `SceneParser`'s `checkSwarms`, after everything else in the scene is right; `SceneSpawner`'s `joinSwarm`; the template `swarms/flock`, placed nowhere yet. The leaderless rest timer moved to W03. No behaviour change |
-| W02 | A led swarm | in progress | | | |
+| W02 | A led swarm | done, tests pending | (this commit) | 2026-12-18 | `SwarmSystem` (`update`, `placeOf`, `clampToTerritory`) and the `Swarm` stage before `CreatureAI`; succession (D121); `CreatureAISystem`: called creatures, targets around the focus with spacing, the leader kept to the territory, `WanderAIComponent::giveUpAfter`. Beyond the plan: the focus is kept in the territory, a leader outside it is called back like a member, `allowedTiles` on a swarm's creature is a load error. No shipped scene has a swarm yet, so no change in the game |
 | W03 | A leaderless swarm | todo | | | |
 | W04 | The swarm of viridian_forest ⚑ | todo | | | |
 | W05 | Landing and taking off together | todo | | | |
@@ -36,6 +36,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | W02 | A led swarm. Tests: the new `SwarmSystemTests.cpp` (suites SwarmSystem and SwarmMembers), SceneParser (`allowedTiles`), SessionSchedule (the stage). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | W01 | Tests and the game passed (owner), no errors in the log. W01 marked done |
 | 2026-12-18 | W01 | A swarm in content. Tests: GameComponents (defaults, distances in world px, each bad value), SceneParser (unknown id, not a wanderer, listed twice, in two swarms, the territory, no follow-up error for a creature that doesn't compile), SceneSpawner (ids in order, placed before or after its creatures, led and leaderless, the focus). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | Plan | The owner accepted D118, D124 and D125 as recommended and changed D121: the next bird leads. That part moved from W03 to W02 |

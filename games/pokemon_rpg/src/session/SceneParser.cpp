@@ -175,8 +175,11 @@ namespace
                     const auto named = std::ranges::find(entities, id, &Scene::Entity::id);
                     if (id.empty() || named == entities.end())
                         errors.push_back(std::format("{}.{}: no entity '{}' in this scene", at, key, id));
-                    else if (!named->components.find<WanderDef>())
+                    else if (const auto *wander = named->components.find<WanderDef>(); !wander)
                         errors.push_back(std::format("{}.{}: '{}' needs \"wander\" to be in a swarm", at, key, id));
+                    else if (!wander->allowedTiles.empty())
+                        errors.push_back(std::format("{}.{}: '{}' can't have \"wander.allowedTiles\": the swarm's "
+                                                     "territory replaces them", at, key, id));
                     else if (!taken.insert(id).second)
                         errors.push_back(std::format("{}.{}: '{}' is in a swarm already", at, key, id));
                 };

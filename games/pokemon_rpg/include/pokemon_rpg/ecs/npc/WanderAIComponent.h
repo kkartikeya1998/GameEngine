@@ -1,6 +1,8 @@
 // WanderAIComponent.h
 #pragma once
 
+#include <optional>
+
 namespace pokemon_rpg
 {
 enum class CreatureState {
@@ -18,6 +20,8 @@ struct WanderAIComponent {
     float targetX = 0.f;
     float targetY = 0.f;
     float movingElapsed = 0.f;
+    // When the walk under way gives up, in seconds; none: CreatureAISystem::MOVING_TIMEOUT.
+    std::optional<float> giveUpAfter;
 
     WanderAIComponent() = default;
 };
