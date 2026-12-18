@@ -3,8 +3,8 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 3 of §8 are built (2026-12-19).** Surf gathers water on its user, sends its wave and breaks where it stops;
-Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next is step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
+**Status: steps 1 to 3 of §8 are done (2026-12-19); the owner has seen them in the game.** Surf gathers water on its user, sends its wave and breaks where it stops;
+Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next are two visual fixes (3b), then step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
 
 ## In short
@@ -198,6 +198,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 1 (done) | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
 | 2 (done) | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle, Surf's cast |
 | 3 (done) | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
+| 3b | Hit boxes as a debug drawing, for every move (today Surf's is always shown, the others' never); an impact that suits steep aims | Clearer tuning, better impacts |
 | 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
 
 Steps 1 and 2 came first because step 3 uses both.
