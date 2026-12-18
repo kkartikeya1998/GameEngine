@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <string>
+#include <utility>
+#include <variant>
 #include <vector>
 
 #include "engine/events/EventBus.h"
@@ -28,22 +30,27 @@ StepHandlers StepHandlers::withBuiltinSteps()
     handlers.add<BattleStep>(
         [](const BattleStep &step, StepContext &ctx)
         {
-            // `step` is asset data, which outlives the battle. Both callbacks
+            BattleDirector &battles = ctx.battles();
+            const BattleSetup setup = battles.setupAgainst(ctx.actor(), ctx.target());
+            // `step` is asset data, which outlives the battle. enter and done
             // end this step; only the first call counts.
-            auto onOutcome = [&step, enter = ctx.enterOnDone(), done = ctx.done()](BattleOutcome outcome)
+            auto onOutcome = [&step, team = setup.team, beaten = ctx.onTargetBeaten(), enter = ctx.enterOnDone(),
+                              done = ctx.done()](BattleOutcome outcome)
             {
                 switch (outcome)
                 {
-                case BattleOutcome::Won: enter(step.won); return;
+                case BattleOutcome::Won:
+                    if (team)
+                        beaten(); // a leader only (D154), and before enter, which runs the next steps
+                    enter(step.won);
+                    return;
                 case BattleOutcome::Lost: enter(step.lost); return;
                 case BattleOutcome::Fled: enter(step.fled); return;
                 case BattleOutcome::Aborted: break; // a side stopped existing: no branch
                 }
                 done();
             };
-            BattleDirector &battles = ctx.battles();
-            Result<void, BattleError> started =
-                battles.start(battles.setupAgainst(ctx.actor(), ctx.target()), std::move(onOutcome));
+            Result<void, BattleError> started = battles.start(setup, std::move(onOutcome));
             if (!started)
             {
                 LOG_WARNING(std::string("InteractionDirector: battle refused — ") + std::string(describe(started.error())));
@@ -86,8 +93,11 @@ StepHandlers StepHandlers::withBuiltinSteps()
     handlers.add<IfStep>(
         [](const IfStep &step, StepContext &ctx)
         {
-            const bool holds =
-                ctx.inventory().count(ctx.actor(), step.hasItem.itemId) >= step.hasItem.quantity;
+            bool holds = false;
+            if (const auto *hasItem = std::get_if<HasItemCondition>(&step.condition))
+                holds = ctx.inventory().count(ctx.actor(), hasItem->itemId) >= hasItem->quantity;
+            else if (const auto *beaten = std::get_if<BeatenCondition>(&step.condition))
+                holds = ctx.targetBeaten() == beaten->beaten;
             ctx.enter(holds ? step.thenSteps : step.elseSteps);
             return StepStatus::Done;
         });

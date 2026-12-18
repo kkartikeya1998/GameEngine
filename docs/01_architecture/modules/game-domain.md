@@ -26,8 +26,8 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | `BattleSetup`, `BattleOutcome` | Who fights: the player, the opponents in joining order and how many of them fight `atOnce` (1; D136); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
 | `IBattleStage` | Port (trainer_battle T01, D147): `makeParty`, `enter`, `bringIn`, `takeOut` (T06a), `leave`, `forget`. How the director has the world make room for a battle with a venue; never called without one. Implemented by the session's `BattleStage`. |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
-| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
-| `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
+| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later, `targetBeaten()` and `onTargetBeaten()`, a callback that remembers the target as beaten, trainer_battle T07) and returns `Done` or `Running`. |
+| `InteractionFlags` | What this session remembers by target key; survives map changes, isn't saved. Completed `(targetKey, interactionId)` pairs, which `size()` counts, and the keys of the leaders beaten (`beaten`, `markBeaten`; trainer_battle T07, D154). The director never marks or looks up an empty key. |
 | `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; `take(owner, itemId, n)`, all or nothing, publishes nothing; read-only `stacks`, `count`. |
 | `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, `HealthService`, bus and tile size, and collects `healed`. |
 | `ProgressionService` | The only code that changes exp and level (E05, D65): on `OpponentDefeated` by a wild opponent or one of a led team (the event carries its species, level and which it was; group_battle G01, D131; trainer_battle T06a, D153) grants `Experience::yield × GameConfig::experience.scale`; `grant(entity, n)` raises levels (stats recomputed, max HP through `HealthService`), publishes `ExperienceGained`, then `LeveledUp` per level; `toNextLevel(entity)` (Debug F7). After a grant, a creature that can evolve (`EvolutionService::prepare`) is marked pending; `update(busy)` (stage `EvolutionCheck`) shows the oldest mark through `IEvolutionPresenter::showEvolution` unless a battle or a script runs or an evolution plays, one at a time, clearing the mark (a cancelled evolution comes back after the next grant, D69). Owned by `GameSession` after `battles_` and `evolution_`. |
@@ -39,8 +39,8 @@ checks that `missing(registry.types())` is empty for the built-ins.
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
 `finishAfter(seconds)`, `AlertStep` → `events().publish(Alerted{target, seconds})`, then `finishAfter(seconds)` (no overlay: gameplay goes on), `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
-refusal is a warning), `BattleStep` → `battles().start(battles().setupAgainst(actor, target), …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
-`IfStep` → `enter(then or else)` by `inventory().count` (Done), `ChoiceStep` → `presenter().showChoice` with
+refusal is a warning), `BattleStep` → `battles().start(battles().setupAgainst(actor, target), …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`, on `Won` against a team after `onTargetBeaten()`'s callback; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
+`IfStep` → `enter(then or else)` by its condition, `inventory().count` or `targetBeaten()` (Done), `ChoiceStep` → `presenter().showChoice` with
 `enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (through `HealthService`) and
 spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with one candidate, the user as actor and target.
 
@@ -67,6 +67,8 @@ classDiagram
         +presenter() IInteractionPresenter*
         +done() DoneFn*
         +finishAfter(float)*
+        +targetBeaten() bool*
+        +onTargetBeaten() BeatenFn*
     }
     class TypeDispatcher~TBase, R, Args~ {
         <<engine>>
@@ -84,6 +86,8 @@ classDiagram
     class InteractionFlags {
         +completed(target, id) bool
         +markCompleted(target, id)
+        +beaten(target) bool
+        +markBeaten(target)
     }
     class InventoryService {
         +grant(EntityID, string, int) Result

@@ -314,7 +314,10 @@ What the session's `BattleStage` does, the only code that hides, brings back or 
 
 - Each of a team gives exp as it faints, the leader too: `OpponentDefeated::team` (D153).
 - `makeParty` while a battle runs keeps what must come back for that one; its `leave` takes both teams away.
-- Not there yet: `beaten` (T07), a team in a map (T08).
+- After a win the leader counts as beaten (T07, D154): the `battle` step marks its target in `InteractionFlags` from `onDone`, so
+  at the end of the `Outro`, and the `if` condition `beaten` has the leader only talk from then on. After a loss it fights
+  again with a new, whole team. A map change during the `Outro` is `Aborted`: not beaten, although the fight was won.
+- Not there yet: a team in a map (T08).
 
 What is seen of it (T06b, D152), nothing of which happens without a venue:
 

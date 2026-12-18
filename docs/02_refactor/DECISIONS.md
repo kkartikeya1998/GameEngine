@@ -1708,6 +1708,14 @@ decides who is destroyed; a flag `givesExp`: the event says what happened, the r
 ### D154: After a loss the trainer fights again, after a win not · **Proposed** (session, 2026-12-18) · trainer_battle T07
 A beaten trainer is remembered for the session; the script asks with the `if` condition `beaten`. *Alternative:* the
 one-shot flag of a script: it is set after a loss too.
+Settled in T07: `InteractionFlags` keeps the target keys beaten, beside the completed one-shots and not counted in its `size()`. The
+`battle` step marks its target on `Won`, before the `won` list, so an `if` later in the same script sees it. Only a leader
+counts (`BattleSetup::team`): a wild Pokemon is a new one each time its scene is loaded, and a flock is wild. *Alternative:*
+whoever was beaten, which would make a respawned wild one "beaten". A target without a key is never beaten. `"beaten": false` holds
+while it isn't beaten; an `if` has exactly one condition (D46), so `beaten` with `hasItem` is a load error. *Alternative:* only
+`true`, with `else` for the rest: then `false` would be a value to reject. A map change before the end of the Outro
+aborts battle and script, so a battle won by then doesn't count and the leader fights again. Nothing is saved to
+disk. After a loss who was beaten before it gives its exp again in the next battle (the owner, 2026-12-19).
 
 ### D155: Branch and commits · **Proposed** (session, 2026-12-18) · all T steps
 Branch `trainer_battle` from `group_battle` (or from `main` once the owner has merged that). `[Trainer TNN] <summary>`, one

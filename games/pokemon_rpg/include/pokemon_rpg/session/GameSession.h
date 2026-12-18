@@ -98,7 +98,7 @@ public:
     const BattleDirector &battles() const { return battles_; }
     ProgressionService &progression() { return progression_; }
     EvolutionService &evolution() { return evolution_; }
-    // One-shot interactions completed this session, kept across map changes (D6).
+    // One-shot interactions completed (D6) and leaders beaten (D154) this session, kept across map changes.
     const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
     // InventoryService::grant as an ItemGrantFn for ecs code (D14). Bound to
@@ -164,7 +164,7 @@ private:
     SessionNavigation navigation_; // after world_, spatial_ and battleBounds_: holds references to them
     HealthService health_;        // after world_: holds a reference to world_'s Registry
     InventoryService inventory_;  // after world_ and health_: holds references to them
-    InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
+    InteractionFlags interactionFlags_; // the session's completed one-shots and beaten leaders; not cleared by map changes
     BattleStage battleStage_;          // after world_, spatial_, battleBounds_, navigation_ and health_: holds references to them
     BattleDirector battles_;           // after world_, health_ and battleStage_: holds references to them
     EvolutionService evolution_;       // after world_ and health_: holds references to them

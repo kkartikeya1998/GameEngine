@@ -9,6 +9,7 @@
 #include <string>
 #include <typeindex>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "TestAssets.h"
@@ -161,11 +162,55 @@ TEST_SUITE("StepRegistry")
         CHECK(choice.options[1].steps.empty());
 
         const auto &branch = as<IfStep>(steps[2]);
-        CHECK(branch.hasItem.itemId == "potion");
-        CHECK(branch.hasItem.quantity == 1); // the default
+        const auto *hasItem = std::get_if<HasItemCondition>(&branch.condition);
+        REQUIRE(hasItem != nullptr);
+        CHECK(hasItem->itemId == "potion");
+        CHECK(hasItem->quantity == 1); // the default
         REQUIRE(branch.thenSteps.size() == 2);
         CHECK(branch.thenSteps[1]->type == "wait");
         CHECK(branch.elseSteps.empty()); // "else" is optional
+    }
+
+    TEST_CASE("an if asks beaten, true or false, inside a branch too")
+    {
+        Errors errors;
+        const auto steps = parse(R"({"steps": [
+            {"type": "if", "beaten": true,
+             "then": [{"type": "dialogue", "text": "Beaten."}],
+             "else": [{"type": "if", "beaten": false, "then": [{"type": "battle"}]}]}
+        ]})",
+                                 errors);
+        CHECK(errors == Errors{});
+        REQUIRE(steps.size() == 1);
+        const auto &outer = as<IfStep>(steps[0]);
+        const auto *beaten = std::get_if<BeatenCondition>(&outer.condition);
+        REQUIRE(beaten != nullptr);
+        CHECK(beaten->beaten);
+        CHECK(outer.thenSteps.size() == 1);
+        REQUIRE(outer.elseSteps.size() == 1);
+        const auto &inner = as<IfStep>(outer.elseSteps[0]);
+        const auto *notBeaten = std::get_if<BeatenCondition>(&inner.condition);
+        REQUIRE(notBeaten != nullptr);
+        CHECK_FALSE(notBeaten->beaten);
+    }
+
+    TEST_CASE("an if with beaten and hasItem, or a beaten that isn't true or false, is an error")
+    {
+        Errors errors;
+        const auto steps = parse(R"({"steps": [
+            {"type": "if", "beaten": true, "hasItem": {"item": "potion"}, "then": [{"type": "battle"}]},
+            {"type": "if", "beaten": "yes", "then": [{"type": "battle"}]},
+            {"type": "choice", "text": "Q", "options": [
+                {"label": "A", "steps": [{"type": "if", "beaten": 1, "then": [{"type": "battle"}]}]},
+                {"label": "B", "steps": []}
+            ]}
+        ]})",
+                                 errors);
+        CHECK(steps.empty());
+        REQUIRE(errors.size() == 3);
+        CHECK(errors[0] == "steps[0].beaten: an \"if\" has one condition, not \"hasItem\" too");
+        CHECK(errors[1].starts_with("steps[1].beaten: expected true or false"));
+        CHECK(errors[2].starts_with("steps[2].options[0].steps[0].beaten: expected true or false"));
     }
 
     TEST_CASE("a problem inside a branch is reported at its nested path")
@@ -208,11 +253,13 @@ TEST_SUITE("StepRegistry")
                                      "steps[1].hasItem.item: unknown Item 'nope'",
                                      "steps[1].hasItem.quantity: must be >= 1 (got 0)",
                                      "steps[1].then: needs at least one step",
-                                     "steps[1].else[0].options[0].steps[0].quantity: must be >= 1 (got 0)"})
+                                     "steps[1].else[0].options[0].steps[0].quantity: must be >= 1 (got 0)",
+                                     "steps[2].then: needs at least one step"})
         {
             CAPTURE(expected);
             CHECK(error.find(file + expected) != std::string::npos);
         }
+        CHECK(error.find("steps[2].hasItem") == std::string::npos); // it asks "beaten": no item to check
     }
 
     TEST_CASE("a test's step type is read inside a branch too")

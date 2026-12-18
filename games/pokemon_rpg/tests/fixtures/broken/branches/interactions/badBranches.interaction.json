@@ -8,6 +8,7 @@
       "else": [ { "type": "choice", "text": "Deep", "options": [
         { "label": "A", "steps": [ { "type": "take_item", "item": "potion", "quantity": 0 } ] },
         { "label": "B", "steps": [] }
-      ] } ] }
+      ] } ] },
+    { "type": "if", "beaten": true, "then": [] }
   ]
 }

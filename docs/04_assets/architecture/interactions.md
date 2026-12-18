@@ -30,11 +30,12 @@ a step can hold step lists, so the director runs a **stack of lists** instead of
 | `TypeRegistry<TBase>` | Generic "type string → parser + validator" table, for steps and item effects. `add<T>` registers a plain type. `addNested<T>` registers a type whose parser and validator receive the registry itself, to read and check nested lists. Unknown types and unread keys are errors |
 | `TypeCheck` | A validator's view: reports at `"<list>[i].<field>"` and extends the path into nested lists (`at("then")`). Resolves asset ids through `ValidationContext::require<T>` |
 | `StepRegistry` | `TypeRegistry<InteractionStep>` named `{"step", "steps"}`. `withBuiltinSteps()` registers `dialogue`, `animation`, `battle`, `wait`, `grant_item`, `take_item`, and the nested `choice`, `if` and `battle` |
-| `InteractionStep` and subtypes | Immutable data, held as `shared_ptr<const InteractionStep>` in a `StepList`. `ChoiceStep` holds one `StepList` per option, `IfStep` holds `thenSteps` and `elseSteps`, and `BattleStep` (nested since battle B06) `won`, `lost` and `fled` |
+| `InteractionStep` and subtypes | Immutable data, held as `shared_ptr<const InteractionStep>` in a `StepList`. `ChoiceStep` holds one `StepList` per option, `IfStep` holds its one condition (`HasItemCondition` or `BeatenCondition`, a `std::variant`), `thenSteps` and `elseSteps`, and `BattleStep` (nested since battle B06) `won`, `lost` and `fled` |
 | `InteractionAssetMetadata` | One script: `repeatable` and `steps`. Stored in the `AssetDatabase` like any other kind |
 | `StepHandlers` | `type_index → handler`. A handler returns `Done` or `Running` |
-| `StepContext` | What a handler may use: actor, target, inventory, battles (`BattleDirector`, B06), presenter, `done()`, `finishAfter()`, `enter(list)`, `enterOnDone()`. `InteractionDirector` implements it privately |
-| `InteractionDirector` | Runs one script at a time on `InteractionRequested`. Aborts on `MapLoaded`. Marks one-shots completed in `InteractionFlags` |
+| `StepContext` | What a handler may use: actor, target, inventory, battles (`BattleDirector`, B06), presenter, `done()`, `finishAfter()`, `enter(list)`, `enterOnDone()`, `targetBeaten()`, `onTargetBeaten()` (trainer_battle T07). `InteractionDirector` implements it privately |
+| `InteractionDirector` | Runs one script at a time on `InteractionRequested`. Aborts on `MapLoaded`. Marks one-shots completed in `InteractionFlags`, and for a step its target as beaten |
+| `InteractionFlags` | What the session remembers by target key: the one-shots completed, and the leaders beaten (D154) |
 | `IInteractionPresenter` | The UI port: `showDialogue`, `showChoice` (`startBattle` was removed in battle B06) |
 | `StateStackPresenter`, `ChoiceState` | The implementation: pushes a dialogue or choice state onto the engine's state stack |
 
@@ -61,6 +62,13 @@ classDiagram
             <<abstract>>
             +string type
         }
+        class HasItemCondition {
+            +string itemId
+            +int quantity
+        }
+        class BeatenCondition {
+            +bool beaten
+        }
         class DialogueStep
         class GrantItemStep
         class TakeItemStep
@@ -70,7 +78,7 @@ classDiagram
             +vector~Option~ options
         }
         class IfStep {
-            +HasItemCondition hasItem
+            +variant condition
             +StepList thenSteps
             +StepList elseSteps
         }
@@ -88,6 +96,8 @@ classDiagram
             +finishAfter(seconds)
             +enter(steps)
             +enterOnDone() EnterFn
+            +targetBeaten() bool
+            +onTargetBeaten() BeatenFn
         }
         class InteractionDirector {
             -StepHandlers handlers_
@@ -102,7 +112,10 @@ classDiagram
             +showDialogue(text, onDone)
             +showChoice(text, labels, onChosen)
         }
-        class InteractionFlags
+        class InteractionFlags {
+            +completed(target, id) bool
+            +beaten(target) bool
+        }
         class InventoryService
     }
     namespace ui {
@@ -120,6 +133,8 @@ classDiagram
     InteractionAssetMetadata "1" o-- "0..*" InteractionStep : shared_ptr const
     ChoiceStep "1" o-- "0..*" InteractionStep : per option, shared_ptr
     IfStep "1" o-- "1..*" InteractionStep : then / else, shared_ptr
+    IfStep *-- HasItemCondition : one of the two
+    IfStep *-- BeatenCondition : one of the two
     TypeRegistry~TBase~ ..> InteractionStep : creates in parseList
 
     InteractionDirector ..|> StepContext : private inheritance
@@ -232,6 +247,9 @@ flowchart TD
   overlay freezes the session.
 - **Completion** is per `(targetKey, interactionId)`, and a script that branched still counts as completed. Requests
   without a `targetKey` (not placed by a scene) are never tracked.
+- **Beaten** is per `targetKey` alone (trainer_battle T07, D154). The `battle` handler takes a callback from
+  `onTargetBeaten()` as it begins, and calls it on `Won` against a team before it enters the `won` list. Like `done()` it is
+  guarded by the token and the serial, so it does nothing after an abort. A script's end doesn't matter: the mark is there at once.
 
 ## 7. Other architectural considerations
 
@@ -253,7 +271,7 @@ flowchart TD
 |---|---|
 | `TypeRegistry`, `TypeCheck` | [TypeRegistry.h](../../../games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeRegistry.h) |
 | Step structs | [InteractionSteps.h](../../../games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h) |
-| Built-in step parsers (`choice` at 82, `if` at 111) | [StepRegistry.cpp](../../../games/pokemon_rpg/src/content/metadata/StepRegistry.cpp#L82) |
+| Built-in step parsers (`choice` at 103, `if` at 132) | [StepRegistry.cpp](../../../games/pokemon_rpg/src/content/metadata/StepRegistry.cpp#L103) |
 | Handlers, `StepContext` | [StepHandlers.h](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/StepHandlers.h), [StepHandlers.cpp](../../../games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp) |
 | Director | [InteractionDirector.h:22-125](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/InteractionDirector.h#L22-L125), [InteractionDirector.cpp](../../../games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp) |
 | Presenter port | [IInteractionPresenter.h](../../../games/pokemon_rpg/include/pokemon_rpg/domain/interaction/IInteractionPresenter.h) |

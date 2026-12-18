@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace pokemon_rpg
@@ -98,19 +99,27 @@ struct ChoiceStep : InteractionStep
     std::vector<Option> options;
 };
 
-// The condition of an "if": the actor holds at least `quantity` of `itemId`.
+// A condition of an "if", "hasItem": the actor holds at least `quantity` of `itemId`.
 struct HasItemCondition
 {
     std::string itemId;
     int quantity = 1;
 };
 
+// A condition of an "if", "beaten": the player has won a battle against the
+// interaction's target, which leads a team, in this session. With `beaten`
+// false ("beaten": false) it holds until then.
+struct BeatenCondition
+{
+    bool beaten = true;
+};
+
 // "if": runs `thenSteps` (JSON key "then", at least one step) when the
 // condition holds, else `elseSteps` ("else", optional). Then the script goes
-// on after the "if". "hasItem" is the only condition.
+// on after the "if". An "if" has exactly one condition.
 struct IfStep : InteractionStep
 {
-    HasItemCondition hasItem;
+    std::variant<HasItemCondition, BeatenCondition> condition;
     StepList thenSteps;
     StepList elseSteps;
 };

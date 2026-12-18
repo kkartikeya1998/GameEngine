@@ -1,0 +1,9 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "battle" },
+    { "type": "if", "beaten": false,
+      "then": [ { "type": "dialogue", "text": "Not beaten." } ],
+      "else": [ { "type": "dialogue", "text": "Beaten." } ] }
+  ]
+}

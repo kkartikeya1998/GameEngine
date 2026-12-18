@@ -4,6 +4,7 @@
 #include <format>
 #include <string>
 #include <utility>
+#include <variant>
 
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 
@@ -132,10 +133,20 @@ StepRegistry StepRegistry::withBuiltinSteps()
         [](JsonReader &in, const TypeRegistry<InteractionStep> &registry)
         {
             IfStep s;
-            JsonReader condition = in.child("hasItem");
-            s.hasItem.itemId = condition.required<std::string>("item");
-            s.hasItem.quantity = condition.optional("quantity", 1);
-            condition.finish();
+            const bool beaten = in.contains("beaten");
+            if (beaten)
+                s.condition = BeatenCondition{in.required<bool>("beaten")};
+            if (beaten && in.contains("hasItem"))
+                in.error("beaten", "an \"if\" has one condition, not \"hasItem\" too");
+            if (!beaten || in.contains("hasItem")) // without any condition, "hasItem" is the missing key
+            {
+                HasItemCondition hasItem;
+                JsonReader item = in.child("hasItem");
+                hasItem.itemId = item.required<std::string>("item");
+                hasItem.quantity = item.optional("quantity", 1);
+                item.finish();
+                s.condition = std::move(hasItem);
+            }
             s.thenSteps = registry.parseList(in, "then");
             if (in.contains("else"))
                 s.elseSteps = registry.parseList(in, "else");
@@ -143,9 +154,12 @@ StepRegistry StepRegistry::withBuiltinSteps()
         },
         [](const IfStep &s, StepCheck &check, const TypeRegistry<InteractionStep> &registry)
         {
-            check.require<ItemMetadata>(s.hasItem.itemId, "hasItem.item");
-            check.expect(s.hasItem.quantity >= 1, "hasItem.quantity",
-                         std::format("must be >= 1 (got {})", s.hasItem.quantity));
+            if (const auto *hasItem = std::get_if<HasItemCondition>(&s.condition))
+            {
+                check.require<ItemMetadata>(hasItem->itemId, "hasItem.item");
+                check.expect(hasItem->quantity >= 1, "hasItem.quantity",
+                             std::format("must be >= 1 (got {})", hasItem->quantity));
+            }
             check.expect(!s.thenSteps.empty(), "then", "needs at least one step");
             registry.validateList(s.thenSteps, check.at("then"));
             registry.validateList(s.elseSteps, check.at("else"));

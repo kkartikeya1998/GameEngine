@@ -846,8 +846,10 @@ why branches are in the plan.
 - `choice`: `text` and `options`, 2 to 4 of them (the box shows four), each with a `label` and its `steps` (which may be
   empty). The player moves with Up and Down, picks with E or Enter, and Escape picks the **last** option: put the
   answer that does nothing last.
-- `if`: one condition, `then` (at least one step) and an optional `else`. The only condition is
-  `"hasItem": { "item", "quantity" }` (quantity defaults to 1): the player holds at least that many.
+- `if`: exactly one condition, `then` (at least one step) and an optional `else`. The conditions:
+  - `"hasItem": { "item", "quantity" }` (quantity defaults to 1): the player holds at least that many.
+  - `"beaten": true`: the player has won a battle against the target, a Pokemon that leads a `team` (§7), since the
+    game was started. `"beaten": false`: not yet (trainer_battle T07, D154). See [§8.6](#86-battles).
 - After a branch, the script goes on with the step after the `choice` or `if`. Branches nest, and an error inside one
   names its place: `steps[0].options[1].steps[0].item`.
 - A script that isn't `repeatable` counts as done whichever branch it took. A one-shot offer answered "No" is gone, so
@@ -887,7 +889,25 @@ target), and waits until it ends (battle B06, D50, D54):
 - A battle also ends, with no list, if a side stops existing; a map change ends it and the whole script.
 - A script that isn't `repeatable` counts as done whichever way the battle ended, so a battle the player may flee and
   try again should be `"repeatable": true`.
-- `trainer` is gone (an unknown key): trainer battles are later work.
+- `trainer` is gone (an unknown key). A battle against a Pokemon that leads a `team` (§7) is the same step.
+- A leader that lost counts as beaten as soon as the battle is over, so already for the `won` list. It stays so across
+  map changes until the game is closed. A leader is on its place again after each battle, so its script is `repeatable` and
+  asks first:
+
+  ```json
+  { "repeatable": true,
+    "steps": [
+      { "type": "if", "beaten": true,
+        "then": [ { "type": "dialogue", "text": "You two are strong!" } ],
+        "else": [
+          { "type": "dialogue", "text": "Let's see what you can do!" },
+          { "type": "battle",
+            "won":  [ { "type": "dialogue", "text": "Well fought!" } ],
+            "lost": [ { "type": "dialogue", "text": "Come back when you're ready." } ] } ] } ] }
+  ```
+
+  After a loss it fights again, with its full team. A map change before the last fade is over ends the battle without a
+  result: the leader isn't beaten, even if its last Pokemon had fainted. Wild Pokemon and flocks never count as beaten.
 
 The game's battles are shared scripts that any wild creature can name, all `repeatable`:
 

@@ -1,0 +1,13 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "if", "beaten": true,
+      "then": [ { "type": "dialogue", "text": "You are strong!" } ],
+      "else": [
+        { "type": "dialogue", "text": "Let's see!" },
+        { "type": "battle",
+          "won":  [ { "type": "dialogue", "text": "Well fought!" } ],
+          "lost": [ { "type": "dialogue", "text": "Come back." } ] }
+      ] }
+  ]
+}
