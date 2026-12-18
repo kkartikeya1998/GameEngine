@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestBattleStage.h"
 #include "TestEvents.h"
 #include "TestPresenter.h"
 #include "engine/ecs/Registry.h"
@@ -99,7 +100,8 @@ namespace
         InventoryService inventory{registry, health, *assets, events, config.tileSize};
         TestPresenter presenter;
         InteractionFlags flags;
-        BattleDirector battles{registry, health, *assets, events, random, config};
+        TestBattleStage stage;
+        BattleDirector battles{registry, health, *assets, events, random, config, stage};
         InteractionDirector interactions{registry, *assets, events, inventory, battles, presenter, flags};
         EvolutionService evolution{registry, health, *assets, events, [](EntityID, const std::string &) {}};
         ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
@@ -479,6 +481,70 @@ TEST_SUITE("SessionSchedule")
         }
         CHECK(moves[3] == 0);
         CHECK(moves[4] == 0);
+    }
+
+    TEST_CASE("in a battle's Intro and Outro nobody walks or attacks, whatever is pressed (D146)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.config.battle.fade = 0.25f;
+        const EntityID other = f.readyToFight(false);
+        for (EntityID id : {f.player, other})
+        {
+            f.registry.add<VelocityComponent>(id);
+            f.registry.add<DirectionComponent>(id);
+            f.registry.add<MovementStateComponent>(id);
+            f.registry.add<FreeMovementComponent>(id, 60.f, 1.f);
+        }
+        MovesetComponent tackle;
+        tackle.slots[0] = f.assets->handle<MoveMetadata>("tackle");
+        tackle.count = 1;
+        f.registry.add<MovesetComponent>(other) = tackle;
+        f.intentOf(other).move = {0.f, 1.f}; // where it was wandering to
+        f.intent.move = {0.f, 1.f};
+        BattleSetup setup{f.player, {other}};
+        setup.venue = BattleVenue{BattleArea::rectangle({{0.f, 0.f}, {4 * T, 4 * T}}), {}, {}};
+        REQUIRE(f.battles.start(setup, {}).ok());
+
+        const auto at = [&](EntityID id)
+        {
+            const auto *pos = f.registry.get<PositionComponent>(id);
+            return Vec2f{pos->x, pos->y};
+        };
+        // Runs `phase` out: nobody moves in a step that begins in it.
+        const auto nobodyMoves = [&](BattlePhase phase)
+        {
+            REQUIRE(f.battles.phase() == phase);
+            const Vec2f player = at(f.player);
+            const Vec2f opponent = at(other);
+            int steps = 0;
+            for (; steps < 120 && f.battles.phase() == phase; ++steps)
+            {
+                f.pressAttack(0, opponent);
+                f.scheduler.runFrame(f.ctx, frame(1));
+                REQUIRE(at(f.player) == player);
+                REQUIRE(at(other) == opponent);
+                REQUIRE_FALSE(f.dashing());
+            }
+            CHECK(steps > 25); // two fades of 0.25 s: about 30
+            CHECK(steps < 35);
+        };
+
+        nobodyMoves(BattlePhase::Intro);
+        REQUIRE(f.battles.phase() == BattlePhase::Fighting);
+        const Vec2f playerBefore = at(f.player);
+        const Vec2f otherBefore = at(other);
+        f.scheduler.runFrame(f.ctx, frame(6));
+        CHECK(at(f.player).y > playerBefore.y); // it walks again
+        CHECK(at(other).x < otherBefore.x);     // and the opponent comes closer: the player is to its left
+
+        f.registry.get<HealthComponent>(f.player)->currentHP = 0;
+        f.scheduler.runFrame(f.ctx, frame(1));
+        nobodyMoves(BattlePhase::Outro);
+        CHECK_FALSE(f.battles.isRunning());
+        CHECK(f.stage.calls == std::vector<std::string>{"enter", "leave"});
+        f.scheduler.runFrame(f.ctx, frame(1));
+        CHECK(f.registry.get<VelocityComponent>(f.player)->vy > 0.f);
     }
 
     TEST_CASE("after a fixed step the index holds the moved player at its new box")

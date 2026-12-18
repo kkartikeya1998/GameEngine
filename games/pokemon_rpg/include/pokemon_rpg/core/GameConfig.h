@@ -83,6 +83,11 @@ struct BattleConfig
     // How far the area that goes with the player reaches beyond the reserves'
     // circle (tiles, D139), so that it goes round everyone. From game.json "battle".
     float areaMargin = 0.2f;
+    // A battle with a venue (trainer_battle T01, BattlePhase), in seconds: one
+    // fade (its Intro and its Outro are two each, out and in), and the wait from
+    // a faint until the next opponent is in the field.
+    float fade = 0.3f;
+    float sendOut = 1.f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;
     BattleAreaConfig areaLook;

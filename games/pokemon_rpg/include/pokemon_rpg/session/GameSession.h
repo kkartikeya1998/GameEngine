@@ -20,6 +20,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
+#include "pokemon_rpg/session/BattleStage.h"
 #include "pokemon_rpg/session/Scene.h"
 #include "pokemon_rpg/session/SessionContext.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
@@ -161,7 +162,8 @@ private:
     HealthService health_;        // after world_: holds a reference to world_'s Registry
     InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
-    BattleDirector battles_;           // after world_ and health_: holds references to them
+    BattleStage battleStage_;          // before battles_, which holds a reference to it
+    BattleDirector battles_;           // after world_, health_ and battleStage_: holds references to them
     EvolutionService evolution_;       // after world_ and health_: holds references to them
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry

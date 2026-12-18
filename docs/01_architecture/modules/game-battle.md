@@ -18,13 +18,16 @@ A battle can have several opponents: some fight, the others wait in reserve and 
 (§5.4, group_battle G02). The `battle` step brings the target's swarm if that fights together (`swarm.battle`, G04). In
 the game the flock of viridian_forest does, three at a time (G05); every other battle has one opponent.
 
+A battle can be given a venue, a fixed place in the world, with a fade in and out around the fighting (§5.6,
+trainer_battle T01). Nothing in the game gives one yet: all of this page but §5.6 is the open world.
+
 | Layer | Pieces |
 |---|---|
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
 | ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
-| domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the `BattleStep` handler |
+| domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
-| session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
+| session | `GameSession` owns the director, its `BattleStage` and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05) |
 
@@ -33,8 +36,11 @@ the game the flock of viridian_forest does, three at a time (G05); every other b
 | Type | Role |
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
-| `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, area}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
-| `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`. `BattleDirector::area()` gives it, none without a battle: `BattleSetup::area`, which never moves, if it was given, else a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. |
+| `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, venue, canFlee}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136); `venue`: §5.6; `canFlee` false: the flee distance doesn't count (D143). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
+| `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`. `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. |
+| `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade. Without a venue a battle is `Fighting` from start to end. §5.6. |
+| `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). |
+| `IBattleStage` | The port through which the director has the world make room and be restored: `makeParty`, `enter`, `bringIn`, `leave`, `forget` (D147). Implemented by the session's `BattleStage`, which does nothing until trainer_battle T06; the tests' `TestBattleStage` records the calls. |
 | `ReserveComponent` | An opponent that hasn't joined yet (D137, G02). Empty. It isn't a combatant, so it can't be hit, and `useMove` refuses it (`NotInBattle`). Added and removed only by the director. |
 | `CombatantComponent` | Added by the director when someone joins the fight, removed when they leave it. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
 | `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
@@ -60,7 +66,18 @@ classDiagram
         +isRunning() bool
         +opponents() span~Opponent~
         +area() optional~BattleArea~
+        +phase() BattlePhase
+        +phaseProgress() float
     }
+    class IBattleStage {
+        <<interface>>
+        +makeParty(trainer) vector~EntityID~
+        +enter(BattleSetup)
+        +bringIn(opponent, place)
+        +leave()
+        +forget()
+    }
+    class BattleStage
     class MoveRunner {
         <<engine TypeDispatcher>>
         +begin(MoveMetadata, MoveStart, Registry) bool
@@ -94,6 +111,9 @@ classDiagram
     class StepHandlers
 
     GameSession *-- BattleDirector
+    GameSession *-- BattleStage
+    IBattleStage <|.. BattleStage
+    BattleDirector --> IBattleStage : reference, only with a venue
     GameSession *-- MoveHit : hits_ buffer
     BattleDirector *-- MoveRunner
     BattleDirector ..> DamageCalc : resolveHits
@@ -115,7 +135,8 @@ classDiagram
 
 ## 4. Ownership and lifetime
 
-- `GameSession` owns `BattleDirector` by value, after `World` (the director holds `Registry&`), and before
+- `GameSession` owns `BattleDirector` by value, after `World` (the director holds `Registry&`) and `BattleStage` (it holds an
+  `IBattleStage&`), and before
   `InteractionDirector`, which reaches it through `StepContext::battles()`. Nothing outside the session can start a
   battle: `GameSession` exposes only `battles() const`.
 - The battle's components exist only while it runs. An opponent loses them when it is beaten; the end removes
@@ -173,8 +194,8 @@ flowchart TD
 ### 5.3 The end
 
 The defeats come first: for each opponent without HP `OpponentDefeated` is published, with what it was, and a wild one is
-destroyed (`defeat`, group_battle G01, D131). Then `finish(outcome)`: the battle's state is cleared and the components are
-removed. A `Lost` player's HP goes back to max. Then `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
+destroyed (`defeat`, group_battle G01, D131). Then `conclude(outcome)`: the components are removed and a `Lost` player's HP
+goes back to max (with a venue the Outro comes first, §5.6). Then `finish`: the battle's state is cleared, `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
 
 ### 5.4 Several opponents (group_battle G02)
@@ -241,6 +262,36 @@ stateDiagram-v2
 - An opponent with no reach stands still, takes no turn and doesn't count as fighting here.
 - The wander AI skips a reserve as it skips a combatant, and a swarm whose leader is in either keeps its focus.
 
+### 5.6 With a venue: phases and the stage (trainer_battle T01, D146, D147)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Intro : start, with a venue
+    Intro --> Fighting : two fades are over
+    Fighting --> SendOut : an opponent left, a reserve waits and there is room
+    SendOut --> Fighting : battle.sendOut s are over
+    Fighting --> Outro : won, lost, fled, or a side is gone
+    SendOut --> Outro : the same
+    Outro --> [*] : BattleEnded, onDone
+```
+
+| Phase | Length | The stage | What goes on |
+|---|---|---|---|
+| `Intro` | 2 × `battle.fade` (0.3 s) | `enter` between the fades | Everyone has their battle components and stands still |
+| `Fighting` | open | | As without a venue |
+| `SendOut` | `battle.sendOut` (1 s) | `bringIn` for each that joins, at its end | The player walks. Cooldowns, Hurt, defeats and the end checks go on. A move under way goes on, its hits don't count |
+| `Outro` | 2 × `battle.fade` | `leave` between the fades, after everyone was released | It is decided: moves are interrupted, a lost player's HP is back. Nobody moves |
+
+- **Without a venue none of this exists:** the battle is `Fighting` from start to end, the next reserve joins in the step
+  of the faint, and the stage is never called.
+- Attacks, hits and AI turns happen in `Fighting` only: `useMove` refuses (`NotInBattle`), `resolveHits` drops the hits, the
+  `BattleAI` stage is skipped. A phase that begins drops the kept presses and the opponents' intents. In `Intro` and
+  `Outro` the `PlayerIntent` stage gives the player an empty intent. The hits of the step that begins a `SendOut` all count (D106).
+- `leave` runs exactly once, before `BattleEnded`, which comes before `onDone`. If the map changed, `forget` runs in its
+  place (nothing if `leave` was done). A refused `start` with a venue calls `leave`, so that a party from `makeParty` goes; not while
+  the stage holds a running battle, whose own `leave` clears up everything.
+- The director passes the venue on and knows nothing of maps, prefabs or bystanders.
+
 ## 6. Notes and risks
 
 - An opponent on its turn walks straight at the player. It doesn't path around walls (in a group it passes the turn on
@@ -283,6 +334,7 @@ stateDiagram-v2
 | Topic | Files |
 |---|---|
 | The director | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/BattleDirector.h`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
+| The stage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/IBattleStage.h`, `BattleVenue.h`, `games/pokemon_rpg/include/pokemon_rpg/session/BattleStage.h`, `games/pokemon_rpg/tests/TestBattleStage.h` |
 | Motions, damage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
 | The battle step | `games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp` (`BattleStep`), `games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h` |
 | A swarm's party | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/SwarmQuery.h`, `games/pokemon_rpg/src/ecs/npc/SwarmQuery.cpp` |

@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestBattleStage.h"
 #include "TestPresenter.h"
 #include "TestSteps.h"
 #include "engine/ecs/Registry.h"
@@ -55,7 +56,8 @@ namespace
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
-        BattleDirector battles{registry, health, *assets, events, random, config};
+        TestBattleStage stage;
+        BattleDirector battles{registry, health, *assets, events, random, config, stage};
         std::unique_ptr<InteractionDirector> director =
             std::make_unique<InteractionDirector>(registry, *assets, events, inventory, battles, presenter, flags);
         EntityID player = registry.create();
@@ -422,7 +424,8 @@ TEST_SUITE("InteractionDirector")
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
-        BattleDirector battles{registry, health, *assets, events, random, config};
+        TestBattleStage stage;
+        BattleDirector battles{registry, health, *assets, events, random, config, stage};
         TestSteps::Log log;
         InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags,
                                      TestSteps::handlers(log));
@@ -452,7 +455,8 @@ TEST_SUITE("InteractionDirector")
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
-        BattleDirector battles{registry, health, *assets, events, random, config};
+        TestBattleStage stage;
+        BattleDirector battles{registry, health, *assets, events, random, config, stage};
         InteractionDirector director(registry, *assets, events, inventory, battles, presenter, flags); // built-in handlers only
         const EntityID player = registry.create();
         registry.add<InventoryComponent>(player);

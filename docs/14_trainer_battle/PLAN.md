@@ -88,7 +88,8 @@ stateDiagram-v2
     Intro --> Fighting: fade over
     Fighting --> SendOut: an opponent faints, more to come
     SendOut --> Fighting: the next is in the field
-    Fighting --> Outro: won or lost, with a venue
+    Fighting --> Outro: over, with a venue
+    SendOut --> Outro: over
     Outro --> [*]: stage.leave, BattleEnded, the script
     Fighting --> [*]: the open world ends at once
 ```
@@ -99,6 +100,10 @@ stateDiagram-v2
 | Fighting | As today | Everything |
 | SendOut | 1 s; then the next one appears at the trainer's place, or the nearest free spot (`FreeSpot`) | The player may walk |
 | Outro | Fade out; at black `stage.leave`: everything back; fade in, then the script goes on | Nothing |
+
+Settled in T01: a battle with a venue leaves through the Outro however it ends (also fled, or a side destroyed by other code), except
+at a map change. A lost player's HP is back as the Outro begins, not at black, so no map change can carry 0 HP over. "Nothing"
+holds for the player too: the `PlayerIntent` stage gives them an empty intent. `area()` is there from `enter` to `leave`.
 
 **Invariants**
 
@@ -148,10 +153,11 @@ struct BattleSetup
 class IBattleStage
 {
     // A trainer's Pokemon in the order sent out, all away: start wants opponents that exist and have HP.
-    // They go with leave; with forget they are gone already. start calls leave too if it refuses.
+    // They go with leave; with forget they are gone already. start calls leave too if it refuses
+    // (not while the stage holds a running battle: that one's leave does it).
     virtual std::vector<engine::EntityID> makeParty(engine::EntityID trainer) = 0;
     virtual void enter(const BattleSetup &setup) = 0;                        // the world makes room
-    virtual void bringIn(engine::EntityID opponent, engine::Vec2f near) = 0; // the next one is in the field
+    virtual void bringIn(engine::EntityID opponent, engine::Vec2f place) = 0; // the next one is in the field
     virtual void leave() = 0;                                                // as it was before enter
     virtual void forget() = 0;                                               // the map changed: nothing to restore
 };

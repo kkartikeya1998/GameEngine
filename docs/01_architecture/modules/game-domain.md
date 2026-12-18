@@ -20,10 +20,11 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | Type | Role |
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
-| `BattleDirector` | `setupAgainst(player, target)` (group_battle G04): the target alone, or its swarm if that fights together (`SwarmQuery::partyOf`); `start({player, opponents, atOnce}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `NoOpponent`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `opponents()`, the roster as `{id, fighting}` in joining order (group_battle G02); `update(dt)`, once per fixed step: cooldowns and Hurt (actor_state M05b), then the defeats and the end, then each combatant's `ActorIntentComponent::attack` → `useMove` (§5.3, B10, actor_state M03b); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `CannotAct` (actor_state M02: no `ActionComponent`), `Busy` (its action is `UsingMove`), `Hurt` (actor_state M05b: its action is `Hurt`), `OnCooldown`, `Airborne` (H08: its `ElevationComponent` isn't grounded), `NoSuchMove`, `NoMotion`; Busy, Hurt and Airborne from `ActorRules`), builds the motion through `MoveRunner::prepare`, starts the action with `ActorAction::start`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
+| `BattleDirector` | `setupAgainst(player, target)` (group_battle G04): the target alone, or its swarm if that fights together (`SwarmQuery::partyOf`); `start({player, opponents, atOnce}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `NoOpponent`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `phase()`, `phaseProgress()` (trainer_battle T01: more than `Fighting` only with a `BattleSetup::venue`, [game-battle](game-battle.md) §5.6); `opponents()`, the roster as `{id, fighting}` in joining order (group_battle G02); `update(dt)`, once per fixed step: cooldowns and Hurt (actor_state M05b), then the defeats and the end, then each combatant's `ActorIntentComponent::attack` → `useMove` (§5.3, B10, actor_state M03b); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `CannotAct` (actor_state M02: no `ActionComponent`), `Busy` (its action is `UsingMove`), `Hurt` (actor_state M05b: its action is `Hurt`), `OnCooldown`, `Airborne` (H08: its `ElevationComponent` isn't grounded), `NoSuchMove`, `NoMotion`; Busy, Hurt and Airborne from `ActorRules`), builds the motion through `MoveRunner::prepare`, starts the action with `ActorAction::start`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
 | `MoveRunner` | Builds a move's motion state by its C++ type (D52), as `StepHandlers` runs steps (both `engine::TypeDispatcher`s): `add<TMotion>(handler)`, `prepare(move, MoveStart{user, move, aim, tileSize}, const registry)` → `std::optional<MotionState>`; a handler builds the state and adds nothing (actor_state M02, D92), and `BattleDirector::useMove` commits it with `ActorAction::start` (a user without an `ActionComponent`: `BattleError::CannotAct`). Built in: `dash` builds a `DashState` along `normalize(aim − box centre)` (the facing if the aim is on the centre), range and speed in world px. Owned by `BattleDirector` (optional constructor argument). |
 | `DamageCalc` | Pure (B08): `damage(DamageInput)` = ((2·L/5 + 2)·power·A/D/50 + 2) in integer steps, × STAB × effectiveness × roll, rounded down, ≥ 1 unless immune; `effectiveness(moveType, targetTypes)` (product of `TypeInfo::multiplierAgainst`), `stabFor` (×1.5), `roll(random)` (0.85–1.00). |
 | `BattleSetup`, `BattleOutcome` | Who fights: the player, the opponents in joining order and how many of them fight `atOnce` (1; D136); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
+| `IBattleStage` | Port (trainer_battle T01, D147): `makeParty`, `enter`, `bringIn`, `leave`, `forget`. How the director has the world make room for a battle with a venue; never called without one. Implemented by the session's `BattleStage`. |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
 | `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
@@ -100,7 +101,9 @@ classDiagram
         +start(BattleSetup, DoneFn) Result
         +update(float)
         +isRunning() bool
-        -finish(BattleOutcome)
+        +phase() BattlePhase
+        -conclude(BattleOutcome)
+        -finish()
         -token_ LifetimeToken
         -subs_ SubscriptionSet
     }
@@ -117,6 +120,7 @@ classDiagram
     InteractionDirector --> BattleDirector : reference (battle step)
     BattleDirector --> Registry : reference
     BattleDirector --> EventBus : reference
+    BattleDirector --> IBattleStage : reference
     InteractionDirector --> Registry : reference
     InteractionDirector --> AssetDatabase : const reference
     IInteractionPresenter <|.. StateStackPresenter : state layer
@@ -139,7 +143,7 @@ classDiagram
 - The stack holds `const StepList*`: the script's list or a branch inside one of its steps, all asset data that never
   moves after `finalize()`.
 - The running script is an `AssetHandle`, valid for the database's life.
-- `BattleDirector` holds the session's `Registry&`, and PokemonGame's `const AssetDatabase&`, `EventBus&`, `Random&`
+- `BattleDirector` holds the session's `Registry&` and `BattleStage` (as `IBattleStage&`), and PokemonGame's `const AssetDatabase&`, `EventBus&`, `Random&`
   and `const GameConfig&`. The
   combatants are `EntityID`s, checked for `alive` every step. Its `onDone` is wrapped at `start` by its own
   `LifetimeToken` and checks the battle's serial (incremented per start and per abort), as the interaction director's
@@ -244,6 +248,8 @@ attack press (keys 1–4, B10) from the session's input; `BattleAISystem` sets t
 All but the last row are `settle`, which `resolveHits` calls too. The end removes the battle's components from everyone still alive (and stops the opponents their AI was walking), publishes `BattleEnded`, then calls `onDone(outcome)`,
 once and last, so it may start another battle. `MapLoaded` ends a battle as `Aborted` and publishes `BattleEnded`, but
 never calls `onDone`: the script that started it is aborted by the same event.
+
+With a venue the phases and the stage come around this: [game-battle](game-battle.md) §5.6.
 
 `resolveHits(hits)` (the `BattleResolve` entry, after the step's moves) applies the step's `MoveHit`s in order and
 empties the buffer. A hit is ignored without a running battle (or after an earlier hit ended it), when attacker or target
