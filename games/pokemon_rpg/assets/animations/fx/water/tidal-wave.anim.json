@@ -1,5 +1,5 @@
 {
-  "pixelsPerTile": 64,
+  "pixelsPerTile": 40,
   "clips": {
     "travel": {"image": "assets://textures/fx/pvfx/water/tidal-wave/sprite-sheet.png", "frame": [96, 56], "columns": 8, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2], "loop": false, "offset": [0, 9], "frameOffsets": [[32, 0], [27, 0], [21, 0], [13, 0], [4, 0]]}
   }

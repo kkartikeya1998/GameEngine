@@ -6,8 +6,9 @@
 An effect is a folder assets/textures/fx/pvfx/<family>/<effect>/ with three files:
 
 - sprite-sheet.png and manifest.json, unchanged from the pack's effects/<family>/<effect>/strict/grid/;
-- clips.json, written by hand: which clips the set has, by name (a move plays them by name: "travel" is what its wave
-  shows). Each has "frames", the first and last frame; with "centre": true every frame is moved sideways so that what
+- clips.json, written by hand: "pixelsPerTile", optional, how many pixels of the art make a tile (64 by default, the
+  Pokemon sprites' size; fewer draws it bigger), and "clips", which clips the set has, by name (a move plays them by
+  name: "travel" is what its wave shows). Each has "frames", the first and last frame; with "centre": true every frame is moved sideways so that what
   it shows is centred on the pivot, for art that travels inside its own canvas while the game moves it too.
 
 animations/fx/<family>/<effect>.anim.json is written from them. The family is part of the id because the pack uses some
@@ -24,7 +25,7 @@ from pathlib import Path
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 EFFECTS = ASSETS / "textures" / "fx" / "pvfx"
 SETS = ASSETS / "animations" / "fx"
-PIXELS_PER_TILE = 64  # as the Pokemon sprites (import_pokemon.py), so the pixels are the same size
+PIXELS_PER_TILE = 64  # unless clips.json says otherwise; as the Pokemon sprites (import_pokemon.py), so the pixels are the same size
 SCHEMA = "pvfx.fx.export-manifest/1"
 
 
@@ -82,13 +83,20 @@ def set_of(folder: Path) -> str:
     sheet = folder / "sprite-sheet.png"
     if not sheet.is_file():
         raise ValueError("sprite-sheet.png is missing")
-    clips = json.loads((folder / "clips.json").read_text(encoding="utf-8"))
+    choices = json.loads((folder / "clips.json").read_text(encoding="utf-8"))
+    unknown = sorted(set(choices) - {"pixelsPerTile", "clips"})
+    if unknown:
+        raise ValueError(f"clips.json: unknown key {unknown[0]!r}")
+    pixels_per_tile = choices.get("pixelsPerTile", PIXELS_PER_TILE)
+    if type(pixels_per_tile) is not int or pixels_per_tile <= 0:
+        raise ValueError("clips.json: pixelsPerTile: must be a whole number > 0")
+    clips = choices["clips"]
     if not clips:
         raise ValueError("clips.json: needs at least one clip")
     image = "assets://" + sheet.relative_to(ASSETS).as_posix()
     lines = [f"    {json.dumps(name)}: {json.dumps(clip_of(name, wanted, manifest, image))}"
              for name, wanted in clips.items()]
-    return f'{{\n  "pixelsPerTile": {PIXELS_PER_TILE},\n  "clips": {{\n' + ",\n".join(lines) + "\n  }\n}\n"
+    return f'{{\n  "pixelsPerTile": {pixels_per_tile},\n  "clips": {{\n' + ",\n".join(lines) + "\n  }\n}\n"
 
 
 def main() -> int:
