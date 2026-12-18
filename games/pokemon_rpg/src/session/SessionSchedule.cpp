@@ -93,11 +93,13 @@ namespace
 
     // The session's input (move, sprint and the presses) becomes the player's
     // intent (D95): from here on the player moves, attacks and interacts like
-    // any other actor.
+    // any other actor. While a battle fades in or out it asks for nothing (D146).
     void playerIntent(SessionContext &ctx)
     {
+        const BattlePhase phase = ctx.battles.phase();
+        const bool held = phase == BattlePhase::Intro || phase == BattlePhase::Outro;
         if (auto *intent = ctx.registry.get<ActorIntentComponent>(ctx.player))
-            *intent = ctx.intent;
+            *intent = held ? ActorIntentComponent{} : ctx.intent;
     }
 
     void playerMovement(SessionContext &ctx, float dt)
@@ -233,9 +235,14 @@ void buildSessionSchedule(SessionScheduler &s)
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     // After CreatureAI, which skips combatants and reserves, and before
     // AIMovement, which moves the opponents by the move intents it sets. An
-    // attack intent is used by BattleCommands in the same step.
-    s.add(Stage::FixedUpdate, "BattleAI", [](SessionContext &ctx, float dt)
-          { BattleAISystem::update(ctx.registry, ctx.player, battleTuningOf(ctx), ctx.random, dt); });
+    // attack intent is used by BattleCommands in the same step. Only while
+    // the battle is Fighting: in its other phases nobody takes a turn (D146).
+    s.add(Stage::FixedUpdate, "BattleAI",
+          [](SessionContext &ctx, float dt)
+          {
+              if (ctx.battles.phase() == BattlePhase::Fighting)
+                  BattleAISystem::update(ctx.registry, ctx.player, battleTuningOf(ctx), ctx.random, dt);
+          });
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
     // After every move of the step, so the flee distance is where both end up.
     s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);

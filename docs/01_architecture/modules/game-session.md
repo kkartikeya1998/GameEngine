@@ -14,7 +14,7 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick(frameTime, ActorIntentComponent)` (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleStage` (the director's `IBattleStage`, which does nothing until trainer_battle T06), `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick(frameTime, ActorIntentComponent)` (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `IEvolutionPresenter&` (E08), `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs` and every species' form (`forms`, by species id). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
@@ -61,6 +61,7 @@ classDiagram
     class InteractionFlags
     class InteractionDirector
     class BattleDirector
+    class BattleStage
     class AnimationSystem
     class SystemScheduler~SessionContext~
     class AssetDatabase
@@ -74,7 +75,9 @@ classDiagram
     GameSession "1" *-- "1" SessionNavigation
     GameSession "1" *-- "1" InventoryService
     GameSession "1" *-- "1" InteractionFlags
+    GameSession "1" *-- "1" BattleStage
     GameSession "1" *-- "1" BattleDirector
+    BattleDirector --> BattleStage : reference, as IBattleStage
     GameSession "1" *-- "1" InteractionDirector
     GameSession "1" *-- "1" AnimationSystem
     GameSession "1" *-- "1" SystemScheduler~SessionContext~
@@ -99,7 +102,7 @@ classDiagram
 ## 4. Ownership and lifetime
 
 - Members are declared in dependency order: `world_` and `spatial_` before `navigation_`; `world_` before
-  `inventory_` and `battles_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
+  `inventory_` and `battles_`; `battleStage_` before `battles_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
   them. Destruction runs the other way.
 - Everything in `SessionDeps` must outlive the session: the database belongs to `Application`, the bus and the content to
   `PokemonGame`, the presenter to the `GameplayState` that owns the session (declared before it).
@@ -113,7 +116,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03, W05) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`; an empty one in a battle's Intro and Outro, trainer_battle T01) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03, W05) → `CreatureAI` → `BattleAI` (B11; only while `battles.phase()` is `Fighting`, trainer_battle T01) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(battle or script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` (follows the player; while it uses a move, `ActorAction::homeOf`: the dash's origin, D60) |

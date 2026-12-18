@@ -53,7 +53,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       navigation_(world_.getActiveMap(), world_.registry(), spatial_),
       health_(world_.registry()),
       inventory_(world_.registry(), health_, deps.assets, deps.events, deps.config.tileSize),
-      battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config),
+      battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config, battleStage_),
       evolution_(world_.registry(), health_, deps.assets, deps.events,
                  [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       progression_(world_.registry(), health_, evolution_, deps.evolutionPresenter, deps.assets, deps.events,

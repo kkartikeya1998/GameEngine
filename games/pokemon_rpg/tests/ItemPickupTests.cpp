@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "TestAssets.h"
+#include "TestBattleStage.h"
 #include "TestEvents.h"
 #include "engine/ecs/Registry.h"
 #include "engine/utility/Random.h"
@@ -63,11 +64,12 @@ namespace
         InteractionFlags flags;
         GameConfig config;
         Random random{1};
+        TestBattleStage stage;
         BattleDirector battles;
         InteractionDirector interactions;
 
         explicit Session(PickupFixture &f)
-            : battles(f.registry, f.health, *f.assets, f.events, random, config),
+            : battles(f.registry, f.health, *f.assets, f.events, random, config, stage),
               interactions(f.registry, *f.assets, f.events, f.inventory, battles, presenter, flags)
         {
         }
