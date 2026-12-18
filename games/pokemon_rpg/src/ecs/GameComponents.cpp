@@ -30,6 +30,7 @@
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/NpcComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
@@ -435,6 +436,9 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
     components.add<WildDef>(
         "wild", [](JsonReader &) { return WildDef{}; }, [](const WildDef &, ComponentCheck &) {},
         [](const WildDef &, SpawnContext &ctx) { ctx.add<WildComponent>(); });
+    components.add<NpcDef>(
+        "npc", [](JsonReader &) { return NpcDef{}; }, [](const NpcDef &, ComponentCheck &) {},
+        [](const NpcDef &, SpawnContext &ctx) { ctx.add<NpcComponent>(); });
     components.add<HealthDef>("health", parseHealth, checkHealth, spawnHealth);
     components.add<HealthBarDef>("healthBar", parseHealthBar, checkHealthBar, spawnHealthBar);
     components.add<InventoryDef>(

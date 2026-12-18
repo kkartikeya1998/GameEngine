@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <utility>
 
 #include "engine/ecs/Registry.h"
@@ -21,16 +20,15 @@ namespace SwarmQuery
 {
     std::optional<SwarmParty> partyOf(const Registry &registry, EntityID member, Vec2f near)
     {
-        const auto canFight = [&registry](EntityID id) // false for a creature that is gone, too
+        const auto canFight = [&registry](EntityID id) // false for a creature that is gone or away (Presence), too
         {
             const auto *health = registry.get<HealthComponent>(id);
-            return health && health->currentHP > 0;
+            return health && health->currentHP > 0 && registry.has<PositionComponent>(id);
         };
         const auto distance = [&registry, near](EntityID id)
         {
-            const auto *position = registry.get<PositionComponent>(id);
-            return position ? std::hypot(position->x - near.x, position->y - near.y)
-                            : std::numeric_limits<float>::infinity();
+            const auto *position = registry.get<PositionComponent>(id); // who can fight has one
+            return std::hypot(position->x - near.x, position->y - near.y);
         };
 
         const auto *membership = registry.get<SwarmMemberComponent>(member);

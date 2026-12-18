@@ -20,18 +20,19 @@ using engine::Vec2f;
 namespace
 {
     bool isFree(const INavigationQuery &navigation, const CollisionComponent &collider, Vec2f at, EntityID self,
-                Traversal traversal)
+                Traversal traversal, float z)
     {
-        const Volume volume = CollisionQuery::volumeOf(collider, at.x, at.y);
+        const Volume volume = CollisionQuery::volumeOf(collider, at.x, at.y, z);
         return navigation.inBounds(volume.footprint) && navigation.isPassable(volume.footprint, traversal) &&
                !navigation.isBlocked(volume, self);
     }
 }
 
 std::optional<Vec2f> FreeSpot::nearest(const INavigationQuery &navigation, const CollisionComponent &collider,
-                                       Vec2f position, EntityID self, Traversal traversal, float maxDistance)
+                                       Vec2f position, EntityID self, Traversal traversal, float maxDistance,
+                                       float z)
 {
-    if (isFree(navigation, collider, position, self, traversal))
+    if (isFree(navigation, collider, position, self, traversal, z))
         return position;
     const int rings = static_cast<int>(std::floor(maxDistance));
     for (int r = 1; r <= rings; ++r)
@@ -45,7 +46,7 @@ std::optional<Vec2f> FreeSpot::nearest(const INavigationQuery &navigation, const
             if (best && squared >= bestSquared)
                 return;
             const Vec2f at{position.x + static_cast<float>(dx), position.y + static_cast<float>(dy)};
-            if (isFree(navigation, collider, at, self, traversal))
+            if (isFree(navigation, collider, at, self, traversal, z))
             {
                 best = at;
                 bestSquared = squared;

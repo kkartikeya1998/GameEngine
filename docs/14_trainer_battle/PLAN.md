@@ -125,6 +125,10 @@ unarmed (D48), so an ambush needs you to walk away from it first.
 
 The same serves a party: the trainer's Pokemon exist from the start, away, and are brought in as they are sent out.
 
+Settled in T02: two things do ask whether someone is there. Who is away can't fight in its swarm (`SwarmQuery::partyOf`), and
+its "!" goes with it, while a popup finishes where it was. `comeBack` reads the spatial index as it is, so whoever the stage
+moves first (the player) must be re-indexed first. To bring someone in at another place, set `AwayComponent::position` before.
+
 Who disappears: a creature or an `npc` (a new marker component) whose box touches the field and who isn't in the battle.
 Props, items and signs stay, and a tree in the field is an obstacle for both sides.
 

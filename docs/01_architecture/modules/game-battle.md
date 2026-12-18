@@ -202,7 +202,7 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 
 `setupAgainst(player, target)` (G04, D136) decides who is in: `SwarmQuery::partyOf` gives the target first, the other
 members of its swarm by their distance to the player, then the leader, and how many fight at a time (D127). Members
-without HP are left out. A target without a swarm, or in one without `battle` (D132), fights alone. So any member's
+without HP, or away (D148), are left out. A target without a swarm, or in one without `battle` (D132), fights alone. So any member's
 script, by ambush or press, starts the battle of the whole swarm (D128), and its `won`, `lost` or `fled` list runs at the
 end, even if that member fainted long before.
 

@@ -1648,6 +1648,10 @@ venue with a map and more to do in the stage. `BattleSetup::venue` replaces `are
 `AwayComponent` holds the `PositionComponent` meanwhile. Every system that draws, moves, hits or triggers needs a position,
 so none needs a check. Also used for a party that isn't sent out yet. Away are creatures and those with the new marker
 `npc`; props and items stay. *Alternatives:* destroy and spawn again (level, HP and swarm lost); a flag (every system would check it).
+Settled in T02: one who is away can't fight in its swarm (`SwarmQuery::partyOf` asks for a position, the one check needed:
+it would join unseen and out of reach). The "!" over someone goes as they leave; a popup finishes where it was, as over one
+that fainted, so the damage that beats a trainer's Pokemon is still seen. Only a solid one looks for a free spot, at its own
+height (a flyer stays over a low top); with none near enough it is back at its place.
 
 ### D149: The edge asks who you are · **Proposed** (session, 2026-12-18) · trainer_battle T03
 `SessionNavigation::isBlocked`: a fighter's box stays wholly inside the area, every other one wholly outside.

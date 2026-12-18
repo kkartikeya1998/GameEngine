@@ -2,6 +2,7 @@
   "components": {
     "sprite": { "sortOffset": -120 },
     "animation": { "set": "fox", "initial": "idle" },
-    "collider": { "offset": [0, -120], "size": [50, 40] }
+    "collider": { "offset": [0, -120], "size": [50, 40] },
+    "npc": {}
   }
 }
