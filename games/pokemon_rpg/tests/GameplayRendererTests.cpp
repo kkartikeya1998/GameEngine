@@ -38,6 +38,7 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
@@ -780,6 +781,27 @@ TEST_SUITE("GameplayRenderer")
             CHECK(fixture.frame.bars[i].position.y == doctest::Approx(grounded[i].position.y - 20.f));
             CHECK(fixture.frame.bars[i].size == grounded[i].size);
         }
+    }
+
+    TEST_CASE("only a Debug build draws the box a move hits with, and not with the colliders' debug rects")
+    {
+        Fixture fixture;
+        fixture.draw(FontHandle{});
+        const std::size_t bars = fixture.frame.bars.size();
+        const std::size_t debugRects = fixture.frame.debugRects.size();
+
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent at = fixture.playerPosition();
+        const EntityID shot = registry.create();
+        registry.add<PositionComponent>(shot, at.x, at.y);
+        registry.add<ProjectileComponent>(shot).shape = ProjectileShape{100.f, 100.f, 8.f, 8.f};
+        fixture.draw(FontHandle{});
+#ifdef ENGINE_DEBUG
+        CHECK(fixture.frame.bars.size() == bars + 8); // the sides of its bottom and its top
+#else
+        CHECK(fixture.frame.bars.size() == bars);
+#endif
+        CHECK(fixture.frame.debugRects.size() == debugRects);
     }
 
 #ifdef ENGINE_DEBUG

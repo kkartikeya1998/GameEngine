@@ -179,7 +179,6 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   its edge. `colors`: `line`; `fill`, the ground inside, under shadows and creatures; `outside`, everything beyond the
   area, over the creatures but under the health bars, the aim marker and the HUD, so `[0, 0, 0, 150]` leaves only the
   battle lit. A colour with alpha 0 isn't drawn.
-  `line` and `lineWidth` also outline the square a `wave` (Surf) hits, as it moves.
 
 ## 3. Common rules
 

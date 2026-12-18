@@ -4,12 +4,6 @@
 // BattleDirectorTests; its place in a frame: GameplayRendererTests.
 #include <doctest/doctest.h>
 
-#include "engine/ecs/Registry.h"
-#include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/SpriteAssetComponent.h"
-#include "pokemon_rpg/ecs/battle/WaveComponent.h"
-#include "pokemon_rpg/state/WaveRenderer.h"
-
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -113,45 +107,6 @@ namespace
 
 TEST_SUITE("BattleArea")
 {
-    TEST_CASE("a wave's hit square is outlined with the area's line, with art or without")
-    {
-        AreaFixture f;
-        f.config.lineWidth = 3.f;
-        f.config.line = Color{9, 8, 7, 200};
-        engine::Registry registry;
-        const engine::EntityID id = registry.create();
-        registry.add<engine::PositionComponent>(id, 500.f, 400.f);
-        WaveComponent &wave = registry.add<WaveComponent>(id);
-        wave.shape = WaveShape{240.f, 600.f, 96.f, 16.f};
-        wave.z = 10.f;
-        const auto draw = [&]
-        {
-            f.drawn.rects.clear();
-            f.renderSystem.beginFrame();
-            WaveRenderer::submit(f.renderSystem, registry, f.config);
-            f.renderSystem.endFrame();
-        };
-
-        draw();
-        CHECK(f.drawn.rects.size() == 5); // the edge, then the square that stands for the art
-        registry.add<engine::SpriteAssetComponent>(id);
-        draw();
-        REQUIRE(f.drawn.rects.size() == 4);
-        const FloatRect square{{452.f, 342.f}, {96.f, 96.f}}; // raised by its z
-        CHECK(f.drawn.rects[0].rect == FloatRect{square.position, {96.f, 3.f}});
-        float covered = 0.f;
-        for (const auto &side : f.drawn.rects)
-        {
-            CHECK(side.color == f.config.line);
-            covered += areaOf(side.rect);
-        }
-        CHECK(covered == doctest::Approx(96.f * 96.f - 90.f * 90.f));
-
-        f.config.line.a = 0; // not drawn
-        draw();
-        CHECK(f.drawn.rects.empty());
-    }
-
     TEST_CASE("contains: the centre and the edge are inside, beyond it is not")
     {
         const BattleArea area = BattleArea::circle({100.f, 50.f}, 5.f);

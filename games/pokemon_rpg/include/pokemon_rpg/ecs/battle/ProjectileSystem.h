@@ -1,7 +1,9 @@
 #pragma once
 #include <vector>
 
+#include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
+#include "engine/math/Vec2.h"
 
 namespace engine { class Registry; }
 
@@ -10,6 +12,7 @@ namespace pokemon_rpg
 class INavigationQuery;
 class SpatialIndex;
 struct MoveHit;
+struct ProjectileShape;
 
 // ---------------------------------------------------------------------------
 // ProjectileSystem — the moves that shoot (Ember): runs down the windup of every
@@ -36,6 +39,9 @@ namespace ProjectileSystem
     // Ends every projectile whose attacker no longer fights, as update would, and
     // moves none: for a world that is frozen after a battle.
     void endAbandoned(engine::Registry &registry);
+
+    // The footprint of the cube of a projectile whose middle is above `centre`.
+    engine::AABB footprintOf(engine::Vec2f centre, const ProjectileShape &shape);
 }
 
 } // namespace pokemon_rpg
