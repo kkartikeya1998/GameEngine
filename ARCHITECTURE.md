@@ -23,6 +23,7 @@ a Pokemon that leads a team). Where a line is marked *Not implemented*, the code
 | [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (finished): wild Pokemon that stay together, with or without a leader (W01–W05) |
 | [docs/13_group_battle/](docs/13_group_battle/README.md) | Group battles (finished): a swarm fights the player together, and the HUD shows everyone's HP, and a circle the battle's area (G01–G09) |
 | [docs/14_trainer_battle/](docs/14_trainer_battle/README.md) | Trainer battles: a Pokemon leads a team and fights with it in a closed field on the map, in phases inside the session, open to a separate battlefield later (T01–T08) |
+| [docs/15_move_effects/](docs/15_move_effects/README.md) | Art for the moves: how the PVFX Foundry pack is built, how it fits the animation format, and what each kind of effect needs (analysis, nothing built yet) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D159), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
