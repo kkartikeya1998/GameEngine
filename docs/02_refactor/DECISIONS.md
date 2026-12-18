@@ -1757,3 +1757,16 @@ tiles and its `meadow_field` is 4 × 2.25 at (1, 0.5625): the opponents start at
   would have to fit every leader.
 `ShippedContentTests` checks the place by these rules, with the starting places from `BattleVenue::inField`. Levels and exp are as
 the plan has them; they are the owner's to judge in play.
+
+### D160: Directional effects rotate on the right side and are mirrored for the left · **Accepted** (owner, 2026-12-19) · move_effects
+The pack's art points right. It rotates with the aim from straight up (-90°) to straight down (90°); an aim to the left is drawn as
+the mirror image of the same aim to the right, around the effect's pivot. Straight up and down count as the right side. *Alternatives:* a
+full turn, which puts the art upside down on the left; Surf only mirrored and upright for up and down (the session's proposal).
+
+### D161: The effects' own timing leads; a move's data comes from the Pokemon games · **Accepted** (owner, 2026-12-19) · move_effects
+Clips play at the pack's speed, and windup and travel are set to match; the balance is tuned later. Type, category and power are those
+of the games. Cooldown, range, speed and size have no counterpart there and stay ours. *Alternative:* faster clips that fit
+today's windups (the session's proposal).
+
+### D162: Opponents will use the new moves, but not yet · **Accepted** (owner, 2026-12-19) · move_effects, later
+Until then they use a dash from slot 1. A new motion treats its user as any combatant, never as the player.
