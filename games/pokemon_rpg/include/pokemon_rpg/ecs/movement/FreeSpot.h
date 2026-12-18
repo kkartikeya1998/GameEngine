@@ -24,9 +24,11 @@ namespace FreeSpot
     // `position` if the collider is free there, else the free position
     // nearest to it (whole pixels, square rings outwards, the nearest of a
     // ring by distance; ties go to the first found: up, then clockwise) at
-    // most `maxDistance` px away on each axis; nullopt if there is none.
+    // most `maxDistance` px away on each axis; nullopt if there is none. `z` is
+    // the entity's elevation: what is wholly below it isn't in its way.
     std::optional<engine::Vec2f> nearest(const INavigationQuery &navigation, const engine::CollisionComponent &collider,
-                                 engine::Vec2f position, engine::EntityID self, Traversal traversal, float maxDistance);
+                                 engine::Vec2f position, engine::EntityID self, Traversal traversal, float maxDistance,
+                                 float z = 0.f);
 
     // Moves `entity` (PositionComponent) to nearest(...) of its collider,
     // with the tiles its locomotion profile may cross (LocomotionRules; on foot without a LocomotionComponent).

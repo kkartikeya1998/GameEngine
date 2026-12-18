@@ -52,6 +52,7 @@
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/presence/Presence.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSchedule.h"
 #include "pokemon_rpg/world/Map.h"
@@ -596,6 +597,65 @@ TEST_SUITE("SessionSchedule")
         { return f.spatial.query(box, [&](EntityID id) { return id == creature; }); };
         CHECK_FALSE(findsCreature(AABB{1.f, 1.f, T - 2.f, T - 2.f}));
         CHECK(findsCreature(AABB{pos->x - 1.f, pos->y - 1.f, 2.f, 2.f}));
+    }
+
+    TEST_CASE("one who is away sits out the whole schedule, and its ambush waits until the player has been away (D148)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.player = f.creature(T * 0.5f, T * 2.f);
+        const EntityID wild = f.creature(T * 2.5f, T * 2.f);
+        f.registry.add<VelocityComponent>(wild);
+        f.registry.add<DirectionComponent>(wild);
+        f.registry.add<MovementStateComponent>(wild);
+        f.registry.add<FreeMovementComponent>(wild, 60.f, 1.f);
+        WanderAIComponent &walk = f.registry.add<WanderAIComponent>(wild);
+        walk.state = CreatureState::Moving; // on its way to a place a tile to its right
+        walk.targetX = T * 3.5f;
+        walk.targetY = T * 2.f;
+        // Not runnable: the director ignores the requests this test counts.
+        f.registry.add<InteractableComponent>(wild).options.push_back(
+            {"unknown", "", InteractableComponent::Trigger::Proximity, {}, T * 0.5f});
+        const auto requestsAfter = [&](int steps)
+        {
+            f.scheduler.runFrame(f.ctx, frame(steps));
+            return TestEvents::drain<InteractionRequested>(f.events).size();
+        };
+        const auto armed = [&] { return f.registry.get<InteractableComponent>(wild)->options[0].contact.armed; };
+        const auto putPlayer = [&](float x, float y) { *f.registry.get<PositionComponent>(f.player) = {x, y}; };
+
+        REQUIRE(requestsAfter(1) == 0);
+        REQUIRE(armed());
+        const PositionComponent was = *f.registry.get<PositionComponent>(wild);
+        const float elapsed = f.registry.get<WanderAIComponent>(wild)->movingElapsed;
+        REQUIRE(was.x > T * 2.5f); // it walks
+
+        REQUIRE(Presence::leave(f.registry, f.spatial, wild));
+        putPlayer(was.x, was.y); // right where it was
+        CHECK(requestsAfter(60) == 0);
+        CHECK_FALSE(f.registry.has<PositionComponent>(wild));
+        CHECK_FALSE(f.spatial.contains(wild));
+        CHECK(f.registry.get<HealthComponent>(wild)->currentHP == 19);
+        const WanderAIComponent &held = *f.registry.get<WanderAIComponent>(wild);
+        CHECK(held.state == CreatureState::Moving);
+        CHECK(held.targetX == T * 3.5f);
+        CHECK(held.movingElapsed == elapsed);
+
+        REQUIRE(Presence::comeBack(f.registry, f.spatial, f.navigation, wild, T));
+        const PositionComponent back = *f.registry.get<PositionComponent>(wild);
+        CHECK(back.x == was.x); // both boxes are 16 x 16: up is the first of four equal ways out
+        CHECK(back.y == was.y - 16.f);
+        CHECK_FALSE(armed());
+        CHECK(requestsAfter(10) == 0); // the player is beside it: no ambush
+        CHECK_FALSE(armed());
+        CHECK(f.registry.get<PositionComponent>(wild)->x > was.x); // it walks on
+
+        putPlayer(T * 0.5f, T * 2.f);
+        CHECK(requestsAfter(1) == 0);
+        CHECK(armed());
+        const PositionComponent now = *f.registry.get<PositionComponent>(wild);
+        putPlayer(now.x - 40.f, now.y);
+        CHECK(requestsAfter(1) == 1);
     }
 
     TEST_CASE("EvolutionCheck waits for a running battle, then shows the pending evolution")

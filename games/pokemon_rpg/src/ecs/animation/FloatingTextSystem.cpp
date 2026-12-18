@@ -53,13 +53,23 @@ engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner,
     return marker;
 }
 
+void removeMarkers(engine::Registry &registry, engine::EntityID owner)
+{
+    for (const engine::EntityID text : registry.collect<FloatingTextComponent>())
+    {
+        const auto *floating = registry.get<FloatingTextComponent>(text);
+        if (floating->owner == owner && !floating->fades) // a popup fades
+            registry.destroy(text);
+    }
+}
+
 void update(engine::Registry &registry)
 {
     registry.each<FloatingTextComponent, engine::PositionComponent, TextRenderComponent, LifetimeComponent>(
         [&registry](engine::EntityID, FloatingTextComponent &floating, engine::PositionComponent &pos,
                     TextRenderComponent &text, const LifetimeComponent &lifetime)
     {
-        // Owner gone (a fainted wild creature): rise and fade from where it was.
+        // Owner gone (a fainted wild creature) or away (Presence): rise and fade from where it was.
         if (const auto *ownerPos = registry.get<engine::PositionComponent>(floating.owner))
             floating.ownerPosition = {ownerPos->x, ownerPos->y - (floating.followsHeight
                                                                       ? heightOf(registry, floating.owner)

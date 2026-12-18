@@ -37,8 +37,11 @@
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/presence/Presence.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
+#include "pokemon_rpg/session/SessionNavigation.h"
+#include "pokemon_rpg/world/SpatialIndex.h"
 #include "pokemon_rpg/world/Volume.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
 
@@ -452,6 +455,41 @@ TEST_SUITE("GameplayRenderer")
         CHECK(fixture.drawnOrder() == std::vector<std::string>{"box", "player"});
         elevation.z = 12.f; // standing on it
         CHECK(fixture.drawnOrder() == std::vector<std::string>{"box", "player"});
+    }
+
+    TEST_CASE("of one who is away nothing is drawn: no sprite, shadow, health bar or box (D148)")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        Registry &registry = fixture.session->world().registry();
+        const auto counts = [&]
+        {
+            fixture.draw(FontHandle{1});
+            return std::vector<std::size_t>{fixture.frame.sprites.size(), fixture.frame.bars.size(),
+                                            fixture.frame.debugRects.size()};
+        };
+        const std::vector<std::size_t> without = counts();
+
+        const PositionComponent at = fixture.playerPosition();
+        const EntityID wild = registry.create();
+        registry.add<PositionComponent>(wild, at.x + 60.f, at.y);
+        registry.add<SpriteAssetComponent>(wild, "box", RenderLayer::Characters);
+        registry.add<SpriteFrameComponent>(wild, "box", "box.png", IntRect{{0, 0}, {30, 10}}, 16);
+        registry.add<CollisionComponent>(wild, 0.f, 0.f, 20.f, 10.f);
+        registry.add<ElevationComponent>(wild);
+        registry.add<HealthComponent>(wild, 10, 10);
+        registry.add<CombatantComponent>(wild);
+        registry.add<HealthBarComponent>(wild);
+        const std::vector<std::size_t> with = counts();
+        REQUIRE(with[0] == without[0] + 2); // the sprite and its shadow
+        REQUIRE(with[1] > without[1]);
+
+        SpatialIndex spatial;
+        const SessionNavigation navigation{fixture.session->activeMap(), registry, spatial};
+        REQUIRE(Presence::leave(registry, spatial, wild));
+        CHECK(counts() == without);
+        REQUIRE(Presence::comeBack(registry, spatial, navigation, wild, 0.f));
+        CHECK(counts() == with);
     }
 
     TEST_CASE("the shadow is drawn at the floor under its entity, as wide as its footprint, half as wide at the jump's height")

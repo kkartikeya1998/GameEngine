@@ -29,6 +29,7 @@ namespace
     struct FakeNavigation final : INavigationQuery
     {
         AABB solid{100.f, 0.f, 20.f, 60.f};
+        ZSpan span; // of the solid box: no top
         bool wallLeft = false;
 
         bool inBounds(const AABB &box) const override { return box.x >= 0.f && box.y >= 0.f; }
@@ -36,7 +37,7 @@ namespace
         {
             return !wallLeft || box.x >= 80.f || any(traversal & Traversal::Flying);
         }
-        bool isBlocked(const Volume &volume, EntityID) const override { return volume.footprint.intersects(solid); }
+        bool isBlocked(const Volume &volume, EntityID) const override { return volume.intersects(Volume{solid, span}); }
         Floor floorUnder(const Volume &, EntityID) const override { return {}; }
     };
 
@@ -79,6 +80,16 @@ TEST_SUITE("FreeSpot")
         // A flier may stand over the wall: it stays.
         CHECK(FreeSpot::nearest(navigation, kCollider, {88.f, 40.f}, EntityID{}, Traversal::Flying, 32.f) ==
               std::optional<Vec2f>{Vec2f{88.f, 40.f}});
+    }
+
+    TEST_CASE("a box over a low top is free, one lower than the top isn't")
+    {
+        FakeNavigation navigation;
+        navigation.span = {0.f, 30.f};
+        CHECK(FreeSpot::nearest(navigation, kCollider, {103.f, 40.f}, EntityID{}, Traversal::Walking, 32.f, 30.f) ==
+              std::optional<Vec2f>{Vec2f{103.f, 40.f}});
+        CHECK(FreeSpot::nearest(navigation, kCollider, {103.f, 40.f}, EntityID{}, Traversal::Walking, 32.f, 20.f) ==
+              std::optional<Vec2f>{Vec2f{90.f, 40.f}});
     }
 
     TEST_CASE("nothing within the distance gives none")

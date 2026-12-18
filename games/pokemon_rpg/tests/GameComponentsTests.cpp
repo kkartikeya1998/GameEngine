@@ -37,6 +37,7 @@
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/NpcComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
@@ -306,6 +307,14 @@ TEST_SUITE("GameComponents")
         Fixture f;
         CHECK(f.registry.has<WildComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}, "wild": {}})")));
         CHECK(f.errors(R"({"wild": {"tame": false}})") == Errors{"components.wild.tame: unknown key"});
+    }
+
+    TEST_CASE("npc marks a person, and needs nothing else (D148)")
+    {
+        Fixture f;
+        CHECK(f.registry.has<NpcComponent>(f.spawn(R"({"npc": {}})")));
+        CHECK_FALSE(f.registry.has<NpcComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}, "wild": {}})")));
+        CHECK(f.errors(R"({"npc": {"name": "Fox"}})") == Errors{"components.npc.name: unknown key"});
     }
 
     TEST_CASE("healthBar anchors the bar its offset in image px above the position, and needs a sprite")

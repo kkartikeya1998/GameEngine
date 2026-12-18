@@ -36,6 +36,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     MovementAnimationSystemTests.cpp
     VerticalMotionTests.cpp
     FreeSpotTests.cpp
+    PresenceTests.cpp
     SessionNavigationTests.cpp
     SpatialIndexTests.cpp
     VolumeTests.cpp

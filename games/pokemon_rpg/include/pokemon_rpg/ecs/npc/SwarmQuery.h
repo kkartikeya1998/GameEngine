@@ -23,9 +23,9 @@ namespace SwarmQuery
 {
     // Those who fight beside `member` when a battle with it starts (D127): `member`,
     // the swarm's others by their distance to `near` (world px; as near: in the
-    // swarm's order), then the leader. Those without HP are left out. None when
-    // `member` is in no swarm, its swarm doesn't fight together (D132), or
-    // `member` itself has no HP.
+    // swarm's order), then the leader. Those without HP and those who are away
+    // (no position: Presence) are left out. None when `member` is in no swarm,
+    // its swarm doesn't fight together (D132), or `member` itself can't fight.
     std::optional<SwarmParty> partyOf(const engine::Registry &registry, engine::EntityID member, engine::Vec2f near);
 }
 

@@ -13,6 +13,8 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
+#include "pokemon_rpg/ecs/presence/Presence.h"
+#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -133,6 +135,20 @@ TEST_SUITE("SwarmQuery")
         f.registry.remove<HealthComponent>(m[3]);
         CHECK(f.order(m[0]) == Ids{m[0]});
         CHECK_FALSE(f.party(m[1]).has_value()); // nor do they start one
+        CHECK_FALSE(f.party(f.leader).has_value());
+    }
+
+    TEST_CASE("those who are away are left out, the leader too, and start no battle (D148)")
+    {
+        Flock f;
+        const Ids &m = f.members;
+        SpatialIndex spatial;
+        REQUIRE(Presence::leave(f.registry, spatial, m[1]));
+        CHECK(f.order(m[0]) == Ids{m[0], m[3], m[2], f.leader});
+        CHECK_FALSE(f.party(m[1]).has_value());
+
+        REQUIRE(Presence::leave(f.registry, spatial, f.leader));
+        CHECK(f.order(m[0]) == Ids{m[0], m[3], m[2]});
         CHECK_FALSE(f.party(f.leader).has_value());
     }
 

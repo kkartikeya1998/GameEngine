@@ -65,6 +65,11 @@ struct WildDef
 {
 };
 
+// "npc": marks a person, such as a trader, who isn't a creature (D148). Adds NpcComponent.
+struct NpcDef
+{
+};
+
 // "health": starts full. Adds HealthComponent. On a creature it replaces the
 // max HP from its stats.
 struct HealthDef

@@ -12,8 +12,8 @@ namespace pokemon_rpg
 /// Popup text (damage numbers, "+N HP", etc.): it follows its owner's current
 /// position (its last one once the owner is gone), drifts upward over its
 /// lifetime, and fades out as LifetimeComponent::remainingSeconds runs down.
-/// Reads LifetimeComponent but never writes it: LifetimeSystem still owns
-/// destruction.
+/// Reads LifetimeComponent but never writes it: LifetimeSystem destroys a text
+/// when its time is up.
 
 /// Spawning and animating popups.
 namespace FloatingTextSystem {
@@ -44,6 +44,11 @@ inline constexpr unsigned int kMarkerCharacterSize = 28;
 /// the ground.
 engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition,
                              engine::Vec2f offset, std::string text, engine::Color color, float seconds);
+
+/// Destroys every marker of `owner`: it marks someone who is there, and they
+/// are leaving (Presence::leave). Their popups stay and finish where they were.
+/// Destroys entities, so not inside an each.
+void removeMarkers(engine::Registry &registry, engine::EntityID owner);
 
 /// Moves and fades every popup for this frame. Reads and writes components only.
 void update(engine::Registry &registry);
