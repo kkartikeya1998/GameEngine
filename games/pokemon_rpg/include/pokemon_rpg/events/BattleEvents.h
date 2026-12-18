@@ -59,8 +59,9 @@ struct CombatantFainted { engine::EntityID entity; };
 /// BattleDirector: `player` beat `opponent`, which has no HP left, by a hit or
 /// by other code (D131). Once per opponent, before any BattleEnded it leads to.
 /// What the opponent was is kept in the event, since a wild one is destroyed
-/// by the time it is delivered: its species and level, and whether it was wild
-/// (ProgressionService awards exp for those, D65).
+/// by the time it is delivered: its species and level, whether it was wild, and
+/// whether it fought in a led team, its leader too (D156). ProgressionService
+/// awards exp for both kinds (D65, D153).
 struct OpponentDefeated
 {
     engine::EntityID player;
@@ -68,6 +69,7 @@ struct OpponentDefeated
     engine::AssetHandle<Species> species{};
     int level = 0;
     bool wild = false;
+    bool team = false;
 };
 
 /// BattleDirector, when `player`'s battle ends: its combatant components are

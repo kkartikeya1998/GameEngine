@@ -53,6 +53,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       navigation_(world_.getActiveMap(), world_.registry(), spatial_, &battleBounds_),
       health_(world_.registry()),
       inventory_(world_.registry(), health_, deps.assets, deps.events, deps.config.tileSize),
+      battleStage_(world_.registry(), spatial_, navigation_, battleBounds_, health_, deps.content, deps.config.tileSize),
       battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config, battleStage_),
       evolution_(world_.registry(), health_, deps.assets, deps.events,
                  [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
@@ -84,6 +85,7 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
 
     Registry &registry = world_.registry();
     world_.replaceMap(scene->map);
+    battleStage_.forget(); // now, not at MapLoaded: the old field's edge would count for applyForm below
     SceneSpawner::spawnEntities(*scene, registry, content_.prefabs);
     sceneId_ = scene->id;
     LOG_INFO(std::format("Scene loaded: {} ({}x{}, {} entities)", scene->id, scene->map.getWidth(),

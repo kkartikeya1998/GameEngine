@@ -19,7 +19,8 @@ A battle can have several opponents: some fight, the others wait in reserve and 
 the game the flock of viridian_forest does, three at a time (G05); every other battle has one opponent.
 
 A battle can be given a venue, a fixed place in the world, with a fade in and out around the fighting (§5.6,
-trainer_battle T01). Nothing in the game gives one yet: all of this page but §5.6 is the open world.
+trainer_battle T01). A battle with a Pokemon that leads a team does (`team`, T06a, D157). No shipped map has a team yet:
+all of this page but §5.6 is the open world.
 
 | Layer | Pieces |
 |---|---|
@@ -27,7 +28,7 @@ trainer_battle T01). Nothing in the game gives one yet: all of this page but §5
 | ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
-| session | `GameSession` owns the director, its `BattleStage` and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
+| session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05) |
 
@@ -36,11 +37,11 @@ trainer_battle T01). Nothing in the game gives one yet: all of this page but §5
 | Type | Role |
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
-| `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, venue, canFlee}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136); `venue`: §5.6; `canFlee` false: the flee distance doesn't count (D143). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
+| `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, venue, canFlee, team}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136); `venue`: §5.6; `canFlee` false: the flee distance doesn't count (D143); `team`: they are a leader and its team, which `OpponentDefeated` passes on (D153). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
 | `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`, and for a box `containsBox` (all of it) and `overlapsBox` (any of it; T03). `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. |
 | `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade. Without a venue a battle is `Fighting` from start to end. §5.6. |
-| `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). |
-| `IBattleStage` | The port through which the director has the world make room and be restored: `makeParty`, `enter`, `bringIn`, `leave`, `forget` (D147). Implemented by the session's `BattleStage`, which does nothing until trainer_battle T06; the tests' `TestBattleStage` records the calls. |
+| `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). `inField(field, leader)` works the places out for a led team (D152): see §5.6. |
+| `IBattleStage` | The port through which the director has the world make room and be restored: `makeParty`, `enter`, `bringIn`, `takeOut`, `leave`, `forget` (D147). Implemented by the session's `BattleStage` (trainer_battle T06a, §5.6); the tests' `TestBattleStage` records the calls. |
 | `ReserveComponent` | An opponent that hasn't joined yet (D137, G02). Empty. It isn't a combatant, so it can't be hit, and `useMove` refuses it (`NotInBattle`). Added and removed only by the director. |
 | `CombatantComponent` | Added by the director when someone joins the fight, removed when they leave it. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
 | `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
@@ -74,6 +75,7 @@ classDiagram
         +makeParty(leader) vector~EntityID~
         +enter(BattleSetup)
         +bringIn(opponent, place)
+        +takeOut(opponent)
         +leave()
         +forget()
     }
@@ -200,7 +202,7 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 
 ### 5.4 Several opponents (group_battle G02)
 
-`setupAgainst(player, target)` (G04, D136) decides who is in: `SwarmQuery::partyOf` gives the target first, the other
+`setupAgainst(player, target)` (G04, D136) decides who is in. A target that leads a team brings that (§5.6). Else `SwarmQuery::partyOf` gives the target first, the other
 members of its swarm by their distance to the player, then the leader, and how many fight at a time (D127). Members
 without HP, or away (D148), are left out. A target without a swarm, or in one without `battle` (D132), fights alone. So any member's
 script, by ambush or press, starts the battle of the whole swarm (D128), and its `won`, `lost` or `fled` list runs at the
@@ -262,7 +264,7 @@ stateDiagram-v2
 - An opponent with no reach stands still, takes no turn and doesn't count as fighting here.
 - The wander AI skips a reserve as it skips a combatant, and a swarm whose leader is in either keeps its focus.
 
-### 5.6 With a venue: phases and the stage (trainer_battle T01, D146, D147)
+### 5.6 With a venue: phases and the stage (trainer_battle T01, T06a, D146, D147)
 
 ```mermaid
 stateDiagram-v2
@@ -278,8 +280,8 @@ stateDiagram-v2
 | Phase | Length | The stage | What goes on |
 |---|---|---|---|
 | `Intro` | 2 × `battle.fade` (0.3 s) | `enter` between the fades | Everyone has their battle components and stands still |
-| `Fighting` | open | | As without a venue |
-| `SendOut` | `battle.sendOut` (1 s) | `bringIn` for each that joins, at its end | The player walks. Cooldowns, Hurt, defeats and the end checks go on. A move under way goes on, its hits don't count |
+| `Fighting` | open | `takeOut` for each one beaten, in that step | As without a venue |
+| `SendOut` | `battle.sendOut` (1 s) | `bringIn` for each that joins, at its end; `takeOut` as in `Fighting` | The player walks. Cooldowns, Hurt, defeats and the end checks go on. A move under way goes on, its hits don't count |
 | `Outro` | 2 × `battle.fade` | `leave` between the fades, after everyone was released | It is decided: moves are interrupted, a lost player's HP is back. Nobody moves |
 
 - **Without a venue none of this exists:** the battle is `Fighting` from start to end, the next reserve joins in the step
@@ -291,6 +293,27 @@ stateDiagram-v2
   place (nothing if `leave` was done). A refused `start` with a venue calls `leave`, so that a party from `makeParty` goes; not while
   the stage holds a running battle, whose own `leave` clears up everything.
 - The director passes the venue on and knows nothing of maps, prefabs or bystanders.
+
+**Against a led team** (T06a, D156, D157) `setupAgainst` finds a `TeamComponent` on the target. The stage makes the team
+(`makeParty`); the setup has the leader first, one at a time, no fleeing, `team` set, and a venue from `BattleVenue::inField`:
+the sides face each other along the field's longer side, each a quarter of it from its edge and in the middle of the other one, the
+opponents on the leader's side. A square field takes the axis on which the leader is farther from the middle (sideways if neither).
+A leader level with the middle has the opponents on the right, or at the top.
+
+What the session's `BattleStage` does, the only code that hides, brings back or places anyone for a battle:
+
+| Call | What happens |
+|---|---|
+| `makeParty` | The leader's members are made from `SessionContent::teams` with their species' form, and are away at once. The leader stays where it is: the screen is still fading |
+| `enter` | Creatures and NPCs whose box reaches into the field go away (D144); props, items and signs stay. Everyone in the setup leaves their place, which is kept with facing and height. The edge is set, with all of them as fighters. The player, then the first `atOnce` opponents, appear at their side's place or the nearest free spot in the field, on the ground, facing each other |
+| `bringIn` | The same for the next one, facing the player where they are now |
+| `takeOut` | Away at once. A wild one is destroyed by the director right after; a team's waits for `leave` |
+| `leave` | The edge goes first. The made members are destroyed, out of the index too. Both sides leave the field, then the player and the leader come back where and as they stood, then the bystanders; each at most 2 tiles beside it if someone stands there by now. A leader has full HP, won or lost. Safe to repeat; without an `enter` only the made ones go |
+| `forget` | No edge, nothing to restore. `GameSession::enterScene` calls it too, before the new scene asks the navigation |
+
+- Each of a team gives exp as it faints, the leader too: `OpponentDefeated::team` (D153).
+- `makeParty` while a battle runs keeps what must come back for that one; its `leave` takes both teams away.
+- Not there yet: the fade on the screen, the camera at rest, the line at the next Pokemon (T06b), `beaten` (T07), a team in a map (T08).
 
 ## 6. Notes and risks
 
@@ -324,8 +347,8 @@ stateDiagram-v2
   [actor_state PLAN, *M05 timing*](../../11_actor_state/PLAN.md).
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
   ends it as `Fled` beyond 6 tiles from every fighting opponent.
-- `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect, level-ups and evolutions (`setMax`).
-- A defeated wild opponent gives the player exp: `OpponentDefeated` carries its species, level and wildness, and `ProgressionService` grants the yield (D131). Exp, levels and evolution: [game-progression](game-progression.md).
+- `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), `BattleStage` (a leader after its battle), the heal item effect, level-ups and evolutions (`setMax`).
+- A defeated opponent that is wild or of a led team gives the player exp: `OpponentDefeated` carries its species, level and which of them it was, and `ProgressionService` grants the yield (D131). Exp, levels and evolution: [game-progression](game-progression.md).
 - One battle at a time, one Pokemon on the player's side. Trainer battles, switching creatures and special moves are later work
   ([docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md) §11).
 
@@ -334,7 +357,7 @@ stateDiagram-v2
 | Topic | Files |
 |---|---|
 | The director | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/BattleDirector.h`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
-| The stage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/IBattleStage.h`, `BattleVenue.h`, `games/pokemon_rpg/include/pokemon_rpg/session/BattleStage.h`, `games/pokemon_rpg/tests/TestBattleStage.h` |
+| The stage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/IBattleStage.h`, `BattleVenue.h`, `games/pokemon_rpg/include/pokemon_rpg/session/BattleStage.h`, `games/pokemon_rpg/src/session/BattleStage.cpp`, `games/pokemon_rpg/tests/TestBattleStage.h` |
 | Motions, damage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
 | The battle step | `games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp` (`BattleStep`), `games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h` |
 | A swarm's party | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/SwarmQuery.h`, `games/pokemon_rpg/src/ecs/npc/SwarmQuery.cpp` |

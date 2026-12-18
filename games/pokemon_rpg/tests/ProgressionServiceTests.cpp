@@ -1,5 +1,5 @@
 // Tests for ProgressionService (pokemon_rpg/domain/progression/ProgressionService.h,
-// E05): exp from defeated wild opponents, level ups with stats and max HP.
+// E05): exp from defeated wild opponents and those of a team, level ups with stats and max HP.
 // E08: the pending evolution mark and its check. Fixtures:
 // tests/game/fixtures/creatures/ (bulbasaur and charmander, both mediumFast
 // with baseExp 50) and fixtures/evolution/ (seed -> sprout at 7 -> bloom at 10,
@@ -94,6 +94,18 @@ TEST_SUITE("ProgressionService")
         CHECK(gained[0].position == Vec2f{64.f, 32.f});
         CHECK(f.exp() == 160);
         CHECK(f.level() == 5); // level 6 starts at 216
+    }
+
+    TEST_CASE("a defeated Pokemon of a led team gives as much as a wild one (D153)")
+    {
+        Fixture f;
+        OpponentDefeated member = f.defeated(5, false);
+        member.team = true;
+        f.events.publish(member);
+        const auto gained = TestEvents::drain<ExperienceGained>(f.events);
+        REQUIRE(gained.size() == 1);
+        CHECK(gained[0].amount == 35); // 50 * 5 / 7
+        CHECK(f.exp() == 160);
     }
 
     TEST_CASE("the end of a battle, however it ends, and a tame opponent give nothing")

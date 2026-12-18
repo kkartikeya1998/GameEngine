@@ -74,6 +74,7 @@ struct BattleSetup
     // player is, and has none of them.
     std::optional<BattleVenue> venue = std::nullopt;
     bool canFlee = true; // false: the flee distance doesn't count (D143)
+    bool team = false;   // the opponents are a leader and its team (D156): OpponentDefeated says so
 };
 
 // An opponent of the running battle (BattleDirector::opponents).
@@ -139,6 +140,7 @@ struct Opponent
 //   - SendOut, battle.sendOut s, in place of the next reserve joining at once:
 //     bringIn, then it joins. Who still fights stands still; moves under way
 //     go on, but their hits do nothing;
+//   - takeOut for every opponent that is defeated, in that step;
 //   - Outro, two fades, however the battle ended (but for a map change). It is
 //     decided: moves are interrupted, a Lost player's HP is back. Between the
 //     fades everyone is released, then leave; at its end come BattleEnded and onDone.
@@ -173,8 +175,12 @@ public:
     // The battle a script's `battle` step between `player` and `target` means: with
     // `target`'s swarm if that fights together (SwarmQuery::partyOf, D132), in
     // joining order by the distance to the player (D127), else with `target`
-    // alone. Checks nothing: start does.
-    BattleSetup setupAgainst(engine::EntityID player, engine::EntityID target) const;
+    // alone. If `target` leads a team (TeamComponent, D157): with the team, which
+    // the stage makes here (IBattleStage::makeParty), one at a time, in the team's
+    // field (BattleVenue::inField) and with no fleeing (D143). Pass that one to
+    // start: only a start, refused or not, takes the made ones away again.
+    // Checks nothing: start does.
+    BattleSetup setupAgainst(engine::EntityID player, engine::EntityID target);
 
     // Starts a battle (a command, ARCHITECTURE §6). Fails without side effects,
     // but that the stage takes back what it made for a refused setup with a venue
@@ -267,8 +273,9 @@ private:
     void disband();
     // No battle runs any more.
     void reset();
-    // `opponent` has no HP left: takes it off the roster, releases it, publishes
-    // OpponentDefeated, then destroys it if it is wild.
+    // `opponent` has no HP left: takes it off the roster, releases it, has the
+    // stage take it out (with a venue), publishes OpponentDefeated, then destroys
+    // it if it is wild.
     void defeat(engine::EntityID opponent);
     void abort(); // MapLoaded: ends the battle without onDone
     // Interrupts `id`, removes the battle's components from it and drops its

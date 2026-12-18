@@ -37,7 +37,7 @@ ProgressionService::ProgressionService(Registry &registry, HealthService &health
 {
     subs_.add(events.subscribe<OpponentDefeated>([this](const OpponentDefeated &defeated)
     {
-        if (!defeated.wild || !defeated.species.valid())
+        if (!(defeated.wild || defeated.team) || !defeated.species.valid())
             return;
         const Species &opponent = assets_.get(defeated.species);
         const float scaled = static_cast<float>(Experience::yield(opponent.baseExp, defeated.level)) *

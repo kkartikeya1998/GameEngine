@@ -23,6 +23,8 @@ add_project_tests(pokemon_rpg_tests SOURCES
     AimMarkerTests.cpp
     BattleAreaTests.cpp
     BattleBoundsTests.cpp
+    BattleStageTests.cpp
+    BattleVenueTests.cpp
     PlayerHudTests.cpp
     OpponentListTests.cpp
     GameplayRendererTests.cpp
@@ -57,6 +59,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     PokemonGameTests.cpp
     UILayoutResolverTests.cpp
     GameSessionTests.cpp
+    TeamBattleTests.cpp
     SessionScheduleTests.cpp
     BattleAISystemTests.cpp
     BattleDirectorTests.cpp

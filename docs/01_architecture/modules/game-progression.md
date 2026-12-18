@@ -6,7 +6,7 @@ Target design and decisions: [docs/06_exp_evo/ARCHITECTURE.md](../../06_exp_evo/
 
 ## 1. Overview
 
-The player is a creature (a level 5 Squirtle, D70 Q1). Winning a battle against a wild Pokemon gives exp; enough exp
+The player is a creature (a level 5 Squirtle, D70 Q1). Beating a Pokemon that is wild or of a led team (trainer_battle D153) gives exp; enough exp
 raises the level, which recomputes the stats and the max HP. A species may name an `evolution` (`into`, `level`): when
 a creature reaches that level, the next quiet moment (no battle, no script) shows the evolution screen. The sprite
 fades to white, swaps between the two forms faster and faster, and fades back as the new species; Escape or C cancels
@@ -30,7 +30,7 @@ other components.
 | Type | Role |
 |---|---|
 | `Experience` | `ecs/battle/Experience.h`, pure and `constexpr`: `at(growth, level)` (the total exp at the start of a level, 0 at level 1, capped at 100), `levelFor(growth, exp)`, `yield(baseExp, level)` = baseExp · level / 7, at least 1. |
-| `ProgressionService` | The only code that changes exp and level (D65). Subscribes to `OpponentDefeated` (group_battle G01, D131): a wild opponent grants `yield × experience.scale` (at least 1). `grant(entity, n)` adds exp (capped at level 100's start), raises the level as often as reached (stats from the species, max HP through `HealthService::setMax`), publishes `ExperienceGained` and one `LeveledUp` per level, then marks the creature pending if `EvolutionService::prepare` says it can evolve. `toNextLevel`, `isPending`, `isEvolving`. `update(busy)` shows the oldest mark that can still evolve, one at a time. |
+| `ProgressionService` | The only code that changes exp and level (D65). Subscribes to `OpponentDefeated` (group_battle G01, D131): a wild opponent, or one of a led team (its `team`, trainer_battle T06a, D153), grants `yield × experience.scale` (at least 1). `grant(entity, n)` adds exp (capped at level 100's start), raises the level as often as reached (stats from the species, max HP through `HealthService::setMax`), publishes `ExperienceGained` and one `LeveledUp` per level, then marks the creature pending if `EvolutionService::prepare` says it can evolve. `toNextLevel`, `isPending`, `isEvolving`. `update(busy)` shows the oldest mark that can still evolve, one at a time. |
 | `EvolutionService` | The only code that changes a creature's species (D69). `prepare(entity)` → `EvolutionView{entity, from, into, fromName, intoName}` or none; `setWhite` (adds or changes `SpriteFlashComponent`); `showForm(entity, evolved)`; `commit` (species, stats and types at the same level, `setMax` keeping the damage, the new form, the flash removed, `Evolved` published, one INFO line); `cancel` (the old form, no flash); `token()` (expires with the service). |
 | `FormApplyFn` | `void(EntityID, speciesId)`, bound by `GameSession::applyForm`: `PrefabLibrary::apply` with `SessionContent::forms[speciesId]` (the form's components replace those of the same kind; the rest stay), then `FreeSpot::settle` within one tile and `SessionSpatial::reindex`. A species without a form logs one WARNING and keeps the look (`checkEvolutions` rules it out for chains). |
 | `IEvolutionPresenter` | Port: `showEvolution(evolution, view, onDone(evolved))`. The presenter drives the service (white, forms, then `commit` or `cancel`) and calls `onDone` once. Implemented by `StateStackPresenter` and the tests' `TestPresenter`. |
@@ -130,7 +130,7 @@ sequenceDiagram
     participant EV as "EvolutionService"
     participant GS as "GameplayState"
 
-    BD->>Bus: publish(OpponentDefeated{player, opponent, species, level, wild})
+    BD->>Bus: publish(OpponentDefeated{player, opponent, species, level, wild, team})
     Note over Bus: delivered in PokemonGame::onFrameEnd
     Bus->>PS: yield(baseExp, level) x experience.scale
     PS->>PS: grant: exp += n; while exp reaches the next level: level++, stats from the species

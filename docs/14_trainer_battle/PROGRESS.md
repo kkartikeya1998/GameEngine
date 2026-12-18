@@ -7,7 +7,7 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 
 ## Next step
 
-**T06a: The stage: enter, send out, leave** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
+**T06b: The stage: what is seen** ⚑, once the owner has run T06a's tests. A "trainer" is a Pokemon that leads a team, not a person (D156).
 The owner answered Q5–Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
 otherwise. The leader fights first, then its team in order (D157).
 
@@ -22,7 +22,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T03 | The edge | done | 5a65ecc | 2026-12-18 | `BattleBounds` (session/), asked by `SessionNavigation::isBlocked`; `BattleArea::containsBox` and `overlapsBox`. Nothing sets bounds yet. No behaviour change |
 | T04 | Areas in a scene ⚑ | done | 1c9342a | 2026-12-18 | `Scene::areas` (name → `FloatRect`, world px), optional in the file; rectangles in Tiled's object layer `areas`. No shipped map has one. No behaviour change |
 | T05 | A team and its leader in content ⚑ | done | 5ce258e | 2026-12-18 | `team` (`TeamDef`, `TeamComponent` with the field in world px), checked against the scene's areas (`SceneParser`) and the forms; its members in `SessionContent::teams`, from the new template `creatures/trained_base`. No shipped map has a team. No behaviour change |
-| T06a | The stage: enter, send out, leave ⚑ | todo | | | |
+| T06a | The stage: enter, send out, leave ⚑ | done, tests pending | this commit | 2026-12-19 | `BattleStage` does its work; `IBattleStage::takeOut`; `setupAgainst` for a leader; `BattleVenue::inField`; exp by `OpponentDefeated::team`. A battle against a placed team runs from end to end; its fade isn't drawn yet. No shipped map has one: no behaviour change in the game |
 | T06b | The stage: what is seen ⚑ | todo | | | |
 | T07 | Beaten, and fighting again ⚑ | todo | | | |
 | T08 | The first team ⚑ | todo | | | |
@@ -38,19 +38,15 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Found in | Issue | Proposed step |
 |---|---|---|
-| T01 | `IBattleStage` has no call for a beaten opponent, but T06a wants a beaten one away at once. Between a faint and the next `bringIn` (1 s), or `leave`, it would stand there. Either a call on the port (`takeOut`) or the stage listens to `OpponentDefeated`, which comes at the frame's end | T06a |
 | T01 | `opponents()` is there from `start`, so the opponents' list shows in the first fade, before the field does (`area()` comes with `enter`) | T06b |
-| T02 | `comeBack` asks the navigation, and from T03 that has the edge: in `leave` the stage must take the bounds away **before** the bystanders come back, or each is pushed out of the field. In `bringIn` the next one must count as a fighter before, or it lands outside | T06a |
-| T02 | In `leave` the player goes back to their place first, then is re-indexed, then the bystanders come back: `comeBack` finds a free spot by the index as it is | T06a |
 | T02 | `FreeSpot::settle` (after an evolution) checks at height 0: a player who evolves on a low top, or a flyer over one, is moved off it. `nearest` takes a `z` now, so it is one argument | none yet |
-| T03 | `forget` must clear `GameSession`'s `BattleBounds` too: left over after a map change, the edge would stop the new player. The bounds need every opponent as a fighter from the start, or each before its `bringIn` | T06a |
-| D156 | The leader is in its own party and stands in the map until `enter`: `makeParty` must not make it away, or it vanishes while the screen is still fading. It fights first, so `enter` moves it to the opponents' place. Beaten, it must go away but not be destroyed, and be back in its place with full HP after `leave`, won or lost | T06a |
 | T04 | `import_tiled.py` ignores a class and custom properties on a spawn, and custom properties on a layer, without a word. On an area both are errors | none yet |
 | T04 | `import_tiled.py` has no tests: T04 tried it by hand on temporary maps. They would need Python in the build | none yet |
-| T04 | The plan puts the sides along the field's longer side, so a tall field is meant to be possible, but the smallest size is 3 wide and 2 high either way round: 2 x 3 is an error | T06a, if a tall field is wanted |
+| T04 | The plan puts the sides along the field's longer side, so a tall field is meant to be possible, but the smallest size is 3 wide and 2 high either way round: 2 x 3 is an error. `BattleVenue::inField` takes a tall field (3 x 4) as it is | none, unless a 2 x 3 field is wanted |
 | T05 | The plan had the leader without `wander` and nothing in its place, so without a speed: it couldn't have walked in its battle. `team` requires `movement` now. In the map (T08): `wander` = `null`, `wild` = `null`, `movement.speed` = 60 | T08 |
-| T05 | To make a member in `makeParty`: spawn it from `SessionContent::teams`, found by the leader's `targetKey`, then apply `SessionContent::forms` of its species | T06a |
 | T05 | A team's flyer (a Spearow) would walk: a member has no `locomotion`, and the content no key for it | none yet |
+| T06a | With several at a time, or someone on the place, the next one stands right beside it (the nearest free pixel). Fine for one at a time; several want a row of places | with the first `team.atOnce` |
+| T06a | A beaten team gives its exp again in each battle. After a win T07's `beaten` ends that; after a loss the ones beaten before it count again | T07, if the owner minds |
 
 ## Session log
 
@@ -58,6 +54,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | T06a | `BattleStage` does its work, its six T06a issues are settled (D147, D152, D153, D157). Not as planned: a sixth call on the port (`takeOut`); `GameSession::enterScene` calls `forget`, as `MapLoaded` comes too late for an evolved player's form; everyone in the setup leaves their place in `enter`, not only who is placed. Debug and Release build without warnings; tests not run (the owner's). 28 new cases: 16 in BattleStage, 3 in BattleVenue, 6 in TeamBattle (a whole battle in a session), 2 in BattleDirector, 1 in ProgressionService; the call lists in BattleDirector have `takeOut` now, no other older expectation changed |
 | 2026-12-18 | T05 | The owner ran the tests: they pass. T05 done |
 | 2026-12-18 | T05 | `team` in content, in three checks: the component's own, against the scene, against the forms. A leader needs `movement` (D151). The check of `moves` is shared with `creature`. The engine is unchanged: the leader's box comes from a spawn into a registry of its own. `import_tiled.py --check` and `import_pokemon.py --check`: nothing differs. Debug and Release build without warnings; tests not run (the owner's). 9 new cases: 3 in GameComponents, 2 each in SceneParser and SessionContent, 1 each in SceneSpawner and ShippedContent |
 | 2026-12-18 | T04 | The owner ran the tests: they pass. T04 done |

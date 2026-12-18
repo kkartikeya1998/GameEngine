@@ -48,6 +48,7 @@
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -479,6 +480,7 @@ TEST_SUITE("BattleDirector")
         REQUIRE(defeated.size() == 1);
         CHECK(defeated[0].opponent == tame);
         CHECK_FALSE(defeated[0].wild);
+        CHECK_FALSE(defeated[0].team);
 
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
         REQUIRE(f.registry.alive(tame));
@@ -1968,6 +1970,41 @@ TEST_SUITE("BattleDirector")
         CHECK(result.error() == BattleError::Dead);
     }
 
+    TEST_CASE("setupAgainst a leader: its team from the stage, one at a time, in its field, with no fleeing (D157)")
+    {
+        Fixture f;
+        const EntityID leader = f.creature(-100.f, 90.f, 19);
+        const EntityID member = f.creature(0.f, 0.f, 12);
+        f.registry.add<TeamComponent>(leader).field = {{0.f, 0.f}, {400.f, 200.f}};
+        f.stage.party = {leader, member};
+
+        const BattleSetup setup = f.director->setupAgainst(f.player, leader);
+        CHECK(f.stage.calls == Calls{"makeParty"});
+        CHECK(setup.player == f.player);
+        CHECK(setup.opponents == std::vector<EntityID>{leader, member});
+        CHECK(setup.atOnce == 1);
+        CHECK_FALSE(setup.canFlee);
+        CHECK(setup.team);
+        REQUIRE(setup.venue.has_value());
+        CHECK(setup.venue->area.shape == BattleArea::Shape::Rectangle);
+        CHECK(setup.venue->area.bounds() == f.registry.get<TeamComponent>(leader)->field);
+        CHECK(setup.venue->opponentPlace == Vec2f{100.f, 100.f}); // the leader's side
+        CHECK(setup.venue->playerPlace == Vec2f{300.f, 100.f});
+        CHECK_FALSE(f.director->isRunning()); // it only asks
+
+        REQUIRE(f.director->start(setup, f.record()).ok());
+        CHECK(f.director->phase() == BattlePhase::Intro);
+        CHECK(f.fights(leader)); // first (D157)
+        CHECK(f.waits(member));
+
+        // One that leads nobody: as ever, without the stage.
+        const BattleSetup single = f.director->setupAgainst(f.player, f.wild);
+        CHECK_FALSE(single.team);
+        CHECK(single.canFlee);
+        CHECK_FALSE(single.venue.has_value());
+        CHECK(f.stage.calls == Calls{"makeParty"});
+    }
+
     // --- a battle with a venue: its phases and the stage (trainer_battle T01, D146, D147) ---
 
     TEST_CASE("won with a venue: Intro, Fighting, SendOut, Fighting, Outro, with each call to the stage at its time")
@@ -2032,9 +2069,10 @@ TEST_SUITE("BattleDirector")
         CHECK(f.director->isRunning());
         CHECK(f.director->area().has_value());
         f.pass(1);
-        CHECK(f.stage.calls == Calls{"enter", "bringIn"});
+        CHECK(f.stage.calls == Calls{"enter", "takeOut", "bringIn", "takeOut"});
+        CHECK(f.stage.takenOut == std::vector<EntityID>{first, second});
         f.pass(1); // black
-        CHECK(f.stage.calls == Calls{"enter", "bringIn", "leave"});
+        CHECK(f.stage.calls == Calls{"enter", "takeOut", "bringIn", "takeOut", "leave"});
         CHECK(f.director->phaseProgress() == 0.5f);
         CHECK_FALSE(f.director->area().has_value());
         CHECK_FALSE(f.isCombatant(f.player));
@@ -2050,8 +2088,49 @@ TEST_SUITE("BattleDirector")
         CHECK(f.facts.defeated == std::vector<EntityID>{first, second});
 
         f.pass(8);
-        CHECK(f.stage.calls == Calls{"enter", "bringIn", "leave"}); // each once
+        CHECK(f.stage.calls == Calls{"enter", "takeOut", "bringIn", "takeOut", "leave"}); // nothing more
         CHECK(f.outcomes.size() == 1);
+    }
+
+    TEST_CASE("a beaten opponent is taken out in that step, released and back from its dash, before a wild one is destroyed")
+    {
+        VenueFixture f;
+        f.readyToFight(); // the wild one is the first
+        const EntityID second = f.creature(3 * kTile, 0.f, 19);
+        MovesetComponent &moves = f.registry.add<MovesetComponent>(f.wild);
+        moves.slots[0] = f.assets->handle<MoveMetadata>("tackle");
+        moves.count = 1;
+        BattleSetup setup = f.venueSetup({f.wild, second});
+        setup.team = true;
+        REQUIRE(f.director->start(setup, f.record()).ok());
+        f.pass(4);
+        REQUIRE(f.director->phase() == BattlePhase::Fighting);
+
+        REQUIRE(f.director->useMove(f.wild, 0, {2 * kTile, -100.f}).ok()); // away from the player
+        const auto y = [&] { return f.registry.get<PositionComponent>(f.wild)->y; };
+        for (int i = 0; i < 120 && y() == 0.f; ++i)
+            f.step();
+        REQUIRE(y() < 0.f);
+        bool released = false;
+        f.stage.onCall = [&] { released = !f.involved(f.wild) && !dashing(f.registry, f.wild) && y() == 0.f; };
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        CHECK(f.stage.takenOut == std::vector<EntityID>{f.wild}); // not only when the next one comes
+        CHECK(released);
+        CHECK_FALSE(f.registry.alive(f.wild));
+        CHECK(f.director->phase() == BattlePhase::SendOut);
+
+        f.stage.onCall = nullptr;
+        f.setHP(second, 0);
+        f.director->update(kStep);
+        CHECK(f.stage.takenOut == std::vector<EntityID>{f.wild, second});
+        CHECK(f.registry.alive(second)); // not wild: the stage's to keep or destroy
+        const auto defeated = TestEvents::drain<OpponentDefeated>(f.events);
+        REQUIRE(defeated.size() == 2);
+        CHECK(defeated[0].wild);
+        CHECK_FALSE(defeated[1].wild);
+        CHECK(defeated[0].team); // both are the setup's
+        CHECK(defeated[1].team);
     }
 
     TEST_CASE("the end of a battle with a venue: leave, then BattleEnded, then onDone")
@@ -2106,7 +2185,7 @@ TEST_SUITE("BattleDirector")
             {"Intro, before enter", 1, false, false, Calls{"forget"}, BattlePhase::Intro},
             {"Intro, after enter", 2, false, false, Calls{"enter", "forget"}, BattlePhase::Intro},
             {"Fighting", 5, false, false, Calls{"enter", "forget"}, BattlePhase::Fighting},
-            {"SendOut", 5, true, false, Calls{"enter", "forget"}, BattlePhase::SendOut},
+            {"SendOut", 5, true, false, Calls{"enter", "takeOut", "forget"}, BattlePhase::SendOut},
             {"Outro, before leave", 5, false, true, Calls{"enter", "forget"}, BattlePhase::Outro},
             {"Outro, after leave: nothing to forget", 7, false, true, Calls{"enter", "leave"}, BattlePhase::Outro},
         };
@@ -2211,9 +2290,9 @@ TEST_SUITE("BattleDirector")
             f.setHP(f.wild, 0);
             f.pass(3); // into the Outro, up to its leave
             REQUIRE(f.director->phase() == BattlePhase::Outro);
-            REQUIRE(f.stage.calls == Calls{"enter", "leave"});
+            REQUIRE(f.stage.calls == Calls{"enter", "takeOut", "leave"});
             CHECK_FALSE(f.director->start(f.venueSetup({other}), f.record()).ok()); // no other leave would come for it
-            CHECK(f.stage.calls == Calls{"enter", "leave", "leave"});
+            CHECK(f.stage.calls == Calls{"enter", "takeOut", "leave", "leave"});
         }
         SUBCASE("the running one has none: the refused one's party goes")
         {
@@ -2378,10 +2457,12 @@ TEST_SUITE("BattleDirector")
         f.pass(2);
         REQUIRE(f.director->phase() == BattlePhase::SendOut);
         BattleOutcome expected = BattleOutcome::Aborted;
+        Calls calls{"enter", "takeOut", "leave"}; // nobody is brought in
         SUBCASE("the one to come loses its HP: Won")
         {
             f.setHP(second, 0);
             expected = BattleOutcome::Won;
+            calls = {"enter", "takeOut", "takeOut", "leave"};
         }
         SUBCASE("the player does: Lost")
         {
@@ -2393,7 +2474,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.director->phase() == BattlePhase::Outro);
         f.pass(4);
         CHECK(f.outcomes == std::vector<BattleOutcome>{expected});
-        CHECK(f.stage.calls == Calls{"enter", "leave"}); // nobody was brought in
+        CHECK(f.stage.calls == calls);
     }
 
     TEST_CASE("a fade of 0 s still enters and leaves, and onDone may start the next battle with a venue")
@@ -2411,12 +2492,12 @@ TEST_SUITE("BattleDirector")
         f.setHP(f.wild, 0);
         f.pass(2); // decided, then the Outro
         CHECK(restarted);
-        CHECK(f.stage.calls == Calls{"enter", "leave"});
+        CHECK(f.stage.calls == Calls{"enter", "takeOut", "leave"});
         CHECK(f.director->phase() == BattlePhase::Intro); // the next one's
         CHECK(f.rosterIds() == std::vector<EntityID>{next});
         f.pass(1);
         CHECK(f.director->phase() == BattlePhase::Fighting);
-        CHECK(f.stage.calls == Calls{"enter", "leave", "enter"});
+        CHECK(f.stage.calls == Calls{"enter", "takeOut", "leave", "enter"});
         CHECK(f.fights(next));
         CHECK(f.outcomes.empty());
     }
