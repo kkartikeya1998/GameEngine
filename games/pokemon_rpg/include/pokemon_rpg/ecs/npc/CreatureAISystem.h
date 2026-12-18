@@ -10,7 +10,7 @@ struct GameConfig;
 /// @file
 /// Wandering AI for creatures. A pure system: every random choice comes from
 /// the injected Random, so the same seed gives the same wander path. A
-/// combatant (CombatantComponent, in a battle) doesn't wander: its state is
+/// creature in a battle (CombatantComponent or ReserveComponent) doesn't wander: its state is
 /// kept as it was and resumes when the battle ends.
 
 /// The wander state machine (WanderAIComponent): idle, then walk to a tile

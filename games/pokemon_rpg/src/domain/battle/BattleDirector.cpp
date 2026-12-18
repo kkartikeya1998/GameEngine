@@ -172,6 +172,14 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     registry_.add<CombatantComponent>(player_).side = BattleSide::Player;
     registry_.add<HealthBarComponent>(player_);
     stop(registry_, player_);
+    int order = 0;
+    for (const Opponent &opponent : roster_)
+    {
+        BattleAIComponent ai; // a reserve's too: it circles (D137)
+        ai.order = order++;
+        ai.preferredRange = reachOf(registry_, assets_, opponent.id, config_.tileSize);
+        registry_.add<BattleAIComponent>(opponent.id, ai);
+    }
     fillUp();
     for (const Opponent &opponent : roster_)
         if (!opponent.fighting)
@@ -201,12 +209,17 @@ void BattleDirector::join(EntityID id)
     registry_.remove<ReserveComponent>(id); // it has none at the battle's start
     registry_.add<CombatantComponent>(id).side = BattleSide::Opponent;
     registry_.add<HealthBarComponent>(id);
-    BattleAIComponent ai;
-    ai.preferredRange = reachOf(registry_, assets_, id, config_.tileSize);
-    registry_.add<BattleAIComponent>(id, ai);
     stop(registry_, id);
+    float reach = 0.f;
+    if (auto *ai = registry_.get<BattleAIComponent>(id))
+    {
+        BattleAIComponent fresh; // it only circled so far: it starts to wait for its turn now (D129)
+        fresh.order = ai->order;
+        fresh.preferredRange = reach = ai->preferredRange;
+        *ai = fresh;
+    }
     LOG_DEBUG(std::format("BattleDirector: opponent {} joins{}", id.index,
-                          ai.preferredRange > 0.f ? "" : ", with no dash in slot 0: it won't fight back"));
+                          reach > 0.f ? "" : ", with no dash in slot 0: it won't fight back"));
 }
 
 bool BattleDirector::isFighting(EntityID id) const

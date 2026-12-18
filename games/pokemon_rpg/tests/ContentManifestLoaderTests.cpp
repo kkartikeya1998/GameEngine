@@ -245,14 +245,22 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "evolution.flashes: unknown key");
     }
 
-    TEST_CASE("without a battle section the attack buffer is 0.25 s and the hurt time 0.2 s; battle sets them")
+    TEST_CASE("without a battle section its values are the built-in ones; battle sets them")
     {
         const BattleTuning none = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle;
         CHECK(none.attackBuffer == doctest::Approx(0.25f));
         CHECK(none.hurtTime == doctest::Approx(0.2f));
+        CHECK(none.attackers == 1);
+        CHECK(none.circle == doctest::Approx(1.5f));
+        CHECK(none.reserveCircle == doctest::Approx(2.f));
+        CHECK(none.linger == doctest::Approx(1.f));
         const BattleTuning set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle;
         CHECK(set.attackBuffer == doctest::Approx(0.4f));
         CHECK(set.hurtTime == doctest::Approx(0.3f));
+        CHECK(set.attackers == 2);
+        CHECK(set.circle == doctest::Approx(1.25f));
+        CHECK(set.reserveCircle == doctest::Approx(2.5f));
+        CHECK(set.linger == doctest::Approx(0.5f));
     }
 
     TEST_CASE("a broken battle section lists every problem")
@@ -260,10 +268,21 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 3 errors:"
+              "ContentManifest: 7 errors:"
               "\n  " + at + "battle.attackBuffer: must be > 0" +
               "\n  " + at + "battle.hurtTime: must be > 0" +
+              "\n  " + at + "battle.attackers: must be >= 1" +
+              "\n  " + at + "battle.circle: must be > 0" +
+              "\n  " + at + "battle.reserveCircle: must be > 0" +
+              "\n  " + at + "battle.linger: must be > 0" +
               "\n  " + at + "battle.fleeDistance: unknown key");
+    }
+
+    TEST_CASE("the reserves' circle must be outside the fight's, also against the built-in value")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/battle_circles").lexically_normal();
+        CHECK(loadError(root) == "ContentManifest: 1 error:\n  " + (root / "game.json").generic_string() +
+                                     ": battle.reserveCircle: must be > circle");
     }
 
     TEST_CASE("jump sets the arc, buffer and recovery, and a key it leaves out keeps its built-in value")

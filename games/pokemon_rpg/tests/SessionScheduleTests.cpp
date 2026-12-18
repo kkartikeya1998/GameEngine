@@ -436,6 +436,51 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.spatial.contains(f.player));
     }
 
+    TEST_CASE("three opponents and two in reserve for 60 s: never two in a move at once, each gets its turns")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        f.registry.destroy(f.readyToFight(false)); // only its player is needed
+        std::vector<EntityID> birds;
+        for (const Vec2f at : {Vec2f{2.5f, 1.f}, Vec2f{2.5f, 2.f}, Vec2f{2.5f, 3.f}, Vec2f{3.2f, 1.f}, Vec2f{3.2f, 3.f}})
+        {
+            const EntityID id = f.creature(at.x * T, at.y * T);
+            f.registry.add<VelocityComponent>(id);
+            f.registry.add<DirectionComponent>(id);
+            f.registry.add<MovementStateComponent>(id);
+            f.registry.add<FreeMovementComponent>(id, 60.f, 1.f);
+            MovesetComponent &moves = f.registry.add<MovesetComponent>(id);
+            moves.slots[0] = f.assets->handle<MoveMetadata>("tackle");
+            moves.count = 1;
+            birds.push_back(id);
+        }
+        REQUIRE(f.battles.start({f.player, birds, 3}, {}).ok());
+
+        std::vector<int> moves(birds.size(), 0);
+        std::vector<bool> busy(birds.size(), false);
+        for (int step = 0; step < 60 * 60; ++step)
+        {
+            f.scheduler.runFrame(f.ctx, frame(1));
+            int usingMoves = 0;
+            for (std::size_t i = 0; i < birds.size(); ++i)
+            {
+                const bool now = ActorAction::usingMove(f.registry.get<ActionComponent>(birds[i])) != nullptr;
+                usingMoves += now ? 1 : 0;
+                moves[i] += now && !busy[i] ? 1 : 0;
+                busy[i] = now;
+            }
+            REQUIRE(usingMoves <= 1);
+        }
+        REQUIRE(f.battles.isRunning()); // without species nobody is hurt
+        for (std::size_t i = 0; i < 3; ++i)
+        {
+            CAPTURE(i);
+            CHECK(moves[i] >= 5);
+        }
+        CHECK(moves[3] == 0);
+        CHECK(moves[4] == 0);
+    }
+
     TEST_CASE("after a fixed step the index holds the moved player at its new box")
     {
         Fixture f;
