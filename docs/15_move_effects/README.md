@@ -57,14 +57,14 @@ CATALOG.html                                 browse everything offline
 
 Playing the clip from start to end on the moving wave would look wrong, for three reasons:
 
-1. **It is too long.** Surf's wave lives 2.5 tiles / 5 tiles per second = 0.5 s; the clip lasts 1.4 s. So it is cut into two
+1. **It is too long.** Surf's wave lives `range / speed`, about 0.5 s; the clip lasts 1.4 s. So it is cut into two
    clips: `travel` (the rise, then frame 4 held) and, with step 2, the break.
 2. **It moves inside its canvas.** The middle of the swell goes from x = 16 to 44 in frames 0–4. The wave entity moves as
    well, so the art would run ahead of the hit area. `frameOffsets` cancels it.
 3. **The wave entity is destroyed at the end of its range.** The break needs an entity of its own that outlives it.
 
 At `pixelsPerTile` 64, as the Pokemon have, the crest is only 0.8 tiles wide, while Surf's `size`, its hit area, is 1.5. The owner
-wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. Its pixels are then 1.6 times a Pokemon's.
+wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. The square it hits is outlined as it moves (`WaveRenderer`, the line of `battleArea`). Its pixels are then 1.6 times a Pokemon's.
 
 The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, which says only what is a choice:
 

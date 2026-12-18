@@ -123,7 +123,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });
 
-    WaveRenderer::submit(renderSystem, registry);
+    WaveRenderer::submit(renderSystem, registry, config_.battle.areaLook);
 
     // After the sprites, on a layer above them (B07).
     if (!fieldToCome)
