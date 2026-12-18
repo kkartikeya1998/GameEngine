@@ -151,12 +151,13 @@ namespace
     }
 
     // Whether the dasher's footprint `box`, with its collider's span at z, is on the map, on passable tiles
-    // and in nobody's way.
-    bool isFree(const INavigationQuery &navigation, const AABB &box, const CollisionComponent *collision, float z,
+    // and in nobody's way, coming from `from`.
+    bool isFree(const INavigationQuery &navigation, const AABB &from, const AABB &box, const CollisionComponent *collision, float z,
                 EntityID self, Traversal modes)
     {
         return navigation.inBounds(box) && navigation.isPassable(box, modes) &&
-               !navigation.isBlocked(Volume{box, CollisionQuery::spanOf(collision, z)}, self);
+               !navigation.isStepBlocked(Volume{from, CollisionQuery::spanOf(collision, z)},
+                                         Volume{box, CollisionQuery::spanOf(collision, z)}, self);
     }
 
     void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
@@ -190,12 +191,12 @@ namespace
                 Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
                 // Already touching (t = 0) is a hit even though the boxes overlap.
                 bool reached =
-                    contact->t == 0.f || isFree(navigation, boxAt(collision, at.x, at.y), collision, z, id, modes);
+                    contact->t == 0.f || isFree(navigation, from, boxAt(collision, at.x, at.y), collision, z, id, modes);
                 if (!reached)
                 {
                     // A solid target blocks a box that rounding left overlapping it by a hair: stop a hair short.
                     const Vec2f shortOf{at.x - dash.dir.x * kContactSlack, at.y - dash.dir.y * kContactSlack};
-                    if (isFree(navigation, boxAt(collision, shortOf.x, shortOf.y), collision, z, id, modes))
+                    if (isFree(navigation, from, boxAt(collision, shortOf.x, shortOf.y), collision, z, id, modes))
                     {
                         at = shortOf;
                         reached = true;
@@ -211,7 +212,7 @@ namespace
                 }
                 turn = true;
             }
-            else if (!isFree(navigation, moved(from, delta), collision, z, id, modes))
+            else if (!isFree(navigation, from, moved(from, delta), collision, z, id, modes))
                 turn = true; // a wall, or a body out of reach: stop just before it, no hit
             else
             {

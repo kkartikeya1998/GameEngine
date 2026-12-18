@@ -1050,8 +1050,32 @@ TEST_SUITE("ShippedContent")
         }
     }
 
+    TEST_CASE("every Pokemon's box has a height, the wild one's and its form's the same, and Tackle reaches it on the ground")
+    {
+        Fixture f;
+        const float reach = 0.25f * GameConfig{}.tileSize;
+        int pokemon = 0;
+        for (const engine::AssetFile &file : engine::findAssetFiles(
+                 std::filesystem::path(GAME_ASSETS_DIR) / "prefabs" / "pokemon", ".prefab.json"))
+        {
+            CAPTURE(file.id);
+            const auto *wild = f.registry.get<CollisionComponent>(f.spawn("pokemon/" + file.id));
+            REQUIRE(wild != nullptr);
+            CHECK(std::isfinite(wild->sizeZ));
+            CHECK(wild->offsetZ == 0.f); // from its feet
+            CHECK(wild->sizeZ > reach);
+            const float height = wild->sizeZ;
+            CHECK(f.registry.get<CollisionComponent>(f.spawn("forms/" + file.id))->sizeZ == height);
+            ++pokemon;
+        }
+        CHECK(pokemon == 12);
+        const auto *player = f.registry.get<CollisionComponent>(f.spawn(f.manifest.player));
+        CHECK(std::isfinite(player->sizeZ)); // through its form
+    }
+
     // D82: a top between jump.low and jump.height could be crossed or not depending on the timing of the jump.
-    TEST_CASE("every solid top of every prefab and placement is at most jump.low or at least jump.height")
+    // Not the movers': nobody stands on one, and one that is landed on is walked out of.
+    TEST_CASE("every solid top of every prop and placement is at most jump.low or at least jump.height")
     {
         Fixture f;
         const float tile = GameConfig{}.tileSize;
@@ -1061,7 +1085,7 @@ TEST_SUITE("ShippedContent")
         auto check = [&](const std::string &name, EntityID id)
         {
             const std::optional<float> top = topOf(f.registry, id);
-            if (!top)
+            if (!top || f.registry.has<ElevationComponent>(id))
                 return;
             withTops.push_back(name);
             CHECK_MESSAGE((*top <= low || *top >= high),

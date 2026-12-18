@@ -28,6 +28,7 @@ public:
     bool inBounds(const engine::AABB &box) const override;
     bool isPassable(const engine::AABB &box, Traversal traversal) const override;
     bool isBlocked(const Volume &volume, engine::EntityID self) const override;
+    bool isStepBlocked(const Volume &from, const Volume &to, engine::EntityID self) const override;
     Floor floorUnder(const Volume &volume, engine::EntityID self) const override;
 
 private:

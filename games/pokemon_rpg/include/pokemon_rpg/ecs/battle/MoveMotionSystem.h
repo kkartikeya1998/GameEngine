@@ -25,8 +25,8 @@ struct MoveHit;
 //     id on a tie) stops it exactly at contact and appends one MoveHit. It
 //     hits only a target whose span (CollisionQuery::spanOf at its
 //     ElevationComponent's z) overlaps [z, z + reach] above the dasher's
-//     feet (D85): one that jumped higher is missed, and its body, unbounded,
-//     blocks the dash like a wall, so it turns back with no hit. A wall, the
+//     feet (D85): one that jumped higher is missed. Its body blocks the dash like a
+//     wall only where their spans overlap; else the dash goes on under it. A wall, the
 //     map's edge or a solid non-combatant (INavigationQuery, the dasher's
 //     volume at its z) stops it just before. At `maxDistance` it turns back. Either way: Back.
 //   - Back: moves towards `origin` at `speed`, and at it the action is

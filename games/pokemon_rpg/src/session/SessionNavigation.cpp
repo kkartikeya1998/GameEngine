@@ -27,6 +27,13 @@ bool SessionNavigation::isBlocked(const Volume &volume, EntityID self) const
     return CollisionQuery::isAreaBlocked(registry_, index_, volume, self);
 }
 
+bool SessionNavigation::isStepBlocked(const Volume &from, const Volume &to, EntityID self) const
+{
+    if (bounds_ && bounds_->blocks(to.footprint, self))
+        return true;
+    return CollisionQuery::isAreaBlocked(registry_, index_, to, self, &from);
+}
+
 Floor SessionNavigation::floorUnder(const Volume &volume, EntityID self) const
 {
     return CollisionQuery::floorUnder(registry_, index_, volume, self);

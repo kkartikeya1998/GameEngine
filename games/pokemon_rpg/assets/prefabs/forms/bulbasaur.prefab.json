@@ -2,7 +2,7 @@
   "components": {
     "sprite": { "sortOffset": -15 },
     "animation": { "set": "bulbasaur", "initial": "idle" },
-    "collider": { "offset": [0, -13], "size": [14, 6] },
+    "collider": { "offset": [0, -13], "size": [14, 6, 23] },
     "healthBar": { "offset": 38 }
   }
 }

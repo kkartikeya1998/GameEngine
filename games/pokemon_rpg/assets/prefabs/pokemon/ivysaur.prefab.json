@@ -3,7 +3,7 @@
   "components": {
     "sprite": { "sortOffset": -11 },
     "animation": { "set": "ivysaur", "initial": "idle" },
-    "collider": { "offset": [0, -9], "size": [14, 6] },
+    "collider": { "offset": [0, -9], "size": [14, 6, 19] },
     "creature": { "species": "ivysaur" },
     "healthBar": { "offset": 30 }
   }

@@ -45,7 +45,8 @@ Volume volumeOf(const CollisionComponent* collider, float x, float y, float z)
     return collider ? volumeOf(*collider, x, y, z) : Volume{AABB{x, y, 0.f, 0.f}, spanOf(nullptr, z)};
 }
 
-bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Volume& volume, EntityID self)
+bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Volume& volume, EntityID self,
+                   const Volume* from)
 {
     return index.query(volume.footprint, [&](EntityID id) {
         if (id == self)
@@ -54,7 +55,10 @@ bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Vo
         const auto* position = registry.get<PositionComponent>(id);
         if (!collision || !position || !collision->solid)
             return false; // destroyed since the rebuild, or a trigger (ground items, warps): never blocks
-        return volume.intersects(volumeOf(*collision, position->x, position->y, elevationOf(registry, id)));
+        const Volume other = volumeOf(*collision, position->x, position->y, elevationOf(registry, id));
+        if (!volume.intersects(other))
+            return false;
+        return !(from && registry.has<ElevationComponent>(id) && from->intersects(other));
     });
 }
 
@@ -66,7 +70,7 @@ Floor floorUnder(const Registry& registry, const SpatialIndex& index, const Volu
             return false;
         const auto* collision = registry.get<CollisionComponent>(id);
         const auto* position = registry.get<PositionComponent>(id);
-        if (!collision || !position || !collision->solid)
+        if (!collision || !position || !collision->solid || registry.has<ElevationComponent>(id))
             return false;
         const Volume box = volumeOf(*collision, position->x, position->y, elevationOf(registry, id));
         const float top = box.span.top;

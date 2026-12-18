@@ -2,7 +2,7 @@
   "components": {
     "sprite": { "sortOffset": -27 },
     "animation": { "set": "politoed", "initial": "idle" },
-    "collider": { "offset": [0, -25], "size": [14, 6] },
+    "collider": { "offset": [0, -25], "size": [14, 6, 36] },
     "healthBar": { "offset": 63 }
   }
 }

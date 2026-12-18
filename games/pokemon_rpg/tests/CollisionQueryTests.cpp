@@ -280,7 +280,30 @@ TEST_SUITE("CollisionQuery")
         const AABB under{T, T, T, T};
         CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, Volume{under, ZSpan{0.f, 40.f}}));
         CHECK(CollisionQuery::isAreaBlocked(registry, index, Volume{under, ZSpan{0.f, 41.f}}));
-        CHECK(CollisionQuery::floorUnder(registry, index, Volume{under, ZSpan{80.f}}).z == 72.f);
+    }
+
+    TEST_CASE("a mover's top is no floor, and one overlapped already doesn't block the way out")
+    {
+        Map map{4, 4, T};
+        Registry registry;
+        SpatialIndex index;
+        const EntityID creature = addLowBox(registry, T * 1.5f, T * 2.f, 40.f); // x T..2T, y T..2T
+        registry.add<ElevationComponent>(creature);
+        SessionSpatial::rebuild(index, registry, map);
+        const auto at = [](float x, float z) { return Volume{AABB{x, T, 16.f, 16.f}, ZSpan{z, z + 20.f}}; };
+
+        CHECK(CollisionQuery::floorUnder(registry, index, at(T, 50.f)).z == 0.f);
+        CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, at(T, 40.f))); // over it
+
+        const Volume outside = at(T - 16.f, 0.f);
+        const Volume inside = at(T + 4.f, 0.f);
+        const Volume fartherIn = at(T + 8.f, 0.f);
+        CHECK(CollisionQuery::isAreaBlocked(registry, index, inside, NullEntity, &outside));
+        CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, fartherIn, NullEntity, &inside));
+        CHECK(CollisionQuery::isAreaBlocked(registry, index, fartherIn)); // FreeSpot still sees the overlap
+
+        registry.remove<ElevationComponent>(creature); // a prop: never let through
+        CHECK(CollisionQuery::isAreaBlocked(registry, index, fartherIn, NullEntity, &inside));
     }
 
     TEST_CASE("an entity destroyed since the rebuild no longer blocks")

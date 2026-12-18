@@ -3,7 +3,7 @@
   "components": {
     "sprite": { "sortOffset": -31 },
     "animation": { "set": "fearow", "initial": "idle" },
-    "collider": { "offset": [0, -29], "size": [14, 6] },
+    "collider": { "offset": [0, -29], "size": [14, 6, 38] },
     "creature": { "species": "fearow" },
     "healthBar": { "offset": 69 }
   }

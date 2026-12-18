@@ -30,9 +30,16 @@ public:
     // The volume overlaps the volume of a solid entity other than `self`, or
     // `self` may not be there (the edge of a battle's field).
     virtual bool isBlocked(const Volume &volume, engine::EntityID self) const = 0;
+    // isBlocked(to, self) for a step of `self` from `from`, except that a mover
+    // it overlaps already (it came down on one) isn't in its way: both walk out.
+    virtual bool isStepBlocked(const Volume &from, const Volume &to, engine::EntityID self) const
+    {
+        (void)from; // an implementation without movers
+        return isBlocked(to, self);
+    }
     // The floor under the volume: the highest finite top above the ground, at
     // or below the volume's bottom (its feet), of a solid entity other than
-    // `self` whose footprint overlaps it; the map's ground (a default Floor)
+    // `self` that isn't a mover (nobody stands on a Pokemon) and whose footprint overlaps it; the map's ground (a default Floor)
     // if there is none.
     virtual Floor floorUnder(const Volume &volume, engine::EntityID self) const = 0;
 };
