@@ -104,7 +104,7 @@ cancelling drift are choices per effect; the script needs a small input for thos
 | Shape | How to recognise it | Examples | What the game needs |
 |---|---|---|---|
 | **A. Flight and impact** | `<name>-flight` (loop) with `<name>-impact` | fireball, water-bolt, thorn-shot, acid-glob, ice-shard, lightning-bolt | A `projectile` motion: straight, ends at the first hit. Rotation |
-| **B. Wave on the ground** | Pivot on the ground, seen from the side | `water/tidal-wave` | The `wave` motion (done). Mirroring |
+| **B. Wave on the ground** | Pivot on the ground, seen from the side | `water/tidal-wave` | The `wave` motion (done). Rotation and mirroring (D160) |
 | **C. Out of the user** | Pivot at the left edge | `fire/flamethrower`, `fire/fire-breath`, `water/water-jet`, `wind/air-burst` | A `cone` or `beam` motion that stays with its user. Rotation |
 | **D. Around the user** | Pivot in the middle, a ring | `explosions/fire-nova`, `ice/frost-nova`, `lightning/static-burst` | A `burst` motion: one circle. No rotation |
 | **E. At a point** | Pivot low, the action comes down or up | `lightning/lightning-strike`, `nature/vine-snare`, `fire/fire-pillar` | A `strike` motion: a delay, then a hit at the aim. No rotation |
@@ -116,15 +116,15 @@ cancelling drift are choices per effect; the script needs a small input for thos
 Where there is a `-flight` and `-impact` pair, take the pair. Two names mislead: `fire/fireball-impact` includes the flight,
 `projectiles/fireball-impact` is only the hit.
 
-Casts let go at 420 to 480 ms, while our windups are 250 and 350 ms. Either the clip plays faster or the windup gets longer;
-the second changes the balance.
+Casts let go at 420 to 480 ms, while our windups are 250 and 350 ms. The clip keeps its
+speed and the windup gets longer (D161): a move with a cast clip winds up for that clip's `impact_ms`.
 
 ## 5. What is missing in the code
 
 | Gap | Today | Needed by |
 |---|---|---|
-| Mirroring | `SpriteDraw` has a scale, no flip | B, also C and A if not rotated |
-| Rotation around the pivot | None. `SpriteDraw` is anchored at its bottom centre | A, C |
+| Mirroring | `SpriteDraw` has a scale, no flip | A, B, C |
+| Rotation around the pivot | None. `SpriteDraw` is anchored at its bottom centre | A, B, C |
 | One-shot effects | No helper. `LifetimeComponent` and `AnimationSystem` already do the parts | A, B, F, G |
 | A move naming its effects | The move file has no key for it | All |
 | Depth | `WaveRenderer` draws over every character | B, D, E: on the ground they should sort by y like a creature |
@@ -181,16 +181,23 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 
 | Step | What | Gives |
 |---|---|---|
-| 1 | The import script, mirroring, `travel` in the move file | Surf with its art |
+| 1 | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
 | 2 | One-shot effects: `hit` and `cast` | Surf's `break`, a spark for Tackle |
-| 3 | The `projectile` motion and rotation | Four moves with one motion: fire, water, grass, poison |
+| 3 | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
 
 Step 3 gives the most for its cost. Steps 1 and 2 come first because it uses both.
 
-## 9. Open questions for the owner
+## 9. Decided by the owner (2026-12-19)
 
-1. **Surf aimed up or down.** The art is a side view. *Proposed:* mirror it for left and keep it upright for up and down. Rotating
-   it would lay the wave on its side.
-2. **Windup or cast clip (§4, G).** *Proposed:* play the clip faster and leave the balance alone.
-3. **Should opponents use the new moves?** *Proposed:* not in this plan; it is work on the AI.
+1. **Direction (D160).** Directional art turns with the aim. On the right side it rotates from straight up (-90°) through right
+   (0°) to straight down (90°). An aim to the left is the mirror image of the same aim to the right, so the art is never
+   upside down. In code: `angle = atan2(dy, |dx|)`, mirrored when `dx < 0`, around the effect's pivot. Surf too.
+2. **Timing and data (D161).** Clips play at the pack's own speed, and a move's windup and travel follow them. How that
+   plays is tuned later. Type, category and power come from the Pokemon games' data. Cooldown, range, speed and size aren't in
+   that data: they stay ours.
+3. **Opponents (D162).** They will use the new moves as well, but later. Until then they use a dash from slot 1. New motions
+   must not assume that the user is the player.
+
+Surf's power is 50 today and 90 in the games since generation VI (95 before), so step 1 changes it. Tackle's 40 is already
+right.
