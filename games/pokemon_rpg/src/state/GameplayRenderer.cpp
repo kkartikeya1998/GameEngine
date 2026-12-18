@@ -21,6 +21,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
+#include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -104,7 +105,8 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         }
 #endif
         // Raised by its z, and in front of what it stands on or is over (docs/10_height, *The model* 6).
-        const float z = elevation ? elevation->z : 0.f;
+        const auto *pose = registry.get<EffectPoseComponent>(id); // a move's effect
+        const float z = elevation ? elevation->z : (pose ? pose->z : 0.f);
         const float depth = elevation ? spriteDepth(asset, pos, elevation->floor) : spriteDepth(asset, pos);
         // The frame's offset (the clip's pivot, image px) moves the drawing, not the depth.
         ResolvedSprite sprite{frame.texturePath, frame.textureRect, frame.sourceTileSize, asset.renderScale,
@@ -112,6 +114,12 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
                               pos.y - z + frame.offset.y * asset.renderScale};
         if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
             sprite.flash = flash->white;
+        if (pose)
+        {
+            sprite.rotation = pose->rotation;
+            sprite.mirrored = pose->mirrored;
+            sprite.pivot = {pos.x, pos.y - z};
+        }
         renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });
 

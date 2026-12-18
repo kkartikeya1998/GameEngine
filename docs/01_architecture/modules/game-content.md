@@ -23,7 +23,7 @@ so a new step, effect or motion doesn't touch a `switch`.
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
 | `TypeInfo` | `types/<id>.type.json`: name and the `strong`/`weak`/`immune` lists; `multiplierAgainst(typeId)` is the chart's lookup. |
-| `MoveMetadata` | `moves/<id>.move.json`: name, `type` (type id), `category` (`MoveCategory::Physical`/`Special`), `power`, `cooldown` and `motion` (a shared, immutable `MoveMotion`). |
+| `MoveMetadata` | `moves/<id>.move.json`: name, `type` (type id), `category` (`MoveCategory::Physical`/`Special`), `power`, `cooldown`, `motion` (a shared, immutable `MoveMotion`) and `effects` (`MoveEffects`: the animation set of what it throws, `travel`). |
 | `MoveMotion` and subtypes | `DashMotion` (range in tiles, speed in tiles/s), `WaveMotion` (an area move: range, speed, size, height, windup). |
 | `MotionRegistry` | `TypeRegistry<MoveMotion>` with `withBuiltinMotions()`: `dash`, `wave`. |
 | `Species` | `species/<id>.species.json`: name, 1–2 type ids, `BaseStats` and 1–4 move ids. |

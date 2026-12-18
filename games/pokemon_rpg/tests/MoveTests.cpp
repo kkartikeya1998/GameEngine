@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include "TempFolder.h"
 #include "TestAssets.h"
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
@@ -19,6 +20,7 @@ namespace pokemon_rpg
 {
 using engine::AssetLoadException;
 using engine::JsonReader;
+using engine::TempFolder;
 
 namespace
 {
@@ -162,6 +164,24 @@ TEST_SUITE("Moves")
         CHECK(wave.size == 1.5f);
         CHECK(wave.height == 0.25f);
         CHECK(wave.windup == 0.f);
+    }
+
+    TEST_CASE("a move's effects are optional; an unknown set or key is an error")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});
+        CHECK(assets->find<MoveMetadata>("splash")->effects.travel == "fx/splash");
+        CHECK(assets->find<MoveMetadata>("tackle")->effects.travel.empty());
+
+        TempFolder folder("move_effects_moves");
+        folder.write("moves/bad.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "dash", "range": 1, "speed": 5}, "effects": {"travel": "fx/none"}})");
+        folder.write("moves/typo.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "dash", "range": 1, "speed": 5}, "effects": {"trvel": "fx/none"}})");
+        const std::string path = folder.path().string();
+        const std::string error = loadError({"creatures", path.c_str()});
+        CAPTURE(error);
+        CHECK(error.find("effects.travel: unknown AnimationSet 'fx/none'") != std::string::npos);
+        CHECK(error.find("effects.trvel: unknown key") != std::string::npos);
     }
 
     TEST_CASE("broken moves and species moves stop the load with every problem")

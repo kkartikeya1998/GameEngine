@@ -1,10 +1,12 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 
 #include <format>
+#include "engine/assets/metadata/AnimationSet.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
 namespace pokemon_rpg
 {
+using engine::AnimationSet;
 using engine::JsonReader;
 using engine::ValidationContext;
 
@@ -22,6 +24,12 @@ MoveMetadata MoveMetadata::read(JsonReader &in, const std::string &id, const Mot
     move.power = in.required<int>("power");
     move.cooldown = in.required<float>("cooldown");
     move.motion = motions.parseEntry(in, "motion");
+    if (in.contains("effects"))
+    {
+        JsonReader effects = in.child("effects");
+        move.effects.travel = effects.optional<std::string>("travel", "");
+        effects.finish();
+    }
     return move;
 }
 
@@ -34,6 +42,8 @@ void MoveMetadata::validate(const MoveMetadata &move, ValidationContext &ctx, co
         ctx.errorAt("cooldown", std::format("must be > 0 (got {})", move.cooldown));
     if (move.motion)
         motions.validateEntry(*move.motion, ctx, "motion");
+    if (!move.effects.travel.empty())
+        (void)ctx.require<AnimationSet>(move.effects.travel, "effects.travel"); // only that it exists
 }
 
 } // namespace pokemon_rpg

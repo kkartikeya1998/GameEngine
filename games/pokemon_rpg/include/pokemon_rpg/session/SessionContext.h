@@ -7,6 +7,7 @@
 #include "pokemon_rpg/ecs/interaction/MapChange.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 
+namespace engine { class AssetDatabase; }
 namespace engine { class AnimationSystem; }
 namespace engine { class Random; }
 
@@ -65,6 +66,8 @@ struct SessionContext
     BattleDirector &battles;
     InteractionDirector &interactions;
     ProgressionService &progression;
+    // PokemonGame's (SessionDeps), immutable: what systems look up by id or handle.
+    const engine::AssetDatabase &assets;
 };
 
 } // namespace pokemon_rpg

@@ -7,13 +7,16 @@
 #include "engine/utility/EngineExceptions.h"
 #include "external/json.hpp"
 #include "engine/assets/AssetDatabase.h"
+#include "engine/assets/metadata/AnimationSet.h"
 #include "engine/assets/metadata/Sheet.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
 namespace pokemon_rpg
 {
+using engine::AnimationSet;
 using engine::AssetDatabase;
 using engine::AssetLoadException;
 using engine::ComponentDefs;
@@ -144,6 +147,23 @@ std::vector<std::string> SessionContent::checkEvolutions(const AssetDatabase &as
     return errors;
 }
 
+std::vector<std::string> SessionContent::checkMoveEffects(const AssetDatabase &assets,
+                                                          const std::filesystem::path &assetRoot)
+{
+    std::vector<std::string> errors;
+    assets.repository<MoveMetadata>().forEach([&](const std::string &id, const MoveMetadata &move)
+    {
+        if (move.effects.travel.empty())
+            return;
+        const AnimationSet *set = assets.find<AnimationSet>(move.effects.travel);
+        if (set && !set->clips.contains(MoveEffects::kTravelClip))
+            errors.push_back(std::format("{}: effects.travel: '{}' has no clip '{}'",
+                                         (assetRoot / "moves" / (id + ".move.json")).generic_string(),
+                                         move.effects.travel, MoveEffects::kTravelClip));
+    });
+    return errors;
+}
+
 SessionContent SessionContent::load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
                                     const IMetadataSource &source, const ComponentRegistry &components,
                                     const AssetDatabase &assets)
@@ -155,6 +175,9 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     std::vector<std::string> errors = checkEvolutions(assets, prefabs.value(), assetRoot);
     if (!errors.empty())
         fail("Evolutions", errors);
+    errors = checkMoveEffects(assets, assetRoot);
+    if (!errors.empty())
+        fail("Move effects", errors);
 
     Forms forms;
     assets.repository<Species>().forEach([&](const std::string &id, const Species &)

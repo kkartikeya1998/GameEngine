@@ -2,7 +2,8 @@
   "name": "Surf",
   "type": "water",
   "category": "special",
-  "power": 50,
+  "power": 90,
   "cooldown": 2.5,
-  "motion": { "type": "wave", "range": 4.0, "speed": 7.0, "size": 1.5, "height": 0.25, "windup": 0.25 }
+  "motion": { "type": "wave", "range": 4.0, "speed": 7.0, "size": 1.5, "height": 0.25, "windup": 0.25 },
+  "effects": { "travel": "fx/water/tidal-wave" }
 }

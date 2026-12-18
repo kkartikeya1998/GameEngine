@@ -1,6 +1,9 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <type_traits>
 
 #include "engine/math/Rect.h"
@@ -38,9 +41,15 @@ struct SpriteDraw
     // 0..1: how far each texel's colour is mixed towards white, alpha kept
     // (D67). The backend draws a sprite with flash > 0 with its flash shader.
     float flash = 0.f;
+    // The sprite is turned by `rotation` degrees (clockwise on the screen)
+    // around `pivot`, a world point, then mirrored left to right there.
+    float rotation = 0.f;
+    bool mirrored = false;
+    Vec2f pivot{};
 
-    // The world rectangle the sprite covers.
-    FloatRect bounds() const
+    // The world rectangle of the sprite before it is turned and mirrored: the
+    // backend places it there and applies those itself.
+    FloatRect placement() const
     {
         const Vec2f size{static_cast<float>(textureRect.size.x) * scale,
                          static_cast<float>(textureRect.size.y) * scale};
@@ -48,6 +57,31 @@ struct SpriteDraw
                                   ? position
                                   : Vec2f{position.x - size.x * 0.5f, position.y - size.y};
         return FloatRect{topLeft, size};
+    }
+
+    // Where a world point of the placement ends up, turned and mirrored.
+    Vec2f turned(Vec2f point) const
+    {
+        const float angle = rotation * std::numbers::pi_v<float> / 180.f;
+        const Vec2f d = point - pivot;
+        const float x = d.x * std::cos(angle) - d.y * std::sin(angle);
+        const float y = d.x * std::sin(angle) + d.y * std::cos(angle);
+        return pivot + Vec2f{mirrored ? -x : x, y};
+    }
+
+    // The world rectangle the sprite covers: around its corners when it is turned.
+    FloatRect bounds() const
+    {
+        const FloatRect rect = placement();
+        if (rotation == 0.f && !mirrored)
+            return rect;
+        const Vec2f a = turned(rect.position);
+        const Vec2f b = turned({rect.position.x + rect.size.x, rect.position.y});
+        const Vec2f c = turned({rect.position.x, rect.position.y + rect.size.y});
+        const Vec2f d = turned(rect.position + rect.size);
+        const Vec2f low{std::min({a.x, b.x, c.x, d.x}), std::min({a.y, b.y, c.y, d.y})};
+        const Vec2f high{std::max({a.x, b.x, c.x, d.x}), std::max({a.y, b.y, c.y, d.y})};
+        return FloatRect{low, high - low};
     }
 };
 

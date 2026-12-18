@@ -556,12 +556,23 @@ TEST_SUITE("ShippedContent")
         REQUIRE(surf != nullptr);
         CHECK(surf->type == "water");
         CHECK(surf->category == MoveCategory::Special);
+        CHECK(surf->power == 90); // as in the Pokemon games (D161)
         const auto *wave = dynamic_cast<const WaveMotion *>(surf->motion.get());
         REQUIRE(wave != nullptr);
         // In a battle a flyer hovers within it, as within Tackle's reach.
         CHECK(f.manifest.flight.battleHeight + f.manifest.flight.bob < wave->height);
         // A jump clears it.
         CHECK(wave->height < f.manifest.jump.height);
+        // Its art rises while it travels, and holds the crest for the rest of the way.
+        const AnimationSet *art = f.assets.find<AnimationSet>(surf->effects.travel);
+        REQUIRE(art != nullptr);
+        REQUIRE(art->clips.contains(MoveEffects::kTravelClip));
+        const AnimationSet::Clip &travel = art->clips.at(MoveEffects::kTravelClip);
+        CHECK_FALSE(travel.loop);
+        float rise = 0.f;
+        for (const float seconds : travel.durations)
+            rise += seconds;
+        CHECK(rise < wave->range / wave->speed);
         for (const std::string &id : {std::string("pokemon/squirtle"), std::string(f.manifest.player)})
         {
             CAPTURE(id);

@@ -57,7 +57,7 @@ assets/
   fonts/        textures/                       raw files (textures/pokemon/<id>/: a downloaded sprite folder)
   sheets/       summer_objects.sheet.json, fx.sheet.json, wooden_fence_low.sheet.json
   tilesets/     summer.tileset.json
-  animations/   bulbasaur.anim.json
+  animations/   bulbasaur.anim.json, fx/water/tidal-wave.anim.json
   items/        potion.item.json
   types/        grass.type.json
   moves/        tackle.move.json
@@ -251,7 +251,8 @@ collision today, so the migrated file has no entries.
   it stays during the landing recovery while the creature stands still. A set without `jump` plays `idle` or `walk`
   in the air.
 - `games/pokemon_rpg/scripts/import_pokemon.py` writes the set of every Pokemon sprite folder ([§5.1](#51-adding-a-pokemon)); don't
-  edit those sets by hand.
+  edit those sets by hand. `games/pokemon_rpg/scripts/import_fx.py` writes the ones under `animations/fx/`, the art of moves, from
+  `textures/fx/pvfx/` ([how](../15_move_effects/README.md#3-from-a-manifest-to-our-format)).
 
 **Item**: every key is optional. `displayName` defaults to the id, `maxStack` to 99 and `category` to `misc`. The
 categories are `medicine`, `pokeball`, `key_item`, `tm`, `berry`, `held_item` and `misc`. `icon` is a name that nothing
@@ -275,7 +276,7 @@ id, the lists to empty. A move of this type does ×2 against the types in `stron
 { "name": "Fire", "strong": ["grass"], "weak": ["fire", "water"] }
 ```
 
-**Move**: one move a creature can use. `name` defaults to the id; the rest is required. `type` names a type.
+**Move**: one move a creature can use. `name` defaults to the id and `effects` is optional; the rest is required. `type` names a type.
 `category` is `physical` (Attack against Defense) or `special` (Sp. Attack against Sp. Defense); `status` is reserved
 and an error for now. `power` is 1–250, `cooldown` the seconds (> 0) before the user's next move. `motion` is how the
 move moves, a typed object like a step: `dash` plays the user's attack clip for `windup` seconds (the
@@ -288,6 +289,9 @@ again. It goes through bodies and walls and hits every opponent it passes over, 
 `height` tiles above where its user stood; all four are required and > 0. An opponent only uses a dash, from slot 1.
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
+`effects` is the move's art (docs/15_move_effects): `travel` names an animation set whose clip `travel` a `wave` shows on its way,
+drawn pointing right and turned with the aim (D160). A wave without it is a blue square; a dash shows none. An unknown set, or one
+without the clip, is an error.
 
 ```json
 {

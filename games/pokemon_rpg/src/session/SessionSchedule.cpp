@@ -34,6 +34,7 @@
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
+#include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
 #include "pokemon_rpg/ecs/interaction/WarpSystem.h"
@@ -319,6 +320,9 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
           { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
     s.add(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
+    // After the fixed steps made the waves, before Animation plays their clips.
+    s.add(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
+          { MoveEffectSystem::update(ctx.registry, ctx.assets); });
 
     s.add(Stage::Presentation, "Animation", [](SessionContext &ctx, float dt) { ctx.animation.update(ctx.registry, dt); });
     s.add(Stage::Presentation, "Camera", [](SessionContext &ctx, float) { camera(ctx); });

@@ -3,6 +3,7 @@
 // texture and a rectangle (A05), and draw data reaching the backend as engine
 // types with resolved handles (S24), and a sprite's flash passed through
 // (exp_evo E07).
+// Also a sprite turned and mirrored around a pivot (move_effects).
 // Uses a fake IRenderer and a 1x1 image written to the temp directory.
 #include <doctest/doctest.h>
 
@@ -181,6 +182,53 @@ TEST_SUITE("RenderSystem")
         CHECK(drawn.sprites[1].flash == 0.25f);
         CHECK(drawn.sprites[2].flash == 1.f);
         CHECK(drawn.sprites[3].flash == 0.f);
+    }
+
+    TEST_CASE("a turned sprite covers its turned corners, mirrored after the turn")
+    {
+        // 20 x 10, its bottom centre 4 below the pivot.
+        SpriteDraw draw{TextureHandle{}, IntRect{{0, 0}, {20, 10}}, {100.f, 104.f}, 1.f, RenderAnchor::CenterBottom};
+        draw.pivot = {100.f, 100.f};
+        CHECK(draw.bounds() == FloatRect{{90.f, 94.f}, {20.f, 10.f}});
+
+        const auto same = [](Vec2f a, Vec2f b)
+        {
+            CHECK(a.x == doctest::Approx(b.x));
+            CHECK(a.y == doctest::Approx(b.y));
+        };
+        draw.rotation = 90.f; // clockwise: right goes down, down goes left
+        same(draw.turned({110.f, 100.f}), {100.f, 110.f});
+        same(draw.bounds().position, {96.f, 90.f});
+        same(draw.bounds().size, {10.f, 20.f});
+
+        draw.mirrored = true;
+        same(draw.turned({110.f, 100.f}), {100.f, 110.f});
+        same(draw.bounds().position, {94.f, 90.f});
+        same(draw.placement().position, {90.f, 94.f}); // unchanged
+    }
+
+    TEST_CASE("a sprite's turn reaches the backend, and it is culled by where it ends up")
+    {
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 1);
+
+        // x 50 to 150, outside the view (-120 to -80) until it is mirrored at 0.
+        ResolvedSprite sprite{writeImage().generic_string(), IntRect{{0, 0}, {100, 1}}, 1, 1.f, 50.f, 0.f};
+        renderSystem.beginFrame();
+        renderSystem.setCameraView(CameraView{-100.f, 0.f, 40.f, 40.f});
+        renderSystem.submit(RenderLayer::Characters, 0.f, sprite, RenderAnchor::TopLeft);
+        sprite.rotation = 10.f;
+        sprite.mirrored = true;
+        renderSystem.submit(RenderLayer::Characters, 0.f, sprite, RenderAnchor::TopLeft);
+        renderSystem.endFrame();
+
+        CHECK(renderSystem.lastFrameStats().culled == 1);
+        REQUIRE(drawn.sprites.size() == 1);
+        CHECK(drawn.sprites[0].rotation == 10.f);
+        CHECK(drawn.sprites[0].mirrored);
+        CHECK(drawn.sprites[0].pivot == Vec2f{0.f, 0.f});
     }
 
     TEST_CASE("rings reach the backend in the order of their layer and z, in the pass they were submitted to")
