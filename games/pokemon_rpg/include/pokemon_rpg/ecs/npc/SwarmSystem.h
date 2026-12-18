@@ -13,9 +13,10 @@ namespace pokemon_rpg
 struct GameConfig;
 
 // ---------------------------------------------------------------------------
-// SwarmSystem — decides where each swarm gathers (docs/12_swarm, D119): the
-// focus of its SwarmComponent. How a creature goes there is CreatureAISystem's,
-// which runs next and reads it. Writes SwarmComponent only. Pure: every random
+// SwarmSystem — decides where each swarm gathers (docs/12_swarm, D119) and
+// whether it walks or flies (D124): the focus and the mode of its
+// SwarmComponent. How a creature goes there is CreatureAISystem's,
+// which runs next and reads them. Writes SwarmComponent only. Pure: every random
 // choice comes from the injected Random.
 // ---------------------------------------------------------------------------
 namespace SwarmSystem
@@ -26,13 +27,17 @@ namespace SwarmSystem
 
     // For every swarm: drops the creatures that are gone, passes the lead of a
     // dead leader to the next living member (D121), then sets the focus to the
-    // leader's place, kept inside the territory (D120). While the leader fights
-    // (CombatantComponent) the focus stays where it was.
+    // leader's place, kept inside the territory (D120), and the mode to the
+    // leader's (on foot once it lands). While the leader fights
+    // (CombatantComponent) both stay as they were.
     //
     // A leaderless swarm keeps its focus for its rest, REST_MIN to REST_MAX
     // seconds, then goes on to a tile near it (tileInTerritory). The first rest
-    // starts in its first step. Only a leaderless swarm with a member draws
-    // from `random`.
+    // starts in its first step. Its mode is first that of its first member that
+    // can both walk and fly; each time the swarm goes on it changes with a
+    // chance of 1 in CreatureAISystem::MODE_CHANGE_CHANCE_DENOMINATOR. Without
+    // such a member nothing is rolled. Only a leaderless swarm with a member
+    // draws from `random`.
     void update(engine::Registry &registry, const GameConfig &config, engine::Random &random, float dt);
 
     // Where a wanderer is or will be: its target while it walks, else its

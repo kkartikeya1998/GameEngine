@@ -5,6 +5,7 @@
 
 #include "engine/ecs/EntityID.h"
 #include "engine/math/Vec2.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 
 namespace pokemon_rpg
 {
@@ -23,6 +24,9 @@ struct SwarmComponent
     engine::Vec2f focus{0.f, 0.f}; // the point the swarm gathers around; written by SwarmSystem
     // Leaderless: seconds until the next focus, written by SwarmSystem; none before its first step.
     std::optional<float> rest;
+    // How the swarm travels (D124), written by SwarmSystem: a member that may
+    // asks for it. None: no member of a leaderless swarm can both walk and fly.
+    std::optional<LocomotionKind> mode;
 };
 
 // On the leader and every member of a swarm: the swarm's entity.

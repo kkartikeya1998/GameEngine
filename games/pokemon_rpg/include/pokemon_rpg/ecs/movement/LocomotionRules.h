@@ -72,6 +72,9 @@ namespace LocomotionRules
     // Whether it is coming down to land.
     bool isLanding(const LocomotionComponent *locomotion);
 
+    // The kind it is or, while landing, is about to be (on foot).
+    LocomotionKind goalOf(const LocomotionComponent &locomotion);
+
     // How far above its floor a hovering entity holds (world px): 0 while
     // landing; in a battle (a CombatantComponent) hover.battleHeight, within a
     // dash's reach (D114); else hover.height.

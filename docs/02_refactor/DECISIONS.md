@@ -1528,8 +1528,9 @@ members' copied `allowedTiles`. Reasons and simulated results: swarm PLAN *The n
 *Alternative:* the same for every wanderer: more natural, but it changes every wild Pokemon.
 
 ### D124: A swarm lands and takes off together · **Accepted** (owner, 2026-12-18) · swarm W05
-Only the leader (or a leaderless swarm as a whole) rolls D110's 1 in 4; members ask for the same mode. *Alternative:*
-each rolls for itself, as today: a mix of flying and walking birds.
+Only the leader (or a leaderless swarm as a whole) rolls D110's 1 in 4; members ask for the same mode, within
+0.4 s rather than at the end of their idle. A take-off may start a walk; a landing waits until the member is with its
+swarm and stands. *Alternative:* each rolls for itself, as today: a mix of flying and walking birds.
 
 ### D125: The Fearow leads the Spearow of viridian_forest · **Accepted** (owner, 2026-12-18) · swarm W04
 It moves from (1.5, 2) into their block, so reaching it means passing their ambushes. *Alternative:* the swarm's

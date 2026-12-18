@@ -22,6 +22,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
@@ -52,11 +53,13 @@ namespace
     Vec2f tiles(float x, float y) { return {x * T, y * T}; }
     float between(Vec2f a, Vec2f b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
-    // Nothing blocks anywhere.
+    // Nothing blocks anywhere; all of it can be water, which only a flyer crosses.
     struct OpenNavigation final : INavigationQuery
     {
+        bool water = false;
+
         bool inBounds(const AABB &) const override { return true; }
-        bool isPassable(const AABB &, Traversal) const override { return true; }
+        bool isPassable(const AABB &, Traversal modes) const override { return !water || any(modes & Traversal::Flying); }
         bool isBlocked(const Volume &, EntityID) const override { return false; }
         Floor floorUnder(const Volume &, EntityID) const override { return {}; }
     };
@@ -106,6 +109,21 @@ namespace
             state().members.push_back(id);
             return id;
         }
+
+        // Gives a creature what a bird has: an elevation, a mode, and the modes it may enter.
+        void bird(EntityID id, LocomotionKind mode, bool mayWalk = true, bool mayFly = true)
+        {
+            registry.add<ElevationComponent>(id);
+            LocomotionKinds modes{mode};
+            if (mayWalk)
+                modes.add(LocomotionKind::OnFoot);
+            if (mayFly)
+                modes.add(LocomotionKind::Flying);
+            registry.add<LocomotionComponent>(id, modeOf(mode), modes);
+        }
+        LocomotionComponent &locomotion(EntityID id) { return *registry.get<LocomotionComponent>(id); }
+        LocomotionKind goal(EntityID id) { return LocomotionRules::goalOf(locomotion(id)); }
+        ActorIntentComponent &intent(EntityID id) { return *registry.get<ActorIntentComponent>(id); }
 
         SwarmComponent &state() { return *registry.get<SwarmComponent>(swarm); }
         WanderAIComponent &ai(EntityID id) { return *registry.get<WanderAIComponent>(id); }
@@ -323,6 +341,73 @@ TEST_SUITE("SwarmSystem")
         CHECK(empty.state().focus == tiles(10.f, 10.f));
         CHECK(gone.state().focus == tiles(10.f, 10.f));
         CHECK(gone.state().leader == NullEntity);
+    }
+
+    TEST_CASE("a led swarm travels as its leader does, and on foot once it lands (D124)")
+    {
+        SwarmWorld w;
+        const EntityID leader = w.leader(tiles(10.f, 10.f));
+        const EntityID next = w.member(tiles(10.5f, 10.f));
+        w.bird(leader, LocomotionKind::Flying);
+        w.bird(next, LocomotionKind::OnFoot);
+        w.focusOnly();
+        CHECK(w.state().mode == LocomotionKind::Flying);
+
+        REQUIRE(LocomotionRules::request(w.locomotion(leader), LocomotionKind::OnFoot, false));
+        w.focusOnly();
+        CHECK(w.state().mode == LocomotionKind::OnFoot); // still in the air
+
+        w.registry.add<CombatantComponent>(leader);
+        w.locomotion(leader).mode = Flying{};
+        w.focusOnly();
+        CHECK(w.state().mode == LocomotionKind::OnFoot); // as it was when the battle began
+        w.registry.remove<CombatantComponent>(leader);
+        w.focusOnly();
+        CHECK(w.state().mode == LocomotionKind::Flying);
+
+        w.registry.destroy(leader);
+        w.focusOnly();
+        CHECK(w.state().mode == LocomotionKind::OnFoot); // the next leader's
+    }
+
+    TEST_CASE("a leaderless swarm rolls to land or take off only when it goes on (D124)")
+    {
+        int picks = 0;
+        int changes = 0;
+        for (std::uint32_t seed = 1; seed <= 20; ++seed)
+        {
+            CAPTURE(seed);
+            SwarmWorld w({5.f, 5.f}, seed);
+            w.bird(w.member(tiles(10.f, 10.f)), LocomotionKind::OnFoot, true, false); // can't fly: not asked
+            w.bird(w.member(tiles(10.5f, 10.f)), LocomotionKind::Flying);
+            w.focusOnly();
+            REQUIRE(w.state().mode == LocomotionKind::Flying);
+            for (int step = 0; step < 5 * 60 * 60; ++step)
+            {
+                const float rest = *w.state().rest;
+                const std::optional<LocomotionKind> mode = w.state().mode;
+                w.focusOnly();
+                const bool changed = w.state().mode != mode;
+                if (*w.state().rest > rest)
+                    ++picks;
+                else
+                    REQUIRE_FALSE(changed);
+                changes += changed ? 1 : 0;
+            }
+        }
+        CHECK(picks >= 20 * 29);
+        CHECK(changes > picks / 8); // about 1 in 4
+        CHECK(changes < picks / 2);
+    }
+
+    TEST_CASE("a leaderless swarm without a member that can walk and fly has no mode")
+    {
+        SwarmWorld w;
+        w.bird(w.member(tiles(10.f, 10.f)), LocomotionKind::OnFoot, true, false);
+        w.bird(w.member(tiles(10.5f, 10.f)), LocomotionKind::Flying, false, true);
+        for (int step = 0; step < 60 * 60; ++step)
+            w.focusOnly();
+        CHECK_FALSE(w.state().mode.has_value());
     }
 }
 
@@ -562,6 +647,122 @@ TEST_SUITE("SwarmMembers")
         CHECK(w.state().leader == NullEntity);
         CHECK(w.state().members == std::vector<EntityID>{last});
         CHECK(furthest > T); // it idles for long by itself: the focus called it
+    }
+
+    TEST_CASE("members near their leader land and take off with it (D124)")
+    {
+        for (std::uint32_t seed = 1; seed <= 20; ++seed)
+        {
+            CAPTURE(seed);
+            SwarmWorld w({5.f, 5.f}, seed);
+            const EntityID leader = w.leader(tiles(10.f, 10.f));
+            const std::vector<EntityID> members{w.member(tiles(10.8f, 10.f)), w.member(tiles(9.2f, 10.f)),
+                                                w.member(tiles(10.f, 10.8f))};
+            w.bird(leader, LocomotionKind::Flying);
+            for (EntityID member : members)
+                w.bird(member, LocomotionKind::Flying);
+            w.run(2.f); // up first
+            REQUIRE(w.registry.get<ElevationComponent>(members[0])->hovering());
+
+            REQUIRE(LocomotionRules::request(w.locomotion(leader), LocomotionKind::OnFoot, false));
+            w.run(static_cast<float>(kCallSteps) * kStep);
+            for (EntityID member : members)
+                CHECK(w.goal(member) == LocomotionKind::OnFoot);
+            w.run(2.f);
+            for (EntityID member : members)
+                CHECK(std::holds_alternative<OnFoot>(w.locomotion(member).mode));
+
+            REQUIRE(LocomotionRules::request(w.locomotion(leader), LocomotionKind::Flying, true));
+            w.run(1.5f); // one may be in a hop first
+            for (EntityID member : members)
+                CHECK(w.goal(member) == LocomotionKind::Flying);
+        }
+    }
+
+    TEST_CASE("a member doesn't land or take off by itself (D124)")
+    {
+        SwarmWorld w;
+        const EntityID leader = w.leader(tiles(10.f, 10.f));
+        const EntityID member = w.member(tiles(10.5f, 10.f));
+        w.bird(leader, LocomotionKind::Flying);
+        w.bird(member, LocomotionKind::Flying);
+        w.ai(member).stateTimer = 0.f; // the member wanders, the leader stands
+        for (int step = 0; step < 3 * 60 * 60; ++step)
+        {
+            w.step();
+            REQUIRE(w.goal(member) == LocomotionKind::Flying);
+        }
+    }
+
+    TEST_CASE("a member that can't travel as its swarm does stays as it is, and isn't hurried")
+    {
+        SwarmWorld w;
+        const EntityID leader = w.leader(tiles(10.f, 10.f));
+        const EntityID walker = w.member(tiles(10.5f, 10.f));
+        w.bird(leader, LocomotionKind::Flying);
+        w.bird(walker, LocomotionKind::OnFoot, true, false);
+        w.decide(kCallSteps);
+        CHECK_FALSE(w.intent(walker).locomotion.has_value());
+        CHECK(w.ai(walker).state == CreatureState::Idle);
+        CHECK(w.ai(walker).stateTimer > CreatureAISystem::SWARM_CALL_DELAY);
+    }
+
+    TEST_CASE("over water a member stays up, and lands once it can")
+    {
+        SwarmWorld w;
+        const EntityID leader = w.leader(tiles(10.f, 10.f));
+        const EntityID member = w.member(tiles(10.5f, 10.f));
+        w.bird(leader, LocomotionKind::OnFoot);
+        w.bird(member, LocomotionKind::Flying);
+        w.navigation.water = true;
+        w.run(10.f);
+        CHECK(w.goal(member) == LocomotionKind::Flying);
+
+        w.navigation.water = false;
+        w.run(2.f);
+        CHECK(std::holds_alternative<OnFoot>(w.locomotion(member).mode));
+    }
+
+    TEST_CASE("a called member takes off as it sets off, and lands only where its swarm is")
+    {
+        SwarmWorld up;
+        up.bird(up.leader(tiles(10.f, 10.f)), LocomotionKind::Flying);
+        const EntityID walker = up.member(tiles(13.f, 10.f));
+        up.bird(walker, LocomotionKind::OnFoot);
+        up.decide(kCallSteps);
+        CHECK(up.ai(walker).state == CreatureState::Moving);
+        CHECK(up.intent(walker).locomotion == LocomotionKind::Flying);
+
+        SwarmWorld down;
+        down.bird(down.leader(tiles(10.f, 10.f)), LocomotionKind::OnFoot);
+        const EntityID flyer = down.member(tiles(13.f, 10.f));
+        down.bird(flyer, LocomotionKind::Flying);
+        const float near = down.state().spread + (CreatureAISystem::SWARM_SLACK_TILES * T);
+        for (int step = 0; step < 15 * 60; ++step) // at most 4 tiles: 8.6 s
+        {
+            down.step();
+            if (down.goal(flyer) == LocomotionKind::OnFoot)
+            {
+                REQUIRE(between(down.at(flyer), down.state().focus) <= near + CreatureAISystem::ARRIVE_THRESHOLD);
+            }
+        }
+        CHECK(std::holds_alternative<OnFoot>(down.locomotion(flyer).mode));
+    }
+
+    TEST_CASE("the birds of a leaderless swarm take its mode")
+    {
+        SwarmWorld w;
+        const EntityID a = w.member(tiles(10.5f, 10.f));
+        const EntityID b = w.member(tiles(9.5f, 10.f));
+        w.bird(a, LocomotionKind::Flying);
+        w.bird(b, LocomotionKind::OnFoot);
+        w.run(1.f);
+        CHECK(w.goal(b) == LocomotionKind::Flying); // as the first one, from the start
+
+        w.state().mode = LocomotionKind::OnFoot; // as rolled
+        w.run(2.f);
+        CHECK(std::holds_alternative<OnFoot>(w.locomotion(a).mode));
+        CHECK(std::holds_alternative<OnFoot>(w.locomotion(b).mode));
     }
 
     // The random draws of a wanderer without a swarm, as they were before swarms.

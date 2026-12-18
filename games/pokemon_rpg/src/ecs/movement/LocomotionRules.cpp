@@ -61,6 +61,11 @@ namespace LocomotionRules
         return flying && flying->landing;
     }
 
+    LocomotionKind goalOf(const LocomotionComponent &locomotion)
+    {
+        return isLanding(&locomotion) ? LocomotionKind::OnFoot : kindOf(locomotion.mode);
+    }
+
     float hoverHeightOf(const Registry &registry, EntityID id, const VerticalMotion::Hover &hover)
     {
         if (isLanding(registry.get<LocomotionComponent>(id)))

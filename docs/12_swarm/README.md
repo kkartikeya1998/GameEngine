@@ -19,6 +19,8 @@ How the code does it now: [game-ecs](../01_architecture/modules/game-ecs.md) (`S
 - `SwarmSystem` decides **where** a swarm gathers (its focus); `CreatureAISystem` decides **how** each member goes there.
 - The focus is the leader's target while it walks, else its position. Without a leader it is a new tile every 6–10 s.
 - A member more than `spread` plus 0.25 tile from the focus is called: it sets off within 0.4 s, or turns if it walks.
+- A swarm walks or flies together: its members land and take off with the leader within 0.4 s. A leaderless one rolls 1
+  in 4 each time it goes on.
 - Everything stays in the territory, a box of `roam` tiles to each side of the swarm's position.
 - A battle is still one against one. A member comes back to the others after it.
 
