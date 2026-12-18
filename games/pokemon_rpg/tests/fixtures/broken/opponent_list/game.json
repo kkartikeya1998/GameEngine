@@ -1,0 +1,14 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "opponentList": {
+    "margin": [4, -1],
+    "textSize": 0,
+    "gap": -1,
+    "entryGap": -2,
+    "barSize": [0, 4],
+    "waitingAlpha": 1.5,
+    "position": [0, 0]
+  }
+}

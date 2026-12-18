@@ -35,7 +35,9 @@
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/world/Volume.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
@@ -287,6 +289,26 @@ TEST_SUITE("GameplayRenderer")
 #endif
         CHECK(fixture.frame.calls == expected);
         CHECK(fixture.frame.spriteFlash == std::vector<float>{0.5f});
+    }
+
+    TEST_CASE("during a battle the opponents' list follows the player HUD (D134)")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent at = fixture.playerPosition();
+        const EntityID wild = registry.create();
+        registry.add<PositionComponent>(wild, at.x, at.y);
+        registry.add<CreatureComponent>(wild, fixture.loaded.assets.handle<Species>("charmander"), 3);
+        registry.add<HealthComponent>(wild, 10, 10);
+        fixture.events.publish(InteractionRequested::one(fixture.session->player(), wild, "battleThenGift"));
+        fixture.events.dispatch();
+        REQUIRE(fixture.session->battles().isRunning());
+
+        fixture.draw(FontHandle{1});
+        const std::vector<std::string> &calls = fixture.frame.calls;
+        REQUIRE(calls.size() >= 5);
+        CHECK(std::vector<std::string>(calls.end() - 5, calls.end()) ==
+              std::vector<std::string>{"screen", "hud", "hud text", "hud", "hud text"});
     }
 
     TEST_CASE("a sprite is drawn at its position plus its frame's offset times its scale")

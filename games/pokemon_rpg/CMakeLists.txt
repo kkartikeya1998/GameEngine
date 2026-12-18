@@ -67,6 +67,7 @@ add_library(pokemon_rpg STATIC
     src/state/ShadowRenderer.cpp
     src/state/HudBar.cpp
     src/state/PlayerHudRenderer.cpp
+    src/state/OpponentListRenderer.cpp
     src/state/EvolutionAnimation.cpp
     src/state/EvolutionState.cpp
     src/state/DamagePopup.cpp

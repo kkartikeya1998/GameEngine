@@ -119,6 +119,26 @@ struct PlayerHudConfig
     engine::Color fill{72, 160, 248};
 };
 
+// The list of a battle's opponents (group_battle G07, D134,
+// OpponentListRenderer): screen space, bottom right. game.json's "opponentList"
+// sets these; the values here are what it leaves out. Sizes are screen pixels.
+// The last entry's bar ends `marginX` from the right edge and `marginY` above
+// the bottom edge. An entry is a text line (`textSize` tall) `gap` above its HP
+// bar's outline; `entryGap` lies between two entries. One that waits to join has
+// `waitingAlpha` times the opacity. The outline's width and the colours are the
+// player HUD's, the fills' the health bars'.
+struct OpponentListConfig
+{
+    float marginX = 16.f;
+    float marginY = 16.f;
+    unsigned int textSize = 18;
+    float gap = 3.f;
+    float entryGap = 8.f;
+    float barWidth = 180.f;
+    float barHeight = 4.f;
+    float waitingAlpha = 0.45f;
+};
+
 // The jump (docs/10_height, D82, D84): one arc for every form. game.json's "jump"
 // sets these; the values here are what it leaves out. Heights are tiles, times
 // seconds. A jump rises `height` and lands `airTime` after its take-off. `low`
@@ -166,7 +186,7 @@ struct ShadowConfig
 // resolution, the random seed and the battle's tuning. Speeds and health
 // are in the prefabs; the look of the health bars and the aim marker is in
 // game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
-// into battle, D58, D59), and so are the player HUD's (::playerHud), the evolution animation's (::evolution)
+// into battle, D58, D59), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution)
 // and the jump's (::jump), the shadow's (::shadow) and the flight's (::flight). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
@@ -191,6 +211,7 @@ struct GameConfig
     BattleConfig battle;
     ExperienceConfig experience;
     PlayerHudConfig playerHud;
+    OpponentListConfig opponentList;
     EvolutionConfig evolution;
     JumpConfig jump;
     ShadowConfig shadow;

@@ -61,6 +61,9 @@ struct ContentManifest
     // "flight": the hover of every flyer (D111), the same way (copied into
     // GameConfig::flight).
     FlightConfig flight;
+    // "opponentList": the look of the list of a battle's opponents (D134), the
+    // same way (copied into GameConfig::opponentList).
+    OpponentListConfig opponentList;
 };
 
 } // namespace pokemon_rpg

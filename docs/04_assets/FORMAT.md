@@ -101,6 +101,9 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
     "border": 1,
     "colors": { "text": [255, 255, 255], "border": [16, 16, 16], "background": [64, 64, 64, 220],
                 "fill": [72, 160, 248] }
+  },
+  "opponentList": {
+    "margin": [16, 16], "textSize": 18, "gap": 3, "entryGap": 8, "barSize": [180, 4], "waitingAlpha": 0.45
   }
 }
 ```
@@ -154,6 +157,13 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   between the text line and the HP bar's outline, and between the two bars' (>= 0). The exp bar's fill (`fill`) is the
   way from the start of the current level to the next (full at level 100). The HP bar shows the real HP at once, its
   fill in the colours and at the thresholds of `healthBar`. Colours as above.
+- `opponentList` (group_battle G07, D134): the opponents of the running battle at the bottom right of the screen, each
+  with name, level and HP bar, in the order they join, the last at the bottom. Every key is optional, with the values
+  above as built-in ones; sizes are screen pixels. `margin` is `[x, y]` from the right and bottom edges to the last
+  bar's outline (>= 0), `textSize` an integer > 0, `gap` the space between a name and its bar's outline and `entryGap`
+  between two entries (>= 0), `barSize` the box of a full bar (> 0). `waitingAlpha` (> 0, at most 1) dims the ones
+  still waiting to join: it multiplies the opacity. The outline's width and the colours are `playerHud`'s, the fills'
+  those of `healthBar`. With these values 16 entries fit on the screen.
 
 ## 3. Common rules
 
