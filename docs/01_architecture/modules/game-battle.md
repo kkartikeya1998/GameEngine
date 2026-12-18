@@ -8,7 +8,7 @@ decisions: [docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md), D5
 
 A battle is real-time and takes place in the world, not on a screen (D50). An interaction script's `battle` step starts
 one between the player and the script's target. Everything else keeps running: the player walks freely, and other
-creatures go on wandering. The player attacks with the keys 1–4, one per move slot, aimed at the mouse. The opponent
+creatures go on wandering. The player attacks with the keys 1–4, one per move slot, or a right click (the last used move again), aimed at the mouse. The opponent
 walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. An opponent
 without HP leaves the battle; a wild one is removed. The battle ends `Won` (no opponent is left), `Lost` (the player has
 no HP; it goes back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent) or
@@ -29,7 +29,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
-| state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
+| state | `AttackCommand(slot)` on keys 1–4, `RepeatAttackCommand` on a right click, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05); in the west the Politoed (press, level 7) that leads a Charmander (5) and a Bulbasaur (6) in `meadow_field`, with its script `interactions/teams/politoed_battle` (trainer_battle T08, D159) |
 
 ## 2. Important types

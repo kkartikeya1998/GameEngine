@@ -63,6 +63,20 @@ TEST_CASE("SfmlInput: window events are translated and unused ones dropped")
     REQUIRE(moved->getIf<WindowEvent::MouseMoved>());
     CHECK(moved->getIf<WindowEvent::MouseMoved>()->position == Vec2i{12, 34});
 
+    sf::Event::MouseButtonPressed sfClicked{};
+    sfClicked.button = sf::Mouse::Button::Right;
+    const auto clicked = SfmlInput::toWindowEvent(sf::Event(sfClicked));
+    REQUIRE(clicked);
+    REQUIRE(clicked->getIf<WindowEvent::MousePressed>());
+    CHECK(clicked->getIf<WindowEvent::MousePressed>()->button == MouseButton::Right);
+
+    sf::Event::MouseButtonReleased sfLet{};
+    sfLet.button = sf::Mouse::Button::Extra1; // none of the engine's
+    const auto let = SfmlInput::toWindowEvent(sf::Event(sfLet));
+    REQUIRE(let);
+    REQUIRE(let->getIf<WindowEvent::MouseReleased>());
+    CHECK(let->getIf<WindowEvent::MouseReleased>()->button == MouseButton::Unknown);
+
     CHECK_FALSE(SfmlInput::toWindowEvent(sf::Event(sf::Event::TextEntered{U'a'})));
 }
 

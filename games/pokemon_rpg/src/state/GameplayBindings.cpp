@@ -8,6 +8,7 @@ namespace pokemon_rpg
 {
 using engine::Key;
 using engine::KeyBindings;
+using engine::MouseButton;
 using engine::TriggerMode;
 using engine::Vec2f;
 
@@ -36,6 +37,7 @@ KeyBindings<GameplayIntent> GameplayBindings::makeDefault()
     bindings.bind(Key::Num2, std::make_shared<AttackCommand>(1), TriggerMode::Press);
     bindings.bind(Key::Num3, std::make_shared<AttackCommand>(2), TriggerMode::Press);
     bindings.bind(Key::Num4, std::make_shared<AttackCommand>(3), TriggerMode::Press);
+    bindings.bind(MouseButton::Right, std::make_shared<RepeatAttackCommand>(), TriggerMode::Press);
     bindings.bind(Key::Escape, std::make_shared<OpenPauseCommand>(), TriggerMode::Press);
     bindings.bind(Key::I, std::make_shared<OpenInventoryCommand>(), TriggerMode::Press);
 #ifdef ENGINE_DEBUG

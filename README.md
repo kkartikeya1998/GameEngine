@@ -37,7 +37,7 @@ Start the game from PowerShell or cmd. From Git Bash it fails to start (`0xc0000
 `libstdc++-6.dll` comes first on that shell's `PATH`.
 
 Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, 1–4 to use a move in a battle
-(aimed at the mouse), I for the inventory, Escape to pause.
+(aimed at the mouse), right click to use the last one again, I for the inventory, Escape to pause.
 
 ## Maps
 

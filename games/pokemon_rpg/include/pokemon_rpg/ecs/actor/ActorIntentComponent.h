@@ -9,9 +9,10 @@
 namespace pokemon_rpg
 {
 // Use the move in `slot` (0–3) of the actor's moveset, aimed at `aim` (world px).
+// No slot: the one it used last (MovesetComponent::lastUsed).
 struct AttackRequest
 {
-    std::size_t slot = 0;
+    std::optional<std::size_t> slot = 0;
     engine::Vec2f aim{0.f, 0.f};
 };
 

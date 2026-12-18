@@ -14,8 +14,8 @@ only. What a key means is decided by the game's bindings and commands.
 | Type | Role |
 |---|---|
 | `Key` | Engine key enum (`Key::W`, `Key::Escape`, ...; `Key::Unknown` for unmapped keys). |
-| `WindowEvent` | A variant of `Closed`, `FocusLost`, `FocusGained`, `KeyPressed`, `KeyReleased`, `MouseMoved`, `Resized`. |
-| `InputManager` | `beginFrame`, `handleEvent`, `isKeyDown`, `wasKeyPressed`, `mousePosition`, `windowSize` (the last `Resized` size, seeded by `Application` through `setWindowSize`; a zero side is ignored), `shouldQuit`, `requestQuit`. |
+| `WindowEvent` | A variant of `Closed`, `FocusLost`, `FocusGained`, `KeyPressed`, `KeyReleased`, `MousePressed`, `MouseReleased`, `MouseMoved`, `Resized`. |
+| `InputManager` | `beginFrame`, `handleEvent`, `isKeyDown`, `wasKeyPressed`, `isButtonDown`, `wasButtonPressed`, `mousePosition`, `windowSize` (the last `Resized` size, seeded by `Application` through `setWindowSize`; a zero side is ignored), `shouldQuit`, `requestQuit`. |
 | `KeyBindings<Context>` | `bind(key, command, TriggerMode)`, `poll(input)` → a fresh `Context` with every triggered command applied. |
 | `ICommand<Context>` | `execute(Context&)`: what one bound key does to the context. |
 | `TriggerMode` | `Hold` (fires while `isKeyDown`) or `Press` (fires on `wasKeyPressed`). |
@@ -65,7 +65,8 @@ classDiagram
 
 `MoveCommand` and `GameplayIntent` are game types (`pokemon_rpg/state/`), shown to make the generic `Context` concrete.
 
-The game's battle reads the mouse but binds no mouse button: keys 1–4 attack (`AttackCommand(slot)`, D55), and
+`KeyBindings` binds a key or a `MouseButton`. In a battle keys 1–4 attack (`AttackCommand(slot)`, D55), a right click
+repeats the last used move (`RepeatAttackCommand`), and
 `GameplayState` turns `mousePosition()` into the aim with `windowToWorld(pixel, windowSize(), view)`
 ([engine-render](engine-render.md)).
 

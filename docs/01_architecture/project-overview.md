@@ -174,7 +174,7 @@ Both executables follow the same pattern: `main` parses launch options, adds a f
 `Application(std::make_unique<XGame>(...))`. Both games then plug into the same seams: an `IGame` that owns the game's
 services and dispatches its `EventBus` in `onFrameEnd`, a session that owns a `Registry` and a `SystemScheduler`, states
 on the engine's `StateMachine`, and their own asset sections. Both draw from `engine::Random` (R11). Flappy works
-around what the engine leaves to each game or lacks: its own launch options, no mouse buttons, and a text width it
+around what the engine leaves to each game or lacks: its own launch options, and a text width it
 estimates instead of asking `RenderSystem::textWidth`. See
 [modules/flappy.md](modules/flappy.md) and
 [ENGINE-REUSE.md](../03_flappy/ENGINE-REUSE.md).

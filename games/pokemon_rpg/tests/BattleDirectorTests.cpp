@@ -1158,6 +1158,31 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(f.keptOf(f.wild).has_value());
     }
 
+    TEST_CASE("an attack without a slot repeats the last move that started, slot 0 until one has")
+    {
+        Fixture f;
+        f.readyToFight();
+        MovesetComponent &moves = *f.registry.get<MovesetComponent>(f.player);
+        moves.slots[1] = moves.slots[0];
+        moves.count = 2;
+        f.startWild();
+        const auto press = [&f](std::optional<std::size_t> slot)
+        {
+            if (auto *action = f.registry.get<ActionComponent>(f.player))
+                ActorAction::finish(*action);
+            f.setCooldown(f.player, 0.f);
+            f.attackOf(f.player) = AttackRequest{slot, {2 * kTile, -8.f}};
+            f.director->update(kStep);
+            return f.registry.get<MovesetComponent>(f.player)->lastUsed;
+        };
+        CHECK(press(std::nullopt) == 0);
+        CHECK(dashing(f.registry, f.player));
+        CHECK(press(1) == 1);
+        CHECK(press(3) == 1); // an empty slot: refused, so not the last used
+        CHECK(press(std::nullopt) == 1);
+        CHECK(dashing(f.registry, f.player));
+    }
+
     TEST_CASE("a combatant without an ActorIntentComponent is simply not used")
     {
         Fixture f;

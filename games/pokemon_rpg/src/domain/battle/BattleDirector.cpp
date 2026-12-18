@@ -360,7 +360,7 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
         return R::Err(BattleError::OnCooldown);
     if (refusal == ActionRefusal::Airborne)
         return R::Err(BattleError::Airborne);
-    const auto *moveset = registry_.get<MovesetComponent>(user);
+    auto *moveset = registry_.get<MovesetComponent>(user);
     if (!moveset || slot >= moveset->count || !moveset->slots[slot].valid())
         return R::Err(BattleError::NoSuchMove);
 
@@ -386,6 +386,7 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
     if (!ActorAction::start(*action, UsingMove{handle, std::move(clip), std::move(*motion)}))
         return R::Err(BattleError::Busy); // not Ready: the checks above make this unreachable today
     combatant->cooldown = cooldown;
+    moveset->lastUsed = slot;
     LOG_DEBUG(std::format("BattleDirector: {} uses {}", user.index, move.name));
     return R::Ok();
 }
@@ -522,10 +523,13 @@ void BattleDirector::useIntent(EntityID id, float dt)
     {
         const AttackRequest press = *intent->attack;
         intent->attack.reset(); // used once: from here on it is the kept press
+        // "The last one" is settled now, so a kept press doesn't change its move.
+        const auto *moveset = registry_.get<MovesetComponent>(id);
+        const std::size_t slot = press.slot.value_or(moveset ? moveset->lastUsed : 0);
         if (auto *action = registry_.get<ActionComponent>(id))
-            ActorAction::keep(*action, KeptAttack{press.slot, press.aim, config_.battle.attackBuffer});
-        else if (const Result<void, BattleError> used = useMove(id, press.slot, press.aim); !used)
-            LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, press.slot,
+            ActorAction::keep(*action, KeptAttack{slot, press.aim, config_.battle.attackBuffer});
+        else if (const Result<void, BattleError> used = useMove(id, slot, press.aim); !used)
+            LOG_TRACE(std::format("BattleDirector: {} can't use slot {}: {}", id.index, slot,
                                   describe(used.error()))); // CannotAct: nowhere to keep it
     }
 

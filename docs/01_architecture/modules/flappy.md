@@ -278,7 +278,7 @@ Then `FlappyGame::onFrameEnd` dispatches the bus: the session's subscriptions ca
   `submitRect`, so the drawn block and the collision box are the same rectangle.
 - **Text centring is estimated** (character count × 0.6 × size, `kGlyphWidth`). The engine can measure text
   (`RenderSystem::textWidth`), but Flappy doesn't use it.
-- **Keyboard only.** The engine's `Key` and `WindowEvent` have no mouse buttons.
+- **Keyboard only.** It binds no mouse button.
 
 ## 8. Source references
 
