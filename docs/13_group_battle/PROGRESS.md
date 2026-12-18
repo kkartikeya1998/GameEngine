@@ -7,7 +7,7 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 ## Next step
 
 The owner's run of GameplayRenderer (its G07 test is corrected again) and of the engine's tests for G08. Then nothing is
-left but the owner's calls under *Discovered issues* and on D140. After that: a plan for trainer battles (D141–D146; D146 is open).
+left but the owner's calls under *Discovered issues* and on D140. After that: the [trainer battle plan](../14_trainer_battle/PLAN.md).
 
 The flock battle is the place to judge the numbers; all but the 3 s turn limit are content (see the [README](README.md)).
 

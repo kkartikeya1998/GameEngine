@@ -1620,21 +1620,55 @@ player. `BattleArea` has a shape, and `contains` and the renderer take both. Not
 trainer battles' plan: how content names the field (a rectangle in the map, or a size around the two sides), and the
 edge (D142). Today the edge does nothing: the player can walk out, and opponents circle the player, also beyond it.
 
-### D142: A fixed field's edge stops both sides, and keeps everything else out · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+### D142: A fixed field's edge stops both sides, and keeps everything else out · **Accepted** (owner, 2026-12-18) · trainer_battle ([plan](../14_trainer_battle/PLAN.md))
 Nobody in the battle leaves the field, by walking or by a dash, and nothing from outside comes in while the battle runs.
 The circle that goes with the player (D139) stays without an edge. Not built yet. Every walk and dash asks
 `INavigationQuery`, so `SessionNavigation` is the place. Who already stands inside: D144. Fleeing: D143.
 
-### D143: No running from a trainer battle · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+### D143: No running from a trainer battle · **Accepted** (owner, 2026-12-18) · trainer_battle ([plan](../14_trainer_battle/PLAN.md))
 It ends by winning or losing. The flee distance (D54, D130) doesn't count in it. Fights in the open world keep it.
 
-### D144: Bystanders in a trainer's field disappear while the battle runs · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+### D144: Bystanders in a trainer's field disappear while the battle runs · **Accepted** (owner, 2026-12-18) · trainer_battle ([plan](../14_trainer_battle/PLAN.md))
 A wild Pokemon or NPC that stands in the field when the battle starts is gone until it ends, then back as it was.
 *Alternative:* it may walk out but not back in (the session's proposal).
 
-### D145: A trainer's field is a rectangle drawn in the Tiled map, beside the trainer · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+### D145: A trainer's field is a rectangle drawn in the Tiled map, beside the trainer · **Accepted** (owner, 2026-12-18) · trainer_battle ([plan](../14_trainer_battle/PLAN.md))
 So every trainer can have their own. *Alternative:* a size around the two sides.
 
-### D146: Should a battle be a state? · **Open** (asked by the owner, 2026-12-18) · trainer battles (no plan yet)
-D50 rejected an `IGameState` on the stack. Recommended: keep D50, and give the battle explicit phases inside the session
-(intro, fighting, next Pokemon, end), with one place that enters and one that leaves it.
+### D146: A battle isn't a screen state; it gets phases inside the session, open to a separate battlefield · **Accepted** (owner, 2026-12-18) · trainer_battle T01, T06
+Keeps D50. Intro, fighting, sending out the next one, outro; one place that enters and one that leaves. *Alternative:* an
+`IGameState` on the stack: it would have to run the world itself, or share the input with the state below.
+
+### D147: The director decides the rules, a stage the world around them · **Proposed** (session, 2026-12-18) · trainer_battle T01, T06
+`BattleVenue` (data) says where, `IBattleStage` (a port, implemented in session/) makes room and restores it. Without a venue
+the stage isn't called and there is only the fighting phase, so the open world doesn't change. A separate battlefield is a
+venue with a map and more to do in the stage. `BattleSetup::venue` replaces `area` (D141).
+
+### D148: Who disappears keeps everything but its position · **Proposed** (session, 2026-12-18) · trainer_battle T02
+`AwayComponent` holds the `PositionComponent` meanwhile. Every system that draws, moves, hits or triggers needs a position,
+so none needs a check. Also used for a party that isn't sent out yet. Away are creatures and those with the new marker
+`npc`; props and items stay. *Alternatives:* destroy and spawn again (level, HP and swarm lost); a flag (every system would check it).
+
+### D149: The edge asks who you are · **Proposed** (session, 2026-12-18) · trainer_battle T03
+`SessionNavigation::isBlocked`: a fighter's box stays wholly inside the area, every other one wholly outside.
+
+### D150: A scene has named areas, rectangles in Tiled's object layer `areas` · **Proposed** (session, 2026-12-18) · trainer_battle T04
+The trainer names one (D145). *Alternative:* the rectangle in the trainer's own properties: not drawn in Tiled.
+
+### D151: A trainer is a component with a field and a party · **Proposed** (session, 2026-12-18) · trainer_battle T05
+`trainer {field, party: [{species, level, moves?}]}` on an NPC with a script. The party is made for each battle and gone after
+it. *Alternative:* a file per trainer: worth it once one trainer appears in several places.
+
+### D152: A fade, then both sides at their places; afterwards the player is back where they stood · **Proposed** (session, 2026-12-18) · trainer_battle T06
+The places follow from the field. *Alternative:* walking there: needs scripted walking around obstacles.
+
+### D153: A trainer's Pokemon give exp as wild ones do · **Proposed** (session, 2026-12-18) · trainer_battle T06
+As each faints (D131). *Alternative:* half as much again, as in the original games.
+
+### D154: After a loss the trainer fights again, after a win not · **Proposed** (session, 2026-12-18) · trainer_battle T07
+A beaten trainer is remembered for the session; the script asks with the `if` condition `beaten`. *Alternative:* the
+one-shot flag of a script: it is set after a loss too.
+
+### D155: Branch and commits · **Proposed** (session, 2026-12-18) · all T steps
+Branch `trainer_battle` from `group_battle` (or from `main` once the owner has merged that). `[Trainer TNN] <summary>`, one
+commit per step, never pushed.
