@@ -86,6 +86,8 @@ namespace
         std::vector<FloatRect> bars;        // the world rects that aren't the aim marker, in order
         std::vector<FloatRect> debugRects;  // in order
         std::vector<engine::RingDraw> rings; // in order
+        int hudRects = 0;                   // the screen rects
+        std::vector<std::string> hudTexts;  // the screen texts, in order
 
         void add(const std::string &call)
         {
@@ -129,7 +131,9 @@ namespace
         void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) override
         {
             frame_.add(screenSpace ? "hud" : color == kAimColor ? "aim" : "bar");
-            if (!screenSpace && color != kAimColor)
+            if (screenSpace)
+                ++frame_.hudRects;
+            else if (color != kAimColor)
                 frame_.bars.push_back(FloatRect{{x, y}, {width, height}});
         }
         void drawRing(const engine::RingDraw &ring) override
@@ -137,7 +141,12 @@ namespace
             frame_.add("ring");
             frame_.rings.push_back(ring);
         }
-        void drawText(const ResolvedText &) override { frame_.add(screen_ ? "hud text" : "text"); }
+        void drawText(const ResolvedText &text) override
+        {
+            frame_.add(screen_ ? "hud text" : "text");
+            if (screen_)
+                frame_.hudTexts.push_back(text.text);
+        }
         Vec2f viewportSize() const override { return {1024.f, 576.f}; }
         void present() override {}
         bool isOpen() const override { return true; }
@@ -314,12 +323,21 @@ TEST_SUITE("GameplayRenderer")
     TEST_CASE("during a battle the opponents' list follows the player HUD (D134)")
     {
         Fixture fixture;
+        const auto label = [&](const char *species, int level)
+        { return PlayerHudRenderer::label(fixture.loaded.assets.find<Species>(species)->name, level); };
+        fixture.draw(FontHandle{1});
+        CHECK(fixture.frame.hudTexts == std::vector<std::string>{label("bulbasaur", 5)});
+        const int playerRects = fixture.frame.hudRects;
+
         fixture.startBattle();
         fixture.draw(FontHandle{1});
+        CHECK(fixture.frame.hudTexts == std::vector<std::string>{label("bulbasaur", 5), label("charmander", 3)});
+        CHECK(fixture.frame.hudRects == playerRects + 3); // the wild one's bar: outline, background, fill
+        // Both parts share a layer and depth, where rects (no texture) come before texts (SortKey).
         const std::vector<std::string> &calls = fixture.frame.calls;
-        REQUIRE(calls.size() >= 5);
-        CHECK(std::vector<std::string>(calls.end() - 5, calls.end()) ==
-              std::vector<std::string>{"screen", "hud", "hud text", "hud", "hud text"});
+        REQUIRE(calls.size() >= 3);
+        CHECK(std::vector<std::string>(calls.end() - 3, calls.end()) ==
+              std::vector<std::string>{"screen", "hud", "hud text"});
     }
 
     TEST_CASE("during a battle its area is on the ground under the sprites, its outside over them and under the bars")
