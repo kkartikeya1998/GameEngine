@@ -1,6 +1,6 @@
 # Trainer battle plan
 
-Status: **proposed**, waiting for the owner (*Questions for the owner*).
+Status: **under way** (the owner asked for T01 on 2026-12-18; the defaults of *Questions for the owner* stand).
 Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D141–D155. Branch:
 `trainer_battle`. Commits: `[Trainer TNN] <summary>`. ⚑ marks a public API or content format change. The general step
 rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
