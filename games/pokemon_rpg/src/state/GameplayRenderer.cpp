@@ -10,6 +10,7 @@
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/AimMarkerRenderer.h"
 #include "pokemon_rpg/state/BattleAreaRenderer.h"
+#include "pokemon_rpg/state/BattleFadeRenderer.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/MapRenderer.h"
 #include "pokemon_rpg/state/OpponentListRenderer.h"
@@ -55,7 +56,8 @@ GameplayRenderer::GameplayRenderer(ResourceCache &resources, const AssetDatabase
 }
 
 CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSession &session, FontHandle font,
-                                    std::optional<PlayerHudRenderer::Notice> levelUp) const
+                                    std::optional<PlayerHudRenderer::Notice> levelUp,
+                                    std::optional<SendOutNoticeRenderer::Notice> sentOut) const
 {
     const Registry &registry = session.world().registry(); // render only reads
 
@@ -67,6 +69,10 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     }
 
     const Map &map = session.activeMap();
+    const BattleDirector &battles = session.battles();
+    // A battle with a venue begins before its field is there: until then, in
+    // the first fade, the scene looks as it did before (D152).
+    const bool fieldToCome = battles.phase() == BattlePhase::Intro && !battles.atVenue();
 
     // Only the tiles in the camera view, plus one tile around it (D36).
     const Culling::TileRange tiles =
@@ -74,7 +80,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     MapRenderer::submitTiles(renderSystem, resources_, map, tiles);
 
     // A running battle's area (D139, D141): on the ground, its outside over the sprites.
-    if (const std::optional<BattleArea> area = session.battles().area())
+    if (const std::optional<BattleArea> area = battles.area())
         BattleAreaRenderer::submit(renderSystem, *area, view, config_.battle.areaLook);
 
     // Under the sprites: on the ground layer, or just behind their entity on a top (D87).
@@ -109,14 +115,16 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     });
 
     // After the sprites, on a layer above them (B07).
-    HealthBarRenderer::submit(renderSystem, registry, config_.battle.healthBar);
+    if (!fieldToCome)
+        HealthBarRenderer::submit(renderSystem, registry, config_.battle.healthBar);
     // The aim marker, during a battle only. Through this frame's view, so it
     // sits under the mouse even while the camera moves; update's aim lags by
     // that frame (D59).
     const InputManager &input = input_;
-    AimMarkerRenderer::submit(renderSystem, registry, session.player(),
-                              windowToWorld(input.mousePosition(), input.windowSize(), view),
-                              config_.battle.aimMarker);
+    if (!fieldToCome)
+        AimMarkerRenderer::submit(renderSystem, registry, session.player(),
+                                  windowToWorld(input.mousePosition(), input.windowSize(), view),
+                                  config_.battle.aimMarker);
 
     if (font.valid())
         registry.each<TextRenderComponent, PositionComponent>(
@@ -129,7 +137,14 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     PlayerHudRenderer::submit(renderSystem, registry, assets_, session.player(), font,
                               config_.playerHud, config_.battle.healthBar, levelUp);
     // Bottom right, the running battle's opponents (D134); none without a battle.
-    OpponentListRenderer::submit(renderSystem, registry, assets_, session.battles().opponents(), font, config_);
+    if (!fieldToCome)
+        OpponentListRenderer::submit(renderSystem, registry, assets_, battles.opponents(), font, config_);
+    // Top centre, the next of a led team (D157).
+    if (sentOut)
+        SendOutNoticeRenderer::submit(renderSystem, font, *sentOut, config_.playerHud);
+
+    // Last, over the world and the HUD (D152).
+    BattleFadeRenderer::submit(renderSystem, battles.phase(), battles.phaseProgress());
 
     return view;
 }

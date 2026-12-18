@@ -84,8 +84,9 @@ struct BattleConfig
     // circle (tiles, D139), so that it goes round everyone. From game.json "battle".
     float areaMargin = 0.2f;
     // A battle with a venue (trainer_battle T01, BattlePhase), in seconds: one
-    // fade (its Intro and its Outro are two each, out and in), and the wait from
-    // a faint until the next opponent is in the field.
+    // fade (its Intro and its Outro are two each, out and in; 0: none is seen), and
+    // the wait from a faint until the next opponent is in the field. From
+    // game.json "battle".
     float fade = 0.3f;
     float sendOut = 1.f;
     HealthBarConfig healthBar;

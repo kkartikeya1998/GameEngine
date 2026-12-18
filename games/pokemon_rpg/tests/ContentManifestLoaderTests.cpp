@@ -328,6 +328,8 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(none.reserveCircle == doctest::Approx(2.f));
         CHECK(none.linger == doctest::Approx(1.f));
         CHECK(none.areaMargin == doctest::Approx(0.2f));
+        CHECK(none.fade == doctest::Approx(0.3f));
+        CHECK(none.sendOut == doctest::Approx(1.f));
         const BattleTuning set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle;
         CHECK(set.attackBuffer == doctest::Approx(0.4f));
         CHECK(set.hurtTime == doctest::Approx(0.3f));
@@ -336,6 +338,8 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(set.reserveCircle == doctest::Approx(2.5f));
         CHECK(set.linger == doctest::Approx(0.5f));
         CHECK(set.areaMargin == doctest::Approx(0.75f));
+        CHECK(set.fade == 0.f); // allowed: no fade is seen
+        CHECK(set.sendOut == doctest::Approx(1.5f));
     }
 
     TEST_CASE("a broken battle section lists every problem")
@@ -343,7 +347,7 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 8 errors:"
+              "ContentManifest: 10 errors:"
               "\n  " + at + "battle.attackBuffer: must be > 0" +
               "\n  " + at + "battle.hurtTime: must be > 0" +
               "\n  " + at + "battle.attackers: must be >= 1" +
@@ -351,6 +355,8 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "battle.reserveCircle: must be > 0" +
               "\n  " + at + "battle.linger: must be > 0" +
               "\n  " + at + "battle.areaMargin: must be > 0" +
+              "\n  " + at + "battle.fade: must be >= 0" +
+              "\n  " + at + "battle.sendOut: must be > 0" +
               "\n  " + at + "battle.fleeDistance: unknown key");
     }
 

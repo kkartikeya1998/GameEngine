@@ -202,6 +202,8 @@ namespace
 
     // Follows the player, but not its dash: while it uses a move the camera
     // stays where the motion brings it back to (ActorAction::homeOf: the dash's origin, D60).
+    // In a battle's field that fits the view it rests on the field's middle (D152);
+    // a larger one it follows the player in, as anywhere.
     void camera(SessionContext &ctx)
     {
         auto *pos = ctx.registry.get<PositionComponent>(ctx.player);
@@ -213,6 +215,15 @@ namespace
         {
             target.x = home->x;
             target.y = home->y;
+        }
+        if (const std::optional<BattleArea> area = ctx.battles.area(); area && ctx.battles.atVenue())
+        {
+            const Vec2f size = area->bounds().size;
+            if (size.x <= cam->viewWidth && size.y <= cam->viewHeight)
+            {
+                target.x = area->center.x;
+                target.y = area->center.y;
+            }
         }
         CameraSystem::update(target, mapWorldBounds(ctx.map), *cam);
     }

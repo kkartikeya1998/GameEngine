@@ -62,15 +62,18 @@ add_library(pokemon_rpg STATIC
     src/state/GameplayRenderer.cpp
     src/state/FeedbackPopups.cpp
     src/state/LevelUpNotice.cpp
+    src/state/SendOutNotice.cpp
     src/state/GameplayBindings.cpp
     src/state/MapRenderer.cpp
     src/state/HealthBarRenderer.cpp
     src/state/AimMarkerRenderer.cpp
     src/state/BattleAreaRenderer.cpp
+    src/state/BattleFadeRenderer.cpp
     src/state/ShadowRenderer.cpp
     src/state/HudBar.cpp
     src/state/PlayerHudRenderer.cpp
     src/state/OpponentListRenderer.cpp
+    src/state/SendOutNoticeRenderer.cpp
     src/state/EvolutionAnimation.cpp
     src/state/EvolutionState.cpp
     src/state/DamagePopup.cpp

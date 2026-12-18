@@ -122,7 +122,8 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
-    // "battle": the attack buffer, Hurt, how several opponents share the fight and the area's margin.
+    // "battle": the attack buffer, Hurt, how several opponents share the fight, the area's margin and the
+    // times of a battle with a venue.
     void readBattle(JsonReader &in, BattleTuning &battle)
     {
         const auto positive = [&in](const char *key, float &value)
@@ -147,6 +148,12 @@ namespace
             in.error("reserveCircle", "must be > circle");
         positive("linger", battle.linger);
         positive("areaMargin", battle.areaMargin);
+        const float fade = in.optional("fade", battle.fade);
+        if (fade >= 0.f)
+            battle.fade = fade;
+        else
+            in.error("fade", "must be >= 0");
+        positive("sendOut", battle.sendOut);
     }
 
     // Every value > 0, and low below height (a top between them couldn't be

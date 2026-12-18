@@ -2092,6 +2092,67 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes.size() == 1);
     }
 
+    TEST_CASE("OpponentSentOut for each who joins in SendOut, not for those who fight from the start; atVenue from enter to leave")
+    {
+        VenueFixture f;
+        std::vector<OpponentSentOut> sent;
+        const Subscription sub =
+            f.events.subscribe<OpponentSentOut>([&sent](const OpponentSentOut &e) { sent.push_back(e); });
+        const std::vector<EntityID> team = f.flock(4);
+        BattleSetup setup = f.venueSetup(team);
+        setup.atOnce = 2;
+        REQUIRE(f.director->start(setup, f.record()).ok());
+        f.pass(1);
+        CHECK_FALSE(f.director->atVenue());
+        f.pass(1); // black
+        CHECK(f.director->atVenue());
+        f.pass(2);
+        REQUIRE(f.director->phase() == BattlePhase::Fighting);
+
+        f.setHP(team[0], 0);
+        f.setHP(team[1], 0);
+        f.pass(4);
+        REQUIRE(f.director->phase() == BattlePhase::SendOut);
+        CHECK(sent.empty());
+        f.pass(1);
+        REQUIRE(f.director->phase() == BattlePhase::Fighting);
+        REQUIRE(sent.size() == 2);
+        for (std::size_t i = 0; i < sent.size(); ++i)
+        {
+            CAPTURE(i);
+            CHECK(sent[i].player == f.player);
+            CHECK(sent[i].opponent == team[i + 2]);
+            CHECK(sent[i].species == f.assets->handle<Species>("charmander"));
+        }
+
+        f.setHP(team[2], 0);
+        f.setHP(team[3], 0);
+        f.pass(1);
+        REQUIRE(f.director->phase() == BattlePhase::Outro);
+        CHECK(f.director->atVenue());
+        f.pass(2); // black
+        CHECK_FALSE(f.director->atVenue());
+        f.pass(2);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(sent.size() == 2);
+    }
+
+    TEST_CASE("in the open world a reserve joins without OpponentSentOut, and the battle is at no venue")
+    {
+        VenueFixture f;
+        int sent = 0;
+        const Subscription sub = f.events.subscribe<OpponentSentOut>([&sent](const OpponentSentOut &) { ++sent; });
+        const std::vector<EntityID> birds = f.flock(2);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        f.pass(1);
+        CHECK(f.director->area().has_value());
+        CHECK_FALSE(f.director->atVenue());
+        f.setHP(birds[0], 0);
+        f.pass(1);
+        CHECK(f.fights(birds[1]));
+        CHECK(sent == 0);
+    }
+
     TEST_CASE("a beaten opponent is taken out in that step, released and back from its dash, before a wild one is destroyed")
     {
         VenueFixture f;

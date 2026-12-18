@@ -23,6 +23,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     AimMarkerTests.cpp
     BattleAreaTests.cpp
     BattleBoundsTests.cpp
+    BattleFadeTests.cpp
     BattleStageTests.cpp
     BattleVenueTests.cpp
     PlayerHudTests.cpp
@@ -30,6 +31,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     GameplayRendererTests.cpp
     FeedbackPopupsTests.cpp
     LevelUpNoticeTests.cpp
+    SendOutNoticeTests.cpp
     EvolutionAnimationTests.cpp
     TextWrapTests.cpp
     ActorActionTests.cpp

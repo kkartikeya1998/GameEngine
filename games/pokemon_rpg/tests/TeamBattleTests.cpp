@@ -11,6 +11,7 @@
 
 #include "TestPresenter.h"
 #include "TestTeam.h"
+#include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -29,9 +30,11 @@
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
+#include "pokemon_rpg/state/SendOutNotice.h"
 
 namespace pokemon_rpg
 {
+using engine::CameraComponent;
 using engine::CollisionComponent;
 using engine::Direction;
 using engine::DirectionComponent;
@@ -273,6 +276,54 @@ TEST_SUITE("TeamBattle")
         REQUIRE(f.tickToTheEnd());
         CHECK(f.where(player) == TestTeam::kPlayer);
         CHECK(f.tickUntil([&] { return x() > 560.f; }, walking(1.f, 0.f))); // the edge was at 512
+    }
+
+    TEST_CASE("the camera rests on the field while the player walks in it, and is back on the player afterwards")
+    {
+        Fixture f("team_battle_camera"); // the view is 16 x 9 tiles here, so the field fits
+        const EntityID player = f.session.player();
+        const auto camera = [&]
+        {
+            const auto *cam = f.registry.get<CameraComponent>(f.session.camera());
+            return Vec2f{cam->centerX, cam->centerY};
+        };
+        const Vec2f middle{704.f, 352.f};
+        f.tick();
+        const Vec2f before = camera();
+        CHECK(before.y == TestTeam::kPlayer.y);
+
+        f.talk();
+        f.tick();
+        CHECK(camera() == before);
+        REQUIRE(f.tickUntil([&] { return f.session.battles().atVenue(); }));
+        CHECK(camera() == middle);
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        f.health(player) = HealthComponent{5000, 5000}; // the leader attacks meanwhile
+        CHECK(f.tickUntil([&] { return f.where(player).x > 860.f; }, walking(1.f, 0.f)));
+        CHECK(camera() == middle);
+
+        f.faint(player);
+        REQUIRE(f.tickUntil([&] { return !f.session.battles().atVenue(); }));
+        CHECK(f.session.battles().isRunning()); // black
+        CHECK(camera() == before);
+    }
+
+    TEST_CASE("each member is named as it is sent out, the leader isn't")
+    {
+        Fixture f("team_battle_notice");
+        const SendOutNotice notice(f.events, f.team.loaded.assets);
+        const auto names = [&]
+        {
+            const auto shown = notice.shown();
+            return shown ? std::vector<std::string>{shown->names.begin(), shown->names.end()} : std::vector<std::string>{};
+        };
+        f.talk();
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        CHECK(names().empty());
+        f.faint(f.leader);
+        CHECK(names().empty()); // not before it is there
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        CHECK(names() == std::vector<std::string>{"Charmander"});
     }
 
     TEST_CASE("lost: the player has full HP and is back, and so is the leader, beaten before or not")

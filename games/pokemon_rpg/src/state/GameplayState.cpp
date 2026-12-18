@@ -68,6 +68,8 @@ void GameplayState::onEnter()
     popups_.emplace(ctx_.events, *session_);
     // The level up of the player: a notice beside the HUD's exp bar.
     levelUp_.emplace(ctx_.events, *session_);
+    // The next Pokemon of a led team: a line at the top.
+    sentOut_.emplace(ctx_.events, ctx_.engine.assets);
 
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
@@ -77,6 +79,7 @@ void GameplayState::onEnter()
 void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
+    sentOut_.reset();
     levelUp_.reset(); // before the session they hold
     popups_.reset();
     session_.reset();
@@ -118,6 +121,7 @@ void GameplayState::update(const FrameTime &frameTime)
 #endif
 
     levelUp_->update(static_cast<float>(frameTime.dt));
+    sentOut_->update(static_cast<float>(frameTime.dt));
     session_->tick(frameTime, intent.control);
 }
 
@@ -127,7 +131,8 @@ void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
         return;
 
     const auto levelUp = levelUp_ ? levelUp_->shown() : std::nullopt;
-    lastView_ = renderer_.render(renderSystem, *session_, font_, levelUp); // for the next update's aim
+    const auto sentOut = sentOut_ ? sentOut_->shown() : std::nullopt;
+    lastView_ = renderer_.render(renderSystem, *session_, font_, levelUp, sentOut); // for the next update's aim
 }
 
 } // namespace pokemon_rpg

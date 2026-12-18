@@ -296,10 +296,16 @@ void BattleDirector::fillUp()
             return;
         if (opponent.fighting)
             continue;
-        if (phase_ == BattlePhase::SendOut) // only with a venue; at the start enter places them
+        const bool sentOut = phase_ == BattlePhase::SendOut; // only with a venue; at the start enter places them
+        if (sentOut)
             stage_.bringIn(opponent.id, setup_.venue->opponentPlace);
         opponent.fighting = true;
         join(opponent.id);
+        if (sentOut)
+        {
+            const auto *creature = registry_.get<CreatureComponent>(opponent.id);
+            events_.publish(OpponentSentOut{player_, opponent.id, creature ? creature->species : AssetHandle<Species>{}});
+        }
         ++fighting;
     }
 }

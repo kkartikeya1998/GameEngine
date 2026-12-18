@@ -72,6 +72,17 @@ struct OpponentDefeated
     bool team = false;
 };
 
+/// BattleDirector: the next of a side that sends its Pokemon out one after the
+/// other is in the field (trainer_battle T06b, D157): `opponent`, of `species`, fights
+/// `player` from now on. Once for each, in a battle with a venue only, and not
+/// for those who fight from the start: in the open world a reserve joins without it.
+struct OpponentSentOut
+{
+    engine::EntityID player;
+    engine::EntityID opponent;
+    engine::AssetHandle<Species> species{};
+};
+
 /// BattleDirector, when `player`'s battle ends: its combatant components are
 /// removed, and on Lost the player's HP was restored to max. Whom the player
 /// beat was said by OpponentDefeated.

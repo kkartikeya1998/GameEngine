@@ -27,9 +27,9 @@ all of this page but §5.6 is the open world.
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
 | ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
-| events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
+| events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
-| state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07) |
+| state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05) |
 
 ## 2. Important types
@@ -38,7 +38,8 @@ all of this page but §5.6 is the open world.
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
 | `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, venue, canFlee, team}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136); `venue`: §5.6; `canFlee` false: the flee distance doesn't count (D143); `team`: they are a leader and its team, which `OpponentDefeated` passes on (D153). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
-| `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`, and for a box `containsBox` (all of it) and `overlapsBox` (any of it; T03). `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. |
+| `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`, and for a box `containsBox` (all of it) and `overlapsBox` (any of it; T03). `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. `atVenue()` says whether it is a venue's. |
+| `OpponentSentOut` | The event at the next one of a led team, in a battle with a venue only (trainer_battle T06b). §5.6. |
 | `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade. Without a venue a battle is `Fighting` from start to end. §5.6. |
 | `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). `inField(field, leader)` works the places out for a led team (D152): see §5.6. |
 | `IBattleStage` | The port through which the director has the world make room and be restored: `makeParty`, `enter`, `bringIn`, `takeOut`, `leave`, `forget` (D147). Implemented by the session's `BattleStage` (trainer_battle T06a, §5.6); the tests' `TestBattleStage` records the calls. |
@@ -264,7 +265,7 @@ stateDiagram-v2
 - An opponent with no reach stands still, takes no turn and doesn't count as fighting here.
 - The wander AI skips a reserve as it skips a combatant, and a swarm whose leader is in either keeps its focus.
 
-### 5.6 With a venue: phases and the stage (trainer_battle T01, T06a, D146, D147)
+### 5.6 With a venue: phases and the stage (trainer_battle T01, T06, D146, D147)
 
 ```mermaid
 stateDiagram-v2
@@ -313,7 +314,16 @@ What the session's `BattleStage` does, the only code that hides, brings back or 
 
 - Each of a team gives exp as it faints, the leader too: `OpponentDefeated::team` (D153).
 - `makeParty` while a battle runs keeps what must come back for that one; its `leave` takes both teams away.
-- Not there yet: the fade on the screen, the camera at rest, the line at the next Pokemon (T06b), `beaten` (T07), a team in a map (T08).
+- Not there yet: `beaten` (T07), a team in a map (T08).
+
+What is seen of it (T06b, D152), nothing of which happens without a venue:
+
+| What | How |
+|---|---|
+| The fade | `BattleFadeRenderer`, last in the frame, over the world and the HUD: from clear to black and back in `Intro` and `Outro`, by `phaseProgress()`. Black for the middle fifth, as the world changes in the first step past the middle and a slow frame draws it some steps later. A menu opened meanwhile lies over it. With `battle.fade` 0 nothing is drawn |
+| Health bars, aim marker, opponents' list | `GameplayRenderer` leaves them out until the field is there (`Intro` and not `atVenue()`), although the battle has begun |
+| The camera | The `Camera` entry: while `atVenue()` and the field fits the view (8 × 4.5 tiles), it rests on the field's middle, still kept inside the map. In a larger field it follows the player as ever. It jumps there and back while the screen is black |
+| "Charmander joins in!" | `OpponentSentOut`, published in `SendOut` after `bringIn` for each that joins, so not for the leader → `SendOutNotice` → `SendOutNoticeRenderer`: top centre, 2 s, the fight goes on. Several sent out at once are listed |
 
 ## 6. Notes and risks
 
@@ -365,5 +375,5 @@ What the session's `BattleStage` does, the only code that hides, brings back or 
 | Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
-| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `PlayerHudRenderer`, `OpponentListRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
+| Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `PlayerHudRenderer`, `OpponentListRenderer`, `BattleFadeRenderer`, `SendOutNotice`, `SendOutNoticeRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
 | Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `swarm_battle.interaction.json`, `swarm_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |
