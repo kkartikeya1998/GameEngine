@@ -1617,5 +1617,12 @@ and it can't dim the rest); a shader (more control, such as a soft edge, later i
 ### D141: A battle can be given a fixed area, a circle or a rectangle · **Accepted** (owner, 2026-12-18: trainer battles get a fixed rectangle) · group_battle G09
 `BattleSetup::area`, an optional `BattleArea`: given, it never moves; without one the circle of D139 goes with the
 player. `BattleArea` has a shape, and `contains` and the renderer take both. Nothing in content sets it yet. For the
-trainer battles' plan: how content names the field (a rectangle in the map, or a size around the two sides), and what
-its edge does. Today it does nothing: the player can walk out, and opponents circle the player, also beyond the edge.
+trainer battles' plan: how content names the field (a rectangle in the map, or a size around the two sides), and the
+edge (D142). Today the edge does nothing: the player can walk out, and opponents circle the player, also beyond it.
+
+### D142: A fixed field's edge stops both sides, and keeps everything else out · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+Nobody in the battle leaves the field, by walking or by a dash, and nothing from outside comes in while the battle runs.
+The circle that goes with the player (D139) stays without an edge. Not built yet. Every walk and dash asks
+`INavigationQuery`, so `SessionNavigation` is the place. The plan must settle: who already stands inside or on the edge
+when the battle starts, and fleeing: in a closed field the player can't get `fleeDistance` away unless it is larger than
+that, so such a battle ends by winning or losing.

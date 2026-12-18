@@ -105,7 +105,11 @@ namespace
         explicit FrameRecorder(Frame &frame) : frame_(frame) {}
 
         void clear() override {}
-        void beginWorldView(const CameraView &view) override { frame_.worldView = view; }
+        void beginWorldView(const CameraView &view) override
+        {
+            frame_.worldView = view;
+            screen_ = false; // a new frame starts in the world
+        }
         void setDefaultView() override
         {
             screen_ = true;
