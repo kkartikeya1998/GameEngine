@@ -7,7 +7,7 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 
 ## Next step
 
-**T06a: The stage: enter, send out, leave** ⚑, once the owner has run T05's tests. A "trainer" is a Pokemon that leads a team, not a person (D156).
+**T06a: The stage: enter, send out, leave** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
 The owner answered Q5–Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
 otherwise. The leader fights first, then its team in order (D157).
 
@@ -21,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T02 | Being away ⚑ | done | ed0e060 | 2026-12-18 | `AwayComponent`, `Presence::leave / comeBack` (`ecs/presence`), the `npc` component on `characters/fox`. Nothing calls `Presence` yet. No behaviour change |
 | T03 | The edge | done | 5a65ecc | 2026-12-18 | `BattleBounds` (session/), asked by `SessionNavigation::isBlocked`; `BattleArea::containsBox` and `overlapsBox`. Nothing sets bounds yet. No behaviour change |
 | T04 | Areas in a scene ⚑ | done | 1c9342a | 2026-12-18 | `Scene::areas` (name → `FloatRect`, world px), optional in the file; rectangles in Tiled's object layer `areas`. No shipped map has one. No behaviour change |
-| T05 | A team and its leader in content ⚑ | done, tests pending | this commit | 2026-12-18 | `team` (`TeamDef`, `TeamComponent` with the field in world px), checked against the scene's areas (`SceneParser`) and the forms; its members in `SessionContent::teams`, from the new template `creatures/trained_base`. No shipped map has a team. No behaviour change |
+| T05 | A team and its leader in content ⚑ | done | 5ce258e | 2026-12-18 | `team` (`TeamDef`, `TeamComponent` with the field in world px), checked against the scene's areas (`SceneParser`) and the forms; its members in `SessionContent::teams`, from the new template `creatures/trained_base`. No shipped map has a team. No behaviour change |
 | T06a | The stage: enter, send out, leave ⚑ | todo | | | |
 | T06b | The stage: what is seen ⚑ | todo | | | |
 | T07 | Beaten, and fighting again ⚑ | todo | | | |
@@ -58,6 +58,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | T05 | The owner ran the tests: they pass. T05 done |
 | 2026-12-18 | T05 | `team` in content, in three checks: the component's own, against the scene, against the forms. A leader needs `movement` (D151). The check of `moves` is shared with `creature`. The engine is unchanged: the leader's box comes from a spawn into a registry of its own. `import_tiled.py --check` and `import_pokemon.py --check`: nothing differs. Debug and Release build without warnings; tests not run (the owner's). 9 new cases: 3 in GameComponents, 2 each in SceneParser and SessionContent, 1 each in SceneSpawner and ShippedContent |
 | 2026-12-18 | T04 | The owner ran the tests: they pass. T04 done |
 | 2026-12-18 | T04 | Areas, read like the spawns. The 1e-3 tiles of slack are one constant now, for areas and swarms. A class or property on an area is an error (D150). The importer was tried on 22 temporary maps outside the repo, 2 good and 20 with an error; `--check`: 2 scenes match their maps. Debug and Release build without warnings; tests not run (the owner's). 6 new cases: 5 in SceneParser, 1 in SceneLibrary |
