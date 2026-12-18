@@ -137,11 +137,11 @@ flowchart LR
 { "template": true, "components": { "swarm": {} } }
 
 // placed in the scene (generated from a Tiled point of class "swarms/flock")
-{ "id": "forest_swarm", "prefab": "swarms/flock", "at": [6.5, 1.25],
+{ "id": "forest_swarm", "prefab": "swarms/flock", "at": [8, 2.75],
   "components": { "swarm": {
     "leader": "fearow_1",                                              // left out: leaderless
     "members": ["spearow_1", "spearow_2", "spearow_3", "spearow_4"],   // without the leader
-    "roam": [2.5, 0.75]                                                // tiles to each side of "at"
+    "roam": [2, 0.75]                                                  // tiles to each side of "at"
     // "spread": 1, "spacing": 0.6                                     // tiles, the defaults
   } } }
 ```
@@ -235,10 +235,11 @@ others hear of it one step later (17 ms).
 ### W04: The swarm of viridian_forest ⚑ `[S]`
 
 - `maps/viridian_forest.tmj`: the `forest_swarm` point as above; the Spearow lose `wander.allowedTiles`; the Fearow
-  moves from (1.5, 2) to (6.5, 1.75) and leads (D125). Then `import_tiled.py`.
-- The territory is x 4–9, y 0.5–2: the block the Spearow have today, without the strip at the top where a hovering bird
-  is drawn outside the map. Its lowest edge plus the 1.25-tile ambush ends at about y 3.3, so the arrival at (5.5, 6.25)
-  stays safe.
+  moves from (1.5, 2) to (7.75, 2.75) and leads (D125). Then `import_tiled.py`.
+- The territory is x 6–10, y 2–3.5. A hovering Fearow is drawn up to 1.9 tiles above its position (its frame and
+  `flight.height`), so nothing higher up fits in the map; the first one, x 4–9, y 0.5–2, was too high (found in the
+  game). It starts right of the treasure chest at (5.5, 2.4), which would block the birds. Its lowest edge plus the
+  1.25-tile ambush ends at y 4.75, so the arrival at (5.5, 6.25) stays safe.
 - Docs: `game-battle.md` (the shipped battles), this plan's README, the project README if it names the flock.
 - Tests: ShippedContent: the scene spawns 14 entities, not 13; the Fearow leads the four; the test of M07d that expects
   the Spearow's tiles and a Fearow apart is rewritten; everyone starts inside the territory.

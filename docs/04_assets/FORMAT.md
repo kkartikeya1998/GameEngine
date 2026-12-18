@@ -489,19 +489,20 @@ members gather around their leader; when it faints, the next member leads. A swa
 around `at` first, then goes on every 6–10 s to a random tile within 2 tiles, inside the territory.
 
 ```json
-{ "id": "forest_swarm", "prefab": "swarms/flock", "at": [6.5, 1.25],
-  "components": { "swarm": { "leader": "fearow_1", "members": ["spearow_1", "spearow_2"], "roam": [2.5, 0.75] } } }
+{ "id": "forest_swarm", "prefab": "swarms/flock", "at": [8, 2.75],
+  "components": { "swarm": { "leader": "fearow_1", "members": ["spearow_1", "spearow_2"], "roam": [2, 0.75] } } }
 ```
 
 - `leader` is an entity id; left out, the swarm has none. `members` (required) lists the others, without the leader, in
   the order they take over the lead (D121). Together at least two.
-- `roam` (required) is the territory: tiles to each side of `at`, both above 0.
+- `roam` (required) is the territory: tiles to each side of `at`, both above 0. Keep a flyer's about 2 tiles below the
+  top of the scene: it is drawn above its position, by its frame and `flight.height` (`game.json`).
 - `spread` (default 1) is how far from the swarm's gathering point a member goes, and `spacing` (default 0.6) the room
   between two members, both in tiles and above 0; `spacing` is at most `spread`.
 - Checked with the scene, once the rest of it is right: every id is an entity of the scene with `wander` and without
   `wander.allowedTiles` (the territory replaces them), in one swarm only, and the territory lies in the scene.
 - In Tiled it is a point of class `swarms/flock` with the string properties `swarm.leader`, `swarm.members`
-  (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2.5, 0.75]`).
+  (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2, 0.75]`).
 
 Each name is registered once, with everything the loader needs:
 

@@ -22,7 +22,7 @@ changed).
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` |
-| assets | `interactions/wild_battle`, `interactions/wild_ambush`; on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the north-east: four Spearow (proximity, 1.25 tiles, level 3–5) led by a Fearow (press: Battle, level 6–8), so reaching the Fearow means passing the Spearow (swarm W04, D125) |
+| assets | `interactions/wild_battle`, `interactions/wild_ambush`; on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 3–5) led by a Fearow (press: Battle, level 6–8), so reaching the Fearow means passing the Spearow (swarm W04, D125) |
 
 ## 2. Important types
 
