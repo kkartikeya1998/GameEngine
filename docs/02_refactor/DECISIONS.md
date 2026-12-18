@@ -1684,15 +1684,15 @@ So a trainer battle is a kind of group battle: where D141–D155 say "trainer", 
 trainer's party", its team. The rules of those decisions (a fixed field, no running, bystanders gone, phases) don't change.
 The fox stays: an animal that trades. The plan, its branch and its commits keep their name.
 
-### D157: The leader fights too, and only the active fighters are on the field · **Accepted** (owner, 2026-12-18), but for the leader's place in the order: **Open** · trainer_battle T05, T06a
-The owner: "yes the leader is the one that starts the fight" and "only the active fighters from both sides on the field". So
-who waits its turn isn't in the world, whichever side it is on. Open: whether the leader also fights first. Until the owner says,
-it fights last, as below; ask before T05. Only `IBattleStage::makeParty` and FORMAT's wording depend on it.
+### D157: The leader fights first, and only the active fighters are on the field · **Accepted** (owner, 2026-12-18) · trainer_battle T05, T06a
+The owner: "the leader fights first" and "only the active fighters from both sides on the field". So
+who waits its turn isn't in the world, whichever side it is on. A flock is different: its leader joins last (D127).
 
-From D156 and D127 (a flock's leader joins last). The leader is a creature in the map, not `wild`, with a script and the
+The leader is a creature in the map, not `wild`, with a script and the
 component `team {field, members: [{species, level, moves?}]}` (instead of D151's `trainer`, and no NPC carries it). The
-members are made for the battle and come in one at a time, then the leader itself, as it is. Afterwards it is back in its
-place with full HP, as it isn't wild and so not destroyed. *Alternatives:* a leader that only sends others; a team that stands
+leader opens the fight, as it is; the members are made for the battle and come in after it, one at a time. Afterwards it is back in its
+place with full HP, as it isn't wild and so not destroyed. *Alternatives:* the leader last, as
+a flock's (the session's proposal); a leader that only sends others; a team that stands
 around it, as a flock that fights in a field; several at a time (`atOnce` is there).
 
 ### D158: One against one for now, any number per side later · **Accepted** (owner, 2026-12-18: "could be 1-2 or 2-2 or any number in the future") · trainer_battle, from T05

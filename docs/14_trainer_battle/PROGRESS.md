@@ -8,8 +8,8 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 ## Next step
 
 **T04: Areas in a scene** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
-The owner answered Q5, Q7 and Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
-otherwise. **Before T05, ask Q6:** does the leader fight first, or last of its team? T04 doesn't depend on it.
+The owner answered Q5–Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
+otherwise. The leader fights first, then its team in order (D157).
 
 ## Status
 
@@ -44,7 +44,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T02 | In `leave` the player goes back to their place first, then is re-indexed, then the bystanders come back: `comeBack` finds a free spot by the index as it is | T06a |
 | T02 | `FreeSpot::settle` (after an evolution) checks at height 0: a player who evolves on a low top, or a flyer over one, is moved off it. `nearest` takes a `z` now, so it is one argument | none yet |
 | T03 | `forget` must clear `GameSession`'s `BattleBounds` too: left over after a map change, the edge would stop the new player. The bounds need every opponent as a fighter from the start, or each before its `bringIn` | T06a |
-| D156 | The leader is in its own party and stands in the map until `enter`: `makeParty` must not make it away, or it vanishes while the screen is still fading. Its HP has to be full again after `leave`, won or lost | T06a |
+| D156 | The leader is in its own party and stands in the map until `enter`: `makeParty` must not make it away, or it vanishes while the screen is still fading. It fights first, so `enter` moves it to the opponents' place. Beaten, it must go away but not be destroyed, and be back in its place with full HP after `leave`, won or lost | T06a |
 
 ## Session log
 
@@ -52,6 +52,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | Planning | The owner: the leader fights first (D157, Q6). Plan, port comment and the line at the next Pokemon follow ("Charmander joins in!"). T04 doesn't change |
 | 2026-12-18 | Planning | The owner's answers: the leader fights and starts the fight; only the active fighters are on the field; one against one for now, any number per side must stay possible (D158); the first team as proposed. Open: whether the leader fights first or last (Q6) |
 | 2026-12-18 | T03 | The owner ran the tests: they pass. T03 done |
 | 2026-12-18 | T03 | The edge, in the one question every walk, dash and free spot asks; no mover changed. `SessionNavigation` takes the bounds as an optional pointer, so the tests that build one by hand stay as they are. Debug and Release build without warnings; tests not run (the owner's). 11 new cases: 9 in BattleBounds (their own file, not SessionNavigation's), 2 in BattleArea |
