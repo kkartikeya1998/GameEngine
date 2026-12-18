@@ -1277,9 +1277,8 @@ TEST_SUITE("GameSession")
             const EntityID shot = registry.create();
             registry.add<OneShotComponent>(shot);
             registry.add<LifetimeComponent>(shot).remainingSeconds = 0.5f;
-            const EntityID popup = registry.create();
-            registry.add<LifetimeComponent>(popup).remainingSeconds = 0.5f;
-            return std::vector<EntityID>{wave, shot, popup};
+            session->popUp(session->player(), {100.f, 100.f}, "-12", engine::Color{255, 255, 255, 255});
+            return std::vector<EntityID>{wave, shot, registry.collect<TextRenderComponent>().at(0)};
         };
         const float x = playerX(*session);
         const std::vector<EntityID> left = leaveEffects();
@@ -1289,16 +1288,19 @@ TEST_SUITE("GameSession")
         CHECK(registry.alive(left[1]));
         session->playOutEffects(0.3f);
         CHECK_FALSE(registry.alive(left[1]));
-        CHECK(registry.get<LifetimeComponent>(left[2])->remainingSeconds == 0.5f); // not an effect of a move
+        REQUIRE(registry.alive(left[2]));
+        CHECK(registry.get<TextRenderComponent>(left[2])->color.a == doctest::Approx(127).epsilon(0.02)); // 0.6 of its 1.2 s: half faded
+        session->playOutEffects(0.7f);
+        CHECK_FALSE(registry.alive(left[2]));
         CHECK(playerX(*session) == x);
 
         spawnOpponent(*session);
         pressInteract(*session, f.events);
         REQUIRE(session->battles().isRunning());
         const std::vector<EntityID> held = leaveEffects();
-        session->playOutEffects(1.f); // a pause in a battle
-        CHECK(registry.alive(held[0]));
-        CHECK(registry.alive(held[1]));
+        session->playOutEffects(2.f);
+        for (const EntityID id : held)
+            CHECK(registry.alive(id));
     }
 
     TEST_CASE("an attack press in a battle dashes the player at its aim in the next fixed step, and the opponent loses HP")

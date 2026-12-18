@@ -86,8 +86,8 @@ public:
 
     // For a frame without a tick, because an overlay (a dialogue, the evolution)
     // freezes the world: the moves' effects left over from a battle play on and end,
-    // so none stands still under it. A wave on its way breaks. Nothing
-    // else moves, and nothing at all while a battle runs: there a pause holds them.
+    // and the popups rise and fade, so none stands still under it. A wave on its way
+    // breaks. Nothing else moves, and nothing at all while a battle runs.
     void playOutEffects(float dt);
 
     // Read access for rendering and overlays (Registry has a const API, D37).

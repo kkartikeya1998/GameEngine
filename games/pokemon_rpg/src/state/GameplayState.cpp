@@ -90,6 +90,7 @@ void GameplayState::update(const FrameTime &frameTime)
     LOG_TRACE("Updating State");
     if (!session_)
         return;
+    menuOpen_ = false; // on top again
 
     GameplayIntent intent = bindings_.poll(ctx_.engine.input);
     // An attack press aims at the mouse in the world, through the last frame's
@@ -101,11 +102,13 @@ void GameplayState::update(const FrameTime &frameTime)
     }
     if (intent.openPause)
     {
+        menuOpen_ = true;
         ctx_.engine.states.push(StateFactory::makePause(ctx_));
         return;
     }
     if (intent.openInventory)
     {
+        menuOpen_ = true;
         ctx_.engine.states.push(StateFactory::makeInventory(ctx_, session_->inventory(), session_->player()));
         return;
     }
@@ -127,7 +130,7 @@ void GameplayState::update(const FrameTime &frameTime)
 
 void GameplayState::updateBlocked(const FrameTime &frameTime)
 {
-    if (session_)
+    if (session_ && !menuOpen_)
         session_->playOutEffects(static_cast<float>(frameTime.dt));
 }
 

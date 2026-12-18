@@ -157,8 +157,8 @@ The family is part of the id because the pack uses names twice (`fireball-impact
 | `hit` | `hit` | The middle of the target's body | At each hit, once |
 
 An unknown set, one without its clip, or a clip that is played once but loops, stops the start. Changing a move's look is one line.
-Effects play on under a dialogue or the evolution screen, which freeze the world, once no battle runs
-(`GameSession::playOutEffects`); a wave still on its way breaks there. A pause in a battle holds them. `cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
+Effects and popups play on under a dialogue or the evolution screen, which freeze the world, once no battle runs
+(`GameSession::playOutEffects`); a wave still on its way breaks there. The pause menu and the inventory hold them. `cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
 and for every combatant (D162).
 
 ## 7. Choosing an effect for a move
