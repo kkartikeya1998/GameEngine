@@ -1497,7 +1497,7 @@ in the map's placements (the wild prefabs are generated). No flocking AI (cohesi
 inside the block. *Alternative:* a `flock` behaviour in `CreatureAISystem` (followers pick targets near a leader), a
 step of its own.
 
-### D118: A swarm is its own map object that names its leader and members · **Open** · swarm W01
+### D118: A swarm is its own map object that names its leader and members · **Accepted** (owner, 2026-12-18) · swarm W01
 `"swarm": {"leader", "members", "roam", "spread", "spacing"}` on an entity of its own (`swarms/flock`); `SceneSpawner`
 turns the ids into `EntityID`s. One leader at most by construction, one place for the tuning, the shared state and the
 territory. *Alternative:* `swarm: {id, leader}` on each member: no extra map object and nothing to keep in step when a
@@ -1513,9 +1513,11 @@ Led: the leader's target while it walks, else its position, so the members leave
 within 2 tiles of the last focus every 6–10 s. *Alternatives:* following the leader's position (they trail it); the
 members' centre (a group that only holds together hardly travels).
 
-### D121: A swarm whose leader faints goes on leaderless · **Open** · swarm W03
-No new leader is chosen. While the leader is only in a battle, the focus stays where it was. *Alternatives:* the next
-member leads; the swarm breaks up and each member wanders alone.
+### D121: When the leader faints, the next member leads · **Accepted** (owner, 2026-12-18: the next bird leads, over the proposed "goes on leaderless") · swarm W02
+The next living member in the order of `members` becomes the leader and leaves the list, so a led swarm stays led down
+to its last member, and a swarm is leaderless only if its map object names no leader. While the leader is only in a
+battle it keeps the lead and the focus stays where it was. Entering the scene again restores the authored leader.
+*Rejected:* the swarm goes on leaderless; it breaks up and each member wanders alone.
 
 ### D122: Spread 1 tile, spacing 0.6, one territory box, no catch-up sprint · **Proposed** · swarm W01, W02
 Defaults in the `swarm` component, set per swarm. `roam` (tiles to each side of the swarm's position) replaces the
@@ -1525,11 +1527,11 @@ members' copied `allowedTiles`. Reasons and simulated results: swarm PLAN *The n
 `distance / speed × 1.5 + 0.5` s for the leader and the members, so a 2-tile walk (4.3 s at 60 px/s) can finish.
 *Alternative:* the same for every wanderer: more natural, but it changes every wild Pokemon.
 
-### D124: A swarm lands and takes off together · **Open** · swarm W05
+### D124: A swarm lands and takes off together · **Accepted** (owner, 2026-12-18) · swarm W05
 Only the leader (or a leaderless swarm as a whole) rolls D110's 1 in 4; members ask for the same mode. *Alternative:*
 each rolls for itself, as today: a mix of flying and walking birds.
 
-### D125: The Fearow leads the Spearow of viridian_forest · **Open** · swarm W04
+### D125: The Fearow leads the Spearow of viridian_forest · **Accepted** (owner, 2026-12-18) · swarm W04
 It moves from (1.5, 2) into their block, so reaching it means passing their ambushes. *Alternative:* the swarm's
 territory covers the north-west too, so the birds roam past the Bulbasaur; or the Spearow are leaderless and the Fearow
 stays apart.
