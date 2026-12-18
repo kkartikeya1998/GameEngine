@@ -26,7 +26,8 @@ turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`, `pla
   bottom left the player's HP, also outside battles (`PlayerHudRenderer`).
 
 - **The area:** a circle on the ground around the player and everyone in the battle (`BattleDirector::area`). It goes
-  with the player and changes no rule. A battle can be given a fixed one instead, a circle or a rectangle.
+  with the player and changes no rule. A battle can be given a fixed one instead, a circle or a rectangle, whose edge nobody
+  crosses ([trainer battles](../14_trainer_battle/README.md)).
 
 ## Change the area
 
@@ -36,7 +37,7 @@ turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`, `pla
 | The line, the ground in it | `battleArea.lineWidth`, `colors.line`, `colors.fill`; alpha 0 turns one off |
 | **The rest of the game dimmed** | `"outside": [0, 0, 0, 150]` in `battleArea.colors`. The health bars, the aim marker and the HUD stay bright |
 | Something seen only in the circle (such as a drop) while a battle runs | In the code that draws or uses it: `const auto area = session.battles().area();`, then skip it `if (area && !area->contains(position))`. `area()` is empty without a battle, so afterwards everything shows |
-| **A fixed field** (trainer battles, later) | In the code that starts the battle: `setup.venue` (trainer_battle T01, replaces `setup.area`), whose `area` is `BattleArea::rectangle(box)` (world px) or `BattleArea::circle(center, radius)`. It has the same look, and `contains` works the same. No content key yet, and its edge stops nobody yet: it will stop both sides and keep others out (D141, D142) |
+| **A fixed field** | A Pokemon that leads a `team` is fought in one: a rectangle in the map's layer `areas`, which the team names ([docs/14_trainer_battle](../14_trainer_battle/README.md#make-a-team)). Its edge stops both sides and keeps others out (D142). For another kind of battle, in the code that starts it: `setup.venue`, whose `area` is `BattleArea::rectangle(box)` (world px) or `BattleArea::circle(center, radius)`. It has the same look, and `contains` works the same |
 | Another shape or effect (a soft edge, a pulse) | `BattleAreaRenderer::submit`, the only code that draws it |
 
 ## The shipped flock

@@ -10,8 +10,8 @@
  "height": 7,
  "tilewidth": 256,
  "tileheight": 256,
- "nextlayerid": 4,
- "nextobjectid": 17,
+ "nextlayerid": 5,
+ "nextobjectid": 19,
  "properties": [
   {
    "name": "name",
@@ -147,6 +147,29 @@
      "y": 1600,
      "width": 0,
      "height": 0,
+     "rotation": 0,
+     "visible": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "areas",
+   "type": "objectgroup",
+   "draworder": "index",
+   "x": 0,
+   "y": 0,
+   "opacity": 1,
+   "visible": true,
+   "objects": [
+    {
+     "id": 17,
+     "name": "meadow_field",
+     "type": "",
+     "x": 256,
+     "y": 144,
+     "width": 1024,
+     "height": 576,
      "rotation": 0,
      "visible": true
     }
@@ -567,6 +590,60 @@
        "name": "swarm.battle.atOnce",
        "type": "int",
        "value": 3
+      }
+     ]
+    },
+    {
+     "id": 18,
+     "name": "politoed_1",
+     "type": "pokemon/politoed",
+     "point": true,
+     "x": 128,
+     "y": 432,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "wild",
+       "type": "string",
+       "value": "null"
+      },
+      {
+       "name": "wander",
+       "type": "string",
+       "value": "null"
+      },
+      {
+       "name": "movement.speed",
+       "type": "int",
+       "value": 60
+      },
+      {
+       "name": "creature.level",
+       "type": "string",
+       "value": "[7, 7]"
+      },
+      {
+       "name": "interactable.name",
+       "type": "string",
+       "value": "Politoed"
+      },
+      {
+       "name": "interactable.interaction",
+       "type": "string",
+       "value": "teams/politoed_battle"
+      },
+      {
+       "name": "team.field",
+       "type": "string",
+       "value": "meadow_field"
+      },
+      {
+       "name": "team.members",
+       "type": "string",
+       "value": "[{\"species\": \"charmander\", \"level\": 5}, {\"species\": \"bulbasaur\", \"level\": 6}]"
       }
      ]
     }

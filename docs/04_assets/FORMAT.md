@@ -558,16 +558,19 @@ now and then as the swarm goes on.
 A `team` makes its Pokemon the leader of others, who aren't in the scene (docs/14_trainer_battle, D156, D157). A
 `battle` step against the leader is one against the team, in the field and without fleeing: the leader fights first, then the
 members in this order, one at a time. Each gives exp. Afterwards everyone is back in their place, the leader with full HP, won
-or lost. No shipped map has a team yet.
+or lost. The game has one, the Politoed of `viridian_forest`:
 
 ```json
-{ "id": "pond_leader", "prefab": "pokemon/politoed", "at": [6, 2],
-  "components": { "wild": null, "wander": null, "movement": { "speed": 60 },
-                  "creature": { "level": [7, 7] }, "interactable": { "interaction": "teams/politoed_battle" },
-                  "team": { "field": "pond_field",
+{ "id": "politoed_1", "prefab": "pokemon/politoed", "at": [0.5, 1.6875],
+  "components": { "wild": null, "wander": null, "movement": { "speed": 60 }, "creature": { "level": [7, 7] },
+                  "interactable": { "name": "Politoed", "interaction": "teams/politoed_battle" },
+                  "team": { "field": "meadow_field",
                             "members": [ { "species": "charmander", "level": 5 },
-                                         { "species": "bulbasaur", "level": 6, "moves": ["tackle"] } ] } } }
+                                         { "species": "bulbasaur", "level": 6 } ] } } }
 ```
+
+Its field is the scene's `"areas": { "meadow_field": { "at": [1, 0.5625], "size": [4, 2.25] } }`. How to make a team, with
+the rules for a good place: [docs/14_trainer_battle](../14_trainer_battle/README.md#make-a-team).
 
 - The leader has a `creature`, an `interactable` (whose script starts the battle) and `movement`: it stands in its place,
   so it doesn't `wander`, and needs a speed to walk in the battle. It can't be `wild`.
@@ -577,7 +580,8 @@ or lost. No shipped map has a team yet.
   required, and the species needs a form (`prefabs/forms/<species>`). `moves` replaces the species' moves, as in `creature`.
 - A member is the template `creatures/trained_base` (its walking speed) with that creature and its species' form. It isn't
   `wild`, doesn't `wander` and has no `interactable`.
-- In Tiled, `team.field` is a string property and `team.members` one that holds the list as JSON.
+- In Tiled, `team.field` is a string property and `team.members` one that holds the list as JSON. `wild` and `wander` are
+  string properties with the value `null`.
 
 Each name is registered once, with everything the loader needs:
 
@@ -920,6 +924,8 @@ The game's battles are shared scripts that any wild creature can name, all `repe
 - `swarm_battle` and `swarm_ambush`: the same steps with a flock's lines ("The flock is beaten!", "You got away from the
   flock!", D135). The Fearow of `viridian_forest` runs the first on a press, its Spearow the second on a `proximity`
   trigger with a radius of 1.25 tiles; their swarm fights together, three at a time (group_battle G05).
+- `teams/politoed_battle`: the leader's script above, word for word. The Politoed of `viridian_forest` runs it on a press
+  (trainer_battle T08); a script of its own, as it has the leader's lines.
 
 Each wild creature that faints gives the player exp at once, whatever the battle's end (D131; §2, `game.json` `experience`;
 §4, species `baseExp`). The wild levels are set so that the player's level 5 Squirtle reaches its first evolution (level 7) after 3–4 wins: the first Pokemon of

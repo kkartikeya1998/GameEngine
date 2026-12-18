@@ -17,6 +17,7 @@
     }
   ],
   "spawns": { "default": [1.5625, 6.25], "from_route_1": [5.5, 6.25] },
+  "areas": { "meadow_field": { "at": [1.0, 0.5625], "size": [4.0, 2.25] } },
   "entities": [
     { "id": "treasure_chest_1", "prefab": "props/treasure_chest", "at": [1.171875, 4.6875] },
     { "id": "flag_1", "prefab": "props/flag", "at": [3.984375, 3.2421875] },
@@ -115,6 +116,22 @@
           "members": ["spearow_1", "spearow_2", "spearow_3", "spearow_4"],
           "roam": [2, 0.75],
           "battle": { "atOnce": 3 }
+        }
+      }
+    },
+    {
+      "id": "politoed_1",
+      "prefab": "pokemon/politoed",
+      "at": [0.5, 1.6875],
+      "components": {
+        "wild": null,
+        "wander": null,
+        "movement": { "speed": 60 },
+        "creature": { "level": [7, 7] },
+        "interactable": { "name": "Politoed", "interaction": "teams/politoed_battle" },
+        "team": {
+          "field": "meadow_field",
+          "members": [{ "species": "charmander", "level": 5 }, { "species": "bulbasaur", "level": 6 }]
         }
       }
     }

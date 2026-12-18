@@ -16,11 +16,11 @@ no HP; it goes back to max where they stand), `Fled` (the player is more than 6 
 
 A battle can have several opponents: some fight, the others wait in reserve and join as the fighting ones leave
 (§5.4, group_battle G02). The `battle` step brings the target's swarm if that fights together (`swarm.battle`, G04). In
-the game the flock of viridian_forest does, three at a time (G05); every other battle has one opponent.
+the game the flock of viridian_forest does, three at a time (G05); every other battle in the open world has one opponent.
 
 A battle can be given a venue, a fixed place in the world, with a fade in and out around the fighting (§5.6,
-trainer_battle T01). A battle with a Pokemon that leads a team does (`team`, T06a, D157). No shipped map has a team yet:
-all of this page but §5.6 is the open world.
+trainer_battle T01). A battle with a Pokemon that leads a team does (`team`, T06a, D157): in the game the Politoed
+of viridian_forest (T08). All of this page but §5.6 is the open world.
 
 | Layer | Pieces |
 |---|---|
@@ -30,7 +30,7 @@ all of this page but §5.6 is the open world.
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
-| assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05) |
+| assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05); in the west the Politoed (press, level 7) that leads a Charmander (5) and a Bulbasaur (6) in `meadow_field`, with its script `interactions/teams/politoed_battle` (trainer_battle T08, D159) |
 
 ## 2. Important types
 
@@ -317,7 +317,7 @@ What the session's `BattleStage` does, the only code that hides, brings back or 
 - After a win the leader counts as beaten (T07, D154): the `battle` step marks its target in `InteractionFlags` from `onDone`, so
   at the end of the `Outro`, and the `if` condition `beaten` has the leader only talk from then on. After a loss it fights
   again with a new, whole team. A map change during the `Outro` is `Aborted`: not beaten, although the fight was won.
-- Not there yet: a team in a map (T08).
+- In the game: the Politoed of viridian_forest (T08, D159). To make another: [docs/14_trainer_battle](../../14_trainer_battle/README.md#make-a-team).
 
 What is seen of it (T06b, D152), nothing of which happens without a venue:
 
@@ -362,7 +362,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   ends it as `Fled` beyond 6 tiles from every fighting opponent.
 - `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), `BattleStage` (a leader after its battle), the heal item effect, level-ups and evolutions (`setMax`).
 - A defeated opponent that is wild or of a led team gives the player exp: `OpponentDefeated` carries its species, level and which of them it was, and `ProgressionService` grants the yield (D131). Exp, levels and evolution: [game-progression](game-progression.md).
-- One battle at a time, one Pokemon on the player's side. Trainer battles, switching creatures and special moves are later work
+- One battle at a time, one Pokemon on the player's side. Switching creatures and special moves are later work
   ([docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md) §11).
 
 ## 7. Source references
@@ -379,4 +379,4 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
 | Presentation | `games/pokemon_rpg/src/state/GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `PlayerHudRenderer`, `OpponentListRenderer`, `BattleFadeRenderer`, `SendOutNotice`, `SendOutNoticeRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
-| Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `swarm_battle.interaction.json`, `swarm_ambush.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |
+| Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `swarm_battle.interaction.json`, `swarm_ambush.interaction.json`, `teams/politoed_battle.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |
