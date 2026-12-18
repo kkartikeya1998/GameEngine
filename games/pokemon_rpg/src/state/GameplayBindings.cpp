@@ -43,6 +43,7 @@ KeyBindings<GameplayIntent> GameplayBindings::makeDefault()
 #ifdef ENGINE_DEBUG
     bindings.bind(Key::F5, std::make_shared<CycleDebugMapCommand>(), TriggerMode::Press);
     bindings.bind(Key::F7, std::make_shared<DebugLevelUpCommand>(), TriggerMode::Press);
+    bindings.bind(Key::F8, std::make_shared<DebugTeachMovesCommand>(), TriggerMode::Press);
 #endif
 
     return bindings;

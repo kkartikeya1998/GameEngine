@@ -17,6 +17,7 @@
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/CastEffectComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
@@ -42,29 +43,50 @@ namespace
     // with it, and one who stands clearly in front covers it.
     float waveSortOffset(float size) { return size / 4.f; }
 
-    void showWave(Registry &registry, const AssetDatabase &assets, EntityID id)
+    // Gives `id`, on its way in direction `dir` at height z, the art of `move`, once.
+    void showTravel(Registry &registry, const AssetDatabase &assets, EntityID id, AssetHandle<MoveMetadata> move,
+                    Vec2f dir, float z, float sortOffset)
     {
-        const WaveComponent &wave = *registry.get<WaveComponent>(id);
-        if (registry.has<SpriteAssetComponent>(id) || !wave.move)
+        if (registry.has<SpriteAssetComponent>(id) || !move)
             return;
-        const std::string &effect = assets.get<MoveMetadata>(wave.move).effects.travel;
+        const std::string &effect = assets.get<MoveMetadata>(move).effects.travel;
         const AnimationSet *set = effect.empty() ? nullptr : assets.find<AnimationSet>(effect);
         if (!set)
             return;
         SpriteAssetComponent sprite{effect, RenderLayer::Characters, set->scale};
-        sprite.sortOffset = waveSortOffset(wave.shape.size);
+        sprite.sortOffset = sortOffset;
         registry.add<SpriteAssetComponent>(id, sprite);
         registry.add<SpriteFrameComponent>(id); // AnimationSystem fills it in
         registry.add<AnimationComponent>(id, MoveEffects::kTravelClip);
-        registry.add<EffectPoseComponent>(id, poseTowards(wave.dir, wave.z));
+        registry.add<EffectPoseComponent>(id, poseTowards(dir, z));
+    }
+
+    // Destroys a mark; where it was.
+    std::optional<Vec2f> take(Registry &registry, EntityID id)
+    {
+        const auto *pos = registry.get<PositionComponent>(id);
+        const std::optional<Vec2f> at = pos ? std::optional<Vec2f>{{pos->x, pos->y}} : std::nullopt;
+        registry.destroy(id);
+        return at;
+    }
+
+    void showImpact(Registry &registry, const AssetDatabase &assets, EntityID id)
+    {
+        const ProjectileEndComponent end = *registry.get<ProjectileEndComponent>(id);
+        const std::optional<Vec2f> at = take(registry, id);
+        if (at && end.move)
+            OneShotEffect::spawn(
+                registry, assets,
+                {.set = assets.get<MoveMetadata>(end.move).effects.impact,
+                 .clip = MoveEffects::kImpactClip,
+                 .position = *at,
+                 .pose = EffectPoseComponent{.z = end.z, .rotation = 0.f, .mirrored = end.dir.x < 0.f}});
     }
 
     void showWaveEnd(Registry &registry, const AssetDatabase &assets, EntityID id)
     {
         const WaveEndComponent end = *registry.get<WaveEndComponent>(id);
-        const auto *pos = registry.get<PositionComponent>(id);
-        const std::optional<Vec2f> at = pos ? std::optional<Vec2f>{{pos->x, pos->y}} : std::nullopt;
-        registry.destroy(id);
+        const std::optional<Vec2f> at = take(registry, id);
         if (!at || !end.move)
             return;
         OneShotEffect::spawn(registry, assets,
@@ -122,9 +144,19 @@ void MoveEffectSystem::updateCasts(Registry &registry, const AssetDatabase &asse
 void MoveEffectSystem::update(Registry &registry, const AssetDatabase &assets)
 {
     for (const EntityID id : registry.collect<WaveComponent>())
-        showWave(registry, assets, id);
+    {
+        const WaveComponent wave = *registry.get<WaveComponent>(id);
+        showTravel(registry, assets, id, wave.move, wave.dir, wave.z, waveSortOffset(wave.shape.size));
+    }
+    for (const EntityID id : registry.collect<ProjectileComponent>())
+    {
+        const ProjectileComponent projectile = *registry.get<ProjectileComponent>(id);
+        showTravel(registry, assets, id, projectile.move, projectile.dir, projectile.z, 0.f);
+    }
     for (const EntityID id : registry.collect<WaveEndComponent>())
         showWaveEnd(registry, assets, id);
+    for (const EntityID id : registry.collect<ProjectileEndComponent>())
+        showImpact(registry, assets, id);
 }
 
 void MoveEffectSystem::hit(Registry &registry, const AssetDatabase &assets, AssetHandle<MoveMetadata> move, Vec2f at)

@@ -2,7 +2,7 @@
   "name": "Venusaur",
   "types": ["grass", "poison"],
   "base": { "hp": 80, "attack": 82, "defense": 83, "spAttack": 100, "spDefense": 100, "speed": 80 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "seed_bomb", "acid"],
   "baseExp": 236,
   "growth": "mediumSlow"
 }

@@ -22,6 +22,7 @@
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
@@ -213,6 +214,42 @@ TEST_SUITE("MoveEffect")
         MoveEffectSystem::update(g.registry, *g.assets);
         CHECK_FALSE(g.registry.alive(plain));
         CHECK(g.sprites().empty());
+    }
+
+    TEST_CASE("a projectile shows its move's art turned with its way; its impact is upright, over all, and only once")
+    {
+        Fixture f;
+        const EntityID flying = f.registry.create();
+        f.registry.add<PositionComponent>(flying, 70.f, 80.f);
+        ProjectileComponent projectile;
+        projectile.move = f.assets->handle<MoveMetadata>("spit");
+        projectile.dir = {-0.6f, 0.8f};
+        projectile.z = 16.f;
+        f.registry.add<ProjectileComponent>(flying, projectile);
+        MoveEffectSystem::update(f.registry, *f.assets);
+        REQUIRE(f.registry.has<SpriteAssetComponent>(flying));
+        CHECK(f.clip(flying) == MoveEffects::kTravelClip);
+        CHECK(f.registry.get<SpriteAssetComponent>(flying)->layer == RenderLayer::Characters);
+        CHECK(f.registry.get<EffectPoseComponent>(flying)->rotation == doctest::Approx(53.13f));
+        CHECK(f.registry.get<EffectPoseComponent>(flying)->mirrored);
+        CHECK(f.registry.get<EffectPoseComponent>(flying)->z == 16.f);
+
+        f.registry.destroy(flying);
+        const EntityID mark = f.registry.create();
+        f.registry.add<PositionComponent>(mark, 70.f, 80.f);
+        f.registry.add<ProjectileEndComponent>(mark, ProjectileEndComponent{projectile.move, projectile.dir, 16.f});
+        MoveEffectSystem::update(f.registry, *f.assets);
+        MoveEffectSystem::hit(f.registry, *f.assets, projectile.move, {70.f, 80.f}); // the hit shows nothing more
+        CHECK(f.registry.collect<ProjectileEndComponent>().empty());
+        REQUIRE(f.sprites().size() == 1);
+        const EntityID impact = f.sprites()[0];
+        CHECK(f.clip(impact) == MoveEffects::kImpactClip);
+        CHECK(f.at(impact) == Vec2f{70.f, 80.f});
+        CHECK(f.registry.get<SpriteAssetComponent>(impact)->layer == RenderLayer::Projectiles);
+        CHECK(f.registry.get<EffectPoseComponent>(impact)->rotation == 0.f);
+        CHECK(f.registry.get<EffectPoseComponent>(impact)->mirrored);
+        CHECK(f.registry.get<EffectPoseComponent>(impact)->z == 16.f);
+        CHECK(f.registry.has<LifetimeComponent>(impact));
     }
 
     TEST_CASE("a cast is on its user's body, whichever side it is on, follows it in the windup and plays on after it")

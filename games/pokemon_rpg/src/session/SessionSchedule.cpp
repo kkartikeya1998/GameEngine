@@ -31,6 +31,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
@@ -73,6 +74,13 @@ namespace
         return FloatRect{{0.f, 0.f},
                              {static_cast<float>(map.getWidth()) * map.getTileSize(),
                               static_cast<float>(map.getHeight()) * map.getTileSize()}};
+    }
+
+    // How far what a move sends off may go: a battle's field, or the map.
+    FloatRect moveLimits(const SessionContext &ctx)
+    {
+        const std::optional<BattleArea> field = ctx.battles.atVenue() ? ctx.battles.area() : std::nullopt;
+        return field ? field->bounds() : mapWorldBounds(ctx.map);
     }
 
     // The jump in world units, for MovementSystem.
@@ -265,10 +273,9 @@ void buildSessionSchedule(SessionScheduler &s)
           { MoveMotionSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
     // With the dashes, after every ordinary move: waves go no farther than a battle's field, or the map.
     s.add(Stage::FixedUpdate, "Wave", [](SessionContext &ctx, float dt)
-          {
-              const std::optional<BattleArea> field = ctx.battles.atVenue() ? ctx.battles.area() : std::nullopt;
-              WaveSystem::update(ctx.registry, field ? field->bounds() : mapWorldBounds(ctx.map), ctx.hits, dt);
-          });
+          { WaveSystem::update(ctx.registry, moveLimits(ctx), ctx.hits, dt); });
+    s.add(Stage::FixedUpdate, "Projectile", [](SessionContext &ctx, float dt)
+          { ProjectileSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
     // After the windups ran down and before BattleResolve: one cut short in this step
     // is seen as Hurt in the next, so it isn't taken for a move that was let go.
     s.add(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
@@ -324,7 +331,7 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
           { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
     s.add(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
-    // After the fixed steps made and ended the waves, before Animation plays their clips.
+    // After the fixed steps made and ended the waves and projectiles, before Animation plays their clips.
     s.add(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
           { MoveEffectSystem::update(ctx.registry, ctx.assets); });
 

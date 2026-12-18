@@ -1,7 +1,9 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
@@ -86,8 +88,8 @@ public:
 
     // For a frame without a tick, because an overlay (a dialogue, the evolution)
     // freezes the world: the moves' effects left over from a battle play on and end,
-    // and the popups rise and fade, so none stands still under it. A wave on its way
-    // breaks. Nothing else moves, and nothing at all while a battle runs.
+    // and the popups rise and fade, so none stands still under it. A wave or a
+    // projectile on its way ends there. Nothing else moves, and nothing at all while a battle runs.
     void playOutEffects(float dt);
 
     // Read access for rendering and overlays (Registry has a const API, D37).
@@ -139,6 +141,10 @@ public:
     // Plays `move`'s hit effect once with its middle at `at` (world px), if the
     // move has one (MoveEffectSystem::hit). For presentation; nothing else changes.
     void showHit(engine::AssetHandle<MoveMetadata> move, engine::Vec2f at);
+
+    // The player knows these moves (ids) instead of its own, in slot order, until the
+    // next scene: the first four that exist, or no change if none does. For Debug F8.
+    void teachPlayer(std::span<const std::string_view> moves);
 
     // The registered systems, for inspection (tests, logging).
     const SessionScheduler &schedule() const { return scheduler_; }

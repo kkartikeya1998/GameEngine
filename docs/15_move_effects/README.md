@@ -3,8 +3,8 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 and 2 of §8 are built (2026-12-19).** Surf gathers water on its user, sends its wave and breaks where it stops;
-Tackle sparks where it hits. Next is step 3, the `projectile` motion. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
+**Status: steps 1 to 3 of §8 are built (2026-12-19).** Surf gathers water on its user, sends its wave and breaks where it stops;
+Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next is step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
 
 ## In short
@@ -101,7 +101,7 @@ the pivot, a frame number moves the whole clip as far as that one frame needs.
 
 | Shape | How to recognise it | Examples | What the game needs |
 |---|---|---|---|
-| **A. Flight and impact** | `<name>-flight` (loop) with `<name>-impact` | fireball, water-bolt, thorn-shot, acid-glob, ice-shard, lightning-bolt | A `projectile` motion: straight, ends at the first hit. Rotation |
+| **A. Flight and impact** | `<name>-flight` (loop) with `<name>-impact` | fireball, water-bolt, thorn-shot, acid-glob, ice-shard, lightning-bolt | The `projectile` motion (done): straight, ends at the first hit. Rotation |
 | **B. Wave on the ground** | Pivot on the ground, seen from the side | `water/tidal-wave` | The `wave` motion (done). Rotation and mirroring (D160) |
 | **C. Out of the user** | Pivot at the left edge | `fire/flamethrower`, `fire/fire-breath`, `water/water-jet`, `wind/air-burst` | A `cone` or `beam` motion that stays with its user. Rotation |
 | **D. Around the user** | Pivot in the middle, a ring | `explosions/fire-nova`, `ice/frost-nova`, `lightning/static-burst` | A `burst` motion: one circle. No rotation |
@@ -152,13 +152,14 @@ The family is part of the id because the pack uses names twice (`fireball-impact
 | Key | Clip of the set | Where | When |
 |---|---|---|---|
 | `cast` | `cast` | The middle of the user's body, following it | From the start of the windup, once. It stays behind when the move is let go, and vanishes if the windup is cut short (D163) |
-| `travel` | `travel` | The wave, turned with the aim (D160) | While it is under way |
+| `travel` | `travel` | The wave or the projectile, turned with the aim (D160) | While it is under way |
 | `travel` | `end` (optional) | Where the wave stopped, standing as it did | When it is over, once |
-| `hit` | `hit` | The middle of the target's body | At each hit, once |
+| `hit` | `hit` | The middle of the target's body | At each hit, once. Not for a projectile |
+| `impact` | `impact` | Where a projectile was over, mirrored with its way but not turned (D164) | Once, whatever stopped it |
 
 An unknown set, one without its clip, or a clip that is played once but loops, stops the start. Changing a move's look is one line.
 Effects and popups play on under a dialogue or the evolution screen, which freeze the world, once no battle runs
-(`GameSession::playOutEffects`); a wave still on its way breaks there. The pause menu and the inventory hold them. `cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
+(`GameSession::playOutEffects`); a wave still on its way breaks there, and a projectile has its impact. The pause menu and the inventory hold them. `cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
 and for every combatant (D162).
 
 ## 7. Choosing an effect for a move
@@ -173,6 +174,10 @@ and for every combatant (D162).
 |---|---|---|---|---|---|---|
 | Surf | water | B | `water/water-cast` (420 ms) | `water/tidal-wave` | – | Squirtle (has it) |
 | Tackle | normal | F | – | – | `impacts/hit-spark` | Everyone (has it) |
+| Ember | fire | A | `fire/fire-cast` (480 ms) | `projectiles/fireball-flight` | `projectiles/fireball-impact` | The Charmander line (has it) |
+| Water Gun | water | A | `water/water-cast` (420 ms) | `projectiles/water-bolt-flight` | `projectiles/water-bolt-impact` | The Squirtle line (has it) |
+| Seed Bomb | grass | A | `nature/nature-cast` (420 ms) | `projectiles/thorn-shot-flight` | `projectiles/thorn-shot-impact` | The Bulbasaur line (has it) |
+| Acid | poison | A | `nature/nature-cast` (420 ms) | `projectiles/acid-glob-flight` | `nature/acid-spit`, frames 5–19 | The Bulbasaur line (has it) |
 | *(yours)* | | | | | | |
 
 Candidates for the types we have. These are suggestions by look; the choice is the owner's:
@@ -192,10 +197,10 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 |---|---|---|
 | 1 (done) | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
 | 2 (done) | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle, Surf's cast |
-| 3 | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
+| 3 (done) | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
 
-Step 3 gives the most for its cost. Steps 1 and 2 come first because it uses both.
+Steps 1 and 2 came first because step 3 uses both.
 
 ## 9. Decided by the owner (2026-12-19)
 
@@ -210,3 +215,26 @@ Step 3 gives the most for its cost. Steps 1 and 2 come first because it uses bot
    must not assume that the user is the player.
 
 Surf's power is 90, as in the games since generation VI (it was 50 before step 1). Tackle's 40 was already right.
+
+## 10. Projectiles (step 3)
+
+Decided by the owner on 2026-12-19 (D164). `ProjectileSystem` runs them.
+
+- **The way:** straight from the middle of the user's footprint towards the aim, as far as `range`. The user is free once it is let go.
+- **What stops it:** the first opponent it touches; a wall or a solid prop; the edge of the field or map; its range; its user
+  leaving the battle. Water, its own side, reserves and other Pokemon don't.
+- **What it hits with:** a cube of `size` tiles (0.25 for all four), its middle `height` tiles (0.25) above its user's feet, so from
+  0.125 to 0.375. Every Pokemon on the ground or hovering in a battle is in it, and a jump (0.5) clears it.
+  `ShippedContentTests` checks this for every species. Walls and props stop its middle, not the cube: else a user
+  standing beside a wall couldn't shoot along it. So a target pressed against the far side of a very thin prop can be hit through it.
+- **The impact** is one sheet, the flight another, so it has its own key, `impact`. It plays once wherever the projectile is over and takes the
+  place of `hit`: a projectile with a `hit`, or one without a `travel`, stops the start, as does an `impact` on another motion.
+  It is drawn over all characters. It isn't turned, because water and acid run down into a puddle, which at this height lies
+  roughly on the ground.
+
+**Not used, and why:** `fire/fireball-impact`, `nature/acid-spit` and `nature/leaf-storm` draw start, flight and end in one canvas. Of
+`acid-spit` only the splat is used: `acid-glob-impact` is a splash on the ground, seen from the side. `leaf-storm` suits a cone or a burst
+(step 4). `water/bubble-burst` has no flight. The pack has no poison cast.
+
+**Trying them:** the player is a Squirtle, so it has only Water Gun (key 3). In a Debug build F8 gives it Ember, Water Gun,
+Seed Bomb and Acid on keys 1 to 4, until the next scene.

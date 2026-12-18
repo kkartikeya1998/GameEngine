@@ -2,7 +2,7 @@
   "name": "Blastoise",
   "types": ["water"],
   "base": { "hp": 79, "attack": 83, "defense": 100, "spAttack": 85, "spDefense": 105, "speed": 78 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "water_gun"],
   "baseExp": 239,
   "growth": "mediumSlow"
 }

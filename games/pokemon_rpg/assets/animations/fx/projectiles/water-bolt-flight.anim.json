@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "travel": {"image": "assets://textures/fx/pvfx/projectiles/water-bolt-flight/sprite-sheet.png", "frame": [56, 28], "columns": 6, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": true, "offset": [-12, 14]}
+  }
+}

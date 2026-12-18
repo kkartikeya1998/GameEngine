@@ -164,16 +164,19 @@ TEST_SUITE("ActorRules")
         CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
     }
 
-    TEST_CASE("casting a wave is busy, but its user walks; it can't jump")
+    TEST_CASE("casting a wave or a projectile is busy, but its user walks; it can't jump")
     {
-        Registry registry;
-        const EntityID id = registry.create();
-        registry.add<ActionComponent>(id, ActionComponent{UsingMove{{}, "attack", WaveState{}}, std::nullopt});
-        const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
-        CHECK_FALSE(constraints.motionDriven);
-        CHECK_FALSE(constraints.moveLocked);
-        CHECK_FALSE(constraints.jumpAllowed);
-        CHECK(constraints.actionStart == ActionRefusal::Busy);
+        for (const MotionState &motion : {MotionState{WaveState{}}, MotionState{ProjectileState{}}})
+        {
+            Registry registry;
+            const EntityID id = registry.create();
+            registry.add<ActionComponent>(id, ActionComponent{UsingMove{{}, "attack", motion}, std::nullopt});
+            const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
+            CHECK_FALSE(constraints.motionDriven);
+            CHECK_FALSE(constraints.moveLocked);
+            CHECK_FALSE(constraints.jumpAllowed);
+            CHECK(constraints.actionStart == ActionRefusal::Busy);
+        }
     }
 
     TEST_CASE("the dash's locks: it drives its user's motion, but not in the windup")

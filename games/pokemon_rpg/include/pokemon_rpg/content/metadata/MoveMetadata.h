@@ -19,18 +19,22 @@ inline constexpr std::size_t kMaxMoves = 4;
 // The art of a move (its "effects", docs/15_move_effects): animation set ids, ""
 // where it has none. Each is played by the set's clip of its name. `cast` is on
 // the user during the windup and `hit` on whom the move hits, each played once.
-// `travel` is what a "wave" shows on its way, and the same set's clip "end", if it
-// has one, where the wave is over; a dash shows none.
+// `travel` is what a "wave" or a "projectile" shows on its way; a dash shows none.
+// The same set's clip "end", if it has one, is played where a wave is over, and
+// `impact` where a projectile is, whatever it met: it stands in for `hit`, which a
+// projectile can't have.
 struct MoveEffects
 {
     static constexpr const char *kCastClip = "cast";
     static constexpr const char *kTravelClip = "travel";
     static constexpr const char *kEndClip = "end"; // of `travel`
     static constexpr const char *kHitClip = "hit";
+    static constexpr const char *kImpactClip = "impact";
 
     std::string cast;
     std::string travel;
     std::string hit;
+    std::string impact;
 };
 
 // ---------------------------------------------------------------------------
@@ -53,7 +57,8 @@ struct MoveMetadata : public engine::AssetMetadataName
     // the rest is required. "motion" is read through `motions`.
     static MoveMetadata read(engine::JsonReader &in, const std::string &id, const MotionRegistry &motions);
     // The type exists, power is 1–250, cooldown > 0, then the motion's
-    // validator (e.g. dash range and speed > 0), and the effects' sets exist
+    // validator (e.g. dash range and speed > 0), the effects fit the motion (a
+    // projectile needs `travel`, only it has `impact`, and it has no `hit`), and their sets exist
     // (their clips: SessionContent::checkMoveEffects).
     static void validate(const MoveMetadata &move, engine::ValidationContext &ctx, const MotionRegistry &motions);
 };

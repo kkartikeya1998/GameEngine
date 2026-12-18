@@ -1,5 +1,6 @@
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include "engine/input/InputManager.h"
@@ -24,6 +25,9 @@ namespace
 #ifdef ENGINE_DEBUG
     // The F5 binding cycles these scenes to exercise GameSession::requestMapChange.
     constexpr const char *kDebugSceneCycle[] = {"route_1", "viridian_forest"};
+
+    // F8 puts these in the player's slots 1-4.
+    constexpr std::string_view kDebugMoves[] = {"ember", "water_gun", "seed_bomb", "acid"};
 
     std::string nextDebugScene(const std::string &current)
     {
@@ -121,6 +125,8 @@ void GameplayState::update(const FrameTime &frameTime)
         ProgressionService &progression = session_->progression();
         (void)progression.grant(session_->player(), progression.toNextLevel(session_->player())); // 0 at level 100
     }
+    if (intent.debugTeachMoves)
+        session_->teachPlayer(kDebugMoves);
 #endif
 
     levelUp_->update(static_cast<float>(frameTime.dt));

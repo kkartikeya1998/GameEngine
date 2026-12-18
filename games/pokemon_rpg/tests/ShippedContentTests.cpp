@@ -590,8 +590,62 @@ TEST_SUITE("ShippedContent")
             CAPTURE(id);
             const auto *moveset = f.registry.get<MovesetComponent>(f.spawn(id));
             REQUIRE(moveset != nullptr);
-            REQUIRE(moveset->count == 2);
+            REQUIRE(moveset->count == 3);
             CHECK(moveset->slots[1] == f.assets.handle<MoveMetadata>("surf"));
+            CHECK(moveset->slots[2] == f.assets.handle<MoveMetadata>("water_gun"));
+        }
+    }
+
+    TEST_CASE("Ember, Water Gun, Seed Bomb and Acid are projectiles that hit everyone on the ground or hovering")
+    {
+        Fixture f;
+        struct Expected
+        {
+            const char *id;
+            const char *type;
+            MoveCategory category;
+            int power;
+            int releaseFrame; // where its cast's clip lets go (its impact_ms, D161)
+        };
+        const auto &flight = f.manifest.flight;
+        for (const Expected &want : {Expected{"ember", "fire", MoveCategory::Special, 40, 8},
+                                     Expected{"water_gun", "water", MoveCategory::Special, 40, 6},
+                                     Expected{"seed_bomb", "grass", MoveCategory::Physical, 80, 6},
+                                     Expected{"acid", "poison", MoveCategory::Special, 40, 6}})
+        {
+            CAPTURE(want.id);
+            const MoveMetadata *move = f.assets.find<MoveMetadata>(want.id);
+            REQUIRE(move != nullptr);
+            CHECK(move->type == want.type);
+            CHECK(move->category == want.category);
+            CHECK(move->power == want.power);
+            const auto *projectile = dynamic_cast<const ProjectileMotion *>(move->motion.get());
+            REQUIRE(projectile != nullptr);
+            const float bottom = projectile->height - projectile->size / 2.f;
+            const float top = projectile->height + projectile->size / 2.f;
+            CHECK(bottom > 0.f);
+            CHECK(top > flight.battleHeight + flight.bob); // a flyer's feet are below its top
+            CHECK(top < f.manifest.jump.height);           // a jump clears it
+
+            const AnimationSet *cast = f.assets.find<AnimationSet>(move->effects.cast);
+            REQUIRE(cast != nullptr);
+            float release = 0.f;
+            for (int frame = 0; frame < want.releaseFrame; ++frame)
+                release += cast->clips.at(MoveEffects::kCastClip).duration(frame);
+            CHECK(projectile->windup == doctest::Approx(release));
+            const AnimationSet *travel = f.assets.find<AnimationSet>(move->effects.travel);
+            REQUIRE(travel != nullptr);
+            CHECK(travel->clips.at(MoveEffects::kTravelClip).loop);
+            CHECK_FALSE(move->effects.impact.empty());
+
+            // Every Pokemon's body is tall enough to be hit, also by a flyer's, which is the highest.
+            f.assets.repository<Species>().forEach([&](const std::string &id, const Species &)
+            {
+                CAPTURE(id);
+                const auto *box = f.registry.get<CollisionComponent>(f.spawn("pokemon/" + id));
+                REQUIRE(box != nullptr);
+                CHECK(box->sizeZ > (bottom + flight.battleHeight + flight.bob) * GameConfig{}.tileSize);
+            });
         }
     }
 
@@ -1033,8 +1087,16 @@ TEST_SUITE("ShippedContent")
             const Species *species = f.assets.find<Species>(id);
             REQUIRE(species != nullptr);
             CHECK(species->types == types);
-            CHECK(species->moves == (id == "squirtle" ? std::vector<std::string>{"tackle", "surf"}
-                                                      : std::vector<std::string>{"tackle"}));
+            std::vector<std::string> moves{"tackle"}; // slot 1: an opponent uses only that (D162)
+            if (id == "squirtle")
+                moves.push_back("surf");
+            if (types[0] == "water")
+                moves.push_back("water_gun");
+            else if (types[0] == "fire")
+                moves.push_back("ember");
+            else
+                moves.insert(moves.end(), {"seed_bomb", "acid"});
+            CHECK(species->moves == moves);
             CHECK(species->base.hp != 50); // filled in, not the importer's stub
         }
         CHECK(f.assets.find<Species>("charizard")->base.spAttack == 109);

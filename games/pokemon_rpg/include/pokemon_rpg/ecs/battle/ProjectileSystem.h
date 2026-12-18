@@ -1,0 +1,41 @@
+#pragma once
+#include <vector>
+
+#include "engine/math/Rect.h"
+
+namespace engine { class Registry; }
+
+namespace pokemon_rpg
+{
+class INavigationQuery;
+class SpatialIndex;
+struct MoveHit;
+
+// ---------------------------------------------------------------------------
+// ProjectileSystem — the moves that shoot (Ember): runs down the windup of every
+// action whose motion is a ProjectileState, then finishes the action and creates
+// the projectile in the middle of its user; and moves every ProjectileComponent.
+//
+// It flies straight and is over at the first of these, where it leaves a
+// ProjectileEndComponent entity, whichever it was:
+//   - an opposing combatant its cube touches (the earliest on the way, the lower
+//     id on a tie): one MoveHit. One whose span the cube's misses (it jumped over
+//     it) doesn't stop it. Nor do its own side, reserves and other Pokemon.
+//   - a wall, the map's edge or a solid thing that isn't a mover (a prop), at the
+//     cube's height. These stop its middle, not its cube, so its user can shoot
+//     along a wall it stands at. Water doesn't stop it.
+//   - the edge of `limits` (a battle's field, or the map), also by its middle.
+//   - its range, or its attacker no longer fighting.
+// The way is swept, so it passes through nothing however fast it is.
+// ---------------------------------------------------------------------------
+namespace ProjectileSystem
+{
+    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+                const engine::FloatRect &limits, std::vector<MoveHit> &hits, float dt);
+
+    // Ends every projectile whose attacker no longer fights, as update would, and
+    // moves none: for a world that is frozen after a battle.
+    void endAbandoned(engine::Registry &registry);
+}
+
+} // namespace pokemon_rpg

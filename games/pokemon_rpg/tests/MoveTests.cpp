@@ -166,6 +166,37 @@ TEST_SUITE("Moves")
         CHECK(wave.windup == 0.f);
     }
 
+    TEST_CASE("a projectile reads its range, speed, size and height in tiles, all > 0; the windup is optional")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});
+        const auto &spit = as<ProjectileMotion>(assets->find<MoveMetadata>("spit")->motion);
+        CHECK(spit.range == 3.f);
+        CHECK(spit.speed == 6.f);
+        CHECK(spit.size == 0.25f);
+        CHECK(spit.height == 0.25f);
+        CHECK(spit.windup == 0.f);
+
+        TempFolder folder("projectile_moves");
+        folder.write("moves/bad.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "projectile", "range": 0, "speed": 0, "size": 0, "height": 0, "windup": -1},
+            "effects": {"hit": "fx/none", "impact": "fx/no_impact"}})");
+        folder.write("moves/dash.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "dash", "range": 1, "speed": 5}, "effects": {"impact": "fx/none"}})");
+        const std::string path = folder.path().string();
+        const std::string error = loadError({"creatures", path.c_str()});
+        CAPTURE(error);
+        for (const char *line :
+             {"motion.range: must be > 0 (got 0)", "motion.speed: must be > 0 (got 0)",
+              "motion.size: must be > 0 (got 0)", "motion.height: must be > 0 (got 0)",
+              "motion.windup: must be >= 0 (got -1)", "effects.travel: a projectile needs one",
+              "effects.hit: a projectile shows its 'impact'", "effects.impact: unknown AnimationSet 'fx/no_impact'",
+              "effects.impact: only a projectile has one"})
+        {
+            CAPTURE(line);
+            CHECK(error.find(line) != std::string::npos);
+        }
+    }
+
     TEST_CASE("a move's effects are optional; an unknown set or key is an error")
     {
         const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});

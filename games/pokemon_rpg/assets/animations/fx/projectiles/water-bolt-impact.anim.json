@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "impact": {"image": "assets://textures/fx/pvfx/projectiles/water-bolt-impact/sprite-sheet.png", "frame": [72, 52], "columns": 8, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": false, "offset": [-14, 26]}
+  }
+}

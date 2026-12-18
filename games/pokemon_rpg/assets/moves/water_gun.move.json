@@ -1,0 +1,9 @@
+{
+  "name": "Water Gun",
+  "type": "water",
+  "category": "special",
+  "power": 40,
+  "cooldown": 1.2,
+  "motion": { "type": "projectile", "range": 3.0, "speed": 6.0, "size": 0.25, "height": 0.25, "windup": 0.42 },
+  "effects": { "cast": "fx/water/water-cast", "travel": "fx/projectiles/water-bolt-flight", "impact": "fx/projectiles/water-bolt-impact" }
+}
