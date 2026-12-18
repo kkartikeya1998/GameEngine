@@ -98,6 +98,17 @@ TEST_CASE("GameplayBindings: F7 levels the player up only in Debug builds")
     CHECK_FALSE(pollWith({}).debugLevelUp);
 }
 
+TEST_CASE("GameplayBindings: F8 teaches the player the projectile moves only in Debug builds")
+{
+    const GameplayIntent intent = pollWith({Key::F8});
+#ifdef ENGINE_DEBUG
+    CHECK(intent.debugTeachMoves);
+#else
+    CHECK_FALSE(intent.debugTeachMoves);
+#endif
+    CHECK_FALSE(pollWith({}).debugTeachMoves);
+}
+
 TEST_CASE("GameplayBindings: F6 is bound to nothing")
 {
     const GameplayIntent intent = pollWith({Key::F6});

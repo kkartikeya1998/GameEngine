@@ -7,6 +7,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -25,6 +26,7 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
@@ -1274,17 +1276,22 @@ TEST_SUITE("GameSession")
             const EntityID wave = registry.create();
             registry.add<PositionComponent>(wave, 10.f, 10.f);
             registry.add<WaveComponent>(wave); // its attacker is nobody
+            const EntityID projectile = registry.create();
+            registry.add<PositionComponent>(projectile, 10.f, 10.f);
+            registry.add<ProjectileComponent>(projectile);
             const EntityID shot = registry.create();
             registry.add<OneShotComponent>(shot);
             registry.add<LifetimeComponent>(shot).remainingSeconds = 0.5f;
             session->popUp(session->player(), {100.f, 100.f}, "-12", engine::Color{255, 255, 255, 255});
-            return std::vector<EntityID>{wave, shot, registry.collect<TextRenderComponent>().at(0)};
+            return std::vector<EntityID>{wave, shot, registry.collect<TextRenderComponent>().at(0), projectile};
         };
         const float x = playerX(*session);
         const std::vector<EntityID> left = leaveEffects();
         session->playOutEffects(0.3f);
         CHECK_FALSE(registry.alive(left[0]));
         CHECK(registry.collect<WaveEndComponent>().empty());
+        CHECK_FALSE(registry.alive(left[3]));
+        CHECK(registry.collect<ProjectileEndComponent>().empty());
         CHECK(registry.alive(left[1]));
         session->playOutEffects(0.3f);
         CHECK_FALSE(registry.alive(left[1]));
@@ -1301,6 +1308,18 @@ TEST_SUITE("GameSession")
         session->playOutEffects(2.f);
         for (const EntityID id : held)
             CHECK(registry.alive(id));
+    }
+
+    TEST_CASE("teachPlayer gives the player the moves that exist, and changes nothing if none does")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        auto &moveset = session->world().registry().add<MovesetComponent>(session->player());
+        session->teachPlayer(std::vector<std::string_view>{"no_such_move"});
+        CHECK(moveset.count == 0);
+        session->teachPlayer(std::vector<std::string_view>{"no_such_move", "tackle"});
+        REQUIRE(moveset.count == 1);
+        CHECK(moveset.slots[0].valid());
     }
 
     TEST_CASE("an attack press in a battle dashes the player at its aim in the next fixed step, and the opponent loses HP")

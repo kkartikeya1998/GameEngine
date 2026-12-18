@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "cast": {"image": "assets://textures/fx/pvfx/fire/fire-cast/sprite-sheet.png", "frame": [64, 64], "columns": 8, "strips": {"down": 0}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [0, 26]}
+  }
+}

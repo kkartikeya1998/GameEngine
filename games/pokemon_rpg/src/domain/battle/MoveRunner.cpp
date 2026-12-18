@@ -7,6 +7,7 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/world/Volume.h"
 
@@ -79,6 +80,21 @@ namespace
                                motion.size * start.tileSize, motion.height * start.tileSize};
         return MotionState{wave};
     }
+
+    std::optional<MotionState> beginProjectile(const ProjectileMotion &motion, const MoveStart &start,
+                                               const Registry &registry)
+    {
+        const auto *pos = registry.get<PositionComponent>(start.user);
+        if (!pos)
+            return std::nullopt;
+        ProjectileState projectile;
+        projectile.dir = directionOf(start, *pos, registry);
+        projectile.aim = start.aim;
+        projectile.windup = motion.windup;
+        projectile.shape = ProjectileShape{motion.range * start.tileSize, motion.speed * start.tileSize,
+                                           motion.size * start.tileSize, motion.height * start.tileSize};
+        return MotionState{projectile};
+    }
 }
 
 std::optional<MotionState> MoveRunner::prepare(const MoveMetadata &move, const MoveStart &start,
@@ -95,6 +111,7 @@ MoveRunner MoveRunner::withBuiltinMotions()
     MoveRunner runner;
     runner.add<DashMotion>(beginDash);
     runner.add<WaveMotion>(beginWave);
+    runner.add<ProjectileMotion>(beginProjectile);
     return runner;
 }
 

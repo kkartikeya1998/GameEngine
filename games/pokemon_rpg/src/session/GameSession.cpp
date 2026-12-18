@@ -13,6 +13,8 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
+#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
@@ -156,6 +158,7 @@ void GameSession::playOutEffects(float dt)
     Registry &registry = world_.registry();
     MoveEffectSystem::updateCasts(registry, ctx_.assets); // nobody winds up now: ends the unreleased ones
     WaveSystem::endAbandoned(registry);
+    ProjectileSystem::endAbandoned(registry);
     MoveEffectSystem::update(registry, ctx_.assets);
     LifetimeSystem::update(registry, dt); // only effects and popups have a lifetime
     FloatingTextSystem::update(registry);
@@ -197,6 +200,16 @@ void GameSession::mark(EntityID owner, Vec2f offset, std::string text, Color col
 void GameSession::showHit(AssetHandle<MoveMetadata> move, Vec2f at)
 {
     MoveEffectSystem::hit(world_.registry(), ctx_.assets, move, at);
+}
+
+void GameSession::teachPlayer(std::span<const std::string_view> moves)
+{
+    MovesetComponent known;
+    for (const std::string_view id : moves)
+        if (const std::string name{id}; known.count < known.slots.size() && ctx_.assets.find<MoveMetadata>(name))
+            known.slots[known.count++] = ctx_.assets.handle<MoveMetadata>(name);
+    if (auto *moveset = world_.registry().get<MovesetComponent>(player_); moveset && known.count > 0)
+        *moveset = known;
 }
 
 void GameSession::applyForm(EntityID entity, const std::string &speciesId)

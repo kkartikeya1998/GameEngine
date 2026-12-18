@@ -9,6 +9,7 @@ namespace engine { class Registry; }
 namespace pokemon_rpg
 {
 struct DashState;
+struct ProjectileState;
 struct WaveState;
 
 // Why an actor may not start an action (a move) now.
@@ -68,6 +69,8 @@ namespace ActorRules
     MotionLocks locksOf(const DashState &dash);
     // Casting a wave locks nothing: its user walks.
     MotionLocks locksOf(const WaveState &wave);
+    // Nor does casting a projectile.
+    MotionLocks locksOf(const ProjectileState &projectile);
 }
 
 } // namespace pokemon_rpg

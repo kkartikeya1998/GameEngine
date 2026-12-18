@@ -2,7 +2,7 @@
   "name": "Charizard",
   "types": ["fire", "flying"],
   "base": { "hp": 78, "attack": 84, "defense": 78, "spAttack": 109, "spDefense": 85, "speed": 100 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "ember"],
   "baseExp": 240,
   "growth": "mediumSlow"
 }

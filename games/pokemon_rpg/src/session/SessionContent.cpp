@@ -173,6 +173,7 @@ std::vector<std::string> SessionContent::checkMoveEffects(const AssetDatabase &a
         check("travel", move.effects.travel, MoveEffects::kTravelClip, true, false);
         check("travel", move.effects.travel, MoveEffects::kEndClip, false, true);
         check("hit", move.effects.hit, MoveEffects::kHitClip, true, true);
+        check("impact", move.effects.impact, MoveEffects::kImpactClip, true, true);
     });
     return errors;
 }

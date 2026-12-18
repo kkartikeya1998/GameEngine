@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "impact": {"image": "assets://textures/fx/pvfx/nature/acid-spit/sprite-sheet.png", "frame": [80, 40], "columns": 8, "strips": {"down": 5}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [-34, 14]}
+  }
+}

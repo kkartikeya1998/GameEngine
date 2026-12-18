@@ -6,16 +6,13 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/VelocityComponent.h"
-#include "pokemon_rpg/ecs/actor/ActionComponent.h"
-#include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
-#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
 {
@@ -26,7 +23,6 @@ using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
-using engine::VelocityComponent;
 
 namespace WaveSystem
 {
@@ -48,38 +44,18 @@ namespace
     std::vector<Release> cast(Registry &registry, float dt)
     {
         std::vector<Release> released;
-        registry.each<ActionComponent>([&](EntityID id, ActionComponent &action)
+        runCastWindups<WaveState>(registry, dt, [&released](const CastRelease &cast, const WaveState &state)
         {
-            auto *state = ActorAction::motion<WaveState>(&action);
-            if (!state)
-                return;
-            const auto *pos = registry.get<PositionComponent>(id);
-            const auto *combatant = registry.get<CombatantComponent>(id);
-            if (!pos || !combatant)
-            {
-                ActorAction::finish(action); // it left the battle
-                return;
-            }
-            const Vec2f centre = MoveMotionSystem::centreOf(registry.get<CollisionComponent>(id), *pos);
-            if (state->aim)
-                state->dir = MoveMotionSystem::directionTo(centre, *state->aim, state->dir);
-            // Faces the aim, whichever way it walks (DirectionSystem runs after).
-            if (auto *velocity = registry.get<VelocityComponent>(id); velocity && registry.has<MovementStateComponent>(id))
-                *velocity = VelocityComponent{state->dir.x, state->dir.y};
-
-            state->windup -= dt;
-            if (state->windup > 0.f)
-                return;
             WaveComponent wave;
-            wave.attacker = id;
-            wave.side = combatant->side;
-            wave.move = ActorAction::usingMove(&action)->move;
-            wave.dir = state->dir;
-            wave.shape = state->shape;
-            wave.z = zOf(registry, id);
+            wave.attacker = cast.user;
+            wave.side = cast.side;
+            wave.move = cast.move;
+            wave.dir = state.dir;
+            wave.shape = state.shape;
+            wave.z = cast.z;
             const float ahead = wave.shape.size / 2.f; // so it isn't behind its user
-            released.push_back({std::move(wave), {centre.x + state->dir.x * ahead, centre.y + state->dir.y * ahead}});
-            ActorAction::finish(action);
+            released.push_back(
+                {std::move(wave), {cast.centre.x + state.dir.x * ahead, cast.centre.y + state.dir.y * ahead}});
         });
         return released;
     }

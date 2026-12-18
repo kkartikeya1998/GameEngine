@@ -2,7 +2,7 @@
   "name": "Charmeleon",
   "types": ["fire"],
   "base": { "hp": 58, "attack": 64, "defense": 58, "spAttack": 80, "spDefense": 65, "speed": 80 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "ember"],
   "baseExp": 142,
   "growth": "mediumSlow",
   "evolution": { "into": "charizard", "level": 10 }

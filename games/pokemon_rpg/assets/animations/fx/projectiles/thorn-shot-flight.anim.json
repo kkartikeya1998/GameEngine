@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "travel": {"image": "assets://textures/fx/pvfx/projectiles/thorn-shot-flight/sprite-sheet.png", "frame": [64, 28], "columns": 8, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": true, "offset": [-14, 14]}
+  }
+}

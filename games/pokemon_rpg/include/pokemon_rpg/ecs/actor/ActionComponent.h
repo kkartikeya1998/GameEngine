@@ -10,6 +10,7 @@
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 
 namespace pokemon_rpg
@@ -23,7 +24,7 @@ namespace pokemon_rpg
 /// (MotionRegistry's C++ types, D52). A new motion adds its state here, and
 /// every std::visit over it (ActorRules::locksOf, ActorAction::homeOf) fails to
 /// compile until it handles it.
-using MotionState = std::variant<DashState, WaveState>;
+using MotionState = std::variant<DashState, WaveState, ProjectileState>;
 
 /// Doing nothing in particular: free to start a move.
 struct Ready

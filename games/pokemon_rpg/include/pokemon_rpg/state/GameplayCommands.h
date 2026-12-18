@@ -122,4 +122,14 @@ public:
     }
 };
 
+// Debug: give the player the four projectile moves, as it can't play who learns them.
+class DebugTeachMovesCommand : public engine::ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.debugTeachMoves = true;
+    }
+};
+
 } // namespace pokemon_rpg

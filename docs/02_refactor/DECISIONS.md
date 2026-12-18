@@ -1776,3 +1776,10 @@ Surf gets `water/water-cast`, so its windup is 0.42 s (it was 0.25; D161). The w
 the edge of the field or map, or because its user stopped fighting. It is art only and hits nobody. A cast effect vanishes when its
 user is hit, faints or leaves the battle during the windup; after a move was let go it plays to its end. *Alternatives:* an end only at
 full range; a cast that always plays out, whose burst would then announce a move that doesn't come.
+
+### D164: A projectile ends at the first thing it meets, and its impact always plays · **Accepted** (owner, 2026-12-19) · move_effects step 3
+Ember, Water Gun and Acid (special, 40) and Seed Bomb (physical, 80) fly straight, 0.25 tiles above their user's feet, and end at the
+first opponent, wall, solid prop, edge of the field or map, or at their range. A jump clears them. The impact plays once wherever that is
+and stands in for `effects.hit`; it is mirrored with the way but not turned, as water and acid run down. *Alternatives:* through
+everything, like Surf; an impact only on a target; an impact turned with the aim. Debug F8 gives the player all four, as only the fire and grass
+lines learn three of them.

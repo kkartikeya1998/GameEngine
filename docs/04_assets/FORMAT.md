@@ -287,14 +287,18 @@ dodge): the dash goes on under it, or turns back where it is in the way. `reach`
 any height) and so is `windup` (≥ 0 when given, 0 = no tell, the default). `wave` (Surf) plays the same clip for `windup` seconds (optional, the
 same), then sends a square of `size` tiles towards the aim, `range` tiles at `speed` tiles/s, while its user is free
 again. It goes through bodies and walls and hits every opponent it passes over, once each, whose feet are less than
-`height` tiles above where its user stood; all four are required and > 0. An opponent only uses a dash, from slot 1.
+`height` tiles above where its user stood; all four are required and > 0. `projectile` (Ember) plays
+the clip and frees its user in the same way, then sends a cube of `size` tiles straight towards the aim, up to `range` tiles at `speed` tiles/s, its
+middle `height` tiles above its user's feet (all four required and > 0). It hits the first opponent it touches and is over there,
+or at a wall, a solid prop or the edge of the field or map. An opponent only uses a dash, from slot 1.
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 `effects` is the move's art (docs/15_move_effects): each key is optional and names an animation set, which has a clip of the key's name.
 `cast` is played once on the user from the start of the `windup`, which should be as long as the clip needs to its release (D161); it
-vanishes if the windup is cut short. `hit` is played once on each target the move hits. `travel` is what a `wave` shows on its way,
+vanishes if the windup is cut short. `hit` is played once on each target the move hits. `travel` is what a `wave` or a `projectile` shows on its way,
 drawn pointing right and turned with the aim (D160), and the set's clip `end`, if it has one, is played once where the wave is over. A wave
-without it is a blue square; a dash shows none. An unknown set, one without the clip, or a `cast`, `hit` or `end` clip that loops, is an error.
+without it is a blue square; a dash shows none. A projectile needs a `travel`, and has an `impact` instead of a `hit`: played once where it is over,
+whatever stopped it. Only a projectile has one. An unknown set, one without the clip, or a `cast`, `hit`, `end` or `impact` clip that loops, is an error.
 
 ```json
 {

@@ -334,11 +334,15 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   after 3 s), and it ignores its
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
 - An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only a
-  dash has one, so opponents don't use Surf; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
+  dash has one, so opponents use neither Surf nor a projectile; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
 - An area move (Surf, the `wave` motion): `WaveState` is the cast, which its user walks through; `WaveSystem` then
   makes a wave, an entity with a `WaveComponent` and no collider, that goes through everything and appends one `MoveHit`
   per opposing combatant it passes over. Reserves aren't hit. It ends after its range, at the edge of the field or the
   map, and when its user fights no more. It leaves a `WaveEndComponent` entity there, for its art. `MoveEffectSystem` gives both the art the move names (`effects.travel`, D160, D163); `WaveRenderer` draws a blue square for one without.
+- A projectile (Ember, the `projectile` motion, D164): `ProjectileState` is the cast (both run by `runCastWindups`); `ProjectileSystem`
+  then makes a `ProjectileComponent` entity without a collider, which flies to the first opposing combatant (one `MoveHit`), wall, solid
+  prop, edge of the field or map, or its range, swept in short steps. It too is over when its user fights no more. The `ProjectileEndComponent` it leaves becomes
+  the one-shot `effects.impact`, which stands in for `effects.hit`.
 - The dodge (H08, D85): Tackle winds up for 0.35 s (`windup`; the player may walk meanwhile, an opponent stands) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
   blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc

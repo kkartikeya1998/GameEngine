@@ -47,6 +47,20 @@ struct WaveMotion : MoveMotion
     float windup = 0.f; // s
 };
 
+// "projectile": the user winds up for `windup` s (it may walk), then a projectile
+// flies straight towards the aim on its own, up to `range` tiles at `speed` tiles/s,
+// and hits the first opponent it touches (Ember). It hits with a cube of `size`
+// tiles whose middle is `height` tiles above its user's feet. Walls and props stop
+// it. A given windup >= 0, the rest > 0.
+struct ProjectileMotion : MoveMotion
+{
+    float range = 0.f;  // tiles
+    float speed = 0.f;  // tiles/s
+    float size = 0.f;   // tiles
+    float height = 0.f; // tiles
+    float windup = 0.f; // s
+};
+
 // A motion validator's TypeCheck: "motion.<field>: <message>".
 using MotionCheck = TypeCheck;
 
@@ -56,7 +70,7 @@ class MotionRegistry : public TypeRegistry<MoveMotion>
 public:
     MotionRegistry() : TypeRegistry({"motion", "motions"}) {}
 
-    // dash, wave.
+    // dash, wave, projectile.
     static MotionRegistry withBuiltinMotions();
 };
 

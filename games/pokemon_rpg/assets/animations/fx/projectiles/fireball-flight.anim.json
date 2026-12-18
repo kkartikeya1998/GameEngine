@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "travel": {"image": "assets://textures/fx/pvfx/projectiles/fireball-flight/sprite-sheet.png", "frame": [72, 32], "columns": 6, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": true, "offset": [-22, 16]}
+  }
+}
