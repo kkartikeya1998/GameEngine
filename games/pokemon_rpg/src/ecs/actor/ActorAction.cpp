@@ -13,6 +13,9 @@ namespace ActorAction
         std::optional<Vec2f> homeOfMotion(const DashState &dash) { return dash.origin; }
         std::optional<Vec2f> homeOfMotion(const WaveState &) { return std::nullopt; }
 
+        bool windingUp(const DashState &dash) { return dash.phase == DashPhase::Windup; }
+        bool windingUp(const WaveState &) { return true; } // its action ends when the wave goes
+
         // Where an interrupted motion leaves its actor, one overload per motion
         // type (D103). The dash snaps to its origin, whatever the reason: where
         // it stood (its legs aren't all collision-checked) and the camera held.
@@ -78,6 +81,12 @@ namespace ActorAction
     }
 
     UsingMove *usingMove(ActionComponent *action) { return action ? std::get_if<UsingMove>(&action->state) : nullptr; }
+
+    bool isWindingUp(const ActionComponent *action)
+    {
+        const UsingMove *move = usingMove(action);
+        return move && std::visit([](const auto &motion) { return windingUp(motion); }, move->motion);
+    }
 
     std::optional<Vec2f> homeOf(const ActionComponent *action)
     {

@@ -78,6 +78,7 @@ namespace
         }
 
         std::vector<EntityID> waves() { return registry.collect<WaveComponent>(); }
+        std::vector<EntityID> ends() { return registry.collect<WaveEndComponent>(); }
         bool casting() { return ActorAction::usingMove(registry.get<ActionComponent>(caster)) != nullptr; }
         bool isHit(EntityID id)
         {
@@ -143,8 +144,15 @@ TEST_SUITE("Wave")
         const auto *pos = f.registry.get<PositionComponent>(f.waves()[0]);
         CHECK(pos->x == doctest::Approx(200.f));
         CHECK(pos->y == doctest::Approx(192.f + 48.f + 200.f));
+        CHECK(f.ends().empty());
         f.step(5);
         CHECK(f.waves().empty());
+        REQUIRE(f.ends().size() == 1); // its end, for its art, is where it stopped
+        const auto *end = f.registry.get<WaveEndComponent>(f.ends()[0]);
+        CHECK(end->dir == Vec2f{0.f, 1.f});
+        CHECK(end->size == kShape.size);
+        CHECK(f.registry.get<PositionComponent>(f.ends()[0])->y == doctest::Approx(192.f + 48.f + 240.f));
+        CHECK_FALSE(f.registry.has<CollisionComponent>(f.ends()[0]));
     }
 
     TEST_CASE("one that has jumped over the wave isn't hit, unless it comes down in it")
@@ -174,6 +182,7 @@ TEST_SUITE("Wave")
         CHECK(f.waves().size() == 1);
         f.step(3);
         CHECK(f.waves().empty());
+        CHECK(f.ends().size() == 1);
 
         Fixture g;
         g.cast({1.f, 0.f});
@@ -182,6 +191,7 @@ TEST_SUITE("Wave")
         g.registry.remove<CombatantComponent>(g.caster);
         g.step();
         CHECK(g.waves().empty());
+        CHECK(g.ends().size() == 1);
     }
 
     TEST_CASE("a cast cut short makes no wave, and leaves its user where it is")
@@ -193,6 +203,7 @@ TEST_SUITE("Wave")
         CHECK_FALSE(ActorAction::hurt(*f.registry.get<ActionComponent>(f.caster), 0.2f).has_value());
         f.step(120);
         CHECK(f.waves().empty());
+        CHECK(f.ends().empty());
     }
 
     TEST_CASE("the placeholder square is the footprint, raised by the wave's z")

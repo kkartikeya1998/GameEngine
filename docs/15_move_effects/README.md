@@ -3,8 +3,8 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: step 1 of §8 is built (2026-12-19).** Surf is drawn with its art, turned with the aim. Its end (the wave breaking)
-comes with step 2. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
+**Status: steps 1 and 2 of §8 are built (2026-12-19).** Surf gathers water on its user, sends its wave and breaks where it stops;
+Tackle sparks where it hits. Next is step 3, the `projectile` motion. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
 
 ## In short
@@ -58,10 +58,11 @@ CATALOG.html                                 browse everything offline
 Playing the clip from start to end on the moving wave would look wrong, for three reasons:
 
 1. **It is too long.** Surf's wave lives `range / speed`, about 0.5 s; the clip lasts 1.4 s. So it is cut into two
-   clips: `travel` (the rise, then frame 4 held) and, with step 2, the break.
+   clips: `travel` (the rise, then frame 4 held) and `end` (frames 5 to 19, the break).
 2. **It moves inside its canvas.** The middle of the swell goes from x = 16 to 44 in frames 0–4. The wave entity moves as
    well, so the art would run ahead of the hit area. `frameOffsets` cancels it.
-3. **The wave entity is destroyed at the end of its range.** The break needs an entity of its own that outlives it.
+3. **The wave entity is destroyed when it is over.** The break is an entity of its own that outlives it. It plays however the wave
+   ended: at its range, at the edge of the field or map, or because its user stopped fighting (D163).
 
 At `pixelsPerTile` 64, as the Pokemon have, the crest is only 0.8 tiles wide, while Surf's `size`, its hit area, is 1.5. The owner
 wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. The square it hits is outlined as it moves (`WaveRenderer`, the line of `battleArea`). Its pixels are then 1.6 times a Pokemon's.
@@ -72,10 +73,13 @@ The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, 
 {
   "pixelsPerTile": 40,
   "clips": {
-    "travel": { "frames": [0, 4], "centre": true }
+    "travel": { "frames": [0, 4], "centre": true },
+    "end": { "frames": [5, 19], "centre": 4 }
   }
 }
 ```
+
+`"centre": 4` moves every frame of the end as far as frame 4 was moved, so the break goes on exactly where the held crest stood.
 
 ## 3. From a manifest to our format
 
@@ -90,8 +94,8 @@ The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, 
 
 `python games/pokemon_rpg/scripts/import_fx.py` writes this for every effect folder (`--check` changes nothing and tells whether
 they match). Cutting into clips and cancelling drift are choices per effect, so they are in a `clips.json` beside the sheet:
-each clip has a name, `frames` (first and last) and optionally `"centre": true`, which keeps what a frame shows centred on
-the pivot.
+each clip has a name, `frames` (first and last) and optionally `centre`: `true` keeps what each frame shows centred on
+the pivot, a frame number moves the whole clip as far as that one frame needs.
 
 ## 4. The shapes, and what each needs
 
@@ -111,15 +115,16 @@ Where there is a `-flight` and `-impact` pair, take the pair. Two names mislead:
 `projectiles/fireball-impact` is only the hit.
 
 Casts let go at 420 to 480 ms, while our windups are 250 and 350 ms. The clip keeps its
-speed and the windup gets longer (D161): a move with a cast clip winds up for that clip's `impact_ms`.
+speed and the windup gets longer (D161): a move with a cast clip winds up for that clip's `impact_ms`. The `windup` in the move
+file is set to it by hand, since `impact_ms` is only in `pack.json`: 0.42 for `water/water-cast`.
 
 ## 5. What is missing in the code
 
 | Gap | Today | Needed by |
 |---|---|---|
 | ~~Mirroring, rotation around the pivot~~ | Done in step 1: `SpriteDraw::rotation`, `mirrored`, `pivot`; `EffectPoseComponent` | A, B, C |
-| One-shot effects | No helper. `LifetimeComponent` and `AnimationSystem` already do the parts | A, B, F, G |
-| A move naming its effects | `effects.travel` is done, `cast` and `hit` are not | F, G and the end of A and B |
+| ~~One-shot effects~~ | Done in step 2: `OneShotEffect::spawn`, a sprite that lives as long as its clip | A, B, F, G |
+| ~~A move naming its effects~~ | Done: `effects.cast`, `travel` (with its end) and `hit` | F, G and the end of A and B |
 | Depth | A wave with art sorts by y among the characters, a quarter of its size in front of its middle. It ignores the top its user stands on, so from a box it may be drawn behind that box | D, E |
 
 Limits of the battle system that no art changes:
@@ -144,8 +149,16 @@ The family is part of the id because the pack uses names twice (`fireball-impact
 "effects": { "travel": "fx/water/tidal-wave" }
 ```
 
-`travel` plays the set's clip `travel`. An unknown set, or one without that clip, stops the start. `cast` and `hit` follow in step 2.
-Changing a move's look is one line.
+| Key | Clip of the set | Where | When |
+|---|---|---|---|
+| `cast` | `cast` | The middle of the user's body, following it | From the start of the windup, once. It stays behind when the move is let go, and vanishes if the windup is cut short (D163) |
+| `travel` | `travel` | The wave, turned with the aim (D160) | While it is under way |
+| `travel` | `end` (optional) | Where the wave stopped, standing as it did | When it is over, once |
+| `hit` | `hit` | The middle of the target's body | At each hit, once |
+
+An unknown set, one without its clip, or a clip that is played once but loops, stops the start. Changing a move's look is one line.
+`cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
+and for every combatant (D162).
 
 ## 7. Choosing an effect for a move
 
@@ -157,7 +170,8 @@ Changing a move's look is one line.
 
 | Move | Type | Shape | Cast | Travel | Hit | Who learns it |
 |---|---|---|---|---|---|---|
-| Surf | water | B | – | `water/tidal-wave` | – | Squirtle (has it) |
+| Surf | water | B | `water/water-cast` (420 ms) | `water/tidal-wave` | – | Squirtle (has it) |
+| Tackle | normal | F | – | – | `impacts/hit-spark` | Everyone (has it) |
 | *(yours)* | | | | | | |
 
 Candidates for the types we have. These are suggestions by look; the choice is the owner's:
@@ -169,14 +183,14 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | Grass | `projectiles/thorn-shot-flight` + `-impact` · `nature/vine-snare` | A · E |
 | Poison | `projectiles/acid-glob-flight` + `-impact` | A |
 | Flying | `wind/air-burst` · `wind/wind-slash-wave` | C |
-| Normal | `melee/dual-claw-rend` · `impacts/hit-spark` (for Tackle) | F |
+| Normal | `melee/dual-claw-rend` | F |
 
 ## 8. Order of work
 
 | Step | What | Gives |
 |---|---|---|
 | 1 (done) | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
-| 2 | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle |
+| 2 (done) | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle, Surf's cast |
 | 3 | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
 
@@ -190,7 +204,8 @@ Step 3 gives the most for its cost. Steps 1 and 2 come first because it uses bot
 2. **Timing and data (D161).** Clips play at the pack's own speed, and a move's windup and travel follow them. How that
    plays is tuned later. Type, category and power come from the Pokemon games' data. Cooldown, range, speed and size aren't in
    that data: they stay ours.
-3. **Opponents (D162).** They will use the new moves as well, but later. Until then they use a dash from slot 1. New motions
+3. **Broken off (D163).** A wave that is cut short still breaks. A cast effect whose windup is cut short vanishes.
+4. **Opponents (D162).** They will use the new moves as well, but later. Until then they use a dash from slot 1. New motions
    must not assume that the user is the player.
 
 Surf's power is 90, as in the games since generation VI (it was 50 before step 1). Tackle's 40 was already right.

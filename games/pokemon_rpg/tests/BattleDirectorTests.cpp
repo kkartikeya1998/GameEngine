@@ -44,6 +44,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
+#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
@@ -711,6 +712,8 @@ TEST_SUITE("BattleDirector")
         CHECK(damaged[0].hpLeft == f.hp(f.wild));
         CHECK(damaged[0].effectiveness == 1.f);
         CHECK(damaged[0].position == Vec2f{2 * kTile, 0.f});
+        CHECK(damaged[0].used == f.assets->handle<MoveMetadata>("tackle"));
+        CHECK(damaged[0].middle == bodyMiddle(f.registry, f.wild));
     }
 
     TEST_CASE("a special hit uses Sp. Attack and Sp. Defense, with STAB and the type chart")

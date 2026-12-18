@@ -27,7 +27,9 @@ MoveMetadata MoveMetadata::read(JsonReader &in, const std::string &id, const Mot
     if (in.contains("effects"))
     {
         JsonReader effects = in.child("effects");
+        move.effects.cast = effects.optional<std::string>("cast", "");
         move.effects.travel = effects.optional<std::string>("travel", "");
+        move.effects.hit = effects.optional<std::string>("hit", "");
         effects.finish();
     }
     return move;
@@ -42,8 +44,14 @@ void MoveMetadata::validate(const MoveMetadata &move, ValidationContext &ctx, co
         ctx.errorAt("cooldown", std::format("must be > 0 (got {})", move.cooldown));
     if (move.motion)
         motions.validateEntry(*move.motion, ctx, "motion");
-    if (!move.effects.travel.empty())
-        (void)ctx.require<AnimationSet>(move.effects.travel, "effects.travel"); // only that it exists
+    const auto requireSet = [&ctx](const std::string &set, const char *field)
+    {
+        if (!set.empty())
+            (void)ctx.require<AnimationSet>(set, field); // only that it exists
+    };
+    requireSet(move.effects.cast, "effects.cast");
+    requireSet(move.effects.travel, "effects.travel");
+    requireSet(move.effects.hit, "effects.hit");
 }
 
 } // namespace pokemon_rpg

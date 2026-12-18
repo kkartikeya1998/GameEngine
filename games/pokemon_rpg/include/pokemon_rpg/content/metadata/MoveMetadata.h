@@ -17,13 +17,20 @@ enum class MoveCategory { Physical, Special };
 inline constexpr std::size_t kMaxMoves = 4;
 
 // The art of a move (its "effects", docs/15_move_effects): animation set ids, ""
-// where it has none. `travel` is what a "wave" shows on its way, the set's clip
-// "travel"; a dash shows none.
+// where it has none. Each is played by the set's clip of its name. `cast` is on
+// the user during the windup and `hit` on whom the move hits, each played once.
+// `travel` is what a "wave" shows on its way, and the same set's clip "end", if it
+// has one, where the wave is over; a dash shows none.
 struct MoveEffects
 {
+    static constexpr const char *kCastClip = "cast";
     static constexpr const char *kTravelClip = "travel";
+    static constexpr const char *kEndClip = "end"; // of `travel`
+    static constexpr const char *kHitClip = "hit";
 
+    std::string cast;
     std::string travel;
+    std::string hit;
 };
 
 // ---------------------------------------------------------------------------

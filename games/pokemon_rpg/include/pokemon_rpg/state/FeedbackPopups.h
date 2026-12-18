@@ -14,7 +14,8 @@ class GameSession;
 /// Subscribes to three events for as long as it lives, and turns each into a
 /// popup or a marker above the entity the event names:
 /// - CombatantDamaged: GameSession::popUp of the damage number, text and colour
-///   from DamagePopup::of (B08);
+///   from DamagePopup::of (B08), and GameSession::showHit of the move's hit
+///   effect on the target's body (docs/15_move_effects);
 /// - ExperienceGained: GameSession::popUp of "+N Exp", light blue (E05);
 /// - Alerted: GameSession::mark of a yellow "!" over the entity's head (its
 ///   health bar's anchor, HealthBarRenderer::anchorHeight), held for the

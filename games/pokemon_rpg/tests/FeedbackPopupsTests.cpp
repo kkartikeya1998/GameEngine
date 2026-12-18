@@ -20,6 +20,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -112,6 +113,21 @@ TEST_SUITE("FeedbackPopups")
         CHECK(popups[1].text == "+30 Exp");
         CHECK(popups[1].color == Color{120, 200, 255, 255});
         CHECK(popups[1].position == Vec2f{100.f, 168.f});
+    }
+
+    // The fixture's moves have no effects; what one plays is MoveEffectSystemTests'.
+    TEST_CASE("a hit by a move without a hit effect shows only its number")
+    {
+        Fixture fixture;
+        CombatantDamaged hit;
+        hit.target = fixture.session->player();
+        hit.used = fixture.loaded.assets.handle<MoveMetadata>("tackle");
+        REQUIRE(hit.used.valid());
+        const std::size_t sprites = fixture.session->world().registry().collect<SpriteAssetComponent>().size();
+        fixture.events.publish(hit);
+        fixture.events.dispatch();
+        CHECK(fixture.shown().size() == 1);
+        CHECK(fixture.session->world().registry().collect<SpriteAssetComponent>().size() == sprites);
     }
 
     TEST_CASE("an alert holds a yellow \"!\" over the entity's head for its seconds, without rising or fading")

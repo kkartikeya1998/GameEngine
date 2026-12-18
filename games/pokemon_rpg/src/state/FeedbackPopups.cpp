@@ -32,11 +32,12 @@ namespace
 
 FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session) : session_(session)
 {
-    // Damage numbers: a fact from the session's battle, shown by presentation.
+    // Damage numbers and the move's hit effect: a fact from the session's battle, shown by presentation.
     subs_.add(events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
     {
         DamagePopup::Text popup = DamagePopup::of(hit.amount, hit.effectiveness);
         session_.popUp(hit.target, hit.position, std::move(popup.text), popup.color);
+        session_.showHit(hit.used, hit.middle);
     }));
 
     // Exp (E05). The level up is LevelUpNotice's, in the HUD.

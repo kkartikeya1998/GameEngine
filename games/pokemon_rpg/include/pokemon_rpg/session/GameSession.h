@@ -130,6 +130,10 @@ public:
     // presentation; it adds a marker entity, nothing else.
     void mark(engine::EntityID owner, engine::Vec2f offset, std::string text, engine::Color color, float seconds);
 
+    // Plays `move`'s hit effect once with its middle at `at` (world px), if the
+    // move has one (MoveEffectSystem::hit). For presentation; nothing else changes.
+    void showHit(engine::AssetHandle<MoveMetadata> move, engine::Vec2f at);
+
     // The registered systems, for inspection (tests, logging).
     const SessionScheduler &schedule() const { return scheduler_; }
 

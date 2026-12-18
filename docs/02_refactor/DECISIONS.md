@@ -1770,3 +1770,9 @@ today's windups (the session's proposal).
 
 ### D162: Opponents will use the new moves, but not yet · **Accepted** (owner, 2026-12-19) · move_effects, later
 Until then they use a dash from slot 1. A new motion treats its user as any combatant, never as the player.
+
+### D163: A wave always breaks; a cast that is broken off vanishes · **Accepted** (owner, 2026-12-19) · move_effects step 2
+Surf gets `water/water-cast`, so its windup is 0.42 s (it was 0.25; D161). The wave's end plays however the wave ended: at its range, at
+the edge of the field or map, or because its user stopped fighting. It is art only and hits nobody. A cast effect vanishes when its
+user is hit, faints or leaves the battle during the windup; after a move was let go it plays to its end. *Alternatives:* an end only at
+full range; a cast that always plays out, whose burst would then announce a move that doesn't come.

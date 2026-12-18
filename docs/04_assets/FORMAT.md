@@ -290,9 +290,11 @@ again. It goes through bodies and walls and hits every opponent it passes over, 
 `height` tiles above where its user stood; all four are required and > 0. An opponent only uses a dash, from slot 1.
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
-`effects` is the move's art (docs/15_move_effects): `travel` names an animation set whose clip `travel` a `wave` shows on its way,
-drawn pointing right and turned with the aim (D160). A wave without it is a blue square; a dash shows none. An unknown set, or one
-without the clip, is an error.
+`effects` is the move's art (docs/15_move_effects): each key is optional and names an animation set, which has a clip of the key's name.
+`cast` is played once on the user from the start of the `windup`, which should be as long as the clip needs to its release (D161); it
+vanishes if the windup is cut short. `hit` is played once on each target the move hits. `travel` is what a `wave` shows on its way,
+drawn pointing right and turned with the aim (D160), and the set's clip `end`, if it has one, is played once where the wave is over. A wave
+without it is a blue square; a dash shows none. An unknown set, one without the clip, or a `cast`, `hit` or `end` clip that loops, is an error.
 
 ```json
 {
@@ -301,7 +303,8 @@ without the clip, is an error.
   "category": "physical",
   "power": 40,
   "cooldown": 0.8,
-  "motion": { "type": "dash", "range": 1.0, "speed": 14.0, "reach": 0.25, "windup": 0.35 }
+  "motion": { "type": "dash", "range": 1.0, "speed": 14.0, "reach": 0.25, "windup": 0.35 },
+  "effects": { "hit": "fx/impacts/hit-spark" }
 }
 ```
 
