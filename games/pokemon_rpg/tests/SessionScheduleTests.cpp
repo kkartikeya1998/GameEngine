@@ -180,7 +180,7 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText", "MoveEffect"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 29);
+        CHECK(f.scheduler.size() == 30);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")
