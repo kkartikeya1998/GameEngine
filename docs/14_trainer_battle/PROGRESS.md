@@ -3,12 +3,13 @@
 Shared state across sessions. **Read this first** in every session, and **update it last**.
 Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D141–D146 accepted 2026-12-18,
 D147–D155 proposed).
-Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09); the owner's last test runs of it are open.
+Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09), finished.
 
 ## Next step
 
-The owner's yes to the plan and their answers to Q1–Q5 ([PLAN](PLAN.md), *Questions for the owner*). Then the branch (D155)
-and **T01: Phases, and a port for the stage** ⚑.
+**T01: Phases, and a port for the stage** ⚑, on the new branch `trainer_battle` from `group_battle` (D155). The owner asked
+for it on 2026-12-18 without changing the defaults of Q1–Q5 ([PLAN](PLAN.md), *Questions for the owner*), so they stand
+until they say otherwise.
 
 ## Status
 

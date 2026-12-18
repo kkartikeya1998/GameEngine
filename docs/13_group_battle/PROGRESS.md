@@ -6,8 +6,8 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-The owner's run of GameplayRenderer (its G07 test is corrected again) and of the engine's tests for G08. Then nothing is
-left but the owner's calls under *Discovered issues* and on D140. After that: the [trainer battle plan](../14_trainer_battle/PLAN.md).
+None: G01–G09 are done. Open, the owner's calls: *Discovered issues* and D140. Next: the
+[trainer battle plan](../14_trainer_battle/PROGRESS.md).
 
 The flock battle is the place to judge the numbers; all but the 3 s turn limit are content (see the [README](README.md)).
 
@@ -25,8 +25,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | G04 | A swarm that fights together ⚑ | done | 42793f3 | 2026-12-18 | `swarm.battle.atOnce` (`SwarmComponent::fightAtOnce`), `SwarmQuery::partyOf`, `BattleDirector::setupAgainst`, used by the battle step. No behaviour change: no shipped swarm has the key yet |
 | G05 | The flock of viridian_forest fights ⚑ | done | 39e814b | 2026-12-18 | `swarm.battle.atOnce` 3, Spearow 2–4, Fearow 6–7, `swarm_ambush` and `swarm_battle`. Content only. **Behaviour change (intended): the flock fights together** |
 | G06 | The player's HP in the HUD ⚑ | done | 1a86b74 | 2026-12-18 | `PlayerHudRenderer` draws the HP bar between the name and the exp bar; `HudBar`, shared with G07; `game.json` `playerHud.hpBarSize`. **Behaviour change (intended): the HUD is one bar taller (12 px), also outside battles** |
-| G07 | The opponents' list ⚑ | done, tests pending | fa30453 | 2026-12-18 | `OpponentListRenderer`, drawn after the player HUD; `game.json` `opponentList`. **Behaviour change (intended): every battle shows its opponents at the bottom right** |
-| G08 | The battle's area ⚑ | done, tests pending | 43cf47f | 2026-12-18 | `BattleArea`, `BattleDirector::area`, `BattleAreaRenderer`; `game.json` `battle.areaMargin` and `battleArea`; `submitRing` in the engine. **Behaviour change (intended): every battle has a circle on the ground** |
+| G07 | The opponents' list ⚑ | done | fa30453, 03278fc, bbd004e | 2026-12-18 | `OpponentListRenderer`, drawn after the player HUD; `game.json` `opponentList`. **Behaviour change (intended): every battle shows its opponents at the bottom right** |
+| G08 | The battle's area ⚑ | done | 43cf47f | 2026-12-18 | `BattleArea`, `BattleDirector::area`, `BattleAreaRenderer`; `game.json` `battle.areaMargin` and `battleArea`; `submitRing` in the engine. **Behaviour change (intended): every battle has a circle on the ground** |
 | G09 | A fixed area, also a rectangle ⚑ | done | 365e2e3 | 2026-12-18 | `BattleSetup::area`, `BattleArea::Shape`. No behaviour change: no shipped battle gives an area |
 
 ## Working rules
@@ -51,6 +51,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G07, G08 | Tests passed (owner). G07 and G08 marked done; the plan is finished |
 | 2026-12-18 | G07, G09 | Owner's run: 103 of 104 passed, all of BattleArea and BattleDirector, so G09 is done. The one that failed was G07's GameplayRenderer case, the test's fault again: its recorder didn't go back to the world at a new frame, so in the second frame it took a text of the world for one of the HUD. The owner decided what a fixed field's edge does (D142); it belongs to the trainer battles' plan |
 | 2026-12-18 | G09 | The owner's answer to D139: follow in the open world, a fixed rectangle for trainer battles later, so the code supports both. The test programs no longer print SFML's "Failed to load image" (fixtures name images that don't exist; the game's log has no such error). Tests: BattleArea, BattleDirector. Debug and Release build; tests and game not run (the owner's) |
 | 2026-12-18 | G07, G08 | Owner's run of the game's suites: 196 of 197 passed. The one that failed, also in the G07 run, was G07's GameplayRenderer case, and the test was wrong: it expected the HUD's bars and texts part by part, but at one depth rects come before texts (`SortKey`). Nothing overlaps, so the screen is right. It now checks the texts' order and the number of rects. The engine's suites weren't reported |
