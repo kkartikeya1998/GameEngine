@@ -12,6 +12,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
+#include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -51,9 +52,23 @@ EntityID OneShotEffect::spawn(Registry &registry, const AssetDatabase &assets, c
     registry.add<AnimationComponent>(id, spec.clip);
     if (spec.pose)
         registry.add<EffectPoseComponent>(id, *spec.pose);
+    registry.add<OneShotComponent>(id);
     registry.add<LifetimeComponent>(id).remainingSeconds =
         std::accumulate(clip.durations.begin(), clip.durations.end(), 0.f);
     return id;
+}
+
+void OneShotEffect::advance(Registry &registry, engine::AnimationSystem &animation, float dt)
+{
+    for (const EntityID id : registry.collect<OneShotComponent, LifetimeComponent>())
+    {
+        auto &lifetime = *registry.get<LifetimeComponent>(id);
+        lifetime.remainingSeconds -= dt;
+        if (lifetime.remainingSeconds <= 0.f)
+            registry.destroy(id);
+        else
+            animation.updateOne(registry, id, dt);
+    }
 }
 
 std::optional<Vec2f> bodyMiddle(const Registry &registry, EntityID id)

@@ -53,6 +53,7 @@ namespace
             if (onUpdateHook)
                 onUpdateHook();
         }
+        void updateBlocked(const FrameTime &) override { ++blockedUpdates; }
         void render(RenderSystem &, const FrameTime &frameTime) override
         {
             lastRender = &frameTime;
@@ -68,6 +69,7 @@ namespace
         std::function<void()> onEnterHook;
         std::function<void()> onExitHook;
         std::function<void()> onDestroyHook;
+        int blockedUpdates = 0; // not in the log
         const FrameTime *lastUpdate = nullptr; // only compared by address, never read after the call
         const FrameTime *lastRender = nullptr;
 
@@ -127,6 +129,26 @@ namespace
 
 TEST_SUITE("StateMachine")
 {
+    TEST_CASE("updateBlocked reaches every state below the blocking one instead of update, and no other")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto bottom = makeState("bottom", log);
+        auto middle = makeState("middle", log);
+        auto through = makeState("through", log, false);
+        FakeState *const states[] = {bottom.get(), middle.get(), through.get()};
+        machine.push(std::move(bottom));
+        machine.push(std::move(middle));
+        machine.push(std::move(through)); // lets the middle one update
+        machine.update(FrameTime{});      // applies the pushes
+        log.clear();
+        machine.update(FrameTime{});
+        CHECK(log == Log{"through:update", "middle:update"});
+        CHECK(states[0]->blockedUpdates == 1);
+        CHECK(states[1]->blockedUpdates == 0);
+        CHECK(states[2]->blockedUpdates == 0);
+    }
+
     TEST_CASE("a new machine is empty")
     {
         StateMachine<IGameState> machine;

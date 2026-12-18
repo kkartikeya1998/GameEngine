@@ -194,6 +194,24 @@ TEST_SUITE("Wave")
         CHECK(g.ends().size() == 1);
     }
 
+    TEST_CASE("endAbandoned ends the waves of who fights no more, and leaves the others where they are")
+    {
+        Fixture f;
+        f.cast({1.f, 0.f});
+        f.step();
+        REQUIRE(f.waves().size() == 1);
+        const float x = f.registry.get<PositionComponent>(f.waves()[0])->x;
+        WaveSystem::endAbandoned(f.registry);
+        REQUIRE(f.waves().size() == 1);
+        CHECK(f.registry.get<PositionComponent>(f.waves()[0])->x == x);
+
+        f.registry.remove<CombatantComponent>(f.caster);
+        WaveSystem::endAbandoned(f.registry);
+        CHECK(f.waves().empty());
+        REQUIRE(f.ends().size() == 1);
+        CHECK(f.registry.get<PositionComponent>(f.ends()[0])->x == x);
+    }
+
     TEST_CASE("a cast cut short makes no wave, and leaves its user where it is")
     {
         Fixture f;

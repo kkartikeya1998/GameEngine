@@ -7,7 +7,7 @@
 #include "engine/render/RenderLayer.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 
-namespace engine { class AssetDatabase; class Registry; }
+namespace engine { class AnimationSystem; class AssetDatabase; class Registry; }
 
 namespace pokemon_rpg
 {
@@ -17,6 +17,12 @@ namespace pokemon_rpg
 // nobody's way and can't be hit, and it belongs to nobody: what made it may be
 // gone before it. A map change clears it with the registry.
 // ---------------------------------------------------------------------------
+
+// Marks such an entity.
+struct OneShotComponent
+{
+};
+
 namespace OneShotEffect
 {
     // What is played where: `clip` of the animation set `set`, its pivot at `position`.
@@ -33,6 +39,11 @@ namespace OneShotEffect
     // Its first frame is set at once, so it can be drawn before AnimationSystem
     // runs. NullEntity, and nothing is made, if the set has no such clip.
     engine::EntityID spawn(engine::Registry &registry, const engine::AssetDatabase &assets, const Spec &spec);
+
+    // Plays every one-shot on by `dt` and destroys those that are over, and touches
+    // nothing else: for a frozen world (GameSession::playOutEffects). While the
+    // session ticks, LifetimeSystem and AnimationSystem do it.
+    void advance(engine::Registry &registry, engine::AnimationSystem &animation, float dt);
 }
 
 // The middle of an entity's body where it is drawn, for an effect on it: the

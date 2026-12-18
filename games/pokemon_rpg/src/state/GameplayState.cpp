@@ -125,6 +125,12 @@ void GameplayState::update(const FrameTime &frameTime)
     session_->tick(frameTime, intent.control);
 }
 
+void GameplayState::updateBlocked(const FrameTime &frameTime)
+{
+    if (session_)
+        session_->playOutEffects(static_cast<float>(frameTime.dt));
+}
+
 void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     if (!session_)
