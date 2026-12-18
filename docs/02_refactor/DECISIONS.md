@@ -1676,3 +1676,15 @@ one-shot flag of a script: it is set after a loss too.
 ### D155: Branch and commits · **Proposed** (session, 2026-12-18) · all T steps
 Branch `trainer_battle` from `group_battle` (or from `main` once the owner has merged that). `[Trainer TNN] <summary>`, one
 commit per step, never pushed.
+
+### D156: A "trainer" is a Pokemon that leads a team; no people in the game · **Accepted** (owner, 2026-12-18: "not actual trainers but a group battle, like a team of Pokemon represented by a leader"; no people "at least for now") · trainer_battle, from T05
+So a trainer battle is a kind of group battle: where D141–D155 say "trainer", read the leader, and where they say "a
+trainer's party", its team. The rules of those decisions (a fixed field, no running, bystanders gone, phases) don't change.
+The fox stays: an animal that trades. The plan, its branch and its commits keep their name.
+
+### D157: The leader fights last, and its team isn't seen before · **Proposed** (session, 2026-12-18) · trainer_battle T05, T06a
+From D156 and D127 (a flock's leader joins last). The leader is a creature in the map, not `wild`, with a script and the
+component `team {field, members: [{species, level, moves?}]}` (instead of D151's `trainer`, and no NPC carries it). The
+members are made for the battle and come in one at a time, then the leader itself, as it is. Afterwards it is back in its
+place with full HP, as it isn't wild and so not destroyed. *Alternatives:* a leader that only sends others; a team that stands
+around it, as a flock that fights in a field; several at a time (`atOnce` is there).

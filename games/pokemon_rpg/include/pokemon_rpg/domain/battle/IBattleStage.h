@@ -26,10 +26,11 @@ class IBattleStage
 public:
     virtual ~IBattleStage() = default;
 
-    // The Pokemon of `trainer` in the order they are sent out, all away:
-    // BattleDirector::start wants opponents that exist and have HP. They go with
-    // leave, also if start refuses them; with forget they are gone already.
-    virtual std::vector<engine::EntityID> makeParty(engine::EntityID trainer) = 0;
+    // The team of `leader` in the order they are sent out, itself last (D156,
+    // D157). The others are made here, away: BattleDirector::start wants opponents
+    // that exist and have HP. They go with leave, also if start refuses them; with
+    // forget they are gone already.
+    virtual std::vector<engine::EntityID> makeParty(engine::EntityID leader) = 0;
 
     // The world makes room: bystanders go, the player and the first
     // `setup.atOnce` opponents take their places. Called while the screen is

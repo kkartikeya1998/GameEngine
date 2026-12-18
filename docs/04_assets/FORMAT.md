@@ -493,7 +493,7 @@ The registered names, the data an author writes and the ECS components they prod
   the max HP is `2·base·level/100 + level + 10`; a creature starts with full HP.
 - `creature.moves` (optional, 1–4 move ids) replaces the species' moves; the first is slot 1 (key 1 in battle).
 - `wild` marks a wild creature. `creatures/wild_base` has it. The player is a creature too, but not wild.
-- `npc` marks a person who isn't a creature, such as a trader: it tells them from a prop. `characters/fox` has it. Nothing
+- `npc` marks a character that isn't a creature, such as the fox that trades: it tells it from a prop. `characters/fox` has it. Nothing
   asks for it yet; in a trainer battle the NPCs in the field will disappear until it ends, as creatures do (D144, D148).
 - `health` starts full and `inventory` empty. On a creature, `health.max` replaces the max HP of its stats.
 - `interactable` needs a `collider`, which is how the player reaches it. `trigger`, `name` and `options` are described

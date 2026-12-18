@@ -7,20 +7,23 @@ rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refact
 
 ## Goal
 
-You talk to a trainer. The screen fades, and you stand on one side of a marked field with the trainer's first Pokemon on
-the other. Nobody leaves the field and nothing comes in. When a Pokemon faints the trainer sends out the next. It ends
+**A "trainer" here is a Pokemon that leads a team, not a person** (the owner, D156): the game has no people, at least for
+now. The plan's name, branch and commits keep the word.
+
+You talk to the leader. The screen fades, and you stand on one side of a marked field with the first of its team on
+the other. Nobody leaves the field and nothing comes in. When one faints the next comes in, the leader last. It ends
 when one side has lost; then everything is back where it was.
 
 The battle runs inside the game, in phases. Where it takes place is a part of its own, so a **separate battlefield** (a
 map of its own, as in the classic games) can be added later without changing the rules, the AI or the scripts.
 
-**Playable first: T08**, the first trainer in the game. Until then no shipped content uses the new parts.
+**Playable first: T08**, the first led team in the game. Until then no shipped content uses the new parts.
 
 **Unchanged:** every fight in the open world: the same steps, the same random draws, the circle that goes with the
 player, no edge, fleeing beyond 6 tiles. Damage, dash, Hurt and turns. The engine.
 
-**Not in this plan:** the separate battlefield itself (only its place is kept), trainers that see you from afar, several
-Pokemon on the player's side, trainers that use items or switch, prize money, trainers with two Pokemon in the field at
+**Not in this plan:** the separate battlefield itself (only its place is kept), people, leaders that see you from afar, several
+Pokemon on the player's side, teams that use items or switch, prize money, teams with two Pokemon in the field at
 once (`atOnce` allows it, no content asks for it).
 
 ## The owner's decisions (2026-12-18)
@@ -31,10 +34,11 @@ once (`atOnce` allows it, no content asks for it).
 | D142 | What does the edge do? | It stops both sides, and keeps everything else out |
 | D143 | Can you run? | No |
 | D144 | Who stands in the field when it starts? | Wild Pokemon and NPCs disappear until it ends |
-| D145 | Where is the field defined? | A rectangle in the Tiled map, beside the trainer |
+| D145 | Where is the field defined? | A rectangle in the Tiled map, beside the leader |
 | D146 | A battle state? | No: phases inside the running game, open to a separate battlefield later |
+| D156 | Who is a "trainer"? | A Pokemon with a team, so a kind of group battle. No people in the game for now |
 
-D147–D155 are this plan's proposals.
+D147–D155 and D157 are this plan's proposals.
 
 ### Questions for the owner
 
@@ -42,11 +46,14 @@ The plan goes on with the default if you don't mind it.
 
 | | Question | Default |
 |---|---|---|
-| Q1 | Do a trainer's Pokemon give exp? | Yes, as much as a wild one (D153) |
-| Q2 | Can you fight the trainer again? | After a loss yes, against the full party; after a win no, they only talk (D154) |
+| Q1 | Do a team's Pokemon give exp? | Yes, as much as a wild one (D153) |
+| Q2 | Can you fight the team again? | After a loss yes, against the full team; after a win no, the leader only talks (D154) |
 | Q3 | How do both sides get into the field? | A short fade, both placed; afterwards you are back where you stood (D152) |
 | Q4 | Does the list show the Pokemon still to come? | Yes, dimmed, as with the flock. The alternative hides them until they are sent out |
-| Q5 | Who is the first trainer, with which Pokemon? | A second fox (the only NPC art there is; the first one trades) in viridian_forest, with a Charmander (level 5) and a Bulbasaur (level 6) |
+| Q5 | Who leads the first team, and who is in it? | A Politoed (level 7, in no map yet) in viridian_forest, with a Charmander (level 5) and a Bulbasaur (level 6) |
+| Q6 | Does the leader fight? | Yes, as the last of its team, as a flock's does (D127, D157) |
+| Q7 | Does its team stand around it in the map before? | No: you see only the leader, and the others as they come in (D157). The alternative is a flock that fights in a field |
+| Q8 | One at a time, or several at once? | One at a time. The director can do several (`atOnce`); it would be a number in the content |
 
 ## What is there today (checked against the source, 2026-12-18)
 
@@ -61,7 +68,7 @@ The plan goes on with the default if you don't mind it.
 - **`World::replaceMap` clears the registry**, so every id dies. But the `Map` is assigned in place: references to it
   stay valid.
 - **A battle belongs to a script** (the `battle` step). While one runs, warps, ambushes and evolution wait (D48, D69).
-- **A script that isn't repeatable is done once it ends, also after a loss.** A trainer needs more than that.
+- **A script that isn't repeatable is done once it ends, also after a loss.** A leader needs more than that.
 - **Only wild opponents give exp,** and only they are destroyed when beaten.
 - **Nothing tells an NPC from a prop:** the fox is a sprite, a collider and an interactable, like the treasure chest.
 - **`import_tiled.py` reads points only;** a rectangle is an error. A scene has no areas.
@@ -98,7 +105,7 @@ stateDiagram-v2
 |---|---|---|
 | Intro | The screen fades out; at black `stage.enter`: bystanders go, both sides take their places, the field is there; it fades in | Nothing |
 | Fighting | As today | Everything |
-| SendOut | 1 s; then the next one appears at the trainer's place, or the nearest free spot (`FreeSpot`) | The player may walk |
+| SendOut | 1 s; then the next one appears at the opponents' place, or the nearest free spot (`FreeSpot`) | The player may walk |
 | Outro | Fade out; at black `stage.leave`: everything back; fade in, then the script goes on | Nothing |
 
 Settled in T01: a battle with a venue leaves through the Outro however it ends (also fled, or a side destroyed by other code), except
@@ -123,7 +130,8 @@ drawn, hit, moved or triggered, with no check in any system, and keeps its id, H
 come back is to get the position back, and then the nearest free spot if someone stands there now. Its triggers start
 unarmed (D48), so an ambush needs you to walk away from it first.
 
-The same serves a party: the trainer's Pokemon exist from the start, away, and are brought in as they are sent out.
+The same serves a team: its Pokemon exist from the start, away, and are brought in as they are sent out. The leader itself
+stands in the map until `enter` makes it away too, then comes in last; `leave` puts it back there with full HP (D157).
 
 Settled in T02: two things do ask whether someone is there. Who is away can't fight in its swarm (`SwarmQuery::partyOf`), and
 its "!" goes with it, while a popup finishes where it was. `comeBack` reads the spatial index as it is, so whoever the stage
@@ -156,10 +164,10 @@ struct BattleSetup
 // domain/battle/IBattleStage.h: implemented by session/BattleStage
 class IBattleStage
 {
-    // A trainer's Pokemon in the order sent out, all away: start wants opponents that exist and have HP.
-    // They go with leave; with forget they are gone already. start calls leave too if it refuses
+    // The leader's team in the order sent out, itself last; the others are made, away: start wants opponents
+    // that exist and have HP. Those made go with leave; with forget they are gone already. start calls leave too if it refuses
     // (not while the stage holds a running battle: that one's leave does it).
-    virtual std::vector<engine::EntityID> makeParty(engine::EntityID trainer) = 0;
+    virtual std::vector<engine::EntityID> makeParty(engine::EntityID leader) = 0;
     virtual void enter(const BattleSetup &setup) = 0;                        // the world makes room
     virtual void bringIn(engine::EntityID opponent, engine::Vec2f place) = 0; // the next one is in the field
     virtual void leave() = 0;                                                // as it was before enter
@@ -175,35 +183,35 @@ float phaseProgress() const; // 0..1, for the fade
 
 Not built here. This is what it would take, to show that nothing in this plan has to be undone:
 
-1. `BattleVenue` gets the id of a battle map (`"battlefield": "fields/grass"` on the trainer, or per scene).
+1. `BattleVenue` gets the id of a battle map (`"battlefield": "fields/grass"` on the leader, or per scene).
 2. `World` gets a way to put another `Map` in place **without** clearing the registry. The map is already assigned in
    place, so whoever holds a reference sees the new one.
 3. `BattleStage::enter` makes **everything** away but the fighters, instead of only those in the field, puts the battle map
    in and spawns its props. `leave` does the reverse. The spatial index is rebuilt, as after a scene change.
 4. The fade is there already. It hides the swap.
 
-Unchanged by it: the director, the phases, the AI, the moves, the edge, the HUD, the scripts, the trainer's party. It
+Unchanged by it: the director, the phases, the AI, the moves, the edge, the HUD, the scripts, the leader's team. It
 would serve open-world fights just as well: it only needs a venue in their setup.
 
 **Rules that keep this possible,** for every step and later change:
 
 - Nothing but `BattleStage` may assume that a battle is on the scene's own map.
-- The places come from the venue, never from "where the player stands" or the trainer's position.
-- Nobody reads the position of something outside the battle while one with a venue runs. (The trainer too may be away.)
+- The places come from the venue, never from "where the player stands" or the leader's position.
+- Nobody reads the position of something outside the battle while one with a venue runs. (The leader too may be away.)
 - What must come back is kept by the stage, not worked out again at the end.
 - T01 tests the director with a stand-in stage, so the port stays the only way between them.
 
 ## Content
 
 ```jsonc
-// The map: a rectangle named "fox_field" in a new object layer "areas" (Tiled), which becomes in the scene
-"areas": { "fox_field": { "at": [1, 0.5], "size": [4.25, 2.25] } }    // tiles: top left corner, size
+// The map: a rectangle named "pond_field" in a new object layer "areas" (Tiled), which becomes in the scene
+"areas": { "pond_field": { "at": [1, 0.5], "size": [4.25, 2.25] } }    // tiles: top left corner, size
 
-// The trainer, on its point in the map (or in its prefab)
-"trainer": {
-  "field": "fox_field",
-  "party": [ { "species": "charmander", "level": 5 },                // in the order sent out; "moves" optional
-             { "species": "bulbasaur",  "level": 6 } ]
+// The leader: a pokemon on its point in the map, without "wild" and "wander", with its own "creature" (species, level)
+"team": {
+  "field": "pond_field",
+  "members": [ { "species": "charmander", "level": 5 },                // in the order sent out, the leader after them; "moves" optional
+               { "species": "bulbasaur",  "level": 6 } ]
 }
 
 // Its script: repeatable, and the new condition "beaten" tells the two visits apart
@@ -222,14 +230,14 @@ would serve open-world fights just as well: it only needs a venue in their setup
 ```
 
 - **The places** follow from the field: each side starts a quarter of its longer side from the edge, the opponent on the
-  trainer's side. No keys for them until a field needs it.
-- **What the trainer says is the script's,** before and after the battle. The battle itself adds one line at the next
-  Pokemon, "Fox sends out Bulbasaur!", shown like the level-up notice, without stopping the fight.
-- A trainer's script needs no `fled`: it can't happen.
+  leader's side. No keys for them until a field needs it.
+- **What the leader says is the script's,** before and after the battle. The battle itself adds one line at the next
+  Pokemon, "Politoed sends out Bulbasaur!" (and "Politoed joins in!" for itself), shown like the level-up notice, without stopping the fight.
+- A leader's script needs no `fled`: it can't happen.
 
-Load errors: an area outside the map or smaller than 3 × 2 tiles; two areas with one name; a trainer without an
-`interactable`, with an unknown field, an empty party, an unknown species, one without a form, or a level outside 1–100;
-the trainer's own box inside its field; `beaten` with another condition; `fade` below 0; `sendOut` not above 0.
+Load errors: an area outside the map or smaller than 3 × 2 tiles; two areas with one name; a leader that is no `creature`, is `wild`, or is without an
+`interactable`; a team with an unknown field, without members, an unknown species, one without a form, or a level outside 1–100;
+the leader's own box inside its field; `beaten` with another condition; `fade` below 0; `sendOut` not above 0.
 
 Fields up to 8 × 4.5 tiles fit the view. In such a field the camera rests on its middle, so all of it is seen; in a
 larger one it follows the player as always.
@@ -270,9 +278,9 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 - Tests: SceneParser (good, and each error), `import_tiled.py --check` on the shipped maps.
 - No behaviour change: no shipped map has one yet.
 
-### T05: A trainer in content ⚑ `[M]`
+### T05: A team and its leader in content ⚑ `[M]`
 
-- `trainer` (`TrainerDef`, `TrainerComponent`) and its checks: in `SceneParser` against the scene's areas, in
+- `team` (`TeamDef`, `TeamComponent`, on the leader) and its checks: in `SceneParser` against the scene's areas, in
   `SessionContent` against species and forms.
 - A party member's parts: the species' form, its creature (level, moves) and a walking speed, from a new template
   `creatures/trained_base`. No `wild`, no `wander`, no `interactable`.
@@ -282,8 +290,8 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 ### T06: The stage ⚑ `[L]`, split
 
 - **T06a: enter, send out, leave.** `session/BattleStage`: bystanders away, the party made and brought in one by one, both
-  sides placed, the bounds set; all undone in `leave`, the party destroyed. `setupAgainst` builds a trainer's setup: the
-  party (`makeParty`), the venue, `atOnce` 1, no fleeing. A beaten one goes away at once. Exp for a trainer's Pokemon (D153).
+  sides placed, the bounds set; all undone in `leave`, the team destroyed but for its leader, who is back with full HP. `setupAgainst` builds a leader's setup: the
+  team (`makeParty`), the venue, `atOnce` 1, no fleeing. A beaten one goes away at once. Exp for a team's Pokemon (D153).
   Tests: GameSession, a whole battle: won against two, lost, a map change in the middle, a start that is refused; who was where before and after;
   the player's HP after a win is what is left, after a loss full.
 - **T06b: what is seen.** The fade (screen space, over everything), the camera at rest, the line at the next Pokemon;
@@ -292,17 +300,17 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 
 ### T07: Beaten, and fighting again ⚑ `[S]`
 
-- The session remembers beaten trainers by the target's key, across map changes (beside `InteractionFlags`). Set on Won only.
+- The session remembers beaten leaders by the target's key, across map changes (beside `InteractionFlags`). Set on Won only.
   The `if` condition `beaten`.
 - Tests: StepRegistry, InteractionDirector: lost and back for the same battle, won and only the talk.
 
-### T08: The first trainer ⚑ `[S]`
+### T08: The first team ⚑ `[S]`
 
-- `maps/viridian_forest.tmj`: a second fox as the trainer, its field in the meadow at the top left, where `bulbasaur_2` walks: it
-  disappears for the battle (D144). Then `import_tiled.py`. The script `trainers/fox_battle`.
-- Docs: a README for this plan, *Make a trainer*; `game-battle.md`.
-- Tests: ShippedContent: the trainer, its party and lines; its field in the view, free of props at both places.
-- **Behaviour change (intended): the first trainer battle.** The point to judge levels and field size, all of it content.
+- `maps/viridian_forest.tmj`: a Politoed as the leader, its field in the meadow at the top left, where `bulbasaur_2` walks: it
+  disappears for the battle (D144). Then `import_tiled.py`. The script `teams/politoed_battle`.
+- Docs: a README for this plan, *Make a team*; `game-battle.md`.
+- Tests: ShippedContent: the leader, its team and lines; its field in the view, free of props at both places.
+- **Behaviour change (intended): the first team battle.** The point to judge levels and field size, all of it content.
 
 T01, T02 and T04 stand alone. T03 needs T01 (the venue). T05 needs T04. T06 needs T01–T05. T07 needs T05. T08 needs all.
 
@@ -333,11 +341,11 @@ T01, T02 and T04 stand alone. T03 needs T01 (the venue). T05 needs T04. T06 need
 Run `build-debug\PokemonRPG.exe`:
 
 1. (Every step) Fight the flock and a wild Pokemon, win and flee: as before.
-2. (T08) Talk to the fox at the meadow: a fade, you and the Charmander face each other in the field, the wandering Bulbasaur is gone.
+2. (T08) Talk to the Politoed at the meadow: a fade, you and the Charmander face each other in the field, the wandering Bulbasaur is gone.
 3. Walk and dash against every edge: you stay in. So does the opponent.
 4. A wild Pokemon from outside doesn't come in.
 5. Beat the first: exp at once, a second later the next one appears, with its line.
-6. Win: a fade, you stand where you talked, the Bulbasaur is back, the fox speaks. Talk again: no battle.
-7. Lose instead: your HP is full, and you can try again against the full party.
+6. Win: a fade, you stand where you talked, the Bulbasaur is back, the Politoed speaks. Talk again: no battle.
+7. Lose instead: your HP is full, and you can try again against the full team.
 8. Pause in every phase, and go on.
 9. `game.log`: no `ERROR`/`FATAL`.

@@ -309,7 +309,7 @@ TEST_SUITE("GameComponents")
         CHECK(f.errors(R"({"wild": {"tame": false}})") == Errors{"components.wild.tame: unknown key"});
     }
 
-    TEST_CASE("npc marks a person, and needs nothing else (D148)")
+    TEST_CASE("npc marks a character, and needs nothing else (D148)")
     {
         Fixture f;
         CHECK(f.registry.has<NpcComponent>(f.spawn(R"({"npc": {}})")));

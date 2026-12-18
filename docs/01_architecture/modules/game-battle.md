@@ -71,7 +71,7 @@ classDiagram
     }
     class IBattleStage {
         <<interface>>
-        +makeParty(trainer) vector~EntityID~
+        +makeParty(leader) vector~EntityID~
         +enter(BattleSetup)
         +bringIn(opponent, place)
         +leave()

@@ -65,7 +65,7 @@ struct WildDef
 {
 };
 
-// "npc": marks a person, such as a trader, who isn't a creature (D148). Adds NpcComponent.
+// "npc": marks a character that isn't a creature, such as the fox that trades (D148). Adds NpcComponent.
 struct NpcDef
 {
 };

@@ -932,7 +932,7 @@ TEST_SUITE("ShippedContent")
         const EntityID fox = f.spawn("characters/fox");
         CHECK_FALSE(f.registry.has<DirectionComponent>(fox));
         CHECK_FALSE(f.registry.has<VelocityComponent>(fox));
-        CHECK(f.registry.has<NpcComponent>(fox)); // a person, not a prop (D148)
+        CHECK(f.registry.has<NpcComponent>(fox)); // a character, not a prop (D148)
         AnimationSystem system(f.assets);
         system.update(f.registry, 0.15f); // a frame lasts 0.1 s
         CHECK(f.registry.get<AnimationComponent>(fox)->currentFrame == 1);
