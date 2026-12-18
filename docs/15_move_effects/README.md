@@ -3,15 +3,15 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: analysis only (2026-12-19).** No art is in the repo and no code has changed. Surf is still drawn as a blue
-square (`WaveRenderer`). The facts about the pack come from a script run over the manifests and sheets of all 453
-effects, both tiers, grid layout. The facts about the game come from reading the code; nothing here has been run in it yet.
+**Status: step 1 of §8 is built (2026-12-19).** Surf is drawn with its art, turned with the aim. Its end (the wave breaking)
+comes with step 2. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
+tiers, grid layout.
 
 ## In short
 
 - Take **`strict/grid`** only: `sprite-sheet.png` and `manifest.json`. Leave `lit`, `packed` and `recipe.json`.
 - The animation format we have can describe these sheets as they are. **Loading them needs no C++.**
-- All art points **right**, and the renderer can't mirror or rotate a sprite. That is the main missing piece.
+- All art points **right**. The game turns it with the aim and mirrors it for the left (D160).
 - What decides the work is the effect's **shape** (travels, comes out of the user, lands on the target, ...), not its element.
 - A move file names its effects. The pack's names stay as they are, so move names and effect names never have to match.
 
@@ -58,32 +58,21 @@ CATALOG.html                                 browse everything offline
 Playing the clip from start to end on the moving wave would look wrong, for three reasons:
 
 1. **It is too long.** Surf's wave lives 4 tiles / 7 tiles per second = 0.57 s; the clip lasts 1.4 s. So it is cut into two
-   clips, `rise` and `break`.
+   clips: `travel` (the rise, then frame 4 held) and, with step 2, the break.
 2. **It moves inside its canvas.** The middle of the swell goes from x = 16 to 44 in frames 0–4. The wave entity moves as
    well, so the art would run ahead of the hit area. `frameOffsets` cancels it.
-3. **The wave entity is destroyed at the end of its range.** `break` needs an entity of its own that outlives it.
+3. **The wave entity is destroyed at the end of its range.** The break needs an entity of its own that outlives it.
 
 The size fits. At `pixelsPerTile` 64, as the Pokemon have, the canvas is 1.5 x 0.875 tiles and Surf's `size` is 1.5. The
 drawn crest is narrower, about 0.8 tiles, so the hit area is wider than what is seen; judge that in play.
 
-In our format (durations in 1/60 s: 70 ms = 4.2):
+The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, which says only what is a choice:
 
 ```json
 {
-  "pixelsPerTile": 64,
-  "clips": {
-    "rise":  { "image": "assets://textures/fx/pvfx/water/tidal-wave/sprite-sheet.png", "frame": [96, 56],
-               "columns": 8, "strips": { "down": 0 }, "loop": false, "durations": [4.2, 4.2, 4.2, 4.2, 4.2],
-               "offset": [0, 9], "frameOffsets": [[32, 0], [27, 0], [21, 0], [13, 0], [4, 0]] },
-    "break": { "image": "assets://textures/fx/pvfx/water/tidal-wave/sprite-sheet.png", "frame": [96, 56],
-               "columns": 8, "strips": { "down": 5 }, "loop": false,
-               "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2],
-               "offset": [0, 9] }
-  }
+  "travel": { "frames": [0, 4], "centre": true }
 }
 ```
-
-`break` needs an offset of its own too, so that it starts where the crest was; that is tuned by eye.
 
 ## 3. From a manifest to our format
 
@@ -96,8 +85,10 @@ In our format (durations in 1/60 s: 70 ms = 4.2):
 | `pivot` [px, py] | `offset`: `[w / 2 - px, h - py]`, because we draw from the bottom centre |
 | – | `pixelsPerTile`: 64 |
 
-This is mechanical, so a script should write it, as `import_pokemon.py` does for the sprites. Cutting into clips and
-cancelling drift are choices per effect; the script needs a small input for those.
+`python games/pokemon_rpg/scripts/import_fx.py` writes this for every effect folder (`--check` changes nothing and tells whether
+they match). Cutting into clips and cancelling drift are choices per effect, so they are in a `clips.json` beside the sheet:
+each clip has a name, `frames` (first and last) and optionally `"centre": true`, which keeps what a frame shows centred on
+the pivot.
 
 ## 4. The shapes, and what each needs
 
@@ -123,11 +114,10 @@ speed and the windup gets longer (D161): a move with a cast clip winds up for th
 
 | Gap | Today | Needed by |
 |---|---|---|
-| Mirroring | `SpriteDraw` has a scale, no flip | A, B, C |
-| Rotation around the pivot | None. `SpriteDraw` is anchored at its bottom centre | A, B, C |
+| ~~Mirroring, rotation around the pivot~~ | Done in step 1: `SpriteDraw::rotation`, `mirrored`, `pivot`; `EffectPoseComponent` | A, B, C |
 | One-shot effects | No helper. `LifetimeComponent` and `AnimationSystem` already do the parts | A, B, F, G |
-| A move naming its effects | The move file has no key for it | All |
-| Depth | `WaveRenderer` draws over every character | B, D, E: on the ground they should sort by y like a creature |
+| A move naming its effects | `effects.travel` is done, `cast` and `hit` are not | F, G and the end of A and B |
+| Depth | A wave with art sorts by y among the characters, a quarter of its size in front of its middle. It ignores the top its user stands on, so from a box it may be drawn behind that box | D, E |
 
 Limits of the battle system that no art changes:
 
@@ -139,26 +129,27 @@ Limits of the battle system that no art changes:
 ## 6. Where things go
 
 ```
-assets/textures/fx/pvfx/<family>/<effect>/   sprite-sheet.png, manifest.json   copied from strict/grid, unchanged
-assets/animations/fx/<effect>.anim.json      written by the script             id: fx/<effect>
-assets/moves/<move>.move.json                names the effects                 the only place that links the two
+assets/textures/fx/pvfx/<family>/<effect>/        sprite-sheet.png, manifest.json   copied from strict/grid, unchanged
+                                                  clips.json                        written by hand (§3)
+assets/animations/fx/<family>/<effect>.anim.json  written by import_fx.py           id: fx/<family>/<effect>
+assets/moves/<move>.move.json                     names the effects                 the only place that links the two
 ```
 
-A proposal for the move file (not implemented):
+The family is part of the id because the pack uses names twice (`fireball-impact`). In the move file:
 
 ```json
-"effects": { "cast": "fx/water-cast", "travel": "fx/tidal-wave", "hit": "fx/water-splash" }
+"effects": { "travel": "fx/water/tidal-wave" }
 ```
 
-Each key is optional. An unknown id would stop the start, like every other reference. Changing a move's look is then
-one line.
+`travel` plays the set's clip `travel`. An unknown set, or one without that clip, stops the start. `cast` and `hit` follow in step 2.
+Changing a move's look is one line.
 
 ## 7. Choosing an effect for a move
 
 1. Open the pack's `CATALOG.html`, filter by family, switch to Strict.
 2. Decide the **shape** (§4) first: how should the move behave? Then the look.
 3. Note the effect id, and `impact_ms` from `pack.json` if it has one.
-4. Copy the two files of `strict/grid` to the folder in §6.
+4. Copy the two files of `strict/grid` to the folder in §6, add a `clips.json` (§3) and run `import_fx.py`.
 5. Fill in a row:
 
 | Move | Type | Shape | Cast | Travel | Hit | Who learns it |
@@ -181,8 +172,8 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 
 | Step | What | Gives |
 |---|---|---|
-| 1 | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
-| 2 | One-shot effects: `hit` and `cast` | Surf's `break`, a spark for Tackle |
+| 1 (done) | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
+| 2 | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle |
 | 3 | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
 
@@ -199,5 +190,4 @@ Step 3 gives the most for its cost. Steps 1 and 2 come first because it uses bot
 3. **Opponents (D162).** They will use the new moves as well, but later. Until then they use a dash from slot 1. New motions
    must not assume that the user is the player.
 
-Surf's power is 50 today and 90 in the games since generation VI (95 before), so step 1 changes it. Tackle's 40 is already
-right.
+Surf's power is 90, as in the games since generation VI (it was 50 before step 1). Tackle's 40 was already right.

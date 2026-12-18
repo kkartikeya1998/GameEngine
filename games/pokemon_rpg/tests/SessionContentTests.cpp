@@ -243,6 +243,22 @@ TEST_SUITE("SessionContent")
     }
 
     // fixtures/evolution/: seed -> sprout -> bloom, cycle_a <-> cycle_b, lonely -> orphan.
+    TEST_CASE("an effect without the clip a move plays it by is an error of the move")
+    {
+        CHECK(SessionContent::checkMoveEffects(*TestAssets::makeAssets({"creatures", "move_effects"}), "root").empty());
+
+        TempFolder folder("move_effects_clips");
+        folder.write("animations/fx/splash.anim.json", R"({"pixelsPerTile": 32, "clips": {"rise": {
+            "image": "assets://fx/splash.png", "frame": [32, 16], "layout": "rows8", "durations": [6]}}})");
+        folder.write("moves/splash.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "wave", "range": 2, "speed": 4, "size": 1, "height": 0.25},
+            "effects": {"travel": "fx/splash"}})");
+        const std::string path = folder.path().string();
+        const auto broken = TestAssets::makeAssets({"creatures", path.c_str()});
+        CHECK(SessionContent::checkMoveEffects(*broken, "root") ==
+              std::vector<std::string>{"root/moves/splash.move.json: effects.travel: 'fx/splash' has no clip 'travel'"});
+    }
+
     TEST_CASE("an evolution chain that comes back, and an evolution without a form on either end, are errors")
     {
         const TestSession f;

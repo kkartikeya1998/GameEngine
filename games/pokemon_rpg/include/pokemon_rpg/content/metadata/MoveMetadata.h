@@ -16,6 +16,16 @@ enum class MoveCategory { Physical, Special };
 // How many moves a creature knows at most (move slots 1–4, D55).
 inline constexpr std::size_t kMaxMoves = 4;
 
+// The art of a move (its "effects", docs/15_move_effects): animation set ids, ""
+// where it has none. `travel` is what a "wave" shows on its way, the set's clip
+// "travel"; a dash shows none.
+struct MoveEffects
+{
+    static constexpr const char *kTravelClip = "travel";
+
+    std::string travel;
+};
+
 // ---------------------------------------------------------------------------
 // MoveMetadata — one move (moves/<id>.move.json, D52): its name, type (a type
 // id), category, power, cooldown and how it moves (motion). Damage reads only
@@ -30,12 +40,14 @@ struct MoveMetadata : public engine::AssetMetadataName
     // Shared because metadata is copied while loading; a motion is immutable.
     // Null only in a move that failed to parse.
     std::shared_ptr<const MoveMotion> motion;
+    MoveEffects effects;
 
-    // "name" defaults to the id; the rest is required. "motion" is read
-    // through `motions`.
+    // "name" defaults to the id, "effects" and each key in it are optional;
+    // the rest is required. "motion" is read through `motions`.
     static MoveMetadata read(engine::JsonReader &in, const std::string &id, const MotionRegistry &motions);
     // The type exists, power is 1–250, cooldown > 0, then the motion's
-    // validator (e.g. dash range and speed > 0).
+    // validator (e.g. dash range and speed > 0), and the effects' sets exist
+    // (their clips: SessionContent::checkMoveEffects).
     static void validate(const MoveMetadata &move, engine::ValidationContext &ctx, const MotionRegistry &motions);
 };
 

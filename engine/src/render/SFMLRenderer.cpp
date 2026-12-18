@@ -109,15 +109,23 @@ void SFMLRenderer::drawSprite(const SpriteDraw &sprite)
     sfSprite.setTextureRect(toSf(sprite.textureRect));
     sfSprite.setScale(sf::Vector2f(sprite.scale, sprite.scale));
 
-    const Vec2f topLeft = sprite.bounds().position; // applies the anchor
+    const Vec2f topLeft = sprite.placement().position; // applies the anchor
     sfSprite.setPosition(sf::Vector2f(topLeft.x, topLeft.y));
+    sf::RenderStates states;
+    if (sprite.rotation != 0.f || sprite.mirrored)
+    {
+        // As SpriteDraw::turned; the transform added last is applied first.
+        const sf::Vector2f pivot(sprite.pivot.x, sprite.pivot.y);
+        if (sprite.mirrored)
+            states.transform.scale(sf::Vector2f(-1.f, 1.f), pivot);
+        states.transform.rotate(sf::degrees(sprite.rotation), pivot);
+    }
     if (sprite.flash > 0.f && flashShader_)
     {
         flashShader_->setUniform("flash", sprite.flash);
-        window_->draw(sfSprite, sf::RenderStates(flashShader_.get()));
+        states.shader = flashShader_.get();
     }
-    else
-        window_->draw(sfSprite);
+    window_->draw(sfSprite, states);
 }
 
 void SFMLRenderer::drawDebugRect(float x, float y, float width, float height)

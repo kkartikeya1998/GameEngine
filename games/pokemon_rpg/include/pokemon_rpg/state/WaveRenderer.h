@@ -9,8 +9,8 @@ namespace pokemon_rpg
 {
 struct WaveShape;
 
-// Draws every wave (Surf) as a translucent blue square over the characters: a
-// placeholder until it has art. World pass, on RenderLayer::Projectiles.
+// Draws every wave without art (its move names no "travel" effect) as a
+// translucent blue square over the characters, so that it can be seen. World pass, on RenderLayer::Projectiles.
 namespace WaveRenderer
 {
     // A wave's square on the screen plane: its footprint, raised by its z.

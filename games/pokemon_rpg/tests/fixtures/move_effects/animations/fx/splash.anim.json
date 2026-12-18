@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 32,
+  "clips": {
+    "travel": {"image": "assets://fx/splash.png", "frame": [32, 16], "columns": 4, "strips": {"down": 1}, "durations": [6, 6], "loop": false, "offset": [0, 4]}
+  }
+}

@@ -38,6 +38,7 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
+#include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -634,6 +635,28 @@ TEST_SUITE("GameplayRenderer")
         elevation.z = 20.f;
         CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"}); // the box is still in front
         CHECK(fixture.frame.sprites[0].position == Vec2f{position.x, position.y - 20.f});
+    }
+
+    TEST_CASE("an effect's sprite is raised by its pose, and turned and mirrored around its raised position")
+    {
+        Fixture f;
+        Registry &registry = f.session->world().registry();
+        const PositionComponent at = f.playerPosition();
+        const EntityID effect = registry.create();
+        registry.add<PositionComponent>(effect, at.x, at.y + 10.f);
+        registry.add<SpriteAssetComponent>(effect, "fx", RenderLayer::Characters, 2.f);
+        registry.add<SpriteFrameComponent>(effect, "fx", "fx.png", IntRect{{0, 0}, {30, 10}}, 30).offset = {0.f, 3.f};
+        registry.add<EffectPoseComponent>(effect, EffectPoseComponent{8.f, 45.f, true});
+        f.draw(FontHandle{});
+
+        REQUIRE(f.frame.sprites.size() == 2);
+        const SpriteDraw &drawn = f.frame.sprites[1];
+        CHECK(drawn.position == Vec2f{at.x, at.y + 2.f + 6.f});
+        CHECK(drawn.pivot == Vec2f{at.x, at.y + 2.f});
+        CHECK(drawn.rotation == 45.f);
+        CHECK(drawn.mirrored);
+        CHECK(f.frame.sprites[0].rotation == 0.f); // the player's
+        CHECK_FALSE(f.frame.sprites[0].mirrored);
     }
 
     TEST_CASE("a sprite over a box, or on its top, is drawn in front of the box")

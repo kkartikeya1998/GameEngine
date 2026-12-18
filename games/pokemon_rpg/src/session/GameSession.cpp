@@ -65,7 +65,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       grantItem_(itemGrant()),
       changeMap_([this](const std::string &sceneId, const std::string &spawn) { requestMapChange(sceneId, spawn); }),
       ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
-           deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_}
+           deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_, deps.assets}
 {
     buildSessionSchedule(scheduler_);
     logSessionSchedule(scheduler_);
