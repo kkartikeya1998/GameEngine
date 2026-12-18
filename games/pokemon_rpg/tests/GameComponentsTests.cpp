@@ -486,6 +486,26 @@ TEST_SUITE("GameComponents")
         CHECK(loose->spacing == doctest::Approx(0.5f * tile));
     }
 
+    TEST_CASE("swarm.battle says how many fight at a time; without it they fight one by one (D132)")
+    {
+        Fixture f;
+        const auto *alone = f.registry.get<SwarmComponent>(f.spawn(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1]}})"));
+        REQUIRE(alone != nullptr);
+        CHECK_FALSE(alone->fightAtOnce.has_value());
+
+        const auto *together = f.registry.get<SwarmComponent>(
+            f.spawn(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1], "battle": {"atOnce": 3}}})"));
+        REQUIRE(together != nullptr);
+        CHECK(together->fightAtOnce == 3);
+
+        CHECK(f.errors(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1], "battle": {"atOnce": 0}}})") ==
+              Errors{"components.swarm.battle.atOnce: must be >= 1"});
+        CHECK(f.errors(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1], "battle": {}}})") ==
+              Errors{"components.swarm.battle.atOnce: required key is missing"});
+        CHECK(f.errors(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1], "battle": {"atOnce": 1, "all": true}}})") ==
+              Errors{"components.swarm.battle.all: unknown key"});
+    }
+
     TEST_CASE("a swarm needs two creatures, a territory and distances that fit")
     {
         Fixture f;

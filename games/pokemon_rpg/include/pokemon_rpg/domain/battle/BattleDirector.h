@@ -134,6 +134,12 @@ public:
     BattleDirector(const BattleDirector &) = delete;
     BattleDirector &operator=(const BattleDirector &) = delete;
 
+    // The battle a script's `battle` step between `player` and `target` means: with
+    // `target`'s swarm if that fights together (SwarmQuery::partyOf, D132), in
+    // joining order by the distance to the player (D127), else with `target`
+    // alone. Checks nothing: start does.
+    BattleSetup setupAgainst(engine::EntityID player, engine::EntityID target) const;
+
     // Starts a battle (a command, ARCHITECTURE §6). Fails without side effects.
     [[nodiscard]] engine::Result<void, BattleError> start(const BattleSetup &setup, DoneFn onDone);
 

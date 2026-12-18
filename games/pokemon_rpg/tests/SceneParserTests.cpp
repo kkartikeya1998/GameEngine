@@ -203,6 +203,21 @@ TEST_SUITE("SceneParser")
                                            "\"wander.allowedTiles\": the swarm's territory replaces them"});
     }
 
+    TEST_CASE("the creatures of a swarm with a battle are creatures (D132)")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withSwarm(R"({"leader": "a", "members": ["b"], "roam": [1, 1], "battle": {"atOnce": 3}})")) ==
+              Errors{});
+
+        // The tree wanders now, but it is no creature.
+        json scene = withSwarm(R"({"leader": "tree", "members": ["b"], "roam": [1, 1]})");
+        scene["entities"][3]["components"] = json::parse(R"({"wander": {"speed": 60}})");
+        CHECK(errorsOf(f, scene) == Errors{}); // enough to roam together
+        scene["entities"][0]["components"]["swarm"]["battle"] = json::parse(R"({"atOnce": 3})");
+        CHECK(errorsOf(f, scene) == Errors{"entities[0].components.swarm.leader: 'tree' needs \"creature\" to be in a "
+                                           "swarm with a \"battle\""});
+    }
+
     TEST_CASE("a swarm's territory lies in the scene")
     {
         TestScenes f;

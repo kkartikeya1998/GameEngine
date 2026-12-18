@@ -14,8 +14,9 @@ without HP leaves the battle; a wild one is removed. The battle ends `Won` (no o
 no HP; it goes back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent) or
 `Aborted` (the player or the last opponent is gone, or the map changed).
 
-The director can hold several opponents: some fight, the others wait in reserve and join as the fighting ones leave
-(§5.4, group_battle G02). The `battle` step still passes one, so no battle in the game has more yet.
+A battle can have several opponents: some fight, the others wait in reserve and join as the fighting ones leave
+(§5.4, group_battle G02). The `battle` step brings the target's swarm if that fights together (`swarm.battle`, G04). No
+shipped swarm says so yet, so no battle in the game has more than one.
 
 | Layer | Pieces |
 |---|---|
@@ -50,6 +51,7 @@ The director can hold several opponents: some fight, the others wait in reserve 
 classDiagram
     class GameSession
     class BattleDirector {
+        +setupAgainst(player, target) BattleSetup
         +start(BattleSetup, DoneFn) Result
         +useMove(EntityID, slot, aim) Result
         +update(dt)
@@ -75,6 +77,10 @@ classDiagram
         +update(Registry, navigation, spatial, hits, dt)
         +sweepEntry(AABB, Vec2f, AABB) float
     }
+    class SwarmQuery {
+        <<namespace>>
+        +partyOf(Registry, member, near) optional~SwarmParty~
+    }
     class CombatantComponent
     class ReserveComponent
     class ActorIntentComponent
@@ -89,6 +95,7 @@ classDiagram
     GameSession *-- MoveHit : hits_ buffer
     BattleDirector *-- MoveRunner
     BattleDirector ..> DamageCalc : resolveHits
+    BattleDirector ..> SwarmQuery : setupAgainst
     BattleDirector ..> CombatantComponent : adds, removes
     BattleDirector ..> ReserveComponent : adds, removes
     BattleDirector ..> ActorIntentComponent : uses and clears attack
@@ -101,7 +108,7 @@ classDiagram
     MoveMotionSystem ..> ActionComponent : advances the dash, ActorAction finish
     MoveMotionSystem ..> MoveHit : appends
     StepHandlers ..> BattleStep : runs
-    StepHandlers ..> BattleDirector : start, through StepContext
+    StepHandlers ..> BattleDirector : setupAgainst and start, through StepContext
 ```
 
 ## 4. Ownership and lifetime
@@ -142,7 +149,9 @@ sequenceDiagram
         ID->>ID: alert: "!" over the Charmander for 1 s (Alerted), gameplay goes on
     end
     ID->>BS: run the battle step
-    BS->>BD: start({actor, {target}}, onOutcome)
+    BS->>BD: setupAgainst(actor, target)
+    BD-->>BS: the target, or its swarm in joining order (SwarmQuery::partyOf)
+    BS->>BD: start(setup, onOutcome)
     BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (reach)
     BD-->>ID: BattleStarted (published); the step is Running
 ```
@@ -167,6 +176,12 @@ removed. A `Lost` player's HP goes back to max. Then `BattleEnded` is published,
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
 
 ### 5.4 Several opponents (group_battle G02)
+
+`setupAgainst(player, target)` (G04, D136) decides who is in: `SwarmQuery::partyOf` gives the target first, the other
+members of its swarm by their distance to the player, then the leader, and how many fight at a time (D127). Members
+without HP are left out. A target without a swarm, or in one without `battle` (D132), fights alone. So any member's
+script, by ambush or press, starts the battle of the whole swarm (D128), and its `won`, `lost` or `fled` list runs at the
+end, even if that member fainted long before.
 
 The roster holds the opponents in joining order, which never changes during a battle. The first `atOnce` fight; the rest
 are in reserve and circle farther out (§5.5).
@@ -268,6 +283,7 @@ stateDiagram-v2
 | The director | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/BattleDirector.h`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp` |
 | Motions, damage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
 | The battle step | `games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp` (`BattleStep`), `games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h` |
+| A swarm's party | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/SwarmQuery.h`, `games/pokemon_rpg/src/ecs/npc/SwarmQuery.cpp` |
 | AI, dash, bars | `games/pokemon_rpg/src/ecs/battle/BattleAISystem.cpp`, `MoveMotionSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |
 | Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |

@@ -50,6 +50,7 @@
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
@@ -1817,6 +1818,57 @@ TEST_SUITE("BattleDirector")
         CHECK(TestEvents::drain<BattleStarted>(f.events).empty());
         CHECK(f.outcomes.empty());
         CHECK(f.startGroup(birds, 1).ok()); // nothing is left behind
+    }
+
+    TEST_CASE("setupAgainst names the target's swarm if it fights together, else the target alone (D132)")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(4); // each half a tile farther from the player
+        const EntityID swarm = f.registry.create();
+        SwarmComponent flock;
+        flock.leader = birds[0];
+        flock.members = {birds[3], birds[2], birds[1]};
+        f.registry.add<SwarmComponent>(swarm, flock);
+        for (EntityID id : birds)
+            f.registry.add<SwarmMemberComponent>(id, swarm);
+
+        const BattleSetup single = f.director->setupAgainst(f.player, birds[2]);
+        CHECK(single.player == f.player);
+        CHECK(single.opponents == std::vector<EntityID>{birds[2]});
+        CHECK(single.atOnce == 1);
+
+        f.registry.get<SwarmComponent>(swarm)->fightAtOnce = 2;
+        const BattleSetup group = f.director->setupAgainst(f.player, birds[2]);
+        CHECK(group.player == f.player);
+        CHECK(group.opponents == std::vector<EntityID>{birds[2], birds[1], birds[3], birds[0]});
+        CHECK(group.atOnce == 2);
+        CHECK_FALSE(f.director->isRunning()); // it only asks
+
+        REQUIRE(f.director->start(group, f.record()).ok());
+        CHECK(f.rosterIds() == group.opponents);
+        CHECK(f.fightingCount() == 2);
+        CHECK(f.fights(birds[2]));
+        CHECK(f.waits(birds[0])); // the leader comes last
+    }
+
+    TEST_CASE("setupAgainst a fainted member names it alone, and start refuses it as before")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(2);
+        const EntityID swarm = f.registry.create();
+        SwarmComponent flock;
+        flock.members = birds;
+        flock.fightAtOnce = 2;
+        f.registry.add<SwarmComponent>(swarm, flock);
+        for (EntityID id : birds)
+            f.registry.add<SwarmMemberComponent>(id, swarm);
+        f.setHP(birds[1], 0);
+
+        const BattleSetup setup = f.director->setupAgainst(f.player, birds[1]);
+        CHECK(setup.opponents == std::vector<EntityID>{birds[1]});
+        const Result<void, BattleError> result = f.director->start(setup, f.record());
+        REQUIRE_FALSE(result.ok());
+        CHECK(result.error() == BattleError::Dead);
     }
 
     TEST_CASE("every built-in move motion type has a built-in handler")

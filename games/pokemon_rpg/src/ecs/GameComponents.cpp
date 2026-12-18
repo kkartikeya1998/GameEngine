@@ -386,6 +386,12 @@ namespace
         def.roam = in.vec2("roam");
         def.spread = in.optional("spread", def.spread);
         def.spacing = in.optional("spacing", def.spacing);
+        if (in.contains("battle"))
+        {
+            JsonReader battle = in.child("battle");
+            def.battle = SwarmDef::Battle{battle.required<int>("atOnce")};
+            battle.finish();
+        }
         return def;
     }
 
@@ -402,6 +408,8 @@ namespace
             check.errorAt("spacing", "must be > 0");
         else if (def.spread > 0.f && def.spacing > def.spread)
             check.errorAt("spacing", "must not be above \"spread\"");
+        if (def.battle && def.battle->atOnce < 1)
+            check.errorAt("battle.atOnce", "must be >= 1");
     }
 
     void spawnSwarm(const SwarmDef &def, SpawnContext &ctx)
@@ -411,6 +419,8 @@ namespace
         swarm.spread = def.spread * tile;
         swarm.spacing = def.spacing * tile;
         swarm.roam = def.roam * tile;
+        if (def.battle)
+            swarm.fightAtOnce = static_cast<std::size_t>(def.battle->atOnce); // >= 1, checked
     }
 }
 

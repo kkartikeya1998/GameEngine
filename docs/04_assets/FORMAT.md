@@ -435,7 +435,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `interactable` | `interaction`, `trigger`, `radius`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`, `radius`) | `InteractableComponent` (name, one option per entry) | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
-| `swarm` | `leader`, `members`, `roam`, `spread`, `spacing` | `SwarmComponent`; its creatures get a `SwarmMemberComponent` when the scene spawns | game |
+| `swarm` | `leader`, `members`, `roam`, `spread`, `spacing`, `battle` | `SwarmComponent`; its creatures get a `SwarmMemberComponent` when the scene spawns | game |
 
 - `healthBar.offset` is where the battle health bar sits: image pixels above the entity's position (up is positive,
   unlike `sortOffset`), usually the top of the creature's head, so the empty space in animation frames doesn't push the
@@ -506,10 +506,13 @@ now and then as the swarm goes on.
   top of the scene: it is drawn above its position, by its frame and `flight.height` (`game.json`).
 - `spread` (default 1) is how far from the swarm's gathering point a member goes, and `spacing` (default 0.6) the room
   between two members, both in tiles and above 0; `spacing` is at most `spread`.
+- `battle` (optional) makes the swarm fight together: `"battle": { "atOnce": 3 }` (D132). A battle with any of them is
+  then one with all, `atOnce` (required, at least 1) of them at a time (§8.6). Without it they fight one by one.
 - Checked with the scene, once the rest of it is right: every id is an entity of the scene with `wander` and without
-  `wander.allowedTiles` (the territory replaces them), in one swarm only, and the territory lies in the scene.
+  `wander.allowedTiles` (the territory replaces them), with a `creature` if the swarm has a `battle`, in one swarm only,
+  and the territory lies in the scene.
 - In Tiled it is a point of class `swarms/flock` with the string properties `swarm.leader`, `swarm.members`
-  (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2, 0.75]`).
+  (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2, 0.75]`), and the int property `swarm.battle.atOnce`.
 
 Each name is registered once, with everything the loader needs:
 
@@ -809,10 +812,13 @@ target), and waits until it ends (battle B06, D50, D54):
   fought: the step is skipped with a warning in the log, and the script goes on.
 - While it runs, the opponent stops wandering and the player walks freely. Warps, touch and proximity triggers are
   ignored, because a script is running (D48).
-- It ends as `won` (the opponent has no HP: a `wild` opponent is removed), `lost` (the player has none: their HP comes
-  back to max where they stand) or `fled` (the player is more than 6 tiles from the opponent). Then the list of that
-  outcome runs, and the script goes on after the `battle`. Each list is optional and may be empty; an error inside
-  one names its place: `steps[1].won[0].text`.
+- A target whose swarm has a `battle` (§7) brings the swarm, whichever member's script runs: the target, then the others
+  by their distance to the player, then the leader, `atOnce` of them at a time; those without HP are left out (D127,
+  D128). The next joins as one faints. A script that isn't `repeatable` is done only for the member that started it.
+- It ends as `won` (no opponent has HP left: a `wild` opponent is removed as it faints), `lost` (the player has none:
+  their HP comes back to max where they stand) or `fled` (the player is more than 6 tiles from every fighting
+  opponent). Then the list of that outcome runs, and the script goes on after the `battle`. Each list is optional and
+  may be empty; an error inside one names its place: `steps[1].won[0].text`.
 - A battle also ends, with no list, if a side stops existing; a map change ends it and the whole script.
 - A script that isn't `repeatable` counts as done whichever way the battle ended, so a battle the player may flee and
   try again should be `"repeatable": true`.

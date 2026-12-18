@@ -35,6 +35,7 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmQuery.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/WorldEvents.h"
 
@@ -125,6 +126,15 @@ BattleDirector::BattleDirector(Registry &registry, HealthService &health, const 
       runner_(std::move(runner))
 {
     subs_.add(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
+}
+
+BattleSetup BattleDirector::setupAgainst(EntityID player, EntityID target) const
+{
+    const auto *position = registry_.get<PositionComponent>(player);
+    const Vec2f near = position ? Vec2f{position->x, position->y} : Vec2f{};
+    if (std::optional<SwarmParty> party = SwarmQuery::partyOf(registry_, target, near))
+        return {player, std::move(party->members), party->atOnce};
+    return {player, {target}};
 }
 
 Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn onDone)
