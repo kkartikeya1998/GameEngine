@@ -9,6 +9,7 @@ namespace engine { class Registry; }
 namespace pokemon_rpg
 {
 struct DashState;
+struct WaveState;
 
 // Why an actor may not start an action (a move) now.
 enum class ActionRefusal : std::uint8_t
@@ -65,6 +66,8 @@ namespace ActorRules
 
     // The dash moves its user on both legs: motion-driven. Not in the windup, when it walks.
     MotionLocks locksOf(const DashState &dash);
+    // Casting a wave locks nothing: its user walks.
+    MotionLocks locksOf(const WaveState &wave);
 }
 
 } // namespace pokemon_rpg

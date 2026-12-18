@@ -17,6 +17,8 @@ namespace ActorRules
 {
     MotionLocks locksOf(const DashState &dash) { return MotionLocks{.motionDriven = dash.phase != DashPhase::Windup}; }
 
+    MotionLocks locksOf(const WaveState &) { return MotionLocks{}; }
+
     ActorConstraints constraintsOf(const Registry &registry, EntityID id)
     {
         ActorConstraints constraints;

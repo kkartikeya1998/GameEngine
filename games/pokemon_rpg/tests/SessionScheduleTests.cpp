@@ -174,13 +174,13 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "AIMovement", "BattleCommands", "MoveMotion", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "AIMovement", "BattleCommands", "MoveMotion", "Wave", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 26);
+        CHECK(f.scheduler.size() == 27);
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")

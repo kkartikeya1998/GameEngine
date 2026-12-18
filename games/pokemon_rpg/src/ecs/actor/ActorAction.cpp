@@ -10,12 +10,15 @@ namespace ActorAction
 {
     namespace
     {
-        Vec2f homeOfMotion(const DashState &dash) { return dash.origin; }
+        std::optional<Vec2f> homeOfMotion(const DashState &dash) { return dash.origin; }
+        std::optional<Vec2f> homeOfMotion(const WaveState &) { return std::nullopt; }
 
         // Where an interrupted motion leaves its actor, one overload per motion
         // type (D103). The dash snaps to its origin, whatever the reason: where
         // it stood (its legs aren't all collision-checked) and the camera held.
-        Vec2f restOf(const DashState &dash, InterruptReason) { return dash.origin; }
+        std::optional<Vec2f> restOf(const DashState &dash, InterruptReason) { return dash.origin; }
+        // A cast that is cut short leaves its user where it walked to.
+        std::optional<Vec2f> restOf(const WaveState &, InterruptReason) { return std::nullopt; }
     }
 
     bool start(ActionComponent &action, UsingMove move)

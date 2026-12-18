@@ -33,6 +33,20 @@ struct DashMotion : MoveMotion
     float windup = 0.f;         // s
 };
 
+// "wave": the user winds up for `windup` s (it may walk), then a wave goes off
+// towards the aim on its own, `range` tiles at `speed` tiles/s: a square of
+// `size` tiles that hits every opponent it passes over, once each, up to
+// `height` tiles above its user's feet (Surf). Nothing stops it. A given
+// windup >= 0, the rest > 0.
+struct WaveMotion : MoveMotion
+{
+    float range = 0.f;  // tiles
+    float speed = 0.f;  // tiles/s
+    float size = 0.f;   // tiles
+    float height = 0.f; // tiles
+    float windup = 0.f; // s
+};
+
 // A motion validator's TypeCheck: "motion.<field>: <message>".
 using MotionCheck = TypeCheck;
 
@@ -42,7 +56,7 @@ class MotionRegistry : public TypeRegistry<MoveMotion>
 public:
     MotionRegistry() : TypeRegistry({"motion", "motions"}) {}
 
-    // dash.
+    // dash, wave.
     static MotionRegistry withBuiltinMotions();
 };
 

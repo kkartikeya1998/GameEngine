@@ -25,6 +25,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/movement/VerticalMotion.cpp
     src/ecs/battle/BattleAISystem.cpp
     src/ecs/battle/MoveMotionSystem.cpp
+    src/ecs/battle/WaveSystem.cpp
     src/ecs/animation/FloatingTextSystem.cpp
     src/ecs/animation/MovementAnimationSystem.cpp
     src/ecs/npc/CreatureAISystem.cpp
@@ -67,6 +68,7 @@ add_library(pokemon_rpg STATIC
     src/state/MapRenderer.cpp
     src/state/HealthBarRenderer.cpp
     src/state/AimMarkerRenderer.cpp
+    src/state/WaveRenderer.cpp
     src/state/BattleAreaRenderer.cpp
     src/state/BattleFadeRenderer.cpp
     src/state/ShadowRenderer.cpp

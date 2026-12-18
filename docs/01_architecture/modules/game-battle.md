@@ -333,8 +333,12 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 - An opponent on its turn walks straight at the player. It doesn't path around walls (in a group it passes the turn on
   after 3 s), and it ignores its
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
-- An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only the dash motion
-  exists; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
+- An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only a
+  dash has one, so opponents don't use Surf; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
+- An area move (Surf, the `wave` motion): `WaveState` is the cast, which its user walks through; `WaveSystem` then
+  makes a wave, an entity with a `WaveComponent` and no collider, that goes through everything and appends one `MoveHit`
+  per opposing combatant it passes over. Reserves aren't hit. It ends after its range, at the edge of the field or the
+  map, and when its user fights no more. `WaveRenderer` draws a blue square until there is art.
 - The dodge (H08, D85): Tackle winds up for 0.35 s (`windup`; the player may walk meanwhile, an opponent stands) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
   blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc

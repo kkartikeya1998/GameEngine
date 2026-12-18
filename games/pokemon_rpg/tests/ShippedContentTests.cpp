@@ -549,6 +549,29 @@ TEST_SUITE("ShippedContent")
         knowsTackle(f.registry, f.spawn(f.manifest.player));
     }
 
+    TEST_CASE("Surf is a special water wave, in slot 2 of Squirtle and so of the player")
+    {
+        Fixture f;
+        const MoveMetadata *surf = f.assets.find<MoveMetadata>("surf");
+        REQUIRE(surf != nullptr);
+        CHECK(surf->type == "water");
+        CHECK(surf->category == MoveCategory::Special);
+        const auto *wave = dynamic_cast<const WaveMotion *>(surf->motion.get());
+        REQUIRE(wave != nullptr);
+        // In a battle a flyer hovers within it, as within Tackle's reach.
+        CHECK(f.manifest.flight.battleHeight + f.manifest.flight.bob < wave->height);
+        // A jump clears it.
+        CHECK(wave->height < f.manifest.jump.height);
+        for (const std::string &id : {std::string("pokemon/squirtle"), std::string(f.manifest.player)})
+        {
+            CAPTURE(id);
+            const auto *moveset = f.registry.get<MovesetComponent>(f.spawn(id));
+            REQUIRE(moveset != nullptr);
+            REQUIRE(moveset->count == 2);
+            CHECK(moveset->slots[1] == f.assets.handle<MoveMetadata>("surf"));
+        }
+    }
+
     TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")
     {
         Fixture f;
@@ -987,7 +1010,8 @@ TEST_SUITE("ShippedContent")
             const Species *species = f.assets.find<Species>(id);
             REQUIRE(species != nullptr);
             CHECK(species->types == types);
-            CHECK(species->moves == std::vector<std::string>{"tackle"});
+            CHECK(species->moves == (id == "squirtle" ? std::vector<std::string>{"tackle", "surf"}
+                                                      : std::vector<std::string>{"tackle"}));
             CHECK(species->base.hp != 50); // filled in, not the importer's stub
         }
         CHECK(f.assets.find<Species>("charizard")->base.spAttack == 109);

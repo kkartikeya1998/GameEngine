@@ -282,7 +282,11 @@ move moves, a typed object like a step: `dash` plays the user's attack clip for 
 tell; the player may walk meanwhile, an opponent stands), then rushes up to `range` tiles towards the aim at `speed` tiles/s and comes back (both > 0). It hits the first
 opponent it touches whose feet are less than `reach` tiles above the dasher's; one that has jumped higher is missed (the
 dodge): the dash goes on under it, or turns back where it is in the way. `reach` is optional (> 0 when given; without it the dash hits at
-any height) and so is `windup` (≥ 0 when given, 0 = no tell, the default). An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
+any height) and so is `windup` (≥ 0 when given, 0 = no tell, the default). `wave` (Surf) plays the same clip for `windup` seconds (optional, the
+same), then sends a square of `size` tiles towards the aim, `range` tiles at `speed` tiles/s, while its user is free
+again. It goes through bodies and walls and hits every opponent it passes over, once each, whose feet are less than
+`height` tiles above where its user stood; all four are required and > 0. An opponent only uses a dash, from slot 1.
+An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 
 ```json

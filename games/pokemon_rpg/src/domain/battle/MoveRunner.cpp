@@ -7,6 +7,7 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -39,19 +40,23 @@ namespace
         return {0.f, 1.f};
     }
 
+    // From the middle of the user's box to the aim; its facing if they are the same point.
+    Vec2f directionOf(const MoveStart &start, const PositionComponent &pos, const Registry &registry)
+    {
+        const auto *direction = registry.get<DirectionComponent>(start.user);
+        return MoveMotionSystem::directionTo(
+            MoveMotionSystem::centreOf(registry.get<CollisionComponent>(start.user), pos), start.aim,
+            unitOf(direction ? direction->facing : Direction::NONE));
+    }
+
     std::optional<MotionState> beginDash(const DashMotion &motion, const MoveStart &start, const Registry &registry)
     {
         const auto *pos = registry.get<PositionComponent>(start.user);
         if (!pos)
             return std::nullopt;
-        const auto *direction = registry.get<DirectionComponent>(start.user);
-        const Vec2f dir =
-            MoveMotionSystem::directionTo(MoveMotionSystem::centreOf(registry.get<CollisionComponent>(start.user), *pos),
-                                          start.aim, unitOf(direction ? direction->facing : Direction::NONE));
-
         DashState dash;
         dash.origin = {pos->x, pos->y};
-        dash.dir = dir;
+        dash.dir = directionOf(start, *pos, registry);
         dash.aim = start.aim;
         dash.maxDistance = motion.range * start.tileSize;
         dash.speed = motion.speed * start.tileSize;
@@ -59,6 +64,20 @@ namespace
         dash.windup = motion.windup;
         dash.phase = motion.windup > 0.f ? DashPhase::Windup : DashPhase::Out;
         return MotionState{dash};
+    }
+
+    std::optional<MotionState> beginWave(const WaveMotion &motion, const MoveStart &start, const Registry &registry)
+    {
+        const auto *pos = registry.get<PositionComponent>(start.user);
+        if (!pos)
+            return std::nullopt;
+        WaveState wave;
+        wave.dir = directionOf(start, *pos, registry);
+        wave.aim = start.aim;
+        wave.windup = motion.windup;
+        wave.shape = WaveShape{motion.range * start.tileSize, motion.speed * start.tileSize,
+                               motion.size * start.tileSize, motion.height * start.tileSize};
+        return MotionState{wave};
     }
 }
 
@@ -75,6 +94,7 @@ MoveRunner MoveRunner::withBuiltinMotions()
 {
     MoveRunner runner;
     runner.add<DashMotion>(beginDash);
+    runner.add<WaveMotion>(beginWave);
     return runner;
 }
 
