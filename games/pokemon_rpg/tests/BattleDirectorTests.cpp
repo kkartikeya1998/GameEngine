@@ -1357,8 +1357,9 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(f.director->area().has_value());
         f.startWild();
         REQUIRE(f.director->area().has_value());
+        CHECK(f.director->area()->shape == BattleArea::Shape::Circle);
         CHECK(f.director->area()->center == Vec2f{0.f, 0.f});
-        CHECK(f.director->area()->radius == 3.5f * kTile);
+        CHECK(f.director->area()->radius() == 3.5f * kTile);
 
         PositionComponent *at = f.registry.get<PositionComponent>(f.player);
         at->x = 10.f;
@@ -1369,6 +1370,30 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         REQUIRE_FALSE(f.director->isRunning());
         CHECK_FALSE(f.director->area().has_value());
+    }
+
+    TEST_CASE("a battle given an area stays there, whatever the player does, and the next one without goes with the player (D141)")
+    {
+        Fixture f;
+        const engine::FloatRect field{{-100.f, -50.f}, {400.f, 200.f}};
+        BattleSetup setup{f.player, {f.wild}};
+        setup.area = BattleArea::rectangle(field);
+        REQUIRE(f.director->start(setup, f.record()).ok());
+        f.registry.get<PositionComponent>(f.player)->x = 60.f;
+        f.director->update(kStep);
+        REQUIRE(f.director->isRunning());
+        REQUIRE(f.director->area().has_value());
+        CHECK(f.director->area()->shape == BattleArea::Shape::Rectangle);
+        CHECK(f.director->area()->bounds() == field);
+
+        f.setHP(f.player, 0);
+        f.director->update(kStep); // Lost: the wild one stays, the player's HP is back
+        REQUIRE_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.director->area().has_value());
+
+        f.startWild();
+        CHECK(f.director->area()->shape == BattleArea::Shape::Circle);
+        CHECK(f.director->area()->center == Vec2f{60.f, 0.f});
     }
 
     TEST_CASE("the battle's area stays where the player's dash started")

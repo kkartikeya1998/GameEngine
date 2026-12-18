@@ -56,6 +56,9 @@ struct BattleSetup
     engine::EntityID player;
     std::vector<engine::EntityID> opponents; // in the order they join, the starter first
     std::size_t atOnce = 1;                  // how many of them fight at a time (0 counts as 1)
+    // Where it takes place (D141): given, it stays there, a circle or a rectangle
+    // (a trainer's field); without one it is the circle that goes with the player.
+    std::optional<BattleArea> area = std::nullopt;
 };
 
 // An opponent of the running battle (BattleDirector::opponents).
@@ -181,7 +184,8 @@ public:
     // resolveHits or MapLoaded.
     std::span<const Opponent> opponents() const { return roster_; }
 
-    // Where the running battle takes place (D139): the circle around the player
+    // Where the running battle takes place: BattleSetup::area if it was given,
+    // which never moves (D141), else (D139) the circle around the player
     // that reaches GameConfig::battle.areaMargin beyond the reserves' circle, so
     // everyone who is at the player's side is in it. It goes with the player,
     // but not with its dash (as the camera, D60). The same size against one
@@ -242,6 +246,7 @@ private:
     engine::EntityID player_{};
     std::vector<Opponent> roster_; // the running battle's, in joining order
     std::size_t atOnce_ = 1;
+    std::optional<BattleArea> fixedArea_; // the running battle's BattleSetup::area
     DoneFn onDone_;      // the running battle's, guarded (see the class comment)
     unsigned serial_ = 0; // incremented per start and per abort; stale callbacks compare it
 

@@ -374,6 +374,14 @@ next step.
 - Behaviour change (intended): every battle has a circle on the ground.
 - **Not in this step:** drops, or anything hidden outside the circle.
 
+### G09: A fixed area, also a rectangle ⚑ `[S]` (added 2026-12-18, the owner's answer to D139)
+
+- `BattleSetup::area`: given, the battle's area stays there; without it the circle goes with the player, as in G08
+  (D141). `BattleArea` is a circle or a rectangle (`BattleArea::circle`, `::rectangle`).
+- `BattleAreaRenderer` draws a rectangle's line, fill and outside with rects, with the same `battleArea` look.
+- Tests: BattleArea, BattleDirector. No behaviour change: no shipped battle gives an area.
+- **Not in this step:** a key in content, or an edge that stops anyone. Both belong to the trainer battles' plan.
+
 G02 needs G01, G03 needs G02, G04 needs G03 (without turns a group is too hard), G05 needs G04. G06 stands alone. G07
 needs G02 and shares its bar with G06.
 

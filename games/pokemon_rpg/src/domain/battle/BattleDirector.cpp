@@ -166,6 +166,7 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     running_ = true;
     player_ = setup.player;
     atOnce_ = std::max<std::size_t>(setup.atOnce, 1);
+    fixedArea_ = setup.area;
     for (EntityID id : setup.opponents)
         roster_.push_back(Opponent{id}); // empty until here: disband cleared the last battle's
     ++serial_;
@@ -501,12 +502,16 @@ bool BattleDirector::fled() const
 
 std::optional<BattleArea> BattleDirector::area() const
 {
-    const auto *player = running_ ? registry_.get<PositionComponent>(player_) : nullptr;
+    if (!running_)
+        return std::nullopt;
+    if (fixedArea_)
+        return fixedArea_;
+    const auto *player = registry_.get<PositionComponent>(player_);
     if (!player)
         return std::nullopt;
     const Vec2f home =
         ActorAction::homeOf(registry_.get<ActionComponent>(player_)).value_or(Vec2f{player->x, player->y});
-    return BattleArea{home, (config_.battle.reserveCircle + config_.battle.areaMargin) * config_.tileSize};
+    return BattleArea::circle(home, (config_.battle.reserveCircle + config_.battle.areaMargin) * config_.tileSize);
 }
 
 void BattleDirector::finish(BattleOutcome outcome)

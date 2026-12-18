@@ -73,7 +73,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         Culling::visibleTiles(view, config_.tileSize, map.getWidth(), map.getHeight());
     MapRenderer::submitTiles(renderSystem, resources_, map, tiles);
 
-    // The circle around a running battle (D139): on the ground, its outside over the sprites.
+    // A running battle's area (D139, D141): on the ground, its outside over the sprites.
     if (const std::optional<BattleArea> area = session.battles().area())
         BattleAreaRenderer::submit(renderSystem, *area, view, config_.battle.areaLook);
 

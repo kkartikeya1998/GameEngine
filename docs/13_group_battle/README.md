@@ -6,9 +6,9 @@ does so, and how many at a time, is content.
 
 | Document | Role |
 |---|---|
-| [PLAN.md](PLAN.md) | Steps G01–G08: the model, the numbers, the risks, the smoke test |
+| [PLAN.md](PLAN.md) | Steps G01–G09: the model, the numbers, the risks, the smoke test |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log |
-| [DECISIONS.md](../02_refactor/DECISIONS.md) | D127–D140 (shared log) |
+| [DECISIONS.md](../02_refactor/DECISIONS.md) | D127–D141 (shared log) |
 
 How the code does it now: [game-battle](../01_architecture/modules/game-battle.md) §5.4 (the roster) and §5.5 (the
 turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`, `playerHud`, `opponentList`, `battleArea`), §7 (`swarm`) and §8.6 (the `battle` step).
@@ -26,9 +26,9 @@ turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`, `pla
   bottom left the player's HP, also outside battles (`PlayerHudRenderer`).
 
 - **The area:** a circle on the ground around the player and everyone in the battle (`BattleDirector::area`). It goes
-  with the player and changes no rule.
+  with the player and changes no rule. A battle can be given a fixed one instead, a circle or a rectangle.
 
-## Change the circle
+## Change the area
 
 | What | How |
 |---|---|
@@ -36,6 +36,7 @@ turns). The content format: [FORMAT](../04_assets/FORMAT.md) §2 (`battle`, `pla
 | The line, the ground in it | `battleArea.lineWidth`, `colors.line`, `colors.fill`; alpha 0 turns one off |
 | **The rest of the game dimmed** | `"outside": [0, 0, 0, 150]` in `battleArea.colors`. The health bars, the aim marker and the HUD stay bright |
 | Something seen only in the circle (such as a drop) while a battle runs | In the code that draws or uses it: `const auto area = session.battles().area();`, then skip it `if (area && !area->contains(position))`. `area()` is empty without a battle, so afterwards everything shows |
+| **A fixed field** (trainer battles, later) | In the code that starts the battle: `setup.area = BattleArea::rectangle(box)` (world px) or `BattleArea::circle(center, radius)`. It has the same look, and `contains` works the same. No content key yet, and its edge stops nobody (D141) |
 | Another shape or effect (a soft edge, a pulse) | `BattleAreaRenderer::submit`, the only code that draws it |
 
 ## The shipped flock

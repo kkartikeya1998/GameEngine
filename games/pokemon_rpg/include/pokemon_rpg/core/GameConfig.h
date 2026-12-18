@@ -47,7 +47,7 @@ struct AimMarkerConfig
 // The look of the battle area (group_battle G08, D140, BattleAreaRenderer):
 // where it is and how large, BattleDirector::area says. game.json's "battleArea"
 // sets these; the values here are what it leaves out. `line` is the colour of
-// the circle, a line `lineWidth` world px wide along the inside of its edge,
+// the area's outline, a line `lineWidth` world px wide along the inside of its edge,
 // `fill` of the ground in it and `outside` of everything in view beyond it, over
 // the creatures. A colour with alpha 0 isn't drawn.
 struct BattleAreaConfig
@@ -80,8 +80,8 @@ struct BattleConfig
     float circle = 1.5f;
     float reserveCircle = 2.f;
     float linger = 1.f;
-    // How far the battle area reaches beyond the reserves' circle (tiles, D139),
-    // so that it goes round everyone. From game.json "battle".
+    // How far the area that goes with the player reaches beyond the reserves'
+    // circle (tiles, D139), so that it goes round everyone. From game.json "battle".
     float areaMargin = 0.2f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;

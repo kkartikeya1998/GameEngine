@@ -4,7 +4,9 @@
 // BattleDirectorTests; its place in a frame: GameplayRendererTests.
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -23,6 +25,7 @@ namespace pokemon_rpg
 using engine::CameraView;
 using engine::Color;
 using engine::FileSystemAssetResolver;
+using engine::FloatRect;
 using engine::IRenderer;
 using engine::RenderLayer;
 using engine::RenderSystem;
@@ -37,22 +40,36 @@ namespace
 {
     constexpr Color kMarker{9, 9, 9, 255};
 
-    // The rings in the order drawn; a rect is recorded as a ring without a size.
+    struct Drawn
+    {
+        struct Rect
+        {
+            FloatRect rect;
+            Color color;
+        };
+        std::vector<RingDraw> rings; // in order, each marker as one without a size
+        std::vector<Rect> rects;     // in order, the markers too
+    };
+
+    float areaOf(const FloatRect &r) { return r.size.x * r.size.y; }
+
     class RingRecorder : public IRenderer
     {
     public:
-        explicit RingRecorder(std::vector<RingDraw> &rings) : rings_(rings) {}
+        explicit RingRecorder(Drawn &drawn) : drawn_(drawn) {}
 
         void clear() override {}
         void beginWorldView(const CameraView &) override {}
         void setDefaultView() override {}
         void drawSprite(const SpriteDraw &) override {}
         void drawDebugRect(float, float, float, float) override {}
-        void drawRect(float, float, float, float, Color color, bool) override
+        void drawRect(float x, float y, float w, float h, Color color, bool) override
         {
-            rings_.push_back(RingDraw{{}, 0.f, 0.f, color});
+            drawn_.rects.push_back({FloatRect{{x, y}, {w, h}}, color});
+            if (color == kMarker)
+                drawn_.rings.push_back(RingDraw{{}, 0.f, 0.f, color});
         }
-        void drawRing(const RingDraw &ring) override { rings_.push_back(ring); }
+        void drawRing(const RingDraw &ring) override { drawn_.rings.push_back(ring); }
         void drawText(const ResolvedText &) override {}
         Vec2f viewportSize() const override { return {1024.f, 576.f}; }
         void present() override {}
@@ -60,23 +77,25 @@ namespace
         std::optional<WindowEvent> pollEvent() override { return std::nullopt; }
 
     private:
-        std::vector<RingDraw> &rings_; // the fixture's, declared before the RenderSystem
+        Drawn &drawn_; // the fixture's, declared before the RenderSystem
     };
 
     struct AreaFixture
     {
-        std::vector<RingDraw> rings; // by the last draw()
+        Drawn drawn; // by the last draw()
+        std::vector<RingDraw> &rings = drawn.rings;
         FileSystemAssetResolver resolver{""};
         ResourceCache resources{resolver};
-        RenderSystem renderSystem{std::make_unique<RingRecorder>(rings), resources, 16};
-        BattleArea area{{500.f, 400.f}, 280.f};
+        RenderSystem renderSystem{std::make_unique<RingRecorder>(drawn), resources, 16};
+        BattleArea area = BattleArea::circle({500.f, 400.f}, 280.f);
         CameraView view{500.f, 400.f, 1024.f, 576.f};
         BattleAreaConfig config;
 
         // Between two rects at depth 0: one on the ground, one among the effects.
         void draw()
         {
-            rings.clear();
+            drawn.rings.clear();
+            drawn.rects.clear();
             renderSystem.beginFrame();
             renderSystem.submitRect(RenderLayer::GroundDecoration, 0.f, 0.f, 0.f, 1.f, 1.f, kMarker);
             renderSystem.submitRect(RenderLayer::ForegroundEffects, 0.f, 0.f, 0.f, 1.f, 1.f, kMarker);
@@ -90,7 +109,7 @@ TEST_SUITE("BattleArea")
 {
     TEST_CASE("contains: the centre and the edge are inside, beyond it is not")
     {
-        const BattleArea area{{100.f, 50.f}, 5.f};
+        const BattleArea area = BattleArea::circle({100.f, 50.f}, 5.f);
         CHECK(area.contains({100.f, 50.f}));
         CHECK(area.contains({105.f, 50.f}));
         CHECK(area.contains({103.f, 46.f})); // 3, 4: 5 away
@@ -135,7 +154,7 @@ TEST_SUITE("BattleArea")
         const CameraView view{500.f, 400.f, 1024.f, 576.f};
         for (const Vec2f center : {Vec2f{500.f, 400.f}, Vec2f{100.f, 380.f}, Vec2f{900.f, 650.f}})
         {
-            const float radius = BattleAreaRenderer::coveringRadius(BattleArea{center, 280.f}, view);
+            const float radius = BattleAreaRenderer::coveringRadius(BattleArea::circle(center, 280.f), view);
             for (const float x : {-12.f, 1012.f})
                 for (const float y : {112.f, 688.f})
                     CHECK(std::hypot(x - center.x, y - center.y) < radius);
@@ -152,6 +171,86 @@ TEST_SUITE("BattleArea")
         REQUIRE(f.rings.size() == 3);
         CHECK(f.rings[0].color == f.config.line);
         CHECK(f.rings[0].innerRadius == 0.f);
+    }
+
+    TEST_CASE("a rectangle contains its edges and corners, and nothing beyond (D141)")
+    {
+        const FloatRect box{{100.f, 50.f}, {40.f, 20.f}};
+        const BattleArea area = BattleArea::rectangle(box);
+        CHECK(area.center == Vec2f{120.f, 60.f});
+        CHECK(area.bounds() == box);
+        CHECK(area.contains({120.f, 60.f}));
+        CHECK(area.contains({100.f, 50.f}));
+        CHECK(area.contains({140.f, 70.f}));
+        CHECK_FALSE(area.contains({140.5f, 60.f}));
+        CHECK_FALSE(area.contains({120.f, 49.5f}));
+    }
+
+    TEST_CASE("frame: the four parts around the inner rect, without overlap, also when it reaches out or misses")
+    {
+        const FloatRect outer{{0.f, 0.f}, {100.f, 60.f}};
+        const auto parts = BattleAreaRenderer::frame(outer, FloatRect{{20.f, 10.f}, {50.f, 30.f}});
+        CHECK(parts[0] == FloatRect{{0.f, 0.f}, {100.f, 10.f}});
+        CHECK(parts[1] == FloatRect{{0.f, 40.f}, {100.f, 20.f}});
+        CHECK(parts[2] == FloatRect{{0.f, 10.f}, {20.f, 30.f}});
+        CHECK(parts[3] == FloatRect{{70.f, 10.f}, {30.f, 30.f}});
+
+        const auto covered = [&](const FloatRect &inner)
+        {
+            float sum = 0.f;
+            const auto around = BattleAreaRenderer::frame(outer, inner);
+            for (std::size_t i = 0; i < around.size(); ++i)
+            {
+                CHECK(around[i].size.x >= 0.f);
+                CHECK(around[i].size.y >= 0.f);
+                sum += areaOf(around[i]);
+                for (std::size_t j = i + 1; j < around.size(); ++j)
+                    if (areaOf(around[i]) > 0.f && areaOf(around[j]) > 0.f)
+                        CHECK_FALSE(around[i].intersects(around[j]));
+            }
+            return sum;
+        };
+        CHECK(covered({{80.f, -10.f}, {50.f, 30.f}}) == 6000.f - 20.f * 20.f); // over the top right corner
+        CHECK(covered({{200.f, 10.f}, {50.f, 30.f}}) == 6000.f);               // beside it
+        CHECK(covered({{-10.f, -10.f}, {200.f, 200.f}}) == 0.f);               // all around it
+    }
+
+    TEST_CASE("a rectangular area is drawn with rects: fill and line on the ground, the outside up to the view's edge")
+    {
+        AreaFixture f;
+        f.area = BattleArea::rectangle({{300.f, 250.f}, {400.f, 300.f}});
+        f.config.lineWidth = 4.f;
+        f.config.fill = Color{1, 0, 0, 40};
+        f.config.line = Color{0, 1, 0, 100};
+        f.config.outside = Color{0, 0, 1, 150};
+        f.draw();
+        CHECK(f.rings.size() == 2); // the markers
+        REQUIRE(f.drawn.rects.size() == 11);
+        CHECK(f.drawn.rects[0].color == f.config.fill);
+        CHECK(f.drawn.rects[0].rect == f.area.bounds());
+        float line = 0.f;
+        float outside = 0.f;
+        for (std::size_t i = 0; i < 4; ++i)
+        {
+            CHECK(f.drawn.rects[1 + i].color == f.config.line);
+            CHECK(f.drawn.rects[6 + i].color == f.config.outside);
+            line += areaOf(f.drawn.rects[1 + i].rect);
+            outside += areaOf(f.drawn.rects[6 + i].rect);
+        }
+        CHECK(f.drawn.rects[5].color == kMarker);  // the ground's
+        CHECK(f.drawn.rects[10].color == kMarker); // the effects'
+        CHECK(line == 400.f * 300.f - 392.f * 292.f);
+        CHECK(outside == 1024.f * 576.f - 400.f * 300.f);
+    }
+
+    TEST_CASE("a rectangular area with the built-in look is its line alone")
+    {
+        AreaFixture f;
+        f.area = BattleArea::rectangle({{300.f, 250.f}, {400.f, 300.f}});
+        f.draw();
+        REQUIRE(f.drawn.rects.size() == 6);
+        for (std::size_t i = 0; i < 4; ++i)
+            CHECK(f.drawn.rects[i].color == f.config.line);
     }
 }
 

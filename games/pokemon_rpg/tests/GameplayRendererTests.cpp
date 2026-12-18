@@ -359,9 +359,9 @@ TEST_SUITE("GameplayRenderer")
         CHECK(area.center == Vec2f{at.x, at.y});
         REQUIRE(fixture.frame.rings.size() == 2);
         CHECK(fixture.frame.rings[0].center == area.center);
-        CHECK(fixture.frame.rings[0].outerRadius == area.radius);
+        CHECK(fixture.frame.rings[0].outerRadius == area.radius());
         CHECK(fixture.frame.rings[0].color == fixture.config.battle.areaLook.line);
-        CHECK(fixture.frame.rings[1].innerRadius == area.radius);
+        CHECK(fixture.frame.rings[1].innerRadius == area.radius());
         CHECK(fixture.frame.rings[1].color == Color{0, 0, 0, 120});
     }
 

@@ -65,7 +65,7 @@ struct ContentManifest
     // "opponentList": the look of the list of a battle's opponents (D134), the
     // same way (copied into GameConfig::opponentList).
     OpponentListConfig opponentList;
-    // "battleArea": the look of the circle around a battle (D140), the same way
+    // "battleArea": the look of the area of a battle (D140), the same way
     // (copied into GameConfig::battle.areaLook).
     BattleAreaConfig battleArea;
 };
