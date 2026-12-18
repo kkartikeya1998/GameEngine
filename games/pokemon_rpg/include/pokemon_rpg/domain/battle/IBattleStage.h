@@ -26,7 +26,7 @@ class IBattleStage
 public:
     virtual ~IBattleStage() = default;
 
-    // The team of `leader` in the order they are sent out, itself last (D156,
+    // The team of `leader` in the order they are sent out, itself first (D156,
     // D157). The others are made here, away: BattleDirector::start wants opponents
     // that exist and have HP. They go with leave, also if start refuses them; with
     // forget they are gone already.

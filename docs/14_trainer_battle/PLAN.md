@@ -10,8 +10,8 @@ rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refact
 **A "trainer" here is a Pokemon that leads a team, not a person** (the owner, D156): the game has no people, at least for
 now. The plan's name, branch and commits keep the word.
 
-You talk to the leader. The screen fades, and you stand on one side of a marked field with the first of its team on
-the other. Nobody leaves the field and nothing comes in. When one faints the next comes in, the leader last. It ends
+You talk to the leader. The screen fades, and you stand on one side of a marked field with the leader on
+the other. Nobody leaves the field and nothing comes in. When it faints the next of its team comes in. It ends
 when one side has lost; then everything is back where it was.
 
 The battle runs inside the game, in phases. Where it takes place is a part of its own, so a **separate battlefield** (a
@@ -37,7 +37,7 @@ once. Several on either side must stay possible, though (D158): see *More than o
 | D145 | Where is the field defined? | A rectangle in the Tiled map, beside the leader |
 | D146 | A battle state? | No: phases inside the running game, open to a separate battlefield later |
 | D156 | Who is a "trainer"? | A Pokemon with a team, so a kind of group battle. No people in the game for now |
-| D157 | Does the leader fight (Q6)? | Yes. "The leader is the one that starts the fight": whether that also means it fights **first** is open, see Q6 |
+| D157 | Does the leader fight (Q6)? | Yes, and it fights **first**; then its team, in order. (A flock's leader still joins last, D127) |
 | D157 | Who is seen (Q7)? | Only the active fighters of both sides are on the field. Who waits its turn isn't there, the leader too |
 | D158 | How many at once (Q8)? | One against one for now. 1 against 2, 2 against 2 or any number must stay possible |
 | – | The first team (Q5)? | A Politoed (level 7, in no map yet) leads a Charmander (level 5) and a Bulbasaur (level 6), in viridian_forest |
@@ -46,7 +46,7 @@ D147–D155 are this plan's proposals.
 
 ### Questions for the owner
 
-The plan goes on with the default if you don't mind it. Q5, Q7 and Q8 are answered (above).
+The plan goes on with the default if you don't mind it. Q5–Q8 are answered (above).
 
 | | Question | Default |
 |---|---|---|
@@ -54,7 +54,6 @@ The plan goes on with the default if you don't mind it. Q5, Q7 and Q8 are answer
 | Q2 | Can you fight the team again? | After a loss yes, against the full team; after a win no, the leader only talks (D154) |
 | Q3 | How do both sides get into the field? | A short fade, both placed; afterwards you are back where you stood (D152) |
 | Q4 | Does the list show the Pokemon still to come? | Yes, dimmed, as with the flock. The alternative hides them until they are sent out |
-| Q6 | The leader fights: first, or last of its team? | Last, as a flock's does (D127), until the owner says. **Ask before T05**: FORMAT names the order there, and T06a's `makeParty` builds it |
 
 ## What is there today (checked against the source, 2026-12-18)
 
@@ -132,7 +131,8 @@ come back is to get the position back, and then the nearest free spot if someone
 unarmed (D48), so an ambush needs you to walk away from it first.
 
 The same serves a team: its Pokemon exist from the start, away, and are brought in as they are sent out. The leader itself
-stands in the map until `enter` makes it away too, then comes in last; `leave` puts it back there with full HP (D157).
+stands in the map until `enter` puts it at the opponents' place, as the first to fight. Beaten, it goes away as the others do,
+but isn't destroyed; `leave` puts it back where it stood with full HP (D157).
 
 Settled in T02: two things do ask whether someone is there. Who is away can't fight in its swarm (`SwarmQuery::partyOf`), and
 its "!" goes with it, while a popup finishes where it was. `comeBack` reads the spatial index as it is, so whoever the stage
@@ -165,7 +165,7 @@ struct BattleSetup
 // domain/battle/IBattleStage.h: implemented by session/BattleStage
 class IBattleStage
 {
-    // The leader's team in the order sent out, itself last; the others are made, away: start wants opponents
+    // The leader's team in the order sent out, itself first; the others are made, away: start wants opponents
     // that exist and have HP. Those made go with leave; with forget they are gone already. start calls leave too if it refuses
     // (not while the stage holds a running battle: that one's leave does it).
     virtual std::vector<engine::EntityID> makeParty(engine::EntityID leader) = 0;
@@ -229,7 +229,7 @@ Not built here (D158): every led battle is one against one. This is where it sta
 // The leader: a pokemon on its point in the map, without "wild" and "wander", with its own "creature" (species, level)
 "team": {
   "field": "pond_field",
-  "members": [ { "species": "charmander", "level": 5 },                // in the order sent out, the leader after them; "moves" optional
+  "members": [ { "species": "charmander", "level": 5 },                // in the order sent out, after the leader; "moves" optional
                { "species": "bulbasaur",  "level": 6 } ]
 }
 
@@ -251,7 +251,7 @@ Not built here (D158): every led battle is one against one. This is where it sta
 - **The places** follow from the field: each side starts a quarter of its longer side from the edge, the opponent on the
   leader's side. No keys for them until a field needs it.
 - **What the leader says is the script's,** before and after the battle. The battle itself adds one line at the next
-  Pokemon, "Politoed sends out Bulbasaur!" (and "Politoed joins in!" for itself), shown like the level-up notice, without stopping the fight.
+  Pokemon, "Charmander joins in!" (the leader has fainted by then, so it doesn't send anyone out), shown like the level-up notice, without stopping the fight.
 - A leader's script needs no `fled`: it can't happen.
 
 Load errors: an area outside the map or smaller than 3 × 2 tiles; two areas with one name; a leader that is no `creature`, is `wild`, or is without an
@@ -360,7 +360,7 @@ T01, T02 and T04 stand alone. T03 needs T01 (the venue). T05 needs T04. T06 need
 Run `build-debug\PokemonRPG.exe`:
 
 1. (Every step) Fight the flock and a wild Pokemon, win and flee: as before.
-2. (T08) Talk to the Politoed at the meadow: a fade, you and the Charmander face each other in the field, the wandering Bulbasaur is gone.
+2. (T08) Talk to the Politoed at the meadow: a fade, you and the Politoed face each other in the field, the wandering Bulbasaur is gone.
 3. Walk and dash against every edge: you stay in. So does the opponent.
 4. A wild Pokemon from outside doesn't come in.
 5. Beat the first: exp at once, a second later the next one appears, with its line.
