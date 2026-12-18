@@ -1,12 +1,13 @@
 # Swarm progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D118–D126, proposed 2026-12-18).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D118–D126; D118, D121, D124 and D125
+accepted 2026-12-18, the others proposed).
 Before this: the [actor state plan](../11_actor_state/PROGRESS.md) (M01–M07d), finished.
 
 ## Next step
 
-The owner answers D118, D121, D124 and D125 (`Open`) and accepts or changes the rest. Then W01.
+W01.
 
 ## Status
 
@@ -14,11 +15,11 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| W01 | A swarm in content ⚑ | blocked (D118) | | | |
+| W01 | A swarm in content ⚑ | in progress | | | |
 | W02 | A led swarm | todo | | | |
-| W03 | A leaderless swarm | blocked (D121) | | | |
-| W04 | The swarm of viridian_forest ⚑ | blocked (D125) | | | |
-| W05 | Landing and taking off together | blocked (D124) | | | Only if D124 is accepted |
+| W03 | A leaderless swarm | todo | | | |
+| W04 | The swarm of viridian_forest ⚑ | todo | | | |
+| W05 | Landing and taking off together | todo | | | |
 
 ## Discovered issues
 
@@ -35,4 +36,5 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | Plan | The owner accepted D118, D124 and D125 as recommended and changed D121: the next bird leads. That part moved from W03 to W02 |
 | 2026-12-18 | Plan | Read the wander AI, the intents, the battle and scene code; wrote the plan and proposed D118–D126. The tuning was checked in a throwaway simulation (PLAN *The numbers*). No code change |

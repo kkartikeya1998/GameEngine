@@ -1,7 +1,7 @@
 # Swarm plan
 
-Status: **proposed** (2026-12-18), waiting for the owner's answers to the four open decisions below. Progress:
-[PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D118–D126. Branch: `swarm` (from
+Status: **accepted** (owner, 2026-12-18: D118, D124 and D125 as recommended, D121 changed to "the next bird leads").
+Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D118–D126. Branch: `swarm` (from
 `main`, `78403bb`). Commits: `[Swarm WNN] <summary>`. ⚑ marks a public API or content format change. The general step
 rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
@@ -12,8 +12,9 @@ comes in two kinds:
 
 - **Led:** it has a leader. The leader goes where it likes and the others gather around it. The Fearow leads the four
   Spearow of viridian_forest.
-- **Leaderless:** nobody leads. The whole group picks its next place and moves there. A led swarm becomes leaderless
-  when its leader faints.
+- **Leaderless:** nobody leads. The whole group picks its next place and moves there.
+
+When a leader faints, the next member leads.
 
 Any wanderer can be in a swarm, walking or flying. A swarm is content: a new one needs no C++.
 
@@ -23,16 +24,16 @@ rules and same number of random draws), battles (one opponent), the ambush trigg
 **Not in this plan:** a battle against several members at once (a plan of its own, see
 [actor_state *Discovered issues*](../11_actor_state/PROGRESS.md)); swarms that chase or flee from the player; formations.
 
-## Open decisions
+## The owner's decisions (2026-12-18)
 
-| Decision | Question | Recommended |
+| Decision | Question | Answer |
 |---|---|---|
 | D118 | Where is a swarm written down? | One map object per swarm that names its leader and members |
-| D121 | What happens when the leader faints? | The swarm goes on, leaderless |
-| D124 | Do the members land and take off with the leader? | Yes, as the last step (W05), after you have seen the flock |
+| D121 | What happens when the leader faints? | The next bird leads: the next living one in the order of `members` |
+| D124 | Do the members land and take off with the leader? | Yes, as the last step (W05) |
 | D125 | Does the Fearow move in with the Spearow? | Yes: it leads, so reaching it means passing the Spearow's ambushes |
 
-The others (D119, D120, D122, D123, D126) are proposed defaults you can veto.
+The others (D119, D120, D122, D123, D126) are proposed defaults the owner can veto.
 
 ## What is there today (checked against the source, 2026-12-18)
 
@@ -82,6 +83,7 @@ flowchart LR
   | Led, leader walking | the leader's target, so the others set off with it instead of trailing behind |
   | Led, leader standing | the leader's position |
   | Led, leader in a battle | stays where it was when the battle began |
+  | Led, leader fainted | the next member's, by the rows above: it leads from that step on (D121) |
   | Leaderless | a random tile within 2 tiles of the last focus, inside the territory, every 6–10 s |
 
 - **The territory** is a box around the swarm object's position: `roam` tiles to each side. Every target of every
@@ -110,7 +112,8 @@ flowchart LR
 
 1. **One writer.** Only `SwarmSystem` writes `SwarmComponent`'s runtime state, only `CreatureAISystem` writes a
    member's `WanderAIComponent` and intent. The swarm never touches velocity, position or locomotion.
-2. **At most one leader**, by construction: the swarm names it, members don't claim it.
+2. **At most one leader**, by construction: the swarm names it, members don't claim it. A led swarm has a
+   leader as long as it has a member.
 3. **Ids, not pointers.** Members are `EntityID`s checked with `alive` each step. A dead one is dropped.
 4. **A combatant belongs to its battle.** It keeps its place in the swarm but isn't steered by it. Afterwards it is far
    from the focus, so rule 2 brings it back.
@@ -122,7 +125,7 @@ flowchart LR
 |---|---|
 | Boids: cohesion, separation and alignment forces each step | Needs constant motion and tuning against the idle/walk cycle, hops, landings and tile collision. Five birds that rest and travel don't need it. `SwarmSystem` is where it would go if a large swarm ever does |
 | `swarm: {id, leader}` on each member | No new map object, but two members can both claim to lead, and the tuning and the shared focus have no home (D118) |
-| Only the leader matters: followers pick targets near it (D117's alternative) | No leaderless swarm, and the group falls apart when the leader faints |
+| Only the leader matters: followers pick targets near it (D117's alternative) | No leaderless swarm, and nothing keeps the list the next leader comes from |
 | Followers chase the leader's position | They trail behind it. Its target is already known |
 
 ## Content
@@ -205,13 +208,14 @@ others hear of it one step later (17 ms).
 
 ### W02: A led swarm `[M]`
 
-- `ecs/npc/SwarmSystem.h/.cpp`: `update(Registry &, const GameConfig &, Random &, float dt)`: drops dead members, then
-  sets the focus from the leader. The `Swarm` stage in `SessionSchedule`.
+- `ecs/npc/SwarmSystem.h/.cpp`: `update(Registry &, const GameConfig &, Random &, float dt)`: drops dead members, passes
+  the lead to the next living member if the leader is dead (D121), then sets the focus from the leader. The `Swarm` stage in `SessionSchedule`.
 - `CreatureAISystem`: a member picks points around the focus (rules 1–3); the leader picks tiles as today, but inside
   the territory, and heads back when it is outside. `WanderAIComponent` gets the time its walk gives up after (2 s
   unless in a swarm).
 - Docs: `game-ecs.md`, `game-session.md`, ARCHITECTURE §5.3.
-- Tests: SwarmSystem (the focus for a walking, standing and fighting leader; a dead member dropped), CreatureAISystem
+- Tests: SwarmSystem (the focus for a walking, standing and fighting leader; a dead member dropped; the leader
+  destroyed, also mid-walk: the next living member leads, down to the last one), CreatureAISystem
   (called: sets off within 0.4 s, no hop; turns when the focus moves; spacing; stays in the territory; from outside it
   comes back; a leader outside too; a combatant left alone; **a wanderer without a swarm takes the same path as before
   for the same seed**), SessionSchedule (the stage order), and over 60 s of steps every member ends within
@@ -219,10 +223,9 @@ others hear of it one step later (17 ms).
 
 ### W03: A leaderless swarm `[S]`
 
-- `SwarmSystem`: the rest timer and the next focus. A swarm whose leader is gone starts a rest and goes on from its last
-  focus (D121).
+- `SwarmSystem`: the rest timer and the next focus, for a swarm whose map object names no leader.
 - Tests: the focus moves every 6–10 s and stays in the territory; the same seed gives the same places; all members
-  arrive before the next one; the leader destroyed mid-walk; the last member left alone still wanders.
+  arrive before the next one; the last member left alone still wanders.
 
 ### W04: The swarm of viridian_forest ⚑ `[S]`
 
@@ -236,7 +239,7 @@ others hear of it one step later (17 ms).
   the Spearow's tiles and a Fearow apart is rewritten; everyone starts inside the territory.
 - Behaviour change (intended): the birds move as one group, and the Fearow is among the Spearow.
 
-### W05: Landing and taking off together `[S]`, if D124 is accepted
+### W05: Landing and taking off together `[S]`
 
 - Today each flyer rolls for itself, so a swarm is a mix of flying and walking birds. With this step only the leader
   rolls; a member that can asks for the leader's mode when its idle ends or it is called. In a leaderless swarm,
@@ -265,7 +268,8 @@ Run `build-debug\PokemonRPG.exe` (PowerShell) and go to viridian_forest:
 2. Watch for a minute: at rest no two birds sit on top of each other, and none hangs at an edge or behind another.
 3. Let a Spearow ambush you, lead it a few tiles away and flee: it flies back to the others.
 4. Beat a Spearow: the rest carry on.
-5. Fight the Fearow: the Spearow stay around the place where it began. Beat it: the Spearow still move as a group.
+5. Fight the Fearow: the Spearow stay around the place where it began. Beat it: `spearow_1` leads
+   and the others follow it.
 6. Leave and come back: the swarm is complete again.
 7. The Bulbasaur and Charmander of both maps wander as before.
 8. (W05) The Fearow lands: the Spearow land around it, and take off with it.
