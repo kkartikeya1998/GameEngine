@@ -303,7 +303,6 @@ TEST_SUITE("BattleDirector")
         const auto ended = TestEvents::drain<BattleEnded>(f.events);
         REQUIRE(ended.size() == 1);
         CHECK(ended[0].player == f.player);
-        CHECK(ended[0].opponent == f.wild);
         CHECK(ended[0].outcome == BattleOutcome::Won);
 
         f.director->update(kStep); // nothing runs any more
@@ -311,7 +310,7 @@ TEST_SUITE("BattleDirector")
     }
 
     // ProgressionService needs it, and a defeated wild opponent is gone by then (E05, D65).
-    TEST_CASE("BattleEnded says what the opponent was: its species, level and wildness")
+    TEST_CASE("HP lowered by other code: OpponentDefeated once, with what the opponent was: its species, level and wildness")
     {
         Fixture f;
         f.arm(f.wild, "charmander", 4, StatsComponent{10, 10, 10, 10, 10, {}});
@@ -320,11 +319,33 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         REQUIRE_FALSE(f.registry.alive(f.wild));
 
-        const auto ended = TestEvents::drain<BattleEnded>(f.events);
-        REQUIRE(ended.size() == 1);
-        CHECK(ended[0].opponentSpecies == f.assets->handle<Species>("charmander"));
-        CHECK(ended[0].opponentLevel == 4);
-        CHECK(ended[0].opponentWild);
+        f.director->update(kStep); // the battle is over: not told twice
+        const auto defeated = TestEvents::drain<OpponentDefeated>(f.events);
+        REQUIRE(defeated.size() == 1);
+        CHECK(defeated[0].player == f.player);
+        CHECK(defeated[0].opponent == f.wild);
+        CHECK(defeated[0].species == f.assets->handle<Species>("charmander"));
+        CHECK(defeated[0].level == 4);
+        CHECK(defeated[0].wild);
+    }
+
+    TEST_CASE("an opponent that wasn't beaten isn't reported: no OpponentDefeated on Lost, Fled or Aborted")
+    {
+        for (const BattleOutcome outcome : {BattleOutcome::Lost, BattleOutcome::Fled, BattleOutcome::Aborted})
+        {
+            CAPTURE(static_cast<int>(outcome));
+            Fixture f;
+            f.startWild();
+            if (outcome == BattleOutcome::Lost)
+                f.setHP(f.player, 0);
+            else if (outcome == BattleOutcome::Fled)
+                f.registry.get<PositionComponent>(f.player)->x = 20 * kTile;
+            else
+                f.registry.destroy(f.wild);
+            f.director->update(kStep);
+            CHECK(f.outcomes == std::vector<BattleOutcome>{outcome});
+            CHECK(TestEvents::drain<OpponentDefeated>(f.events).empty());
+        }
     }
 
     TEST_CASE("a non-wild opponent at 0 HP is kept, without its combatant components")
@@ -334,9 +355,10 @@ TEST_SUITE("BattleDirector")
         REQUIRE(f.start(tame).ok());
         f.setHP(tame, 0);
         f.director->update(kStep);
-        const auto ended = TestEvents::drain<BattleEnded>(f.events);
-        REQUIRE(ended.size() == 1);
-        CHECK_FALSE(ended[0].opponentWild);
+        const auto defeated = TestEvents::drain<OpponentDefeated>(f.events);
+        REQUIRE(defeated.size() == 1);
+        CHECK(defeated[0].opponent == tame);
+        CHECK_FALSE(defeated[0].wild);
 
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
         REQUIRE(f.registry.alive(tame));
@@ -493,7 +515,7 @@ TEST_SUITE("BattleDirector")
 
     // --- resolveHits (B08) ---
 
-    TEST_CASE("a hit on an opponent with 1 HP ends the battle Won: CombatantDamaged, CombatantFainted, BattleEnded, in order")
+    TEST_CASE("a hit on an opponent with 1 HP ends the battle Won: CombatantDamaged, CombatantFainted, OpponentDefeated, BattleEnded, in order")
     {
         Fixture f;
         f.arm(f.player, "bulbasaur", 5, StatsComponent{10, 10, 10, 10, 10, {}});
@@ -516,6 +538,11 @@ TEST_SUITE("BattleDirector")
             facts.push_back("fainted");
             CHECK(e.entity == f.wild);
         }));
+        subs.push_back(f.events.subscribe<OpponentDefeated>([&](const OpponentDefeated &e)
+        {
+            facts.push_back("defeated");
+            CHECK(e.opponent == f.wild);
+        }));
         subs.push_back(f.events.subscribe<BattleEnded>([&](const BattleEnded &e)
         {
             facts.push_back("ended");
@@ -529,7 +556,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
         CHECK_FALSE(f.registry.alive(f.wild)); // a wild loser is removed, as for any Won
         f.events.dispatch();
-        CHECK(facts == std::vector<std::string>{"damaged", "fainted", "ended"});
+        CHECK(facts == std::vector<std::string>{"damaged", "fainted", "defeated", "ended"});
     }
 
     TEST_CASE("a physical hit uses Attack and Defense, and lowers HP by the formula")

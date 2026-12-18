@@ -118,8 +118,8 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   (an empty slot) drops it, and so does the battle's end. `hurtTime` (seconds, > 0, default 0.2) is how long a hit
   stops its target: it stands (it can't walk, jump or start a move; in the air it falls on), and the move it was using
   is cut short, its cooldown given back. One value for every move.
-- `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a won wild battle gives
-  (the opponent's `baseExp · level / 7`, rounded down, at least 1).
+- `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a defeated wild opponent gives
+  (its `baseExp · level / 7`, rounded down, at least 1).
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values
   above as built-in ones. The sprite fades to white over `fadeIn` (>= 0), then the forms alternate for `swaps`
   intervals (an integer >= 1; the last shows the new form), the first `firstInterval` long (> 0) and each next

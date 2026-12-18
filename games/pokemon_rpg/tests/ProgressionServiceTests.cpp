@@ -1,5 +1,5 @@
 // Tests for ProgressionService (pokemon_rpg/domain/progression/ProgressionService.h,
-// E05): exp from won wild battles, level ups with stats and max HP.
+// E05): exp from defeated wild opponents, level ups with stats and max HP.
 // E08: the pending evolution mark and its check. Fixtures:
 // tests/game/fixtures/creatures/ (bulbasaur and charmander, both mediumFast
 // with baseExp 50) and fixtures/evolution/ (seed -> sprout at 7 -> bloom at 10,
@@ -70,13 +70,9 @@ namespace
             return id;
         }
 
-        BattleEnded won(int level = 5, bool wild = true, BattleOutcome outcome = BattleOutcome::Won) const
+        OpponentDefeated defeated(int level = 5, bool wild = true) const
         {
-            BattleEnded ended{player, EntityID{}, outcome};
-            ended.opponentSpecies = assets->handle<Species>("charmander");
-            ended.opponentLevel = level;
-            ended.opponentWild = wild;
-            return ended;
+            return OpponentDefeated{player, EntityID{}, assets->handle<Species>("charmander"), level, wild};
         }
 
         int exp() const { return registry.get<ExperienceComponent>(player)->exp; }
@@ -86,11 +82,11 @@ namespace
 
 TEST_SUITE("ProgressionService")
 {
-    TEST_CASE("a won battle against a wild Pokemon gives the player its yield")
+    TEST_CASE("a defeated wild Pokemon gives the player its yield")
     {
         Fixture f;
         CHECK(f.exp() == 125); // level 5 on mediumFast
-        f.events.publish(f.won(5));
+        f.events.publish(f.defeated(5));
         const auto gained = TestEvents::drain<ExperienceGained>(f.events);
         REQUIRE(gained.size() == 1);
         CHECK(gained[0].entity == f.player);
@@ -100,30 +96,39 @@ TEST_SUITE("ProgressionService")
         CHECK(f.level() == 5); // level 6 starts at 216
     }
 
-    TEST_CASE("lost, fled and aborted battles, and a tame opponent, give nothing")
+    TEST_CASE("the end of a battle, however it ends, and a tame opponent give nothing")
     {
         Fixture f;
-        f.events.publish(f.won(5, true, BattleOutcome::Lost));
-        f.events.publish(f.won(5, true, BattleOutcome::Fled));
-        f.events.publish(f.won(5, true, BattleOutcome::Aborted));
-        f.events.publish(f.won(5, false));
-        BattleEnded noSpecies = f.won(5);
-        noSpecies.opponentSpecies = {};
+        for (const BattleOutcome outcome :
+             {BattleOutcome::Won, BattleOutcome::Lost, BattleOutcome::Fled, BattleOutcome::Aborted})
+            f.events.publish(BattleEnded{f.player, outcome});
+        f.events.publish(f.defeated(5, false));
+        OpponentDefeated noSpecies = f.defeated(5);
+        noSpecies.species = {};
         f.events.publish(noSpecies);
         CHECK(TestEvents::drain<ExperienceGained>(f.events).empty());
         CHECK(f.exp() == 125);
+    }
+
+    TEST_CASE("exp is kept when the battle is lost after a defeat (D131)")
+    {
+        Fixture f;
+        f.events.publish(f.defeated(5));
+        f.events.publish(BattleEnded{f.player, BattleOutcome::Lost});
+        f.events.dispatch();
+        CHECK(f.exp() == 160);
     }
 
     TEST_CASE("experience.scale multiplies the yield, rounded down, at least 1")
     {
         Fixture f;
         f.config.experience.scale = 2.5f;
-        f.events.publish(f.won(5)); // 35 * 2.5
+        f.events.publish(f.defeated(5)); // 35 * 2.5
         f.events.dispatch();
         CHECK(f.exp() == 125 + 87);
 
         f.config.experience.scale = 0.001f;
-        f.events.publish(f.won(1));
+        f.events.publish(f.defeated(1));
         f.events.dispatch();
         CHECK(f.exp() == 125 + 87 + 1);
     }
