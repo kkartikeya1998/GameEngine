@@ -1,0 +1,6 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "battleArea": { "lineWidth": 5, "colors": { "fill": [1, 2, 3, 4], "outside": [5, 6, 7, 8] } }
+}

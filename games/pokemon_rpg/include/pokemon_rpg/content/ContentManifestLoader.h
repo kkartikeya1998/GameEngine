@@ -17,7 +17,7 @@ namespace pokemon_rpg
 //     "aimMarker": { "size": [10, 10], "color": [r, g, b, a] },
 //     "experience": { "scale": 1 },
 //     "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5,
-//                 "reserveCircle": 2, "linger": 1 },
+//                 "reserveCircle": 2, "linger": 1, "areaMargin": 0.2 },
 //     "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8,
 //                    "hold": 0.5, "fadeOut": 0.6 },
 //     "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
@@ -26,10 +26,11 @@ namespace pokemon_rpg
 //                    "barSize": [160, 4], "border": 1, "colors": { "text": ..., "border": ...,
 //                    "background": ..., "fill": ... } },
 //     "opponentList": { "margin": [16, 16], "textSize": 18, "gap": 3, "entryGap": 8,
-//                       "barSize": [180, 4], "waitingAlpha": 0.45 } }
+//                       "barSize": [180, 4], "waitingAlpha": 0.45 },
+//     "battleArea": { "lineWidth": 3, "colors": { "line": [r, g, b, a], "fill": ..., "outside": ... } } }
 // The first three are required; "healthBar", "aimMarker", "experience",
-// "battle", "evolution", "jump", "playerHud", "opponentList" and each of their keys are optional (the built-in values of
-// their GameConfig.h structs otherwise). "shadow" is optional (no shadow
+// "battle", "evolution", "jump", "playerHud", "opponentList", "battleArea" and each of their keys are
+// optional (the built-in values of their GameConfig.h structs otherwise). "shadow" is optional (no shadow
 // without it), but given, both its keys are required and non-empty. Nothing
 // else is allowed. The font is resolved with `resolver`; the two ids and the
 // shadow's sheet and frame are checked once prefabs and scenes are loaded.

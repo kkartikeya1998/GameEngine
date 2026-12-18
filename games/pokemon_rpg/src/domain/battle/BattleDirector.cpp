@@ -499,6 +499,16 @@ bool BattleDirector::fled() const
     return true;
 }
 
+std::optional<BattleArea> BattleDirector::area() const
+{
+    const auto *player = running_ ? registry_.get<PositionComponent>(player_) : nullptr;
+    if (!player)
+        return std::nullopt;
+    const Vec2f home =
+        ActorAction::homeOf(registry_.get<ActionComponent>(player_)).value_or(Vec2f{player->x, player->y});
+    return BattleArea{home, (config_.battle.reserveCircle + config_.battle.areaMargin) * config_.tileSize};
+}
+
 void BattleDirector::finish(BattleOutcome outcome)
 {
     const DoneFn done = std::move(onDone_);

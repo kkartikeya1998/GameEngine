@@ -9,7 +9,7 @@
 // fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
 // optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle"), fixtures/flight/ and
 // fixtures/broken/flight/ (the optional "flight"), fixtures/opponent_list/ and fixtures/broken/opponent_list/ (the
-// optional "opponentList").
+// optional "opponentList"), fixtures/battle_area/ and fixtures/broken/battle_area/ (the optional "battleArea").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -254,6 +254,37 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "opponentList.position: unknown key");
     }
 
+    TEST_CASE("battleArea sets the look of the battle area, and what it leaves out keeps its built-in value")
+    {
+        const BattleAreaConfig builtIn;
+        const BattleAreaConfig none =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battleArea;
+        CHECK(none.lineWidth == 3.f);
+        CHECK(none.line == builtIn.line);
+        CHECK(none.fill.a == 0); // the line alone
+        CHECK(none.outside.a == 0);
+
+        const BattleAreaConfig set =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle_area"))).battleArea;
+        CHECK(set.lineWidth == 5.f);
+        CHECK(set.line == builtIn.line);
+        CHECK(set.fill == Color{1, 2, 3, 4});
+        CHECK(set.outside == Color{5, 6, 7, 8});
+    }
+
+    TEST_CASE("a broken battleArea lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/battle_area").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 5 errors:"
+              "\n  " + at + "battleArea.lineWidth: must be >= 0" +
+              "\n  " + at + "battleArea.colors.line: expected [r, g, b] or [r, g, b, a]" +
+              "\n  " + at + "battleArea.colors.outside: each channel must be 0..255" +
+              "\n  " + at + "battleArea.colors.inside: unknown key" +
+              "\n  " + at + "battleArea.radius: unknown key");
+    }
+
     TEST_CASE("evolution sets the animation's timing, and a key it leaves out keeps its built-in value")
     {
         const EvolutionConfig builtIn;
@@ -296,6 +327,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(none.circle == doctest::Approx(1.5f));
         CHECK(none.reserveCircle == doctest::Approx(2.f));
         CHECK(none.linger == doctest::Approx(1.f));
+        CHECK(none.areaMargin == doctest::Approx(0.2f));
         const BattleTuning set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle;
         CHECK(set.attackBuffer == doctest::Approx(0.4f));
         CHECK(set.hurtTime == doctest::Approx(0.3f));
@@ -303,6 +335,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(set.circle == doctest::Approx(1.25f));
         CHECK(set.reserveCircle == doctest::Approx(2.5f));
         CHECK(set.linger == doctest::Approx(0.5f));
+        CHECK(set.areaMargin == doctest::Approx(0.75f));
     }
 
     TEST_CASE("a broken battle section lists every problem")
@@ -310,13 +343,14 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 7 errors:"
+              "ContentManifest: 8 errors:"
               "\n  " + at + "battle.attackBuffer: must be > 0" +
               "\n  " + at + "battle.hurtTime: must be > 0" +
               "\n  " + at + "battle.attackers: must be >= 1" +
               "\n  " + at + "battle.circle: must be > 0" +
               "\n  " + at + "battle.reserveCircle: must be > 0" +
               "\n  " + at + "battle.linger: must be > 0" +
+              "\n  " + at + "battle.areaMargin: must be > 0" +
               "\n  " + at + "battle.fleeDistance: unknown key");
     }
 

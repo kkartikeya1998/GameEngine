@@ -16,15 +16,15 @@ render API has no SFML types.
 
 | Type | Role |
 |---|---|
-| `RenderSystem` | `beginFrame`, `setCameraView`, `submit` (sprite, with its `flash`), `submitTile`, `submitRect`, `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`, `viewportSize`, `textWidth(font, text, size)` (the cache's measurement). |
-| `IRenderer` | Backend interface: `clear`, `beginWorldView`, `setDefaultView`, `drawSprite`, `drawRect`, `drawDebugRect`, `drawText`, `present`, `isOpen`, `viewportSize`, `pollEvent`. |
+| `RenderSystem` | `beginFrame`, `setCameraView`, `submit` (sprite, with its `flash`), `submitTile`, `submitRect`, `submitRing` (between two circles: a disc, a line, or all beyond a circle; group_battle G08), `submitText`, `submitDebugRect`, `endFrame`, `lastFrameStats`, `viewportSize`, `textWidth(font, text, size)` (the cache's measurement). |
+| `IRenderer` | Backend interface: `clear`, `beginWorldView`, `setDefaultView`, `drawSprite`, `drawRect`, `drawRing`, `drawDebugRect`, `drawText`, `present`, `isOpen`, `viewportSize`, `pollEvent`. |
 | `SFMLRenderer` | The SFML backend. Opens the window, translates SFML events to `WindowEvent`, draws with textures and fonts from the cache's storage. Builds a flash fragment shader from a string after the window opens (D67): a sprite with `flash > 0` is drawn with it (texel rgb mixed towards white, alpha kept). Without shader support, or if it doesn't compile, one WARN and flashed sprites are drawn plain. |
 | `ResourceCache` | `texture(reference)` / `font(reference)` → handle. Loads each file once (keyed by reference and by resolved path); a failed load is a placeholder + one ERROR. `textWidth(font, text, size)`: how wide one line is drawn (the farthest glyph advance; 0 for an invalid handle or the placeholder font), also through `RenderSystem::textWidth`, for UI that wraps text. |
 | `TextureHandle`, `FontHandle` | `{uint32_t id}`; id 0 is invalid. Index + 1 into the cache's slots. |
 | `ResourceStorage` | Engine-private SFML storage behind the cache (`engine/src/resources`). |
 | `SortKey` | `make(pass, layer, z, texture)`: bits 63–62 pass, 61–56 layer, 55–24 ordered z, 23–0 texture id. |
 | `DrawPass`, `RenderLayer` | Pass `World`, `Debug`, `Screen`; layers `Background` … `UI`. |
-| `SpriteDraw`, `ResolvedSprite`, `ResolvedText` | Plain draw data. A `ResolvedSprite` may carry a handle or only a texture path. `x`, `y` are where its anchor is drawn: the caller folds in anything that moves the drawing, such as a clip's `SpriteFrameComponent::offset` × `renderScale` (H02; the game's `GameplayRenderer`), and passes the depth separately. `flash` (0–1, default 0, E07) is how white a sprite is drawn; `submit` clamps it into the `SpriteDraw`. |
+| `SpriteDraw`, `RingDraw`, `ResolvedSprite`, `ResolvedText` | Plain draw data. A `ResolvedSprite` may carry a handle or only a texture path. `x`, `y` are where its anchor is drawn: the caller folds in anything that moves the drawing, such as a clip's `SpriteFrameComponent::offset` × `renderScale` (H02; the game's `GameplayRenderer`), and passes the depth separately. `flash` (0–1, default 0, E07) is how white a sprite is drawn; `submit` clamps it into the `SpriteDraw`. |
 | `TileDrawInfo` | What `submitTile` draws at a grid cell: a `TextureHandle`, the rectangle in it, scale, layer and z. |
 | `Culling` | `hasView`, `viewRect`, `visibleTiles` (the tile range a camera sees, plus a margin). |
 | `CameraView` | Centre and size of the world view. A non-positive size means "no camera": nothing is culled. `windowToWorld(pixel, windowSize, view)` (same header) gives the world point under a window pixel, as `SFMLRenderer::beginWorldView` maps it (the view fills the window and stretches). |
@@ -39,6 +39,7 @@ classDiagram
         +submit(RenderLayer, float, ResolvedSprite, RenderAnchor)
         +submitTile(int, int, TileDrawInfo)
         +submitRect(...)
+        +submitRing(...)
         +submitText(...)
         +endFrame()
         -commands_ vector~DrawCommand~
@@ -117,6 +118,7 @@ flowchart TD
 
 ## 6. Notes and risks
 
+- `SFMLRenderer::drawRing` draws a polygon of 96 sides; its corners are on the circles, so its sides lie a little inside them.
 - `SFMLRenderer::drawRect` ignores its `screenSpace` argument; `RenderSystem` switches views between passes instead.
 - Rendering runs on the main thread, the one that created the window.
 - The engine has no tileset or map: the game looks each tile image up in the `ResourceCache` and passes the handle.

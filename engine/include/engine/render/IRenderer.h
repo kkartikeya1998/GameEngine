@@ -28,6 +28,7 @@ public:
 
     virtual void drawDebugRect(float x, float y, float width, float height) = 0;
     virtual void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) = 0;
+    virtual void drawRing(const RingDraw &ring) = 0;
     virtual void drawText(const ResolvedText &text) = 0;
 
     // Size of the screen-space coordinate system (the default view) in

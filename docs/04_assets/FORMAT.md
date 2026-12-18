@@ -90,7 +90,8 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
-  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "linger": 1 },
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "linger": 1,
+              "areaMargin": 0.2 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "flight": { "height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2 },
@@ -104,6 +105,10 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   },
   "opponentList": {
     "margin": [16, 16], "textSize": 18, "gap": 3, "entryGap": 8, "barSize": [180, 4], "waitingAlpha": 0.45
+  },
+  "battleArea": {
+    "lineWidth": 3,
+    "colors": { "line": [255, 255, 255, 160], "fill": [0, 0, 0, 0], "outside": [0, 0, 0, 0] }
   }
 }
 ```
@@ -122,11 +127,13 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   (an empty slot) drops it, and so does the battle's end. `hurtTime` (seconds, > 0, default 0.2) is how long a hit
   stops its target: it stands (it can't walk, jump or start a move; in the air it falls on), and the move it was using
   is cut short, its cooldown given back. One value for every move.
-  The other four say how several opponents share the fight (group_battle G03, D129, D137); against one they change
+  The next four say how several opponents share the fight (group_battle G03, D129, D137); against one they change
   nothing. `attackers` (an integer >= 1, default 1) is how many have the turn to attack at a time. The other fighting
   ones keep `circle` (tiles, > 0, default 1.5) from the player and fly round them; those still waiting to join keep
   `reserveCircle` (tiles, more than `circle`, default 2). Both are measured from box centre to box centre. An opponent
   whose attack is over stands for `linger` (seconds, > 0, default 1), so it can be answered.
+  `areaMargin` (tiles, > 0, default 0.2; G08, D139) is how far the battle's area, the circle around the player, reaches
+  beyond `reserveCircle`. No rule depends on it.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a defeated wild opponent gives
   (its `baseExp · level / 7`, rounded down, at least 1).
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values
@@ -164,6 +171,11 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   between two entries (>= 0), `barSize` the box of a full bar (> 0). `waitingAlpha` (> 0, at most 1) dims the ones
   still waiting to join: it multiplies the opacity. The outline's width and the colours are `playerHud`'s, the fills'
   those of `healthBar`. With these values 16 entries fit on the screen.
+- `battleArea` (group_battle G08, D140): the look of the battle's area, in every battle. Every key is optional, with the
+  values above as built-in ones. `lineWidth` (world pixels, >= 0) is the width of the circle's line, along the inside of
+  its edge. `colors`: `line`; `fill`, the ground inside, under shadows and creatures; `outside`, everything beyond the
+  circle, over the creatures but under the health bars, the aim marker and the HUD, so `[0, 0, 0, 150]` leaves only the
+  battle lit. A colour with alpha 0 isn't drawn.
 
 ## 3. Common rules
 

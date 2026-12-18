@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string_view>
 #include <vector>
@@ -14,6 +15,7 @@
 #include "engine/math/Vec2.h"
 #include "engine/utility/LifetimeToken.h"
 #include "engine/utility/Result.h"
+#include "pokemon_rpg/domain/battle/BattleArea.h"
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 
@@ -178,6 +180,14 @@ public:
     // left; empty without a battle. Valid until the next start, update,
     // resolveHits or MapLoaded.
     std::span<const Opponent> opponents() const { return roster_; }
+
+    // Where the running battle takes place (D139): the circle around the player
+    // that reaches GameConfig::battle.areaMargin beyond the reserves' circle, so
+    // everyone who is at the player's side is in it. It goes with the player,
+    // but not with its dash (as the camera, D60). The same size against one
+    // opponent. None without a battle. Nothing in the battle's rules uses it:
+    // who leaves it hasn't fled (fleeDistance says that).
+    std::optional<BattleArea> area() const;
 
 private:
     // Applies one hit; false if it was ignored.

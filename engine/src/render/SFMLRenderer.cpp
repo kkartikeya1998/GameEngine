@@ -5,7 +5,10 @@
 #include "resources/ResourceStorage.h"
 #include "input/SfmlInput.h"
 #include <SFML/Graphics.hpp>
+#include <cmath>
+#include <cstddef>
 #include <format>
+#include <numbers>
 
 namespace engine
 {
@@ -147,6 +150,26 @@ void SFMLRenderer::drawRect(float x, float y, float width, float height,
     rect.setPosition(sf::Vector2f(x, y));
     rect.setFillColor(toSf(color));
     window_->draw(rect);
+}
+
+void SFMLRenderer::drawRing(const RingDraw &ring)
+{
+    // A strip of quads around the ring, its first pair of corners again at the end.
+    static constexpr std::size_t kSegments = 96;
+    sf::VertexArray strip(sf::PrimitiveType::TriangleStrip, 2 * (kSegments + 1));
+    const sf::Color color = toSf(ring.color);
+    for (std::size_t i = 0; i <= kSegments; ++i)
+    {
+        const float angle = 2.f * std::numbers::pi_v<float> * static_cast<float>(i % kSegments) /
+                            static_cast<float>(kSegments);
+        const sf::Vector2f direction(std::cos(angle), std::sin(angle));
+        const sf::Vector2f center(ring.center.x, ring.center.y);
+        strip[2 * i].position = center + direction * ring.innerRadius;
+        strip[2 * i].color = color;
+        strip[2 * i + 1].position = center + direction * ring.outerRadius;
+        strip[2 * i + 1].color = color;
+    }
+    window_->draw(strip);
 }
 
 void SFMLRenderer::drawText(const ResolvedText &text)

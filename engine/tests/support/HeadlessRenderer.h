@@ -31,6 +31,7 @@ struct HeadlessRun
     std::vector<int> sprites;     // per frame: drawSprite calls
     std::vector<int> rects;       // per frame: world drawRect calls
     std::vector<int> screenRects; // per frame: screen-space drawRect calls
+    std::vector<int> rings;       // per frame: drawRing calls
     std::vector<int> texts;       // per frame: drawText calls
     Vec2f viewport{0.f, 0.f};     // the window size of the config it was made with
 };
@@ -48,6 +49,7 @@ public:
         run_.sprites.push_back(0);
         run_.rects.push_back(0);
         run_.screenRects.push_back(0);
+        run_.rings.push_back(0);
         run_.texts.push_back(0);
     }
     void beginWorldView(const CameraView &) override {}
@@ -58,6 +60,7 @@ public:
     {
         ++(screenSpace ? run_.screenRects : run_.rects).back();
     }
+    void drawRing(const RingDraw &) override { ++run_.rings.back(); }
     void drawText(const ResolvedText &) override { ++run_.texts.back(); }
     Vec2f viewportSize() const override { return run_.viewport; }
     void present() override

@@ -100,6 +100,7 @@ namespace
         void drawSprite(const SpriteDraw &) override {}
         void drawDebugRect(float, float, float, float) override {}
         void drawRect(float, float, float, float, Color, bool) override {}
+        void drawRing(const RingDraw &) override {}
         void drawText(const ResolvedText &) override {}
         Vec2f viewportSize() const override { return {16.f, 16.f}; }
         void present() override { log_.push_back("renderer:present"); }

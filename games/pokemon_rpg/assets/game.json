@@ -26,7 +26,8 @@
     "attackers": 1,
     "circle": 1.5,
     "reserveCircle": 2,
-    "linger": 1
+    "linger": 1,
+    "areaMargin": 0.2
   },
   "evolution": {
     "fadeIn": 0.6,
@@ -76,5 +77,13 @@
     "entryGap": 8,
     "barSize": [180, 4],
     "waitingAlpha": 0.45
+  },
+  "battleArea": {
+    "lineWidth": 3,
+    "colors": {
+      "line": [255, 255, 255, 160],
+      "fill": [0, 0, 0, 0],
+      "outside": [0, 0, 0, 0]
+    }
   }
 }
