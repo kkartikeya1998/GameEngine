@@ -33,6 +33,7 @@ public:
     void drawSprite(const SpriteDraw &sprite) override;
     void drawDebugRect(float x, float y, float width, float height) override;
     void drawRect(float x, float y, float width, float height, Color color, bool screenSpace) override;
+    void drawRing(const RingDraw &ring) override;
     void drawText(const ResolvedText &text) override;
     Vec2f viewportSize() const override;
     void present() override;

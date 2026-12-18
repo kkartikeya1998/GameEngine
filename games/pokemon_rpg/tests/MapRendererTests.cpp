@@ -49,6 +49,7 @@ namespace
         void drawSprite(const SpriteDraw &sprite) override { sprites_.push_back(sprite); }
         void drawDebugRect(float, float, float, float) override {}
         void drawRect(float, float, float, float, Color, bool) override {}
+        void drawRing(const engine::RingDraw &) override {}
         void drawText(const ResolvedText &) override {}
         Vec2f viewportSize() const override { return {64.f, 64.f}; }
         void present() override {}

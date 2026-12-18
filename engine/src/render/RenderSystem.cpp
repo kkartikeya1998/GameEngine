@@ -27,6 +27,7 @@ void RenderSystem::beginFrame()
     commands_.clear();
     sprites_.clear();
     rects_.clear();
+    rings_.clear();
     texts_.clear();
     stats_ = FrameStats{};
 }
@@ -78,6 +79,17 @@ void RenderSystem::submitRect(RenderLayer layer, float z, float x, float y,
     ++stats_.submitted;
     rects_.push_back(RectDraw{FloatRect{Vec2f{x, y}, Vec2f{width, height}}, color});
     push(SortKey::make(screenSpace ? DrawPass::Screen : DrawPass::World, layer, z), DrawKind::Rect, rects_.size() - 1);
+}
+
+void RenderSystem::submitRing(RenderLayer layer, float z, Vec2f center, float innerRadius, float outerRadius,
+                              Color color, bool screenSpace)
+{
+    const float inner = std::max(0.f, innerRadius);
+    if (!(outerRadius > inner))
+        return;
+    ++stats_.submitted;
+    rings_.push_back(RingDraw{center, inner, outerRadius, color});
+    push(SortKey::make(screenSpace ? DrawPass::Screen : DrawPass::World, layer, z), DrawKind::Ring, rings_.size() - 1);
 }
 
 void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
@@ -137,6 +149,9 @@ void RenderSystem::endFrame()
             renderer_->drawRect(r.rect.position.x, r.rect.position.y, r.rect.size.x, r.rect.size.y, r.color, screen);
             break;
         }
+        case DrawKind::Ring:
+            renderer_->drawRing(rings_[command.index]);
+            break;
         case DrawKind::Text:
             renderer_->drawText(texts_[command.index]);
             break;

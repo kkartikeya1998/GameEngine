@@ -85,6 +85,7 @@ namespace
         std::vector<SpriteDraw> sprites;    // the same sprites, whole
         std::vector<FloatRect> bars;        // the world rects that aren't the aim marker, in order
         std::vector<FloatRect> debugRects;  // in order
+        std::vector<engine::RingDraw> rings; // in order
 
         void add(const std::string &call)
         {
@@ -94,7 +95,7 @@ namespace
     };
 
     // Names each draw: "tile" (a top-left sprite), "sprite" (a bottom-centred
-    // one), "bar", "aim", "text", "debug", "screen" (the switch to screen
+    // one), "ring", "bar", "aim", "text", "debug", "screen" (the switch to screen
     // space), "hud" (a screen rect) and "hud text".
     class FrameRecorder : public IRenderer
     {
@@ -130,6 +131,11 @@ namespace
             frame_.add(screenSpace ? "hud" : color == kAimColor ? "aim" : "bar");
             if (!screenSpace && color != kAimColor)
                 frame_.bars.push_back(FloatRect{{x, y}, {width, height}});
+        }
+        void drawRing(const engine::RingDraw &ring) override
+        {
+            frame_.add("ring");
+            frame_.rings.push_back(ring);
         }
         void drawText(const ResolvedText &) override { frame_.add(screen_ ? "hud text" : "text"); }
         Vec2f viewportSize() const override { return {1024.f, 576.f}; }
@@ -252,6 +258,20 @@ namespace
             return frame.spritePositions.front();
         }
 
+        // Starts the player's battle against a wild charmander beside it.
+        void startBattle()
+        {
+            Registry &registry = session->world().registry();
+            const PositionComponent at = playerPosition();
+            const EntityID wild = registry.create();
+            registry.add<PositionComponent>(wild, at.x, at.y);
+            registry.add<CreatureComponent>(wild, loaded.assets.handle<Species>("charmander"), 3);
+            registry.add<HealthComponent>(wild, 10, 10);
+            events.publish(InteractionRequested::one(session->player(), wild, "battleThenGift"));
+            events.dispatch();
+            REQUIRE(session->battles().isRunning());
+        }
+
         // One frame drawn with `font`; the view render returned.
         CameraView draw(FontHandle font)
         {
@@ -294,21 +314,37 @@ TEST_SUITE("GameplayRenderer")
     TEST_CASE("during a battle the opponents' list follows the player HUD (D134)")
     {
         Fixture fixture;
-        Registry &registry = fixture.session->world().registry();
-        const PositionComponent at = fixture.playerPosition();
-        const EntityID wild = registry.create();
-        registry.add<PositionComponent>(wild, at.x, at.y);
-        registry.add<CreatureComponent>(wild, fixture.loaded.assets.handle<Species>("charmander"), 3);
-        registry.add<HealthComponent>(wild, 10, 10);
-        fixture.events.publish(InteractionRequested::one(fixture.session->player(), wild, "battleThenGift"));
-        fixture.events.dispatch();
-        REQUIRE(fixture.session->battles().isRunning());
-
+        fixture.startBattle();
         fixture.draw(FontHandle{1});
         const std::vector<std::string> &calls = fixture.frame.calls;
         REQUIRE(calls.size() >= 5);
         CHECK(std::vector<std::string>(calls.end() - 5, calls.end()) ==
               std::vector<std::string>{"screen", "hud", "hud text", "hud", "hud text"});
+    }
+
+    TEST_CASE("during a battle its area is on the ground under the sprites, its outside over them and under the bars")
+    {
+        Fixture fixture;
+        fixture.config.battle.areaLook.outside = Color{0, 0, 0, 120};
+        fixture.draw(FontHandle{1});
+        CHECK(fixture.frame.rings.empty()); // no battle
+
+        fixture.startBattle();
+        fixture.draw(FontHandle{1});
+        const std::vector<std::string> &calls = fixture.frame.calls;
+        REQUIRE(calls.size() >= 5);
+        CHECK(std::vector<std::string>(calls.begin(), calls.begin() + 5) ==
+              std::vector<std::string>{"tile", "ring", "sprite", "ring", "bar"});
+
+        const PositionComponent at = fixture.playerPosition();
+        const BattleArea area = fixture.session->battles().area().value();
+        CHECK(area.center == Vec2f{at.x, at.y});
+        REQUIRE(fixture.frame.rings.size() == 2);
+        CHECK(fixture.frame.rings[0].center == area.center);
+        CHECK(fixture.frame.rings[0].outerRadius == area.radius);
+        CHECK(fixture.frame.rings[0].color == fixture.config.battle.areaLook.line);
+        CHECK(fixture.frame.rings[1].innerRadius == area.radius);
+        CHECK(fixture.frame.rings[1].color == Color{0, 0, 0, 120});
     }
 
     TEST_CASE("a sprite is drawn at its position plus its frame's offset times its scale")

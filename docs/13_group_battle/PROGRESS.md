@@ -6,7 +6,8 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-None: G07 was the last step. Open: the owner's tests of G07, and their calls under *Discovered issues*.
+The owner's tests of G08. G07: which test failed in the owner's run (see the session log)? Then nothing is left but the
+owner's calls under *Discovered issues* and on D139 and D140.
 
 The flock battle is the place to judge the numbers; all but the 3 s turn limit are content (see the [README](README.md)).
 
@@ -24,7 +25,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | G04 | A swarm that fights together ⚑ | done | 42793f3 | 2026-12-18 | `swarm.battle.atOnce` (`SwarmComponent::fightAtOnce`), `SwarmQuery::partyOf`, `BattleDirector::setupAgainst`, used by the battle step. No behaviour change: no shipped swarm has the key yet |
 | G05 | The flock of viridian_forest fights ⚑ | done | 39e814b | 2026-12-18 | `swarm.battle.atOnce` 3, Spearow 2–4, Fearow 6–7, `swarm_ambush` and `swarm_battle`. Content only. **Behaviour change (intended): the flock fights together** |
 | G06 | The player's HP in the HUD ⚑ | done | 1a86b74 | 2026-12-18 | `PlayerHudRenderer` draws the HP bar between the name and the exp bar; `HudBar`, shared with G07; `game.json` `playerHud.hpBarSize`. **Behaviour change (intended): the HUD is one bar taller (12 px), also outside battles** |
-| G07 | The opponents' list ⚑ | done, tests pending | | 2026-12-18 | `OpponentListRenderer`, drawn after the player HUD; `game.json` `opponentList`. **Behaviour change (intended): every battle shows its opponents at the bottom right** |
+| G07 | The opponents' list ⚑ | done, tests pending | fa30453 | 2026-12-18 | `OpponentListRenderer`, drawn after the player HUD; `game.json` `opponentList`. **Behaviour change (intended): every battle shows its opponents at the bottom right** |
+| G08 | The battle's area ⚑ | done, tests pending | | 2026-12-18 | `BattleArea`, `BattleDirector::area`, `BattleAreaRenderer`; `game.json` `battle.areaMargin` and `battleArea`; `submitRing` in the engine. **Behaviour change (intended): every battle has a circle on the ground** |
 
 ## Working rules
 
@@ -48,6 +50,8 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G08 | The battle's area, the owner's wish after G07. Settled in the code (D139, D140): the circle is measured from the player's position, as the flee distance, and stays put during its dash, as the camera; its margin of 0.2 tiles keeps all of it in view (281.6 of 288 px); it is not used by any rule. A bird in reserve is drawn 0.75 tiles above its place, so at the top of its round it looks outside; its shadow is inside. Tests: the new BattleArea, RenderSystem, BattleDirector, GameplayRenderer, ContentManifestLoader, ShippedContent. Debug and Release build; tests and game not run (the owner's) |
+| 2026-12-18 | G07 | Owner's run: the game looks good, no errors in the log, tests pass "except the one mentioned before". No record of a failing test was found, so G07 stays pending until it is named |
 | 2026-12-18 | G07 | The opponents' list. Settled in the code: the outline's width and the colours are `playerHud`'s, so the HUD has one look; the bar is 180 px wide, as "Charmander" with its level is wider than 160 at text size 18; an opponent destroyed since the last step is left out. `readPlayerHud`'s checks became helpers both sections use. Tests: OpponentList (one and five entries, the order, dimmed, no battle, no font, one gone), GameplayRenderer (after the player HUD), ContentManifestLoader, ShippedContent (every species' name fits). Debug and Release build; tests and game not run (the owner's) |
 | 2026-12-18 | G06 | Tests passed (owner). G06 marked done |
 | 2026-12-18 | G06 | The player's HP in the HUD. Settled in the code: the HP bar uses the HUD's outline and background and the thresholds and colours of `healthBar`; `gap` is also the space between the bars; a player without HP data has an empty bar, as without exp. Tests: PlayerHud (the layout, the parts' order, the fraction and colour at full, half, low and no HP, the notice still above the name), ContentManifestLoader (`hpBarSize`). Debug and Release build; tests and game not run (the owner's) |

@@ -29,6 +29,7 @@ namespace
         std::vector<SpriteDraw> sprites;
         std::vector<ResolvedText> texts;
         std::vector<Color> rectColors;
+        std::vector<RingDraw> rings;
         std::vector<std::string> calls; // every draw and view switch, in order
     };
 
@@ -63,6 +64,14 @@ namespace
             {
                 drawn_->rectColors.push_back(color);
                 drawn_->calls.push_back(std::format("rect:{}", x));
+            }
+        }
+        void drawRing(const RingDraw &ring) override
+        {
+            if (drawn_)
+            {
+                drawn_->rings.push_back(ring);
+                drawn_->calls.push_back(std::format("ring:{}", ring.center.x));
             }
         }
         void drawText(const ResolvedText &text) override
@@ -172,6 +181,49 @@ TEST_SUITE("RenderSystem")
         CHECK(drawn.sprites[1].flash == 0.25f);
         CHECK(drawn.sprites[2].flash == 1.f);
         CHECK(drawn.sprites[3].flash == 0.f);
+    }
+
+    TEST_CASE("rings reach the backend in the order of their layer and z, in the pass they were submitted to")
+    {
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+
+        renderSystem.beginFrame();
+        renderSystem.submitRing(RenderLayer::UI, 0.f, {4.f, 0.f}, 1.f, 2.f, Color::Red, true);
+        renderSystem.submitRing(RenderLayer::Characters, 1.f, {3.f, 5.f}, 10.f, 12.f, Color::Yellow);
+        renderSystem.submitRect(RenderLayer::Characters, 0.f, 2.f, 0.f, 1.f, 1.f, Color::Red);
+        renderSystem.submitRing(RenderLayer::Characters, -1.f, {1.f, 0.f}, 0.f, 8.f, Color::Blue);
+        renderSystem.endFrame();
+
+        CHECK(drawn.calls == std::vector<std::string>{"ring:1", "rect:2", "ring:3", "view:screen", "ring:4"});
+        REQUIRE(drawn.rings.size() == 3);
+        CHECK(drawn.rings[1].center == Vec2f{3.f, 5.f});
+        CHECK(drawn.rings[1].innerRadius == 10.f);
+        CHECK(drawn.rings[1].outerRadius == 12.f);
+        CHECK(drawn.rings[1].color == Color::Yellow);
+        CHECK(renderSystem.lastFrameStats().submitted == 4);
+    }
+
+    TEST_CASE("a ring without an area isn't queued, and a negative inner radius gives a disc")
+    {
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+
+        renderSystem.beginFrame();
+        renderSystem.submitRing(RenderLayer::UI, 0.f, {0.f, 0.f}, 5.f, 5.f, Color::Red);
+        renderSystem.submitRing(RenderLayer::UI, 0.f, {0.f, 0.f}, 5.f, 0.f, Color::Red);
+        renderSystem.submitRing(RenderLayer::UI, 0.f, {0.f, 0.f}, -3.f, 0.f, Color::Red);
+        renderSystem.submitRing(RenderLayer::UI, 0.f, {0.f, 0.f}, -3.f, 4.f, Color::Red);
+        renderSystem.endFrame();
+
+        REQUIRE(drawn.rings.size() == 1);
+        CHECK(drawn.rings[0].innerRadius == 0.f);
+        CHECK(drawn.rings[0].outerRadius == 4.f);
+        CHECK(renderSystem.lastFrameStats().submitted == 1);
     }
 
     TEST_CASE("text and rects are stored as data and drawn with their font handle and colour")

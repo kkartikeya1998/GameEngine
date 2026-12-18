@@ -9,6 +9,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/AimMarkerRenderer.h"
+#include "pokemon_rpg/state/BattleAreaRenderer.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/MapRenderer.h"
 #include "pokemon_rpg/state/OpponentListRenderer.h"
@@ -71,6 +72,10 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     const Culling::TileRange tiles =
         Culling::visibleTiles(view, config_.tileSize, map.getWidth(), map.getHeight());
     MapRenderer::submitTiles(renderSystem, resources_, map, tiles);
+
+    // The circle around a running battle (D139): on the ground, its outside over the sprites.
+    if (const std::optional<BattleArea> area = session.battles().area())
+        BattleAreaRenderer::submit(renderSystem, *area, view, config_.battle.areaLook);
 
     // Under the sprites: on the ground layer, or just behind their entity on a top (D87).
     ShadowRenderer::submit(renderSystem, registry, assets_, config_.shadow, config_.jump.height * config_.tileSize);

@@ -76,6 +76,7 @@ namespace
             else
                 ++drawn_.worldRects;
         }
+        void drawRing(const engine::RingDraw &) override {}
         void drawText(const ResolvedText &text) override { drawn_.texts.push_back(text); }
         Vec2f viewportSize() const override { return kViewport; }
         void present() override {}

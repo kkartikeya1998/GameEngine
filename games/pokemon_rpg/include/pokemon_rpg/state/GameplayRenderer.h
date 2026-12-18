@@ -20,7 +20,7 @@ struct GameConfig;
 /// Draws one gameplay frame of a GameSession (R12): GameplayState::render calls it.
 
 /// Submits a session's world and HUD to a RenderSystem, through the renderers
-/// that draw each part (MapRenderer, ShadowRenderer, HealthBarRenderer,
+/// that draw each part (MapRenderer, BattleAreaRenderer, ShadowRenderer, HealthBarRenderer,
 /// AimMarkerRenderer, PlayerHudRenderer, OpponentListRenderer). Holds only references, so it has no
 /// state of its own and is cheap to keep as a member.
 class GameplayRenderer
@@ -36,6 +36,8 @@ public:
     /// - the camera view, from the session's camera entity, set on `renderSystem`
     ///   (no camera: the view is left as it is and every tile is submitted);
     /// - the map's tiles in that view plus one tile around it;
+    /// - the running battle's area (BattleAreaRenderer): its line and fill on the
+    ///   ground, under the shadows; its outside over the sprites, under the bars;
     /// - the shadow of every entity with an elevation (ShadowRenderer), if
     ///   GameConfig::shadow names one;
     /// - every sprite (SpriteAssetComponent, SpriteFrameComponent, PositionComponent),

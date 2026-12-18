@@ -1598,3 +1598,18 @@ wander AI doesn't. *Alternative:* it goes on wandering near the fight: its body 
 ### D138: Branch and commits · **Accepted** (owner, 2026-12-18) · all G steps
 `main` fast-forwarded to `swarm`, then `group_battle` from `main`. One commit per step, `[Group GNN] <summary>`; never
 pushed; merged by the owner.
+
+### D139: The battle's area is a circle that goes with the player · **Proposed** (asked for by the owner, 2026-12-18; the details are the session's) · group_battle G08
+`BattleDirector::area()`: centred on the player's position (on its dash's origin during a dash, as the camera), the
+reserves' circle plus `battle.areaMargin` (0.2) in radius, so it goes round everyone and all of it is in view. The same
+against one opponent. It shows the battle and changes no rule: fleeing is still `fleeDistance` from the nearest fighting
+opponent. *Alternatives:* a circle that stays where the battle began (the opponents follow the player, so the fight
+would leave it, unless its edge stops the player or counts as fleeing: a change of the rules); one that grows to
+everyone's distance (it would leave the view as the player runs); only for a flock.
+
+### D140: Where the area is and how it looks are separate; one ring primitive draws it · **Proposed** (session, 2026-12-18) · group_battle G08
+The domain gives a `BattleArea {center, radius}` with `contains(point)`; `BattleAreaRenderer` (state/) draws it with the
+look of `game.json` `battleArea`: `line`, `fill` and `outside`, a colour each. All three are rings (`submitRing`, new in
+the engine): a thin one, one without a hole, one from the edge to beyond the view. So dimming the rest of the game is
+a colour, and a rule or a renderer that shows something only inside asks `contains`. *Alternatives:* a texture (no art,
+and it can't dim the rest); a shader (more control, such as a soft edge, later if wanted); many small rects.

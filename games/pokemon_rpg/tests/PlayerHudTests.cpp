@@ -65,6 +65,7 @@ namespace
         {
             rects_.push_back({FloatRect{{x, y}, {w, h}}, color, screenSpace});
         }
+        void drawRing(const engine::RingDraw &) override {}
         void drawText(const ResolvedText &) override { ++texts_; }
         Vec2f viewportSize() const override { return {1024.f, 576.f}; }
         void present() override {}

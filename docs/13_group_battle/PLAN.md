@@ -361,6 +361,19 @@ next step.
   bars without a font, ContentManifestLoader.
 - Behaviour change (intended): every battle shows its opponents at the bottom right.
 
+### G08: The battle's area ⚑ `[M]` (added 2026-12-18, the owner's wish after G07)
+
+- Engine: `RenderSystem::submitRing`, `IRenderer::drawRing(RingDraw)`.
+- `BattleDirector::area()` → `optional<BattleArea>`: the circle around the player and everyone in the battle (D139);
+  `BattleArea::contains(point)`. `game.json` `battle.areaMargin`.
+- `BattleAreaRenderer` (state/): its line, its fill and the outside, each a colour of `game.json` `battleArea`; the line
+  alone by default (D140).
+- Docs: FORMAT, `engine-render.md`, `game-battle.md`, `game-state-ui.md`, the README (*Change the circle*).
+- Tests: RenderSystem (rings), BattleArea, BattleDirector (`area`), GameplayRenderer (its place in the frame),
+  ContentManifestLoader, ShippedContent (the circle is in view).
+- Behaviour change (intended): every battle has a circle on the ground.
+- **Not in this step:** drops, or anything hidden outside the circle.
+
 G02 needs G01, G03 needs G02, G04 needs G03 (without turns a group is too hard), G05 needs G04. G06 stands alone. G07
 needs G02 and shares its bar with G06.
 
@@ -394,4 +407,6 @@ Run `build-debug\PokemonRPG.exe` (PowerShell):
 10. Fight in a corner of the map and beside the treasure chest: no bird is stuck for long.
 11. (G06) Your HP bar shows outside battles, and a Potion fills it.
 12. (G07) The list shows five birds, two dimmed, and shrinks as they faint. Against the Bulbasaur it has one line.
-13. `game.log`: no `ERROR`/`FATAL`.
+13. (G08) A thin white circle lies on the ground around every battle, goes with you but not with your dash, and is gone
+    when the battle ends. The birds are inside it.
+14. `game.log`: no `ERROR`/`FATAL`.

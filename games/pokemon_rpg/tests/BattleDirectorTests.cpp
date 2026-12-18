@@ -1349,6 +1349,40 @@ TEST_SUITE("BattleDirector")
 
     // --- several opponents (group_battle G02, D127, D130, D136, D137) ---
 
+    TEST_CASE("the battle's area is a circle around the player, a margin beyond the reserves', and goes with it (D139)")
+    {
+        Fixture f;
+        f.cfg.battle.reserveCircle = 3.f;
+        f.cfg.battle.areaMargin = 0.5f;
+        CHECK_FALSE(f.director->area().has_value());
+        f.startWild();
+        REQUIRE(f.director->area().has_value());
+        CHECK(f.director->area()->center == Vec2f{0.f, 0.f});
+        CHECK(f.director->area()->radius == 3.5f * kTile);
+
+        PositionComponent *at = f.registry.get<PositionComponent>(f.player);
+        at->x = 10.f;
+        at->y = -20.f;
+        CHECK(f.director->area()->center == Vec2f{10.f, -20.f});
+
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        REQUIRE_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.director->area().has_value());
+    }
+
+    TEST_CASE("the battle's area stays where the player's dash started")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // away from the wild one
+        f.step();
+        f.step();
+        REQUIRE(f.registry.get<PositionComponent>(f.player)->y > 0.f);
+        CHECK(f.director->area()->center == Vec2f{0.f, 0.f});
+    }
+
     TEST_CASE("three of five opponents fight and two wait in reserve, in the order of the setup")
     {
         Fixture f;

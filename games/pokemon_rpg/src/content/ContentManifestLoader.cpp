@@ -122,7 +122,7 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
-    // "battle": the attack buffer, Hurt and how several opponents share the fight.
+    // "battle": the attack buffer, Hurt, how several opponents share the fight and the area's margin.
     void readBattle(JsonReader &in, BattleTuning &battle)
     {
         const auto positive = [&in](const char *key, float &value)
@@ -146,6 +146,7 @@ namespace
         if (circle && reserve && battle.reserveCircle <= battle.circle)
             in.error("reserveCircle", "must be > circle");
         positive("linger", battle.linger);
+        positive("areaMargin", battle.areaMargin);
     }
 
     // Every value > 0, and low below height (a top between them couldn't be
@@ -260,6 +261,22 @@ namespace
             list.waitingAlpha = alpha;
         else
             in.error("waitingAlpha", "must be > 0 and <= 1");
+    }
+
+    void readBattleArea(JsonReader &in, BattleAreaConfig &area, const std::vector<std::string> &errors)
+    {
+        readLength(in, "lineWidth", area.lineWidth);
+        if (in.contains("colors"))
+        {
+            JsonReader colors = in.child("colors");
+            if (colors.ok())
+            {
+                area.line = readColor(colors, "line", area.line, errors);
+                area.fill = readColor(colors, "fill", area.fill, errors);
+                area.outside = readColor(colors, "outside", area.outside, errors);
+            }
+            colors.finish();
+        }
     }
 
     void readPlayerHud(JsonReader &in, PlayerHudConfig &hud, const std::vector<std::string> &errors)
@@ -385,6 +402,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (list.ok())
                 readOpponentList(list, manifest.opponentList);
             list.finish();
+        }
+        if (in.contains("battleArea"))
+        {
+            JsonReader area = in.child("battleArea");
+            if (area.ok())
+                readBattleArea(area, manifest.battleArea, errors);
+            area.finish();
         }
         in.finish();
     }

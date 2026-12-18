@@ -412,6 +412,8 @@ TEST_SUITE("ShippedContent")
 
         CHECK(battle.reserveCircle > battle.circle);
         CHECK(battle.reserveCircle * game.tileSize < game.cameraViewHeight() / 2.f);
+        // The battle's area goes round that circle, and all of it is in view too (D139).
+        CHECK((battle.reserveCircle + battle.areaMargin) * game.tileSize < game.cameraViewHeight() / 2.f);
     }
 
     TEST_CASE("the player is a level 5 Squirtle, with its HP from the species and its look from its form")

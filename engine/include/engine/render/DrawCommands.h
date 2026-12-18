@@ -53,4 +53,17 @@ struct SpriteDraw
 
 static_assert(std::is_trivially_copyable_v<SpriteDraw>);
 
+// A flat-coloured ring as the backend draws it: everything between two circles
+// around one centre. With innerRadius 0 it is a disc. Radii are >= 0, the
+// inner one below the outer one (RenderSystem::submitRing sees to it).
+struct RingDraw
+{
+    Vec2f center;
+    float innerRadius = 0.f;
+    float outerRadius = 0.f;
+    Color color;
+};
+
+static_assert(std::is_trivially_copyable_v<RingDraw>);
+
 } // namespace engine

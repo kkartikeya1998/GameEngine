@@ -44,6 +44,20 @@ struct AimMarkerConfig
     engine::Color color{255, 255, 255, 200};
 };
 
+// The look of the battle area (group_battle G08, D140, BattleAreaRenderer):
+// where it is and how large, BattleDirector::area says. game.json's "battleArea"
+// sets these; the values here are what it leaves out. `line` is the colour of
+// the circle, a line `lineWidth` world px wide along the inside of its edge,
+// `fill` of the ground in it and `outside` of everything in view beyond it, over
+// the creatures. A colour with alpha 0 isn't drawn.
+struct BattleAreaConfig
+{
+    float lineWidth = 3.f;
+    engine::Color line{255, 255, 255, 160};
+    engine::Color fill{0, 0, 0, 0};
+    engine::Color outside{0, 0, 0, 0};
+};
+
 // Battle tuning (D54).
 struct BattleConfig
 {
@@ -66,8 +80,12 @@ struct BattleConfig
     float circle = 1.5f;
     float reserveCircle = 2.f;
     float linger = 1.f;
+    // How far the battle area reaches beyond the reserves' circle (tiles, D139),
+    // so that it goes round everyone. From game.json "battle".
+    float areaMargin = 0.2f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;
+    BattleAreaConfig areaLook;
 };
 
 // Experience tuning (docs/06_exp_evo, D68): a win gives the classic yield times
@@ -184,9 +202,9 @@ struct ShadowConfig
 // ---------------------------------------------------------------------------
 // GameConfig — the single source of the game's tuning values: tile size,
 // resolution, the random seed and the battle's tuning. Speeds and health
-// are in the prefabs; the look of the health bars and the aim marker is in
-// game.json (PokemonGame copies ContentManifest::healthBar and ::aimMarker
-// into battle, D58, D59), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution)
+// are in the prefabs; the look of the health bars, the aim marker and the battle area is in
+// game.json (PokemonGame copies ContentManifest::healthBar, ::aimMarker and ::battleArea
+// into battle, D58, D59, D140), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution)
 // and the jump's (::jump), the shadow's (::shadow) and the flight's (::flight). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to

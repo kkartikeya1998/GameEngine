@@ -20,6 +20,7 @@ struct BattleTuning
     float circle = BattleConfig{}.circle;
     float reserveCircle = BattleConfig{}.reserveCircle;
     float linger = BattleConfig{}.linger;
+    float areaMargin = BattleConfig{}.areaMargin;
 };
 
 struct ContentManifest
@@ -55,8 +56,8 @@ struct ContentManifest
     // "battle": {"attackBuffer", "hurtTime"} (each > 0), how long a refused
     // attack press is kept (D99) and how long a hit stops its target (D101),
     // and {"attackers" (>= 1), "circle", "reserveCircle", "linger"} (each > 0),
-    // how several opponents share the fight (D129), the same way (copied into
-    // GameConfig::battle).
+    // how several opponents share the fight (D129), and "areaMargin" (> 0), the
+    // size of the battle area (D139), the same way (copied into GameConfig::battle).
     BattleTuning battle;
     // "flight": the hover of every flyer (D111), the same way (copied into
     // GameConfig::flight).
@@ -64,6 +65,9 @@ struct ContentManifest
     // "opponentList": the look of the list of a battle's opponents (D134), the
     // same way (copied into GameConfig::opponentList).
     OpponentListConfig opponentList;
+    // "battleArea": the look of the circle around a battle (D140), the same way
+    // (copied into GameConfig::battle.areaLook).
+    BattleAreaConfig battleArea;
 };
 
 } // namespace pokemon_rpg

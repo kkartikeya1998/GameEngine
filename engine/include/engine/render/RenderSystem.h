@@ -57,6 +57,13 @@ public:
     // screenSpace=true skips the camera view transform (fullscreen overlays).
     void submitRect(RenderLayer layer, float z, float x, float y, float width, float height, Color color, bool screenSpace = false);
 
+    // Queue a flat-colored ring: what lies between two circles around `center`.
+    // innerRadius 0 (or less) gives a disc, a thin ring the outline of a circle,
+    // and an outer circle beyond the view everything outside the inner one.
+    // Nothing is queued if outerRadius isn't more than innerRadius. Not culled.
+    void submitRing(RenderLayer layer, float z, Vec2f center, float innerRadius, float outerRadius, Color color,
+                    bool screenSpace = false);
+
     // Queue a sprite whose top left corner is the grid cell's. Asserts on an
     // invalid texture handle.
     void submitTile(int gridX, int gridY, const TileDrawInfo &tile);
@@ -93,6 +100,7 @@ private:
     {
         Sprite,
         Rect,
+        Ring,
         Text,
         DebugRect
     };
@@ -120,6 +128,7 @@ private:
     std::vector<DrawCommand> commands_;
     std::vector<SpriteDraw> sprites_;
     std::vector<RectDraw> rects_; // flat rects and debug rects
+    std::vector<RingDraw> rings_;
     std::vector<ResolvedText> texts_;
 
     FrameStats stats_;
