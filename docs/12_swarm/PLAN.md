@@ -160,7 +160,7 @@ territory that leaves the scene.
 | `spacing` | 0.6 tile | About 77 px, wider than a Spearow's 48 px frame |
 | Slack | 0.25 tile | So a member at the edge isn't called back and forth |
 | Delay when called | 0–0.4 s | At 60 px/s the last one is at most 0.19 tile behind |
-| Leaderless rest | 6–10 s | Longer than the longest walk (2 tiles diagonally, 6 s) |
+| Leaderless rest | 6–10 s | Time for most walks. One from the far side can be 4.8 tiles (10 s): the focus moves up to 2.8, and the member may be 1 tile from the old one and go 1 beyond the new one. If the focus moves on first, the member turns in flight |
 | A swarm walk gives up after | `distance / speed × 1.5 + 0.5` s | Lets a 2-tile walk finish; other wanderers keep 2 s |
 
 Members don't sprint to catch up: everyone moves at 60 px/s and the leader rests for 2–4 s between walks. After the
@@ -225,9 +225,12 @@ others hear of it one step later (17 ms).
 
 ### W03: A leaderless swarm `[S]`
 
-- `SwarmSystem`: the rest timer and the next focus, for a swarm whose map object names no leader.
-- Tests: the focus moves every 6–10 s and stays in the territory; the same seed gives the same places; all members
-  arrive before the next one; the last member left alone still wanders.
+- `SwarmSystem`: the rest timer and the next focus, for a swarm whose map object names no leader. `update` gets the
+  config, the random source and the time. The first rest is drawn before the focus moves. The next tile is picked as the
+  leader's targets are (`tileInTerritory`, shared with `CreatureAISystem`), so it can be the same tile again.
+- Tests: the focus moves every 6–10 s and stays in the territory; the same seed gives the same places; members
+  head for each new focus, also in flight, and all arrive once it rests for long enough; the last member left alone
+  still wanders; an empty or a led swarm draws no random numbers.
 
 ### W04: The swarm of viridian_forest ⚑ `[S]`
 

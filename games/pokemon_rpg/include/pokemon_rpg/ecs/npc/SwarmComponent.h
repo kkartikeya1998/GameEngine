@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
@@ -14,12 +15,14 @@ namespace pokemon_rpg
 // scene's entities exist. Distances are world px.
 struct SwarmComponent
 {
-    engine::EntityID leader;               // NullEntity: leaderless
+    engine::EntityID leader;               // NullEntity: leaderless, or nobody is left
     std::vector<engine::EntityID> members; // without the leader; the first takes over its lead (D121)
     float spread = 0.f;                    // how far from the focus a member may go
     float spacing = 0.f;                   // the room between two members' places
     engine::Vec2f roam{0.f, 0.f};
     engine::Vec2f focus{0.f, 0.f}; // the point the swarm gathers around; written by SwarmSystem
+    // Leaderless: seconds until the next focus, written by SwarmSystem; none before its first step.
+    std::optional<float> rest;
 };
 
 // On the leader and every member of a swarm: the swarm's entity.
