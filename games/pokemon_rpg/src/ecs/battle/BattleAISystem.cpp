@@ -199,6 +199,11 @@ namespace
         if (const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
             constraints.motionDriven || constraints.moveLocked)
             return; // mid-dash (MoveMotionSystem moves it and faces it) or hurt (it stands)
+        if (ActorAction::usingMove(registry.get<ActionComponent>(id)))
+        {
+            stand(registry, id); // its tell: it could walk, but then nobody could step out of its way
+            return;
+        }
         const float cooldown = registry.get<CombatantComponent>(id)->cooldown; // a fighter has one
         if (cooldown <= 0.f)
             ai.thinkTimer = std::max(0.f, ai.thinkTimer - dt);

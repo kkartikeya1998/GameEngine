@@ -20,7 +20,7 @@ struct MoveMotion
     std::string type; // the "type" string it was parsed from (set by the registry)
 };
 
-// "dash": the user stands `windup` s in place (the tell), then rushes up to
+// "dash": the user winds up for `windup` s (the tell; it may walk), then rushes up to
 // `range` tiles towards the aim at `speed` tiles/s and comes back (Tackle).
 // It hits with its footprint up to `reach` tiles above its feet, so a target
 // whose feet are higher is missed (the dodge, D85); without a reach it hits at

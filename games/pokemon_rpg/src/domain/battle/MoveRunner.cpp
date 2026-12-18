@@ -1,18 +1,16 @@
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
 
-#include <cmath>
-
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
+#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::CollisionComponent;
 using engine::Direction;
 using engine::DirectionComponent;
@@ -46,23 +44,15 @@ namespace
         const auto *pos = registry.get<PositionComponent>(start.user);
         if (!pos)
             return std::nullopt;
-        Vec2f centre{pos->x, pos->y};
-        if (const auto *collision = registry.get<CollisionComponent>(start.user))
-        {
-            const AABB box = collision->resolve(pos->x, pos->y);
-            centre = {box.x + box.width / 2.f, box.y + box.height / 2.f};
-        }
-        const Vec2f toAim{start.aim.x - centre.x, start.aim.y - centre.y};
-        const float length = std::sqrt(toAim.x * toAim.x + toAim.y * toAim.y);
-        Vec2f dir{0.f, 1.f};
-        if (length > 1e-4f)
-            dir = {toAim.x / length, toAim.y / length};
-        else if (const auto *direction = registry.get<DirectionComponent>(start.user))
-            dir = unitOf(direction->facing);
+        const auto *direction = registry.get<DirectionComponent>(start.user);
+        const Vec2f dir =
+            MoveMotionSystem::directionTo(MoveMotionSystem::centreOf(registry.get<CollisionComponent>(start.user), *pos),
+                                          start.aim, unitOf(direction ? direction->facing : Direction::NONE));
 
         DashState dash;
         dash.origin = {pos->x, pos->y};
         dash.dir = dir;
+        dash.aim = start.aim;
         dash.maxDistance = motion.range * start.tileSize;
         dash.speed = motion.speed * start.tileSize;
         dash.reach = motion.reach ? *motion.reach * start.tileSize : kUnbounded;

@@ -401,7 +401,7 @@ TEST_SUITE("MoveMotion")
         CHECK(f.at() == kOrigin);
     }
 
-    TEST_CASE("the windup holds the dasher at its origin, facing the aim, then the rush starts windup s late")
+    TEST_CASE("a dasher that doesn't walk winds up at its origin, facing the aim, then the rush starts windup s late")
     {
         constexpr float windup = 10.5f * kDt; // ends half way through the 11th step
         Fixture f;
@@ -425,6 +425,36 @@ TEST_SUITE("MoveMotion")
         REQUIRE(f.hits.size() == 1); // and it hits as without a windup
         CHECK(f.hits[0].target == target);
         CHECK(f.at() == kOrigin);
+    }
+
+    TEST_CASE("the user walks in the windup: the rush goes from where it is then to the aim, and back there")
+    {
+        constexpr float windup = 10.f * kDt;
+        Fixture f;
+        f.registry.add<FreeMovementComponent>(f.attacker, 120.f); // 2 px a step
+        auto &intent = f.registry.add<ActorIntentComponent>(f.attacker);
+        intent.move = {0.f, 1.f};
+        intent.jump = true; // refused while it uses a move
+        f.registry.add<ElevationComponent>(f.attacker);
+        f.dash({1.f, 0.f}, 896.f, 192.f, kUnbounded, windup);
+        f.dashState()->aim = Vec2f{200.f, 92.f}; // level with the box's centre at the start
+
+        while (f.dashing() && f.dashState()->phase == DashPhase::Windup)
+        {
+            MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, VerticalMotion::Hover{},
+                                   kDt);
+            MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
+            CHECK(f.registry.get<VelocityComponent>(f.attacker)->vx > 0.f); // faces the aim, not the way it walks
+        }
+        REQUIRE(f.dashing());
+        CHECK(f.registry.get<ElevationComponent>(f.attacker)->grounded());
+        const Vec2f from = f.dashState()->origin;
+        CHECK(from.x == kOrigin.x);
+        CHECK(from.y >= kOrigin.y + 19.f); // it walked
+        CHECK(f.dashState()->dir.y < 0.f); // up again, to the aim
+        MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, VerticalMotion::Hover{}, kDt);
+        f.run();
+        CHECK(f.at() == from); // the rush and the way back aren't walked
     }
 
     TEST_CASE("sweepEntry is the fraction of the move at which two boxes first touch")

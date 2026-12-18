@@ -227,6 +227,19 @@ namespace
     }
 }
 
+Vec2f MoveMotionSystem::centreOf(const CollisionComponent *collision, const PositionComponent &pos)
+{
+    const AABB box = boxAt(collision, pos.x, pos.y);
+    return {box.x + box.width / 2.f, box.y + box.height / 2.f};
+}
+
+Vec2f MoveMotionSystem::directionTo(Vec2f from, Vec2f aim, Vec2f otherwise)
+{
+    const Vec2f to{aim.x - from.x, aim.y - from.y};
+    const float length = std::sqrt(to.x * to.x + to.y * to.y);
+    return length > 1e-4f ? Vec2f{to.x / length, to.y / length} : otherwise;
+}
+
 float MoveMotionSystem::sweepEntry(const AABB &a, Vec2f delta, const AABB &b)
 {
     if (a.intersects(b))
@@ -266,6 +279,13 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
                 placeStopped(registry, spatial, id, *pos, *at);
             return;
         }
+        if (dash->phase == DashPhase::Windup)
+        {
+            // It may have walked since the last step (MovementSystem).
+            dash->origin = {pos->x, pos->y};
+            if (dash->aim)
+                dash->dir = directionTo(centreOf(registry.get<CollisionComponent>(id), *pos), *dash->aim, dash->dir);
+        }
         const Vec2f facing{dash->dir.x * dash->speed, dash->dir.y * dash->speed}; // on both legs: it backs off
 
         float outDt = dt;
@@ -274,7 +294,7 @@ void MoveMotionSystem::update(Registry &registry, const INavigationQuery &naviga
             dash->windup -= dt;
             if (dash->windup > 0.f)
             {
-                face(registry, id, facing); // stands, facing the aim
+                face(registry, id, facing); // walks or stands, facing the aim
                 return;
             }
             // The rush starts within this step, with what is left of it.

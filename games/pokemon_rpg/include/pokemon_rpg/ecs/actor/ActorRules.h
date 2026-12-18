@@ -63,7 +63,7 @@ namespace ActorRules
     // jump while motion-driven, move-locked or in a mode without one.
     ActorConstraints constraintsOf(const engine::Registry &registry, engine::EntityID id);
 
-    // The dash moves its user on both legs and in the windup (it stands): motion-driven.
+    // The dash moves its user on both legs: motion-driven. Not in the windup, when it walks.
     MotionLocks locksOf(const DashState &dash);
 }
 

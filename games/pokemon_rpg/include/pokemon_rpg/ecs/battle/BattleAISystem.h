@@ -39,7 +39,8 @@ struct BattleConfig;
 // REACH_FRACTION of preferredRange, touches the player's box
 // (MoveMotionSystem::sweepEntry), so a dash started there reaches it.
 //
-// Mid-dash (ActorRules: motion-driven) or hurt it is left alone. With no reach
+// Mid-dash (ActorRules: motion-driven) or hurt it is left alone, and in a move's
+// windup, when it could walk, it stands. With no reach
 // (preferredRange 0) it stands still and never attacks.
 //
 // A reserve (D137) circles at Tuning::reserveCircle and never attacks. A circle
