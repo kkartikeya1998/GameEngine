@@ -180,6 +180,7 @@ class IBattleStage
 // BattleDirector
 BattlePhase phase() const;   // None, Intro, Fighting, SendOut, Outro
 float phaseProgress() const; // 0..1, for the fade
+bool atVenue() const;        // from enter to leave: area() is the venue's (T06b)
 ```
 
 ## A separate battlefield, later

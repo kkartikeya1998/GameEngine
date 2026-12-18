@@ -4,9 +4,12 @@
 // recording backend. The fixture's images (and the player's "player.png") don't
 // exist, so tiles and sprites use the cache's placeholder texture. The clip
 // offsets use the set "hero" of fixtures/clip_offsets/; the shadow is the frame
-// "shadow" (20 x 8 px) of the fixture's sheet "fx".
+// "shadow" (20 x 8 px) of the fixture's sheet "fx". A battle with a venue is the one
+// against the led team of TestTeam.h.
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <optional>
 #include <string>
@@ -14,6 +17,7 @@
 
 #include "TestPresenter.h"
 #include "TestSession.h"
+#include "TestTeam.h"
 #include "TestAssets.h"
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/ecs/components/AnimationComponent.h"
@@ -27,11 +31,13 @@
 #include "engine/render/IRenderer.h"
 #include "engine/render/RenderSystem.h"
 #include "engine/resources/ResourceCache.h"
+#include "engine/time/FrameTime.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -43,6 +49,7 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 #include "pokemon_rpg/world/Volume.h"
+#include "pokemon_rpg/state/BattleFadeRenderer.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
 
 namespace pokemon_rpg
@@ -58,6 +65,7 @@ using engine::EventBus;
 using engine::FileSystemAssetResolver;
 using engine::FloatRect;
 using engine::FontHandle;
+using engine::FrameTime;
 using engine::InputManager;
 using engine::IntRect;
 using engine::IRenderer;
@@ -90,6 +98,7 @@ namespace
         std::vector<FloatRect> debugRects;  // in order
         std::vector<engine::RingDraw> rings; // in order
         int hudRects = 0;                   // the screen rects
+        std::optional<Color> cover;         // the last screen rect that covers the whole screen
         std::vector<std::string> hudTexts;  // the screen texts, in order
 
         void add(const std::string &call)
@@ -139,7 +148,11 @@ namespace
         {
             frame_.add(screenSpace ? "hud" : color == kAimColor ? "aim" : "bar");
             if (screenSpace)
+            {
                 ++frame_.hudRects;
+                if (x == 0.f && y == 0.f && width == viewportSize().x && height == viewportSize().y)
+                    frame_.cover = color;
+            }
             else if (color != kAimColor)
                 frame_.bars.push_back(FloatRect{{x, y}, {width, height}});
         }
@@ -299,6 +312,89 @@ namespace
         }
     };
 
+    // The session on "start" of TestTeam.h, without images: the world's rects are
+    // the field's and the health bars.
+    struct TeamFixture
+    {
+        TestTeam team;
+        EventBus events;
+        GameConfig config = testConfig(); // fades of 0.3 s, 1 s to send out
+        TestPresenter presenter;
+        GameSession session;
+        Registry &registry = session.world().registry();
+        FileSystemAssetResolver resolver{""};
+        ResourceCache resources{resolver};
+        InputManager input;
+        Frame frame;
+        RenderSystem renderSystem{std::make_unique<FrameRecorder>(frame), resources, TestSession::kTileSize};
+        GameplayRenderer renderer{resources, team.loaded.assets, input, config};
+
+        explicit TeamFixture(const std::string &folder)
+            : team(folder),
+              session(SessionDeps{team.loaded.assets, events, config, team.loaded.random, presenter, presenter, team.content},
+                      "start")
+        {
+            tick();
+        }
+
+        const BattleDirector &battles() const { return session.battles(); }
+
+        void tick()
+        {
+            FrameTime time;
+            time.dt = time.fixedDt = 1.0 / 60.0;
+            time.fixedSteps = 1;
+            session.tick(time, {});
+            events.dispatch();
+        }
+
+        // One frame later, drawn with a font.
+        void next()
+        {
+            tick();
+            draw();
+        }
+
+        void draw()
+        {
+            frame = Frame{};
+            renderSystem.beginFrame();
+            renderer.render(renderSystem, session, FontHandle{1}); // the recorder never looks the font up
+            renderSystem.endFrame();
+        }
+
+        void startBattle()
+        {
+            const std::vector<EntityID> leaders = registry.collect<TeamComponent>();
+            REQUIRE(leaders.size() == 1);
+            events.publish(InteractionRequested::one(session.player(), leaders.front(), "battleThenGift"));
+            events.dispatch();
+            REQUIRE(battles().phase() == BattlePhase::Intro);
+        }
+
+        void faint(EntityID id) { registry.get<HealthComponent>(id)->currentHP = 0; }
+
+        bool drawn(const char *call) const
+        {
+            return std::ranges::find(frame.calls, std::string(call)) != frame.calls.end();
+        }
+
+        // Checks the frame drawn last against the phase it was drawn in; how opaque its fade is.
+        int checkFade() const
+        {
+            const float opacity = BattleFadeRenderer::opacity(battles().phase(), battles().phaseProgress());
+            const int expected = static_cast<int>(std::lround(255.f * opacity));
+            REQUIRE(frame.cover.has_value() == (expected > 0));
+            if (!frame.cover)
+                return 0;
+            CHECK(*frame.cover == Color{0, 0, 0, static_cast<std::uint8_t>(expected)});
+            CHECK(frame.calls.back() == "hud"); // over the HUD's texts, which come after its bars
+            REQUIRE(frame.calls.size() >= 2);
+            CHECK(frame.calls[frame.calls.size() - 2] == "hud text");
+            return frame.cover->a;
+        }
+    };
+
     bool sameView(const CameraView &a, const CameraView &b)
     {
         return a.centerX == b.centerX && a.centerY == b.centerY && a.viewWidth == b.viewWidth &&
@@ -370,6 +466,104 @@ TEST_SUITE("GameplayRenderer")
         CHECK(fixture.frame.rings[0].color == fixture.config.battle.areaLook.line);
         CHECK(fixture.frame.rings[1].innerRadius == area.radius());
         CHECK(fixture.frame.rings[1].color == Color{0, 0, 0, 120});
+    }
+
+    TEST_CASE("a battle with a venue fades the whole frame out and in, and its bars, marker and list wait for the field (D152)")
+    {
+        TeamFixture f("gameplay_renderer_team");
+        f.draw();
+        CHECK_FALSE(f.frame.cover.has_value());
+        const std::size_t ownTexts = f.frame.hudTexts.size();
+        CHECK(ownTexts == 1);
+
+        // What belongs to the battle is drawn, with `listed` opponents, or nothing of it.
+        const auto checkBattleParts = [&](std::size_t listed)
+        {
+            CHECK(f.frame.hudTexts.size() == ownTexts + listed);
+            CHECK(f.drawn("aim") == (listed > 0));
+            CHECK(f.frame.bars.empty() == (listed == 0));
+        };
+
+        f.startBattle();
+        f.draw();
+        CHECK(f.checkFade() == 0); // it only begins
+        checkBattleParts(0);
+        int last = 0;
+        int frames = 0;
+        for (; frames < 120 && !f.battles().atVenue(); ++frames)
+        {
+            f.next();
+            const int now = f.checkFade();
+            CHECK(now >= last);
+            last = now;
+            if (!f.battles().atVenue())
+                checkBattleParts(0);
+        }
+        REQUIRE(f.battles().atVenue());
+        CHECK(frames > 10);
+        CHECK(last == 255); // the first frame with the field is black
+        checkBattleParts(3);
+        for (f.next(); f.battles().phase() == BattlePhase::Intro; f.next())
+        {
+            const int now = f.checkFade();
+            CHECK(now <= last);
+            last = now;
+            checkBattleParts(3);
+        }
+        CHECK(last < 50);
+
+        REQUIRE(f.battles().phase() == BattlePhase::Fighting);
+        CHECK(f.checkFade() == 0);
+        checkBattleParts(3);
+        f.faint(f.battles().opponents().front().id);
+        f.next();
+        REQUIRE(f.battles().phase() == BattlePhase::SendOut);
+        CHECK(f.checkFade() == 0);
+        checkBattleParts(2);
+
+        f.faint(f.session.player());
+        f.next();
+        REQUIRE(f.battles().phase() == BattlePhase::Outro);
+        checkBattleParts(2);
+        last = 0;
+        for (; f.battles().atVenue(); f.next())
+            last = f.checkFade();
+        CHECK(last == 255); // the last frame with the field
+        CHECK(f.checkFade() == 255);
+        checkBattleParts(0); // everyone was released
+        for (; f.battles().isRunning(); f.next())
+            last = f.checkFade();
+        CHECK(last < 50);
+        CHECK_FALSE(f.frame.cover.has_value());
+    }
+
+    TEST_CASE("in the open world nothing is faded")
+    {
+        Fixture fixture;
+        fixture.startBattle();
+        fixture.draw(FontHandle{1});
+        CHECK_FALSE(fixture.frame.cover.has_value());
+    }
+
+    TEST_CASE("the line at the next Pokemon is drawn after the HUD, only with a font")
+    {
+        Fixture fixture;
+        const std::vector<std::string> names{"Charmander", "Bulbasaur"};
+        const auto drawWith = [&](FontHandle font)
+        {
+            fixture.frame = Frame{};
+            fixture.renderSystem.beginFrame();
+            fixture.renderer.render(fixture.renderSystem, *fixture.session, font, std::nullopt,
+                                    SendOutNoticeRenderer::Notice{names, 0.f});
+            fixture.renderSystem.endFrame();
+        };
+        drawWith(fixture.resources.font("no_such_font.ttf")); // the placeholder: its texts have no width
+        const std::vector<std::string> &texts = fixture.frame.hudTexts;
+        REQUIRE(texts.size() == 3);
+        CHECK(texts[1] == "Charmander joins in!");
+        CHECK(texts[2] == "Bulbasaur joins in!");
+        drawWith(FontHandle{});
+        CHECK(fixture.frame.hudTexts.empty());
     }
 
     TEST_CASE("a sprite is drawn at its position plus its frame's offset times its scale")

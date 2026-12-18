@@ -260,6 +260,63 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.registry.get<CameraComponent>(f.camera)->centerY == startY);
     }
 
+    TEST_CASE("in a field that fits the view the camera rests on its middle, in the map; in a larger one it follows the player (D152)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID other = f.readyToFight(false); // the player at (0.5, 2) tiles, the map 4 x 4
+        f.camera = f.registry.create();
+        CameraComponent &added = f.registry.add<CameraComponent>(f.camera);
+        added.viewWidth = 2.f * T;
+        added.viewHeight = 2.f * T;
+        const auto centre = [&]
+        {
+            const auto *cam = f.registry.get<CameraComponent>(f.camera);
+            return Vec2f{cam->centerX, cam->centerY};
+        };
+        const auto runUntil = [&](auto done)
+        {
+            for (int i = 0; i < 600 && !done(); ++i)
+                f.scheduler.runFrame(f.ctx, frame(1));
+            return done();
+        };
+        const Vec2f onPlayer{T, 2.f * T}; // the view keeps a tile from the map's left edge
+
+        struct Case
+        {
+            const char *name;
+            engine::FloatRect field;
+            Vec2f inField;
+        };
+        const Case cases[] = {
+            {"as wide as the view", {{T, 1.5f * T}, {2.f * T, T}}, {2.f * T, 2.f * T}},
+            {"in the map's corner", {{0.f, 0.f}, {2.f * T, T}}, {T, T}}, // its middle is half a tile higher
+            {"wider than the view", {{T, 0.f}, {2.5f * T, T}}, onPlayer},
+            {"higher than the view", {{2.f * T, 0.f}, {T, 2.5f * T}}, onPlayer},
+        };
+        for (const Case &c : cases)
+        {
+            CAPTURE(c.name);
+            f.registry.get<HealthComponent>(other)->currentHP = 19;
+            BattleSetup setup{f.player, {other}};
+            setup.venue = BattleVenue{BattleArea::rectangle(c.field), {}, {}};
+            REQUIRE(f.battles.start(setup, {}).ok());
+            f.scheduler.runFrame(f.ctx, frame(1));
+            REQUIRE_FALSE(f.battles.atVenue());
+            CHECK(centre() == onPlayer); // the screen is still fading
+
+            REQUIRE(runUntil([&] { return f.battles.atVenue(); }));
+            CHECK(centre() == c.inField); // in the same frame
+            REQUIRE(runUntil([&] { return f.battles.phase() == BattlePhase::Fighting; }));
+            CHECK(centre() == c.inField);
+
+            f.registry.get<HealthComponent>(other)->currentHP = 0;
+            REQUIRE(runUntil([&] { return f.battles.phase() == BattlePhase::Outro && !f.battles.atVenue(); }));
+            CHECK(centre() == onPlayer);
+            REQUIRE(runUntil([&] { return !f.battles.isRunning(); }));
+        }
+    }
+
     TEST_CASE("an attack press with no battle, or on an empty slot, does nothing and is dropped")
     {
         Fixture f;

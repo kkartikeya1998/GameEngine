@@ -91,7 +91,7 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   },
   "experience": { "scale": 1 },
   "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "linger": 1,
-              "areaMargin": 0.2 },
+              "areaMargin": 0.2, "fade": 0.3, "sendOut": 1 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "flight": { "height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2 },
@@ -134,6 +134,9 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   whose attack is over stands for `linger` (seconds, > 0, default 1), so it can be answered.
   `areaMargin` (tiles, > 0, default 0.2; G08, D139) is how far the battle's area, the circle that goes with the player, reaches
   beyond `reserveCircle`. No rule depends on it.
+  The last two are for a battle in a field, against a Pokemon that leads a `team` (docs/14_trainer_battle, D152). `fade`
+  (seconds, >= 0, default 0.3) is how long the screen takes to black, and again to clear, at its beginning and at its end; with 0
+  no fade is seen. `sendOut` (seconds, > 0, default 1) is the time from a faint until the next one is in the field.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a defeated wild opponent gives
   (its `baseExp · level / 7`, rounded down, at least 1).
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values

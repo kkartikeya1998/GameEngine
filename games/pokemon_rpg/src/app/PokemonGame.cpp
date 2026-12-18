@@ -38,6 +38,8 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.battle.reserveCircle = content_.battle.reserveCircle;
     config_.battle.linger = content_.battle.linger;
     config_.battle.areaMargin = content_.battle.areaMargin;     // and the battle area's size (D139)
+    config_.battle.fade = content_.battle.fade;                 // and the times of a battle with a venue (D152)
+    config_.battle.sendOut = content_.battle.sendOut;
     config_.battle.areaLook = content_.battleArea;              // and its look (D140)
     config_.experience = content_.experience;      // and the pace of levelling (D68)
     config_.playerHud = content_.playerHud;        // and the player HUD's look (E06)

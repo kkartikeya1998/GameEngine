@@ -21,6 +21,8 @@ struct BattleTuning
     float reserveCircle = BattleConfig{}.reserveCircle;
     float linger = BattleConfig{}.linger;
     float areaMargin = BattleConfig{}.areaMargin;
+    float fade = BattleConfig{}.fade;
+    float sendOut = BattleConfig{}.sendOut;
 };
 
 struct ContentManifest
@@ -57,7 +59,8 @@ struct ContentManifest
     // attack press is kept (D99) and how long a hit stops its target (D101),
     // and {"attackers" (>= 1), "circle", "reserveCircle", "linger"} (each > 0),
     // how several opponents share the fight (D129), and "areaMargin" (> 0), the
-    // size of the battle area (D139), the same way (copied into GameConfig::battle).
+    // size of the battle area (D139), and {"fade" (>= 0), "sendOut" (> 0)}, the times
+    // of a battle with a venue (D152), the same way (copied into GameConfig::battle).
     BattleTuning battle;
     // "flight": the hover of every flyer (D111), the same way (copied into
     // GameConfig::flight).

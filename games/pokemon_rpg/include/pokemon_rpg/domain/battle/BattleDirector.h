@@ -138,7 +138,7 @@ struct Opponent
 //   - Intro, two fades (battle.fade s each): everyone in it is a combatant or a
 //     reserve already, but stands still; enter between the fades;
 //   - SendOut, battle.sendOut s, in place of the next reserve joining at once:
-//     bringIn, then it joins. Who still fights stands still; moves under way
+//     bringIn, then it joins and OpponentSentOut is published. Who still fights stands still; moves under way
 //     go on, but their hits do nothing;
 //   - takeOut for every opponent that is defeated, in that step;
 //   - Outro, two fades, however the battle ended (but for a map change). It is
@@ -241,6 +241,10 @@ public:
     // who leaves it hasn't fled (fleeDistance says that).
     std::optional<BattleArea> area() const;
 
+    // Whether the battle is in its venue's field now, from IBattleStage::enter
+    // to leave: area() is the venue's then. Always false without a venue.
+    bool atVenue() const { return staging_ == Staging::Entered; }
+
 private:
     // Applies one hit; false if it was ignored.
     bool apply(const MoveHit &hit);
@@ -252,7 +256,7 @@ private:
     // Whether a reserve waits and fewer than BattleSetup::atOnce fight.
     bool canFillUp() const;
     // Lets the next reserves join while fewer than BattleSetup::atOnce fight, in
-    // SendOut after the stage brought them in.
+    // SendOut after the stage brought them in, each published as OpponentSentOut.
     void fillUp();
     // `id` fights from now on: it leaves the reserve, gets the combatant
     // components, is stopped, and its AI starts afresh.

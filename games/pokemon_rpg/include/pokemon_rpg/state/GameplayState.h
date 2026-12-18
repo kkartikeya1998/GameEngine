@@ -15,6 +15,7 @@
 #include "pokemon_rpg/state/GameplayIntent.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
 #include "pokemon_rpg/state/LevelUpNotice.h"
+#include "pokemon_rpg/state/SendOutNotice.h"
 #include "pokemon_rpg/state/StateStackPresenter.h"
 
 namespace pokemon_rpg
@@ -54,6 +55,8 @@ private:
     std::optional<FeedbackPopups> popups_;
     // The HUD's level-up notice; made and reset with popups_, for the same reason.
     std::optional<LevelUpNotice> levelUp_;
+    // The line at a led team's next Pokemon; made and reset with the other two.
+    std::optional<SendOutNotice> sentOut_;
 };
 
 } // namespace pokemon_rpg

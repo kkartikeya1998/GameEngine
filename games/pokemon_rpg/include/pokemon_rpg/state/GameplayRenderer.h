@@ -5,6 +5,7 @@
 #include "engine/render/CameraView.h"
 #include "engine/resources/ResourceHandles.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
+#include "pokemon_rpg/state/SendOutNoticeRenderer.h"
 
 namespace engine { class AssetDatabase; }
 namespace engine { class InputManager; }
@@ -21,7 +22,8 @@ struct GameConfig;
 
 /// Submits a session's world and HUD to a RenderSystem, through the renderers
 /// that draw each part (MapRenderer, BattleAreaRenderer, ShadowRenderer, HealthBarRenderer,
-/// AimMarkerRenderer, PlayerHudRenderer, OpponentListRenderer). Holds only references, so it has no
+/// AimMarkerRenderer, PlayerHudRenderer, OpponentListRenderer, SendOutNoticeRenderer,
+/// BattleFadeRenderer). Holds only references, so it has no
 /// state of its own and is cheap to keep as a member.
 class GameplayRenderer
 {
@@ -51,13 +53,18 @@ public:
     /// - the aim marker, at the mouse through this frame's view (during a battle);
     /// - every TextRenderComponent, only if `font` is valid;
     /// - the player HUD, with `levelUp` if given (its text only if `font` is valid);
-    /// - the list of the running battle's opponents (its text likewise).
+    /// - the list of the running battle's opponents (its text likewise);
+    /// - `sentOut` if given, the line at a led team's next Pokemon (likewise);
+    /// - the fade of a battle with a venue (BattleFadeRenderer), over all of it.
+    /// The health bars, the aim marker and the list wait for the battle's field:
+    /// a battle with a venue shows none of them until its stage has entered (D152).
     /// Only reads the session. The texture cache may load the images it names.
     /// @return the camera view used (default-constructed without a camera).
     ///         GameplayState keeps it to turn the next update's mouse into the aim.
     engine::CameraView render(engine::RenderSystem &renderSystem, const GameSession &session,
                               engine::FontHandle font,
-                              std::optional<PlayerHudRenderer::Notice> levelUp = std::nullopt) const;
+                              std::optional<PlayerHudRenderer::Notice> levelUp = std::nullopt,
+                              std::optional<SendOutNoticeRenderer::Notice> sentOut = std::nullopt) const;
 
 private:
     engine::ResourceCache &resources_;     // Application's: textures for the tiles

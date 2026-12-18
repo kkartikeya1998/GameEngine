@@ -27,7 +27,9 @@
     "circle": 1.5,
     "reserveCircle": 2,
     "linger": 1,
-    "areaMargin": 0.2
+    "areaMargin": 0.2,
+    "fade": 0.3,
+    "sendOut": 1
   },
   "evolution": {
     "fadeIn": 0.6,

@@ -1648,6 +1648,10 @@ one in a battle with a venue. *Alternative:* the stage listens to `OpponentDefea
 beaten one would stand there meanwhile. `setupAgainst` isn't const any more, as it has the stage make the team. Everyone in
 the setup leaves their place in `enter`, so it would do for a flock in a field too. `GameSession` calls `forget` as it enters
 a scene: at `MapLoaded` it is too late for an evolved player's form, which asks the navigation before.
+Settled in T06b: `BattleDirector::atVenue()` says whether `area()` is a venue's, from `enter` to `leave`; the camera and the
+drawing ask it. `OpponentSentOut` is published for each who joins in a `SendOut`, so only with a venue and not for who
+begins. *Alternatives:* going by the area's shape (a round field would count as the open world); the notice
+watching `opponents()`: it would have to guess who is new.
 
 ### D148: Who disappears keeps everything but its position · **Proposed** (session, 2026-12-18) · trainer_battle T02
 `AwayComponent` holds the `PositionComponent` meanwhile. Every system that draws, moves, hits or triggers needs a position,
@@ -1688,6 +1692,12 @@ square field takes the axis on which the leader is farther from the middle, side
 middle the opponents are on the right, or at the top, as in the classic games. Everyone starts on the ground. Back they have the
 facing and the height they had, so a jump goes on and a low rock is still under them. Someone who stands in their place by
 then stays: they come back beside it, at most 2 tiles away.
+Settled in T06b: the fade is black for the middle fifth of its phase, so the jump is hidden also when the frame with it is drawn
+some steps late; it covers the HUD, and a menu opened meanwhile covers it. Health bars, the aim marker and
+the opponents' list wait for the field, although the battle has begun. The camera rests on the middle of a field that fits the view, kept in the map; it
+follows the player in a larger one, also if that is only too wide or only too high. The line at the next Pokemon is at the top, centred, for
+2 s: the HUD and the list are at the bottom, the starting places in the middle. `game.json` `battle.fade` (0 or more) and
+`battle.sendOut` (above 0).
 
 ### D153: A trainer's Pokemon give exp as wild ones do · **Proposed** (session, 2026-12-18) · trainer_battle T06
 As each faints (D131). *Alternative:* half as much again, as in the original games.
