@@ -95,18 +95,22 @@ struct EvolutionConfig
 };
 
 // The player HUD (E06, PlayerHudRenderer): screen space, bottom left, the
-// player's Pokemon's name and level on one line ("Squirtle  Lv. 5") with a
-// thin exp bar under it. game.json's "playerHud" sets these; the values here
-// are what it leaves out. Sizes are screen pixels. The bar's outline sits
-// `marginX` from the left edge and `marginY` above the bottom edge; the text
-// line (`textSize` tall) sits `gap` above the outline.
+// player's Pokemon's name and level on one line ("Squirtle  Lv. 5") with an HP
+// bar (D134) and a thin exp bar under it. game.json's "playerHud" sets these;
+// the values here are what it leaves out. Sizes are screen pixels. The exp
+// bar's outline sits `marginX` from the left edge and `marginY` above the bottom
+// edge, the HP bar's `gap` above that, and the text line (`textSize` tall) `gap`
+// above the HP bar's. `fill` is the exp bar's; the HP bar's fill has the colours
+// of HealthBarConfig.
 struct PlayerHudConfig
 {
     float marginX = 16.f;
     float marginY = 16.f;
     unsigned int textSize = 22;
     float gap = 4.f;
-    float barWidth = 160.f;
+    float hpBarWidth = 160.f;
+    float hpBarHeight = 6.f;
+    float barWidth = 160.f; // the exp bar's
     float barHeight = 4.f;
     float border = 1.f;
     engine::Color text{255, 255, 255};

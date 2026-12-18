@@ -119,9 +119,9 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
             renderSystem.submitText(text.layer, pos.y, font, text.text, pos.x, pos.y, text.characterSize, text.color, false);
         });
 
-    // The player HUD (E06): screen space, bottom left; the bar without a font.
+    // The player HUD (E06): screen space, bottom left; only the bars without a font.
     PlayerHudRenderer::submit(renderSystem, registry, assets_, session.player(), font,
-                              config_.playerHud, levelUp);
+                              config_.playerHud, config_.battle.healthBar, levelUp);
 
     return view;
 }

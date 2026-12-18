@@ -97,7 +97,8 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   "shadow": { "sheet": "fx", "frame": "shadow" },
   "aimMarker": { "size": [10, 10], "color": [255, 255, 255, 200] },
   "playerHud": {
-    "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4], "border": 1,
+    "margin": [16, 16], "textSize": 22, "gap": 4, "hpBarSize": [160, 6], "barSize": [160, 4],
+    "border": 1,
     "colors": { "text": [255, 255, 255], "border": [16, 16, 16], "background": [64, 64, 64, 220],
                 "fill": [72, 160, 248] }
   }
@@ -145,12 +146,14 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   frames), checked once the sheets are loaded. The shipped one is `sheets/fx.sheet.json`'s `shadow`, the 22 x 8 px
   `textures/fx/shadow.png`, made from the PMD sprites' own shadow rings by `games/pokemon_rpg/scripts/make_shadow.py`
   (`--check` tells whether it is up to date). Any frame will do: it is scaled to each footprint, keeping its aspect.
-- `playerHud` (exp_evo E06): the player's Pokemon's name and level ("Squirtle  Lv. 5") and a thin exp bar under them,
-  at the bottom left of the screen. Every key is optional, with the values above as built-in ones; sizes are screen
-  pixels. `margin` is `[x, y]` from the left and bottom edges to the bar's outline (>= 0), `barSize` the box of a full
-  bar (> 0), `border` its outline (>= 0, 0 for none), `textSize` the text's character size (an integer > 0), `gap`
-  the space between the text line and the outline (>= 0). The fill is the way from the start of the current level to
-  the next (full at level 100). Colours as above.
+- `playerHud` (exp_evo E06, group_battle G06): the player's Pokemon's name and level ("Squirtle  Lv. 5"), its HP bar
+  and a thin exp bar, one under the other at the bottom left of the screen, in and out of battles. Every key is
+  optional, with the values above as built-in ones; sizes are screen pixels. `margin` is `[x, y]` from the left and
+  bottom edges to the exp bar's outline (>= 0), `hpBarSize` and `barSize` the boxes of a full HP and exp bar (> 0),
+  `border` their outline (>= 0, 0 for none), `textSize` the text's character size (an integer > 0), `gap` the space
+  between the text line and the HP bar's outline, and between the two bars' (>= 0). The exp bar's fill (`fill`) is the
+  way from the start of the current level to the next (full at level 100). The HP bar shows the real HP at once, its
+  fill in the colours and at the thresholds of `healthBar`. Colours as above.
 
 ## 3. Common rules
 

@@ -22,9 +22,9 @@ namespace pokemon_rpg
 //                    "hold": 0.5, "fadeOut": 0.6 },
 //     "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
 //     "shadow": { "sheet": "fx", "frame": "shadow" },
-//     "playerHud": { "margin": [16, 16], "textSize": 22, "gap": 4, "barSize": [160, 4],
-//                    "border": 1, "colors": { "text": ..., "border": ..., "background": ...,
-//                                             "fill": ... } } }
+//     "playerHud": { "margin": [16, 16], "textSize": 22, "gap": 4, "hpBarSize": [160, 6],
+//                    "barSize": [160, 4], "border": 1, "colors": { "text": ..., "border": ...,
+//                    "background": ..., "fill": ... } } }
 // The first three are required; "healthBar", "aimMarker", "experience",
 // "battle", "evolution", "jump", "playerHud" and each of their keys are optional (the built-in values of
 // their GameConfig.h structs otherwise). "shadow" is optional (no shadow

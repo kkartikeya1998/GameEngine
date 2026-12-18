@@ -59,6 +59,7 @@
     "margin": [16, 16],
     "textSize": 22,
     "gap": 4,
+    "hpBarSize": [160, 6],
     "barSize": [160, 4],
     "border": 1,
     "colors": {
