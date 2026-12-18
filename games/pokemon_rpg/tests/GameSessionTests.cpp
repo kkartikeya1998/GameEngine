@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
 #include <vector>
@@ -32,6 +33,7 @@
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
@@ -47,6 +49,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/session/GameSession.h"
@@ -186,6 +189,45 @@ namespace
         registry.add<FreeMovementComponent>(id, 60.f, 1.f);
         registry.add<WanderAIComponent>(id);
         return id;
+    }
+
+    // Puts `target` (spawnOpponent's) and three more wild creatures, one, two
+    // and three tiles above the player, in a swarm led by the nearest of the
+    // three. Returns the target, the leader, then the other two.
+    std::vector<EntityID> spawnFlock(GameSession &session, EntityID target, std::optional<std::size_t> fightAtOnce)
+    {
+        Registry &registry = session.world().registry();
+        const PositionComponent player = *registry.get<PositionComponent>(session.player());
+        std::vector<EntityID> birds{target};
+        for (int i = 1; i <= 3; ++i)
+        {
+            const EntityID id = registry.create();
+            registry.add<PositionComponent>(id, player.x, player.y - static_cast<float>(i * TestSession::kTileSize));
+            registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f, false);
+            registry.add<CreatureComponent>(id);
+            registry.add<ActionComponent>(id);
+            registry.add<WildComponent>(id);
+            registry.add<HealthComponent>(id, 19, 19);
+            registry.add<VelocityComponent>(id);
+            registry.add<DirectionComponent>(id);
+            registry.add<MovementStateComponent>(id);
+            registry.add<ActorIntentComponent>(id);
+            registry.add<FreeMovementComponent>(id, 60.f, 1.f);
+            registry.add<WanderAIComponent>(id).stateTimer = 100.f; // it stays where it is until the battle
+            birds.push_back(id);
+        }
+        const EntityID swarm = registry.create();
+        registry.add<PositionComponent>(swarm, player.x, player.y);
+        SwarmComponent flock;
+        flock.leader = birds[1];
+        flock.members = {birds[3], birds[0], birds[2]};
+        flock.spread = flock.roam.x = flock.roam.y = 10.f * TestSession::kTileSize; // nobody is called
+        flock.focus = {player.x, player.y};
+        flock.fightAtOnce = fightAtOnce;
+        registry.add<SwarmComponent>(swarm, flock);
+        for (EntityID id : birds)
+            registry.add<SwarmMemberComponent>(id, swarm);
+        return birds;
     }
 
     // Gives both sides of a battle what a hit needs (a species and stats, as
@@ -1082,6 +1124,60 @@ TEST_SUITE("GameSession")
         CHECK(ended[0].outcome == BattleOutcome::Won);
         for (int i = 0; i < 3; ++i) // the opponent left the spatial index with the registry
             session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+    }
+
+    TEST_CASE("a member's script starts the battle with its whole swarm, won when all have fainted (D128)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        const std::vector<EntityID> birds = spawnFlock(*session, wild, 3);
+
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        const auto opponents = session->battles().opponents();
+        REQUIRE(opponents.size() == 4);
+        // The starter, the others by distance, the leader last though it is nearer.
+        CHECK(opponents[0].id == birds[0]);
+        CHECK(opponents[1].id == birds[2]);
+        CHECK(opponents[2].id == birds[3]);
+        CHECK(opponents[3].id == birds[1]);
+        CHECK(opponents[2].fighting);
+        CHECK_FALSE(opponents[3].fighting);
+        CHECK(registry.has<ReserveComponent>(birds[1]));
+
+        registry.get<HealthComponent>(wild)->currentHP = 0; // the starter; its script goes on
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        CHECK_FALSE(registry.alive(wild));
+        REQUIRE(session->battles().isRunning());
+        CHECK(registry.has<CombatantComponent>(birds[1]));
+        CHECK(f.presenter.dialogues.empty());
+
+        for (std::size_t i = 1; i < birds.size(); ++i)
+            registry.get<HealthComponent>(birds[i])->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        CHECK_FALSE(session->battles().isRunning());
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"You won!"});
+    }
+
+    TEST_CASE("a member of a swarm without a battle fights alone")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        const std::vector<EntityID> birds = spawnFlock(*session, wild, std::nullopt);
+
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        REQUIRE(session->battles().opponents().size() == 1);
+        CHECK(session->battles().opponents()[0].id == wild);
+        for (std::size_t i = 1; i < birds.size(); ++i)
+        {
+            CHECK_FALSE(registry.has<CombatantComponent>(birds[i]));
+            CHECK_FALSE(registry.has<ReserveComponent>(birds[i]));
+        }
     }
 
     TEST_CASE("the opponent stops wandering while the battle runs, and the player walks freely")

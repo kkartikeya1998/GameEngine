@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -27,6 +28,9 @@ struct SwarmComponent
     // How the swarm travels (D124), written by SwarmSystem: a member that may
     // asks for it. None: no member of a leaderless swarm can both walk and fly.
     std::optional<LocomotionKind> mode;
+    // A battle with one is a battle with all, this many of them at a time
+    // (D127, D132; SwarmQuery::partyOf). None: they fight one by one.
+    std::optional<std::size_t> fightAtOnce;
 };
 
 // On the leader and every member of a swarm: the swarm's entity.

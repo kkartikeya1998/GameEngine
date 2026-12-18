@@ -143,8 +143,8 @@ struct WarpDef
 // leader (none: leaderless) and its other members by entity id. Adds
 // SwarmComponent without its ids: SceneSpawner fills them in, and gives the
 // creatures their SwarmMemberComponent. Whether the ids are wanderers of the
-// scene, each in one swarm, and the territory lies in the scene is checked
-// with the scene (SceneParser), not here.
+// scene (creatures too, in a swarm with a battle), each in one swarm, and the
+// territory lies in the scene is checked with the scene (SceneParser), not here.
 struct SwarmDef
 {
     std::optional<std::string> leader;
@@ -152,6 +152,12 @@ struct SwarmDef
     engine::Vec2f roam{0.f, 0.f};     // tiles to each side of the position
     float spread = 1.f;               // tiles
     float spacing = 0.6f;             // tiles
+
+    struct Battle
+    {
+        int atOnce = 1; // how many of them fight at a time
+    };
+    std::optional<Battle> battle; // none: its members fight one by one (D132)
 };
 
 // Registers the components above. `random` rolls levels at spawn and must

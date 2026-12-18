@@ -180,6 +180,9 @@ namespace
                     else if (!wander->allowedTiles.empty())
                         errors.push_back(std::format("{}.{}: '{}' can't have \"wander.allowedTiles\": the swarm's "
                                                      "territory replaces them", at, key, id));
+                    else if (swarm->battle && !named->components.find<CreatureDef>())
+                        errors.push_back(std::format("{}.{}: '{}' needs \"creature\" to be in a swarm with a "
+                                                     "\"battle\"", at, key, id));
                     else if (!taken.insert(id).second)
                         errors.push_back(std::format("{}.{}: '{}' is in a swarm already", at, key, id));
                 };

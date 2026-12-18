@@ -16,8 +16,8 @@ namespace pokemon_rpg
 // keys, unknown prefabs or tilesets, bad overrides, tile rows that don't fit
 // the size, repeated ids and an interactable entity without an id are errors.
 // Once everything else is right, the swarms are checked: each names wanderers of
-// the scene without allowedTiles, in one swarm only, and its territory lies in
-// the scene.
+// the scene without allowedTiles, in one swarm only (creatures if the swarm
+// fights together), and its territory lies in the scene.
 // Tiles become world pixels with AssetDatabase::tileSize().
 // ---------------------------------------------------------------------------
 namespace SceneParser

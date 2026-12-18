@@ -22,7 +22,9 @@ How the code does it now: [game-ecs](../01_architecture/modules/game-ecs.md) (`S
 - A swarm walks or flies together: its members land and take off with the leader within 0.4 s. A leaderless one rolls 1
   in 4 each time it goes on.
 - Everything stays in the territory, a box of `roam` tiles to each side of the swarm's position.
-- A battle is still one against one. A member comes back to the others after it.
+- A swarm with `battle` fights together: a battle with any of them is one with all, `atOnce` at a time
+  ([group battles](../13_group_battle/PLAN.md), G04). Without it a battle is one against one. The survivors come back
+  to the others after it.
 
 ## The shipped swarm
 
