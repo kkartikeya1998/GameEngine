@@ -4,6 +4,7 @@
 #include <variant>
 
 #include "engine/input/Key.h"
+#include "engine/input/MouseButton.h"
 #include "engine/math/Vec2.h"
 
 namespace engine
@@ -21,10 +22,13 @@ struct WindowEvent
     struct FocusGained {};
     struct KeyPressed { Key key = Key::Unknown; };
     struct KeyReleased { Key key = Key::Unknown; };
+    struct MousePressed { MouseButton button = MouseButton::Unknown; };
+    struct MouseReleased { MouseButton button = MouseButton::Unknown; };
     struct MouseMoved { Vec2i position; };  // window pixels, top-left origin
     struct Resized { Vec2u size; };         // new window size in pixels
 
-    using Data = std::variant<Closed, FocusLost, FocusGained, KeyPressed, KeyReleased, MouseMoved, Resized>;
+    using Data = std::variant<Closed, FocusLost, FocusGained, KeyPressed, KeyReleased, MousePressed,
+                              MouseReleased, MouseMoved, Resized>;
 
     Data data;
 

@@ -105,6 +105,30 @@ TEST_CASE("InputManager: a close event or requestQuit asks to quit")
     CHECK(requested.shouldQuit());
 }
 
+TEST_CASE("InputManager: a mouse button is pressed for one frame, down until released, and let go with the focus")
+{
+    InputManager input;
+    input.beginFrame();
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Right});
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Unknown});
+    CHECK(input.wasButtonPressed(MouseButton::Right));
+    CHECK(input.isButtonDown(MouseButton::Right));
+    CHECK_FALSE(input.isButtonDown(MouseButton::Left));
+    CHECK_FALSE(input.isButtonDown(MouseButton::Unknown));
+
+    input.beginFrame();
+    CHECK_FALSE(input.wasButtonPressed(MouseButton::Right));
+    CHECK(input.isButtonDown(MouseButton::Right));
+
+    input.handleEvent(WindowEvent::MouseReleased{MouseButton::Right});
+    CHECK_FALSE(input.isButtonDown(MouseButton::Right));
+
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Left});
+    input.handleEvent(WindowEvent::FocusLost{});
+    CHECK_FALSE(input.isButtonDown(MouseButton::Left));
+    CHECK_FALSE(input.wasButtonPressed(MouseButton::Left));
+}
+
 TEST_CASE("InputManager: the mouse position follows mouse move events")
 {
     InputManager input;

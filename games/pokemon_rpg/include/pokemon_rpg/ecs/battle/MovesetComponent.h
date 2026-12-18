@@ -13,6 +13,8 @@ struct MovesetComponent
 {
     std::array<engine::AssetHandle<MoveMetadata>, kMaxMoves> slots{};
     std::size_t count = 0;
+    // The slot of the last move that started (BattleDirector::useMove); the first until one has.
+    std::size_t lastUsed = 0;
 };
 
 } // namespace pokemon_rpg

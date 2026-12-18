@@ -91,4 +91,24 @@ TEST_CASE("KeyBindings: binding a key again replaces its command and mode")
     CHECK(second.pressed == 0);
 }
 
+TEST_CASE("KeyBindings: a mouse button triggers its command as a key does")
+{
+    KeyBindings<Ctx> bindings;
+    bindings.bind(MouseButton::Right, std::make_shared<CountPressed>(), TriggerMode::Press);
+    bindings.bind(MouseButton::Left, std::make_shared<CountHeld>());
+    InputManager input;
+
+    input.beginFrame();
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Right});
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Left});
+    const Ctx first = bindings.poll(input);
+    CHECK(first.pressed == 1);
+    CHECK(first.held == 1);
+
+    input.beginFrame();
+    const Ctx second = bindings.poll(input);
+    CHECK(second.pressed == 0);
+    CHECK(second.held == 1);
+}
+
 } // namespace engine

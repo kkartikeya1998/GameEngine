@@ -4,8 +4,10 @@
 
 #include <SFML/Window/Event.hpp>
 #include <SFML/Window/Keyboard.hpp>
+#include <SFML/Window/Mouse.hpp>
 
 #include "engine/input/Key.h"
+#include "engine/input/MouseButton.h"
 #include "engine/input/WindowEvent.h"
 
 namespace engine
@@ -19,7 +21,10 @@ namespace SfmlInput
     // Key::Unknown for SFML keys the engine has no Key for.
     Key toKey(sf::Keyboard::Key key);
 
-    // nullopt for events the engine doesn't use (text entered, mouse buttons, ...).
+    // MouseButton::Unknown for the extra buttons.
+    MouseButton toMouseButton(sf::Mouse::Button button);
+
+    // nullopt for events the engine doesn't use (text entered, the mouse wheel, ...).
     std::optional<WindowEvent> toWindowEvent(const sf::Event &event);
 }
 

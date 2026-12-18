@@ -79,6 +79,17 @@ Key SfmlInput::toKey(sf::Keyboard::Key key)
     }
 }
 
+MouseButton SfmlInput::toMouseButton(sf::Mouse::Button button)
+{
+    switch (button)
+    {
+    case sf::Mouse::Button::Left: return MouseButton::Left;
+    case sf::Mouse::Button::Right: return MouseButton::Right;
+    case sf::Mouse::Button::Middle: return MouseButton::Middle;
+    default: return MouseButton::Unknown;
+    }
+}
+
 std::optional<WindowEvent> SfmlInput::toWindowEvent(const sf::Event &event)
 {
     if (event.is<sf::Event::Closed>())
@@ -91,6 +102,10 @@ std::optional<WindowEvent> SfmlInput::toWindowEvent(const sf::Event &event)
         return WindowEvent::KeyPressed{toKey(pressed->code)};
     if (const auto *released = event.getIf<sf::Event::KeyReleased>())
         return WindowEvent::KeyReleased{toKey(released->code)};
+    if (const auto *clicked = event.getIf<sf::Event::MouseButtonPressed>())
+        return WindowEvent::MousePressed{toMouseButton(clicked->button)};
+    if (const auto *let = event.getIf<sf::Event::MouseButtonReleased>())
+        return WindowEvent::MouseReleased{toMouseButton(let->button)};
     if (const auto *moved = event.getIf<sf::Event::MouseMoved>())
         return WindowEvent::MouseMoved{Vec2i{moved->position.x, moved->position.y}};
     if (const auto *resized = event.getIf<sf::Event::Resized>())

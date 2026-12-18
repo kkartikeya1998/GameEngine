@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 
 #include "engine/math/Vec2.h"
 #include "engine/input/ICommand.h"
@@ -70,6 +71,17 @@ public:
 
 private:
     std::size_t slot_;
+};
+
+// Uses the player's last used move again (AttackRequest without a slot), aimed
+// as AttackCommand is.
+class RepeatAttackCommand : public engine::ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.control.attack = AttackRequest{std::nullopt, {}};
+    }
 };
 
 class OpenPauseCommand : public engine::ICommand<GameplayIntent>

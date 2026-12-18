@@ -15,6 +15,7 @@ namespace pokemon_rpg
 using engine::InputManager;
 using engine::Key;
 using engine::KeyBindings;
+using engine::MouseButton;
 using engine::TriggerMode;
 using engine::Vec2f;
 using engine::WindowEvent;
@@ -129,6 +130,19 @@ TEST_CASE("GameplayBindings: keys 1 to 4 request an attack with move slots 0 to 
     }
     CHECK_FALSE(pollWith({}).control.attack.has_value());
     CHECK_FALSE(pollWith({Key::Num5}).control.attack.has_value());
+}
+
+TEST_CASE("GameplayBindings: a right click asks for the last used move, once")
+{
+    const KeyBindings<GameplayIntent> bindings = GameplayBindings::makeDefault();
+    InputManager input;
+    input.beginFrame();
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Right});
+    const GameplayIntent intent = bindings.poll(input);
+    REQUIRE(intent.control.attack.has_value());
+    CHECK_FALSE(intent.control.attack->slot.has_value());
+    input.beginFrame();
+    CHECK_FALSE(bindings.poll(input).control.attack.has_value());
 }
 
 TEST_CASE("GameplayBindings: an attack fires on the press, not while the key is held")
