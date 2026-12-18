@@ -1,6 +1,7 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/session/BattleBounds.h"
 #include "pokemon_rpg/world/Map.h"
 
 namespace pokemon_rpg
@@ -21,6 +22,8 @@ bool SessionNavigation::isPassable(const AABB &box, Traversal traversal) const
 
 bool SessionNavigation::isBlocked(const Volume &volume, EntityID self) const
 {
+    if (bounds_ && bounds_->blocks(volume.footprint, self))
+        return true;
     return CollisionQuery::isAreaBlocked(registry_, index_, volume, self);
 }
 

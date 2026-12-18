@@ -19,7 +19,8 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs` and every species' form (`forms`, by species id). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
-| `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. |
+| `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. `isBlocked` also asks the `BattleBounds`. |
+| `BattleBounds` | The edge of a battle's field (trainer_battle T03, D142, D149): `area`, none without an edge, and the `fighters`. `blocks(box, self)`: a fighter's box must be wholly inside, any other wholly outside, at every height; touching is allowed. Only the stage may write it. Nothing does until T06a. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
 | `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. In a scene without other errors it checks the swarms (`checkSwarms`, swarm W01): their ids are wanderers of the scene (creatures too, if the swarm has a `battle`, group_battle G04), each in one swarm, and their territory lies in the scene. |
@@ -54,6 +55,7 @@ classDiagram
     class World
     class SpatialIndex
     class SessionNavigation
+    class BattleBounds
     class INavigationQuery {
         <<interface>>
     }
@@ -73,6 +75,7 @@ classDiagram
     GameSession "1" *-- "1" World
     GameSession "1" *-- "1" SpatialIndex
     GameSession "1" *-- "1" SessionNavigation
+    GameSession "1" *-- "1" BattleBounds
     GameSession "1" *-- "1" InventoryService
     GameSession "1" *-- "1" InteractionFlags
     GameSession "1" *-- "1" BattleStage
@@ -92,6 +95,7 @@ classDiagram
     INavigationQuery <|.. SessionNavigation
     SessionNavigation --> World : map and registry, const references
     SessionNavigation --> SpatialIndex : const reference
+    SessionNavigation --> BattleBounds : const pointer, null in tests without an edge
     SessionContext --> SpatialIndex : reference
     SessionContext --> InteractionDirector : reference
     SessionContext --> BattleDirector : reference

@@ -668,6 +668,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | every opponent attacked on its own cooldown | turns: `BattleTurn` in `BattleAIComponent`, decided by `BattleAISystem`; `battle.attackers` attack at a time, the others circle, an attacker lingers for `battle.linger` s; one opponent does what it did (D129) ✔ (group_battle G03) | G03 |
 | a battle was only fighting, and `BattleSetup::area` (G09) only a drawing | `BattlePhase` (`Intro`, `Fighting`, `SendOut`, `Outro`) and the port `IBattleStage`, which has the world make room and restores it, for a battle with a `BattleSetup::venue` (replaces `area`); without one nothing changes (D146, D147) ✔ in the director (trainer_battle T01); the session's `BattleStage` does nothing until T06 | T01, T06 |
 | an entity was in the world or destroyed | it can be away: `Presence::leave` keeps its `PositionComponent` in an `AwayComponent`, `comeBack` gives it back at its place or the nearest free spot, its triggers unarmed; id, HP, level, AI and swarm stay (D148) ✔ in `ecs/presence` (trainer_battle T02); the `BattleStage` uses it from T06a | T02, T06 |
+| nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it from T06a | T03, T06 |
 
 ## 10. Non-goals
 

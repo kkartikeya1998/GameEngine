@@ -7,7 +7,7 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 
 ## Next step
 
-**T03: The edge.** A "trainer" is a Pokemon that leads a team, not a person (D156).
+**T04: Areas in a scene** ⚑, once the owner has run T03's tests. A "trainer" is a Pokemon that leads a team, not a person (D156).
 The defaults of Q1–Q8 ([PLAN](PLAN.md), *Questions for the owner*) stand until the owner says otherwise.
 
 ## Status
@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | T01 | Phases, and a port for the stage ⚑ | done | 56ab2ac | 2026-12-18 | `BattlePhase`, `BattleVenue`, `IBattleStage`, `BattleSetup::venue` (was `area`) and `canFlee`; `BattleStage` does nothing until T06. No behaviour change |
 | T02 | Being away ⚑ | done | ed0e060 | 2026-12-18 | `AwayComponent`, `Presence::leave / comeBack` (`ecs/presence`), the `npc` component on `characters/fox`. Nothing calls `Presence` yet. No behaviour change |
-| T03 | The edge | todo | | | |
+| T03 | The edge | done, tests pending | this commit | 2026-12-18 | `BattleBounds` (session/), asked by `SessionNavigation::isBlocked`; `BattleArea::containsBox` and `overlapsBox`. Nothing sets bounds yet. No behaviour change |
 | T04 | Areas in a scene ⚑ | todo | | | |
 | T05 | A team and its leader in content ⚑ | todo | | | |
 | T06a | The stage: enter, send out, leave ⚑ | todo | | | |
@@ -42,6 +42,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T02 | `comeBack` asks the navigation, and from T03 that has the edge: in `leave` the stage must take the bounds away **before** the bystanders come back, or each is pushed out of the field. In `bringIn` the next one must count as a fighter before, or it lands outside | T06a |
 | T02 | In `leave` the player goes back to their place first, then is re-indexed, then the bystanders come back: `comeBack` finds a free spot by the index as it is | T06a |
 | T02 | `FreeSpot::settle` (after an evolution) checks at height 0: a player who evolves on a low top, or a flyer over one, is moved off it. `nearest` takes a `z` now, so it is one argument | none yet |
+| T03 | `forget` must clear `GameSession`'s `BattleBounds` too: left over after a map change, the edge would stop the new player. The bounds need every opponent as a fighter from the start, or each before its `bringIn` | T06a |
 | D156 | The leader is in its own party and stands in the map until `enter`: `makeParty` must not make it away, or it vanishes while the screen is still fading. Its HP has to be full again after `leave`, won or lost | T06a |
 
 ## Session log
@@ -50,6 +51,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | T03 | The edge, in the one question every walk, dash and free spot asks; no mover changed. `SessionNavigation` takes the bounds as an optional pointer, so the tests that build one by hand stay as they are. Debug and Release build without warnings; tests not run (the owner's). 11 new cases: 9 in BattleBounds (their own file, not SessionNavigation's), 2 in BattleArea |
 | 2026-12-18 | Planning | The owner: a trainer battle is a group battle against a team of Pokemon with a leader, and no people for now (D156). The plan says so now; D157 and Q5–Q8 are what the session makes of it. T01–T04 don't change |
 | 2026-12-18 | T02 | The owner ran the tests: they pass. T02 done |
 | 2026-12-18 | T02 | `Presence` in a new area folder `ecs/presence`. Every lookup of a position by id was read: all expect none, but `SwarmQuery::partyOf` let one without a position join last, and a marker would have stayed until its time is up. Both settled (D148). `FreeSpot::nearest` got a `z`, or a flyer over a low rock would have come back beside it. Debug and Release build without warnings; tests not run (the owner's). 15 new cases: 10 in Presence, one each in SwarmQuery, FreeSpot, GameComponents, GameplayRenderer, SessionSchedule, and a check on the shipped fox |

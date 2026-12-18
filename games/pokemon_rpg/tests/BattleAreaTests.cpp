@@ -186,6 +186,35 @@ TEST_SUITE("BattleArea")
         CHECK_FALSE(area.contains({120.f, 49.5f}));
     }
 
+    TEST_CASE("a box is inside a rectangle up to its edge, and overlaps it once any of it is in (D149)")
+    {
+        const BattleArea area = BattleArea::rectangle({{100.f, 50.f}, {40.f, 20.f}});
+        CHECK(area.containsBox({100.f, 50.f, 10.f, 10.f})); // in the corner
+        CHECK(area.containsBox({100.f, 50.f, 40.f, 20.f})); // the whole of it
+        CHECK_FALSE(area.containsBox({99.5f, 55.f, 10.f, 10.f}));
+        CHECK_FALSE(area.containsBox({110.f, 61.f, 10.f, 10.f}));
+        CHECK_FALSE(area.containsBox({90.f, 40.f, 60.f, 40.f})); // all round it
+
+        CHECK(area.overlapsBox({110.f, 55.f, 10.f, 10.f}));
+        CHECK(area.overlapsBox({90.5f, 55.f, 10.f, 10.f}));
+        CHECK(area.overlapsBox({90.f, 40.f, 60.f, 40.f}));
+        CHECK_FALSE(area.overlapsBox({90.f, 55.f, 10.f, 10.f})); // touches it
+        CHECK_FALSE(area.overlapsBox({110.f, 70.f, 10.f, 10.f}));
+        CHECK_FALSE(area.overlapsBox({200.f, 55.f, 10.f, 10.f}));
+    }
+
+    TEST_CASE("a box against a circle: its corners decide whether it is inside, its nearest point whether it overlaps")
+    {
+        const BattleArea area = BattleArea::circle({100.f, 100.f}, 50.f);
+        CHECK(area.containsBox({100.f, 100.f, 30.f, 40.f}));       // its far corner is 30, 40: 50 away
+        CHECK_FALSE(area.containsBox({100.f, 100.f, 31.f, 40.f})); // in the box around the circle all the same
+        CHECK(area.overlapsBox({80.f, 80.f, 10.f, 10.f}));
+        CHECK(area.overlapsBox({149.f, 90.f, 10.f, 20.f}));
+        CHECK_FALSE(area.overlapsBox({150.f, 90.f, 10.f, 20.f})); // touches it
+        CHECK_FALSE(area.overlapsBox({140.f, 140.f, 10.f, 10.f})); // beside the round corner
+        CHECK(area.overlapsBox({0.f, 0.f, 200.f, 200.f}));         // all round it
+    }
+
     TEST_CASE("frame: the four parts around the inner rect, without overlap, also when it reaches out or misses")
     {
         const FloatRect outer{{0.f, 0.f}, {100.f, 60.f}};
