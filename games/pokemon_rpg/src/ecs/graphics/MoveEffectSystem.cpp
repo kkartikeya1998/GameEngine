@@ -1,6 +1,7 @@
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <string>
 #include <vector>
@@ -70,17 +71,33 @@ namespace
         return at;
     }
 
+    // The art of an impact is a hit from the left, seen from the side, and it can't be
+    // turned (D164). So the steeper the shot, the thinner it is on the side the shot
+    // came from, and the more of its mirror image is on the other; both have this
+    // width for one straight up or down (D165).
+    constexpr float kSteepImpactWidth = 0.6f;
+    // How steep (|dir.y|) a shot has to be for the second half: a sliver looks broken.
+    constexpr float kMirroredImpactFrom = 0.35f;
+
     void showImpact(Registry &registry, const AssetDatabase &assets, EntityID id)
     {
         const ProjectileEndComponent end = *registry.get<ProjectileEndComponent>(id);
         const std::optional<Vec2f> at = take(registry, id);
-        if (at && end.move)
-            OneShotEffect::spawn(
-                registry, assets,
-                {.set = assets.get<MoveMetadata>(end.move).effects.impact,
-                 .clip = MoveEffects::kImpactClip,
-                 .position = *at,
-                 .pose = EffectPoseComponent{.z = end.z, .rotation = 0.f, .mirrored = end.dir.x < 0.f}});
+        if (!at || !end.move)
+            return;
+        const auto show = [&](bool mirrored, float width)
+        {
+            OneShotEffect::spawn(registry, assets,
+                                 {.set = assets.get<MoveMetadata>(end.move).effects.impact,
+                                  .clip = MoveEffects::kImpactClip,
+                                  .position = *at,
+                                  .pose = EffectPoseComponent{.z = end.z, .mirrored = mirrored, .stretchX = width}});
+        };
+        const bool fromRight = end.dir.x < 0.f;
+        const float steepness = std::min(1.f, std::abs(end.dir.y));
+        show(fromRight, 1.f - (1.f - kSteepImpactWidth) * steepness);
+        if (steepness >= kMirroredImpactFrom)
+            show(!fromRight, kSteepImpactWidth * steepness);
     }
 
     void showWaveEnd(Registry &registry, const AssetDatabase &assets, EntityID id)

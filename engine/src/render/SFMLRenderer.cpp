@@ -112,13 +112,14 @@ void SFMLRenderer::drawSprite(const SpriteDraw &sprite)
     const Vec2f topLeft = sprite.placement().position; // applies the anchor
     sfSprite.setPosition(sf::Vector2f(topLeft.x, topLeft.y));
     sf::RenderStates states;
-    if (sprite.rotation != 0.f || sprite.mirrored)
+    if (sprite.rotation != 0.f || sprite.mirrored || sprite.stretchX != 1.f)
     {
         // As SpriteDraw::turned; the transform added last is applied first.
         const sf::Vector2f pivot(sprite.pivot.x, sprite.pivot.y);
         if (sprite.mirrored)
             states.transform.scale(sf::Vector2f(-1.f, 1.f), pivot);
         states.transform.rotate(sf::degrees(sprite.rotation), pivot);
+        states.transform.scale(sf::Vector2f(sprite.stretchX, 1.f), pivot);
     }
     if (sprite.flash > 0.f && flashShader_)
     {

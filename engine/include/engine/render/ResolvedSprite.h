@@ -22,11 +22,13 @@ struct ResolvedSprite {
     // How white the sprite is drawn: 0 its own colours, 1 a white silhouette
     // (alpha kept). RenderSystem::submit clamps it to 0..1.
     float flash = 0.f;
-    // Turned by `rotation` degrees (clockwise on the screen) around `pivot`, a
-    // world point, then mirrored left to right there. The depth stays the caller's.
+    // Stretched to `stretchX` times its width, turned by `rotation` degrees
+    // (clockwise on the screen), then mirrored left to right, each around `pivot`,
+    // a world point. The depth stays the caller's.
     float rotation = 0.f;
     bool mirrored = false;
     Vec2f pivot{};
+    float stretchX = 1.f;
 };
 
 } // namespace engine

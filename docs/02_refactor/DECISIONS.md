@@ -1783,3 +1783,11 @@ first opponent, wall, solid prop, edge of the field or map, or at their range. A
 and stands in for `effects.hit`; it is mirrored with the way but not turned, as water and acid run down. *Alternatives:* through
 everything, like Surf; an impact only on a target; an impact turned with the aim. Debug F8 gives the player all four, as only the fire and grass
 lines learn three of them.
+
+### D165: The impact of a steep shot is two mirrored halves · **Accepted** (owner, 2026-12-19) · move_effects step 3b, amends D164
+The impacts are drawn for a hit from the left, so after a shot straight up or down they hung off to one side. Now the steeper the shot
+(`s = |dir.y|`), the thinner the impact on the side the shot came from (width 1 at `s` = 0, 0.6 at 1), and from `s` = 0.35 its mirror image
+plays with it on the other side, 0.6 `s` wide, so both are equal straight up and down. Below 0.35 the second would be a sliver.
+Heights stay, and neither copy is turned (D164). One rule for all projectiles, with no key in the move file. *Alternatives:* two copies at 0.75 or full
+width; only for some of the four moves. The hit boxes of all moves are drawn in Debug builds only, in magenta (they were
+Surf's alone, in every build).

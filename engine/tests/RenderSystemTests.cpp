@@ -207,6 +207,33 @@ TEST_SUITE("RenderSystem")
         same(draw.placement().position, {90.f, 94.f}); // unchanged
     }
 
+    TEST_CASE("a sprite is stretched along its own width around the pivot, before it is turned and mirrored")
+    {
+        // 20 x 10, from 15 left to 5 right of the pivot and all above it.
+        SpriteDraw draw{TextureHandle{}, IntRect{{0, 0}, {20, 10}}, {95.f, 100.f}, 1.f, RenderAnchor::CenterBottom};
+        draw.pivot = {100.f, 100.f};
+        CHECK(draw.stretchX == 1.f);
+
+        const auto same = [](Vec2f a, Vec2f b)
+        {
+            CHECK(a.x == doctest::Approx(b.x));
+            CHECK(a.y == doctest::Approx(b.y));
+        };
+        draw.stretchX = 0.6f;
+        same(draw.turned({85.f, 90.f}), {91.f, 90.f}); // its height is kept
+        same(draw.bounds().position, {91.f, 90.f});
+        same(draw.bounds().size, {12.f, 10.f});
+
+        draw.mirrored = true;
+        same(draw.bounds().position, {97.f, 90.f});
+        same(draw.bounds().size, {12.f, 10.f});
+
+        draw.mirrored = false;
+        draw.rotation = 90.f; // its width now runs down
+        same(draw.bounds().position, {100.f, 91.f});
+        same(draw.bounds().size, {10.f, 12.f});
+    }
+
     TEST_CASE("a sprite's turn reaches the backend, and it is culled by where it ends up")
     {
         FileSystemAssetResolver resolver("");
@@ -221,6 +248,7 @@ TEST_SUITE("RenderSystem")
         renderSystem.submit(RenderLayer::Characters, 0.f, sprite, RenderAnchor::TopLeft);
         sprite.rotation = 10.f;
         sprite.mirrored = true;
+        sprite.stretchX = 0.9f;
         renderSystem.submit(RenderLayer::Characters, 0.f, sprite, RenderAnchor::TopLeft);
         renderSystem.endFrame();
 
@@ -228,6 +256,7 @@ TEST_SUITE("RenderSystem")
         REQUIRE(drawn.sprites.size() == 1);
         CHECK(drawn.sprites[0].rotation == 10.f);
         CHECK(drawn.sprites[0].mirrored);
+        CHECK(drawn.sprites[0].stretchX == 0.9f);
         CHECK(drawn.sprites[0].pivot == Vec2f{0.f, 0.f});
     }
 

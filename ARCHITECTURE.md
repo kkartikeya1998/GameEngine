@@ -544,7 +544,7 @@ frame `dt`.
   restructure:
   - **`GameplayRenderer`** (R12) draws the gameplay frame: `render(RenderSystem&, const GameSession&, FontHandle) const`
     submits the camera view, the culled tiles (`MapRenderer`), the battle's area (`BattleAreaRenderer`, group_battle G08, D139, D140), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an
-    evolution, `SpriteFlashComponent` → `SpriteDraw::flash`, a shader in `SFMLRenderer`, D67; a move's effect turned and mirrored by its `EffectPoseComponent`, D160; Debug: collider boxes),
+    evolution, `SpriteFlashComponent` → `SpriteDraw::flash`, a shader in `SFMLRenderer`, D67; a move's effect stretched, turned and mirrored by its `EffectPoseComponent`, D160, D165; Debug: collider boxes),
     the health bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), entity text and the player HUD
     (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar) and the opponents' list (`OpponentListRenderer`, G07), and **returns** the camera view. It holds four references from
     `GameContext` and no state; `GameplayState` keeps the view in `lastView_` to turn the next update's mouse into

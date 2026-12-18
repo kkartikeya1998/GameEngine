@@ -3,8 +3,8 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 3 of §8 are done (2026-12-19); the owner has seen them in the game.** Surf gathers water on its user, sends its wave and breaks where it stops;
-Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next are two visual fixes (3b), then step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
+**Status: steps 1 to 3b of §8 are done (2026-12-19); the owner has seen 1 to 3 in the game.** Surf gathers water on its user, sends its wave and breaks where it stops;
+Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next is step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
 
 ## In short
@@ -155,7 +155,7 @@ The family is part of the id because the pack uses names twice (`fireball-impact
 | `travel` | `travel` | The wave or the projectile, turned with the aim (D160) | While it is under way |
 | `travel` | `end` (optional) | Where the wave stopped, standing as it did | When it is over, once |
 | `hit` | `hit` | The middle of the target's body | At each hit, once. Not for a projectile |
-| `impact` | `impact` | Where a projectile was over, mirrored with its way but not turned (D164) | Once, whatever stopped it |
+| `impact` | `impact` | Where a projectile was over, mirrored with its way but not turned (D164); after a steep shot in two halves (D165) | Once, whatever stopped it |
 
 An unknown set, one without its clip, or a clip that is played once but loops, stops the start. Changing a move's look is one line.
 Effects and popups play on under a dialogue or the evolution screen, which freeze the world, once no battle runs
@@ -198,7 +198,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 1 (done) | The import script, rotation and mirroring, `travel` in the move file | Surf with its art |
 | 2 (done) | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle, Surf's cast |
 | 3 (done) | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
-| 3b | Hit boxes as a debug drawing, for every move (today Surf's is always shown, the others' never); an impact that suits steep aims | Clearer tuning, better impacts |
+| 3b (done) | Hit boxes as a debug drawing, for every move; an impact that suits steep aims (D165) | Clearer tuning, better impacts |
 | 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
 
 Steps 1 and 2 came first because step 3 uses both.
@@ -235,6 +235,9 @@ Decided by the owner on 2026-12-19 (D164). `ProjectileSystem` runs them.
   place of `hit`: a projectile with a `hit`, or one without a `travel`, stops the start, as does an `impact` on another motion.
   It is drawn over all characters. It isn't turned, because water and acid run down into a puddle, which at this height lies
   roughly on the ground.
+- **A steep shot (D165):** the art shows a hit from the left, so the steeper the shot, the thinner the impact (down to 0.6 of its width), and
+  the wider a second, mirrored one on the other side of the hit point. Straight up or down the two are equal. Below `|dir.y|` = 0.35, about 20°,
+  there is no second one. The widths are constants in `MoveEffectSystem.cpp`.
 
 **Not used, and why:** `fire/fireball-impact`, `nature/acid-spit` and `nature/leaf-storm` draw start, flight and end in one canvas. Of
 `acid-spit` only the splat is used: `acid-glob-impact` is a splash on the ground, seen from the side. `leaf-storm` suits a cone or a burst

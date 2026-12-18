@@ -241,15 +241,54 @@ TEST_SUITE("MoveEffect")
         MoveEffectSystem::update(f.registry, *f.assets);
         MoveEffectSystem::hit(f.registry, *f.assets, projectile.move, {70.f, 80.f}); // the hit shows nothing more
         CHECK(f.registry.collect<ProjectileEndComponent>().empty());
-        REQUIRE(f.sprites().size() == 1);
-        const EntityID impact = f.sprites()[0];
-        CHECK(f.clip(impact) == MoveEffects::kImpactClip);
-        CHECK(f.at(impact) == Vec2f{70.f, 80.f});
-        CHECK(f.registry.get<SpriteAssetComponent>(impact)->layer == RenderLayer::Projectiles);
-        CHECK(f.registry.get<EffectPoseComponent>(impact)->rotation == 0.f);
-        CHECK(f.registry.get<EffectPoseComponent>(impact)->mirrored);
-        CHECK(f.registry.get<EffectPoseComponent>(impact)->z == 16.f);
-        CHECK(f.registry.has<LifetimeComponent>(impact));
+        REQUIRE(f.sprites().size() == 2); // a steep shot: its two sides
+        for (const EntityID impact : f.sprites())
+        {
+            CHECK(f.clip(impact) == MoveEffects::kImpactClip);
+            CHECK(f.at(impact) == Vec2f{70.f, 80.f});
+            CHECK(f.registry.get<SpriteAssetComponent>(impact)->layer == RenderLayer::Projectiles);
+            CHECK(f.registry.get<EffectPoseComponent>(impact)->rotation == 0.f);
+            CHECK(f.registry.get<EffectPoseComponent>(impact)->z == 16.f);
+            CHECK(f.registry.has<LifetimeComponent>(impact));
+        }
+        MoveEffectSystem::update(f.registry, *f.assets);
+        CHECK(f.sprites().size() == 2);
+    }
+
+    TEST_CASE("the steeper the shot, the thinner its impact and the wider the mirrored one on the other side (D165)")
+    {
+        struct Case
+        {
+            Vec2f dir;
+            bool mirrored; // the one on the side the shot came from
+            float width;
+            float other; // the width of the second, 0 for none
+        };
+        for (const Case &c : {Case{{1.f, 0.f}, false, 1.f, 0.f}, Case{{-1.f, 0.f}, true, 1.f, 0.f},
+                              Case{{0.96f, 0.28f}, false, 0.888f, 0.f}, // too little for a second
+                              Case{{0.8f, -0.6f}, false, 0.76f, 0.36f}, Case{{-0.6f, 0.8f}, true, 0.68f, 0.48f},
+                              Case{{0.f, -1.f}, false, 0.6f, 0.6f}, Case{{0.f, 1.f}, false, 0.6f, 0.6f}})
+        {
+            CAPTURE(c.dir.x);
+            CAPTURE(c.dir.y);
+            Fixture f;
+            const EntityID mark = f.registry.create();
+            f.registry.add<PositionComponent>(mark, 70.f, 80.f);
+            f.registry.add<ProjectileEndComponent>(
+                mark, ProjectileEndComponent{f.assets->handle<MoveMetadata>("spit"), c.dir, 16.f});
+            MoveEffectSystem::update(f.registry, *f.assets);
+            const std::vector<EntityID> shown = f.sprites();
+            REQUIRE(shown.size() == (c.other > 0.f ? 2 : 1));
+            const auto *first = f.registry.get<EffectPoseComponent>(shown[0]);
+            CHECK(first->mirrored == c.mirrored);
+            CHECK(first->stretchX == doctest::Approx(c.width));
+            if (shown.size() == 2)
+            {
+                const auto *second = f.registry.get<EffectPoseComponent>(shown[1]);
+                CHECK(second->mirrored == !c.mirrored);
+                CHECK(second->stretchX == doctest::Approx(c.other));
+            }
+        }
     }
 
     TEST_CASE("a cast is on its user's body, whichever side it is on, follows it in the windup and plays on after it")
