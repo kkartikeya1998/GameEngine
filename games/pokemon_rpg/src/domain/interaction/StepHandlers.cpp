@@ -41,7 +41,8 @@ StepHandlers StepHandlers::withBuiltinSteps()
                 }
                 done();
             };
-            Result<void, BattleError> started = ctx.battles().start({ctx.actor(), ctx.target()}, std::move(onOutcome));
+            Result<void, BattleError> started =
+                ctx.battles().start({ctx.actor(), {ctx.target()}}, std::move(onOutcome));
             if (!started)
             {
                 LOG_WARNING(std::string("InteractionDirector: battle refused — ") + std::string(describe(started.error())));

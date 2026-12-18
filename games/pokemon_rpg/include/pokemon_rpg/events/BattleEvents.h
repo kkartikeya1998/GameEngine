@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
@@ -18,14 +19,21 @@ struct Species; // content/metadata/Species.h; a handle only needs the name
 /// (past tense) report a change that already happened; handlers never repeat it
 /// (D1). Every event has a producer.
 
-/// How a battle ended (BattleDirector, D54). Won: the opponent has no HP;
-/// Lost: the player has none; Fled: the player went beyond the flee distance;
-/// Aborted: a map load ended it, or a combatant stopped existing.
+/// How a battle ended (BattleDirector, D54, D130). Won: no opponent is left,
+/// the last one had no HP; Lost: the player has none, and an opponent is left;
+/// Fled: the player went beyond the flee distance of every fighting opponent;
+/// Aborted: a map load ended it, or the player or the last opponent stopped
+/// existing.
 enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Aborted };
 
-/// BattleDirector::start: a battle between player and opponent began; both are
-/// combatants now.
-struct BattleStarted { engine::EntityID player; engine::EntityID opponent; };
+/// BattleDirector::start: a battle between `player` and `opponents` began.
+/// They are in the order they join: the first ones fight already, the others
+/// wait in reserve.
+struct BattleStarted
+{
+    engine::EntityID player;
+    std::vector<engine::EntityID> opponents;
+};
 
 /// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
 /// HP (0 against an immune target), leaving it `hpLeft`. `effectiveness` is
@@ -44,12 +52,12 @@ struct CombatantDamaged
 };
 
 /// BattleDirector::resolveHits: a hit left `entity` with no HP. For an
-/// opponent OpponentDefeated follows, and the battle's end (BattleEnded), in
-/// the same step.
+/// opponent OpponentDefeated follows, and for the player or the last opponent
+/// the battle's end (BattleEnded), in the same step.
 struct CombatantFainted { engine::EntityID entity; };
 
 /// BattleDirector: `player` beat `opponent`, which has no HP left, by a hit or
-/// by other code (D131). Once per opponent, before the BattleEnded it leads to.
+/// by other code (D131). Once per opponent, before any BattleEnded it leads to.
 /// What the opponent was is kept in the event, since a wild one is destroyed
 /// by the time it is delivered: its species and level, and whether it was wild
 /// (ProgressionService awards exp for those, D65).

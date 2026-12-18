@@ -29,6 +29,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
@@ -101,11 +102,12 @@ std::string_view describe(BattleError error)
     switch (error)
     {
     case BattleError::AlreadyRunning: return "a battle runs already";
-    case BattleError::SameEntity: return "player and opponent are the same entity";
-    case BattleError::Dead: return "a side is dead or has no HP";
-    case BattleError::NotACreature: return "a side is not a creature";
-    case BattleError::NoHealth: return "a side has no health";
-    case BattleError::NotInBattle: return "the user is not in a running battle";
+    case BattleError::NoOpponent: return "there is no opponent";
+    case BattleError::SameEntity: return "one entity is named twice";
+    case BattleError::Dead: return "a participant is dead or has no HP";
+    case BattleError::NotACreature: return "a participant is not a creature";
+    case BattleError::NoHealth: return "a participant has no health";
+    case BattleError::NotInBattle: return "the user is not fighting in a running battle";
     case BattleError::CannotAct: return "the user has no action state";
     case BattleError::Busy: return "the user is still in a move";
     case BattleError::Hurt: return "the user is hurt";
@@ -130,9 +132,16 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     using R = Result<void, BattleError>;
     if (running_)
         return R::Err(BattleError::AlreadyRunning);
-    if (setup.player == setup.opponent)
-        return R::Err(BattleError::SameEntity);
-    for (EntityID id : {setup.player, setup.opponent})
+    if (setup.opponents.empty())
+        return R::Err(BattleError::NoOpponent);
+    std::vector<EntityID> everyone{setup.player};
+    for (EntityID id : setup.opponents)
+    {
+        if (std::ranges::find(everyone, id) != everyone.end())
+            return R::Err(BattleError::SameEntity);
+        everyone.push_back(id);
+    }
+    for (EntityID id : everyone)
     {
         if (!registry_.alive(id))
             return R::Err(BattleError::Dead);
@@ -145,7 +154,10 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     }
 
     running_ = true;
-    setup_ = setup;
+    player_ = setup.player;
+    atOnce_ = std::max<std::size_t>(setup.atOnce, 1);
+    for (EntityID id : setup.opponents)
+        roster_.push_back(Opponent{id}); // empty until here: disband cleared the last battle's
     ++serial_;
     onDone_ = token_.guard([this, serial = serial_, fn = std::move(onDone)](BattleOutcome outcome)
     {
@@ -155,28 +167,60 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
             fn(outcome);
     });
 
-    registry_.add<CombatantComponent>(setup.player).side = BattleSide::Player;
-    registry_.add<CombatantComponent>(setup.opponent).side = BattleSide::Opponent;
-    registry_.add<HealthBarComponent>(setup.player);
-    registry_.add<HealthBarComponent>(setup.opponent);
-    BattleAIComponent ai;
-    ai.preferredRange = reachOf(registry_, assets_, setup.opponent, config_.tileSize);
-    if (ai.preferredRange <= 0.f)
-        LOG_DEBUG(std::format("BattleDirector: opponent {} has no dash in slot 0: it won't fight back",
-                              setup.opponent.index));
-    registry_.add<BattleAIComponent>(setup.opponent, ai);
-    stop(registry_, setup.player);
-    stop(registry_, setup.opponent);
+    LOG_DEBUG(std::format("BattleDirector: battle started, player {} vs {} opponent(s), {} at a time", player_.index,
+                          roster_.size(), atOnce_));
+    registry_.add<CombatantComponent>(player_).side = BattleSide::Player;
+    registry_.add<HealthBarComponent>(player_);
+    stop(registry_, player_);
+    fillUp();
+    for (const Opponent &opponent : roster_)
+        if (!opponent.fighting)
+            registry_.add<ReserveComponent>(opponent.id);
 
-    events_.publish(BattleStarted{setup.player, setup.opponent});
-    LOG_DEBUG(std::format("BattleDirector: battle started, player {} vs {}", setup.player.index, setup.opponent.index));
+    events_.publish(BattleStarted{setup.player, setup.opponents});
     return R::Ok();
+}
+
+void BattleDirector::fillUp()
+{
+    auto fighting = static_cast<std::size_t>(std::ranges::count_if(roster_, &Opponent::fighting));
+    for (Opponent &opponent : roster_) // join changes components, never the roster
+    {
+        if (fighting >= atOnce_)
+            return;
+        if (opponent.fighting)
+            continue;
+        opponent.fighting = true;
+        join(opponent.id);
+        ++fighting;
+    }
+}
+
+void BattleDirector::join(EntityID id)
+{
+    registry_.remove<ReserveComponent>(id); // it has none at the battle's start
+    registry_.add<CombatantComponent>(id).side = BattleSide::Opponent;
+    registry_.add<HealthBarComponent>(id);
+    BattleAIComponent ai;
+    ai.preferredRange = reachOf(registry_, assets_, id, config_.tileSize);
+    registry_.add<BattleAIComponent>(id, ai);
+    stop(registry_, id);
+    LOG_DEBUG(std::format("BattleDirector: opponent {} joins{}", id.index,
+                          ai.preferredRange > 0.f ? "" : ", with no dash in slot 0: it won't fight back"));
+}
+
+bool BattleDirector::isFighting(EntityID id) const
+{
+    if (!running_)
+        return false;
+    return id == player_ || std::ranges::any_of(roster_, [id](const Opponent &opponent)
+                                                { return opponent.fighting && opponent.id == id; });
 }
 
 Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slot, Vec2f aim)
 {
     using R = Result<void, BattleError>;
-    if (!running_ || (user != setup_.player && user != setup_.opponent) || !registry_.alive(user))
+    if (!isFighting(user) || !registry_.alive(user))
         return R::Err(BattleError::NotInBattle);
     auto *combatant = registry_.get<CombatantComponent>(user);
     if (!combatant)
@@ -231,36 +275,68 @@ void BattleDirector::update(float dt)
 {
     if (!running_)
         return;
-    if (!registry_.alive(setup_.player) || !registry_.alive(setup_.opponent))
-    {
-        finish(BattleOutcome::Aborted); // destroyed by something other than a map load
-        return;
-    }
-
     // Hurt too: a press kept for it fires in the step it ends (D105).
-    for (EntityID id : {setup_.player, setup_.opponent})
+    const auto recover = [this, dt](EntityID id)
     {
         if (auto *combatant = registry_.get<CombatantComponent>(id))
             combatant->cooldown = std::max(0.f, combatant->cooldown - dt);
         if (auto *action = registry_.get<ActionComponent>(id))
             ActorAction::recover(*action, dt);
-    }
+    };
+    recover(player_);
+    for (const Opponent &opponent : roster_)
+        if (opponent.fighting)
+            recover(opponent.id);
 
-    // The opponent first: of two sides out in one step, the player wins.
-    if (hpOf(registry_, setup_.opponent) <= 0)
-        finish(BattleOutcome::Won);
-    else if (hpOf(registry_, setup_.player) <= 0)
-        finish(BattleOutcome::Lost);
-    else if (fled())
-        finish(BattleOutcome::Fled);
-    if (!running_)
+    if (!settle())
         return;
+    if (fled()) // after the reserves joined: one that is near keeps the battle going
+    {
+        finish(BattleOutcome::Fled);
+        return;
+    }
 
     // Last: after the end checks, so no move starts in the step a battle
     // ends, and after the cooldowns, so a move is ready in the step its
-    // cooldown reaches 0.
-    for (EntityID id : {setup_.player, setup_.opponent})
-        useIntent(id, dt);
+    // cooldown reaches 0. Starting a move doesn't change the roster.
+    useIntent(player_, dt);
+    for (const Opponent &opponent : roster_)
+        if (opponent.fighting)
+            useIntent(opponent.id, dt);
+}
+
+bool BattleDirector::settle()
+{
+    // Destroyed by something other than a map load: the player, or an opponent,
+    // which leaves without a defeat (D130).
+    std::erase_if(roster_, [this](const Opponent &opponent) { return !registry_.alive(opponent.id); });
+    if (!registry_.alive(player_) || roster_.empty())
+    {
+        finish(BattleOutcome::Aborted);
+        return false;
+    }
+
+    // Gathered first: a defeat takes the opponent off the roster.
+    std::vector<EntityID> beaten;
+    for (const Opponent &opponent : roster_)
+        if (hpOf(registry_, opponent.id) <= 0)
+            beaten.push_back(opponent.id);
+    for (EntityID id : beaten)
+        defeat(id);
+
+    // Won first: of the player and the last opponent out in one step, the player wins.
+    if (roster_.empty())
+    {
+        finish(BattleOutcome::Won);
+        return false;
+    }
+    if (hpOf(registry_, player_) <= 0)
+    {
+        finish(BattleOutcome::Lost);
+        return false;
+    }
+    fillUp();
+    return true;
 }
 
 namespace
@@ -311,10 +387,11 @@ void BattleDirector::useIntent(EntityID id, float dt)
 
 void BattleDirector::resolveHits(std::vector<MoveHit> &hits)
 {
+    const unsigned battle = serial_;
     for (const MoveHit &hit : hits)
     {
-        if (!running_)
-            break; // no battle, or an earlier hit ended it
+        if (!running_ || serial_ != battle)
+            break; // no battle, or an earlier hit ended it (and onDone may have started the next)
         if (!apply(hit))
             LOG_TRACE(std::format("BattleDirector: hit by {} on {} ignored", hit.attacker.index, hit.target.index));
     }
@@ -362,7 +439,6 @@ bool BattleDirector::apply(const MoveHit &hit)
         where = {pos->x, pos->y};
     (void)health_.damage(hit.target, amount); // the event reports the move's damage, even past 0 HP
     const int hpLeft = hpOf(registry_, hit.target);
-    const BattleSide fallen = targetSide->side;
     events_.publish(
         CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, input.effectiveness, where});
     LOG_DEBUG(std::format("BattleDirector: {} hit {} with {} for {} (x{}), {} HP left", hit.attacker.index,
@@ -370,9 +446,9 @@ bool BattleDirector::apply(const MoveHit &hit)
 
     if (hpLeft <= 0)
     {
-        // Not hurt: the end interrupts it (D104, D106).
+        // Not hurt: leaving the battle interrupts it (D104, D106).
         events_.publish(CombatantFainted{hit.target});
-        finish(fallen == BattleSide::Opponent ? BattleOutcome::Won : BattleOutcome::Lost);
+        (void)settle(); // resolveHits checks itself whether the battle goes on
     }
     else
         hurt(hit.target);
@@ -381,40 +457,55 @@ bool BattleDirector::apply(const MoveHit &hit)
 
 bool BattleDirector::fled() const
 {
-    const auto *player = registry_.get<PositionComponent>(setup_.player);
-    const auto *opponent = registry_.get<PositionComponent>(setup_.opponent);
-    if (!player || !opponent)
+    const auto *player = registry_.get<PositionComponent>(player_);
+    if (!player)
         return false;
-    const float dx = player->x - opponent->x;
-    const float dy = player->y - opponent->y;
     const float limit = config_.battle.fleeDistance * config_.tileSize;
-    return dx * dx + dy * dy > limit * limit;
+    for (const Opponent &opponent : roster_)
+    {
+        if (!opponent.fighting)
+            continue; // reserves don't count (D130)
+        const auto *pos = registry_.get<PositionComponent>(opponent.id);
+        if (!pos)
+            return false;
+        const float dx = player->x - pos->x;
+        const float dy = player->y - pos->y;
+        if (dx * dx + dy * dy <= limit * limit)
+            return false;
+    }
+    return true;
 }
 
 void BattleDirector::finish(BattleOutcome outcome)
 {
-    const BattleSetup setup = setup_;
-    DoneFn done = std::move(onDone_);
-    onDone_ = nullptr;
-    running_ = false;
-    setup_ = BattleSetup{};
-
-    release(setup.player);
-    release(setup.opponent);
-    if (outcome == BattleOutcome::Won)
-        defeat(setup.player, setup.opponent);
+    const DoneFn done = std::move(onDone_);
+    const EntityID player = disband();
     if (outcome == BattleOutcome::Lost)
-        health_.restore(setup.player);
+        health_.restore(player);
 
-    events_.publish(BattleEnded{setup.player, outcome});
+    events_.publish(BattleEnded{player, outcome});
     LOG_DEBUG(std::format("BattleDirector: battle {}", outcomeName(outcome)));
     if (done)
         done(outcome); // last: it may start the next battle
 }
 
-void BattleDirector::defeat(EntityID player, EntityID opponent)
+EntityID BattleDirector::disband()
 {
-    OpponentDefeated defeated{player, opponent};
+    const EntityID player = std::exchange(player_, EntityID{});
+    const std::vector<Opponent> roster = std::exchange(roster_, {});
+    running_ = false;
+    onDone_ = nullptr;
+    release(player);
+    for (const Opponent &opponent : roster)
+        release(opponent.id);
+    return player;
+}
+
+void BattleDirector::defeat(EntityID opponent)
+{
+    std::erase_if(roster_, [opponent](const Opponent &entry) { return entry.id == opponent; });
+    release(opponent);
+    OpponentDefeated defeated{player_, opponent};
     if (const auto *creature = registry_.get<CreatureComponent>(opponent))
     {
         defeated.species = creature->species;
@@ -422,6 +513,7 @@ void BattleDirector::defeat(EntityID player, EntityID opponent)
     }
     defeated.wild = registry_.has<WildComponent>(opponent);
     events_.publish(defeated);
+    LOG_DEBUG(std::format("BattleDirector: opponent {} defeated, {} left", opponent.index, roster_.size()));
     if (defeated.wild)
         registry_.destroy(opponent);
 }
@@ -430,15 +522,10 @@ void BattleDirector::abort()
 {
     if (!running_)
         return;
-    const BattleSetup setup = setup_;
-    running_ = false;
-    setup_ = BattleSetup{};
-    onDone_ = nullptr;
     ++serial_;
-    // The map load cleared the registry; a side still alive (a test's) is released all the same.
-    release(setup.player);
-    release(setup.opponent);
-    events_.publish(BattleEnded{setup.player, BattleOutcome::Aborted});
+    // The map load cleared the registry; anyone still alive (a test's) is released all the same.
+    const EntityID player = disband();
+    events_.publish(BattleEnded{player, BattleOutcome::Aborted});
     LOG_DEBUG("BattleDirector: map changed, battle aborted");
 }
 
@@ -446,7 +533,8 @@ void BattleDirector::release(EntityID id)
 {
     if (!registry_.alive(id))
         return;
-    interrupt(id, InterruptReason::BattleEnded); // D104: in the step the battle ends
+    interrupt(id, InterruptReason::BattleEnded); // D104: in the step it leaves the battle
+    registry_.remove<ReserveComponent>(id);
     registry_.remove<CombatantComponent>(id);
     registry_.remove<HealthBarComponent>(id);
     if (auto *action = registry_.get<ActionComponent>(id))

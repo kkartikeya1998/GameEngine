@@ -2,14 +2,17 @@
 // directly: start and its refusals, the combatant components, the outcomes of
 // update (D54, D56 Q2), onDone once, MapLoaded aborting without a callback,
 // and resolveHits (B08, D51): damage by the formula, the facts it publishes
-// and the hits it ignores. Outside resolveHits a test ends a battle by
-// setting a side's HealthComponent to 0. Species, types and moves come from
-// fixtures/creatures/.
+// and the hits it ignores. Several opponents (group_battle G02): the roster,
+// the reserve, joining after a faint, and the end. Outside resolveHits a test
+// ends a battle by setting a side's HealthComponent to 0. Species, types and
+// moves come from fixtures/creatures/.
 #include <doctest/doctest.h>
 
+#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -41,6 +44,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
@@ -128,7 +132,33 @@ namespace
             return [this](BattleOutcome outcome) { outcomes.push_back(outcome); };
         }
 
-        Result<void, BattleError> start(EntityID opponent) { return director->start({player, opponent}, record()); }
+        Result<void, BattleError> start(EntityID opponent) { return director->start({player, {opponent}}, record()); }
+
+        Result<void, BattleError> startGroup(const std::vector<EntityID> &opponents, std::size_t atOnce)
+        {
+            return director->start({player, opponents, atOnce}, record());
+        }
+
+        // `count` wild opponents within 3 tiles of the player, the first one `wild`,
+        // all with stats (the player too) and Tackle in slot 0.
+        std::vector<EntityID> flock(int count)
+        {
+            const StatsComponent stats{10, 10, 10, 10, 10, {}};
+            if (!registry.has<StatsComponent>(player))
+                arm(player, "bulbasaur", 5, stats);
+            std::vector<EntityID> birds;
+            for (int i = 0; i < count; ++i)
+            {
+                const EntityID id = i == 0 ? wild : creature(2 * kTile, static_cast<float>(i) * 0.5f * kTile, 19);
+                registry.add<WildComponent>(id);
+                arm(id, "charmander", 5, stats);
+                MovesetComponent &moves = registry.add<MovesetComponent>(id);
+                moves.slots[0] = assets->handle<MoveMetadata>("tackle");
+                moves.count = 1;
+                birds.push_back(id);
+            }
+            return birds;
+        }
 
         void startWild() { REQUIRE(start(wild).ok()); }
 
@@ -194,6 +224,53 @@ namespace
             return registry.has<CombatantComponent>(id) || registry.has<HealthBarComponent>(id) ||
                    registry.has<BattleAIComponent>(id);
         }
+        // Any of a battle's components, a reserve's too.
+        bool involved(EntityID id) const { return isCombatant(id) || registry.has<ReserveComponent>(id); }
+        // An opponent with all the components of a fighter, and not a reserve's.
+        bool fights(EntityID id) const
+        {
+            return registry.has<CombatantComponent>(id) && registry.has<HealthBarComponent>(id) &&
+                   registry.has<BattleAIComponent>(id) && !registry.has<ReserveComponent>(id);
+        }
+        bool waits(EntityID id) const { return registry.has<ReserveComponent>(id) && !isCombatant(id); }
+
+        std::vector<EntityID> rosterIds() const
+        {
+            std::vector<EntityID> ids;
+            for (const Opponent &opponent : director->opponents())
+                ids.push_back(opponent.id);
+            return ids;
+        }
+        int fightingCount() const
+        {
+            int count = 0;
+            for (const Opponent &opponent : director->opponents())
+                count += opponent.fighting ? 1 : 0;
+            return count;
+        }
+    };
+
+    // The facts about faints and the end, collected over several dispatches.
+    struct GroupFacts
+    {
+        std::vector<EntityID> fainted;
+        std::vector<EntityID> defeated;
+        std::vector<BattleOutcome> ended;
+
+        explicit GroupFacts(EventBus &events)
+            : faints_(events.subscribe<CombatantFainted>([this](const CombatantFainted &e) { fainted.push_back(e.entity); })),
+              defeats_(events.subscribe<OpponentDefeated>(
+                  [this](const OpponentDefeated &e) { defeated.push_back(e.opponent); })),
+              ends_(events.subscribe<BattleEnded>([this](const BattleEnded &e) { ended.push_back(e.outcome); }))
+        {
+        }
+        GroupFacts(const GroupFacts &) = delete; // the callbacks capture `this`
+        GroupFacts &operator=(const GroupFacts &) = delete;
+
+    private:
+        Subscription faints_;
+        Subscription defeats_;
+        Subscription ends_;
     };
 }
 
@@ -224,7 +301,7 @@ TEST_SUITE("BattleDirector")
         const auto started = TestEvents::drain<BattleStarted>(f.events);
         REQUIRE(started.size() == 1);
         CHECK(started[0].player == f.player);
-        CHECK(started[0].opponent == f.wild);
+        CHECK(started[0].opponents == std::vector<EntityID>{f.wild});
         CHECK(f.outcomes.empty());
     }
 
@@ -484,10 +561,10 @@ TEST_SUITE("BattleDirector")
         EntityID next = f.creature(kTile, kTile, 10);
         bool restarted = false;
         REQUIRE(f.director
-                    ->start({f.player, f.wild},
+                    ->start({f.player, {f.wild}},
                             [&](BattleOutcome)
                             {
-                                restarted = f.director->start({f.player, next}, f.record()).ok();
+                                restarted = f.director->start({f.player, {next}}, f.record()).ok();
                             })
                     .ok());
         f.setHP(f.wild, 0);
@@ -1262,6 +1339,470 @@ TEST_SUITE("BattleDirector")
         CHECK(f.registry.get<VelocityComponent>(f.wild)->vx == 0.f);
         CHECK(f.registry.get<MovementStateComponent>(f.wild)->current == MovementState::Idle);
         CHECK(f.registry.get<VelocityComponent>(f.player)->vx == 20.f);
+    }
+
+    // --- several opponents (group_battle G02, D127, D130, D136, D137) ---
+
+    TEST_CASE("three of five opponents fight and two wait in reserve, in the order of the setup")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(5);
+        REQUIRE(f.startGroup(birds, 3).ok());
+
+        CHECK(f.rosterIds() == birds);
+        for (std::size_t i = 0; i < birds.size(); ++i)
+        {
+            CAPTURE(i);
+            CHECK(f.director->opponents()[i].fighting == (i < 3));
+            CHECK(f.fights(birds[i]) == (i < 3));
+            CHECK(f.waits(birds[i]) == (i >= 3));
+        }
+        CHECK(f.registry.get<CombatantComponent>(birds[2])->side == BattleSide::Opponent);
+        CHECK(f.registry.get<VelocityComponent>(birds[2])->vx == 0.f); // who fights is stopped
+        CHECK(f.registry.get<VelocityComponent>(birds[3])->vx == 3.f); // a reserve isn't
+        CHECK(f.isCombatant(f.player));
+        CHECK_FALSE(f.registry.has<ReserveComponent>(f.player));
+
+        const auto started = TestEvents::drain<BattleStarted>(f.events);
+        REQUIRE(started.size() == 1);
+        CHECK(started[0].player == f.player);
+        CHECK(started[0].opponents == birds);
+    }
+
+    TEST_CASE("with room for everyone all fight; one at a time is the default, and 0 counts as 1")
+    {
+        for (const auto &[atOnce, fighting] : std::vector<std::pair<std::size_t, int>>{{9, 3}, {2, 2}, {1, 1}, {0, 1}})
+        {
+            CAPTURE(atOnce);
+            Fixture f;
+            REQUIRE(f.startGroup(f.flock(3), atOnce).ok());
+            CHECK(f.fightingCount() == fighting);
+            CHECK(f.registry.collect<ReserveComponent>().size() == static_cast<std::size_t>(3 - fighting));
+        }
+        CHECK(BattleSetup{}.atOnce == 1);
+    }
+
+    TEST_CASE("an opponent that faints leaves and the next reserve joins in the same step, its AI with its reach")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(5);
+        REQUIRE(f.startGroup(birds, 3).ok());
+        GroupFacts facts(f.events);
+        f.setHP(birds[1], 1);
+
+        std::vector<MoveHit> hits{f.hit(f.player, birds[1])};
+        f.director->resolveHits(hits);
+
+        CHECK(f.director->isRunning());
+        CHECK(f.outcomes.empty());
+        CHECK_FALSE(f.registry.alive(birds[1]));
+        CHECK(f.rosterIds() == std::vector<EntityID>{birds[0], birds[2], birds[3], birds[4]});
+        CHECK(f.fights(birds[3]));
+        CHECK_FALSE(f.waits(birds[3]));
+        CHECK(f.waits(birds[4]));
+        CHECK(f.fightingCount() == 3);
+        CHECK(f.registry.get<BattleAIComponent>(birds[3])->preferredRange == doctest::Approx(3 * kTile));
+        CHECK(f.registry.get<CombatantComponent>(birds[3])->cooldown == 0.f);
+        CHECK(f.registry.get<VelocityComponent>(birds[3])->vx == 0.f);
+        CHECK(f.registry.get<MovementStateComponent>(birds[3])->current == MovementState::Idle);
+
+        f.events.dispatch();
+        CHECK(facts.fainted == std::vector<EntityID>{birds[1]});
+        CHECK(facts.defeated == std::vector<EntityID>{birds[1]});
+        CHECK(facts.ended.empty());
+
+        // HP lowered by other code: the same, in update.
+        f.setHP(birds[0], 0);
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK(f.fights(birds[4]));
+        CHECK(f.registry.collect<ReserveComponent>().empty());
+        f.events.dispatch();
+        CHECK(facts.defeated == std::vector<EntityID>{birds[1], birds[0]});
+    }
+
+    TEST_CASE("Won only after the last opponent fainted, each reported once")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(5);
+        REQUIRE(f.startGroup(birds, 3).ok());
+        GroupFacts facts(f.events);
+        for (EntityID bird : birds)
+        {
+            REQUIRE(f.director->isRunning());
+            REQUIRE(f.fights(bird)); // it has joined by now
+            f.setHP(bird, 1);
+            std::vector<MoveHit> hits{f.hit(f.player, bird)};
+            f.director->resolveHits(hits);
+        }
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.director->opponents().empty());
+        CHECK_FALSE(f.isCombatant(f.player));
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
+        f.events.dispatch();
+        CHECK(facts.defeated == birds);
+        CHECK(facts.ended == std::vector<BattleOutcome>{BattleOutcome::Won});
+    }
+
+    TEST_CASE("two faints in one step: both are defeated and two reserves join")
+    {
+        for (const bool byHits : {true, false})
+        {
+            CAPTURE(byHits);
+            Fixture f;
+            const std::vector<EntityID> birds = f.flock(5);
+            REQUIRE(f.startGroup(birds, 3).ok());
+            GroupFacts facts(f.events);
+            if (byHits)
+            {
+                f.setHP(birds[0], 1);
+                f.setHP(birds[2], 1);
+                std::vector<MoveHit> hits{f.hit(f.player, birds[0]), f.hit(f.player, birds[2])};
+                f.director->resolveHits(hits);
+            }
+            else
+            {
+                f.setHP(birds[0], 0);
+                f.setHP(birds[2], 0);
+                f.director->update(kStep);
+            }
+            CHECK(f.director->isRunning());
+            CHECK(f.rosterIds() == std::vector<EntityID>{birds[1], birds[3], birds[4]});
+            CHECK(f.fightingCount() == 3);
+            CHECK(f.registry.collect<ReserveComponent>().empty());
+            f.events.dispatch();
+            CHECK(facts.defeated == std::vector<EntityID>{birds[0], birds[2]});
+        }
+    }
+
+    TEST_CASE("a hit by or on an opponent an earlier hit of the step beat is ignored, wild or not")
+    {
+        for (const bool wild : {true, false})
+        {
+            CAPTURE(wild);
+            Fixture f;
+            const std::vector<EntityID> birds = f.flock(3);
+            if (!wild)
+                f.registry.remove<WildComponent>(birds[0]);
+            REQUIRE(f.startGroup(birds, 2).ok());
+            f.setHP(birds[0], 1);
+            std::vector<MoveHit> hits{f.hit(f.player, birds[0]), f.hit(birds[0], f.player), f.hit(f.player, birds[0])};
+            f.director->resolveHits(hits);
+
+            CHECK(f.registry.alive(birds[0]) != wild);
+            CHECK(f.hp(f.player) == 24);
+            CHECK(f.director->isRunning());
+            CHECK(TestEvents::drain<CombatantDamaged>(f.events).size() == 1);
+        }
+    }
+
+    TEST_CASE("both out of HP in one step: Won against the last opponent, Lost if others are left, the beaten one defeated")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        GroupFacts facts(f.events);
+        f.setHP(birds[0], 0);
+        f.setHP(f.player, 0);
+        f.director->update(kStep);
+
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK_FALSE(f.registry.alive(birds[0]));
+        CHECK(f.hp(f.player) == 24);
+        CHECK(f.registry.get<VelocityComponent>(birds[1])->vx == 3.f); // it never joined
+        f.events.dispatch();
+        CHECK(facts.defeated == std::vector<EntityID>{birds[0]});
+        CHECK(facts.ended == std::vector<BattleOutcome>{BattleOutcome::Lost});
+
+        REQUIRE(f.startGroup({birds[2]}, 1).ok());
+        f.setHP(birds[2], 0);
+        f.setHP(f.player, 0);
+        f.director->update(kStep);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost, BattleOutcome::Won});
+    }
+
+    TEST_CASE("Fled when every fighting opponent is beyond the flee distance; a near reserve doesn't count")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        f.registry.get<PositionComponent>(birds[0])->x = 2 * kTile;
+        f.registry.get<PositionComponent>(birds[1])->x = -2 * kTile;
+        f.registry.get<PositionComponent>(birds[2])->x = 10 * kTile;
+        for (EntityID bird : birds)
+            f.registry.get<PositionComponent>(bird)->y = 0.f;
+        REQUIRE(f.startGroup(birds, 2).ok());
+
+        f.registry.get<PositionComponent>(f.player)->x = 5 * kTile; // 3 and 7 tiles away
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+
+        f.registry.get<PositionComponent>(f.player)->x = 9 * kTile; // 7 and 11, and 1 from the reserve
+        f.director->update(kStep);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Fled});
+    }
+
+    TEST_CASE("a reserve that joins near the player keeps the battle going, though the others are far")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(2);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        f.registry.get<PositionComponent>(birds[0])->x = 20 * kTile;
+        f.setHP(birds[0], 0);
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK(f.fights(birds[1]));
+    }
+
+    TEST_CASE("an opponent destroyed by other code is replaced and not reported; the last one aborts the battle")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(4);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        GroupFacts facts(f.events);
+
+        f.registry.destroy(birds[0]);
+        f.registry.destroy(birds[2]); // a reserve
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK(f.rosterIds() == std::vector<EntityID>{birds[1], birds[3]});
+        CHECK(f.fights(birds[1]));
+        CHECK(f.waits(birds[3]));
+
+        f.setHP(birds[1], 0); // one beaten in between doesn't make it a win
+        f.director->update(kStep);
+        REQUIRE(f.fights(birds[3]));
+        f.registry.destroy(birds[3]);
+        f.director->update(kStep);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Aborted});
+        CHECK_FALSE(f.isCombatant(f.player));
+        f.events.dispatch();
+        CHECK(facts.defeated == std::vector<EntityID>{birds[1]});
+        CHECK(facts.ended == std::vector<BattleOutcome>{BattleOutcome::Aborted});
+    }
+
+    TEST_CASE("the player destroyed by other code aborts the battle and releases every opponent")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        REQUIRE(f.startGroup(birds, 2).ok());
+        f.registry.destroy(f.player);
+        f.director->update(kStep);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Aborted});
+        for (EntityID bird : birds)
+            CHECK_FALSE(f.involved(bird));
+    }
+
+    TEST_CASE("the end releases fighters and reserves, and the survivors keep their HP")
+    {
+        for (const BattleOutcome outcome : {BattleOutcome::Lost, BattleOutcome::Fled, BattleOutcome::Aborted})
+        {
+            CAPTURE(static_cast<int>(outcome));
+            Fixture f;
+            const std::vector<EntityID> birds = f.flock(4);
+            REQUIRE(f.startGroup(birds, 2).ok());
+            f.setHP(birds[0], 7);
+            f.setHP(birds[1], 5);
+            if (outcome == BattleOutcome::Lost)
+                f.setHP(f.player, 0);
+            else if (outcome == BattleOutcome::Fled)
+                f.registry.get<PositionComponent>(f.player)->x = 30 * kTile;
+            else
+                f.events.publish(MapLoaded{"second", EntityID{}, EntityID{}}); // here the entities live on
+            f.events.dispatch();
+            f.director->update(kStep);
+
+            CHECK_FALSE(f.director->isRunning());
+            CHECK(f.director->opponents().empty());
+            CHECK_FALSE(f.involved(f.player));
+            for (EntityID bird : birds)
+            {
+                REQUIRE(f.registry.alive(bird));
+                CHECK_FALSE(f.involved(bird));
+            }
+            CHECK(f.hp(birds[0]) == 7);
+            CHECK(f.hp(birds[1]) == 5);
+            CHECK(f.hp(birds[2]) == 19);
+        }
+    }
+
+    TEST_CASE("a reserve can't use a move, isn't used, and can't be hit until it joins")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(2);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        CHECK(f.director->useMove(birds[1], 0, {0.f, 0.f}).error() == BattleError::NotInBattle);
+        f.attackOf(birds[1]) = AttackRequest{0, {0.f, 0.f}};
+        f.director->update(kStep);
+        CHECK_FALSE(dashing(f.registry, birds[1]));
+
+        std::vector<MoveHit> hits{f.hit(f.player, birds[1]), f.hit(birds[1], f.player)};
+        f.director->resolveHits(hits);
+        CHECK(f.hp(birds[1]) == 19);
+        CHECK(f.hp(f.player) == 24);
+
+        f.attackOf(birds[1]).reset(); // its brain sets one again after it joined
+        f.setHP(birds[0], 0);
+        f.director->update(kStep);
+        CHECK(f.director->useMove(birds[1], 0, {0.f, 0.f}).ok());
+    }
+
+    TEST_CASE("a reserve without HP is defeated where it waits, and never joins")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        GroupFacts facts(f.events);
+        f.setHP(birds[1], 0);
+        f.director->update(kStep);
+        CHECK(f.rosterIds() == std::vector<EntityID>{birds[0], birds[2]});
+        CHECK_FALSE(f.registry.alive(birds[1]));
+        CHECK(f.waits(birds[2]));
+        f.events.dispatch();
+        CHECK(facts.defeated == std::vector<EntityID>{birds[1]});
+    }
+
+    TEST_CASE("every fighting opponent has its own cooldown and press")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        REQUIRE(f.startGroup(birds, 2).ok());
+        f.setCooldown(birds[0], 0.5f);
+        f.attackOf(birds[0]) = AttackRequest{0, {0.f, 0.f}};
+        f.attackOf(birds[1]) = AttackRequest{0, {0.f, 0.f}};
+        f.director->update(0.25f);
+        CHECK(f.registry.get<CombatantComponent>(birds[0])->cooldown == doctest::Approx(0.25f));
+        CHECK_FALSE(dashing(f.registry, birds[0]));
+        CHECK(dashing(f.registry, birds[1]));
+    }
+
+    TEST_CASE("a faint that doesn't end the battle leaves the player's dash alone")
+    {
+        Fixture f;
+        f.readyToFight();
+        const EntityID second = f.creature(0.f, 3 * kTile, 19);
+        REQUIRE(f.startGroup({f.wild, second}, 1).ok());
+        f.setHP(f.wild, 1);
+        REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
+        for (int i = 0; i < 120 && f.registry.alive(f.wild); ++i)
+            f.step();
+        REQUIRE_FALSE(f.registry.alive(f.wild));
+        f.spatial.remove(f.wild); // the session's battle stages do it
+        CHECK(f.fights(second));
+        CHECK(dashing(f.registry, f.player)); // on its way back
+        CHECK(f.registry.get<PositionComponent>(f.player)->x > 0.f);
+
+        for (int i = 0; i < 120 && dashing(f.registry, f.player); ++i)
+            f.step();
+        CHECK_FALSE(dashing(f.registry, f.player));
+        CHECK(f.registry.get<PositionComponent>(f.player)->x == 0.f);
+        CHECK(f.director->isRunning());
+    }
+
+    TEST_CASE("an opponent beaten mid-dash is put back at its origin while the battle goes on (D104)")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(2);
+        f.registry.remove<WildComponent>(birds[0]); // kept, to look at it
+        REQUIRE(f.startGroup(birds, 1).ok());
+        const float home = f.registry.get<PositionComponent>(birds[0])->x;
+        REQUIRE(f.director->useMove(birds[0], 0, {home + 100.f, 0.f}).ok()); // away from the player
+        f.step();
+        f.step();
+        REQUIRE(f.registry.get<PositionComponent>(birds[0])->x != home);
+        f.setHP(birds[0], 0);
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK_FALSE(dashing(f.registry, birds[0]));
+        CHECK(f.registry.get<PositionComponent>(birds[0])->x == home);
+        CHECK_FALSE(f.involved(birds[0]));
+    }
+
+    TEST_CASE("MapLoaded after the registry was cleared forgets the whole roster")
+    {
+        Fixture f;
+        REQUIRE(f.startGroup(f.flock(5), 3).ok());
+        f.registry.clear(); // what the map load did before publishing MapLoaded
+        f.events.publish(MapLoaded{"second", EntityID{}, EntityID{}});
+        f.events.dispatch();
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.director->opponents().empty());
+        CHECK(f.outcomes.empty());
+
+        f.player = f.creature(0.f, 0.f, 24); // the new map's player
+        f.arm(f.player, "bulbasaur", 5, StatsComponent{10, 10, 10, 10, 10, {}});
+        f.wild = f.creature(2 * kTile, 0.f, 19);
+        const std::vector<EntityID> birds = f.flock(2);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        CHECK(f.rosterIds() == birds);
+    }
+
+    TEST_CASE("onDone may start the next battle with the survivors; the rest of the step's hits don't reach it")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        bool restarted = false;
+        const auto again = [&](BattleOutcome outcome)
+        {
+            CHECK(outcome == BattleOutcome::Lost);
+            CHECK_FALSE(f.director->isRunning()); // all of the first battle is gone
+            CHECK(f.director->opponents().empty());
+            CHECK(f.registry.collect<ReserveComponent>().empty());
+            restarted = f.startGroup({birds[2], birds[1]}, 1).ok();
+        };
+        REQUIRE(f.director->start({f.player, birds, 2}, again).ok());
+        f.setHP(f.player, 1);
+        std::vector<MoveHit> hits{f.hit(birds[0], f.player), f.hit(birds[2], f.player)};
+        f.director->resolveHits(hits);
+
+        REQUIRE(restarted);
+        CHECK(hits.empty());
+        CHECK(f.director->isRunning());
+        CHECK(f.rosterIds() == std::vector<EntityID>{birds[2], birds[1]});
+        CHECK(f.fights(birds[2]));
+        CHECK(f.waits(birds[1]));
+        CHECK_FALSE(f.involved(birds[0]));
+        CHECK(f.hp(f.player) == 24); // restored by the loss, not hit by the old battle's second hit
+        CHECK(f.outcomes.empty());
+    }
+
+    TEST_CASE("start refuses a group if anyone in it can't battle, and changes nothing")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        const EntityID rock = f.registry.create(); // not a creature
+        const EntityID ghost = f.registry.create(); // a creature without health
+        f.registry.add<CreatureComponent>(ghost);
+        const EntityID fainted = f.creature(kTile, 0.f, 10);
+        f.setHP(fainted, 0);
+        const EntityID gone = f.creature(kTile, 0.f, 10);
+        f.registry.destroy(gone);
+
+        auto refused = [&](const std::vector<EntityID> &opponents, BattleError expected)
+        {
+            CAPTURE(describe(expected));
+            const Result<void, BattleError> result = f.startGroup(opponents, 1);
+            REQUIRE_FALSE(result.ok());
+            CHECK(result.error() == expected);
+        };
+        refused({}, BattleError::NoOpponent);
+        refused({birds[0], f.player}, BattleError::SameEntity);
+        refused({birds[0], birds[1], birds[0]}, BattleError::SameEntity);
+        // The last one is checked too, though it would only wait in reserve.
+        refused({birds[0], birds[1], rock}, BattleError::NotACreature);
+        refused({birds[0], birds[1], ghost}, BattleError::NoHealth);
+        refused({birds[0], birds[1], fainted}, BattleError::Dead);
+        refused({birds[0], birds[1], gone}, BattleError::Dead);
+
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.director->opponents().empty());
+        for (EntityID id : {f.player, birds[0], birds[1]})
+        {
+            CHECK_FALSE(f.involved(id));
+            CHECK(f.registry.get<VelocityComponent>(id)->vx == 3.f);
+        }
+        CHECK(TestEvents::drain<BattleStarted>(f.events).empty());
+        CHECK(f.outcomes.empty());
+        CHECK(f.startGroup(birds, 1).ok()); // nothing is left behind
     }
 
     TEST_CASE("every built-in move motion type has a built-in handler")

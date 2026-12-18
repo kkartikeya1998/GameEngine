@@ -206,7 +206,7 @@ value, like `InteractionDirector`.
 enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Aborted };
 enum class BattleError   : std::uint8_t { AlreadyRunning, NotACreature, NoHealth, Dead, NotInBattle, OnCooldown, Busy, NoSuchMove };
 
-struct BattleSetup { EntityID player; EntityID opponent; };          // 1 vs 1 now; a list later (§11)
+struct BattleSetup { EntityID player; EntityID opponent; };          // 1 vs 1 here; a list since group_battle G02 (§11)
 using BattleDoneFn = std::function<void(BattleOutcome)>;
 
 class BattleDirector {
@@ -673,6 +673,7 @@ stateDiagram-v2
 | **Special attacks** (Ember, Water Gun, Vine Whip) | A `projectile` motion: `{"type": "projectile", "prefab": "prefabs/fx/ember", "speed", "range"}`. `MoveRunner` spawns the prefab with a `ProjectileComponent{owner, move, dir}`; `ProjectileSystem` (ecs) moves it, appends a `MoveHit` on the first opposing combatant and destroys it on hit/wall/range (`LifetimeComponent` as the range). Damage already uses `category: special` → Sp. Attack/Sp. Defense, and the move's type → effectiveness and STAB. The director doesn't change |
 | Type-based move sets | Species files list their moves; a Fire species lists `ember`. A `slot` key per binding (1–4) or a move wheel selects among them; `CombatIntent::slot` exists from B06 |
 | Status moves, effects (burn, paralysis) | `category: "status"` + `effects` list read by a registry (as item effects, D32), a `StatusComponent`, applied by the director |
-| Several opponents, trainer battles | `BattleSetup` holds lists per side; the `battle` step gains `opponents` (placed ids) or `trainer` (a trainer asset with a party). Bars, damage and AI already work per combatant |
+| Several opponents | In the director since group_battle G02: `BattleSetup {player, opponents, atOnce}`, a roster in joining order, the others in reserve (`ReserveComponent`) until one leaves (D130, D136, D137). A swarm brings its members from G04 ([docs/13_group_battle](../13_group_battle/PLAN.md)) |
+| Trainer battles | A party is a roster with `atOnce` 1. Missing: a way to build its `BattleSetup` (a trainer asset with a party), and to spawn a member as it joins (group_battle PLAN, *Trainers later*) |
 | Experience, levels, catching | Subscribers to `BattleEnded`/`CombatantFainted`; catching is an item effect that calls a director command |
 | Battle music, camera shake | Subscribers to `BattleStarted`/`CombatantDamaged` in `state/` |
