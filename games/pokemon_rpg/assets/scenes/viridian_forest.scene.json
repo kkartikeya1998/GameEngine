@@ -60,8 +60,8 @@
       "prefab": "pokemon/spearow",
       "at": [6.75, 2.5],
       "components": {
-        "creature": { "level": [3, 5] },
-        "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.25 },
+        "creature": { "level": [2, 4] },
+        "interactable": { "interaction": "swarm_ambush", "trigger": "proximity", "radius": 1.25 },
         "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
       }
     },
@@ -70,8 +70,8 @@
       "prefab": "pokemon/spearow",
       "at": [7.0, 3.25],
       "components": {
-        "creature": { "level": [3, 5] },
-        "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.25 },
+        "creature": { "level": [2, 4] },
+        "interactable": { "interaction": "swarm_ambush", "trigger": "proximity", "radius": 1.25 },
         "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
       }
     },
@@ -80,8 +80,8 @@
       "prefab": "pokemon/spearow",
       "at": [8.0, 3.375],
       "components": {
-        "creature": { "level": [3, 5] },
-        "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.25 },
+        "creature": { "level": [2, 4] },
+        "interactable": { "interaction": "swarm_ambush", "trigger": "proximity", "radius": 1.25 },
         "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
       }
     },
@@ -90,8 +90,8 @@
       "prefab": "pokemon/spearow",
       "at": [8.75, 3.125],
       "components": {
-        "creature": { "level": [3, 5] },
-        "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.25 },
+        "creature": { "level": [2, 4] },
+        "interactable": { "interaction": "swarm_ambush", "trigger": "proximity", "radius": 1.25 },
         "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
       }
     },
@@ -100,8 +100,8 @@
       "prefab": "pokemon/fearow",
       "at": [7.75, 2.75],
       "components": {
-        "creature": { "level": [6, 8] },
-        "interactable": { "name": "Fearow", "interaction": "wild_battle" },
+        "creature": { "level": [6, 7] },
+        "interactable": { "name": "Fearow", "interaction": "swarm_battle" },
         "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
       }
     },
@@ -113,7 +113,8 @@
         "swarm": {
           "leader": "fearow_1",
           "members": ["spearow_1", "spearow_2", "spearow_3", "spearow_4"],
-          "roam": [2, 0.75]
+          "roam": [2, 0.75],
+          "battle": { "atOnce": 3 }
         }
       }
     }

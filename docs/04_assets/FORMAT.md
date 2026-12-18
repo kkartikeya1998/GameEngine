@@ -497,7 +497,8 @@ now and then as the swarm goes on.
 
 ```json
 { "id": "forest_swarm", "prefab": "swarms/flock", "at": [8, 2.75],
-  "components": { "swarm": { "leader": "fearow_1", "members": ["spearow_1", "spearow_2"], "roam": [2, 0.75] } } }
+  "components": { "swarm": { "leader": "fearow_1", "members": ["spearow_1", "spearow_2"], "roam": [2, 0.75],
+                             "battle": { "atOnce": 3 } } } }
 ```
 
 - `leader` is an entity id; left out, the swarm has none. `members` (required) lists the others, without the leader, in
@@ -824,7 +825,7 @@ target), and waits until it ends (battle B06, D50, D54):
   try again should be `"repeatable": true`.
 - `trainer` is gone (an unknown key): trainer battles are later work.
 
-The game has two battles, both shared scripts that any wild creature can name, and both `repeatable`:
+The game's battles are shared scripts that any wild creature can name, all `repeatable`:
 
 - `wild_battle`: the battle, with a line for each outcome. The Bulbasaur of `route_1` offers it on a press next to
   its gift, as the options `Battle` and `Talk` (the menu shows `Bulbasaur: Battle`, `Bulbasaur: Talk`, `Cancel`; once
@@ -832,10 +833,14 @@ The game has two battles, both shared scripts that any wild creature can name, a
   press, alone (no menu).
 - `wild_ambush`: an `alert` (a "!" over the Pokemon for 1 s, the world keeps running), then the same battle. The Charmanders of `viridian_forest` and
   `route_1` run it on a `proximity` trigger with a radius of 1.5 tiles.
+- `swarm_battle` and `swarm_ambush`: the same steps with a flock's lines ("The flock is beaten!", "You got away from the
+  flock!", D135). The Fearow of `viridian_forest` runs the first on a press, its Spearow the second on a `proximity`
+  trigger with a radius of 1.25 tiles; their swarm fights together, three at a time (group_battle G05).
 
-A won battle against a wild creature gives the player exp (§2, `game.json` `experience`; §4, species `baseExp`). The wild levels are
-set so that the player's level 5 Squirtle reaches its first evolution (level 7) after 3–4 wins: the first Pokemon of
-each map at 3–5, the second at 3–4 (exp_evo E10).
+Each wild creature that faints gives the player exp at once, whatever the battle's end (D131; §2, `game.json` `experience`;
+§4, species `baseExp`). The wild levels are set so that the player's level 5 Squirtle reaches its first evolution (level 7) after 3–4 wins: the first Pokemon of
+each map at 3–5, the second at 3–4 (exp_evo E10). The flock's are lower, Spearow 2–4 and Fearow 6–7, as it fights
+together (D133).
 
 ## 9. Migration example
 

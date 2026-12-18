@@ -6,7 +6,8 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-**G05: The flock of viridian_forest fights** ⚑.
+**G06: The player's HP in the HUD** ⚑, once the owner's tests of G05 passed and the flock battle was played (the place to
+judge the numbers; all but the 3 s turn limit are content, see the [README](README.md)).
 
 G01–G05 give a playable flock battle. G06 and G07 add the HUD.
 
@@ -20,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | G02 | Several opponents in the director ⚑ | done | e55b0f8 | 2026-12-18 | `BattleSetup {player, opponents, atOnce}`, `ReserveComponent`, `opponents()`, `NoOpponent`; `settle()` decides defeats, Won, Lost, Aborted and who joins. The battle step still passes one opponent. No behaviour change |
 | G03 | Taking turns ⚑ | done | dbf2850, f42931b | 2026-12-18 | `BattleTurn` in `BattleAIComponent`, which reserves have too; `BattleAISystem::update` takes a `Tuning` (`tuningOf`); `game.json` `battle`: `attackers`, `circle`, `reserveCircle`, `linger`. No behaviour change: no shipped battle has more than one opponent |
 | G04 | A swarm that fights together ⚑ | done | 42793f3 | 2026-12-18 | `swarm.battle.atOnce` (`SwarmComponent::fightAtOnce`), `SwarmQuery::partyOf`, `BattleDirector::setupAgainst`, used by the battle step. No behaviour change: no shipped swarm has the key yet |
-| G05 | The flock of viridian_forest fights ⚑ | todo | | | The first playable flock battle |
+| G05 | The flock of viridian_forest fights ⚑ | done, tests pending | | 2026-12-18 | `swarm.battle.atOnce` 3, Spearow 2–4, Fearow 6–7, `swarm_ambush` and `swarm_battle`. Content only. **Behaviour change (intended): the flock fights together** |
 | G06 | The player's HP in the HUD ⚑ | todo | | | Independent of the others |
 | G07 | The opponents' list ⚑ | todo | | | |
 
@@ -38,6 +39,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Planning | Losing is better than fleeing: it restores the player's HP, and the opponents keep their damage either way (D54, D130) | The owner's call, if it feels wrong |
 | Planning | `2 · level / 5` is cut to whole steps, so damage jumps at levels 3, 5, 8 and 10 and hardly changes in between | None; keep it in mind when choosing wild levels |
 | Planning | The `rpg-engine-dev` skill's table still has the old folder names and names actor_state as the active plan (also in docs/12_swarm, *Discovered issues*). `.claude` isn't in the repository | With G01, if the owner agrees |
+| G05 | At the top of its circle a reserve is drawn out of view: 2 tiles above the player plus the 0.75 tile it flies at is more than the 2.25 tiles in view. Only its shadow stays, for about a quarter of the round | The owner's call after playing: a smaller `reserveCircle`, or leave it |
 
 ## Session log
 
@@ -45,6 +47,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G05 | The flock of viridian_forest fights. Content only: the map (imported), two scripts, no C++ but tests. New README. Tests: ShippedContent (the limit, levels and scripts; the two scripts' steps and lines; the circle out of every dash's reach for the largest boxes, the reserves' circle inside the view). Debug and Release build; tests and game not run (the owner's) |
 | 2026-12-18 | G04 | Tests passed (owner). G04 marked done |
 | 2026-12-18 | G04 | A swarm that fights together. Settled in the code: a member without HP gives no party, so the target stands alone and `start` refuses it as before; members equally near join in the swarm's order; `battle` without `atOnce` is an error. Tests: the new SwarmQuery, GameComponents, SceneParser, BattleDirector (`setupAgainst`), GameSession (a member's script brings the swarm and goes on after that member fainted; without `battle` one opponent). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | G03 | Tests passed (owner), after the battle_circles fixture got its font (f42931b). G03 marked done |

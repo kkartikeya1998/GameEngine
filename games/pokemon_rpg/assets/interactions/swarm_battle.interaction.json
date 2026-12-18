@@ -1,0 +1,9 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "battle",
+      "won":  [ { "type": "dialogue", "text": "The flock is beaten!" } ],
+      "lost": [ { "type": "dialogue", "text": "You ran back to safety..." } ],
+      "fled": [ { "type": "dialogue", "text": "You got away from the flock!" } ] }
+  ]
+}

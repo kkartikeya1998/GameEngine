@@ -264,7 +264,8 @@ While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `Heal
 `GameplayRenderer` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
 Only a script's `battle` step starts a battle in the game: `wild_battle` (the "Battle" option of `route_1`'s
 Bulbasaur, and a press on `viridian_forest`'s Bulbasaur) and `wild_ambush` (the proximity trigger of both Charmanders,
-E10). A defeated wild opponent gives exp (`ProgressionService`, through `OpponentDefeated`). The whole battle system, across
+E10), and `swarm_battle` and `swarm_ambush` for the flock of `viridian_forest` (a press on the Fearow, the Spearows'
+proximity trigger; group_battle G05). A defeated wild opponent gives exp (`ProgressionService`, through `OpponentDefeated`). The whole battle system, across
 its layers, is described in [game-battle](game-battle.md).
 
 ## 6. Notes and risks
