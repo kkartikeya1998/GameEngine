@@ -13,6 +13,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
+#include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
 #include "pokemon_rpg/events/WorldEvents.h"
@@ -175,6 +176,11 @@ void GameSession::mark(EntityID owner, Vec2f offset, std::string text, Color col
         return;
     const Vec2f at{pos->x, pos->y}; // copied: spawning may move the Position pool
     FloatingTextSystem::spawnMarker(registry, owner, at, offset, std::move(text), color, seconds);
+}
+
+void GameSession::showHit(AssetHandle<MoveMetadata> move, Vec2f at)
+{
+    MoveEffectSystem::hit(world_.registry(), ctx_.assets, move, at);
 }
 
 void GameSession::applyForm(EntityID entity, const std::string &speciesId)

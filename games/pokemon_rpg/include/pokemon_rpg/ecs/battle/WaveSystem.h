@@ -22,7 +22,8 @@ struct WaveShape;
 // touch, whose span overlaps [z, z + height]: one that has jumped higher at
 // that moment is hit later if it comes down inside. A reserve is no combatant.
 // It is gone after its range, when its middle leaves `limits` (the map, or a
-// battle's field), or when its attacker no longer fights.
+// battle's field), or when its attacker no longer fights. Whichever it was, it
+// leaves a WaveEndComponent entity where it was.
 // ---------------------------------------------------------------------------
 namespace WaveSystem
 {

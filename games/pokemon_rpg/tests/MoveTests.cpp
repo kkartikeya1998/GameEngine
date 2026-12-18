@@ -170,17 +170,23 @@ TEST_SUITE("Moves")
     {
         const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});
         CHECK(assets->find<MoveMetadata>("splash")->effects.travel == "fx/splash");
+        CHECK(assets->find<MoveMetadata>("splash")->effects.cast == "fx/splash");
+        CHECK(assets->find<MoveMetadata>("splash")->effects.hit == "fx/splash");
         CHECK(assets->find<MoveMetadata>("tackle")->effects.travel.empty());
+        CHECK(assets->find<MoveMetadata>("tackle")->effects.cast.empty());
+        CHECK(assets->find<MoveMetadata>("tackle")->effects.hit.empty());
 
         TempFolder folder("move_effects_moves");
         folder.write("moves/bad.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
-            "motion": {"type": "dash", "range": 1, "speed": 5}, "effects": {"travel": "fx/none"}})");
+            "motion": {"type": "dash", "range": 1, "speed": 5}, "effects": {"travel": "fx/none", "cast": "fx/no_cast", "hit": "fx/no_hit"}})");
         folder.write("moves/typo.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
             "motion": {"type": "dash", "range": 1, "speed": 5}, "effects": {"trvel": "fx/none"}})");
         const std::string path = folder.path().string();
         const std::string error = loadError({"creatures", path.c_str()});
         CAPTURE(error);
         CHECK(error.find("effects.travel: unknown AnimationSet 'fx/none'") != std::string::npos);
+        CHECK(error.find("effects.cast: unknown AnimationSet 'fx/no_cast'") != std::string::npos);
+        CHECK(error.find("effects.hit: unknown AnimationSet 'fx/no_hit'") != std::string::npos);
         CHECK(error.find("effects.trvel: unknown key") != std::string::npos);
     }
 

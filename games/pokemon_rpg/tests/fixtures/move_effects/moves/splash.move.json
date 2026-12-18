@@ -1,5 +1,5 @@
 {
   "type": "normal", "category": "special", "power": 40, "cooldown": 1,
   "motion": { "type": "wave", "range": 2, "speed": 4, "size": 1, "height": 0.25 },
-  "effects": { "travel": "fx/splash" }
+  "effects": { "travel": "fx/splash", "cast": "fx/splash", "hit": "fx/splash" }
 }

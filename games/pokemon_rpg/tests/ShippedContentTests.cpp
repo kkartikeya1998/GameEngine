@@ -573,6 +573,18 @@ TEST_SUITE("ShippedContent")
         for (const float seconds : travel.durations)
             rise += seconds;
         CHECK(rise < wave->range / wave->speed);
+        // Its end goes on from the crest, which the last frame of the rise holds.
+        REQUIRE(art->clips.contains(MoveEffects::kEndClip));
+        CHECK(art->clips.at(MoveEffects::kEndClip).offsetOf(0) == travel.offsetOf(travel.frameCount() - 1));
+        // It is let go when the cast's clip does (its impact_ms, D161): at the start of one of its frames.
+        const AnimationSet *castArt = f.assets.find<AnimationSet>(surf->effects.cast);
+        REQUIRE(castArt != nullptr);
+        const AnimationSet::Clip &cast = castArt->clips.at(MoveEffects::kCastClip);
+        float release = 0.f;
+        for (int frame = 0; frame < 6; ++frame) // water-cast bursts in frame 6
+            release += cast.duration(frame);
+        CHECK(wave->windup == doctest::Approx(release));
+        CHECK(f.assets.find<MoveMetadata>("tackle")->effects.hit == "fx/impacts/hit-spark");
         for (const std::string &id : {std::string("pokemon/squirtle"), std::string(f.manifest.player)})
         {
             CAPTURE(id);

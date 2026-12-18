@@ -43,4 +43,14 @@ struct WaveComponent
     std::vector<engine::EntityID> hit; // each is hit once
 };
 
+// Where a wave was over, on an entity of its own (with its PositionComponent), for
+// its art only: it hits nobody. MoveEffectSystem turns it into the wave's end.
+struct WaveEndComponent
+{
+    engine::AssetHandle<MoveMetadata> move;
+    engine::Vec2f dir{0.f, 1.f};
+    float z = 0.f;
+    float size = 0.f; // world px, the wave's
+};
+
 } // namespace pokemon_rpg

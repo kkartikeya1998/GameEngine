@@ -1,28 +1,41 @@
-// Tests for MoveEffectSystem and poseTowards (pokemon_rpg/ecs/graphics/): the art
-// of what a move throws. fixtures/move_effects/: the wave move "splash", whose
-// "travel" is the set fx/splash (frames of 32 x 16, the clip is frames 1 and 2).
+// Tests for MoveEffectSystem, OneShotEffect and poseTowards (pokemon_rpg/ecs/graphics/):
+// the art of moves. fixtures/move_effects/: the wave move "splash", whose effects
+// are all the set fx/splash, frames of 32 x 16: "travel" is frames 1 and 2, "end"
+// 3 and 4 (0.3 s), "cast" 0 (0.5 s), "hit" 2 and 3 (0.5 s).
 #include <doctest/doctest.h>
 
 #include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "TestAssets.h"
 #include "engine/assets/metadata/AnimationSet.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
+#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
 using engine::AnimationComponent;
 using engine::AnimationSet;
 using engine::AnimationSystem;
+using engine::CollisionComponent;
 using engine::EntityID;
 using engine::IntRect;
 using engine::PositionComponent;
@@ -51,6 +64,32 @@ namespace
             registry.add<WaveComponent>(id, wave);
             return id;
         }
+
+        // At (100, 100) with a box of 16 x 10, 20 high: its body's middle is (100, 85).
+        EntityID fighter(BattleSide side = BattleSide::Player)
+        {
+            const EntityID id = registry.create();
+            registry.add<PositionComponent>(id, 100.f, 100.f);
+            registry.add<CollisionComponent>(id, 0.f, 0.f, 16.f, 10.f).sizeZ = 20.f;
+            registry.add<ActionComponent>(id);
+            registry.add<CombatantComponent>(id).side = side;
+            return id;
+        }
+
+        void windUp(EntityID id, const char *move, MotionState motion = WaveState{})
+        {
+            REQUIRE(ActorAction::start(*registry.get<ActionComponent>(id),
+                                       UsingMove{assets->handle<MoveMetadata>(move), "attack", std::move(motion)}));
+        }
+
+        std::vector<EntityID> sprites() { return registry.collect<SpriteAssetComponent>(); }
+        void casts() { MoveEffectSystem::updateCasts(registry, *assets); }
+        Vec2f at(EntityID id)
+        {
+            const auto *pos = registry.get<PositionComponent>(id);
+            return {pos->x, pos->y};
+        }
+        std::string clip(EntityID id) { return registry.get<AnimationComponent>(id)->currentAnimation; }
     };
 }
 
@@ -110,6 +149,161 @@ TEST_SUITE("MoveEffect")
         const EntityID plain = f.wave("tackle", {1.f, 0.f});
         MoveEffectSystem::update(f.registry, *f.assets);
         CHECK_FALSE(f.registry.has<SpriteAssetComponent>(plain));
+    }
+
+    TEST_CASE("a one-shot plays its clip once, can be drawn at once, is in nobody's way and is then gone")
+    {
+        Fixture f;
+        CHECK(OneShotEffect::spawn(f.registry, *f.assets, {.set = "fx/none", .clip = "hit"}) == engine::NullEntity);
+        CHECK(OneShotEffect::spawn(f.registry, *f.assets, {.set = "fx/splash", .clip = "none"}) == engine::NullEntity);
+        CHECK(f.sprites().empty());
+
+        const EntityID id =
+            OneShotEffect::spawn(f.registry, *f.assets, {.set = "fx/splash", .clip = "hit", .position = {50.f, 60.f}});
+        REQUIRE(f.registry.alive(id));
+        CHECK(f.at(id) == Vec2f{50.f, 60.f});
+        CHECK_FALSE(f.registry.has<CollisionComponent>(id));
+        const auto *frame = f.registry.get<SpriteFrameComponent>(id);
+        CHECK(frame->textureRect == IntRect{{64, 0}, {32, 16}});
+        CHECK_FALSE(frame->texturePath.empty());
+        CHECK(frame->offset == Vec2f{0.f, 8.f});
+
+        LifetimeSystem::update(f.registry, 0.45f);
+        CHECK(f.registry.alive(id));
+        LifetimeSystem::update(f.registry, 0.1f);
+        CHECK_FALSE(f.registry.alive(id));
+    }
+
+    TEST_CASE("where a wave was over its end is played once, standing as the wave did")
+    {
+        Fixture f;
+        const EntityID mark = f.registry.create();
+        f.registry.add<PositionComponent>(mark, 70.f, 80.f);
+        f.registry.add<WaveEndComponent>(
+            mark, WaveEndComponent{f.assets->handle<MoveMetadata>("splash"), {-1.f, 0.f}, 12.f, 96.f});
+        MoveEffectSystem::update(f.registry, *f.assets);
+        CHECK(f.registry.collect<WaveEndComponent>().empty());
+        REQUIRE(f.sprites().size() == 1);
+        const EntityID end = f.sprites()[0];
+        CHECK(f.clip(end) == MoveEffects::kEndClip);
+        CHECK(f.at(end) == Vec2f{70.f, 80.f});
+        CHECK(f.registry.get<SpriteAssetComponent>(end)->layer == RenderLayer::Characters);
+        CHECK(f.registry.get<SpriteAssetComponent>(end)->sortOffset == 24.f);
+        CHECK(f.registry.get<EffectPoseComponent>(end)->mirrored);
+        CHECK(f.registry.get<EffectPoseComponent>(end)->z == 12.f);
+        CHECK(f.registry.get<LifetimeComponent>(end)->remainingSeconds == doctest::Approx(0.3f));
+
+        Fixture g; // a move without art
+        const EntityID plain = g.registry.create();
+        g.registry.add<PositionComponent>(plain, 0.f, 0.f);
+        g.registry.add<WaveEndComponent>(plain, WaveEndComponent{g.assets->handle<MoveMetadata>("tackle")});
+        MoveEffectSystem::update(g.registry, *g.assets);
+        CHECK_FALSE(g.registry.alive(plain));
+        CHECK(g.sprites().empty());
+    }
+
+    TEST_CASE("a cast is on its user's body, whichever side it is on, follows it in the windup and plays on after it")
+    {
+        for (const BattleSide side : {BattleSide::Player, BattleSide::Opponent})
+        {
+            Fixture f;
+            const EntityID user = f.fighter(side);
+            f.casts();
+            CHECK(f.sprites().empty());
+            f.windUp(user, "splash");
+            f.casts();
+            f.casts();
+            REQUIRE(f.sprites().size() == 1); // one for the windup
+            const EntityID cast = f.sprites()[0];
+            CHECK(f.clip(cast) == MoveEffects::kCastClip);
+            CHECK(f.at(cast) == Vec2f{100.f, 85.f});
+
+            f.registry.get<PositionComponent>(user)->x = 140.f;
+            f.casts();
+            CHECK(f.at(cast) == Vec2f{140.f, 85.f});
+
+            ActorAction::finish(*f.registry.get<ActionComponent>(user)); // let go
+            f.casts();
+            f.registry.get<PositionComponent>(user)->x = 180.f;
+            // A hit from here on doesn't take it away.
+            (void)ActorAction::hurt(*f.registry.get<ActionComponent>(user), 0.2f);
+            f.casts();
+            REQUIRE(f.registry.alive(cast));
+            CHECK(f.at(cast) == Vec2f{140.f, 85.f});
+
+            ActorAction::finish(*f.registry.get<ActionComponent>(user));
+            f.windUp(user, "splash"); // the next one has its own
+            f.casts();
+            CHECK(f.sprites().size() == 2);
+        }
+    }
+
+    TEST_CASE("a cast whose windup is cut short is gone: by a hit, the battle's end or its user's")
+    {
+        for (const int how : {0, 1, 2})
+        {
+            CAPTURE(how);
+            Fixture f;
+            const EntityID user = f.fighter();
+            f.windUp(user, "splash");
+            f.casts();
+            REQUIRE(f.sprites().size() == 1);
+            if (how == 0)
+                (void)ActorAction::hurt(*f.registry.get<ActionComponent>(user), 0.2f);
+            else if (how == 1)
+            {
+                (void)ActorAction::interrupt(*f.registry.get<ActionComponent>(user), InterruptReason::BattleEnded);
+                f.registry.remove<CombatantComponent>(user);
+            }
+            else
+                f.registry.destroy(user);
+            f.casts();
+            CHECK(f.sprites().empty());
+        }
+    }
+
+    TEST_CASE("a dash shows its cast in its windup only, and a move without one shows none")
+    {
+        Fixture f;
+        const EntityID user = f.fighter();
+        DashState dash;
+        dash.phase = DashPhase::Windup;
+        f.windUp(user, "splash", dash);
+        f.casts();
+        REQUIRE(f.sprites().size() == 1);
+        ActorAction::motion<DashState>(f.registry.get<ActionComponent>(user))->phase = DashPhase::Out;
+        f.registry.get<PositionComponent>(user)->x = 150.f;
+        f.casts();
+        REQUIRE(f.sprites().size() == 1);
+        CHECK(f.at(f.sprites()[0]) == Vec2f{100.f, 85.f}); // the rush leaves it behind
+
+        Fixture g;
+        g.windUp(g.fighter(), "tackle");
+        g.casts();
+        CHECK(g.sprites().empty());
+    }
+
+    TEST_CASE("a hit plays the move's hit effect where it is told; a move without one, and no move, play nothing")
+    {
+        Fixture f;
+        MoveEffectSystem::hit(f.registry, *f.assets, f.assets->handle<MoveMetadata>("splash"), {30.f, 40.f});
+        REQUIRE(f.sprites().size() == 1);
+        CHECK(f.clip(f.sprites()[0]) == MoveEffects::kHitClip);
+        CHECK(f.at(f.sprites()[0]) == Vec2f{30.f, 40.f});
+        MoveEffectSystem::hit(f.registry, *f.assets, f.assets->handle<MoveMetadata>("tackle"), {30.f, 40.f});
+        MoveEffectSystem::hit(f.registry, *f.assets, {}, {30.f, 40.f});
+        CHECK(f.sprites().size() == 1);
+    }
+
+    TEST_CASE("the middle of a body is raised by its z and half its height; one without a height stays on the ground")
+    {
+        Fixture f;
+        const EntityID id = f.fighter();
+        f.registry.add<ElevationComponent>(id).z = 6.f;
+        CHECK(bodyMiddle(f.registry, id) == Vec2f{100.f, 79.f});
+        f.registry.get<CollisionComponent>(id)->sizeZ = kUnbounded;
+        CHECK(bodyMiddle(f.registry, id) == Vec2f{100.f, 89.f});
+        CHECK_FALSE(bodyMiddle(f.registry, f.registry.create()).has_value());
     }
 }
 

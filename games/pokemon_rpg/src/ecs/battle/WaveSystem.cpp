@@ -135,7 +135,15 @@ void update(Registry &registry, const FloatRect &limits, std::vector<MoveHit> &h
             over.push_back(id);
     });
     for (const EntityID id : over)
+    {
+        const auto &wave = *registry.get<WaveComponent>(id);
+        const WaveEndComponent end{wave.move, wave.dir, wave.z, wave.shape.size};
+        const PositionComponent at = *registry.get<PositionComponent>(id);
         registry.destroy(id);
+        const EntityID mark = registry.create();
+        registry.add<PositionComponent>(mark, at);
+        registry.add<WaveEndComponent>(mark, end);
+    }
 }
 } // namespace WaveSystem
 

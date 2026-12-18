@@ -53,6 +53,9 @@ namespace ActorAction
     const UsingMove *usingMove(const ActionComponent *action);
     UsingMove *usingMove(ActionComponent *action);
 
+    // Whether it is in the windup of its move: the tell, before the dash or the wave.
+    bool isWindingUp(const ActionComponent *action);
+
     // The state of its move's motion if that motion is a T, or nullptr.
     template <class T>
     const T *motion(const ActionComponent *action)

@@ -153,13 +153,26 @@ std::vector<std::string> SessionContent::checkMoveEffects(const AssetDatabase &a
     std::vector<std::string> errors;
     assets.repository<MoveMetadata>().forEach([&](const std::string &id, const MoveMetadata &move)
     {
-        if (move.effects.travel.empty())
-            return;
-        const AnimationSet *set = assets.find<AnimationSet>(move.effects.travel);
-        if (set && !set->clips.contains(MoveEffects::kTravelClip))
-            errors.push_back(std::format("{}: effects.travel: '{}' has no clip '{}'",
-                                         (assetRoot / "moves" / (id + ".move.json")).generic_string(),
-                                         move.effects.travel, MoveEffects::kTravelClip));
+        const std::string file = (assetRoot / "moves" / (id + ".move.json")).generic_string();
+        const auto check = [&](const char *key, const std::string &setId, const char *clip, bool required, bool once)
+        {
+            const AnimationSet *set = setId.empty() ? nullptr : assets.find<AnimationSet>(setId);
+            if (!set)
+                return;
+            const auto found = set->clips.find(clip);
+            if (found == set->clips.end())
+            {
+                if (required)
+                    errors.push_back(std::format("{}: effects.{}: '{}' has no clip '{}'", file, key, setId, clip));
+            }
+            else if (once && found->second.loop)
+                errors.push_back(std::format("{}: effects.{}: the clip '{}' of '{}' is played once and must not loop",
+                                             file, key, clip, setId));
+        };
+        check("cast", move.effects.cast, MoveEffects::kCastClip, true, true);
+        check("travel", move.effects.travel, MoveEffects::kTravelClip, true, false);
+        check("travel", move.effects.travel, MoveEffects::kEndClip, false, true);
+        check("hit", move.effects.hit, MoveEffects::kHitClip, true, true);
     });
     return errors;
 }

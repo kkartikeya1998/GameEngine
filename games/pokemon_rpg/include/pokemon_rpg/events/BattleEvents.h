@@ -10,7 +10,8 @@
 
 namespace pokemon_rpg
 {
-struct Species; // content/metadata/Species.h; a handle only needs the name
+struct MoveMetadata; // content/metadata/MoveMetadata.h; a handle only needs the name
+struct Species;      // content/metadata/Species.h
 
 /// @file
 /// Battle events: how a battle starts, its hits and how it ends
@@ -38,8 +39,9 @@ struct BattleStarted
 /// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
 /// HP (0 against an immune target), leaving it `hpLeft`. `effectiveness` is
 /// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
-/// `move` is the move's display name; `position` is where the target was, as
-/// a fainted wild target is gone by the time the event is delivered.
+/// `move` is the move's display name and `used` the move itself. `position` is
+/// where the target was and `middle` the middle of its body as drawn (bodyMiddle),
+/// as a fainted wild target is gone by the time the event is delivered.
 struct CombatantDamaged
 {
     engine::EntityID attacker;
@@ -49,6 +51,8 @@ struct CombatantDamaged
     int hpLeft = 0;
     float effectiveness = 1.f;
     engine::Vec2f position{0.f, 0.f};
+    engine::AssetHandle<MoveMetadata> used{};
+    engine::Vec2f middle{0.f, 0.f};
 };
 
 /// BattleDirector::resolveHits: a hit left `entity` with no HP. For an

@@ -35,6 +35,7 @@
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
+#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmQuery.h"
@@ -613,7 +614,8 @@ bool BattleDirector::apply(const MoveHit &hit)
     (void)health_.damage(hit.target, amount); // the event reports the move's damage, even past 0 HP
     const int hpLeft = hpOf(registry_, hit.target);
     events_.publish(
-        CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, input.effectiveness, where});
+        CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, input.effectiveness, where, hit.move,
+                         bodyMiddle(registry_, hit.target).value_or(where)});
     LOG_DEBUG(std::format("BattleDirector: {} hit {} with {} for {} (x{}), {} HP left", hit.attacker.index,
                           hit.target.index, move.name, amount, input.effectiveness, hpLeft));
 

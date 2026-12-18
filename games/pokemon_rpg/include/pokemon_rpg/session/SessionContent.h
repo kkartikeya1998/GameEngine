@@ -48,8 +48,8 @@ struct SessionContent
                                const engine::IMetadataSource &source, const engine::ComponentRegistry &components,
                                const engine::AssetDatabase &assets);
 
-    // Every set a move's effects name has the clip it is played by (MoveEffects);
-    // that the set exists is checked when the assets load. One error per problem.
+    // Every set a move's effects name has the clip it is played by (MoveEffects;
+    // a travel set needs no "end"), and one that is played once doesn't loop; that the set exists is checked when the assets load. One error per problem.
     static std::vector<std::string> checkMoveEffects(const engine::AssetDatabase &assets,
                                                      const std::filesystem::path &assetRoot);
 

@@ -269,6 +269,10 @@ void buildSessionSchedule(SessionScheduler &s)
               const std::optional<BattleArea> field = ctx.battles.atVenue() ? ctx.battles.area() : std::nullopt;
               WaveSystem::update(ctx.registry, field ? field->bounds() : mapWorldBounds(ctx.map), ctx.hits, dt);
           });
+    // After the windups ran down and before BattleResolve: one cut short in this step
+    // is seen as Hurt in the next, so it isn't taken for a move that was let go.
+    s.add(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
+          { MoveEffectSystem::updateCasts(ctx.registry, ctx.assets); });
     // Right after the motion: HP changes and the battle can end in the step of the hit (D51).
     s.add(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is
@@ -320,7 +324,7 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
           { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
     s.add(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
-    // After the fixed steps made the waves, before Animation plays their clips.
+    // After the fixed steps made and ended the waves, before Animation plays their clips.
     s.add(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
           { MoveEffectSystem::update(ctx.registry, ctx.assets); });
 
