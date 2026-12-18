@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 3b of §8 are done (2026-12-19); the owner has seen 1 to 3 in the game.** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 3b of §8 are done (2026-12-19); the owner has seen them in the game.** Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next is step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
 
