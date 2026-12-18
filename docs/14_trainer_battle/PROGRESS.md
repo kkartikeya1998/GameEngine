@@ -7,7 +7,7 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 
 ## Next step
 
-**T04: Areas in a scene** ⚑, once the owner has run T03's tests. A "trainer" is a Pokemon that leads a team, not a person (D156).
+**T04: Areas in a scene** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
 The defaults of Q1–Q8 ([PLAN](PLAN.md), *Questions for the owner*) stand until the owner says otherwise.
 
 ## Status
@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | T01 | Phases, and a port for the stage ⚑ | done | 56ab2ac | 2026-12-18 | `BattlePhase`, `BattleVenue`, `IBattleStage`, `BattleSetup::venue` (was `area`) and `canFlee`; `BattleStage` does nothing until T06. No behaviour change |
 | T02 | Being away ⚑ | done | ed0e060 | 2026-12-18 | `AwayComponent`, `Presence::leave / comeBack` (`ecs/presence`), the `npc` component on `characters/fox`. Nothing calls `Presence` yet. No behaviour change |
-| T03 | The edge | done, tests pending | this commit | 2026-12-18 | `BattleBounds` (session/), asked by `SessionNavigation::isBlocked`; `BattleArea::containsBox` and `overlapsBox`. Nothing sets bounds yet. No behaviour change |
+| T03 | The edge | done | 5a65ecc | 2026-12-18 | `BattleBounds` (session/), asked by `SessionNavigation::isBlocked`; `BattleArea::containsBox` and `overlapsBox`. Nothing sets bounds yet. No behaviour change |
 | T04 | Areas in a scene ⚑ | todo | | | |
 | T05 | A team and its leader in content ⚑ | todo | | | |
 | T06a | The stage: enter, send out, leave ⚑ | todo | | | |
@@ -51,6 +51,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | T03 | The owner ran the tests: they pass. T03 done |
 | 2026-12-18 | T03 | The edge, in the one question every walk, dash and free spot asks; no mover changed. `SessionNavigation` takes the bounds as an optional pointer, so the tests that build one by hand stay as they are. Debug and Release build without warnings; tests not run (the owner's). 11 new cases: 9 in BattleBounds (their own file, not SessionNavigation's), 2 in BattleArea |
 | 2026-12-18 | Planning | The owner: a trainer battle is a group battle against a team of Pokemon with a leader, and no people for now (D156). The plan says so now; D157 and Q5–Q8 are what the session makes of it. T01–T04 don't change |
 | 2026-12-18 | T02 | The owner ran the tests: they pass. T02 done |
