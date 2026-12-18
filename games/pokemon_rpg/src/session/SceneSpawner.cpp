@@ -6,6 +6,7 @@
 #include "engine/ecs/Registry.h"
 #include "engine/utility/Assert.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/session/Scene.h"
@@ -59,8 +60,12 @@ void SceneSpawner::spawnEntities(const Scene &scene, Registry &registry, const P
         spawned.push_back(entity);
     }
     for (std::size_t i = 0; i < scene.entities.size(); ++i)
+    {
         if (const SwarmDef *swarm = scene.entities[i].components.find<SwarmDef>())
             joinSwarm(scene, *swarm, i, spawned, registry);
+        if (const TeamDef *team = scene.entities[i].components.find<TeamDef>())
+            registry.get<TeamComponent>(spawned[i])->field = scene.areas.at(team->field); // SceneParser checked it
+    }
 }
 
 } // namespace pokemon_rpg

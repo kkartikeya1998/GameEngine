@@ -56,6 +56,49 @@ namespace
             }
         });
     }
+
+    using Forms = std::map<std::string, ComponentDefs, std::less<>>;
+    using Teams = std::map<std::string, std::vector<ComponentDefs>, std::less<>>;
+
+    // SessionContent::teams. The component's check has seen the species, levels
+    // and moves; a form, and the template, are what it can't see.
+    Teams compileTeams(const SceneLibrary &scenes, const PrefabLibrary &prefabs, const Forms &forms,
+                       const std::filesystem::path &folder, std::vector<std::string> &errors)
+    {
+        Teams teams;
+        scenes.forEach([&](const Scene &scene)
+        {
+            const std::string file = (folder / (scene.id + ".scene.json")).generic_string();
+            for (std::size_t i = 0; i < scene.entities.size(); ++i)
+            {
+                const TeamDef *team = scene.entities[i].components.find<TeamDef>();
+                if (!team)
+                    continue;
+                std::vector<ComponentDefs> &members = teams[scene.id + "/" + scene.entities[i].id];
+                for (std::size_t m = 0; m < team->members.size(); ++m)
+                {
+                    const TeamDef::Member &member = team->members[m];
+                    const std::string at = std::format("{}: entities[{}].components.team.members[{}]", file, i, m);
+                    if (!forms.contains(member.species))
+                        errors.push_back(std::format("{}.species: '{}' has no form prefabs/forms/{} "
+                                                     "(run games/pokemon_rpg/scripts/import_pokemon.py)",
+                                                     at, member.species, member.species));
+                    nlohmann::json overrides = nlohmann::json::object();
+                    nlohmann::json &creature = overrides["creature"];
+                    creature["species"] = member.species;
+                    creature["level"] = std::vector<int>{member.level, member.level};
+                    if (member.moves)
+                        creature["moves"] = *member.moves;
+                    auto defs = prefabs.compile(SessionContent::kTeamMember, overrides, at);
+                    if (defs.ok())
+                        members.push_back(std::move(defs).value());
+                    else
+                        errors.insert(errors.end(), defs.error().begin(), defs.error().end());
+                }
+            }
+        });
+        return teams;
+    }
 }
 
 std::vector<std::string> SessionContent::checkEvolutions(const AssetDatabase &assets, const PrefabLibrary &prefabs,
@@ -113,7 +156,7 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     if (!errors.empty())
         fail("Evolutions", errors);
 
-    std::map<std::string, ComponentDefs, std::less<>> forms;
+    Forms forms;
     assets.repository<Species>().forEach([&](const std::string &id, const Species &)
     {
         const std::string form = "forms/" + id;
@@ -128,12 +171,14 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     if (!errors.empty())
         fail("Forms", errors);
 
+    Teams teams;
     auto scenes = SceneLibrary::load(assetRoot / "scenes", source, prefabs.value(), assets);
     if (!scenes.ok())
         errors = scenes.error(); // a start scene or warp target that isn't found may be one of these
     else
     {
         checkWarps(scenes.value(), assetRoot / "scenes", errors);
+        teams = compileTeams(scenes.value(), prefabs.value(), forms, assetRoot / "scenes", errors);
         if (!scenes.value().find(manifest.startScene))
             errors.push_back(
                 std::format("{}: startScene: unknown scene '{}'", ContentManifest::kFile, manifest.startScene));
@@ -159,7 +204,7 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     LOG_INFO(std::format("SessionContent: {} prefabs, {} scenes, {} forms", prefabs.value().size(), scenes.value().size(),
                          forms.size()));
     return SessionContent{std::move(prefabs).value(), std::move(scenes).value(), std::move(player).value(),
-                          std::move(forms)};
+                          std::move(forms), std::move(teams)};
 }
 
 } // namespace pokemon_rpg

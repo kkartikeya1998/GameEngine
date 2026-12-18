@@ -227,6 +227,7 @@ Not built here (D158): every led battle is one against one. This is where it sta
 "areas": { "pond_field": { "at": [1, 0.5], "size": [4.25, 2.25] } }    // tiles: top left corner, size
 
 // The leader: a pokemon on its point in the map, without "wild" and "wander", with its own "creature" (species, level)
+// and "movement" in place of "wander": its speed in the battle (T05)
 "team": {
   "field": "pond_field",
   "members": [ { "species": "charmander", "level": 5 },                // in the order sent out, after the leader; "moves" optional
@@ -255,7 +256,7 @@ Not built here (D158): every led battle is one against one. This is where it sta
 - A leader's script needs no `fled`: it can't happen.
 
 Load errors: an area outside the map, less than 3 tiles wide or less than 2 high; two areas with one name (seen by `import_tiled.py` only: the JSON parser keeps the last of two equal keys); a leader that is no `creature`, is `wild`, or is without an
-`interactable`; a team with an unknown field, without members, an unknown species, one without a form, or a level outside 1–100;
+`interactable` or `movement`; a team with an unknown field, without members, an unknown species, one without a form, or a level outside 1–100;
 the leader's own box inside its field; `beaten` with another condition; `fade` below 0; `sendOut` not above 0.
 
 Fields up to 8 × 4.5 tiles fit the view. In such a field the camera rests on its middle, so all of it is seen; in a

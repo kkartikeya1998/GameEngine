@@ -576,6 +576,21 @@ TEST_SUITE("ShippedContent")
     }
 
     // scripts/import_pokemon.py makes them: a folder without them means the script wasn't run.
+    TEST_CASE("a team's Pokemon walks as fast as a wild one, but isn't wild, doesn't wander and offers nothing (D157)")
+    {
+        Fixture f;
+        const EntityID member =
+            f.place(SessionContent::kTeamMember, R"({"creature": {"species": "charmander", "level": [5, 5]}})");
+        const EntityID wild = f.spawn("pokemon/charmander");
+        REQUIRE(f.registry.has<FreeMovementComponent>(member));
+        REQUIRE(f.registry.has<FreeMovementComponent>(wild));
+        CHECK(f.registry.get<FreeMovementComponent>(member)->speed ==
+              f.registry.get<FreeMovementComponent>(wild)->speed);
+        CHECK_FALSE(f.registry.has<WildComponent>(member));
+        CHECK_FALSE(f.registry.has<WanderAIComponent>(member));
+        CHECK_FALSE(f.registry.has<InteractableComponent>(member));
+    }
+
     TEST_CASE("every Pokemon sprite folder has its animation set, a wild prefab pokemon/<id>, a form forms/<id> and a species")
     {
         Fixture f;

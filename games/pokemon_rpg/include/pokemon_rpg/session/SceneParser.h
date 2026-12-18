@@ -18,7 +18,8 @@ namespace pokemon_rpg
 // leaves the scene or is smaller than 3x2 tiles are errors.
 // Once everything else is right, the swarms are checked: each names wanderers of
 // the scene without allowedTiles, in one swarm only (creatures if the swarm
-// fights together), and its territory lies in the scene.
+// fights together), and its territory lies in the scene. So are the teams: each
+// names an area of the scene, and its leader stands beside it.
 // Tiles become world pixels with AssetDatabase::tileSize().
 // ---------------------------------------------------------------------------
 namespace SceneParser

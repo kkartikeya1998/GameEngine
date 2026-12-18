@@ -13,19 +13,55 @@
 #include "TestSession.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/ecs/PrefabLibrary.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "engine/utility/EngineExceptions.h"
+#include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/Species.h"
+#include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 
 namespace pokemon_rpg
 {
 using engine::AssetLoadException;
+using engine::CollisionComponent;
+using engine::ComponentDefs;
+using engine::EntityID;
 using engine::JsonMetadataSource;
 using engine::PrefabLibrary;
+using engine::Registry;
 using engine::TempFolder;
 
 namespace
 {
     constexpr const char *kScene = R"({"name": "S", "size": [1, 1], "spawns": {"default": [0, 0]}, "entities": [],
                                        "layers": [{"name": "ground", "tileset": "grass", "tiles": [[0]]}]})";
+
+    constexpr const char *kTrainedBase = R"({"template": true, "components": {"movement": {"speed": 48}}})";
+
+    // A player and the scene "start" with the leader of a Charmander and a
+    // Bulbasaur. The members' template and their forms are left to the test.
+    void writeTeam(const TempFolder &root)
+    {
+        root.write("prefabs/player.prefab.json", R"({"components": {}})");
+        root.write("scenes/start.scene.json", R"({"name": "S", "size": [5, 2], "spawns": {"default": [0, 0]},
+            "layers": [{"name": "ground", "tileset": "grass", "tiles": [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]}],
+            "areas": {"pond": {"at": [2, 0], "size": [3, 2]}},
+            "entities": [
+                {"prefab": "player", "at": [0, 0]},
+                {"id": "leader", "prefab": "player", "at": [1, 1], "components": {
+                    "collider": {"size": [0.5, 0.5], "unit": "tiles"}, "movement": {"speed": 60},
+                    "creature": {"species": "bulbasaur"}, "interactable": {"interaction": "giftPotion"},
+                    "team": {"field": "pond", "members": [
+                        {"species": "charmander", "level": 6},
+                        {"species": "bulbasaur", "level": 7, "moves": ["ember", "tackle"]}]}}}
+            ]})");
+    }
 
     // The AssetLoadException message loading `root` throws, or "".
     std::string loadError(const TempFolder &root, const ContentManifest &manifest)
@@ -142,6 +178,68 @@ TEST_SUITE("SessionContent")
         REQUIRE(bulbasaur->second.find<MovementDef>() != nullptr);
         CHECK(bulbasaur->second.find<MovementDef>()->speed == 32.f);
         CHECK_FALSE(content.forms.contains("charmander"));
+    }
+
+    TEST_CASE("a team's members are kept by the leader's target key; one spawned with its form is a whole Pokemon (D157)")
+    {
+        TempFolder root("session_content_team");
+        writeTeam(root);
+        root.write("prefabs/creatures/trained_base.prefab.json", kTrainedBase);
+        for (const char *id : {"bulbasaur", "charmander"})
+            root.write(std::string("prefabs/forms/") + id + ".prefab.json",
+                       R"({"components": {"collider": {"size": [0.5, 0.25], "unit": "tiles"}}})");
+        const TestSession f;
+        CHECK(f.content.teams.empty());
+        const SessionContent content = f.loadFrom(root.path(), {"start", "player", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}});
+        REQUIRE(content.teams.size() == 1);
+        REQUIRE(content.teams.contains("start/leader"));
+        const std::vector<ComponentDefs> &members = content.teams.at("start/leader");
+        REQUIRE(members.size() == 2); // in the team's order
+
+        Registry registry;
+        const std::vector<std::string> species{"charmander", "bulbasaur"};
+        std::vector<EntityID> ids;
+        for (std::size_t i = 0; i < members.size(); ++i)
+        {
+            CAPTURE(i);
+            const EntityID id = content.prefabs.spawn(registry, members[i], {0.f, 0.f});
+            content.prefabs.apply(registry, id, content.forms.at(species[i]));
+            REQUIRE(registry.has<CreatureComponent>(id));
+            CHECK(registry.get<CreatureComponent>(id)->species == f.assets.handle<Species>(species[i]));
+            CHECK(registry.has<HealthComponent>(id));
+            CHECK(registry.has<CollisionComponent>(id)); // the form's
+            REQUIRE(registry.has<FreeMovementComponent>(id));
+            CHECK(registry.get<FreeMovementComponent>(id)->speed == 48.f); // the template's
+            CHECK_FALSE(registry.has<WildComponent>(id));
+            CHECK_FALSE(registry.has<WanderAIComponent>(id));
+            CHECK_FALSE(registry.has<InteractableComponent>(id));
+            REQUIRE(registry.has<MovesetComponent>(id));
+            ids.push_back(id);
+        }
+        CHECK(registry.get<CreatureComponent>(ids[0])->level == 6);
+        CHECK(registry.get<MovesetComponent>(ids[0])->slots[0] == f.assets.handle<MoveMetadata>("tackle")); // its species'
+        CHECK(registry.get<CreatureComponent>(ids[1])->level == 7);
+        CHECK(registry.get<MovesetComponent>(ids[1])->count == 2);
+        CHECK(registry.get<MovesetComponent>(ids[1])->slots[0] == f.assets.handle<MoveMetadata>("ember")); // its own
+    }
+
+    TEST_CASE("a team's member without a form, and a missing template for members, are errors of the scene")
+    {
+        TempFolder root("session_content_team_broken");
+        writeTeam(root);
+        root.write("prefabs/forms/bulbasaur.prefab.json", R"({"components": {}})"); // Charmander has none
+        const ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
+        const std::string members = (root.path() / "scenes/start.scene.json").generic_string() +
+                                    ": entities[1].components.team.members";
+        const std::string noForm = "\n  " + members + "[0].species: 'charmander' has no form prefabs/forms/charmander "
+                                                      "(run games/pokemon_rpg/scripts/import_pokemon.py)";
+        CHECK(loadError(root, manifest) ==
+              "Scenes: 3 content errors:" + noForm +
+                  "\n  " + members + "[0].prefab: unknown prefab 'creatures/trained_base'" +
+                  "\n  " + members + "[1].prefab: unknown prefab 'creatures/trained_base'");
+
+        root.write("prefabs/creatures/trained_base.prefab.json", kTrainedBase);
+        CHECK(loadError(root, manifest) == "Scenes: 1 content error:" + noForm);
     }
 
     // fixtures/evolution/: seed -> sprout -> bloom, cycle_a <-> cycle_b, lonely -> orphan.
