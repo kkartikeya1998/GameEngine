@@ -22,9 +22,9 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
-| `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. |
+| `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. In a scene without other errors it checks the swarms (`checkSwarms`, swarm W01): their ids are wanderers of the scene, each in one swarm, and their territory lies in the scene. |
 | `SceneLibrary` | `load(folder, source, prefabs, assets)` compiles every `*.scene.json`, or returns every problem of every file. `find(id)`, `forEach(fn)`. Immutable. |
-| `SceneSpawner` | `spawnEntities(scene, registry, prefabs)`, in file order. Gives an interactable the target key `<scene>/<entity id>`. |
+| `SceneSpawner` | `spawnEntities(scene, registry, prefabs)`, in file order. Gives an interactable the target key `<scene>/<entity id>`. Then ties each swarm to its creatures (`joinSwarm`, swarm W01): their ids, their `SwarmMemberComponent`, and its focus at the leader or at its own position. |
 
 ## 3. Class relationships
 

@@ -17,7 +17,9 @@
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/session/SceneLibrary.h"
+#include "pokemon_rpg/session/SceneParser.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 
 namespace pokemon_rpg
@@ -159,6 +161,61 @@ TEST_SUITE("SceneSpawner")
             CHECK(registry.get<InteractableComponent>(ids[3])->targetKey == "route_1/bulba");
             CHECK_FALSE(registry.has<InteractableComponent>(ids[4]));
         }
+    }
+
+    TEST_CASE("a swarm gets its creatures' ids, wherever it is placed, and gathers around its leader (D118)")
+    {
+        Fixture f;
+        // Entities 0 and 4: a led swarm before its creatures, a leaderless one after them.
+        const auto parsed = SceneParser::parse(nlohmann::json::parse(R"({
+            "name": "Test", "size": [4, 2],
+            "layers": [{"name": "ground", "tileset": "summer", "tiles": [[0, 1, 0, 1], [0, 1, 0, 1]]}],
+            "spawns": {"default": [1, 1]},
+            "entities": [
+                {"prefab": "flock", "at": [2, 1],
+                 "components": {"swarm": {"leader": "b", "members": ["c", "a"], "roam": [1, 1]}}},
+                {"id": "a", "prefab": "creature", "at": [1, 1]},
+                {"id": "b", "prefab": "creature", "at": [3, 1.5]},
+                {"id": "c", "prefab": "creature", "at": [2, 2]},
+                {"id": "pair", "prefab": "flock", "at": [2.5, 1],
+                 "components": {"swarm": {"members": ["d", "e"], "roam": [1, 1]}}},
+                {"id": "d", "prefab": "creature", "at": [1, 0.5]},
+                {"id": "e", "prefab": "creature", "at": [2, 0.5]},
+                {"id": "loner", "prefab": "creature", "at": [3, 0.5]}
+            ]})"), "test", f.prefabs, f.assets);
+        const std::string first = parsed.ok() ? "" : parsed.error().front();
+        REQUIRE_MESSAGE(parsed.ok(), first);
+
+        Registry registry;
+        SceneSpawner::spawnEntities(parsed.value(), registry, f.prefabs);
+        auto ids = registry.collect<PositionComponent>();
+        std::ranges::sort(ids, {}, &EntityID::index);
+        REQUIRE(ids.size() == 8);
+
+        const auto *led = registry.get<SwarmComponent>(ids[0]);
+        REQUIRE(led != nullptr);
+        CHECK(led->leader == ids[2]);
+        CHECK(led->members == std::vector<EntityID>{ids[3], ids[1]}); // in the order it names them
+        CHECK(led->focus == engine::Vec2f{3.f * 128.f, 1.5f * 128.f}); // the leader's position
+
+        const auto *pair = registry.get<SwarmComponent>(ids[4]);
+        REQUIRE(pair != nullptr);
+        CHECK(pair->leader == engine::NullEntity);
+        CHECK(pair->members == std::vector<EntityID>{ids[5], ids[6]});
+        CHECK(pair->focus == engine::Vec2f{2.5f * 128.f, 128.f}); // its own
+
+        for (const std::size_t i : {1u, 2u, 3u}) // the leader too
+        {
+            REQUIRE(registry.has<SwarmMemberComponent>(ids[i]));
+            CHECK(registry.get<SwarmMemberComponent>(ids[i])->swarm == ids[0]);
+        }
+        for (const std::size_t i : {5u, 6u})
+        {
+            REQUIRE(registry.has<SwarmMemberComponent>(ids[i]));
+            CHECK(registry.get<SwarmMemberComponent>(ids[i])->swarm == ids[4]);
+        }
+        CHECK_FALSE(registry.has<SwarmMemberComponent>(ids[7]));
+        CHECK_FALSE(registry.has<SwarmMemberComponent>(ids[0]));
     }
 }
 

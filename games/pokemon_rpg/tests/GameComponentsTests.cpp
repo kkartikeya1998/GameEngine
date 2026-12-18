@@ -37,6 +37,7 @@
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
@@ -456,6 +457,48 @@ TEST_SUITE("GameComponents")
         CHECK(item->quantity == 1);
         const EntityID three = f.spawn(R"({"worldItem": {"item": "ball", "quantity": 3}})");
         CHECK(f.registry.get<WorldItemComponent>(three)->quantity == 3);
+    }
+
+    TEST_CASE("swarm holds its distances in world px and leaves its ids to the scene (D118)")
+    {
+        Fixture f;
+        const float tile = static_cast<float>(f.assets->tileSize());
+        const ComponentDefs defs = f.parse(R"({"swarm": {"leader": "a", "members": ["b", "c"], "roam": [2.5, 0.75]}})");
+        const auto *def = defs.find<SwarmDef>();
+        REQUIRE(def != nullptr);
+        CHECK(def->leader == "a");
+        CHECK(def->members == std::vector<std::string>{"b", "c"});
+
+        const auto *swarm = f.registry.get<SwarmComponent>(f.spawn(defs));
+        REQUIRE(swarm != nullptr);
+        CHECK(swarm->roam.x == doctest::Approx(2.5f * tile));
+        CHECK(swarm->roam.y == doctest::Approx(0.75f * tile));
+        CHECK(swarm->spread == doctest::Approx(tile)); // the defaults (D122)
+        CHECK(swarm->spacing == doctest::Approx(0.6f * tile));
+        CHECK(swarm->leader == engine::NullEntity);
+        CHECK(swarm->members.empty());
+
+        const ComponentDefs leaderless =
+            f.parse(R"({"swarm": {"members": ["b", "c"], "roam": [1, 1], "spread": 2, "spacing": 0.5}})");
+        CHECK_FALSE(leaderless.find<SwarmDef>()->leader.has_value());
+        const auto *loose = f.registry.get<SwarmComponent>(f.spawn(leaderless));
+        CHECK(loose->spread == doctest::Approx(2.f * tile));
+        CHECK(loose->spacing == doctest::Approx(0.5f * tile));
+    }
+
+    TEST_CASE("a swarm needs two creatures, a territory and distances that fit")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"swarm": {}})") == Errors{"components.swarm.members: required key is missing",
+                                                     "components.swarm.roam: required key is missing"});
+        CHECK(f.errors(R"({"swarm": {"members": ["b"], "roam": [1, 1]}})") ==
+              Errors{"components.swarm.members: a swarm needs at least 2 creatures, its leader included (got 1)"});
+        CHECK(f.errors(R"({"swarm": {"leader": "a", "members": ["b"], "roam": [1, 1]}})") == Errors{});
+        CHECK(f.errors(R"({"swarm": {"members": ["a", "b"], "roam": [1, 0], "spread": 0, "spacing": -1}})") ==
+              Errors{"components.swarm.roam: both must be > 0", "components.swarm.spread: must be > 0",
+                     "components.swarm.spacing: must be > 0"});
+        CHECK(f.errors(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1], "spread": 0.5}})") ==
+              Errors{"components.swarm.spacing: must not be above \"spread\""});
     }
 
     TEST_CASE("bad values are reported at their key")

@@ -7,7 +7,7 @@ Before this: the [actor state plan](../11_actor_state/PROGRESS.md) (M01–M07d),
 
 ## Next step
 
-W01.
+W02, once the owner has run W01's tests.
 
 ## Status
 
@@ -15,7 +15,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| W01 | A swarm in content ⚑ | in progress | | | |
+| W01 | A swarm in content ⚑ | done, tests pending | (this commit) | 2026-12-18 | `SwarmComponent`, `SwarmMemberComponent` (`ecs/npc/SwarmComponent.h`); `"swarm"` (`SwarmDef`); `SceneParser`'s `checkSwarms`, after everything else in the scene is right; `SceneSpawner`'s `joinSwarm`; the template `swarms/flock`, placed nowhere yet. The leaderless rest timer moved to W03. No behaviour change |
 | W02 | A led swarm | todo | | | |
 | W03 | A leaderless swarm | todo | | | |
 | W04 | The swarm of viridian_forest ⚑ | todo | | | |
@@ -27,7 +27,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | Planning | A wanderer with `allowedTiles` that ends a battle more than 2 tiles outside them never goes back: none of its 8 tries finds an allowed tile, so it stays (`CreatureAISystem::pickNewTarget`) | Fixed for swarm members by W02. After W04 no shipped creature uses `allowedTiles`; fix it if one does |
 | Planning | Most 2-tile walks of a wanderer can't finish: at 60 px/s they need 4.3 s and give up after 2 s | Swarm walks get their own limit (D123). Changing it for all wild Pokemon is the owner's call |
-| Planning | FORMAT §7 still explains `traversal.modes`, which actor_state M06 removed | W01, which edits that section |
+| Planning | FORMAT §7 still explained `traversal.modes`, which actor_state M06 removed | fixed in W01 |
 | Planning | The `rpg-engine-dev` skill's table still points to `docs/actor_state/`, `docs/refactor/` and the other folders by their names before `78403bb` numbered them, and names actor_state as the active plan. `.claude` isn't in the repository | With W01, if the owner agrees |
 
 ## Session log
@@ -36,5 +36,6 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | W01 | A swarm in content. Tests: GameComponents (defaults, distances in world px, each bad value), SceneParser (unknown id, not a wanderer, listed twice, in two swarms, the territory, no follow-up error for a creature that doesn't compile), SceneSpawner (ids in order, placed before or after its creatures, led and leaderless, the focus). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | Plan | The owner accepted D118, D124 and D125 as recommended and changed D121: the next bird leads. That part moved from W03 to W02 |
 | 2026-12-18 | Plan | Read the wander AI, the intents, the battle and scene code; wrote the plan and proposed D118–D126. The tuning was checked in a throwaway simulation (PLAN *The numbers*). No code change |

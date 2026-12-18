@@ -1,0 +1,31 @@
+#pragma once
+
+#include <vector>
+
+#include "engine/ecs/EntityID.h"
+#include "engine/math/Vec2.h"
+
+namespace pokemon_rpg
+{
+// A swarm (docs/12_swarm): wanderers that stay together, with or without a
+// leader. On an entity of its own, placed by the map (D118); its position is
+// the centre of the swarm's territory, a box of `roam` to each side. The
+// "swarm" definition sets the tuning; SceneSpawner fills in the ids once the
+// scene's entities exist. Distances are world px.
+struct SwarmComponent
+{
+    engine::EntityID leader;               // NullEntity: leaderless
+    std::vector<engine::EntityID> members; // without the leader, in the file's order
+    float spread = 0.f;                    // how far from the focus a member may go
+    float spacing = 0.f;                   // the room between two members' places
+    engine::Vec2f roam{0.f, 0.f};
+    engine::Vec2f focus{0.f, 0.f}; // the point the swarm gathers around
+};
+
+// On the leader and every member of a swarm: the swarm's entity.
+struct SwarmMemberComponent
+{
+    engine::EntityID swarm;
+};
+
+} // namespace pokemon_rpg
