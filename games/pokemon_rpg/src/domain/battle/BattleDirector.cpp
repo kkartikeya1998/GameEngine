@@ -32,6 +32,7 @@
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
@@ -142,8 +143,20 @@ BattleDirector::BattleDirector(Registry &registry, HealthService &health, const 
     subs_.add(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
 }
 
-BattleSetup BattleDirector::setupAgainst(EntityID player, EntityID target) const
+BattleSetup BattleDirector::setupAgainst(EntityID player, EntityID target)
 {
+    if (const auto *team = registry_.get<TeamComponent>(target))
+    {
+        const auto *leader = registry_.get<PositionComponent>(target);
+        // Before makeParty, which adds components and so may move both.
+        const BattleVenue venue =
+            BattleVenue::inField(team->field, leader ? Vec2f{leader->x, leader->y} : Vec2f{});
+        BattleSetup setup{player, stage_.makeParty(target)}; // one at a time (D158)
+        setup.venue = venue;
+        setup.canFlee = false;
+        setup.team = true;
+        return setup;
+    }
     const auto *position = registry_.get<PositionComponent>(player);
     const Vec2f near = position ? Vec2f{position->x, position->y} : Vec2f{};
     if (std::optional<SwarmParty> party = SwarmQuery::partyOf(registry_, target, near))
@@ -689,6 +702,8 @@ void BattleDirector::defeat(EntityID opponent)
 {
     std::erase_if(roster_, [opponent](const Opponent &entry) { return entry.id == opponent; });
     release(opponent);
+    if (setup_.venue)
+        stage_.takeOut(opponent); // after release, which puts a dash back at its origin
     OpponentDefeated defeated{player_, opponent};
     if (const auto *creature = registry_.get<CreatureComponent>(opponent))
     {
@@ -696,6 +711,7 @@ void BattleDirector::defeat(EntityID opponent)
         defeated.level = creature->level;
     }
     defeated.wild = registry_.has<WildComponent>(opponent);
+    defeated.team = setup_.team;
     events_.publish(defeated);
     LOG_DEBUG(std::format("BattleDirector: opponent {} defeated, {} left", opponent.index, roster_.size()));
     if (defeated.wild)

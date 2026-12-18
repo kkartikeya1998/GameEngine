@@ -21,7 +21,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `BattleStarted` | `player`, `opponents` (in joining order; those beyond `atOnce` wait in reserve; group_battle G02) | `BattleDirector::start` | no game subscriber today (tests observe it) |
 | `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit) | `BattleDirector::resolveHits` (B08) | `FeedbackPopups`: the damage popup |
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `OpponentDefeated` (an opponent) and the `BattleEnded` (the player or the last opponent) of the same hit | no game subscriber today (tests observe it) |
-| `OpponentDefeated` | `player`, `opponent` (dead if it was wild), and what it was: `species`, `level`, `wild`, read before a wild one is destroyed (group_battle G01, D131) | `BattleDirector`, once per opponent without HP, whatever took it, before any `BattleEnded` | `ProgressionService`: exp for a wild opponent (E05) |
+| `OpponentDefeated` | `player`, `opponent` (dead if it was wild), and what it was: `species`, `level`, `wild`, read before a wild one is destroyed (group_battle G01, D131), and `team`: it fought in a led team, the leader too (trainer_battle T06a) | `BattleDirector`, once per opponent without HP, whatever took it, before any `BattleEnded` | `ProgressionService`: exp for a wild opponent (E05) or one of a team (D153) |
 | `BattleEnded` | `player`, `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | no game subscriber today (tests observe it) |
 | `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "+N Exp" popup |
 | `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `LevelUpNotice`: the HUD's "Lv. N!", for the player only (`position` is unused) |
@@ -95,6 +95,7 @@ classDiagram
         +species AssetHandle~Species~
         +level int
         +wild bool
+        +team bool
     }
     class BattleEnded {
         +player EntityID

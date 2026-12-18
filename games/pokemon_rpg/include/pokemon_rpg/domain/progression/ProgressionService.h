@@ -20,10 +20,10 @@ struct GameConfig;
 // ProgressionService — the only code that changes a creature's exp and level
 // (docs/06_exp_evo ARCHITECTURE §5.2, D65).
 //
-// It subscribes to OpponentDefeated: a wild opponent the player beat gives the
-// player its yield (Experience::yield of its species' baseExp and its level,
+// It subscribes to OpponentDefeated: an opponent the player beat that was wild or
+// in a led team (its leader too, D153) gives the player its yield (Experience::yield of its species' baseExp and its level,
 // the event carries both) times GameConfig::experience.scale, at least 1,
-// however the battle ends (D131). A tame opponent gives nothing.
+// however the battle ends (D131). Any other opponent gives nothing.
 //
 // grant() adds exp and, while it reaches the next level (up to 100), raises the
 // level: StatsComponent is recomputed from the species at the new level and

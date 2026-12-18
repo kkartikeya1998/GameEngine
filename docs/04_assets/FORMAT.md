@@ -502,8 +502,8 @@ The registered names, the data an author writes and the ECS components they prod
   the max HP is `2·base·level/100 + level + 10`; a creature starts with full HP.
 - `creature.moves` (optional, 1–4 move ids) replaces the species' moves; the first is slot 1 (key 1 in battle).
 - `wild` marks a wild creature. `creatures/wild_base` has it. The player is a creature too, but not wild.
-- `npc` marks a character that isn't a creature, such as the fox that trades: it tells it from a prop. `characters/fox` has it. Nothing
-  asks for it yet; in a trainer battle the NPCs in the field will disappear until it ends, as creatures do (D144, D148).
+- `npc` marks a character that isn't a creature, such as the fox that trades: it tells it from a prop. `characters/fox` has it. In a
+  battle against a team the NPCs in its field disappear until it ends, as creatures do (D144, D148).
 - `health` starts full and `inventory` empty. On a creature, `health.max` replaces the max HP of its stats.
 - `interactable` needs a `collider`, which is how the player reaches it. `trigger`, `name` and `options` are described
   in [§8.2](#82-attach-it-to-an-entity).
@@ -552,9 +552,10 @@ now and then as the swarm goes on.
 - In Tiled it is a point of class `swarms/flock` with the string properties `swarm.leader`, `swarm.members`
   (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2, 0.75]`), and the int property `swarm.battle.atOnce`.
 
-A `team` makes its Pokemon the leader of others, who aren't in the scene (docs/14_trainer_battle, D156, D157). No
-battle uses it yet: that comes with the plan's later steps. The leader will fight first, then the members in this order, one at
-a time, in the field.
+A `team` makes its Pokemon the leader of others, who aren't in the scene (docs/14_trainer_battle, D156, D157). A
+`battle` step against the leader is one against the team, in the field and without fleeing: the leader fights first, then the
+members in this order, one at a time. Each gives exp. Afterwards everyone is back in their place, the leader with full HP, won
+or lost. No shipped map has a team yet.
 
 ```json
 { "id": "pond_leader", "prefab": "pokemon/politoed", "at": [6, 2],

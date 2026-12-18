@@ -143,7 +143,8 @@ private:
     // Makes the scene current (clearing the registry) and spawns its entities,
     // then the player and camera. Throws EngineException, with nothing changed
     // yet, if the scene or the spawn doesn't exist. A carried creature whose
-    // species isn't the prefab's (an evolved player) gets its own form.
+    // species isn't the prefab's (an evolved player) gets its own form. A battle's
+    // field is forgotten here, before its director hears of the new map.
     void enterScene(const std::string &sceneId, const std::string &spawn, const PlayerCarryOver *carried);
     void applyMapChange(const MapChange &change);
     // FormApplyFn: SessionContent::forms[speciesId] onto `entity`, then the
@@ -159,12 +160,12 @@ private:
     // Declaration order is construction order:
     World world_;
     SpatialIndex spatial_;         // entity boxes for collision and detection queries (S29)
-    BattleBounds battleBounds_;    // the edge of a battle's field; nothing sets it before trainer_battle T06a
+    BattleBounds battleBounds_;    // the edge of a battle's field; only battleStage_ writes it
     SessionNavigation navigation_; // after world_, spatial_ and battleBounds_: holds references to them
     HealthService health_;        // after world_: holds a reference to world_'s Registry
     InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
-    BattleStage battleStage_;          // before battles_, which holds a reference to it
+    BattleStage battleStage_;          // after world_, spatial_, battleBounds_, navigation_ and health_: holds references to them
     BattleDirector battles_;           // after world_, health_ and battleStage_: holds references to them
     EvolutionService evolution_;       // after world_ and health_: holds references to them
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them

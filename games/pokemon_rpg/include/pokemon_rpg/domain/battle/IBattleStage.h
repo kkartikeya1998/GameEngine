@@ -17,9 +17,9 @@ struct BattleSetup;
 // its own changes only the stage. The stage knows nothing of hits or turns.
 //
 // For a battle with a venue the director calls enter once, bringIn for each
-// opponent sent out later, then leave once, before BattleEnded; or forget in
-// place of leave, at any point, if the map changed. A battle without a venue
-// never calls it. No call may call the director back.
+// opponent sent out later, takeOut for each one beaten, then leave once, before
+// BattleEnded; or forget in place of leave, at any point, if the map changed. A
+// battle without a venue never calls it. No call may call the director back.
 // ---------------------------------------------------------------------------
 class IBattleStage
 {
@@ -40,8 +40,13 @@ public:
     // `opponent` is sent out: it appears at `place`, or the nearest free spot.
     virtual void bringIn(engine::EntityID opponent, engine::Vec2f place) = 0;
 
-    // Everything is as it was before enter and makeParty. Also called for a start
-    // that was refused, so without an enter.
+    // `opponent` is beaten: it leaves the field at once, not only when the next one
+    // comes. Its part in the battle is over; a wild one is destroyed right after.
+    virtual void takeOut(engine::EntityID opponent) = 0;
+
+    // Everything is as it was before enter and makeParty, but for a leader, which has
+    // full HP. Also called for a start that was refused, so without an enter, even
+    // after a battle's own leave.
     virtual void leave() = 0;
 
     // The map changed, so every entity is gone: nothing to restore.

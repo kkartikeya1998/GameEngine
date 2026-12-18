@@ -30,6 +30,11 @@ public:
         broughtIn.emplace_back(opponent, place);
         record("bringIn");
     }
+    void takeOut(engine::EntityID opponent) override
+    {
+        takenOut.push_back(opponent);
+        record("takeOut");
+    }
     void leave() override { record("leave"); }
     void forget() override { record("forget"); }
 
@@ -37,6 +42,7 @@ public:
     std::vector<engine::EntityID> party;                               // what makeParty gives
     std::optional<BattleSetup> entered;                                // the last enter's
     std::vector<std::pair<engine::EntityID, engine::Vec2f>> broughtIn; // every bringIn's
+    std::vector<engine::EntityID> takenOut;                            // every takeOut's
     std::function<void()> onCall;                                      // after each call was recorded, if set
 
 private:

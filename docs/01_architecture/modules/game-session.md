@@ -14,13 +14,14 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleStage` (the director's `IBattleStage`, which does nothing until trainer_battle T06), `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick(frameTime, ActorIntentComponent)` (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleBounds`, `BattleStage` (the director's `IBattleStage`, trainer_battle T06a), `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick(frameTime, ActorIntentComponent)` (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `IEvolutionPresenter&` (E08), `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs`, every species' form (`forms`, by species id) and the members of every placed team (`teams`, by the leader's target key, trainer_battle T05, D157: the template `creatures/trained_base` with their species, level and moves; spawn one, then apply its form). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. `isBlocked` also asks the `BattleBounds`. |
-| `BattleBounds` | The edge of a battle's field (trainer_battle T03, D142, D149): `area`, none without an edge, and the `fighters`. `blocks(box, self)`: a fighter's box must be wholly inside, any other wholly outside, at every height; touching is allowed. Only the stage may write it. Nothing does until T06a. |
+| `BattleBounds` | The edge of a battle's field (trainer_battle T03, D142, D149): `area`, none without an edge, and the `fighters`. `blocks(box, self)`: a fighter's box must be wholly inside, any other wholly outside, at every height; touching is allowed. Only `BattleStage` writes it: from `enter` to `leave` or `forget`. |
+| `BattleStage` | The world around a battle with a venue (trainer_battle T06a, D147): makes a led team, sends bystanders away, places both sides, sets the `BattleBounds`, and undoes all of it in `leave`. Holds references to the registry, the index, the navigation, the bounds, `HealthService` and `SessionContent`. What each call does: [game-battle](game-battle.md) §5.6. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
 | `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, named areas (`FloatRect`, trainer_battle T04, D150), and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
 | `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. An area must lie in the scene and be at least 3x2 tiles. In a scene without other errors it checks the swarms (`checkSwarms`, swarm W01): their ids are wanderers of the scene (creatures too, if the swarm has a `battle`, group_battle G04), each in one swarm, and their territory lies in the scene; and the teams (`checkTeams`, trainer_battle T05): the field is an area of the scene, and the leader's box, from a spawn into a registry of its own, doesn't reach into it. |
@@ -81,6 +82,8 @@ classDiagram
     GameSession "1" *-- "1" BattleStage
     GameSession "1" *-- "1" BattleDirector
     BattleDirector --> BattleStage : reference, as IBattleStage
+    BattleStage --> BattleBounds : reference, the only writer
+    BattleStage --> SessionContent : const reference, teams and forms
     GameSession "1" *-- "1" InteractionDirector
     GameSession "1" *-- "1" AnimationSystem
     GameSession "1" *-- "1" SystemScheduler~SessionContext~
@@ -106,7 +109,7 @@ classDiagram
 ## 4. Ownership and lifetime
 
 - Members are declared in dependency order: `world_` and `spatial_` before `navigation_`; `world_` before
-  `inventory_` and `battles_`; `battleStage_` before `battles_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
+  `inventory_` and `battles_`; `world_`, `spatial_`, `battleBounds_`, `navigation_` and `health_` before `battleStage_`, and that before `battles_`; `inventory_` and `interactionFlags_` before `interactions_`; `ctx_` last, because it refers to all of
   them. Destruction runs the other way.
 - Everything in `SessionDeps` must outlive the session: the database belongs to `Application`, the bus and the content to
   `PokemonGame`, the presenter to the `GameplayState` that owns the session (declared before it).
@@ -173,6 +176,7 @@ sequenceDiagram
     S->>S: takePlayerCarryOver(registry, player)
     S->>Lib: find(sceneId) (unknown scene or spawn: throw EngineException, nothing changed)
     S->>W: replaceMap(copy of scene.map) (clears the registry)
+    S->>S: battleStage_.forget(): no battle's edge in the new scene
     S->>Sp: spawnEntities(scene, registry, prefabs)
     S->>P: spawn(registry, player definitions, spawn position)
     S->>S: applyPlayerCarryOver, camera, rebuild the spatial index
@@ -180,7 +184,8 @@ sequenceDiagram
     S->>Bus: publish(MapLoaded{sceneId, player, camera})
 ```
 
-Everything that can fail runs before `replaceMap`. The director aborts a running script when `MapLoaded` arrives.
+Everything that can fail runs before `replaceMap`. `forget` can't wait for the director, which hears of the new map only through
+`MapLoaded`: an evolved player's form looks for a free spot before that (trainer_battle T06a). The director aborts a running script when `MapLoaded` arrives.
 The constructor enters the first scene the same way, without carry-over or `MapLoaded`. The carry-over replaces the
 fresh inventory and full health that the player prefab gives, and (E05) its creature, exp and stats; an evolved
 species then gets its form back after the spatial rebuild ([game-progression](game-progression.md) §5.3).
@@ -214,4 +219,5 @@ placed warps are checked. The same goes for a team's members: a component check 
 | Tick, scene change | `games/pokemon_rpg/src/session/GameSession.cpp` |
 | The schedule table | `games/pokemon_rpg/src/session/SessionSchedule.cpp` |
 | Index refresh | `games/pokemon_rpg/src/session/SessionSpatial.cpp` |
+| The battle's stage and edge | `games/pokemon_rpg/src/session/BattleStage.cpp`, `games/pokemon_rpg/include/pokemon_rpg/session/BattleBounds.h` |
 | Scenes | `games/pokemon_rpg/src/session/SessionContent.cpp`, `games/pokemon_rpg/src/session/SceneParser.cpp`, `games/pokemon_rpg/src/session/SceneLibrary.cpp`, `games/pokemon_rpg/src/session/SceneSpawner.cpp` |

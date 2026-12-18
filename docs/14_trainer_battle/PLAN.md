@@ -116,8 +116,8 @@ holds for the player too: the `PlayerIntent` stage gives them an empty intent. `
 
 1. **The open world is the same battle as before.** Without a venue there is no Intro, SendOut or Outro: not a phase of
    0 s but none, so no step is added or moved.
-2. **Nothing is left over.** After `enter` or `makeParty`, `leave` runs once, before `BattleEnded` and before the script's next step, so a
-   dialogue never sees a half-restored world. After a map change (`Aborted`) the stage only forgets: the registry is new.
+2. **Nothing is left over.** After `enter` or `makeParty`, `leave` runs (once for a battle; a refused start may call it again, which does nothing more), before `BattleEnded` and before the script's next step, so a
+   dialogue never sees a half-restored world. After a map change (`Aborted`) the stage only forgets: the registry is new. `GameSession` tells it as it enters the scene (T06a), the director again at `MapLoaded`.
 3. **One writer.** Only the stage hides, brings back or places anyone for a battle.
 4. **The area has one source,** `BattleDirector::area()`, as today: the drawing, the edge and anything seen only inside ask it.
 5. **The edge knows two kinds.** Who fights may not leave, all others may not enter. Nobody can be stuck on it, as the
@@ -160,6 +160,7 @@ struct BattleSetup
     std::size_t atOnce = 1;
     std::optional<BattleVenue> venue; // replaces `area` (G09); none: the open world
     bool canFlee = true;
+    bool team = false; // a leader and its team: each gives exp (T06a, D153)
 };
 
 // domain/battle/IBattleStage.h: implemented by session/BattleStage
@@ -171,7 +172,8 @@ class IBattleStage
     virtual std::vector<engine::EntityID> makeParty(engine::EntityID leader) = 0;
     virtual void enter(const BattleSetup &setup) = 0;                        // the world makes room
     virtual void bringIn(engine::EntityID opponent, engine::Vec2f place) = 0; // the next one is in the field
-    virtual void leave() = 0;                                                // as it was before enter
+    virtual void takeOut(engine::EntityID opponent) = 0;                     // beaten: it leaves the field at once (T06a)
+    virtual void leave() = 0;                                                // as it was before enter; may come twice
     virtual void forget() = 0;                                               // the map changed: nothing to restore
 };
 

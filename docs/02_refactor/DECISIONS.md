@@ -1643,6 +1643,11 @@ Keeps D50. Intro, fighting, sending out the next one, outro; one place that ente
 `BattleVenue` (data) says where, `IBattleStage` (a port, implemented in session/) makes room and restores it. Without a venue
 the stage isn't called and there is only the fighting phase, so the open world doesn't change. A separate battlefield is a
 venue with a map and more to do in the stage. `BattleSetup::venue` replaces `area` (D141).
+Settled in T06a: the port has a sixth call, `takeOut`, for a beaten opponent, in the step of its defeat and for every
+one in a battle with a venue. *Alternative:* the stage listens to `OpponentDefeated`: delivered at the frame's end, so the
+beaten one would stand there meanwhile. `setupAgainst` isn't const any more, as it has the stage make the team. Everyone in
+the setup leaves their place in `enter`, so it would do for a flock in a field too. `GameSession` calls `forget` as it enters
+a scene: at `MapLoaded` it is too late for an evolved player's form, which asks the navigation before.
 
 ### D148: Who disappears keeps everything but its position · **Proposed** (session, 2026-12-18) · trainer_battle T02
 `AwayComponent` holds the `PositionComponent` meanwhile. Every system that draws, moves, hits or triggers needs a position,
@@ -1678,9 +1683,17 @@ Settled in T05, as `team {field, members}` on the leader (D157): the leader need
 
 ### D152: A fade, then both sides at their places; afterwards the player is back where they stood · **Proposed** (session, 2026-12-18) · trainer_battle T06
 The places follow from the field. *Alternative:* walking there: needs scripted walking around obstacles.
+Settled in T06a, `BattleVenue::inField`: along the field's longer side, each a quarter of it from its edge, the opponents on the leader's side. A
+square field takes the axis on which the leader is farther from the middle, sideways if neither. With a leader level with the
+middle the opponents are on the right, or at the top, as in the classic games. Everyone starts on the ground. Back they have the
+facing and the height they had, so a jump goes on and a low rock is still under them. Someone who stands in their place by
+then stays: they come back beside it, at most 2 tiles away.
 
 ### D153: A trainer's Pokemon give exp as wild ones do · **Proposed** (session, 2026-12-18) · trainer_battle T06
 As each faints (D131). *Alternative:* half as much again, as in the original games.
+Settled in T06a: `OpponentDefeated::team`, from `BattleSetup::team`, says that it fought in a led team; `ProgressionService` gives exp for `wild`
+or `team`. The leader counts too, and again in each battle. *Alternatives:* calling them `wild`: that also
+decides who is destroyed; a flag `givesExp`: the event says what happened, the rule is `ProgressionService`'s.
 
 ### D154: After a loss the trainer fights again, after a win not · **Proposed** (session, 2026-12-18) · trainer_battle T07
 A beaten trainer is remembered for the session; the script asks with the `if` condition `beaten`. *Alternative:* the
@@ -1705,6 +1718,8 @@ leader opens the fight, as it is; the members are made for the battle and come i
 place with full HP, as it isn't wild and so not destroyed. *Alternatives:* the leader last, as
 a flock's (the session's proposal); a leader that only sends others; a team that stands
 around it, as a flock that fights in a field; several at a time (`atOnce` is there).
+Settled in T06a: the leader stays in its place until the screen is black. Beaten it is away, not destroyed. `BattleStage::leave` heals
+whoever has a `TeamComponent`; the members it made are destroyed, so each battle is against a new, whole team.
 
 ### D158: One against one for now, any number per side later · **Accepted** (owner, 2026-12-18: "could be 1-2 or 2-2 or any number in the future") · trainer_battle, from T05
 A led battle has `atOnce` 1. That stays a number in the setup, never an assumption, and the stage and the edge treat both
