@@ -45,12 +45,16 @@ public:
 
     void update(const FrameTime &frameTime)
     {
+        bool blocked = false;
         for (auto it = states_.rbegin(); it != states_.rend(); ++it)
         {
+            if (blocked)
+            {
+                (*it)->updateBlocked(frameTime);
+                continue;
+            }
             (*it)->update(frameTime);
-
-            if ((*it)->blocksUpdateBelow())
-                break;
+            blocked = (*it)->blocksUpdateBelow();
         }
 
         applyPendingOperations();

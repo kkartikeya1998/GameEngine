@@ -34,6 +34,8 @@ public:
     void onEnter() override;
     void onExit() override;
     void update(const engine::FrameTime &frameTime) override;
+    // Under an overlay: the session doesn't tick, only its effects play out.
+    void updateBlocked(const engine::FrameTime &frameTime) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
 private:

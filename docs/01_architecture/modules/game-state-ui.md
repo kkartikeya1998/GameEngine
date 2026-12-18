@@ -163,7 +163,7 @@ event bus, config, random, content manifest and session content. Every state kee
   it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
 - Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or at first `render`
   (overlays). The cache owns the font.
-- Blocking: every state keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay)
+- Blocking: every state keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` only lets the effects of moves play out)
   and `blocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
 
 ## 5. Runtime flow

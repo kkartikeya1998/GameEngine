@@ -13,7 +13,9 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
+#include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
+#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
 #include "pokemon_rpg/events/WorldEvents.h"
@@ -144,6 +146,17 @@ void GameSession::tick(const FrameTime &frameTime, const ActorIntentComponent &i
         pendingMapChange_.reset(); // before loading: a throwing load must not retry every frame
         applyMapChange(change);
     }
+}
+
+void GameSession::playOutEffects(float dt)
+{
+    if (battles_.isRunning())
+        return;
+    Registry &registry = world_.registry();
+    MoveEffectSystem::updateCasts(registry, ctx_.assets); // nobody winds up now: ends the unreleased ones
+    WaveSystem::endAbandoned(registry);
+    MoveEffectSystem::update(registry, ctx_.assets);
+    OneShotEffect::advance(registry, animation_, dt);
 }
 
 ItemGrantFn GameSession::itemGrant()

@@ -84,11 +84,28 @@ namespace
         return released;
     }
 
+    bool abandoned(const Registry &registry, const WaveComponent &wave)
+    {
+        return !registry.alive(wave.attacker) || !registry.has<CombatantComponent>(wave.attacker);
+    }
+
+    // Destroys the wave and leaves its WaveEndComponent where it was.
+    void end(Registry &registry, EntityID id)
+    {
+        const auto &wave = *registry.get<WaveComponent>(id);
+        const WaveEndComponent end{wave.move, wave.dir, wave.z, wave.shape.size};
+        const PositionComponent at = *registry.get<PositionComponent>(id);
+        registry.destroy(id);
+        const EntityID mark = registry.create();
+        registry.add<PositionComponent>(mark, at);
+        registry.add<WaveEndComponent>(mark, end);
+    }
+
     // Moves the wave; false when it is over.
     bool advance(const Registry &registry, const FloatRect &limits, std::vector<MoveHit> &hits, WaveComponent &wave,
                  PositionComponent &pos, float dt)
     {
-        if (!registry.alive(wave.attacker) || !registry.has<CombatantComponent>(wave.attacker))
+        if (abandoned(registry, wave))
             return false;
         const float step = std::min(wave.shape.speed * dt, wave.shape.range - wave.travelled);
         const Vec2f delta{wave.dir.x * step, wave.dir.y * step};
@@ -135,15 +152,14 @@ void update(Registry &registry, const FloatRect &limits, std::vector<MoveHit> &h
             over.push_back(id);
     });
     for (const EntityID id : over)
-    {
-        const auto &wave = *registry.get<WaveComponent>(id);
-        const WaveEndComponent end{wave.move, wave.dir, wave.z, wave.shape.size};
-        const PositionComponent at = *registry.get<PositionComponent>(id);
-        registry.destroy(id);
-        const EntityID mark = registry.create();
-        registry.add<PositionComponent>(mark, at);
-        registry.add<WaveEndComponent>(mark, end);
-    }
+        end(registry, id);
+}
+
+void endAbandoned(Registry &registry)
+{
+    for (const EntityID id : registry.collect<WaveComponent, PositionComponent>())
+        if (abandoned(registry, *registry.get<WaveComponent>(id)))
+            end(registry, id);
 }
 } // namespace WaveSystem
 

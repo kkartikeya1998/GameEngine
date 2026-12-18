@@ -29,6 +29,10 @@ namespace WaveSystem
 {
     void update(engine::Registry &registry, const engine::FloatRect &limits, std::vector<MoveHit> &hits, float dt);
 
+    // Ends every wave whose attacker no longer fights, as update would, and moves
+    // none: for a world that is frozen after a battle.
+    void endAbandoned(engine::Registry &registry);
+
     // The footprint of a wave whose middle is `centre`.
     engine::AABB footprintOf(engine::Vec2f centre, const WaveShape &shape);
 }

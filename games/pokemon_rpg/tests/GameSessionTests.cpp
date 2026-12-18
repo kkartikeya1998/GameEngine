@@ -25,6 +25,9 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
+#include "pokemon_rpg/ecs/battle/WaveComponent.h"
+#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
@@ -1259,6 +1262,43 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<PositionComponent>(popups[0])->x == at.x);
         CHECK(registry.get<PositionComponent>(popups[0])->y < at.y - f.config.tileSize * 0.5f);
         CHECK(registry.get<TextRenderComponent>(popups[0])->color.a < 255);
+    }
+
+    TEST_CASE("playOutEffects ends what a battle left without a tick, moves nobody, and does nothing while one runs")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const auto leaveEffects = [&]
+        {
+            const EntityID wave = registry.create();
+            registry.add<PositionComponent>(wave, 10.f, 10.f);
+            registry.add<WaveComponent>(wave); // its attacker is nobody
+            const EntityID shot = registry.create();
+            registry.add<OneShotComponent>(shot);
+            registry.add<LifetimeComponent>(shot).remainingSeconds = 0.5f;
+            const EntityID popup = registry.create();
+            registry.add<LifetimeComponent>(popup).remainingSeconds = 0.5f;
+            return std::vector<EntityID>{wave, shot, popup};
+        };
+        const float x = playerX(*session);
+        const std::vector<EntityID> left = leaveEffects();
+        session->playOutEffects(0.3f);
+        CHECK_FALSE(registry.alive(left[0]));
+        CHECK(registry.collect<WaveEndComponent>().empty());
+        CHECK(registry.alive(left[1]));
+        session->playOutEffects(0.3f);
+        CHECK_FALSE(registry.alive(left[1]));
+        CHECK(registry.get<LifetimeComponent>(left[2])->remainingSeconds == 0.5f); // not an effect of a move
+        CHECK(playerX(*session) == x);
+
+        spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        const std::vector<EntityID> held = leaveEffects();
+        session->playOutEffects(1.f); // a pause in a battle
+        CHECK(registry.alive(held[0]));
+        CHECK(registry.alive(held[1]));
     }
 
     TEST_CASE("an attack press in a battle dashes the player at its aim in the next fixed step, and the opponent loses HP")

@@ -84,6 +84,12 @@ public:
     // Then applies a pending map change, if any.
     void tick(const engine::FrameTime &frameTime, const ActorIntentComponent &input);
 
+    // For a frame without a tick, because an overlay (a dialogue, the evolution)
+    // freezes the world: the moves' effects left over from a battle play on and end,
+    // so none stands still under it. A wave on its way breaks. Nothing
+    // else moves, and nothing at all while a battle runs: there a pause holds them.
+    void playOutEffects(float dt);
+
     // Read access for rendering and overlays (Registry has a const API, D37).
     const World &world() const { return world_; }
     // Mutable access: tests use it to set up and inspect entities. Game code

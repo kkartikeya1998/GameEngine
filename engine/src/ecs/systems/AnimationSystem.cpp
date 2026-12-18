@@ -10,30 +10,43 @@ void AnimationSystem::update(Registry &registry, float dt)
     registry.each<AnimationComponent, SpriteFrameComponent, SpriteAssetComponent>(
         [this, &registry, dt](EntityID id, AnimationComponent &animation, SpriteFrameComponent &frame,
                               const SpriteAssetComponent &spriteAsset)
+    { play(registry, id, animation, frame, spriteAsset, dt); });
+}
+
+void AnimationSystem::updateOne(Registry &registry, EntityID id, float dt)
+{
+    auto *animation = registry.get<AnimationComponent>(id);
+    auto *frame = registry.get<SpriteFrameComponent>(id);
+    const auto *spriteAsset = registry.get<SpriteAssetComponent>(id);
+    if (animation && frame && spriteAsset)
+        play(registry, id, *animation, *frame, *spriteAsset, dt);
+}
+
+void AnimationSystem::play(const Registry &registry, EntityID id, AnimationComponent &animation,
+                           SpriteFrameComponent &frame, const SpriteAssetComponent &spriteAsset, float dt)
+{
+    // Something that never turns (an animated prop) has no direction.
+    const auto *direction = registry.get<DirectionComponent>(id);
+    const Direction facing = direction ? direction->facing : Direction::DOWN;
+    const std::string &clipSet = clipSetOf(animation, spriteAsset);
+
+    const AnimationSet::Clip *clip = findClip(clipSet, animation.currentAnimation);
+    if (!clip)
     {
-        // Something that never turns (an animated prop) has no direction.
-        const auto *direction = registry.get<DirectionComponent>(id);
-        const Direction facing = direction ? direction->facing : Direction::DOWN;
-        const std::string &clipSet = clipSetOf(animation, spriteAsset);
-
-        const AnimationSet::Clip *clip = findClip(clipSet, animation.currentAnimation);
-        if (!clip)
+        std::string warnKey = clipSet + "_" + animation.currentAnimation;
+        if (warnedMissingClips_.insert(warnKey).second)
         {
-            std::string warnKey = clipSet + "_" + animation.currentAnimation;
-            if (warnedMissingClips_.insert(warnKey).second)
-            {
-                LOG_WARNING("AnimationSystem: no clip '" + animation.currentAnimation +
-                            "' in clip set '" + clipSet + "' — entity frame will freeze until this is fixed");
-            }
-            return;
+            LOG_WARNING("AnimationSystem: no clip '" + animation.currentAnimation +
+                        "' in clip set '" + clipSet + "' — entity frame will freeze until this is fixed");
         }
+        return;
+    }
 
-        if (animation.driven)
-            animation.currentFrame = clip->frameAt(animation.progress);
-        else
-            advance(animation, dt, *clip);
-        writeSpriteFrame(frame, animation, *clip, facing);
-    });
+    if (animation.driven)
+        animation.currentFrame = clip->frameAt(animation.progress);
+    else
+        advance(animation, dt, *clip);
+    writeSpriteFrame(frame, animation, *clip, facing);
 }
 
 const AnimationSet::Clip *AnimationSystem::clipOf(const Registry &registry, EntityID id,

@@ -174,6 +174,22 @@ TEST_SUITE("MoveEffect")
         CHECK_FALSE(f.registry.alive(id));
     }
 
+    TEST_CASE("advance plays the one-shots to their end and leaves everything else alone")
+    {
+        Fixture f;
+        const EntityID wave = f.wave("splash", {1.f, 0.f});
+        MoveEffectSystem::update(f.registry, *f.assets);
+        const EntityID shot = OneShotEffect::spawn(f.registry, *f.assets, {.set = "fx/splash", .clip = "hit"});
+        AnimationSystem animation(*f.assets);
+        OneShotEffect::advance(f.registry, animation, 0.3f);
+        CHECK(f.registry.get<SpriteFrameComponent>(shot)->textureRect == IntRect{{96, 0}, {32, 16}});
+        CHECK(f.registry.get<AnimationComponent>(wave)->currentFrame == 0);
+        CHECK(f.registry.get<AnimationComponent>(wave)->elapsed == 0.f);
+        OneShotEffect::advance(f.registry, animation, 0.3f);
+        CHECK_FALSE(f.registry.alive(shot));
+        CHECK(f.registry.alive(wave));
+    }
+
     TEST_CASE("where a wave was over its end is played once, standing as the wave did")
     {
         Fixture f;
