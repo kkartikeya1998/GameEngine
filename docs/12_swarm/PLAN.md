@@ -87,7 +87,9 @@ flowchart LR
   | Leaderless | a random tile within 2 tiles of the last focus, inside the territory, every 6–10 s |
 
 - **The territory** is a box around the swarm object's position: `roam` tiles to each side. Every target of every
-  member, the leader's too, is inside it. It replaces the copied `allowedTiles`.
+  member, the leader's too, is inside it, and so is the focus, so a leader that strays doesn't pull the others out. It
+  replaces the copied `allowedTiles`: a swarm's creature that has them is a load error. A leader outside it is called
+  back, as a member is (rule 2).
 - **A member** has its place (its target while it walks, else its position) and follows three rules:
   1. *Near the focus* (within `spread`, plus 0.25 tile of slack): it behaves as a wanderer does today, but its walks go
      to a random point within `spread` of the focus.
@@ -208,7 +210,7 @@ others hear of it one step later (17 ms).
 
 ### W02: A led swarm `[M]`
 
-- `ecs/npc/SwarmSystem.h/.cpp`: `update(Registry &, const GameConfig &, Random &, float dt)`: drops dead members, passes
+- `ecs/npc/SwarmSystem.h/.cpp`: `update(Registry &)` (W03 adds the random source and the time): drops dead members, passes
   the lead to the next living member if the leader is dead (D121), then sets the focus from the leader. The `Swarm` stage in `SessionSchedule`.
 - `CreatureAISystem`: a member picks points around the focus (rules 1–3); the leader picks tiles as today, but inside
   the territory, and heads back when it is outside. `WanderAIComponent` gets the time its walk gives up after (2 s

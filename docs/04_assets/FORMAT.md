@@ -484,8 +484,9 @@ one tile isn't right:
 Put the arrival spawn next to the warp that leads back, not on it, so the player can walk on without stepping off first.
 
 A `swarm` groups wanderers of its scene that belong together (docs/12_swarm, D118). It is an entity of its own, placed
-with the template `swarms/flock`, which has no picture; its `at` is the centre of the swarm's territory. Until swarm W02
-the group is only recorded: its creatures still wander on their own.
+with the template `swarms/flock`, which has no picture; its `at` is the centre of the swarm's territory. The
+members gather around their leader; when it faints, the next member leads. Until swarm W03 a swarm without a leader
+gathers around `at` and stays there.
 
 ```json
 { "id": "forest_swarm", "prefab": "swarms/flock", "at": [6.5, 1.25],
@@ -497,8 +498,8 @@ the group is only recorded: its creatures still wander on their own.
 - `roam` (required) is the territory: tiles to each side of `at`, both above 0.
 - `spread` (default 1) is how far from the swarm's gathering point a member goes, and `spacing` (default 0.6) the room
   between two members, both in tiles and above 0; `spacing` is at most `spread`.
-- Checked with the scene, once the rest of it is right: every id is an entity of the scene with `wander`, in one swarm
-  only, and the territory lies in the scene.
+- Checked with the scene, once the rest of it is right: every id is an entity of the scene with `wander` and without
+  `wander.allowedTiles` (the territory replaces them), in one swarm only, and the territory lies in the scene.
 - In Tiled it is a point of class `swarms/flock` with the string properties `swarm.leader`, `swarm.members`
   (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2.5, 0.75]`).
 

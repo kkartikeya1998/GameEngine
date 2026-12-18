@@ -39,6 +39,7 @@
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
+#include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
@@ -214,6 +215,9 @@ void buildSessionSchedule(SessionScheduler &s)
     // Before every mover: the player moves first (D96), by its intent.
     s.add(Stage::FixedUpdate, "PlayerIntent", [](SessionContext &ctx, float) { playerIntent(ctx); });
     s.add(Stage::FixedUpdate, "PlayerMovement", playerMovement);
+    // Before CreatureAI, whose swarm members gather around the focus it sets.
+    // The leader's new target (CreatureAI) reaches them in the next step.
+    s.add(Stage::FixedUpdate, "Swarm", [](SessionContext &ctx, float) { SwarmSystem::update(ctx.registry); });
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     // After CreatureAI, which skips combatants, and before AIMovement, which

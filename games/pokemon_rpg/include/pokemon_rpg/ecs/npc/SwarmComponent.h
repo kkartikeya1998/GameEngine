@@ -15,11 +15,11 @@ namespace pokemon_rpg
 struct SwarmComponent
 {
     engine::EntityID leader;               // NullEntity: leaderless
-    std::vector<engine::EntityID> members; // without the leader, in the file's order
+    std::vector<engine::EntityID> members; // without the leader; the first takes over its lead (D121)
     float spread = 0.f;                    // how far from the focus a member may go
     float spacing = 0.f;                   // the room between two members' places
     engine::Vec2f roam{0.f, 0.f};
-    engine::Vec2f focus{0.f, 0.f}; // the point the swarm gathers around
+    engine::Vec2f focus{0.f, 0.f}; // the point the swarm gathers around; written by SwarmSystem
 };
 
 // On the leader and every member of a swarm: the swarm's entity.

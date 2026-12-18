@@ -20,6 +20,11 @@ struct GameConfig;
 /// is a real jump (a press of the intent, taken off with game.json's "jump"):
 /// it stands still while MovementSystem carries it up and down, and ends when
 /// it is grounded again.
+///
+/// A creature of a swarm (SwarmMemberComponent, docs/12_swarm) does the same,
+/// but walks to places of its swarm: a member to a point around the swarm's
+/// focus (SwarmSystem), the leader to a tile of the territory. One that is too
+/// far from there is called: it sets off without finishing its idle time.
 namespace CreatureAISystem
 {
     /// How far a new target may be from the creature's tile, in tiles on each axis.
@@ -45,6 +50,18 @@ namespace CreatureAISystem
     /// IDLE_TIMER_MIN. Only such creatures roll it, so every other creature's
     /// random choices are unchanged.
     constexpr int MODE_CHANGE_CHANCE_DENOMINATOR = 4;
+    /// How often a target is drawn again when the one drawn doesn't do.
+    constexpr int TARGET_TRIES = 8;
+    /// How far beyond the swarm's `spread` a member's place may be before it is
+    /// called, and beyond the territory a leader's, in tiles (D122).
+    constexpr float SWARM_SLACK_TILES = 0.25f;
+    /// A called creature sets off within this many seconds, at a random time,
+    /// so a swarm doesn't start in one step.
+    constexpr float SWARM_CALL_DELAY = 0.4f;
+    /// A swarm walk gives up after this many times the time it needs, plus
+    /// SWARM_WALK_EXTRA seconds (D123): it may take longer than MOVING_TIMEOUT.
+    constexpr float SWARM_WALK_FACTOR = 1.5f;
+    constexpr float SWARM_WALK_EXTRA = 0.5f;
 
     /// Advances every creature with a WanderAIComponent by `dt` seconds: sets
     /// its intent's `move` (the unit direction to its target while it walks,
@@ -53,7 +70,17 @@ namespace CreatureAISystem
     /// within WANDER_RADIUS_TILES that its TileRestrictionComponent allows,
     /// if it has one (after 8 failed tries it stays put). A hop presses only
     /// when the take-off can happen at once, and keeps `move` at zero, so it
-    /// lands where it took off and never crosses a low top. Entities that lack
+    /// lands where it took off and never crosses a low top.
+    ///
+    /// In a swarm a member's target is a random point within `spread` of the
+    /// focus and in the territory, at least `spacing` from the places of the
+    /// others if one of TARGET_TRIES is, else the one with the most room. The
+    /// leader's is a random tile as above, but in the territory, or the
+    /// territory's nearest point when none near it is. A called creature rolls
+    /// for no hop and no landing; one called while it walks turns at once. A
+    /// creature without a swarm draws nothing for any of this.
+    ///
+    /// Entities that lack
     /// a Position or an ActorIntentComponent, and combatants, are left as they
     /// are. Reads and writes components only.
     void update(engine::Registry &registry, const GameConfig &config, engine::Random &random, float dt);

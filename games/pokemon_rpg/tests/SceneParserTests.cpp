@@ -194,6 +194,15 @@ TEST_SUITE("SceneParser")
                                            "entities[4].components.swarm.members[0]: 'b' is in a swarm already"});
     }
 
+    TEST_CASE("a swarm's creature can't have allowedTiles: the territory replaces them")
+    {
+        TestScenes f;
+        json scene = withSwarm(R"({"members": ["a", "b"], "roam": [1, 1]})");
+        scene["entities"][2]["components"] = json::parse(R"({"wander": {"allowedTiles": [[1, 1]]}})");
+        CHECK(errorsOf(f, scene) == Errors{"entities[0].components.swarm.members[1]: 'b' can't have "
+                                           "\"wander.allowedTiles\": the swarm's territory replaces them"});
+    }
+
     TEST_CASE("a swarm's territory lies in the scene")
     {
         TestScenes f;
