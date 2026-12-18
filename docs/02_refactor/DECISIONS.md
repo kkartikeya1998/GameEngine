@@ -1496,3 +1496,44 @@ tiles (`wander.allowedTiles`), so they stay together; one Fearow (`wild_battle`,
 in the map's placements (the wild prefabs are generated). No flocking AI (cohesion, a leader): each wanders on its own
 inside the block. *Alternative:* a `flock` behaviour in `CreatureAISystem` (followers pick targets near a leader), a
 step of its own.
+
+### D118: A swarm is its own map object that names its leader and members · **Open** · swarm W01
+`"swarm": {"leader", "members", "roam", "spread", "spacing"}` on an entity of its own (`swarms/flock`); `SceneSpawner`
+turns the ids into `EntityID`s. One leader at most by construction, one place for the tuning, the shared state and the
+territory. *Alternative:* `swarm: {id, leader}` on each member: no extra map object and nothing to keep in step when a
+bird is added, but two can claim to lead and the tuning is copied to each.
+
+### D119: A swarm decides where, the wander AI how; no steering forces · **Proposed** · swarm W02
+`SwarmSystem` writes only the swarm's focus; `CreatureAISystem` picks a member's targets around it and stays the only
+brain that writes its intent (D95). *Rejected:* boids (forces each step): constant motion and tuning against idling,
+hops, landings and tile collision, for a group of five. Once accepted, this replaces D117's "no flocking AI".
+
+### D120: The focus is the leader's target, or a shared place without a leader · **Proposed** · swarm W02, W03
+Led: the leader's target while it walks, else its position, so the members leave with it. Leaderless: a random tile
+within 2 tiles of the last focus every 6–10 s. *Alternatives:* following the leader's position (they trail it); the
+members' centre (a group that only holds together hardly travels).
+
+### D121: A swarm whose leader faints goes on leaderless · **Open** · swarm W03
+No new leader is chosen. While the leader is only in a battle, the focus stays where it was. *Alternatives:* the next
+member leads; the swarm breaks up and each member wanders alone.
+
+### D122: Spread 1 tile, spacing 0.6, one territory box, no catch-up sprint · **Proposed** · swarm W01, W02
+Defaults in the `swarm` component, set per swarm. `roam` (tiles to each side of the swarm's position) replaces the
+members' copied `allowedTiles`. Reasons and simulated results: swarm PLAN *The numbers*.
+
+### D123: A swarm walk gives up by its distance, others keep 2 s · **Proposed** · swarm W02
+`distance / speed × 1.5 + 0.5` s for the leader and the members, so a 2-tile walk (4.3 s at 60 px/s) can finish.
+*Alternative:* the same for every wanderer: more natural, but it changes every wild Pokemon.
+
+### D124: A swarm lands and takes off together · **Open** · swarm W05
+Only the leader (or a leaderless swarm as a whole) rolls D110's 1 in 4; members ask for the same mode. *Alternative:*
+each rolls for itself, as today: a mix of flying and walking birds.
+
+### D125: The Fearow leads the Spearow of viridian_forest · **Open** · swarm W04
+It moves from (1.5, 2) into their block, so reaching it means passing their ambushes. *Alternative:* the swarm's
+territory covers the north-west too, so the birds roam past the Bulbasaur; or the Spearow are leaderless and the Fearow
+stays apart.
+
+### D126: A battle stays one against one; members don't join or keep clear · **Proposed** · swarm
+A group battle is a plan of its own; the swarm gives it the list of who belongs together. Members keep clear of a
+running battle only if the smoke test shows they get in its way.
