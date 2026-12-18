@@ -1623,6 +1623,18 @@ edge (D142). Today the edge does nothing: the player can walk out, and opponents
 ### D142: A fixed field's edge stops both sides, and keeps everything else out · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
 Nobody in the battle leaves the field, by walking or by a dash, and nothing from outside comes in while the battle runs.
 The circle that goes with the player (D139) stays without an edge. Not built yet. Every walk and dash asks
-`INavigationQuery`, so `SessionNavigation` is the place. The plan must settle: who already stands inside or on the edge
-when the battle starts, and fleeing: in a closed field the player can't get `fleeDistance` away unless it is larger than
-that, so such a battle ends by winning or losing.
+`INavigationQuery`, so `SessionNavigation` is the place. Who already stands inside: D144. Fleeing: D143.
+
+### D143: No running from a trainer battle · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+It ends by winning or losing. The flee distance (D54, D130) doesn't count in it. Fights in the open world keep it.
+
+### D144: Bystanders in a trainer's field disappear while the battle runs · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+A wild Pokemon or NPC that stands in the field when the battle starts is gone until it ends, then back as it was.
+*Alternative:* it may walk out but not back in (the session's proposal).
+
+### D145: A trainer's field is a rectangle drawn in the Tiled map, beside the trainer · **Accepted** (owner, 2026-12-18) · trainer battles (no plan yet)
+So every trainer can have their own. *Alternative:* a size around the two sides.
+
+### D146: Should a battle be a state? · **Open** (asked by the owner, 2026-12-18) · trainer battles (no plan yet)
+D50 rejected an `IGameState` on the stack. Recommended: keep D50, and give the battle explicit phases inside the session
+(intro, fighting, next Pokemon, end), with one place that enters and one that leaves it.
