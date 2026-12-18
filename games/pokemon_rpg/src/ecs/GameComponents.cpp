@@ -30,6 +30,7 @@
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
@@ -375,6 +376,42 @@ namespace
     {
         ctx.add<WorldItemComponent>(def.item, def.quantity);
     }
+
+    SwarmDef parseSwarm(JsonReader &in)
+    {
+        SwarmDef def;
+        if (in.contains("leader"))
+            def.leader = in.required<std::string>("leader");
+        def.members = in.required<std::vector<std::string>>("members");
+        def.roam = in.vec2("roam");
+        def.spread = in.optional("spread", def.spread);
+        def.spacing = in.optional("spacing", def.spacing);
+        return def;
+    }
+
+    void checkSwarm(const SwarmDef &def, ComponentCheck &check)
+    {
+        const std::size_t count = def.members.size() + (def.leader ? 1 : 0);
+        if (count < 2)
+            check.errorAt("members", std::format("a swarm needs at least 2 creatures, its leader included (got {})", count));
+        if (!(def.roam.x > 0.f) || !(def.roam.y > 0.f))
+            check.errorAt("roam", "both must be > 0");
+        if (!(def.spread > 0.f))
+            check.errorAt("spread", "must be > 0");
+        if (!(def.spacing > 0.f))
+            check.errorAt("spacing", "must be > 0");
+        else if (def.spread > 0.f && def.spacing > def.spread)
+            check.errorAt("spacing", "must not be above \"spread\"");
+    }
+
+    void spawnSwarm(const SwarmDef &def, SpawnContext &ctx)
+    {
+        const float tile = static_cast<float>(ctx.assets().tileSize());
+        auto &swarm = ctx.add<SwarmComponent>();
+        swarm.spread = def.spread * tile;
+        swarm.spacing = def.spacing * tile;
+        swarm.roam = def.roam * tile;
+    }
 }
 
 void registerGameComponents(ComponentRegistry &components, Random &random)
@@ -400,6 +437,7 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
     components.add<InteractableDef>("interactable", parseInteractable, checkInteractable, spawnInteractable);
     components.add<WorldItemDef>("worldItem", parseWorldItem, checkWorldItem, spawnWorldItem);
     components.add<WarpDef>("warp", parseWarp, checkWarp, spawnWarp);
+    components.add<SwarmDef>("swarm", parseSwarm, checkSwarm, spawnSwarm);
 }
 
 } // namespace pokemon_rpg

@@ -194,7 +194,7 @@ others hear of it one step later (17 ms).
 ### W01: A swarm in content ⚑ `[M]`
 
 - `ecs/npc/SwarmComponent.h`: `SwarmComponent { EntityID leader; std::vector<EntityID> members; float spread, spacing;
-  Vec2f roam; Vec2f focus; float restTimer; }` (world px) and `SwarmMemberComponent { EntityID swarm; }`.
+  Vec2f roam; Vec2f focus; }` (world px; the leaderless rest timer comes with W03) and `SwarmMemberComponent { EntityID swarm; }`.
 - `GameComponents`: `SwarmDef` with parse, check and spawn. Tiles become world px with `assets().tileSize()`, as
   `interactable.radius` does.
 - `SceneParser`: the checks that need the whole scene (ids, `wander`, duplicates, the territory).

@@ -138,6 +138,22 @@ struct WarpDef
     std::string spawn = "default"; // Scene::kDefaultSpawn, which every scene has
 };
 
+// "swarm": a swarm of wanderers of the same scene (docs/12_swarm), on an
+// entity of its own whose position is the centre of their territory. Names its
+// leader (none: leaderless) and its other members by entity id. Adds
+// SwarmComponent without its ids: SceneSpawner fills them in, and gives the
+// creatures their SwarmMemberComponent. Whether the ids are wanderers of the
+// scene, each in one swarm, and the territory lies in the scene is checked
+// with the scene (SceneParser), not here.
+struct SwarmDef
+{
+    std::optional<std::string> leader;
+    std::vector<std::string> members; // without the leader
+    engine::Vec2f roam{0.f, 0.f};     // tiles to each side of the position
+    float spread = 1.f;               // tiles
+    float spacing = 0.6f;             // tiles
+};
+
 // Registers the components above. `random` rolls levels at spawn and must
 // outlive `components`. Checks look items and interactions up in the asset
 // database, so it needs those sections (GameAssets::registerSections).

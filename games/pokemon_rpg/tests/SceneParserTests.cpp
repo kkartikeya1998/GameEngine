@@ -27,6 +27,22 @@ namespace
         })");
     }
 
+    // A 4x2 scene with two wanderers, a tree and a swarm, placed first.
+    json withSwarm(const char *swarm)
+    {
+        json scene = valid();
+        scene["size"] = {4, 2};
+        scene["layers"][0]["tiles"] = json::parse("[[0, 1, 0, 1], [0, 1, 0, 1]]");
+        scene["entities"] = json::parse(R"([
+            {"prefab": "flock", "at": [2, 1], "components": {}},
+            {"id": "a", "prefab": "creature", "at": [1, 1]},
+            {"id": "b", "prefab": "creature", "at": [2, 1]},
+            {"id": "tree", "prefab": "tree", "at": [3, 1]}
+        ])");
+        scene["entities"][0]["components"]["swarm"] = json::parse(swarm);
+        return scene;
+    }
+
     Errors errorsOf(const TestScenes &f, const json &scene)
     {
         const auto parsed = SceneParser::parse(scene, "test", f.prefabs, f.assets);
@@ -154,6 +170,48 @@ TEST_SUITE("SceneParser")
         CHECK(errorsOf(f, scene) == Errors{"entities[1].id: 'a' is used twice in this scene",
                                            "entities[2].id: must not be empty or contain '/'",
                                            "entities[3].id: must not be empty or contain '/'"});
+    }
+
+    TEST_CASE("a swarm names wanderers of its scene, placed before or after it")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withSwarm(R"({"leader": "a", "members": ["b"], "roam": [2, 1]})")) == Errors{}); // to the edge
+        CHECK(errorsOf(f, withSwarm(R"({"members": ["a", "b"], "roam": [1, 0.5]})")) == Errors{});
+    }
+
+    TEST_CASE("a swarm's creatures exist, wander and are in one swarm only")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withSwarm(R"({"leader": "ghost", "members": ["b", "tree", "b", ""], "roam": [1, 1]})")) ==
+              Errors{"entities[0].components.swarm.leader: no entity 'ghost' in this scene",
+                     "entities[0].components.swarm.members[1]: 'tree' needs \"wander\" to be in a swarm",
+                     "entities[0].components.swarm.members[2]: 'b' is in a swarm already",
+                     "entities[0].components.swarm.members[3]: no entity '' in this scene"});
+
+        json twice = withSwarm(R"({"leader": "a", "members": ["b"], "roam": [1, 1]})");
+        twice["entities"].push_back(twice["entities"][0]);
+        CHECK(errorsOf(f, twice) == Errors{"entities[4].components.swarm.leader: 'a' is in a swarm already",
+                                           "entities[4].components.swarm.members[0]: 'b' is in a swarm already"});
+    }
+
+    TEST_CASE("a swarm's territory lies in the scene")
+    {
+        TestScenes f;
+        for (const char *roam : {"[2.5, 1]", "[1, 1.5]"})
+        {
+            CAPTURE(roam);
+            const std::string swarm = std::string(R"({"members": ["a", "b"], "roam": )") + roam + "}";
+            CHECK(errorsOf(f, withSwarm(swarm.c_str())) ==
+                  Errors{"entities[0].components.swarm.roam: the territory leaves the scene"});
+        }
+    }
+
+    TEST_CASE("a creature that doesn't compile isn't also reported as a wrong member")
+    {
+        TestScenes f;
+        json scene = withSwarm(R"({"members": ["a", "b"], "roam": [1, 1]})");
+        scene["entities"][1]["prefab"] = "missing";
+        CHECK(errorsOf(f, scene) == Errors{"entities[1].prefab: unknown prefab 'missing'"});
     }
 }
 

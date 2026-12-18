@@ -1,4 +1,5 @@
 #include "pokemon_rpg/session/SceneParser.h"
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <optional>
@@ -155,6 +156,43 @@ namespace
                 in.error("id", "required for an entity with an \"interactable\" component");
             return entity;
         }
+
+        // What a "swarm" says about other entities of the scene, so its own
+        // check can't see it (docs/12_swarm, D118). Only for a scene without
+        // errors: an entity that didn't compile would look like a wrong member.
+        void checkSwarms(const std::vector<Scene::Entity> &entities)
+        {
+            std::set<std::string> taken; // ids in a swarm
+            for (std::size_t i = 0; i < entities.size(); ++i)
+            {
+                const SwarmDef *swarm = entities[i].components.find<SwarmDef>();
+                if (!swarm)
+                    continue;
+                const std::string at = std::format("entities[{}].components.swarm", i);
+
+                const auto checkMember = [&](const std::string &key, const std::string &id)
+                {
+                    const auto named = std::ranges::find(entities, id, &Scene::Entity::id);
+                    if (id.empty() || named == entities.end())
+                        errors.push_back(std::format("{}.{}: no entity '{}' in this scene", at, key, id));
+                    else if (!named->components.find<WanderDef>())
+                        errors.push_back(std::format("{}.{}: '{}' needs \"wander\" to be in a swarm", at, key, id));
+                    else if (!taken.insert(id).second)
+                        errors.push_back(std::format("{}.{}: '{}' is in a swarm already", at, key, id));
+                };
+                if (swarm->leader)
+                    checkMember("leader", *swarm->leader);
+                for (std::size_t m = 0; m < swarm->members.size(); ++m)
+                    checkMember(std::format("members[{}]", m), swarm->members[m]);
+
+                constexpr float slack = 1e-3f; // tiles: rounding may leave the edge by a hair
+                const Vec2f centre = entities[i].position * (1.f / tileSize());
+                if (centre.x - swarm->roam.x < -slack || centre.y - swarm->roam.y < -slack ||
+                    centre.x + swarm->roam.x > static_cast<float>(size.x) + slack ||
+                    centre.y + swarm->roam.y > static_cast<float>(size.y) + slack)
+                    errors.push_back(at + ".roam: the territory leaves the scene");
+            }
+        }
     };
 }
 
@@ -187,6 +225,8 @@ Result<Scene, std::vector<std::string>> SceneParser::parse(const nlohmann::json 
     std::vector<Scene::Entity> entities;
     in.forEachObject("entities", [&](JsonReader &entity) { entities.push_back(parser.readEntity(entity)); });
     in.finish();
+    if (errors.empty())
+        parser.checkSwarms(entities);
 
     if (!errors.empty())
         return ParseResult::Err(std::move(errors));

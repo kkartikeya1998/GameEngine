@@ -430,6 +430,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `interactable` | `interaction`, `trigger`, `radius`, `name`; or `name`, `options` (`interaction`, `label`, `trigger`, `radius`) | `InteractableComponent` (name, one option per entry) | game |
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
+| `swarm` | `leader`, `members`, `roam`, `spread`, `spacing` | `SwarmComponent`; its creatures get a `SwarmMemberComponent` when the scene spawns | game |
 
 - `healthBar.offset` is where the battle health bar sits: image pixels above the entity's position (up is positive,
   unlike `sortOffset`), usually the top of the creature's head, so the empty space in animation frames doesn't push the
@@ -455,7 +456,6 @@ The registered names, the data an author writes and the ECS components they prod
 - `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
   defaults to 1.5. `wander.speed` is the mover's speed, also in a battle (a wanderer never sprints, D97). An entity
   can't have both `movement` and `wander` (a load error).
-- `traversal.modes` lists at least one of `walking`, `surfing`, `flying`. Without the component an entity only walks.
 - `wander.allowedTiles` is a list of `[x, y]` cells. Left out or empty, the creature may go anywhere.
 - `creature.species` names a species (required). `creature.level` is `[min, max]`, both included, and defaults to
   `[5, 5]`. It is rolled again at every spawn. The stats at that level are `2·base·level/100 + 5` (integer maths), and
@@ -482,6 +482,25 @@ one tile isn't right:
 ```
 
 Put the arrival spawn next to the warp that leads back, not on it, so the player can walk on without stepping off first.
+
+A `swarm` groups wanderers of its scene that belong together (docs/12_swarm, D118). It is an entity of its own, placed
+with the template `swarms/flock`, which has no picture; its `at` is the centre of the swarm's territory. Until swarm W02
+the group is only recorded: its creatures still wander on their own.
+
+```json
+{ "id": "forest_swarm", "prefab": "swarms/flock", "at": [6.5, 1.25],
+  "components": { "swarm": { "leader": "fearow_1", "members": ["spearow_1", "spearow_2"], "roam": [2.5, 0.75] } } }
+```
+
+- `leader` is an entity id; left out, the swarm has none. `members` (required) lists the others, without the leader, in
+  the order they take over the lead (D121). Together at least two.
+- `roam` (required) is the territory: tiles to each side of `at`, both above 0.
+- `spread` (default 1) is how far from the swarm's gathering point a member goes, and `spacing` (default 0.6) the room
+  between two members, both in tiles and above 0; `spacing` is at most `spread`.
+- Checked with the scene, once the rest of it is right: every id is an entity of the scene with `wander`, in one swarm
+  only, and the territory lies in the scene.
+- In Tiled it is a point of class `swarms/flock` with the string properties `swarm.leader`, `swarm.members`
+  (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2.5, 0.75]`).
 
 Each name is registered once, with everything the loader needs:
 

@@ -527,7 +527,7 @@ frame `dt`.
   with its overrides merged. `SceneParser` builds it, and `SceneLibrary` compiles every scene at startup, so entering one
   parses nothing and can't fail (D44).
 - `SceneSpawner` (`session/`): creates a scene's entities in file order. An interactable gets the target key
-  `<scene>/<entity id>`. `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
+  `<scene>/<entity id>`. A swarm (an entity that names others of the scene) gets its creatures' ids (swarm W01, D118). `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
 - `Map` keeps tiles as values (not entities): `Tile` is terrain and traversal, and the art is in layers of tile numbers,
   each with its own `Tileset` (A05, D43). `Traversal` lives in `world/Traversal.h`.
 
