@@ -28,8 +28,8 @@ namespace SwarmSystem
     // For every swarm: drops the creatures that are gone, passes the lead of a
     // dead leader to the next living member (D121), then sets the focus to the
     // leader's place, kept inside the territory (D120), and the mode to the
-    // leader's (on foot once it lands). While the leader fights
-    // (CombatantComponent) both stay as they were.
+    // leader's (on foot once it lands). While the leader is in a battle
+    // (CombatantComponent or ReserveComponent) both stay as they were.
     //
     // A leaderless swarm keeps its focus for its rest, REST_MIN to REST_MAX
     // seconds, then goes on to a tile near it (tileInTerritory). The first rest
@@ -41,7 +41,8 @@ namespace SwarmSystem
     void update(engine::Registry &registry, const GameConfig &config, engine::Random &random, float dt);
 
     // Where a wanderer is or will be: its target while it walks, else its
-    // position. A combatant's is its position, as its wander state is on hold.
+    // position. In a battle, fighting or in reserve, it is its position, as its
+    // wander state is on hold.
     // None without a position.
     std::optional<engine::Vec2f> placeOf(const engine::Registry &registry, engine::EntityID id);
 

@@ -19,6 +19,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
@@ -201,6 +202,24 @@ TEST_SUITE("SwarmSystem")
         CHECK(w.state().leader == leader);
 
         w.registry.remove<CombatantComponent>(leader);
+        w.focusOnly();
+        CHECK(w.state().focus == tiles(12.f, 10.f));
+    }
+
+    TEST_CASE("the focus stays where it was while the leader waits in reserve, whose place is its position (D137)")
+    {
+        SwarmWorld w;
+        const EntityID leader = w.leader(tiles(11.f, 9.f));
+        w.focusOnly();
+
+        w.registry.add<ReserveComponent>(leader);
+        w.registry.get<PositionComponent>(leader)->x = 13.f * T;
+        w.walkTo(leader, tiles(12.f, 10.f)); // on hold in a battle
+        w.focusOnly();
+        CHECK(w.state().focus == tiles(11.f, 9.f));
+        CHECK(SwarmSystem::placeOf(w.registry, leader) == tiles(13.f, 9.f));
+
+        w.registry.remove<ReserveComponent>(leader);
         w.focusOnly();
         CHECK(w.state().focus == tiles(12.f, 10.f));
     }

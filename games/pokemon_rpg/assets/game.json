@@ -22,7 +22,11 @@
   },
   "battle": {
     "attackBuffer": 0.25,
-    "hurtTime": 0.2
+    "hurtTime": 0.2,
+    "attackers": 1,
+    "circle": 1.5,
+    "reserveCircle": 2,
+    "linger": 1
   },
   "evolution": {
     "fadeIn": 0.6,

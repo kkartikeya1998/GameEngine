@@ -9,6 +9,7 @@
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
@@ -39,6 +40,12 @@ namespace
                 return LocomotionRules::goalOf(*locomotion);
         }
         return std::nullopt;
+    }
+
+    // In a battle, fighting or in reserve: the battle AI moves it.
+    bool inBattle(const Registry &registry, EntityID id)
+    {
+        return registry.has<CombatantComponent>(id) || registry.has<ReserveComponent>(id);
     }
 
     // A swarm without a leader: rests at its focus, then goes on to the next.
@@ -83,7 +90,7 @@ namespace
                 swarm.leader = swarm.members.front();
                 swarm.members.erase(swarm.members.begin());
             }
-            if (registry.has<CombatantComponent>(swarm.leader))
+            if (inBattle(registry, swarm.leader))
                 return; // the others stay where they are, not at its heels
             if (const std::optional<Vec2f> place = placeOf(registry, swarm.leader))
                 swarm.focus = clampToTerritory(registry, id, *place);
@@ -98,7 +105,7 @@ namespace
         if (!position)
             return std::nullopt;
         const auto *ai = registry.get<WanderAIComponent>(id);
-        if (ai && ai->state == CreatureState::Moving && !registry.has<CombatantComponent>(id))
+        if (ai && ai->state == CreatureState::Moving && !inBattle(registry, id))
             return Vec2f{ai->targetX, ai->targetY};
         return Vec2f{position->x, position->y};
     }

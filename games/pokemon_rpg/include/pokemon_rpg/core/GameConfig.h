@@ -57,6 +57,15 @@ struct BattleConfig
     // How long a hit stops its target (ActionComponent's Hurt), in seconds
     // (D101). From game.json "battle".
     float hurtTime = 0.2f;
+    // How the opponents share the fight (BattleAISystem, D129, D137), from
+    // game.json "battle". `attackers` have the turn at a time, the other
+    // fighting ones keep `circle` tiles from the player and the reserves
+    // `reserveCircle` (more than `circle`), centre to centre; one whose attack
+    // is over stands for `linger` s.
+    int attackers = 1;
+    float circle = 1.5f;
+    float reserveCircle = 2.f;
+    float linger = 1.f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;
 };

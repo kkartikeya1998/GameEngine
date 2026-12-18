@@ -214,12 +214,12 @@ The item is removed before any effect runs, so a failed use changes nothing and 
 A battle is a mode of the session in the world, not a screen (D50). `start` takes the player and a list of opponents in
 the order they join (group_battle G02, D136; the `battle` step passes one). It checks everyone (alive, a
 `CreatureComponent`, a `HealthComponent` with HP left, nobody named twice), then adds `CombatantComponent` (side) and
-`HealthBarComponent` to the player and the first `atOnce` opponents and `BattleAIComponent` to those opponents, zeroes
+`HealthBarComponent` to the player and the first `atOnce` opponents, zeroes
 their velocity and sets them `Idle`. The other opponents get a `ReserveComponent`: they aren't combatants, can't be hit and
-can't use a move until they join (D137). Then it publishes `BattleStarted`. An opponent's `BattleAIComponent` gets its reach, `preferredRange` = the slot-0 move's
+can't use a move until they join (D137). Every opponent gets a `BattleAIComponent`, as a reserve circles (group_battle G03). Then it publishes `BattleStarted`. An opponent's `BattleAIComponent` gets its reach, `preferredRange` = the slot-0 move's
 `DashMotion::range` × tile size (0 without a dash: it then stands still and never attacks, D61); it walks at its
 own `FreeMovementComponent` speed (`wander.speed`, D97). `CreatureAISystem` skips combatants, so the opponent stops wandering;
-`BattleAISystem` walks it up to the player instead. The player walks freely (D56 Q1).
+`BattleAISystem` walks it up to the player instead, and with several opponents decides whose turn it is (D129, [game-battle](game-battle.md) §5.5). The player walks freely (D56 Q1).
 
 `update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0 and runs its
 Hurt down (`ActorAction::recover`, actor_state M05b: `Ready` at 0), then brings the roster up to date and ends

@@ -16,6 +16,10 @@ struct BattleTuning
 {
     float attackBuffer = BattleConfig{}.attackBuffer;
     float hurtTime = BattleConfig{}.hurtTime;
+    int attackers = BattleConfig{}.attackers;
+    float circle = BattleConfig{}.circle;
+    float reserveCircle = BattleConfig{}.reserveCircle;
+    float linger = BattleConfig{}.linger;
 };
 
 struct ContentManifest
@@ -50,7 +54,9 @@ struct ContentManifest
     ShadowConfig shadow;
     // "battle": {"attackBuffer", "hurtTime"} (each > 0), how long a refused
     // attack press is kept (D99) and how long a hit stops its target (D101),
-    // the same way (copied into GameConfig::battle).
+    // and {"attackers" (>= 1), "circle", "reserveCircle", "linger"} (each > 0),
+    // how several opponents share the fight (D129), the same way (copied into
+    // GameConfig::battle).
     BattleTuning battle;
     // "flight": the hover of every flyer (D111), the same way (copied into
     // GameConfig::flight).

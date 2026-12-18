@@ -79,6 +79,12 @@ namespace
         return VerticalMotion::jumpOf(ctx.config.jump, ctx.config.tileSize);
     }
 
+    // How the opponents share the fight, in world units (D129).
+    BattleAISystem::Tuning battleTuningOf(const SessionContext &ctx)
+    {
+        return BattleAISystem::tuningOf(ctx.config.battle, ctx.config.tileSize);
+    }
+
     // The flyers' hover in world units, for MovementSystem (D111).
     VerticalMotion::Hover hoverOf(const SessionContext &ctx)
     {
@@ -101,7 +107,7 @@ namespace
     }
 
     // Moves every wanderer, then every battle AI that doesn't wander (D61):
-    // the opponent needs no WanderAIComponent to walk up to the player. The
+    // an opponent needs no WanderAIComponent to walk up to the player. The
     // same call as the player's: each moves by its intent (M03a).
     void aiMovement(SessionContext &ctx, float dt)
     {
@@ -225,11 +231,11 @@ void buildSessionSchedule(SessionScheduler &s)
           [](SessionContext &ctx, float dt) { SwarmSystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
-    // After CreatureAI, which skips combatants, and before AIMovement, which
-    // moves the opponent by the move intent it sets. Its attack intent is
-    // used by BattleCommands in the same step.
+    // After CreatureAI, which skips combatants and reserves, and before
+    // AIMovement, which moves the opponents by the move intents it sets. An
+    // attack intent is used by BattleCommands in the same step.
     s.add(Stage::FixedUpdate, "BattleAI", [](SessionContext &ctx, float dt)
-          { BattleAISystem::update(ctx.registry, ctx.player, ctx.random, dt); });
+          { BattleAISystem::update(ctx.registry, ctx.player, battleTuningOf(ctx), ctx.random, dt); });
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
     // After every move of the step, so the flee distance is where both end up.
     s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);

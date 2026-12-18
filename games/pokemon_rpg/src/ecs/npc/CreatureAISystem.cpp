@@ -18,6 +18,7 @@
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
@@ -332,8 +333,8 @@ namespace
         // updateOne reads and writes components only (no add/remove/destroy).
         registry.each<WanderAIComponent>([&](engine::EntityID id, WanderAIComponent &ai)
         {
-            if (registry.has<CombatantComponent>(id))
-                return; // BattleDirector stopped it; the battle AI moves it
+            if (registry.has<CombatantComponent>(id) || registry.has<ReserveComponent>(id))
+                return; // in a battle: the battle AI moves it
             updateOne(registry, config, random, id, ai, dt);
         });
     }

@@ -66,12 +66,13 @@ struct Opponent
 // ---------------------------------------------------------------------------
 // BattleDirector — the only code that starts or ends a battle (domain, D50).
 // A battle is a mode of the session, not a screen: while it runs, the player
-// and each fighting opponent carry a CombatantComponent and a HealthBarComponent
-// (an opponent a BattleAIComponent too), and everything else plays on.
+// and each fighting opponent carry a CombatantComponent and a HealthBarComponent,
+// every opponent a BattleAIComponent, and everything else plays on.
 //
 // The roster (opponents()) holds every opponent in the order they join (D136).
 // The first BattleSetup::atOnce of them fight; the others are in reserve: they
-// carry a ReserveComponent, can't be hit and can't use a move (D137). When an
+// carry a ReserveComponent, can't be hit and can't use a move (D137); their AI
+// circles the player. Who attacks next is BattleAISystem's (D129). When an
 // opponent leaves, the next reserve joins in the same step, so nobody waits
 // while there is room. The order never changes during a battle.
 //
@@ -183,7 +184,7 @@ private:
     // Lets the next reserves join while fewer than atOnce_ fight.
     void fillUp();
     // `id` fights from now on: it leaves the reserve, gets the combatant
-    // components (its AI with its reach) and is stopped.
+    // components, is stopped, and its AI starts afresh.
     void join(engine::EntityID id);
     // Ends the running battle with `outcome`, then calls its onDone.
     void finish(BattleOutcome outcome);

@@ -232,7 +232,12 @@ namespace
             return registry.has<CombatantComponent>(id) && registry.has<HealthBarComponent>(id) &&
                    registry.has<BattleAIComponent>(id) && !registry.has<ReserveComponent>(id);
         }
-        bool waits(EntityID id) const { return registry.has<ReserveComponent>(id) && !isCombatant(id); }
+        // A reserve: no combatant, but its AI circles it.
+        bool waits(EntityID id) const
+        {
+            return registry.has<ReserveComponent>(id) && registry.has<BattleAIComponent>(id) &&
+                   !registry.has<CombatantComponent>(id) && !registry.has<HealthBarComponent>(id);
+        }
 
         std::vector<EntityID> rosterIds() const
         {
@@ -1356,6 +1361,7 @@ TEST_SUITE("BattleDirector")
             CHECK(f.director->opponents()[i].fighting == (i < 3));
             CHECK(f.fights(birds[i]) == (i < 3));
             CHECK(f.waits(birds[i]) == (i >= 3));
+            CHECK(f.registry.get<BattleAIComponent>(birds[i])->order == static_cast<int>(i));
         }
         CHECK(f.registry.get<CombatantComponent>(birds[2])->side == BattleSide::Opponent);
         CHECK(f.registry.get<VelocityComponent>(birds[2])->vx == 0.f); // who fights is stopped
@@ -1388,6 +1394,10 @@ TEST_SUITE("BattleDirector")
         const std::vector<EntityID> birds = f.flock(5);
         REQUIRE(f.startGroup(birds, 3).ok());
         GroupFacts facts(f.events);
+        auto *circler = f.registry.get<BattleAIComponent>(birds[3]); // as if it had circled for a while
+        circler->side = -1.f;
+        circler->circling = true;
+        circler->turnTime = 9.f;
         f.setHP(birds[1], 1);
 
         std::vector<MoveHit> hits{f.hit(f.player, birds[1])};
@@ -1401,7 +1411,12 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(f.waits(birds[3]));
         CHECK(f.waits(birds[4]));
         CHECK(f.fightingCount() == 3);
-        CHECK(f.registry.get<BattleAIComponent>(birds[3])->preferredRange == doctest::Approx(3 * kTile));
+        const BattleAIComponent &joined = *f.registry.get<BattleAIComponent>(birds[3]);
+        CHECK(joined.preferredRange == doctest::Approx(3 * kTile));
+        CHECK(joined.order == 3);
+        CHECK(joined.turn == BattleTurn::Waiting); // it waits for its turn from now on
+        CHECK(joined.turnTime == 0.f);
+        CHECK_FALSE(joined.circling);
         CHECK(f.registry.get<CombatantComponent>(birds[3])->cooldown == 0.f);
         CHECK(f.registry.get<VelocityComponent>(birds[3])->vx == 0.f);
         CHECK(f.registry.get<MovementStateComponent>(birds[3])->current == MovementState::Idle);
@@ -1509,7 +1524,6 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
         CHECK_FALSE(f.registry.alive(birds[0]));
         CHECK(f.hp(f.player) == 24);
-        CHECK(f.registry.get<VelocityComponent>(birds[1])->vx == 3.f); // it never joined
         f.events.dispatch();
         CHECK(facts.defeated == std::vector<EntityID>{birds[0]});
         CHECK(facts.ended == std::vector<BattleOutcome>{BattleOutcome::Lost});

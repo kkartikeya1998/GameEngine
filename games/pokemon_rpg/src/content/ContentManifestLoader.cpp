@@ -122,6 +122,32 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
+    // "battle": the attack buffer, Hurt and how several opponents share the fight.
+    void readBattle(JsonReader &in, BattleTuning &battle)
+    {
+        const auto positive = [&in](const char *key, float &value)
+        {
+            const float given = in.optional(key, value);
+            if (given > 0.f)
+                value = given;
+            else
+                in.error(key, "must be > 0");
+            return given > 0.f;
+        };
+        positive("attackBuffer", battle.attackBuffer);
+        positive("hurtTime", battle.hurtTime);
+        const int attackers = in.optional("attackers", battle.attackers);
+        if (attackers >= 1)
+            battle.attackers = attackers;
+        else
+            in.error("attackers", "must be >= 1");
+        const bool circle = positive("circle", battle.circle);
+        const bool reserve = positive("reserveCircle", battle.reserveCircle);
+        if (circle && reserve && battle.reserveCircle <= battle.circle)
+            in.error("reserveCircle", "must be > circle");
+        positive("linger", battle.linger);
+    }
+
     // Every value > 0, and low below height (a top between them couldn't be
     // told apart from either, D82).
     void readJump(JsonReader &in, JumpConfig &jump)
@@ -294,18 +320,7 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
         {
             JsonReader battle = in.child("battle");
             if (battle.ok())
-            {
-                const float buffer = battle.optional("attackBuffer", manifest.battle.attackBuffer);
-                if (buffer > 0.f)
-                    manifest.battle.attackBuffer = buffer;
-                else
-                    battle.error("attackBuffer", "must be > 0");
-                const float hurt = battle.optional("hurtTime", manifest.battle.hurtTime);
-                if (hurt > 0.f)
-                    manifest.battle.hurtTime = hurt;
-                else
-                    battle.error("hurtTime", "must be > 0");
-            }
+                readBattle(battle, manifest.battle);
             battle.finish();
         }
         if (in.contains("jump"))

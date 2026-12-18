@@ -90,7 +90,7 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
-  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2 },
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "linger": 1 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "flight": { "height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2 },
@@ -118,6 +118,11 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   (an empty slot) drops it, and so does the battle's end. `hurtTime` (seconds, > 0, default 0.2) is how long a hit
   stops its target: it stands (it can't walk, jump or start a move; in the air it falls on), and the move it was using
   is cut short, its cooldown given back. One value for every move.
+  The other four say how several opponents share the fight (group_battle G03, D129, D137); against one they change
+  nothing. `attackers` (an integer >= 1, default 1) is how many have the turn to attack at a time. The other fighting
+  ones keep `circle` (tiles, > 0, default 1.5) from the player and fly round them; those still waiting to join keep
+  `reserveCircle` (tiles, more than `circle`, default 2). Both are measured from box centre to box centre. An opponent
+  whose attack is over stands for `linger` (seconds, > 0, default 1), so it can be answered.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a defeated wild opponent gives
   (its `baseExp · level / 7`, rounded down, at least 1).
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values

@@ -22,6 +22,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
@@ -540,6 +541,26 @@ TEST_SUITE("CreatureAISystem")
         registry.remove<CombatantComponent>(id); // the battle ended
         CreatureAISystem::update(registry, kConfig, random, 1.f);
         CHECK(registry.get<WanderAIComponent>(id)->state != CreatureState::Idle); // wanders again
+    }
+
+    TEST_CASE("a reserve of a battle does not wander either (D137)")
+    {
+        Random random{1};
+        Registry registry;
+        const EntityID id = spawnCreature(registry, 5 * T, 5 * T);
+        registry.get<ActorIntentComponent>(id)->move = {0.5f, 0.f}; // the battle AI's
+        registry.get<WanderAIComponent>(id)->state = CreatureState::Idle;
+        registry.get<WanderAIComponent>(id)->stateTimer = 0.1f; // would expire in this update
+        registry.add<ReserveComponent>(id);
+
+        CreatureAISystem::update(registry, kConfig, random, 1.f);
+        CHECK(registry.get<WanderAIComponent>(id)->state == CreatureState::Idle);
+        CHECK(registry.get<WanderAIComponent>(id)->stateTimer == doctest::Approx(0.1f));
+        CHECK(intentOf(registry, id).move == Vec2f{0.5f, 0.f}); // untouched
+
+        registry.remove<ReserveComponent>(id);
+        CreatureAISystem::update(registry, kConfig, random, 1.f);
+        CHECK(registry.get<WanderAIComponent>(id)->state != CreatureState::Idle);
     }
 
     TEST_CASE("the same seed gives the same wander path")
