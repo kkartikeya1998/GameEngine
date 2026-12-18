@@ -1,7 +1,7 @@
 # Trainer battle plan
 
-Status: **under way** (the owner asked for T01 on 2026-12-18; the defaults of *Questions for the owner* stand).
-Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D141–D155. Branch:
+Status: **under way** (the owner asked for T01 on 2026-12-18; the owner's answers of the same day are in the tables below).
+Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D141–D158. Branch:
 `trainer_battle`. Commits: `[Trainer TNN] <summary>`. ⚑ marks a public API or content format change. The general step
 rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
@@ -24,7 +24,7 @@ player, no edge, fleeing beyond 6 tiles. Damage, dash, Hurt and turns. The engin
 
 **Not in this plan:** the separate battlefield itself (only its place is kept), people, leaders that see you from afar, several
 Pokemon on the player's side, teams that use items or switch, prize money, teams with two Pokemon in the field at
-once (`atOnce` allows it, no content asks for it).
+once. Several on either side must stay possible, though (D158): see *More than one per side, later*.
 
 ## The owner's decisions (2026-12-18)
 
@@ -37,12 +37,16 @@ once (`atOnce` allows it, no content asks for it).
 | D145 | Where is the field defined? | A rectangle in the Tiled map, beside the leader |
 | D146 | A battle state? | No: phases inside the running game, open to a separate battlefield later |
 | D156 | Who is a "trainer"? | A Pokemon with a team, so a kind of group battle. No people in the game for now |
+| D157 | Does the leader fight (Q6)? | Yes. "The leader is the one that starts the fight": whether that also means it fights **first** is open, see Q6 |
+| D157 | Who is seen (Q7)? | Only the active fighters of both sides are on the field. Who waits its turn isn't there, the leader too |
+| D158 | How many at once (Q8)? | One against one for now. 1 against 2, 2 against 2 or any number must stay possible |
+| – | The first team (Q5)? | A Politoed (level 7, in no map yet) leads a Charmander (level 5) and a Bulbasaur (level 6), in viridian_forest |
 
-D147–D155 and D157 are this plan's proposals.
+D147–D155 are this plan's proposals.
 
 ### Questions for the owner
 
-The plan goes on with the default if you don't mind it.
+The plan goes on with the default if you don't mind it. Q5, Q7 and Q8 are answered (above).
 
 | | Question | Default |
 |---|---|---|
@@ -50,10 +54,7 @@ The plan goes on with the default if you don't mind it.
 | Q2 | Can you fight the team again? | After a loss yes, against the full team; after a win no, the leader only talks (D154) |
 | Q3 | How do both sides get into the field? | A short fade, both placed; afterwards you are back where you stood (D152) |
 | Q4 | Does the list show the Pokemon still to come? | Yes, dimmed, as with the flock. The alternative hides them until they are sent out |
-| Q5 | Who leads the first team, and who is in it? | A Politoed (level 7, in no map yet) in viridian_forest, with a Charmander (level 5) and a Bulbasaur (level 6) |
-| Q6 | Does the leader fight? | Yes, as the last of its team, as a flock's does (D127, D157) |
-| Q7 | Does its team stand around it in the map before? | No: you see only the leader, and the others as they come in (D157). The alternative is a flock that fights in a field |
-| Q8 | One at a time, or several at once? | One at a time. The director can do several (`atOnce`); it would be a number in the content |
+| Q6 | The leader fights: first, or last of its team? | Last, as a flock's does (D127), until the owner says. **Ask before T05**: FORMAT names the order there, and T06a's `makeParty` builds it |
 
 ## What is there today (checked against the source, 2026-12-18)
 
@@ -200,6 +201,24 @@ would serve open-world fights just as well: it only needs a venue in their setup
 - Nobody reads the position of something outside the battle while one with a venue runs. (The leader too may be away.)
 - What must come back is kept by the stage, not worked out again at the end.
 - T01 tests the director with a stand-in stage, so the port stays the only way between them.
+
+## More than one per side, later
+
+Not built here (D158): every led battle is one against one. This is where it stands, and what keeps it open:
+
+| | Today | Still to do for several |
+|---|---|---|
+| The opponents' side | `BattleSetup::opponents` and `atOnce`: the director fights any number, as against a flock | A number in the content (`team.atOnce`, default 1) |
+| The player's side | One: `BattleSetup::player`. The player has no team | A team, who steers the others, whom an opponent attacks, when the side has lost: a plan of its own |
+| The edge | `BattleBounds::fighters` is a list and doesn't ask for the side | Nothing |
+| The places | One per side. `FreeSpot` finds the next free one beside it | Perhaps a row of places, from the field and the number |
+
+**Rules that keep this possible,** for every step and later change:
+
+- One at a time is the number `atOnce`, never an assumption: no code outside the setup says "the opponent" for the first one.
+- The stage handles each side as a list, also where it has one entry today: who is placed, kept inside, restored.
+- A place belongs to a side, not to a Pokemon.
+- The content key `atOnce` comes with the first team that needs it, not before.
 
 ## Content
 

@@ -1,14 +1,15 @@
 # Trainer battle progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D141–D146 and D156
-accepted 2026-12-18, D147–D155 and D157 proposed).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D141–D146 and D156–D158
+accepted 2026-12-18, D147–D155 proposed).
 Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09), finished.
 
 ## Next step
 
 **T04: Areas in a scene** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
-The defaults of Q1–Q8 ([PLAN](PLAN.md), *Questions for the owner*) stand until the owner says otherwise.
+The owner answered Q5, Q7 and Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
+otherwise. **Before T05, ask Q6:** does the leader fight first, or last of its team? T04 doesn't depend on it.
 
 ## Status
 
@@ -31,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 - Build Debug and Release. The owner runs the tests and the game: give them the command,
   `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="<suites>"`.
 - One commit per step, `[Trainer TNN] <summary>`, without attribution. Never push.
-- The rules of PLAN.md, *A separate battlefield, later*, hold for every step.
+- The rules of PLAN.md, *A separate battlefield, later* and *More than one per side, later*, hold for every step.
 
 ## Discovered issues
 
@@ -51,6 +52,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | Planning | The owner's answers: the leader fights and starts the fight; only the active fighters are on the field; one against one for now, any number per side must stay possible (D158); the first team as proposed. Open: whether the leader fights first or last (Q6) |
 | 2026-12-18 | T03 | The owner ran the tests: they pass. T03 done |
 | 2026-12-18 | T03 | The edge, in the one question every walk, dash and free spot asks; no mover changed. `SessionNavigation` takes the bounds as an optional pointer, so the tests that build one by hand stay as they are. Debug and Release build without warnings; tests not run (the owner's). 11 new cases: 9 in BattleBounds (their own file, not SessionNavigation's), 2 in BattleArea |
 | 2026-12-18 | Planning | The owner: a trainer battle is a group battle against a team of Pokemon with a leader, and no people for now (D156). The plan says so now; D157 and Q5–Q8 are what the session makes of it. T01–T04 don't change |
