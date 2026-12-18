@@ -7,7 +7,7 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 
 ## Next step
 
-**T05: A team and its leader in content** ⚑, once the owner has run T04's tests. A "trainer" is a Pokemon that leads a team, not a person (D156).
+**T05: A team and its leader in content** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
 The owner answered Q5–Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
 otherwise. The leader fights first, then its team in order (D157).
 
@@ -20,7 +20,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T01 | Phases, and a port for the stage ⚑ | done | 56ab2ac | 2026-12-18 | `BattlePhase`, `BattleVenue`, `IBattleStage`, `BattleSetup::venue` (was `area`) and `canFlee`; `BattleStage` does nothing until T06. No behaviour change |
 | T02 | Being away ⚑ | done | ed0e060 | 2026-12-18 | `AwayComponent`, `Presence::leave / comeBack` (`ecs/presence`), the `npc` component on `characters/fox`. Nothing calls `Presence` yet. No behaviour change |
 | T03 | The edge | done | 5a65ecc | 2026-12-18 | `BattleBounds` (session/), asked by `SessionNavigation::isBlocked`; `BattleArea::containsBox` and `overlapsBox`. Nothing sets bounds yet. No behaviour change |
-| T04 | Areas in a scene ⚑ | done, tests pending | this commit | 2026-12-18 | `Scene::areas` (name → `FloatRect`, world px), optional in the file; rectangles in Tiled's object layer `areas`. No shipped map has one. No behaviour change |
+| T04 | Areas in a scene ⚑ | done | 1c9342a | 2026-12-18 | `Scene::areas` (name → `FloatRect`, world px), optional in the file; rectangles in Tiled's object layer `areas`. No shipped map has one. No behaviour change |
 | T05 | A team and its leader in content ⚑ | todo | | | |
 | T06a | The stage: enter, send out, leave ⚑ | todo | | | |
 | T06b | The stage: what is seen ⚑ | todo | | | |
@@ -55,6 +55,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | T04 | The owner ran the tests: they pass. T04 done |
 | 2026-12-18 | T04 | Areas, read like the spawns. The 1e-3 tiles of slack are one constant now, for areas and swarms. A class or property on an area is an error (D150). The importer was tried on 22 temporary maps outside the repo, 2 good and 20 with an error; `--check`: 2 scenes match their maps. Debug and Release build without warnings; tests not run (the owner's). 6 new cases: 5 in SceneParser, 1 in SceneLibrary |
 | 2026-12-18 | Planning | The owner: the leader fights first (D157, Q6). Plan, port comment and the line at the next Pokemon follow ("Charmander joins in!"). T04 doesn't change |
 | 2026-12-18 | Planning | The owner's answers: the leader fights and starts the fight; only the active fighters are on the field; one against one for now, any number per side must stay possible (D158); the first team as proposed. Open: whether the leader fights first or last (Q6) |
