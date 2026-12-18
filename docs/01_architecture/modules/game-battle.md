@@ -9,15 +9,18 @@ decisions: [docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md), D5
 A battle is real-time and takes place in the world, not on a screen (D50). An interaction script's `battle` step starts
 one between the player and the script's target. Everything else keeps running: the player walks freely, and other
 creatures go on wandering. The player attacks with the keys 1–4, one per move slot, aimed at the mouse. The opponent
-walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. The battle
-ends `Won` (the opponent has no HP left; a wild one is removed), `Lost` (the player has none; their HP goes back to
-max where they stand), `Fled` (the player is more than 6 tiles away) or `Aborted` (a side is gone, or the map
-changed).
+walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. An opponent
+without HP leaves the battle; a wild one is removed. The battle ends `Won` (no opponent is left), `Lost` (the player has
+no HP; it goes back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent) or
+`Aborted` (the player or the last opponent is gone, or the map changed).
+
+The director can hold several opponents: some fight, the others wait in reserve and join as the fighting ones leave
+(§5.4, group_battle G02). The `battle` step still passes one, so no battle in the game has more yet.
 
 | Layer | Pieces |
 |---|---|
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
-| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`; the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
+| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
@@ -29,10 +32,12 @@ changed).
 | Type | Role |
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
-| `CombatantComponent` | Added by the director at start, removed at the end. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
+| `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
+| `ReserveComponent` | An opponent that hasn't joined yet (D137, G02). Empty. It isn't a combatant, so it can't be hit, and `useMove` refuses it (`NotInBattle`). Added and removed only by the director. |
+| `CombatantComponent` | Added by the director when someone joins the fight, removed when they leave it. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
 | `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
 | `KeptAttack` | `{slot, aim, left}` in `ActionComponent::kept` (actor_state M04, D99): the side's attack press, written only through `ActorAction` (`keep`, `runDownKept`, `dropKept`). Each step `BattleDirector::update` (after the cooldowns and the end checks) lets a fresh press replace it (with `left` = `battle.attackBuffer`, 0.25 s), then tries it with `useMove`: it fires → dropped; refused `Busy`, `Hurt`, `OnCooldown` or `Airborne` → kept with `dt` less left, dropped when none is left; any other refusal → dropped. At most one is held, so a press never fires twice. The battle's end (`release`) drops it. With Tackle, whose 0.8 s cooldown outlasts its dash by about 0.3 s, a press made during the dash runs out; one made in the last 0.25 s of the cooldown fires when it ends, and one made in the air fires in the landing step. Timelines: [actor_state PLAN, *M04 timing*](../../11_actor_state/PLAN.md). |
-| `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px), filled by the director at start (D61). It walks at its `FreeMovementComponent` speed (D97). |
+| `BattleAIComponent` | The opponent's `thinkTimer` (jitter left), `preferredRange` (the reach of its slot-0 move, px), filled by the director when the opponent joins (D61). It walks at its `FreeMovementComponent` speed (D97). |
 | `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready`, `UsingMove {move, clip, MotionState motion}` or `Hurt {left}` (M05b, D101), and `kept`, the attack press kept for a moment (`KeptAttack`, M04). Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`, `interrupt`, `hurt`, `recover`; `keep`, `runDownKept`, `dropKept`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. While it runs the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
 | `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
@@ -50,6 +55,7 @@ classDiagram
         +update(dt)
         +resolveHits(vector~MoveHit~)
         +isRunning() bool
+        +opponents() span~Opponent~
     }
     class MoveRunner {
         <<engine TypeDispatcher>>
@@ -69,6 +75,7 @@ classDiagram
         +sweepEntry(AABB, Vec2f, AABB) float
     }
     class CombatantComponent
+    class ReserveComponent
     class ActorIntentComponent
     class BattleAIComponent
     class ActionComponent
@@ -82,6 +89,7 @@ classDiagram
     BattleDirector *-- MoveRunner
     BattleDirector ..> DamageCalc : resolveHits
     BattleDirector ..> CombatantComponent : adds, removes
+    BattleDirector ..> ReserveComponent : adds, removes
     BattleDirector ..> ActorIntentComponent : uses and clears attack
     BattleDirector ..> BattleAIComponent : adds, fills
     MoveRunner ..> DashState : builds
@@ -100,11 +108,12 @@ classDiagram
 - `GameSession` owns `BattleDirector` by value, after `World` (the director holds `Registry&`), and before
   `InteractionDirector`, which reaches it through `StepContext::battles()`. Nothing outside the session can start a
   battle: `GameSession` exposes only `battles() const`.
-- The battle's components exist only while it runs. The end removes `CombatantComponent`, `HealthBarComponent` and
-  `BattleAIComponent` from every live side and stops the opponent. First it interrupts each side's move
+- The battle's components exist only while it runs. An opponent loses them when it is beaten; the end removes
+  `CombatantComponent`, `HealthBarComponent`, `BattleAIComponent` and `ReserveComponent` from everyone still alive and
+  stops the opponents that fought. First it interrupts each one's move
   (`ActorAction::interrupt(BattleEnded)`, actor_state M05a, D104): a dash still running is put back at its origin and
-  stopped in the step the battle ends, and the session's battle-stage wrapper re-indexes the combatants afterwards
-  (the director has no `SpatialIndex`). `MoveMotionSystem` still snaps a dasher that is no longer a combatant, as a
+  stopped in the step the battle ends, and the session's battle-stage wrapper re-indexes the combatants and reserves
+  afterwards and drops the destroyed ones from the index (the director has no `SpatialIndex`). `MoveMotionSystem` still snaps a dasher that is no longer a combatant, as a
   fallback for a component removed by other code.
 - `onDone` is guarded by a liveness token and the battle's serial, as `InteractionDirector` guards its callbacks: a
   call after the director is gone, or for an aborted battle, does nothing. `MapLoaded` aborts without calling it,
@@ -132,7 +141,7 @@ sequenceDiagram
         ID->>ID: alert: "!" over the Charmander for 1 s (Alerted), gameplay goes on
     end
     ID->>BS: run the battle step
-    BS->>BD: start({actor, target}, onOutcome)
+    BS->>BD: start({actor, {target}}, onOutcome)
     BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (reach)
     BD-->>ID: BattleStarted (published); the step is Running
 ```
@@ -143,18 +152,47 @@ sequenceDiagram
 flowchart TD
     A["CreatureAI: combatants skipped"] --> B["BattleAI: the opponent walks into its reach, then sets its attack intent on cooldown + 0–0.5 s"]
     B --> C["AIMovement: moves it by its move intent"]
-    C --> D["BattleCommands: BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
+    C --> D["BattleCommands: BattleDirector::update: cooldowns, defeats, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
     D --> E["MoveMotion: stands out its windup, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
-    E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end (an opponent: OpponentDefeated)"]
+    E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted; an opponent: OpponentDefeated, the next one joins; the player or the last opponent: the end"]
     F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayRenderer draws bars and the aim marker, FeedbackPopups makes the damage popups"]
 ```
 
 ### 5.3 The end
 
-`finish(outcome)`: the components are removed. On `Won` `OpponentDefeated` is published, with what the opponent was, and a
-wild one is destroyed (`defeat`, group_battle G01, D131). A `Lost` player's HP goes back to max. Then `BattleEnded` is
-published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
+The defeats come first: for each opponent without HP `OpponentDefeated` is published, with what it was, and a wild one is
+destroyed (`defeat`, group_battle G01, D131). Then `finish(outcome)`: the battle's state is cleared and the components are
+removed. A `Lost` player's HP goes back to max. Then `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
+
+### 5.4 Several opponents (group_battle G02)
+
+The roster holds the opponents in joining order, which never changes during a battle. The first `atOnce` fight; the rest
+are in reserve. Until G03 a reserve goes on with its own wander AI.
+
+```mermaid
+flowchart TD
+    S["update, after the cooldowns,<br/>or a hit left someone without HP"] --> G["settle: opponents destroyed by other code<br/>leave, without OpponentDefeated"]
+    G --> A{"player gone, or nobody left?"}
+    A -->|yes| AB["Aborted"]
+    A -->|no| D["each opponent without HP, a reserve too:<br/>off the roster, released, OpponentDefeated,<br/>a wild one destroyed"]
+    D --> W{"nobody left?"}
+    W -->|yes| WON["Won"]
+    W -->|no| L{"player without HP?"}
+    L -->|yes| LOST["Lost"]
+    L -->|no| F["the next reserves join<br/>while there is room"]
+```
+
+- `settle` is the only place that decides `Won`, `Lost` and `Aborted`, for a hit and for HP changed by other code. `Won`
+  is checked before `Lost`: if the player and the last opponent are out of HP in one step, the player wins. If others
+  are left it is `Lost`, and the beaten one still counts as defeated (D130).
+- `Fled` is checked in `update` after the reserves joined, against the fighting opponents only. The survivors keep their
+  HP, after `Lost` too.
+- One that joins gets what an opponent gets at the start (its AI with its reach, cooldown 0) and is stopped. It acts from
+  the next step, as `BattleAI` runs before `BattleCommands`.
+- A faint that doesn't end the battle leaves the player's move alone: a dash goes back to its origin as usual.
+- `onDone` runs last, after all battle state is cleared, so it may start the next battle. The hits left over from the step
+  don't reach that one.
 
 ## 6. Notes and risks
 
@@ -186,10 +224,10 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
   waits for one that needs another (D102). It plays the `hurt` clip (D108). Timelines:
   [actor_state PLAN, *M05 timing*](../../11_actor_state/PLAN.md).
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
-  ends it as `Fled` beyond 6 tiles.
+  ends it as `Fled` beyond 6 tiles from every fighting opponent.
 - `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect, level-ups and evolutions (`setMax`).
 - A defeated wild opponent gives the player exp: `OpponentDefeated` carries its species, level and wildness, and `ProgressionService` grants the yield (D131). Exp, levels and evolution: [game-progression](game-progression.md).
-- One battle at a time, 1 vs 1. Trainer battles, switching creatures and special moves are later work
+- One battle at a time, one Pokemon on the player's side. Trainer battles, switching creatures and special moves are later work
   ([docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md) §11).
 
 ## 7. Source references

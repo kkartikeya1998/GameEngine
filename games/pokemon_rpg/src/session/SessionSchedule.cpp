@@ -31,6 +31,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
@@ -154,17 +155,20 @@ namespace
     }
 
     // The running battle's step. Before ordinary movement is resolved into
-    // facing, after every mover of the step. A Won battle may destroy the
+    // facing, after every mover of the step. A defeat may destroy an
     // opponent: it leaves the spatial index at once, as a picked-up item does.
     // An interrupted move may have put a combatant back (D103, D104): it is
-    // re-indexed where it is now. Runs `step`, then drops the combatants it
-    // destroyed from the spatial index and re-indexes the others.
+    // re-indexed where it is now. Runs `step`, then drops the opponents it
+    // destroyed from the spatial index and re-indexes the others. Reserves
+    // count too: one can join, or be beaten by other code, in the same step.
     template <typename Step>
     void afterCombatantsStep(SessionContext &ctx, Step step)
     {
-        const std::vector<EntityID> combatants = ctx.registry.collect<CombatantComponent>();
+        std::vector<EntityID> involved = ctx.registry.collect<CombatantComponent>();
+        const std::vector<EntityID> reserves = ctx.registry.collect<ReserveComponent>();
+        involved.insert(involved.end(), reserves.begin(), reserves.end());
         step();
-        for (EntityID id : combatants)
+        for (EntityID id : involved)
         {
             if (!ctx.registry.alive(id))
                 ctx.spatial.remove(id);
@@ -174,7 +178,7 @@ namespace
     }
 
     // The director uses each combatant's attack intent (the player's, copied
-    // by PlayerIntent, and the opponent's, from BattleAI) after its cooldowns
+    // by PlayerIntent, and the opponents', from BattleAI) after its cooldowns
     // and end checks (D59). Outside a battle the director uses nothing: the
     // press is dropped (ConsumeInputPresses clears it at the end of the step).
     void battleCommands(SessionContext &ctx, float dt)
@@ -182,7 +186,7 @@ namespace
         afterCombatantsStep(ctx, [&] { ctx.battles.update(dt); });
     }
 
-    // The step's hits: damage, faint, and a Won battle may destroy the opponent.
+    // The step's hits: damage, faint, and a defeat may destroy an opponent.
     void battleResolve(SessionContext &ctx)
     {
         afterCombatantsStep(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });

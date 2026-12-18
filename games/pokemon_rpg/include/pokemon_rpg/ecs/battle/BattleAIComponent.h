@@ -3,8 +3,8 @@
 namespace pokemon_rpg
 {
 // The battle AI of a non-player combatant (BattleAISystem, B11). Runtime
-// only: added to the opponent by BattleDirector at start, which fills
-// `preferredRange`, and removed when the battle ends. It walks at its
+// only: added to an opponent by BattleDirector when it joins, which fills
+// `preferredRange`, and removed when it leaves the battle. It walks at its
 // FreeMovementComponent's speed (D97).
 struct BattleAIComponent
 {

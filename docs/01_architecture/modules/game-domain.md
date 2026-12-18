@@ -20,10 +20,10 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | Type | Role |
 |---|---|
 | `InteractionDirector` | Subscribes to `InteractionRequested` and `MapLoaded`; drops candidates whose script is missing, empty or a completed one-shot, runs the one left or offers two or more (at most 3, then Cancel) through `showChoice` and runs the picked one (D53; running while the menu is open); runs one script at a time, step by step, on a stack of step lists (a branch pushes one, D46); `update(dt)` advances timed steps; marks one-shot scripts completed when the last list ends. |
-| `BattleDirector` | `start({player, opponent}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `update(dt)`, once per fixed step: cooldowns and Hurt (actor_state M05b), then the end, then each combatant's `ActorIntentComponent::attack` → `useMove` (§5.3, B10, actor_state M03b); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `CannotAct` (actor_state M02: no `ActionComponent`), `Busy` (its action is `UsingMove`), `Hurt` (actor_state M05b: its action is `Hurt`), `OnCooldown`, `Airborne` (H08: its `ElevationComponent` isn't grounded), `NoSuchMove`, `NoMotion`; Busy, Hurt and Airborne from `ActorRules`), builds the motion through `MoveRunner::prepare`, starts the action with `ActorAction::start`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
+| `BattleDirector` | `start({player, opponents, atOnce}, onDone)` → `Result<void, BattleError>` (`AlreadyRunning`, `NoOpponent`, `SameEntity`, `Dead`, `NotACreature`, `NoHealth`); `isRunning`; `opponents()`, the roster as `{id, fighting}` in joining order (group_battle G02); `update(dt)`, once per fixed step: cooldowns and Hurt (actor_state M05b), then the defeats and the end, then each combatant's `ActorIntentComponent::attack` → `useMove` (§5.3, B10, actor_state M03b); `resolveHits(hits)` (B08), the only code that damages a combatant; `useMove(user, slot, aim)` (B09): checks (`NotInBattle`, `CannotAct` (actor_state M02: no `ActionComponent`), `Busy` (its action is `UsingMove`), `Hurt` (actor_state M05b: its action is `Hurt`), `OnCooldown`, `Airborne` (H08: its `ElevationComponent` isn't grounded), `NoSuchMove`, `NoMotion`; Busy, Hurt and Airborne from `ActorRules`), builds the motion through `MoveRunner::prepare`, starts the action with `ActorAction::start`, sets the cooldown. Subscribes to `MapLoaded` (abort). |
 | `MoveRunner` | Builds a move's motion state by its C++ type (D52), as `StepHandlers` runs steps (both `engine::TypeDispatcher`s): `add<TMotion>(handler)`, `prepare(move, MoveStart{user, move, aim, tileSize}, const registry)` → `std::optional<MotionState>`; a handler builds the state and adds nothing (actor_state M02, D92), and `BattleDirector::useMove` commits it with `ActorAction::start` (a user without an `ActionComponent`: `BattleError::CannotAct`). Built in: `dash` builds a `DashState` along `normalize(aim − box centre)` (the facing if the aim is on the centre), range and speed in world px. Owned by `BattleDirector` (optional constructor argument). |
 | `DamageCalc` | Pure (B08): `damage(DamageInput)` = ((2·L/5 + 2)·power·A/D/50 + 2) in integer steps, × STAB × effectiveness × roll, rounded down, ≥ 1 unless immune; `effectiveness(moveType, targetTypes)` (product of `TypeInfo::multiplierAgainst`), `stabFor` (×1.5), `roll(random)` (0.85–1.00). |
-| `BattleSetup`, `BattleOutcome` | Who fights (1 vs 1); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
+| `BattleSetup`, `BattleOutcome` | Who fights: the player, the opponents in joining order and how many of them fight `atOnce` (1; D136); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
 | `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later) and returns `Done` or `Running`. |
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
@@ -211,17 +211,19 @@ The item is removed before any effect runs, so a failed use changes nothing and 
 
 ### 5.3 Battle
 
-A battle is a mode of the session in the world, not a screen (D50). `start` checks both sides (alive, a
-`CreatureComponent`, a `HealthComponent` with HP left, not the same entity), then adds `CombatantComponent` (side) and
-`HealthBarComponent` to both and `BattleAIComponent` to the opponent, zeroes their velocity, sets them `Idle` and
-publishes `BattleStarted`. The opponent's `BattleAIComponent` gets its reach, `preferredRange` = the slot-0 move's
+A battle is a mode of the session in the world, not a screen (D50). `start` takes the player and a list of opponents in
+the order they join (group_battle G02, D136; the `battle` step passes one). It checks everyone (alive, a
+`CreatureComponent`, a `HealthComponent` with HP left, nobody named twice), then adds `CombatantComponent` (side) and
+`HealthBarComponent` to the player and the first `atOnce` opponents and `BattleAIComponent` to those opponents, zeroes
+their velocity and sets them `Idle`. The other opponents get a `ReserveComponent`: they aren't combatants, can't be hit and
+can't use a move until they join (D137). Then it publishes `BattleStarted`. An opponent's `BattleAIComponent` gets its reach, `preferredRange` = the slot-0 move's
 `DashMotion::range` × tile size (0 without a dash: it then stands still and never attacks, D61); it walks at its
 own `FreeMovementComponent` speed (`wander.speed`, D97). `CreatureAISystem` skips combatants, so the opponent stops wandering;
 `BattleAISystem` walks it up to the player instead. The player walks freely (D56 Q1).
 
 `update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0 and runs its
-Hurt down (`ActorAction::recover`, actor_state M05b: `Ready` at 0), then ends
-the battle, checked in this order (D54), and if it goes on uses the `attack` of each side's `ActorIntentComponent` (D59, D95;
+Hurt down (`ActorAction::recover`, actor_state M05b: `Ready` at 0), then brings the roster up to date and ends
+the battle, checked in this order (D54, D130), and if it goes on uses the `attack` of each side's `ActorIntentComponent` (D59, D95;
 actor_state M03b): it is cleared and replaces the side's kept press (`ActionComponent::kept`, M04, D99), which is then tried with
 `useMove`. It fires: dropped. Refused for a moment (`Busy`, `Hurt`, `OnCooldown`, `Airborne`): kept and tried again each step until
 `battle.attackBuffer` s (0.25) after its press. Any other refusal (`NoSuchMove`, `CannotAct`, `NoMotion`, ...) drops it.
@@ -230,28 +232,31 @@ attack press (keys 1–4, B10) from the session's input; `BattleAISystem` sets t
 
 | Condition | Outcome | Effect |
 |---|---|---|
-| a side is no longer alive (destroyed by other code) | `Aborted` | onDone is called |
-| the opponent has no HP | `Won` | `OpponentDefeated` is published, then a wild opponent (`WildComponent`) is destroyed; a tame one stays |
-| the player has no HP | `Lost` | the player's HP is set to max where they stand |
-| the player is farther than `GameConfig::battle.fleeDistance` tiles (6) from the opponent, position to position | `Fled` | none |
+| an opponent is no longer alive (destroyed by other code) | none | it leaves the roster without `OpponentDefeated` |
+| the player is no longer alive, or that was the last opponent | `Aborted` | onDone is called |
+| an opponent has no HP, a reserve too | none | it leaves the roster and is released, `OpponentDefeated` is published, then a wild one (`WildComponent`) is destroyed; a tame one stays |
+| that was the last opponent | `Won` | none |
+| the player has no HP | `Lost` | the player's HP is set to max where they stand; the opponents keep their damage |
+| fewer than `atOnce` opponents fight | none | the next reserves join |
+| the player is farther than `GameConfig::battle.fleeDistance` tiles (6) from every fighting opponent, position to position | `Fled` | none |
 
-The end removes the three components from every live side (and stops the opponent its AI was walking), publishes `BattleEnded`, then calls `onDone(outcome)`,
+All but the last row are `settle`, which `resolveHits` calls too. The end removes the battle's components from everyone still alive (and stops the opponents their AI was walking), publishes `BattleEnded`, then calls `onDone(outcome)`,
 once and last, so it may start another battle. `MapLoaded` ends a battle as `Aborted` and publishes `BattleEnded`, but
 never calls `onDone`: the script that started it is aborted by the same event.
 
 `resolveHits(hits)` (the `BattleResolve` entry, after the step's moves) applies the step's `MoveHit`s in order and
-empties the buffer. A hit is ignored without a running battle (or after an earlier hit ended it), when a side is dead,
-not a combatant or out of HP, when both are on the same side, or without a move, stats or species. Otherwise it builds a
+empties the buffer. A hit is ignored without a running battle (or after an earlier hit ended it), when attacker or target
+is dead, not a combatant (a reserve, an opponent an earlier hit beat) or out of HP, when both are on the same side, or without a move, stats or species. Otherwise it builds a
 `DamageInput` (Attack/Defense for a physical move, Sp. Attack/Sp. Defense for a special one; STAB from the attacker's
 species types; effectiveness from the move's type against the target's species types; a roll from `Random`), lowers the
-target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted` and ends the battle
-(`Won` for the opponent, `Lost` for the player), so the facts come in that order: `CombatantDamaged`,
-`CombatantFainted`, `OpponentDefeated` (a win only), `BattleEnded`. The end interrupts each side's
-move first (`ActorAction::interrupt(BattleEnded)` in `release`, actor_state M05a, D104: a dash is put back at its origin
+target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted`; then `settle` defeats
+an opponent and ends the battle if it was the last one (`Won`) or the player (`Lost`), so the facts come in that order:
+`CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (an opponent only), `BattleEnded`. Leaving the battle interrupts a
+combatant's move first (`ActorAction::interrupt(BattleEnded)` in `release`, actor_state M05a, D104: a dash is put back at its origin
 and stopped in that step). A target left with HP is hurt for `battle.hurtTime` (M05b, D101, D106): `ActorAction::hurt`
 interrupts its move (`Hit`), the director puts it where the move leaves it, stops it and, if it was using a move, sets
 its cooldown to 0 (D107). Every hit of the step is applied, also one by an attacker an earlier hit hurt (a trade hurts
-both). The session re-indexes the combatants after `BattleCommands` and `BattleResolve`. `MoveMotionSystem` appends the hits (B09);
+both). The session re-indexes the combatants and reserves after `BattleCommands` and `BattleResolve`, and drops the destroyed ones. `MoveMotionSystem` appends the hits (B09);
 the player's keys reach `useMove` through the intent (B10), the opponent's through `BattleAISystem` (B11).
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and

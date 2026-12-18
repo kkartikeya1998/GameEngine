@@ -10,8 +10,9 @@ enum class BattleSide : std::uint8_t
     Opponent,
 };
 
-// An entity in the running battle. Runtime only: BattleDirector adds it at
-// start and removes it when the battle ends, so systems ask has<> to change
+// An entity fighting in the running battle (one still in reserve has a
+// ReserveComponent instead). Runtime only: BattleDirector adds it when the
+// entity joins and removes it when it leaves, so systems ask has<> to change
 // behaviour (CreatureAISystem skips combatants). `cooldown` is the seconds
 // before the next move, counted down by the director. What it wants to do is
 // its ActorIntentComponent's `attack` (docs/11_actor_state, D95).

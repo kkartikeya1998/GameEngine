@@ -43,6 +43,7 @@
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
@@ -136,7 +137,7 @@ namespace
             moves.count = 1;
             const EntityID wild = creature(T * 2.5f, T * 2.f);
             if (battle)
-                REQUIRE(battles.start({player, wild}, {}).ok());
+                REQUIRE(battles.start({player, {wild}}, {}).ok());
             return wild;
         }
 
@@ -267,7 +268,7 @@ TEST_SUITE("SessionSchedule")
         CHECK_FALSE(f.intent.attack.has_value());
         CHECK_FALSE(f.registry.has<CombatantComponent>(f.player));
 
-        REQUIRE(f.battles.start({f.player, wild}, {}).ok());
+        REQUIRE(f.battles.start({f.player, {wild}}, {}).ok());
         for (std::size_t slot : {std::size_t{1}, std::size_t{3}})
         {
             f.pressAttack(slot, {T * 2.5f, T * 2.f});
@@ -409,6 +410,30 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.registry.get<PositionComponent>(f.player)->x == x);
         f.scheduler.runFrame(f.ctx, frame(1));
         CHECK(f.registry.get<PositionComponent>(f.player)->x < x);
+    }
+
+    TEST_CASE("beaten opponents leave the index in the step they are destroyed, a reserve too, and the one that joins stays in it")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID first = f.readyToFight(false);
+        const EntityID second = f.creature(T * 1.5f, T * 3.5f);
+        const EntityID third = f.creature(T * 2.5f, T * 3.5f);
+        for (EntityID id : {first, second, third})
+            f.registry.add<WildComponent>(id);
+        REQUIRE(f.battles.start({f.player, {first, second, third}, 1}, {}).ok());
+        f.registry.get<HealthComponent>(first)->currentHP = 0;
+        f.registry.get<HealthComponent>(second)->currentHP = 0; // still in reserve
+        f.scheduler.runFrame(f.ctx, frame(1));
+
+        REQUIRE(f.battles.isRunning());
+        CHECK_FALSE(f.registry.alive(first));
+        CHECK_FALSE(f.registry.alive(second));
+        CHECK_FALSE(f.spatial.contains(first));
+        CHECK_FALSE(f.spatial.contains(second));
+        CHECK(f.registry.has<CombatantComponent>(third));
+        CHECK(f.spatial.contains(third));
+        CHECK(f.spatial.contains(f.player));
     }
 
     TEST_CASE("after a fixed step the index holds the moved player at its new box")
