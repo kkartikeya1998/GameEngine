@@ -7,7 +7,7 @@ Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09)
 
 ## Next step
 
-**T08: The first team** ⚑, once the owner has run T07's tests. A "trainer" is a Pokemon that leads a team, not a person (D156).
+**T08: The first team** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
 The owner answered Q5–Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
 otherwise. The leader fights first, then its team in order (D157).
 
@@ -24,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T05 | A team and its leader in content ⚑ | done | 5ce258e | 2026-12-18 | `team` (`TeamDef`, `TeamComponent` with the field in world px), checked against the scene's areas (`SceneParser`) and the forms; its members in `SessionContent::teams`, from the new template `creatures/trained_base`. No shipped map has a team. No behaviour change |
 | T06a | The stage: enter, send out, leave ⚑ | done | 04024eb | 2026-12-19 | `BattleStage` does its work; `IBattleStage::takeOut`; `setupAgainst` for a leader; `BattleVenue::inField`; exp by `OpponentDefeated::team`. A battle against a placed team runs from end to end; its fade isn't drawn yet. No shipped map has one: no behaviour change in the game |
 | T06b | The stage: what is seen ⚑ | done | f3b9176 | 2026-12-19 | The fade, the camera at rest, the line at the next Pokemon (`OpponentSentOut`), `battle.fade` and `battle.sendOut`; bars, marker and list wait for the field. No shipped map has a team: no behaviour change in the game |
-| T07 | Beaten, and fighting again ⚑ | done, tests pending | | 2026-12-19 | `InteractionFlags::beaten / markBeaten`, by the target's key; the `if` condition `beaten`, true or false (`IfStep::condition` is a variant). Only a won battle against a leader counts. No shipped script asks: no behaviour change in the game |
+| T07 | Beaten, and fighting again ⚑ | done | b6882de | 2026-12-19 | `InteractionFlags::beaten / markBeaten`, by the target's key; the `if` condition `beaten`, true or false (`IfStep::condition` is a variant). Only a won battle against a leader counts. No shipped script asks: no behaviour change in the game |
 | T08 | The first team ⚑ | todo | | | |
 
 ## Working rules
@@ -53,6 +53,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | T07 | The owner ran the tests: they pass. T07 done |
 | 2026-12-19 | T07 | The session remembers the leaders beaten, and `if` can ask (D154). `"beaten": false` means "not beaten"; exactly one condition per `if`. Beaten is who the battle was against, and only a leader: `BattleSetup::team` says so, so the step looks at no component. `StepContext` got `targetBeaten` and `onTargetBeaten`; the engine, `BattleDirector` and `BattleStage` are unchanged. Debug and Release build without warnings; tests not run (the owner's). 6 new cases: 2 each in StepRegistry, InteractionDirector and TeamBattle; two older StepRegistry cases changed, one for the variant, one with a `beaten` in its broken script |
 | 2026-12-19 | T06b | The owner ran the tests and the game: they pass, the open world looks as before, nothing in the log. T06b done |
 | 2026-12-19 | T06b | What is seen of a battle in a field. The T01 issue is settled: the list waits for the field, and so do the health bars and the aim marker (D152). Beyond the plan's list: `BattleDirector::atVenue`, the event `OpponentSentOut`, both keys in the shipped `game.json` with the built-in values. Debug and Release build without warnings; tests not run (the owner's). 15 new cases: 4 in SendOutNotice, 3 in BattleFade, 3 in GameplayRenderer, 2 each in BattleDirector and TeamBattle, 1 in SessionSchedule, and the two about `battle` in ContentManifestLoader have the new keys |
