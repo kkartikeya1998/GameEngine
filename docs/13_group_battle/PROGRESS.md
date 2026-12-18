@@ -6,7 +6,7 @@ Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
 
 ## Next step
 
-**G01: A defeat is its own fact** ⚑.
+The owner runs the G01 tests. Then **G02: Several opponents in the director** ⚑.
 
 G01–G05 give a playable flock battle. G06 and G07 add the HUD.
 
@@ -16,7 +16,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| G01 | A defeat is its own fact ⚑ | todo | | | |
+| G01 | A defeat is its own fact ⚑ | done, tests pending | | 2026-12-18 | `OpponentDefeated`, published by the new `BattleDirector::defeat`; `BattleEnded` is `{player, outcome}`; `ProgressionService` subscribes to the former. No behaviour change |
 | G02 | Several opponents in the director ⚑ | todo | | | |
 | G03 | Taking turns ⚑ | todo | | | |
 | G04 | A swarm that fights together ⚑ | todo | | | |
@@ -45,4 +45,5 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-18 | G01 | A defeat is its own fact. Tests: BattleDirector (what `OpponentDefeated` carries, once, also for HP lowered by other code; the order of the four facts; a tame opponent; none on Lost, Fled, Aborted), ProgressionService (its cases use the new event; `BattleEnded` gives nothing; exp is kept when the battle is then lost). Debug and Release build; tests not run (the owner's) |
 | 2026-12-18 | Plan | Read the battle, swarm, interaction and progression code. Simulated the fight to compare rules and levels (PLAN *The numbers*). The owner decided D127–D135. `main` fast-forwarded to `swarm` (`bfd3598`), branch `group_battle` created; nothing pushed. Wrote the plan and proposed D136–D138, accepted with the plan. No code or content change |

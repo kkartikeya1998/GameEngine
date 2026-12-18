@@ -401,25 +401,29 @@ void BattleDirector::finish(BattleOutcome outcome)
 
     release(setup.player);
     release(setup.opponent);
-    BattleEnded ended{setup.player, setup.opponent, outcome};
-    if (registry_.alive(setup.opponent)) // read before a defeated wild opponent is destroyed
-    {
-        if (const auto *creature = registry_.get<CreatureComponent>(setup.opponent))
-        {
-            ended.opponentSpecies = creature->species;
-            ended.opponentLevel = creature->level;
-        }
-        ended.opponentWild = registry_.has<WildComponent>(setup.opponent);
-    }
-    if (outcome == BattleOutcome::Won && ended.opponentWild)
-        registry_.destroy(setup.opponent);
+    if (outcome == BattleOutcome::Won)
+        defeat(setup.player, setup.opponent);
     if (outcome == BattleOutcome::Lost)
         health_.restore(setup.player);
 
-    events_.publish(ended);
+    events_.publish(BattleEnded{setup.player, outcome});
     LOG_DEBUG(std::format("BattleDirector: battle {}", outcomeName(outcome)));
     if (done)
         done(outcome); // last: it may start the next battle
+}
+
+void BattleDirector::defeat(EntityID player, EntityID opponent)
+{
+    OpponentDefeated defeated{player, opponent};
+    if (const auto *creature = registry_.get<CreatureComponent>(opponent))
+    {
+        defeated.species = creature->species;
+        defeated.level = creature->level;
+    }
+    defeated.wild = registry_.has<WildComponent>(opponent);
+    events_.publish(defeated);
+    if (defeated.wild)
+        registry_.destroy(opponent);
 }
 
 void BattleDirector::abort()
@@ -434,7 +438,7 @@ void BattleDirector::abort()
     // The map load cleared the registry; a side still alive (a test's) is released all the same.
     release(setup.player);
     release(setup.opponent);
-    events_.publish(BattleEnded{setup.player, setup.opponent, BattleOutcome::Aborted});
+    events_.publish(BattleEnded{setup.player, BattleOutcome::Aborted});
     LOG_DEBUG("BattleDirector: map changed, battle aborted");
 }
 

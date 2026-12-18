@@ -35,14 +35,14 @@ ProgressionService::ProgressionService(Registry &registry, HealthService &health
     : registry_(registry), health_(health), evolution_(evolution), presenter_(presenter), assets_(assets),
       events_(events), config_(config)
 {
-    subs_.add(events.subscribe<BattleEnded>([this](const BattleEnded &ended)
+    subs_.add(events.subscribe<OpponentDefeated>([this](const OpponentDefeated &defeated)
     {
-        if (ended.outcome != BattleOutcome::Won || !ended.opponentWild || !ended.opponentSpecies.valid())
+        if (!defeated.wild || !defeated.species.valid())
             return;
-        const Species &opponent = assets_.get(ended.opponentSpecies);
-        const float scaled = static_cast<float>(Experience::yield(opponent.baseExp, ended.opponentLevel)) *
+        const Species &opponent = assets_.get(defeated.species);
+        const float scaled = static_cast<float>(Experience::yield(opponent.baseExp, defeated.level)) *
                              config_.experience.scale;
-        (void)grant(ended.player, std::max(1, static_cast<int>(std::floor(scaled)))); // 0 without exp to gain
+        (void)grant(defeated.player, std::max(1, static_cast<int>(std::floor(scaled)))); // 0 without exp to gain
     }));
 }
 

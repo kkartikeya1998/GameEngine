@@ -65,7 +65,8 @@ struct BattleSetup
 // with the motion MoveRunner builds) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
-// has no HP left CombatantFainted and the end. A target left with HP is hurt
+// has no HP left CombatantFainted and the end. However an opponent lost its HP, its
+// defeat is published as OpponentDefeated (D131). A target left with HP is hurt
 // for GameConfig::battle.hurtTime s (ActorAction::hurt, D101, D106): the move
 // it was using is interrupted (a dash put back at its origin) and gives its
 // cooldown back (D107). update(), once per fixed step, counts the combatants'
@@ -148,6 +149,9 @@ private:
     bool apply(const MoveHit &hit);
     // Ends the running battle with `outcome`, then calls its onDone.
     void finish(BattleOutcome outcome);
+    // `opponent` has no HP left and is released: publishes OpponentDefeated,
+    // then destroys it if it is wild.
+    void defeat(engine::EntityID player, engine::EntityID opponent);
     void abort(); // MapLoaded: ends the battle without onDone
     // Interrupts a side that is still alive, removes the battle's components
     // from it and drops its kept press.

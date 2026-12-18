@@ -19,7 +19,7 @@ changed).
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
 | ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`; the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the `BattleStep` handler |
-| events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `BattleEnded` (`BattleOutcome`) |
+| events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
 | state | `AttackCommand(slot)` on keys 1–4, the aim from `windowToWorld`; `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup` |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`; on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 3–5) led by a Fearow (press: Battle, level 6–8), so reaching the Fearow means passing the Spearow (swarm W04, D125) |
@@ -145,15 +145,15 @@ flowchart TD
     B --> C["AIMovement: moves it by its move intent"]
     C --> D["BattleCommands: BattleDirector::update: cooldowns, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
     D --> E["MoveMotion: stands out its windup, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
-    E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end"]
+    E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted and the end (an opponent: OpponentDefeated)"]
     F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayRenderer draws bars and the aim marker, FeedbackPopups makes the damage popups"]
 ```
 
 ### 5.3 The end
 
-`finish(outcome)`: the components are removed, a `Won` wild opponent is destroyed, a `Lost` player's HP goes back to
-max, `BattleEnded` is published and then `onDone(outcome)` runs once and last. The `BattleStep` handler enters the
-step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
+`finish(outcome)`: the components are removed. On `Won` `OpponentDefeated` is published, with what the opponent was, and a
+wild one is destroyed (`defeat`, group_battle G01, D131). A `Lost` player's HP goes back to max. Then `BattleEnded` is
+published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
 
 ## 6. Notes and risks
@@ -188,7 +188,7 @@ fled or lost battle can be fought again; a won one can't, because the wild oppon
 - A battle runs inside a script, so warps, touch and proximity triggers are ignored while it runs (D48). Walking away
   ends it as `Fled` beyond 6 tiles.
 - `HealthComponent` is changed only through `HealthService` (E04, D66): `BattleDirector` (damage, the Lost reset), the heal item effect, level-ups and evolutions (`setMax`).
-- A `Won` battle against a wild opponent gives the player exp: `BattleEnded` carries the opponent's species, level and wildness, and `ProgressionService` grants the yield. Exp, levels and evolution: [game-progression](game-progression.md).
+- A defeated wild opponent gives the player exp: `OpponentDefeated` carries its species, level and wildness, and `ProgressionService` grants the yield (D131). Exp, levels and evolution: [game-progression](game-progression.md).
 - One battle at a time, 1 vs 1. Trainer battles, switching creatures and special moves are later work
   ([docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md) §11).
 

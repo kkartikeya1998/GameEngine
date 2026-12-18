@@ -29,7 +29,7 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | `InteractionFlags` | Completed `(targetKey, interactionId)` pairs for this session; survives map changes. |
 | `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; `take(owner, itemId, n)`, all or nothing, publishes nothing; read-only `stacks`, `count`. |
 | `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, `HealthService`, bus and tile size, and collects `healed`. |
-| `ProgressionService` | The only code that changes exp and level (E05, D65): on `BattleEnded` `Won` against a wild opponent (the event carries its species, level and wildness) grants `Experience::yield × GameConfig::experience.scale`; `grant(entity, n)` raises levels (stats recomputed, max HP through `HealthService`), publishes `ExperienceGained`, then `LeveledUp` per level; `toNextLevel(entity)` (Debug F7). After a grant, a creature that can evolve (`EvolutionService::prepare`) is marked pending; `update(busy)` (stage `EvolutionCheck`) shows the oldest mark through `IEvolutionPresenter::showEvolution` unless a battle or a script runs or an evolution plays, one at a time, clearing the mark (a cancelled evolution comes back after the next grant, D69). Owned by `GameSession` after `battles_` and `evolution_`. |
+| `ProgressionService` | The only code that changes exp and level (E05, D65): on `OpponentDefeated` by a wild opponent (the event carries its species, level and wildness; group_battle G01, D131) grants `Experience::yield × GameConfig::experience.scale`; `grant(entity, n)` raises levels (stats recomputed, max HP through `HealthService`), publishes `ExperienceGained`, then `LeveledUp` per level; `toNextLevel(entity)` (Debug F7). After a grant, a creature that can evolve (`EvolutionService::prepare`) is marked pending; `update(busy)` (stage `EvolutionCheck`) shows the oldest mark through `IEvolutionPresenter::showEvolution` unless a battle or a script runs or an evolution plays, one at a time, clearing the mark (a cancelled evolution comes back after the next grant, D69). Owned by `GameSession` after `battles_` and `evolution_`. |
 | `EvolutionService` | The only code that changes a creature's species (E08): `prepare(entity)` → `EvolutionView{entity, from, into, names}` when its species has an `evolution` at or below its level; `setWhite` (`SpriteFlashComponent`), `showForm(entity, evolved)` (the evolution's or the current species' form through `FormApplyFn`); `commit` (species, stats and types at the same level, max HP through `HealthService` keeping the damage, the new form, no flash, publishes `Evolved`); `cancel` (the old form, no flash). |
 | `IEvolutionPresenter` | Port (domain/progression): `showEvolution(evolution, view, onDone(evolved))`; the presenter commits or cancels, then calls `onDone` once. Implemented by `StateStackPresenter` (the dialogues and `EvolutionState`, E09) and the tests' `TestPresenter`. `EvolutionService::token()` expires with the service, so the screen never reaches a destroyed session. |
 | `EvolutionTimeline` | Pure: `at(config, t)` → `{white, evolved, done}` and `duration(config)` from `GameConfig::evolution` (fade to white on the old form, `swaps` alternating intervals ending on the new form, hold, fade back). Used by E09's screen. |
@@ -231,7 +231,7 @@ attack press (keys 1–4, B10) from the session's input; `BattleAISystem` sets t
 | Condition | Outcome | Effect |
 |---|---|---|
 | a side is no longer alive (destroyed by other code) | `Aborted` | onDone is called |
-| the opponent has no HP | `Won` | a wild opponent (`WildComponent`) is destroyed; a tame one stays |
+| the opponent has no HP | `Won` | `OpponentDefeated` is published, then a wild opponent (`WildComponent`) is destroyed; a tame one stays |
 | the player has no HP | `Lost` | the player's HP is set to max where they stand |
 | the player is farther than `GameConfig::battle.fleeDistance` tiles (6) from the opponent, position to position | `Fled` | none |
 
@@ -245,7 +245,8 @@ not a combatant or out of HP, when both are on the same side, or without a move,
 `DamageInput` (Attack/Defense for a physical move, Sp. Attack/Sp. Defense for a special one; STAB from the attacker's
 species types; effectiveness from the move's type against the target's species types; a roll from `Random`), lowers the
 target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted` and ends the battle
-(`Won` for the opponent, `Lost` for the player), so the three facts come in that order; the end interrupts each side's
+(`Won` for the opponent, `Lost` for the player), so the facts come in that order: `CombatantDamaged`,
+`CombatantFainted`, `OpponentDefeated` (a win only), `BattleEnded`. The end interrupts each side's
 move first (`ActorAction::interrupt(BattleEnded)` in `release`, actor_state M05a, D104: a dash is put back at its origin
 and stopped in that step). A target left with HP is hurt for `battle.hurtTime` (M05b, D101, D106): `ActorAction::hurt`
 interrupts its move (`Hit`), the director puts it where the move leaves it, stops it and, if it was using a move, sets
@@ -257,7 +258,7 @@ While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `Heal
 `GameplayRenderer` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
 Only a script's `battle` step starts a battle in the game: `wild_battle` (the "Battle" option of `route_1`'s
 Bulbasaur, and a press on `viridian_forest`'s Bulbasaur) and `wild_ambush` (the proximity trigger of both Charmanders,
-E10). A `Won` battle against a wild opponent gives exp (`ProgressionService`, through `BattleEnded`). The whole battle system, across
+E10). A defeated wild opponent gives exp (`ProgressionService`, through `OpponentDefeated`). The whole battle system, across
 its layers, is described in [game-battle](game-battle.md).
 
 ## 6. Notes and risks

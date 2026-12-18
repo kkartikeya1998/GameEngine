@@ -43,24 +43,32 @@ struct CombatantDamaged
     engine::Vec2f position{0.f, 0.f};
 };
 
-/// BattleDirector::resolveHits: `entity` has no HP left. The battle's end
-/// (BattleEnded) follows in the same step.
+/// BattleDirector::resolveHits: a hit left `entity` with no HP. For an
+/// opponent OpponentDefeated follows, and the battle's end (BattleEnded), in
+/// the same step.
 struct CombatantFainted { engine::EntityID entity; };
 
-/// BattleDirector, when a battle ends: its combatant components are removed,
-/// and on Won a wild opponent was destroyed (so `opponent` may be dead), on
-/// Lost the player's HP was restored to max. What the opponent was is kept in
-/// the event, since a defeated wild one is gone by the time it is delivered:
-/// its species and level (invalid and 0 if it had no CreatureComponent) and
-/// whether it was wild (ProgressionService awards exp for those, D65).
-struct BattleEnded
+/// BattleDirector: `player` beat `opponent`, which has no HP left, by a hit or
+/// by other code (D131). Once per opponent, before the BattleEnded it leads to.
+/// What the opponent was is kept in the event, since a wild one is destroyed
+/// by the time it is delivered: its species and level, and whether it was wild
+/// (ProgressionService awards exp for those, D65).
+struct OpponentDefeated
 {
     engine::EntityID player;
     engine::EntityID opponent;
+    engine::AssetHandle<Species> species{};
+    int level = 0;
+    bool wild = false;
+};
+
+/// BattleDirector, when `player`'s battle ends: its combatant components are
+/// removed, and on Lost the player's HP was restored to max. Whom the player
+/// beat was said by OpponentDefeated.
+struct BattleEnded
+{
+    engine::EntityID player;
     BattleOutcome outcome;
-    engine::AssetHandle<Species> opponentSpecies{};
-    int opponentLevel = 0;
-    bool opponentWild = false;
 };
 
 } // namespace pokemon_rpg
