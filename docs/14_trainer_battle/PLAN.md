@@ -254,7 +254,7 @@ Not built here (D158): every led battle is one against one. This is where it sta
   Pokemon, "Charmander joins in!" (the leader has fainted by then, so it doesn't send anyone out), shown like the level-up notice, without stopping the fight.
 - A leader's script needs no `fled`: it can't happen.
 
-Load errors: an area outside the map or smaller than 3 × 2 tiles; two areas with one name; a leader that is no `creature`, is `wild`, or is without an
+Load errors: an area outside the map, less than 3 tiles wide or less than 2 high; two areas with one name (seen by `import_tiled.py` only: the JSON parser keeps the last of two equal keys); a leader that is no `creature`, is `wild`, or is without an
 `interactable`; a team with an unknown field, without members, an unknown species, one without a form, or a level outside 1–100;
 the leader's own box inside its field; `beaten` with another condition; `fade` below 0; `sendOut` not above 0.
 

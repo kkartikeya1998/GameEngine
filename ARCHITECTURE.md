@@ -526,7 +526,7 @@ frame `dt`.
 
 ### 5.5 World
 
-- `Scene` (`session/`, A08a): one scene file, compiled: the `Map`, named spawns, and one list of entities, each a prefab
+- `Scene` (`session/`, A08a): one scene file, compiled: the `Map`, named spawns, named areas (D150), and one list of entities, each a prefab
   with its overrides merged. `SceneParser` builds it, and `SceneLibrary` compiles every scene at startup, so entering one
   parses nothing and can't fail (D44).
 - `SceneSpawner` (`session/`): creates a scene's entities in file order. An interactable gets the target key

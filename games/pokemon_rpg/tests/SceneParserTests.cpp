@@ -43,6 +43,16 @@ namespace
         return scene;
     }
 
+    // A 5x3 scene with these areas.
+    json withAreas(const char *areas)
+    {
+        json scene = valid();
+        scene["size"] = {5, 3};
+        scene["layers"][0]["tiles"] = json::parse("[[0, 1, 0, 1, 0], [0, 1, 0, 1, 0], [0, 1, 0, 1, 0]]");
+        scene["areas"] = json::parse(areas);
+        return scene;
+    }
+
     Errors errorsOf(const TestScenes &f, const json &scene)
     {
         const auto parsed = SceneParser::parse(scene, "test", f.prefabs, f.assets);
@@ -121,6 +131,71 @@ TEST_SUITE("SceneParser")
         CHECK(errorsOf(f, scene) == Errors{"spawns.default: required key is missing",
                                            "spawns.bad: expected [x, y], got an array of 1",
                                            "spawns.far: is outside the scene"}); // the edge itself is inside
+    }
+
+    TEST_CASE("areas are optional, and may touch the scene's edge and each other (D150)")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withAreas("{}")) == Errors{}); // valid() has no "areas" at all
+        CHECK(errorsOf(f, withAreas(R"({"field": {"at": [1, 0.5], "size": [3.5, 2.25]}})")) == Errors{});
+        CHECK(errorsOf(f, withAreas(R"({"all": {"at": [0, 0], "size": [5, 3]},
+                                        "corner": {"at": [2, 1], "size": [3, 2]}})")) == Errors{}); // the smallest size
+        // Rounding may leave the edge, or the smallest size, by a hair.
+        CHECK(errorsOf(f, withAreas(R"({"hair": {"at": [-0.0005, 1.0005], "size": [2.9995, 2]}})")) == Errors{});
+    }
+
+    TEST_CASE("an area lies in the scene")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withAreas(R"({
+            "a_left": {"at": [-0.5, 0], "size": [3, 2]},
+            "b_above": {"at": [0, -0.5], "size": [3, 2]},
+            "c_wide": {"at": [1.5, 0], "size": [4, 2]},
+            "d_high": {"at": [0, 1.5], "size": [3, 2]},
+            "e_beyond": {"at": [6, 0], "size": [3, 2]},
+            "f_around": {"at": [-1, 0], "size": [7, 2]}
+        })")) == Errors{"areas.a_left.at: is outside the scene", "areas.b_above.at: is outside the scene",
+                        "areas.c_wide.size: reaches out of the scene", "areas.d_high.size: reaches out of the scene",
+                        "areas.e_beyond.at: is outside the scene", "areas.f_around.at: is outside the scene",
+                        "areas.f_around.size: reaches out of the scene"});
+    }
+
+    TEST_CASE("an area is at least 3x2 tiles")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withAreas(R"({
+            "a_narrow": {"at": [0, 0], "size": [2.5, 3]},
+            "b_low": {"at": [0, 0], "size": [5, 1.5]},
+            "c_negative": {"at": [4, 2], "size": [-3, -2]}
+        })")) == Errors{"areas.a_narrow.size: must be at least 3x2 tiles",
+                        "areas.b_low.size: must be at least 3x2 tiles",
+                        "areas.c_negative.size: must be at least 3x2 tiles"});
+    }
+
+    TEST_CASE("every problem of an area is listed at its path")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withAreas(R"({
+            "a_empty": {},
+            "b_types": {"at": [1], "size": "big"},
+            "c_unknown": {"at": [0, 0], "size": [3, 2], "colour": "red"},
+            "d_half": {"at": [9, 0], "size": 3},
+            "e_number": 5
+        })")) == Errors{"areas.a_empty.at: required key is missing", "areas.a_empty.size: required key is missing",
+                        "areas.b_types.at: expected [x, y], got an array of 1",
+                        "areas.b_types.size: expected [x, y], got \"big\"", "areas.c_unknown.colour: unknown key",
+                        "areas.d_half.size: expected [x, y], got 3", "areas.d_half.at: is outside the scene",
+                        "areas.e_number: expected an object, got 5"});
+        CHECK(errorsOf(f, withAreas("[]")) == Errors{"areas: expected an object, got an array of 0"});
+    }
+
+    TEST_CASE("areas aren't compared with a scene size that is wrong itself")
+    {
+        TestScenes f;
+        json scene = withAreas(R"({"far": {"at": [-9, 0], "size": [99, 2]}, "small": {"at": [0, 0], "size": [1, 1]}})");
+        scene["size"] = {0, 3};
+        CHECK(errorsOf(f, scene) == Errors{"size: width and height must be > 0",
+                                           "areas.small.size: must be at least 3x2 tiles"});
     }
 
     TEST_CASE("an entity needs a known prefab, a position and valid overrides")

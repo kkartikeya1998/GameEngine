@@ -181,7 +181,7 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
 
 - Keys are `camelCase`. One concept has one name: an image is always `image`, never `texture` or `texturePath`.
 - Vectors are arrays: `[x, y]`. Rectangles are `[x, y, w, h]`.
-- **Positions** (`at`, `spawns`) are in **tiles**, so they don't depend on `GameConfig::tileSize`. An entity's position
+- **Positions** (`at`, `spawns`, a scene's `areas`) are in **tiles**, so they don't depend on `GameConfig::tileSize`. An entity's position
   is its bottom centre, as today.
 - **Art sizes** (frames, collider offsets and sizes, `sortOffset`) are in **pixels of the source image**.
   `pixelsPerTile` on the sheet, tileset or animation set says how many of them make one tile, and gives the scale:
@@ -391,17 +391,21 @@ map. The player is a Pokemon too: its prefab (`characters/player`, written by ha
     { "name": "ground", "tileset": "summer", "tiles": [ [57, 57, 27], [57, 57, -1] ] }
   ],
   "spawns": { "default": [1.5, 1.5] },
+  "areas": { "meadow": { "at": [0, 0], "size": [3, 2] } },
   "entities": [
     { "id": "oak_tree", "prefab": "props/tree_medium", "at": [0.5, 1.75] }
   ]
 }
 ```
 
-- Every key above is required, except an entity's `id` and `components`. A scene has at least one layer.
+- Every key above is required, except `areas` and an entity's `id` and `components`. A scene has at least one layer.
 - `tiles` has one array per row. A value is an index into the tileset, counted from 0. `-1` is empty.
 - Each layer has its own tileset. Layers draw in order, below all entities. A cell is a wall if any layer has a wall
   there, else water if any layer has water.
 - `spawns` are named positions inside the scene. `default` is required.
+- `areas` are named rectangles: `at` is the top left corner and `size` the width and height, both in tiles and both
+  required. An area lies inside the scene (it may touch the edge) and is at least 3 tiles wide and 2 high. Areas may
+  overlap. An area does nothing by itself: whoever names it decides what it is for.
 - `components` overrides the prefab for this entity ([§5](#5-prefabs)).
 - `id` is optional, unique in the scene, without a `/`, and stable. It is **required** when the merged entity has an `interactable`
   component, because completion is stored as `<scene>/<id>`.
@@ -425,6 +429,7 @@ writes nothing if there is one.
 | The map's width and height | `size` |
 | A tile layer | A layer. It may use one tileset, whose file name is the scene tileset's id (`games/pokemon_rpg/maps/tilesets/summer.tsj` is `summer`). An empty cell is `-1` |
 | A point in the object layer `spawns` | A spawn, named by the point's name. `default` is required |
+| A rectangle in the object layer `areas` | An area, named by the rectangle's name. Without one the scene has no `areas` key |
 | A point in any other object layer | An entity, in layer and object order: class → `prefab`, name → `id` (optional), position → `at` |
 | A custom property of such a point | An override: `warp.scene` = `"route_1"` is `"components": {"warp": {"scene": "route_1"}}` |
 
@@ -432,8 +437,11 @@ writes nothing if there is one.
 - Property values: `int`, `float` and `bool` as they are, and `string` as text, except that a string starting with `[`
   or `{`, or exactly `null`, is read as JSON: `creature.level` = `[3, 5]`, `inventory` = `{}`, `collider` = `null`.
 - Errors: flipped or rotated tiles, infinite or non-orthogonal maps, image and group layers, offset layers, a layer
-  with two tilesets, a tileset embedded in the map, objects that aren't plain points (rectangles, tile objects, shapes,
-  rotation), an entity without a class, and any other map property.
+  with two tilesets, a tileset embedded in the map, objects that aren't plain points (tile objects, shapes, rotation, and
+  rectangles outside the layer `areas`), an entity without a class, and any other map property.
+- Errors in the layer `areas`: anything but a plain rectangle (points, ellipses, polygons, texts, tile objects, templates,
+  rotation), one without a name, two with one name, and one with a class or custom properties, which would be lost. An
+  area outside the map or too small is reported by the game's loader.
 - The importer doesn't know prefabs or components: a wrong prefab id or key is reported by the game's loader at start
   (and by `ShippedContentTests`).
 - Entities are dots in Tiled, not pictures.
