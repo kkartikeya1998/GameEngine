@@ -32,6 +32,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
+#include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
@@ -261,6 +262,12 @@ void buildSessionSchedule(SessionScheduler &s)
     // and before Direction, which then faces the dasher along the dash.
     s.add(Stage::FixedUpdate, "MoveMotion", [](SessionContext &ctx, float dt)
           { MoveMotionSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
+    // With the dashes, after every ordinary move: waves go no farther than a battle's field, or the map.
+    s.add(Stage::FixedUpdate, "Wave", [](SessionContext &ctx, float dt)
+          {
+              const std::optional<BattleArea> field = ctx.battles.atVenue() ? ctx.battles.area() : std::nullopt;
+              WaveSystem::update(ctx.registry, field ? field->bounds() : mapWorldBounds(ctx.map), ctx.hits, dt);
+          });
     // Right after the motion: HP changes and the battle can end in the step of the hit (D51).
     s.add(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is

@@ -26,7 +26,7 @@ namespace ActorAction
     // Ends a move before its motion does, for `reason`, or a Hurt: back to
     // Ready. Returns where the motion leaves the actor (each motion type says,
     // D103: a dash at its origin), for the caller to put it there; none if it
-    // used no move.
+    // stays where it is (it used no move, or cast a wave).
     [[nodiscard]] std::optional<engine::Vec2f> interrupt(ActionComponent &action, InterruptReason reason);
 
     // A hit: interrupts the move it uses, if any (InterruptReason::Hit), then
@@ -68,7 +68,8 @@ namespace ActorAction
     }
 
     // The position its motion brings it back to (a dash's origin), where the
-    // camera stays meanwhile (D60); none when it uses no move.
+    // camera stays meanwhile (D60); none when it uses no move
+    // or one that doesn't bring it anywhere.
     std::optional<engine::Vec2f> homeOf(const ActionComponent *action);
 }
 

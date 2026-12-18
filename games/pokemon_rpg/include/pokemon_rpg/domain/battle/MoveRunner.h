@@ -51,6 +51,7 @@ public:
     /// the motion's range, speed and reach in world px (an absent reach:
     /// kUnbounded) and its windup (Windup first if it is > 0). None without
     /// a PositionComponent.
+    /// wave: a WaveState towards the aim in the same way, in world px.
     static MoveRunner withBuiltinMotions();
 };
 

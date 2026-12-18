@@ -16,6 +16,7 @@
 #include "pokemon_rpg/state/OpponentListRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/state/ShadowRenderer.h"
+#include "pokemon_rpg/state/WaveRenderer.h"
 
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
@@ -113,6 +114,8 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
             sprite.flash = flash->white;
         renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });
+
+    WaveRenderer::submit(renderSystem, registry);
 
     // After the sprites, on a layer above them (B07).
     if (!fieldToCome)
