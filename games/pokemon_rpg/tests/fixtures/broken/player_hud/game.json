@@ -6,6 +6,7 @@
     "margin": [-1, 4],
     "textSize": 0,
     "gap": -2,
+    "hpBarSize": [0, 6],
     "barSize": [100, 0],
     "border": -1,
     "colors": { "fill": [1, 2], "shadow": [0, 0, 0] },

@@ -228,14 +228,19 @@ namespace
             hud.gap = gap;
         else
             in.error("gap", "must be >= 0");
-        const Vec2f barSize = in.vec2("barSize", Vec2f{hud.barWidth, hud.barHeight});
-        if (!(barSize.x > 0.f && barSize.y > 0.f))
-            in.error("barSize", "width and height must be > 0");
-        else
+        const auto readSize = [&in](std::string_view key, float &width, float &height)
         {
-            hud.barWidth = barSize.x;
-            hud.barHeight = barSize.y;
-        }
+            const Vec2f size = in.vec2(key, Vec2f{width, height});
+            if (!(size.x > 0.f && size.y > 0.f))
+                in.error(key, "width and height must be > 0");
+            else
+            {
+                width = size.x;
+                height = size.y;
+            }
+        };
+        readSize("hpBarSize", hud.hpBarWidth, hud.hpBarHeight);
+        readSize("barSize", hud.barWidth, hud.barHeight);
         const float border = in.optional("border", hud.border);
         if (border >= 0.f)
             hud.border = border;

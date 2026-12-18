@@ -175,6 +175,8 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(manifest.playerHud.marginX == builtIn.marginX);
         CHECK(manifest.playerHud.textSize == builtIn.textSize);
         CHECK(manifest.playerHud.barWidth == builtIn.barWidth);
+        CHECK(manifest.playerHud.hpBarWidth == 160.f);
+        CHECK(manifest.playerHud.hpBarHeight == 6.f);
         CHECK(manifest.playerHud.fill == builtIn.fill);
     }
 
@@ -187,6 +189,8 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(hud.marginX == 20.f);
         CHECK(hud.marginY == 10.f);
         CHECK(hud.textSize == 18u);
+        CHECK(hud.hpBarWidth == 110.f);
+        CHECK(hud.hpBarHeight == 8.f);
         CHECK(hud.barWidth == 120.f);
         CHECK(hud.barHeight == 3.f);
         CHECK(hud.fill == Color{1, 2, 3, 255});
@@ -201,10 +205,11 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/player_hud").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 8 errors:"
+              "ContentManifest: 9 errors:"
               "\n  " + at + "playerHud.margin: must be >= 0" +
               "\n  " + at + "playerHud.textSize: must be > 0" +
               "\n  " + at + "playerHud.gap: must be >= 0" +
+              "\n  " + at + "playerHud.hpBarSize: width and height must be > 0" +
               "\n  " + at + "playerHud.barSize: width and height must be > 0" +
               "\n  " + at + "playerHud.border: must be >= 0" +
               "\n  " + at + "playerHud.colors.fill: expected [r, g, b] or [r, g, b, a]" +

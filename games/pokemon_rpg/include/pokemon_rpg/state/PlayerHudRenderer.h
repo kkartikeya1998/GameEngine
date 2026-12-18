@@ -4,10 +4,10 @@
 #include <string>
 
 #include "engine/ecs/EntityID.h"
-#include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
 #include "engine/render/Color.h"
 #include "engine/resources/ResourceHandles.h"
+#include "pokemon_rpg/state/HudBar.h"
 
 namespace engine { class AssetDatabase; }
 namespace engine { class Registry; }
@@ -16,12 +16,14 @@ namespace engine { class RenderSystem; }
 namespace pokemon_rpg
 {
 enum class Growth : std::uint8_t;
+struct HealthBarConfig;
 struct PlayerHudConfig;
 
 // Draws the player HUD (E06, docs/06_exp_evo/ARCHITECTURE §9): in screen space,
 // bottom left, the player's Pokemon's species name and level on one line
-// ("Squirtle  Lv. 5") and under it a thin bar of the way from the start of its
-// level to the next. On RenderLayer::ScreenOverlay, so an overlay's dim and
+// ("Squirtle  Lv. 5"), under it its HP bar (group_battle G06, D134), and under
+// that a thin bar of the way from the start of its level to the next. The HP bar
+// shows the real HP, in and out of a battle, without easing. On RenderLayer::ScreenOverlay, so an overlay's dim and
 // panels draw over it. Nothing while the player has no CreatureComponent.
 // After a level up, a gold "Lv. N!" notice above the name line, which rises
 // and fades (LevelUpNotice keeps its time).
@@ -30,10 +32,9 @@ namespace PlayerHudRenderer
 {
     struct HudLayout
     {
-        engine::Vec2f text;           // the text line's top left
-        engine::FloatRect border;     // the bar's outline: the background grown by config.border on every side
-        engine::FloatRect background; // the full bar
-        engine::FloatRect fill;       // left-aligned inside the background
+        engine::Vec2f text; // the text line's top left
+        HudBar hp;
+        HudBar exp;
     };
 
     // A level-up notice being shown: the level reached and how far through
@@ -64,15 +65,18 @@ namespace PlayerHudRenderer
     // first half, then fading to transparent at 1.
     engine::Color noticeColor(float progress);
 
-    // The HUD in a `viewport`-sized screen: the bar's outline `marginX` from
-    // the left and `marginY` above the bottom, the text `gap` above the outline.
-    // `fraction` is clamped to 0..1.
-    HudLayout layout(engine::Vec2f viewport, float fraction, const PlayerHudConfig &config);
+    // The HUD in a `viewport`-sized screen: the exp bar's outline `marginX` from
+    // the left and `marginY` above the bottom, the HP bar's `gap` above that, the
+    // text `gap` above the HP bar's. The fractions are clamped to 0..1.
+    HudLayout layout(engine::Vec2f viewport, float hpFraction, float expFraction, const PlayerHudConfig &config);
 
-    // Submits the HUD of `player`, with `notice` if there is one. The text
-    // (and the notice) only if `font` is valid.
+    // Submits the HUD of `player`, with `notice` if there is one. The HP bar's fill
+    // has `healthBar`'s colours (HealthBarRenderer::fillColor). A bar whose
+    // component the player lacks is empty. The text (and the notice) only if
+    // `font` is valid.
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const engine::AssetDatabase &assets, engine::EntityID player,
-                engine::FontHandle font, const PlayerHudConfig &config, std::optional<Notice> notice = std::nullopt);
+                engine::FontHandle font, const PlayerHudConfig &config, const HealthBarConfig &healthBar,
+                std::optional<Notice> notice = std::nullopt);
 }
 
 } // namespace pokemon_rpg

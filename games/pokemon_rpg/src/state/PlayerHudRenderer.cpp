@@ -12,13 +12,15 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
+#include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/state/HealthBarRenderer.h"
 
 namespace pokemon_rpg
 {
 using engine::AssetDatabase;
 using engine::Color;
 using engine::EntityID;
-using engine::FloatRect;
 using engine::FontHandle;
 using engine::Registry;
 using engine::RenderLayer;
@@ -59,21 +61,22 @@ Color PlayerHudRenderer::noticeColor(float progress)
     return Color{255, 215, 64, static_cast<std::uint8_t>(255.f * alpha)};
 }
 
-PlayerHudRenderer::HudLayout PlayerHudRenderer::layout(Vec2f viewport, float fraction, const PlayerHudConfig &config)
+PlayerHudRenderer::HudLayout PlayerHudRenderer::layout(Vec2f viewport, float hpFraction, float expFraction,
+                                                       const PlayerHudConfig &config)
 {
-    const Vec2f barTopLeft{config.marginX + config.border,
-                           viewport.y - config.marginY - config.border - config.barHeight};
-    const FloatRect border{{config.marginX, barTopLeft.y - config.border},
-                           {config.barWidth + 2.f * config.border, config.barHeight + 2.f * config.border}};
-    const float fillWidth = std::clamp(fraction, 0.f, 1.f) * config.barWidth;
-    const Vec2f text{config.marginX, border.position.y - config.gap - static_cast<float>(config.textSize)};
-    return HudLayout{text, border, FloatRect{barTopLeft, {config.barWidth, config.barHeight}},
-                     FloatRect{barTopLeft, {fillWidth, config.barHeight}}};
+    // From the bottom up.
+    const float expTop = viewport.y - config.marginY - config.barHeight - 2.f * config.border;
+    const float hpTop = expTop - config.gap - config.hpBarHeight - 2.f * config.border;
+    const Vec2f text{config.marginX, hpTop - config.gap - static_cast<float>(config.textSize)};
+    return HudLayout{
+        text,
+        HudBar::at({config.marginX, hpTop}, {config.hpBarWidth, config.hpBarHeight}, config.border, hpFraction),
+        HudBar::at({config.marginX, expTop}, {config.barWidth, config.barHeight}, config.border, expFraction)};
 }
 
 void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &registry, const AssetDatabase &assets,
                                EntityID player, FontHandle font, const PlayerHudConfig &config,
-                               std::optional<Notice> notice)
+                               const HealthBarConfig &healthBar, std::optional<Notice> notice)
 {
     if (!registry.alive(player))
         return;
@@ -82,20 +85,14 @@ void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &regis
         return;
     const Species &species = assets.get(creature->species);
     const auto *experience = registry.get<ExperienceComponent>(player);
-    const float fraction =
-        experience ? expFraction(species.growth, creature->level, experience->exp) : 0.f;
-    const HudLayout hud = layout(renderSystem.viewportSize(), fraction, config);
+    const float exp = experience ? expFraction(species.growth, creature->level, experience->exp) : 0.f;
+    const auto *health = registry.get<HealthComponent>(player);
+    const float hp = health ? HealthBarSystem::targetOf(*health) : 0.f;
+    const HudLayout hud = layout(renderSystem.viewportSize(), hp, exp, config);
 
-    // Same layer and z for every part: they draw in submission order, outline first.
-    constexpr RenderLayer layer = RenderLayer::ScreenOverlay;
-    if (config.border > 0.f)
-        renderSystem.submitRect(layer, 0.f, hud.border.position.x, hud.border.position.y, hud.border.size.x,
-                                hud.border.size.y, config.borderColor, /*screenSpace=*/true);
-    renderSystem.submitRect(layer, 0.f, hud.background.position.x, hud.background.position.y,
-                            hud.background.size.x, hud.background.size.y, config.background, /*screenSpace=*/true);
-    if (hud.fill.size.x > 0.f)
-        renderSystem.submitRect(layer, 0.f, hud.fill.position.x, hud.fill.position.y, hud.fill.size.x,
-                                hud.fill.size.y, config.fill, /*screenSpace=*/true);
+    constexpr RenderLayer layer = RenderLayer::ScreenOverlay; // the bars' too, all at z 0: in submission order
+    hud.hp.submit(renderSystem, config.borderColor, config.background, HealthBarRenderer::fillColor(hp, healthBar));
+    hud.exp.submit(renderSystem, config.borderColor, config.background, config.fill);
     if (font.valid())
         renderSystem.submitText(layer, 0.f, font, label(species.name, creature->level), hud.text.x, hud.text.y,
                                 config.textSize, config.text, /*screenSpace=*/true);
