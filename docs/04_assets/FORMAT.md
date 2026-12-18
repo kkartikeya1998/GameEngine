@@ -419,7 +419,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `animation` | `set`, `initial` | `AnimationComponent` | engine |
 | `collider` | `offset`, `size`, `solid`, `unit` | `CollisionComponent` | engine |
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot; what it crosses and whether it jumps come from its mode's profile, D109) | game |
-| `locomotion` | `mode` (`"onFoot"` or `"flying"`), `modes` (the modes it may enter; absent: just `mode`; must include it) | nothing itself: it sets the start mode and the unlock of the mover's `LocomotionComponent` (D110). Needs `movement` or `wander`. A flyer crosses ground and water (never walls), passes over finite tops, is blocked by boxes without a height, never jumps, and hovers by `game.json` `flight`. A wanderer whose `modes` has both lands and takes off by itself now and then (1 in 4 at the end of an idle); a landing over water is refused | game |
+| `locomotion` | `mode` (`"onFoot"` or `"flying"`), `modes` (the modes it may enter; absent: just `mode`; must include it) | nothing itself: it sets the start mode and the unlock of the mover's `LocomotionComponent` (D110). Needs `movement` or `wander`. A flyer crosses ground and water (never walls), passes over finite tops, is blocked by boxes without a height, never jumps, and hovers by `game.json` `flight`. A wanderer whose `modes` has both lands and takes off by itself now and then (1 in 4 at the end of an idle; in a swarm the leader decides for all, §7 `swarm`); a landing over water is refused | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot) | game |
 | `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
@@ -487,6 +487,8 @@ A `swarm` groups wanderers of its scene that belong together (docs/12_swarm, D11
 with the template `swarms/flock`, which has no picture; its `at` is the centre of the swarm's territory. The
 members gather around their leader; when it faints, the next member leads. A swarm without a leader gathers
 around `at` first, then goes on every 6–10 s to a random tile within 2 tiles, inside the territory.
+It walks or flies together: its creatures with both `locomotion.modes` land and take off with the leader, or without one
+now and then as the swarm goes on.
 
 ```json
 { "id": "forest_swarm", "prefab": "swarms/flock", "at": [8, 2.75],

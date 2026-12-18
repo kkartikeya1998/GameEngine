@@ -9,6 +9,8 @@
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
@@ -26,6 +28,19 @@ namespace SwarmSystem
 {
 namespace
 {
+    // How a leaderless swarm starts: as its first member that can both walk and fly.
+    std::optional<LocomotionKind> firstModeOf(const Registry &registry, const SwarmComponent &swarm)
+    {
+        for (const EntityID member : swarm.members)
+        {
+            const auto *locomotion = registry.get<LocomotionComponent>(member);
+            if (locomotion && locomotion->modes.has(LocomotionKind::OnFoot) &&
+                locomotion->modes.has(LocomotionKind::Flying))
+                return LocomotionRules::goalOf(*locomotion);
+        }
+        return std::nullopt;
+    }
+
     // A swarm without a leader: rests at its focus, then goes on to the next.
     void updateLeaderless(const Registry &registry, const GameConfig &config, Random &random, EntityID id,
                           SwarmComponent &swarm, float dt)
@@ -33,12 +48,17 @@ namespace
         if (swarm.members.empty())
             return; // also a led swarm of which nobody is left
         if (!swarm.rest)
+        {
             swarm.rest = random.uniform(REST_MIN, REST_MAX); // it first gathers where it was placed
+            swarm.mode = firstModeOf(registry, swarm);
+        }
         *swarm.rest -= dt;
         if (*swarm.rest > 0.f)
             return;
         swarm.focus = tileInTerritory(registry, config, random, id, swarm.focus);
         swarm.rest = random.uniform(REST_MIN, REST_MAX);
+        if (swarm.mode && random.chance(CreatureAISystem::MODE_CHANGE_CHANCE_DENOMINATOR))
+            swarm.mode = *swarm.mode == LocomotionKind::Flying ? LocomotionKind::OnFoot : LocomotionKind::Flying;
     }
 } // namespace
 
@@ -67,6 +87,8 @@ namespace
                 return; // the others stay where they are, not at its heels
             if (const std::optional<Vec2f> place = placeOf(registry, swarm.leader))
                 swarm.focus = clampToTerritory(registry, id, *place);
+            if (const auto *locomotion = registry.get<LocomotionComponent>(swarm.leader))
+                swarm.mode = LocomotionRules::goalOf(*locomotion);
         });
     }
 

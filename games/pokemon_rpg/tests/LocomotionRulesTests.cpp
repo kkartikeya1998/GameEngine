@@ -70,6 +70,16 @@ TEST_SUITE("LocomotionRules")
         CHECK(LocomotionRules::profileOf(registry, flyer).vertical == VerticalModel::Hover);
     }
 
+    TEST_CASE("the goal is the mode, and on foot for a landing flyer (D124)")
+    {
+        CHECK(LocomotionRules::goalOf(LocomotionComponent{}) == LocomotionKind::OnFoot);
+        CHECK(LocomotionRules::goalOf(LocomotionComponent{Flying{}, LocomotionKinds{LocomotionKind::Flying}}) ==
+              LocomotionKind::Flying);
+        CHECK(LocomotionRules::goalOf(LocomotionComponent{Flying{.landing = true},
+                                                          LocomotionKinds{LocomotionKind::Flying}}) ==
+              LocomotionKind::OnFoot);
+    }
+
     TEST_CASE("request: a kind outside modes is refused; a take-off only from the ground (D110)")
     {
         LocomotionComponent walker; // on foot, may only walk

@@ -24,7 +24,9 @@ struct GameConfig;
 /// A creature of a swarm (SwarmMemberComponent, docs/12_swarm) does the same,
 /// but walks to places of its swarm: a member to a point around the swarm's
 /// focus (SwarmSystem), the leader to a tile of the territory. One that is too
-/// far from there is called: it sets off without finishing its idle time.
+/// far from there is called: it sets off without finishing its idle time. A
+/// swarm walks or flies together (D124): only the leader rolls to land or take
+/// off, and the members that can follow it.
 namespace CreatureAISystem
 {
     /// How far a new target may be from the creature's tile, in tiles on each axis.
@@ -48,7 +50,7 @@ namespace CreatureAISystem
     /// (LocomotionComponent::modes) asks for the other mode first, with a
     /// chance of 1 in this (D110): it lands or takes off, and idles again for
     /// IDLE_TIMER_MIN. Only such creatures roll it, so every other creature's
-    /// random choices are unchanged.
+    /// random choices are unchanged. Of a swarm only the leader does.
     constexpr int MODE_CHANGE_CHANCE_DENOMINATOR = 4;
     /// How often a target is drawn again when the one drawn doesn't do.
     constexpr int TARGET_TRIES = 8;
@@ -56,7 +58,8 @@ namespace CreatureAISystem
     /// called, and beyond the territory a leader's, in tiles (D122).
     constexpr float SWARM_SLACK_TILES = 0.25f;
     /// A called creature sets off within this many seconds, at a random time,
-    /// so a swarm doesn't start in one step.
+    /// so a swarm doesn't start in one step. One that is to land or take off
+    /// with its swarm does so within it too.
     constexpr float SWARM_CALL_DELAY = 0.4f;
     /// A swarm walk gives up after this many times the time it needs, plus
     /// SWARM_WALK_EXTRA seconds (D123): it may take longer than MOVING_TIMEOUT.
@@ -77,7 +80,12 @@ namespace CreatureAISystem
     /// others if one of TARGET_TRIES is, else the one with the most room. The
     /// leader's is a random tile as above, but in the territory, or the
     /// territory's nearest point when none near it is. A called creature rolls
-    /// for no hop and no landing; one called while it walks turns at once. A
+    /// for no hop and no landing; one called while it walks turns at once.
+    ///
+    /// A member that may travel by its swarm's `mode` and doesn't asks for it
+    /// instead of rolling. It takes off from where it is, also as it sets off
+    /// or walks. It lands only once it is near the focus and stands still, then
+    /// idles for IDLE_TIMER_MIN; refused (over water), it asks again. A
     /// creature without a swarm draws nothing for any of this.
     ///
     /// Entities that lack

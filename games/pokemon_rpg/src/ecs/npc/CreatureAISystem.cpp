@@ -13,6 +13,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
@@ -137,6 +138,20 @@ namespace
         return distance(*place, part.swarm->focus) > part.swarm->spread + slack;
     }
 
+    // The mode a member should ask for to travel as its swarm does (D124): none
+    // when it does already or can't, for the leader, and without a swarm.
+    std::optional<LocomotionKind> modeToJoin(const engine::Registry &registry, engine::EntityID id,
+                                             const SwarmPart &part)
+    {
+        if (!part.swarm || part.leads || !part.swarm->mode)
+            return std::nullopt;
+        const LocomotionKind mode = *part.swarm->mode;
+        const auto *locomotion = registry.get<LocomotionComponent>(id);
+        if (!locomotion || !locomotion->modes.has(mode) || LocomotionRules::goalOf(*locomotion) == mode)
+            return std::nullopt;
+        return mode;
+    }
+
     // The room around `point`: how far the nearest place of the swarm's other creatures is.
     float roomAt(const engine::Registry &registry, const SwarmComponent &swarm, engine::EntityID self, Vec2f point)
     {
@@ -212,6 +227,7 @@ namespace
         const auto &pos = *posPtr;
         auto &intent = *intentPtr;
         const SwarmPart part = swarmPartOf(registry, id);
+        const std::optional<LocomotionKind> join = modeToJoin(registry, id, part);
 
         switch (ai.state)
         {
@@ -219,14 +235,24 @@ namespace
         {
             intent.move = {0.f, 0.f};
             const bool called = isCalled(registry, config, id, part);
-            if (called && ai.stateTimer > SWARM_CALL_DELAY)
+            if ((called || join) && ai.stateTimer > SWARM_CALL_DELAY)
                 ai.stateTimer = random.uniform(0.f, SWARM_CALL_DELAY);
             ai.stateTimer -= dt;
             if (ai.stateTimer <= 0.f)
             {
+                const bool follows = part.swarm && !part.leads; // its swarm decides its mode
                 if (called)
+                {
+                    if (join == LocomotionKind::Flying)
+                        intent.locomotion = join; // it lands only once it is there
                     startWalk(registry, config, random, id, part, ai, pos);
-                else if (const auto other = otherMode(registry, id);
+                }
+                else if (join)
+                {
+                    intent.locomotion = join;
+                    ai.stateTimer = IDLE_TIMER_MIN;
+                }
+                else if (const auto other = follows ? std::nullopt : otherMode(registry, id);
                     other && random.chance(MODE_CHANGE_CHANCE_DENOMINATOR))
                 {
                     intent.locomotion = *other; // AIMovement lands it or takes it off in this step
@@ -251,6 +277,8 @@ namespace
         {
             if (isCalled(registry, config, id, part)) // the swarm has gone on: turn to it
                 startWalk(registry, config, random, id, part, ai, pos);
+            if (join == LocomotionKind::Flying)
+                intent.locomotion = join; // it takes off as it walks, and lands only when it stands
 
             float toX = ai.targetX - pos.x;
             float toY = ai.targetY - pos.y;

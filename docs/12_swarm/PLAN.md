@@ -247,10 +247,12 @@ others hear of it one step later (17 ms).
 
 ### W05: Landing and taking off together `[S]`
 
-- Today each flyer rolls for itself, so a swarm is a mix of flying and walking birds. With this step only the leader
-  rolls; a member that can asks for the leader's mode when its idle ends or it is called. In a leaderless swarm,
-  `SwarmSystem` rolls once when the focus changes.
-- Refused as today where a walker can't stand (water); the member asks again later.
+- Before it each flyer rolled for itself, so a swarm was a mix of flying and walking birds. With this step only the
+  leader rolls. `SwarmSystem` writes how the swarm travels (`SwarmComponent::mode`): as its leader, on foot once that
+  lands. In a leaderless swarm it rolls once when the focus changes, if a member can both walk and fly.
+- A member that can asks for that mode within 0.4 s, not only when its idle ends (up to 4 s later). It takes off where
+  it is, also as it walks. A called member lands only after it has arrived, so it comes back flying.
+- Refused as today where a walker can't stand (water); the member asks again.
 - Tests: members follow a landing and a take-off; a member that can't fly stays on foot; over water it stays up; a
   wanderer without a swarm still rolls for itself.
 
