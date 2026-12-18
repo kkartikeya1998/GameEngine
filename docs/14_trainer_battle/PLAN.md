@@ -257,10 +257,11 @@ Not built here (D158): every led battle is one against one. This is where it sta
 - **What the leader says is the script's,** before and after the battle. The battle itself adds one line at the next
   Pokemon, "Charmander joins in!" (the leader has fainted by then, so it doesn't send anyone out), shown like the level-up notice, without stopping the fight.
 - A leader's script needs no `fled`: it can't happen.
+- **`beaten`** may also be `false`: "not beaten yet" (T07).
 
 Load errors: an area outside the map, less than 3 tiles wide or less than 2 high; two areas with one name (seen by `import_tiled.py` only: the JSON parser keeps the last of two equal keys); a leader that is no `creature`, is `wild`, or is without an
 `interactable` or `movement`; a team with an unknown field, without members, an unknown species, one without a form, or a level outside 1–100;
-the leader's own box inside its field; `beaten` with another condition; `fade` below 0; `sendOut` not above 0.
+the leader's own box inside its field; `beaten` with another condition, or not true or false; `fade` below 0; `sendOut` not above 0.
 
 Fields up to 8 × 4.5 tiles fit the view. In such a field the camera rests on its middle, so all of it is seen; in a
 larger one it follows the player as always.
@@ -326,6 +327,8 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 - The session remembers beaten leaders by the target's key, across map changes (beside `InteractionFlags`). Set on Won only.
   The `if` condition `beaten`.
 - Tests: StepRegistry, InteractionDirector: lost and back for the same battle, won and only the talk.
+- Settled (D154): in `InteractionFlags` itself; only a leader counts, not a wild Pokemon or a flock; it counts from the end of
+  the Outro, so a map change before that leaves it unbeaten. After a loss the ones beaten before it give their exp again.
 
 ### T08: The first team ⚑ `[S]`
 

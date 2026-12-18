@@ -229,6 +229,22 @@ StepContext::EnterFn InteractionDirector::enterOnDone()
     return token_.guard([this, serial = serial_](const StepList &steps) { stepDone(serial, &steps); });
 }
 
+bool InteractionDirector::targetBeaten() const
+{
+    return !targetKey_.empty() && flags_.beaten(targetKey_);
+}
+
+StepContext::BeatenFn InteractionDirector::onTargetBeaten()
+{
+    return token_.guard([this, serial = serial_]
+    {
+        if (serial != serial_ || targetKey_.empty())
+            return; // an earlier step's or an aborted script's, or a target that isn't tracked
+        LOG_DEBUG(std::format("InteractionDirector: '{}' is beaten", targetKey_));
+        flags_.markBeaten(targetKey_);
+    });
+}
+
 void InteractionDirector::stepDone(unsigned serial, const StepList *entered)
 {
     if (serial != serial_ || waiting_ != Waiting::Callback)

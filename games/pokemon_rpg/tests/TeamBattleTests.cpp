@@ -1,12 +1,14 @@
 // A whole battle against a led team in a GameSession (trainer_battle T06a): the
 // script's battle step, BattleDirector, BattleStage and ProgressionService
 // together, on the scenes of TestTeam.h. Who stood where before and after, what
-// each is left with, and that nothing of the battle stays behind. The parts by
+// each is left with, that nothing of the battle stays behind, and that a beaten
+// leader only talks (T07). The parts by
 // themselves: BattleDirectorTests, BattleStageTests, ProgressionServiceTests.
 #include <doctest/doctest.h>
 
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "TestPresenter.h"
@@ -136,6 +138,48 @@ namespace
         {
             events.publish(InteractionRequested::one(session.player(), leader, "battleThenGift"));
             events.dispatch();
+        }
+
+        // A press on the leader with the script "teamBattle", with its key as the
+        // scene gave it. The leader is looked up: a map change makes a new one.
+        void visit()
+        {
+            leader = at(TestTeam::kLeader);
+            REQUIRE(leader != NullEntity);
+            const std::string key = registry.get<InteractableComponent>(leader)->targetKey;
+            CHECK(key == "start/leader");
+            events.publish(InteractionRequested::one(session.player(), leader, "teamBattle", key));
+            events.dispatch();
+        }
+
+        // The battle until its last opponent has fainted, each with full HP before.
+        void beatAll()
+        {
+            const std::vector<EntityID> party = opponents();
+            REQUIRE(party.size() == 3);
+            for (EntityID id : party)
+            {
+                CHECK(health(id).currentHP == health(id).maxHP);
+                REQUIRE(tickInto(BattlePhase::Fighting));
+                faint(id);
+            }
+            CHECK(session.battles().phase() == BattlePhase::Outro);
+        }
+
+        void changeMap(const std::string &sceneId)
+        {
+            session.requestMapChange(sceneId);
+            tick();
+            REQUIRE(session.sceneId() == sceneId);
+        }
+
+        // The lines shown since the last call; closes the one that is open.
+        std::vector<std::string> lines()
+        {
+            while (presenter.finishDialogue())
+            {
+            }
+            return std::exchange(presenter.dialogues, {});
         }
 
         // The running battle's opponents, in order.
@@ -373,6 +417,66 @@ TEST_SUITE("TeamBattle")
             CHECK_FALSE(f.session.interactions().isRunning());
         }
         CHECK(f.beaten.size() == 6);
+    }
+
+    TEST_CASE("lost, the leader fights again with all of its team; beaten it only talks, after a map change too")
+    {
+        using Lines = std::vector<std::string>;
+        Fixture f("team_battle_beaten");
+        const auto beaten = [&] { return f.session.interactionFlags().beaten("start/leader"); };
+
+        f.visit();
+        CHECK(f.lines() == Lines{"Let's see!"}); // closed, the battle begins
+        REQUIRE(f.session.battles().isRunning());
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        f.faint(f.leader);
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        f.faint(f.session.player()); // to the first member
+        REQUIRE(f.tickToTheEnd());
+        CHECK(f.lines() == Lines{"Come back."});
+        CHECK_FALSE(beaten());
+
+        f.visit();
+        CHECK(f.lines() == Lines{"Let's see!"});
+        REQUIRE(f.session.battles().isRunning());
+        f.beatAll();
+        CHECK_FALSE(beaten()); // not before the battle is over
+        REQUIRE(f.tickToTheEnd());
+        CHECK(beaten());
+        CHECK(f.lines() == Lines{"Well fought!"});
+        CHECK(f.ended == std::vector<BattleOutcome>{BattleOutcome::Lost, BattleOutcome::Won});
+
+        const auto onlyTalks = [&]
+        {
+            f.visit();
+            CHECK_FALSE(f.session.battles().isRunning());
+            CHECK(f.lines() == Lines{"You are strong!"});
+            CHECK_FALSE(f.session.battles().isRunning());
+            CHECK_FALSE(f.session.interactions().isRunning());
+        };
+        onlyTalks();
+        f.changeMap("second");
+        CHECK(beaten());
+        f.changeMap("start");
+        onlyTalks();
+        CHECK(f.ended.size() == 2);
+        CHECK(f.session.interactionFlags().size() == 0); // no one-shot
+    }
+
+    TEST_CASE("a map change while a won battle fades out: the leader doesn't count as beaten")
+    {
+        using Lines = std::vector<std::string>;
+        Fixture f("team_battle_won_map");
+        f.visit();
+        CHECK(f.lines() == Lines{"Let's see!"});
+        f.beatAll();
+        f.changeMap("second");
+        CHECK(f.ended == std::vector<BattleOutcome>{BattleOutcome::Aborted});
+        CHECK_FALSE(f.session.interactionFlags().beaten("start/leader"));
+        f.changeMap("start");
+        f.visit();
+        CHECK(f.lines() == Lines{"Let's see!"});
+        CHECK(f.session.battles().isRunning());
     }
 
     TEST_CASE("a map change in the middle: nothing of the battle in the new map, not even its edge for the player's form")

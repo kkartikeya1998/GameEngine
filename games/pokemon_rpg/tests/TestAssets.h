@@ -54,7 +54,9 @@ namespace TestAssets
     // interactions "giftPotion" (one grant_item step: 1 potion),
     // "dialogueThenGift" (dialogue, grant 1 potion, dialogue),
     // "battleThenGift" (battle stub, grant 1 potion), "waitThenGift" and
-    // "repeatableGift" (like giftPotion, with "repeatable": true).
+    // "repeatableGift" (like giftPotion, with "repeatable": true); repeatable
+    // too, "teamBattle" (a leader's: only a dialogue once it is beaten, else a
+    // battle) and "battleThenAsk" (a battle, then whether the target is beaten).
     inline std::unique_ptr<engine::AssetDatabase> makeItemAssets() { return makeAssets({"scripts"}); }
 
     // fixtures/broken/ holds content validation rejects (load it with

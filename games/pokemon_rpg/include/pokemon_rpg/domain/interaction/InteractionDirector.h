@@ -47,7 +47,9 @@ struct InteractionAssetMetadata;
 // A script that is not "repeatable" runs once per target (D6): when it
 // finishes, (targetKey, interactionId) goes into InteractionFlags, and a later
 // request for that pair does nothing. A request without a targetKey (an
-// interactable not placed by a map) is not tracked. A script is finished when
+// interactable not placed by a map) is not tracked. The same flags remember the
+// targets the player has beaten, which a step marks and asks for through
+// StepContext (D154); they too only for a target with a key. A script is finished when
 // its last list ends, whichever branches it took. MapLoaded aborts the
 // running script, branches included (not completed, so it can run again), and
 // an open pick menu (a later answer to it does nothing), and a request whose
@@ -126,6 +128,8 @@ private:
     void finishAfter(float seconds) override;
     void enter(const StepList &steps) override;
     EnterFn enterOnDone() override;
+    bool targetBeaten() const override;
+    BeatenFn onTargetBeaten() override;
 
     // The running script; active_ must be valid.
     const InteractionAssetMetadata &activeScript() const;

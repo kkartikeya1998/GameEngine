@@ -3,8 +3,8 @@
 // the presenter port (TestPresenter), battles through BattleDirector (B06), grants through InventoryService,
 // Wait steps on update() time, aborts on MapLoaded, once per target unless
 // repeatable (InteractionFlags), step types added by a test (TestSteps.h), and
-// branches: choice and if run nested step lists (A11, D46), and the pick menu
-// of a request with several candidates (B04, D53).
+// branches: choice and if run nested step lists (A11, D46), the pick menu
+// of a request with several candidates (B04, D53), and who was beaten (D154).
 #include <doctest/doctest.h>
 
 #include <memory>
@@ -29,6 +29,7 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
@@ -78,6 +79,37 @@ namespace
             }
             registry.add<PositionComponent>(player, 0.f, 0.f);
             registry.add<PositionComponent>(npc, config.tileSize, 0.f);
+        }
+
+        // The same with the npc as the leader of a team: itself alone, as the
+        // stage here makes nobody. Its battle has a field, and so all the phases.
+        void makeLeader()
+        {
+            makeCreatures();
+            registry.add<TeamComponent>(npc).field = {{-320.f, -320.f}, {640.f, 640.f}};
+            stage.party = {npc};
+        }
+
+        // Steps the battle until `done()`; whether it was in time.
+        template <typename Done>
+        bool battleUntil(Done done)
+        {
+            for (int i = 0; i < 1200 && !done(); ++i)
+                battles.update(1.f / 60.f);
+            return done();
+        }
+        bool battleInto(BattlePhase phase)
+        {
+            return battleUntil([&] { return battles.phase() == phase; });
+        }
+
+        // The running battle to its end: `loser` faints. Both have full HP afterwards.
+        void fight(EntityID loser)
+        {
+            REQUIRE(battleInto(BattlePhase::Fighting));
+            registry.get<HealthComponent>(loser)->currentHP = 0;
+            REQUIRE(battleUntil([&] { return !battles.isRunning(); }));
+            registry.get<HealthComponent>(loser)->currentHP = 20;
         }
 
         // Ends the running battle as the director would see it in its next step.
@@ -719,6 +751,113 @@ TEST_SUITE("InteractionDirector")
         f.offer({{f.npc, "repeatableGift", "route/npc", "Gift"}, {sign, "dialogueThenGift", "route/sign", "Read"}});
         REQUIRE(f.presenter.choose(1));
         CHECK(targets == std::vector<EntityID>{sign, sign});
+    }
+
+    TEST_CASE("a leader fights again after a loss, and once it is beaten only talks, after a map change too")
+    {
+        using Lines = std::vector<std::string>;
+        const std::string key = "start/leader";
+        Fixture f;
+        f.makeLeader();
+
+        f.request("teamBattle", key);
+        REQUIRE(f.presenter.finishDialogue());
+        REQUIRE(f.battles.isRunning());
+        f.fight(f.player);
+        CHECK(f.presenter.dialogues == Lines{"Let's see!", "Come back."});
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.flags.beaten(key));
+
+        f.presenter.dialogues.clear();
+        f.request("teamBattle", key);
+        REQUIRE(f.presenter.finishDialogue());
+        REQUIRE(f.battles.isRunning());
+        f.fight(f.npc);
+        CHECK(f.presenter.dialogues == Lines{"Let's see!", "Well fought!"});
+        CHECK(f.flags.beaten(key));
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK_FALSE(f.director->isRunning());
+
+        const auto onlyTalks = [&]
+        {
+            f.presenter.dialogues.clear();
+            f.request("teamBattle", key);
+            CHECK(f.presenter.dialogues == Lines{"You are strong!"});
+            REQUIRE(f.presenter.finishDialogue());
+            CHECK_FALSE(f.battles.isRunning());
+            CHECK_FALSE(f.director->isRunning());
+        };
+        onlyTalks();
+        f.events.publish(MapLoaded{"second", f.player, f.registry.create()});
+        f.events.dispatch();
+        onlyTalks();
+        CHECK(f.flags.size() == 0); // no one-shot has completed
+
+        f.presenter.dialogues.clear();
+        f.request("teamBattle", "start/other"); // another target isn't beaten
+        CHECK(f.presenter.dialogues == Lines{"Let's see!"});
+    }
+
+    TEST_CASE("only a won battle against a tracked leader counts as beaten, at once for an if in the same script")
+    {
+        Fixture f;
+        std::string key = "start/npc";
+        std::string line = "Not beaten.";
+        SUBCASE("won")
+        {
+            f.makeLeader();
+            f.request("battleThenAsk", key);
+            f.fight(f.npc);
+            line = "Beaten.";
+        }
+        SUBCASE("won, but not placed by a scene")
+        {
+            key.clear();
+            f.makeLeader();
+            f.request("battleThenAsk", key);
+            f.fight(f.npc);
+        }
+        SUBCASE("lost")
+        {
+            f.makeLeader();
+            f.request("battleThenAsk", key);
+            f.fight(f.player);
+        }
+        SUBCASE("aborted: the leader stopped existing")
+        {
+            f.makeLeader();
+            f.request("battleThenAsk", key);
+            REQUIRE(f.battleInto(BattlePhase::Fighting));
+            f.registry.destroy(f.npc);
+            REQUIRE(f.battleUntil([&] { return !f.battles.isRunning(); }));
+        }
+        SUBCASE("refused: the leader has no HP")
+        {
+            f.makeLeader();
+            f.registry.get<HealthComponent>(f.npc)->currentHP = 0;
+            f.request("battleThenAsk", key);
+            CHECK_FALSE(f.battles.isRunning());
+        }
+        SUBCASE("won against one that leads no team")
+        {
+            f.makeCreatures();
+            f.request("battleThenAsk", key);
+            f.fight(f.npc);
+        }
+        SUBCASE("fled from one that leads no team")
+        {
+            f.makeCreatures();
+            f.request("battleThenAsk", key);
+            REQUIRE(f.battles.isRunning());
+            f.registry.get<PositionComponent>(f.player)->x = 8 * f.config.tileSize; // 7 tiles from the npc
+            f.battles.update(1.f / 60.f);
+            CHECK_FALSE(f.battles.isRunning());
+        }
+        CHECK(f.presenter.dialogues == std::vector<std::string>{line});
+        CHECK(f.flags.beaten(key) == (line == "Beaten."));
+        CHECK_FALSE(f.flags.beaten(""));
+        CHECK(f.flags.size() == 0);
     }
 
     TEST_CASE("every built-in step type has a built-in handler")

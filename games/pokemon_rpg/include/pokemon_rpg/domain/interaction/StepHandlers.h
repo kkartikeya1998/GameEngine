@@ -30,7 +30,7 @@ enum class StepStatus
 
 /// What a step handler may use while it begins its step. Implemented by
 /// InteractionDirector; valid only during the handler call (the callbacks from
-/// done() and enterOnDone() may be kept and called later, once).
+/// done(), enterOnDone() and onTargetBeaten() may be kept and called later, once).
 class StepContext
 {
 public:
@@ -61,6 +61,15 @@ public:
     using EnterFn = std::function<void(const StepList &steps)>;
     virtual EnterFn enterOnDone() = 0;
 
+    /// Whether the player has beaten the target in this session (D154). Never
+    /// for a target that isn't tracked (not placed by a scene).
+    virtual bool targetBeaten() const = 0;
+    /// A callback that remembers the target as beaten, for the session; nothing
+    /// for one that isn't tracked. Call it before this step ends: afterwards,
+    /// and after an abort, it does nothing.
+    using BeatenFn = std::function<void()>;
+    virtual BeatenFn onTargetBeaten() = 0;
+
 protected:
     ~StepContext() = default;
 };
@@ -75,7 +84,8 @@ class StepHandlers : public engine::TypeDispatcher<InteractionStep, StepStatus, 
 public:
     /// Dialogue through the presenter, Alert by publishing Alerted and then
     /// finishAfter, Battle through BattleDirector and then
-    /// entering the outcome's branch, Wait on finishAfter, GrantItem and
+    /// entering the outcome's branch (a leader of a team that lost is
+    /// remembered as beaten first), Wait on finishAfter, GrantItem and
     /// TakeItem through InventoryService, Animation a logged no-op, If by
     /// entering a branch, Choice through the presenter and then entering the
     /// chosen branch.
