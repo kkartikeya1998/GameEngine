@@ -435,7 +435,7 @@ struct GameContext {
     const GameConfig&      config;          // tile size, resolution, tuning
     engine::Random&        random;          // seeded from GameConfig::seed
     const ContentManifest& content;         // start scene, UI font
-    const SessionContent&  sessionContent;  // prefabs, scenes, player, forms
+    const SessionContent&  sessionContent;  // prefabs, scenes, player, forms, teams
 };
 ```
 
@@ -452,7 +452,7 @@ flowchart TD
     FP["FeedbackPopups (state/, R13)<br/>SubscriptionSet"]
     PRES["StateStackPresenter (state/)<br/>implements the ports"]
     GS["GameSession (session/)<br/>constructed ⇒ playable"]
-    SC["SessionContent (owned by PokemonGame)<br/>prefabs, scenes, player, forms"]
+    SC["SessionContent (owned by PokemonGame)<br/>prefabs, scenes, player, forms, teams"]
     W["World: Registry, Map"]
     SP["SpatialIndex (D39)"]
     SCH["SystemScheduler&lt;SessionContext&gt;"]
@@ -530,7 +530,7 @@ frame `dt`.
   with its overrides merged. `SceneParser` builds it, and `SceneLibrary` compiles every scene at startup, so entering one
   parses nothing and can't fail (D44).
 - `SceneSpawner` (`session/`): creates a scene's entities in file order. An interactable gets the target key
-  `<scene>/<entity id>`. A swarm (an entity that names others of the scene) gets its creatures' ids (swarm W01, D118). `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
+  `<scene>/<entity id>`. A swarm (an entity that names others of the scene) gets its creatures' ids (swarm W01, D118). A Pokemon that leads a team gets its field (D157). `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
 - `Map` keeps tiles as values (not entities): `Tile` is terrain and traversal, and the art is in layers of tile numbers,
   each with its own `Tileset` (A05, D43). `Traversal` lives in `world/Traversal.h`.
 

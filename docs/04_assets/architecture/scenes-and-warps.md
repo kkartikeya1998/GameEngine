@@ -27,7 +27,7 @@ themselves are generated from **Tiled** maps (A12).
 | `SceneParser` | A namespace. Strict JSON → `Scene`. Converts tile positions to world pixels, checks that each area lies in the scene and is at least 3x2 tiles, compiles each placement through `PrefabLibrary::compile`, and requires an `id` for interactable entities |
 | `SceneLibrary` | Every `*.scene.json`, by id. Exists only if all of them parsed. Immutable |
 | `SceneSpawner` | A namespace. Spawns a scene's entities in file order, and stamps `InteractableComponent::targetKey = "<scene>/<id>"` |
-| `SessionContent` | Prefabs + scenes + player definitions. Also checks every placed warp's target scene and spawn, which needs all the scenes loaded |
+| `SessionContent` | Prefabs + scenes + player definitions, the species' forms and the members of the placed teams (D157). Also checks every placed warp's target scene and spawn, which needs all the scenes loaded |
 | `GameSession` | One playthrough. `enterScene` swaps the map, spawns the scene, then the player and camera. `requestMapChange` defers a change to the end of the tick |
 | `TriggerContact` | Runtime flag `armed`. Fires once when the player's box starts to overlap, and again only after the player has left |
 | `WarpComponent` / `WarpSystem` | Target `sceneId` + `spawn`. The system asks `MapChangeFn` for the change, unless a script is running |
@@ -128,7 +128,7 @@ classDiagram
 ```
 
 A scene has at least one layer, which the parser enforces
-([SceneParser.cpp:265-274](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L265-L274)). At least one scene must exist,
+([SceneParser.cpp:296-305](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L296-L305)). At least one scene must exist,
 because `game.json`'s `startScene` has to name one.
 
 ## 5. Ownership model
@@ -244,10 +244,10 @@ only reported by the game's loader or by `ShippedContentTests`
 - **Stable target keys** (D44): `SceneSpawner` writes `"<scene id>/<entity id>"` into every interactable. Because of
   this, a one-shot interaction stays done after the player leaves the scene and comes back. `SceneParser` requires
   the `id` whenever the merged entity has an `interactable`
-  ([SceneParser.cpp:202-203](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L202-L203)).
+  ([SceneParser.cpp:206-207](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L206-L207)).
 - **Warp targets are a cross-file rule**. The `warp` component check can't see other scenes, so `SessionContent`
   checks every placed warp after all scenes are loaded. A warp prefab that is never placed isn't checked
-  ([SessionContent.cpp:23-45](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L23-L45)).
+  ([SessionContent.cpp:36-58](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L36-L58)).
 - **Fail-fast at runtime too**: an unknown scene or spawn in `enterScene` throws `EngineException`. Content can't cause
   it after the load checks. Only code passing a bad id can. `pendingMapChange_` is reset before applying, so a
   throwing change isn't retried every frame.
@@ -260,7 +260,7 @@ only reported by the game's loader or by `ShippedContentTests`
 | What | Where |
 |---|---|
 | `Scene` | [Scene.h](../../../games/pokemon_rpg/include/pokemon_rpg/session/Scene.h) |
-| Parser | [SceneParser.cpp:251-288](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L251-L288) |
+| Parser | [SceneParser.cpp:282-322](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L282-L322) |
 | Library | [SceneLibrary.h](../../../games/pokemon_rpg/include/pokemon_rpg/session/SceneLibrary.h), [SceneLibrary.cpp](../../../games/pokemon_rpg/src/session/SceneLibrary.cpp) |
 | Spawner, target keys | [SceneSpawner.cpp:7-15](../../../games/pokemon_rpg/src/session/SceneSpawner.cpp#L7-L15) |
 | Scene entry, map change | [GameSession.cpp:49-133](../../../games/pokemon_rpg/src/session/GameSession.cpp#L49-L133) |

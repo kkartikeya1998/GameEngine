@@ -20,6 +20,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
@@ -185,17 +186,22 @@ namespace
         return def;
     }
 
+    // A list of moves at `key` that replaces a species' own.
+    void checkMoves(const std::vector<std::string> &moves, const std::string &key, ComponentCheck &check)
+    {
+        if (moves.empty() || moves.size() > kMaxMoves)
+            check.errorAt(key, std::format("needs 1 to {} moves (got {})", kMaxMoves, moves.size()));
+        for (std::size_t i = 0; i < moves.size(); ++i)
+            (void)check.require<MoveMetadata>(std::format("{}[{}]", key, i), moves[i]); // reported there if unknown
+    }
+
     void checkCreature(const CreatureDef &def, ComponentCheck &check)
     {
         (void)check.require<Species>("species", def.species); // reported there if unknown
         if (def.level.min < 1)
             check.errorAt("level", "must be >= 1");
-        if (!def.moves)
-            return; // the species' moves, checked with the species
-        if (def.moves->empty() || def.moves->size() > kMaxMoves)
-            check.errorAt("moves", std::format("needs 1 to {} moves (got {})", kMaxMoves, def.moves->size()));
-        for (std::size_t i = 0; i < def.moves->size(); ++i)
-            (void)check.require<MoveMetadata>(std::format("moves[{}]", i), (*def.moves)[i]); // reported there if unknown
+        if (def.moves) // else the species' moves, checked with the species
+            checkMoves(*def.moves, "moves", check);
     }
 
     void spawnCreature(const CreatureDef &def, SpawnContext &ctx, Random &random)
@@ -423,6 +429,47 @@ namespace
         if (def.battle)
             swarm.fightAtOnce = static_cast<std::size_t>(def.battle->atOnce); // >= 1, checked
     }
+
+    TeamDef parseTeam(JsonReader &in)
+    {
+        TeamDef def;
+        def.field = in.required<std::string>("field");
+        in.forEachObject("members",
+                         [&](JsonReader &entry)
+                         {
+                             TeamDef::Member member;
+                             member.species = entry.required<std::string>("species");
+                             member.level = entry.required<int>("level");
+                             if (entry.contains("moves"))
+                                 member.moves = entry.required<std::vector<std::string>>("moves");
+                             entry.finish();
+                             def.members.push_back(std::move(member));
+                         });
+        return def;
+    }
+
+    void checkTeam(const TeamDef &def, ComponentCheck &check)
+    {
+        check.requireComponent("creature", "needs a \"creature\": the leader fights first");
+        if (check.def<WildDef>())
+            check.error("can't be \"wild\": a wild one is gone once it is beaten");
+        check.requireComponent("interactable", "needs an \"interactable\" whose script starts the battle");
+        check.requireComponent("movement", "needs \"movement\", not \"wander\": the leader stands in its place and "
+                                           "walks only in the battle");
+        if (def.members.empty())
+            check.errorAt("members", "needs at least 1, besides the leader");
+        for (std::size_t i = 0; i < def.members.size(); ++i)
+        {
+            const TeamDef::Member &member = def.members[i];
+            const std::string at = std::format("members[{}].", i);
+            (void)check.require<Species>(at + "species", member.species); // reported there if unknown
+            if (member.level < 1 || member.level > Experience::kMaxLevel)
+                check.errorAt(at + "level",
+                              std::format("must be from 1 to {} (got {})", Experience::kMaxLevel, member.level));
+            if (member.moves)
+                checkMoves(*member.moves, at + "moves", check);
+        }
+    }
 }
 
 void registerGameComponents(ComponentRegistry &components, Random &random)
@@ -452,6 +499,8 @@ void registerGameComponents(ComponentRegistry &components, Random &random)
     components.add<WorldItemDef>("worldItem", parseWorldItem, checkWorldItem, spawnWorldItem);
     components.add<WarpDef>("warp", parseWarp, checkWarp, spawnWarp);
     components.add<SwarmDef>("swarm", parseSwarm, checkSwarm, spawnSwarm);
+    components.add<TeamDef>("team", parseTeam, checkTeam,
+                            [](const TeamDef &, SpawnContext &ctx) { ctx.add<TeamComponent>(); });
 }
 
 } // namespace pokemon_rpg

@@ -165,6 +165,27 @@ struct SwarmDef
     std::optional<Battle> battle; // none: its members fight one by one (D132)
 };
 
+// "team": this creature leads a team (docs/14_trainer_battle, D156, D157). It
+// fights first, then its members in this order. `field` is the area of its
+// scene they fight in. Needs "creature", "interactable" (the script that
+// starts the battle) and "movement" (it stands in its place, so it doesn't
+// "wander", and walks in the battle), and can't be "wild". Adds TeamComponent
+// without its field, which SceneSpawner fills in. Whether the area exists and
+// the leader stands beside it is checked with the scene (SceneParser), and
+// whether the members have a form once the forms are loaded (SessionContent).
+struct TeamDef
+{
+    struct Member
+    {
+        std::string species;
+        int level = 0; // 1–100
+        std::optional<std::vector<std::string>> moves; // 1–4 move ids replacing the species' moves
+    };
+
+    std::string field;
+    std::vector<Member> members; // without the leader
+};
+
 // Registers the components above. `random` rolls levels at spawn and must
 // outlive `components`. Checks look items and interactions up in the asset
 // database, so it needs those sections (GameAssets::registerSections).

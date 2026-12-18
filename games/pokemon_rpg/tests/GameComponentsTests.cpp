@@ -27,6 +27,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
@@ -61,6 +62,14 @@ namespace
 {
     using Errors = std::vector<std::string>;
     using nlohmann::json;
+
+    // The components of a team's leader with this "team", and more of them if given.
+    std::string leaderOf(const std::string &team, const std::string &more = "")
+    {
+        return R"({"collider": {"size": [1, 1], "unit": "tiles"}, "creature": {"species": "bulbasaur"},
+                   "interactable": {"interaction": "giftPotion"}, "movement": {"speed": 60}, )" +
+               more + "\"team\": " + team + "}";
+    }
 
     struct Fixture
     {
@@ -528,6 +537,67 @@ TEST_SUITE("GameComponents")
                      "components.swarm.spacing: must be > 0"});
         CHECK(f.errors(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1], "spread": 0.5}})") ==
               Errors{"components.swarm.spacing: must not be above \"spread\""});
+    }
+
+    TEST_CASE("team names a field and its members, and leaves the field's place to the scene (D157)")
+    {
+        Fixture f;
+        const ComponentDefs defs = f.parse(leaderOf(R"({"field": "pond", "members": [
+            {"species": "charmander", "level": 5}, {"species": "bulbasaur", "level": 100, "moves": ["ember"]}]})").c_str());
+        const auto *def = defs.find<TeamDef>();
+        REQUIRE(def != nullptr);
+        CHECK(def->field == "pond");
+        REQUIRE(def->members.size() == 2);
+        CHECK(def->members[0].species == "charmander");
+        CHECK(def->members[0].level == 5);
+        CHECK_FALSE(def->members[0].moves.has_value());
+        CHECK(def->members[1].species == "bulbasaur");
+        CHECK(def->members[1].level == 100);
+        REQUIRE(def->members[1].moves.has_value());
+        CHECK(*def->members[1].moves == std::vector<std::string>{"ember"});
+
+        const auto *team = f.registry.get<TeamComponent>(f.spawn(defs));
+        REQUIRE(team != nullptr);
+        CHECK((team->field == engine::FloatRect{}));
+    }
+
+    TEST_CASE("a team's leader is a creature with a script that walks only in the battle, and isn't wild")
+    {
+        Fixture f;
+        CHECK(f.errors(R"({"team": {"field": "pond", "members": [{"species": "bulbasaur", "level": 5}]}})") ==
+              Errors{"components.team: needs a \"creature\": the leader fights first",
+                     "components.team: needs an \"interactable\" whose script starts the battle",
+                     "components.team: needs \"movement\", not \"wander\": the leader stands in its place and walks "
+                     "only in the battle"});
+        const char *team = R"({"field": "pond", "members": [{"species": "bulbasaur", "level": 5}]})";
+        CHECK(f.errors(leaderOf(team).c_str()) == Errors{});
+        CHECK(f.errors(leaderOf(team, R"("wild": {}, )").c_str()) ==
+              Errors{"components.team: can't be \"wild\": a wild one is gone once it is beaten"});
+    }
+
+    TEST_CASE("a team's bad values are reported at their keys")
+    {
+        Fixture f;
+        CHECK(f.errors(leaderOf("{}").c_str()) == Errors{"components.team.field: required key is missing",
+                                                         "components.team.members: required key is missing"});
+        // "atOnce" comes with the first team that needs it (D158).
+        CHECK(f.errors(leaderOf(R"({"field": "pond", "members": [], "atOnce": 2})").c_str()) ==
+              Errors{"components.team.atOnce: unknown key"});
+        CHECK(f.errors(leaderOf(R"({"field": "pond", "members": []})").c_str()) ==
+              Errors{"components.team.members: needs at least 1, besides the leader"});
+        CHECK(f.errors(leaderOf(R"({"field": "pond", "members": [
+                  {"species": "bulbasaur", "wild": true}, {"species": "bulbasaur", "level": [3, 5]}]})").c_str()) ==
+              Errors{"components.team.members[0].level: required key is missing",
+                     "components.team.members[0].wild: unknown key",
+                     "components.team.members[1].level: expected an integer, got an array of 2"});
+        CHECK(f.errors(leaderOf(R"({"field": "pond", "members": [
+                  {"species": "missingno", "level": 0}, {"species": "bulbasaur", "level": 101, "moves": []},
+                  {"species": "bulbasaur", "level": 5, "moves": ["tackle", "splash"]}]})").c_str()) ==
+              Errors{"components.team.members[0].species: unknown Species 'missingno'",
+                     "components.team.members[0].level: must be from 1 to 100 (got 0)",
+                     "components.team.members[1].level: must be from 1 to 100 (got 101)",
+                     "components.team.members[1].moves: needs 1 to 4 moves (got 0)",
+                     "components.team.members[2].moves[1]: unknown Move 'splash'"});
     }
 
     TEST_CASE("bad values are reported at their key")

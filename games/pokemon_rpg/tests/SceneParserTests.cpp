@@ -53,6 +53,19 @@ namespace
         return scene;
     }
 
+    // A 5x3 scene with the area "field" at its top right (x 2-5, y 0-2) and the
+    // leader of a team at `at`. Its box is half a tile wide and a quarter deep.
+    json withTeam(const char *field, const char *at)
+    {
+        json scene = withAreas(R"({"field": {"at": [2, 0], "size": [3, 2]}})");
+        scene["entities"] = json::parse(R"([{"id": "leader", "prefab": "creature", "components": {
+            "wander": null, "movement": {"speed": 60}, "interactable": {"interaction": "gift"},
+            "team": {"members": [{"species": "charmander", "level": 5}]}}}])");
+        scene["entities"][0]["at"] = json::parse(at);
+        scene["entities"][0]["components"]["team"]["field"] = field;
+        return scene;
+    }
+
     Errors errorsOf(const TestScenes &f, const json &scene)
     {
         const auto parsed = SceneParser::parse(scene, "test", f.prefabs, f.assets);
@@ -303,6 +316,36 @@ TEST_SUITE("SceneParser")
             CHECK(errorsOf(f, withSwarm(swarm.c_str())) ==
                   Errors{"entities[0].components.swarm.roam: the territory leaves the scene"});
         }
+    }
+
+    TEST_CASE("a team's leader stands beside its field, and may touch it (D145)")
+    {
+        TestScenes f;
+        for (const char *at : {"[1, 1]", "[1.75, 1]", "[3, 2.25]"}) // apart, touching its left edge, and its lower one
+        {
+            CAPTURE(at);
+            CHECK(errorsOf(f, withTeam("field", at)) == Errors{});
+        }
+        for (const char *at : {"[1.8, 1]", "[3, 2.2]", "[3.5, 1]"}) // partly in it, twice, and wholly
+        {
+            CAPTURE(at);
+            CHECK(errorsOf(f, withTeam("field", at)) ==
+                  Errors{"entities[0].components.team.field: the leader stands in 'field', it must stand beside it"});
+        }
+    }
+
+    TEST_CASE("a team's field is an area of its scene")
+    {
+        TestScenes f;
+        CHECK(errorsOf(f, withTeam("pond", "[1, 1]")) ==
+              Errors{"entities[0].components.team.field: no area 'pond' in this scene"});
+        json scene = withTeam("field", "[1, 1]");
+        scene.erase("areas");
+        CHECK(errorsOf(f, scene) == Errors{"entities[0].components.team.field: no area 'field' in this scene"});
+
+        // An area that is wrong itself isn't also reported as missing.
+        scene["areas"] = json::parse(R"({"field": {"at": [2, 0]}})");
+        CHECK(errorsOf(f, scene) == Errors{"areas.field.size: required key is missing"});
     }
 
     TEST_CASE("a creature that doesn't compile isn't also reported as a wrong member")

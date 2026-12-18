@@ -184,7 +184,7 @@ flowchart TD
   database ([PokemonGame.cpp:48-54](../../../games/pokemon_rpg/src/app/PokemonGame.cpp#L48-L54)).
 - Stage 3 collects scene errors, unknown warp targets, an unknown `startScene` and a broken `player` prefab into
   **one** list. The player is compiled with `compile()` rather than looked up, so a template named as the player is
-  reported too ([SessionContent.cpp:48-78](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L48-L78)).
+  reported too ([SessionContent.cpp:187-191](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L187-L191)).
 
 ## 7. Other architectural considerations
 

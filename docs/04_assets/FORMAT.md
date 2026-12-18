@@ -470,6 +470,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
 | `swarm` | `leader`, `members`, `roam`, `spread`, `spacing`, `battle` | `SwarmComponent`; its creatures get a `SwarmMemberComponent` when the scene spawns | game |
+| `team` | `field`, `members` (`species`, `level`, `moves`) | `TeamComponent`, on the leader; the members are made for the battle | game |
 
 - `healthBar.offset` is where the battle health bar sits: image pixels above the entity's position (up is positive,
   unlike `sortOffset`), usually the top of the creature's head, so the empty space in animation frames doesn't push the
@@ -550,6 +551,29 @@ now and then as the swarm goes on.
   and the territory lies in the scene.
 - In Tiled it is a point of class `swarms/flock` with the string properties `swarm.leader`, `swarm.members`
   (`["spearow_1", "spearow_2"]`) and `swarm.roam` (`[2, 0.75]`), and the int property `swarm.battle.atOnce`.
+
+A `team` makes its Pokemon the leader of others, who aren't in the scene (docs/14_trainer_battle, D156, D157). No
+battle uses it yet: that comes with the plan's later steps. The leader will fight first, then the members in this order, one at
+a time, in the field.
+
+```json
+{ "id": "pond_leader", "prefab": "pokemon/politoed", "at": [6, 2],
+  "components": { "wild": null, "wander": null, "movement": { "speed": 60 },
+                  "creature": { "level": [7, 7] }, "interactable": { "interaction": "teams/politoed_battle" },
+                  "team": { "field": "pond_field",
+                            "members": [ { "species": "charmander", "level": 5 },
+                                         { "species": "bulbasaur", "level": 6, "moves": ["tackle"] } ] } } }
+```
+
+- The leader has a `creature`, an `interactable` (whose script starts the battle) and `movement`: it stands in its place,
+  so it doesn't `wander`, and needs a speed to walk in the battle. It can't be `wild`.
+- `field` (required) is one of the scene's `areas` ([§6](#6-scenes)). The leader stands beside it: its collider may touch
+  the area but not reach into it. Both are checked with the scene, once the rest of it is right.
+- `members` (required, at least one) lists the others, without the leader. `species` and `level` (one number, 1–100) are
+  required, and the species needs a form (`prefabs/forms/<species>`). `moves` replaces the species' moves, as in `creature`.
+- A member is the template `creatures/trained_base` (its walking speed) with that creature and its species' form. It isn't
+  `wild`, doesn't `wander` and has no `interactable`.
+- In Tiled, `team.field` is a string property and `team.members` one that holds the list as JSON.
 
 Each name is registered once, with everything the loader needs:
 

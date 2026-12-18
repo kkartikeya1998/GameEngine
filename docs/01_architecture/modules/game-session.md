@@ -16,16 +16,16 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 |---|---|
 | `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleStage` (the director's `IBattleStage`, which does nothing until trainer_battle T06), `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `tick(frameTime, ActorIntentComponent)` (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color)`: a popup half a tile above the owner (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04). Also owns `HealthService`, `EvolutionService` and `ProgressionService` (E04–E08) and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `IEvolutionPresenter&` (E08), `const SessionContent&`. |
-| `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs` and every species' form (`forms`, by species id). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
+| `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs`, every species' form (`forms`, by species id) and the members of every placed team (`teams`, by the leader's target key, trainer_battle T05, D157: the template `creatures/trained_base` with their species, level and moves; spawn one, then apply its form). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
 | `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. `isBlocked` also asks the `BattleBounds`. |
 | `BattleBounds` | The edge of a battle's field (trainer_battle T03, D142, D149): `area`, none without an edge, and the `fighters`. `blocks(box, self)`: a fighter's box must be wholly inside, any other wholly outside, at every height; touching is allowed. Only the stage may write it. Nothing does until T06a. |
 | `SessionSpatial` | `boxOf(registry, id)`, `rebuild(index, registry, map)`, `reindex(index, registry, id)`. |
-| `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, named areas (`FloatRect`, trainer_battle T04, D150; nobody reads them until T05), and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
-| `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. An area must lie in the scene and be at least 3x2 tiles. In a scene without other errors it checks the swarms (`checkSwarms`, swarm W01): their ids are wanderers of the scene (creatures too, if the swarm has a `battle`, group_battle G04), each in one swarm, and their territory lies in the scene. |
+| `Scene` | One scene file, checked and compiled: the `Map` with its layers, named spawns, named areas (`FloatRect`, trainer_battle T04, D150), and entities with their `ComponentDefs`. Positions in world pixels. No JSON. |
+| `SceneParser` | `parse(json, id, prefabs, assets)` → `Scene`, or every problem as `<path>: <message>`. An area must lie in the scene and be at least 3x2 tiles. In a scene without other errors it checks the swarms (`checkSwarms`, swarm W01): their ids are wanderers of the scene (creatures too, if the swarm has a `battle`, group_battle G04), each in one swarm, and their territory lies in the scene; and the teams (`checkTeams`, trainer_battle T05): the field is an area of the scene, and the leader's box, from a spawn into a registry of its own, doesn't reach into it. |
 | `SceneLibrary` | `load(folder, source, prefabs, assets)` compiles every `*.scene.json`, or returns every problem of every file. `find(id)`, `forEach(fn)`. Immutable. |
-| `SceneSpawner` | `spawnEntities(scene, registry, prefabs)`, in file order. Gives an interactable the target key `<scene>/<entity id>`. Then ties each swarm to its creatures (`joinSwarm`, swarm W01): their ids, their `SwarmMemberComponent`, and its focus at the leader or at its own position. |
+| `SceneSpawner` | `spawnEntities(scene, registry, prefabs)`, in file order. Gives an interactable the target key `<scene>/<entity id>`. Then ties each swarm to its creatures (`joinSwarm`, swarm W01): their ids, their `SwarmMemberComponent`, and its focus at the leader or at its own position; and gives each team's leader its field (`TeamComponent`, trainer_battle T05). |
 
 ## 3. Class relationships
 
@@ -194,7 +194,8 @@ flowchart TD
     P --> S["SceneLibrary::load(scenes/): SceneParser::parse per file"]
     S --> C["SceneParser: PrefabLibrary::compile per entity (prefab + overrides), a Tileset per layer"]
     C --> V["every placed warp: its scene and spawn exist"]
-    V --> G["game.json: the start scene exists, the player prefab compiles"]
+    V --> T["every placed team: its members' forms exist, and they compile with creatures/trained_base"]
+    T --> G["game.json: the start scene exists, the player prefab compiles"]
     G -- "errors" --> Y["AssetLoadException: Scenes: every problem"]
     G --> R["SessionContent"]
 ```
@@ -203,7 +204,7 @@ flowchart TD
 scene can't be checked against a broken prefab. After it, entering a scene reads no file and can't find bad content. A
 `Scene` holds definitions that only the `PrefabLibrary` it was parsed with can spawn, so `SessionContent` keeps both.
 A warp's target is checked here, not by the `warp` component, because a component check doesn't see the scenes. Only
-placed warps are checked.
+placed warps are checked. The same goes for a team's members: a component check doesn't see the forms.
 
 ## 6. Source references
 

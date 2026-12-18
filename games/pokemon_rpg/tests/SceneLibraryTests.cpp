@@ -17,6 +17,7 @@
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/session/SceneLibrary.h"
 #include "pokemon_rpg/session/SceneParser.h"
@@ -240,6 +241,31 @@ TEST_SUITE("SceneSpawner")
         }
         CHECK_FALSE(registry.has<SwarmMemberComponent>(ids[7]));
         CHECK_FALSE(registry.has<SwarmMemberComponent>(ids[0]));
+    }
+
+    TEST_CASE("a team's leader gets its field in world pixels, and its members aren't in the scene (D157)")
+    {
+        Fixture f;
+        const auto parsed = SceneParser::parse(nlohmann::json::parse(R"({
+            "name": "Test", "size": [5, 3],
+            "layers": [{"name": "ground", "tileset": "summer",
+                        "tiles": [[0, 1, 0, 1, 0], [0, 1, 0, 1, 0], [0, 1, 0, 1, 0]]}],
+            "spawns": {"default": [1, 1]},
+            "areas": {"other": {"at": [0, 0], "size": [3, 2]}, "pond": {"at": [1.5, 0.5], "size": [3.5, 2.25]}},
+            "entities": [{"id": "leader", "prefab": "creature", "at": [1, 1], "components": {
+                "wander": null, "movement": {"speed": 60}, "interactable": {"interaction": "gift"},
+                "team": {"field": "pond", "members": [{"species": "charmander", "level": 5}]}}}]
+        })"), "test", f.prefabs, f.assets);
+        const std::string first = parsed.ok() ? "" : parsed.error().front();
+        REQUIRE_MESSAGE(parsed.ok(), first);
+
+        Registry registry;
+        SceneSpawner::spawnEntities(parsed.value(), registry, f.prefabs);
+        const auto ids = registry.collect<PositionComponent>();
+        REQUIRE(ids.size() == 1);
+        const auto *team = registry.get<TeamComponent>(ids[0]);
+        REQUIRE(team != nullptr);
+        CHECK((team->field == engine::FloatRect{{192.f, 64.f}, {448.f, 288.f}}));
     }
 }
 

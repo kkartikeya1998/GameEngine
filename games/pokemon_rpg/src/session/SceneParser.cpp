@@ -8,8 +8,11 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/JsonReader.h"
 #include "engine/ecs/PrefabLibrary.h"
+#include "engine/ecs/Registry.h"
 #include "pokemon_rpg/content/metadata/Tileset.h"
+#include "pokemon_rpg/domain/battle/BattleArea.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
+#include "pokemon_rpg/session/SessionSpatial.h"
 
 namespace pokemon_rpg
 {
@@ -17,6 +20,7 @@ using engine::AssetDatabase;
 using engine::FloatRect;
 using engine::JsonReader;
 using engine::PrefabLibrary;
+using engine::Registry;
 using engine::Result;
 using engine::Vec2f;
 using engine::Vec2i;
@@ -245,6 +249,33 @@ namespace
                     errors.push_back(at + ".roam: the territory leaves the scene");
             }
         }
+
+        // What a "team" says about its scene (docs/14_trainer_battle, D145):
+        // its field is one of the areas, and the leader stands beside it. Like
+        // checkSwarms, only for a scene without errors.
+        void checkTeams(const std::vector<Scene::Entity> &entities, const std::map<std::string, FloatRect> &areas)
+        {
+            for (std::size_t i = 0; i < entities.size(); ++i)
+            {
+                const TeamDef *team = entities[i].components.find<TeamDef>();
+                if (!team)
+                    continue;
+                const std::string at = std::format("entities[{}].components.team.field", i);
+                const auto area = areas.find(team->field);
+                if (area == areas.end())
+                {
+                    errors.push_back(std::format("{}: no area '{}' in this scene", at, team->field));
+                    continue;
+                }
+                // Spawned aside, so its box is the one it will have in the game.
+                Registry aside;
+                const auto leader = prefabs.spawn(aside, entities[i].components, entities[i].position);
+                const auto box = SessionSpatial::boxOf(aside, leader, tileSize());
+                if (box && BattleArea::rectangle(area->second).overlapsBox(*box))
+                    errors.push_back(
+                        std::format("{}: the leader stands in '{}', it must stand beside it", at, team->field));
+            }
+        }
     };
 }
 
@@ -279,7 +310,10 @@ Result<Scene, std::vector<std::string>> SceneParser::parse(const nlohmann::json 
     in.forEachObject("entities", [&](JsonReader &entity) { entities.push_back(parser.readEntity(entity)); });
     in.finish();
     if (errors.empty())
+    {
         parser.checkSwarms(entities);
+        parser.checkTeams(entities, areas);
+    }
 
     if (!errors.empty())
         return ParseResult::Err(std::move(errors));

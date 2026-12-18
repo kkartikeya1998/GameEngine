@@ -29,12 +29,20 @@ struct SessionContent
     // Every species' form (prefabs/forms/<id>, D64) by species id: the look an
     // evolution swaps in. A species without a form prefab isn't listed.
     std::map<std::string, engine::ComponentDefs, std::less<>> forms;
+    // The members of every placed team (D157), in the order they are sent out
+    // and without the leader, by its target key ("<scene>/<entity id>"). Each is
+    // the template kTeamMember with its species, level and moves: what a
+    // creature needs but a look, which is its species' form. To make one, spawn
+    // it, then apply the form; every member's species has one.
+    std::map<std::string, std::vector<engine::ComponentDefs>, std::less<>> teams;
+
+    static constexpr const char *kTeamMember = "creatures/trained_base";
 
     // Loads prefabs/ and scenes/ under `assetRoot` and resolves what `manifest`
     // names. Throws AssetLoadException listing every problem of one stage:
     // first the prefabs, then the evolution chains (checkEvolutions), then the
-    // forms, then the scenes and the manifest (its start scene, player and
-    // shadow frame), because a scene can't be checked against a broken
+    // forms, then the scenes (with their warps and teams) and the manifest (its
+    // start scene, player and shadow frame), because a scene can't be checked against a broken
     // prefab. `components` and `assets` (finalized) must outlive the result.
     static SessionContent load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
                                const engine::IMetadataSource &source, const engine::ComponentRegistry &components,

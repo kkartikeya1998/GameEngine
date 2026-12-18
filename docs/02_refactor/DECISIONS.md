@@ -1669,6 +1669,12 @@ with one name are only seen by the importer: the JSON parser keeps the last of t
 ### D151: A trainer is a component with a field and a party · **Proposed** (session, 2026-12-18) · trainer_battle T05
 `trainer {field, party: [{species, level, moves?}]}` on an NPC with a script. The party is made for each battle and gone after
 it. *Alternative:* a file per trainer: worth it once one trainer appears in several places.
+Settled in T05, as `team {field, members}` on the leader (D157): the leader needs `creature`, `interactable` and
+`movement`, as one that neither wanders nor has `movement` couldn't walk in its battle; with `movement` it can't
+`wander`. Not `wild`. Its box may touch the field but not reach into it. `TeamComponent` holds the field in world px, from
+`SceneSpawner`. The members are compiled at load into `SessionContent::teams`, by the leader's target key: the template
+`creatures/trained_base` with the creature; to make one is to spawn it and apply its species' form, as an evolution does.
+*Alternative:* the members inside `TeamComponent`: every leader in the world would carry definitions only the stage reads.
 
 ### D152: A fade, then both sides at their places; afterwards the player is back where they stood · **Proposed** (session, 2026-12-18) · trainer_battle T06
 The places follow from the field. *Alternative:* walking there: needs scripted walking around obstacles.
