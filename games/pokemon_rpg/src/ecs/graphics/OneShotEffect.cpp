@@ -58,17 +58,10 @@ EntityID OneShotEffect::spawn(Registry &registry, const AssetDatabase &assets, c
     return id;
 }
 
-void OneShotEffect::advance(Registry &registry, engine::AnimationSystem &animation, float dt)
+void OneShotEffect::animate(Registry &registry, engine::AnimationSystem &animation, float dt)
 {
-    for (const EntityID id : registry.collect<OneShotComponent, LifetimeComponent>())
-    {
-        auto &lifetime = *registry.get<LifetimeComponent>(id);
-        lifetime.remainingSeconds -= dt;
-        if (lifetime.remainingSeconds <= 0.f)
-            registry.destroy(id);
-        else
-            animation.updateOne(registry, id, dt);
-    }
+    for (const EntityID id : registry.collect<OneShotComponent>())
+        animation.updateOne(registry, id, dt);
 }
 
 std::optional<Vec2f> bodyMiddle(const Registry &registry, EntityID id)

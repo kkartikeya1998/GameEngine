@@ -40,10 +40,9 @@ namespace OneShotEffect
     // runs. NullEntity, and nothing is made, if the set has no such clip.
     engine::EntityID spawn(engine::Registry &registry, const engine::AssetDatabase &assets, const Spec &spec);
 
-    // Plays every one-shot on by `dt` and destroys those that are over, and touches
-    // nothing else: for a frozen world (GameSession::playOutEffects). While the
-    // session ticks, LifetimeSystem and AnimationSystem do it.
-    void advance(engine::Registry &registry, engine::AnimationSystem &animation, float dt);
+    // Plays the clip of every one-shot on by `dt`, and nothing else's: for a frozen
+    // world (GameSession::playOutEffects), where AnimationSystem doesn't update.
+    void animate(engine::Registry &registry, engine::AnimationSystem &animation, float dt);
 }
 
 // The middle of an entity's body where it is drawn, for an effect on it: the

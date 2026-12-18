@@ -34,7 +34,8 @@ public:
     void onEnter() override;
     void onExit() override;
     void update(const engine::FrameTime &frameTime) override;
-    // Under an overlay: the session doesn't tick, only its effects play out.
+    // Under an overlay the session doesn't tick: its effects and popups play out
+    // under a dialogue or the evolution, and hold in a menu the player opened.
     void updateBlocked(const engine::FrameTime &frameTime) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
@@ -45,6 +46,9 @@ private:
 
     engine::KeyBindings<GameplayIntent> bindings_; // GameplayBindings::makeDefault()
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
+    // The pause menu or the inventory is open. All holds meanwhile: the inventory
+    // covers the player, whose "+N HP" shows once it closes.
+    bool menuOpen_ = false;
     // The camera view renderer_ returned last frame: update turns the mouse
     // into the world aim with it (one frame of camera lag, ARCHITECTURE §9).
     engine::CameraView lastView_;

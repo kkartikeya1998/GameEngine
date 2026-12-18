@@ -16,6 +16,7 @@
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
 #include "pokemon_rpg/events/WorldEvents.h"
@@ -156,7 +157,9 @@ void GameSession::playOutEffects(float dt)
     MoveEffectSystem::updateCasts(registry, ctx_.assets); // nobody winds up now: ends the unreleased ones
     WaveSystem::endAbandoned(registry);
     MoveEffectSystem::update(registry, ctx_.assets);
-    OneShotEffect::advance(registry, animation_, dt);
+    LifetimeSystem::update(registry, dt); // only effects and popups have a lifetime
+    FloatingTextSystem::update(registry);
+    OneShotEffect::animate(registry, animation_, dt);
 }
 
 ItemGrantFn GameSession::itemGrant()
