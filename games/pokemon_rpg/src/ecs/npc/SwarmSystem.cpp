@@ -1,11 +1,15 @@
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/utility/Random.h"
+#include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 
@@ -14,19 +18,41 @@ namespace pokemon_rpg
 using engine::EntityID;
 using engine::NullEntity;
 using engine::PositionComponent;
+using engine::Random;
 using engine::Registry;
 using engine::Vec2f;
 
 namespace SwarmSystem
 {
-    void update(Registry &registry)
+namespace
+{
+    // A swarm without a leader: rests at its focus, then goes on to the next.
+    void updateLeaderless(const Registry &registry, const GameConfig &config, Random &random, EntityID id,
+                          SwarmComponent &swarm, float dt)
+    {
+        if (swarm.members.empty())
+            return; // also a led swarm of which nobody is left
+        if (!swarm.rest)
+            swarm.rest = random.uniform(REST_MIN, REST_MAX); // it first gathers where it was placed
+        *swarm.rest -= dt;
+        if (*swarm.rest > 0.f)
+            return;
+        swarm.focus = tileInTerritory(registry, config, random, id, swarm.focus);
+        swarm.rest = random.uniform(REST_MIN, REST_MAX);
+    }
+} // namespace
+
+    void update(Registry &registry, const GameConfig &config, Random &random, float dt)
     {
         // Writes the swarm's own component and reads others: each is safe.
-        registry.each<SwarmComponent>([&registry](EntityID id, SwarmComponent &swarm)
+        registry.each<SwarmComponent>([&](EntityID id, SwarmComponent &swarm)
         {
             std::erase_if(swarm.members, [&registry](EntityID member) { return !registry.alive(member); });
             if (swarm.leader == NullEntity)
+            {
+                updateLeaderless(registry, config, random, id, swarm, dt);
                 return;
+            }
             if (!registry.alive(swarm.leader))
             {
                 if (swarm.members.empty())
@@ -63,6 +89,24 @@ namespace SwarmSystem
             return point;
         return {std::clamp(point.x, centre->x - component->roam.x, centre->x + component->roam.x),
                 std::clamp(point.y, centre->y - component->roam.y, centre->y + component->roam.y)};
+    }
+
+    Vec2f tileInTerritory(const Registry &registry, const GameConfig &config, Random &random, EntityID swarm,
+                          Vec2f from)
+    {
+        const float tileSize = config.tileSize;
+        const int radius = static_cast<int>(CreatureAISystem::WANDER_RADIUS_TILES);
+        for (int attempt = 0; attempt < CreatureAISystem::TARGET_TRIES; ++attempt)
+        {
+            const int tileX = static_cast<int>(from.x / tileSize) + random.range(-radius, radius);
+            const int tileY = static_cast<int>(from.y / tileSize) + random.range(-radius, radius);
+            const Vec2f tile{(static_cast<float>(tileX) + 0.5f) * tileSize,
+                             (static_cast<float>(tileY) + 0.5f) * tileSize};
+            const Vec2f inside = clampToTerritory(registry, swarm, tile);
+            if (std::hypot(inside.x - tile.x, inside.y - tile.y) < 0.5f) // px: on the edge but for rounding
+                return inside;
+        }
+        return clampToTerritory(registry, swarm, from);
     }
 }
 

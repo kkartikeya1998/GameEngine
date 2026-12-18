@@ -137,25 +137,6 @@ namespace
         return distance(*place, part.swarm->focus) > part.swarm->spread + slack;
     }
 
-    // The leader's next target: a tile near it, as any wanderer's, but in the territory.
-    Vec2f leaderTarget(const engine::Registry &registry, const GameConfig &config, Random &random,
-                       const SwarmPart &part, Vec2f from)
-    {
-        const float tileSize = config.tileSize;
-        const int radius = static_cast<int>(WANDER_RADIUS_TILES);
-        for (int attempt = 0; attempt < TARGET_TRIES; ++attempt)
-        {
-            const int tileX = toTile(from.x, tileSize) + random.range(-radius, radius);
-            const int tileY = toTile(from.y, tileSize) + random.range(-radius, radius);
-            const Vec2f target{(static_cast<float>(tileX) + 0.5f) * tileSize,
-                               (static_cast<float>(tileY) + 0.5f) * tileSize};
-            const Vec2f inside = SwarmSystem::clampToTerritory(registry, part.id, target);
-            if (distance(inside, target) < 0.5f) // px: on the edge but for rounding
-                return inside;
-        }
-        return SwarmSystem::clampToTerritory(registry, part.id, from); // back in, or stay put
-    }
-
     // The room around `point`: how far the nearest place of the swarm's other creatures is.
     float roomAt(const engine::Registry &registry, const SwarmComponent &swarm, engine::EntityID self, Vec2f point)
     {
@@ -206,7 +187,8 @@ namespace
         if (part.swarm)
         {
             const Vec2f from{pos.x, pos.y};
-            const Vec2f target = part.leads ? leaderTarget(registry, config, random, part, from)
+            // The leader goes to a tile near it, as any wanderer, but in the territory.
+            const Vec2f target = part.leads ? SwarmSystem::tileInTerritory(registry, config, random, part.id, from)
                                             : memberTarget(registry, random, id, part);
             ai.targetX = target.x;
             ai.targetY = target.y;

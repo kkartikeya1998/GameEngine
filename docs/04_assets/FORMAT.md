@@ -485,8 +485,8 @@ Put the arrival spawn next to the warp that leads back, not on it, so the player
 
 A `swarm` groups wanderers of its scene that belong together (docs/12_swarm, D118). It is an entity of its own, placed
 with the template `swarms/flock`, which has no picture; its `at` is the centre of the swarm's territory. The
-members gather around their leader; when it faints, the next member leads. Until swarm W03 a swarm without a leader
-gathers around `at` and stays there.
+members gather around their leader; when it faints, the next member leads. A swarm without a leader gathers
+around `at` first, then goes on every 6–10 s to a random tile within 2 tiles, inside the territory.
 
 ```json
 { "id": "forest_swarm", "prefab": "swarms/flock", "at": [6.5, 1.25],

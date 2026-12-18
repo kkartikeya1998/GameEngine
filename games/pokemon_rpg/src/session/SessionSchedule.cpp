@@ -217,7 +217,8 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::FixedUpdate, "PlayerMovement", playerMovement);
     // Before CreatureAI, whose swarm members gather around the focus it sets.
     // The leader's new target (CreatureAI) reaches them in the next step.
-    s.add(Stage::FixedUpdate, "Swarm", [](SessionContext &ctx, float) { SwarmSystem::update(ctx.registry); });
+    s.add(Stage::FixedUpdate, "Swarm",
+          [](SessionContext &ctx, float dt) { SwarmSystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     s.add(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     // After CreatureAI, which skips combatants, and before AIMovement, which

@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
@@ -122,29 +123,34 @@ namespace
         }
         float outsideTerritory(Vec2f p) { return between(p, SwarmSystem::clampToTerritory(registry, swarm, p)); }
 
+        // The Swarm stage alone.
+        void focusOnly() { SwarmSystem::update(registry, kConfig, random, kStep); }
+
         // The Swarm and CreatureAI stages: decisions only, nobody moves and no press is cleared.
         void decide(int steps = 1)
         {
             for (int i = 0; i < steps; ++i)
             {
-                SwarmSystem::update(registry);
+                focusOnly();
                 CreatureAISystem::update(registry, kConfig, random, kStep);
             }
         }
 
-        // Whole steps: AIMovement and the cleared presses too.
-        void run(float seconds)
+        // A whole step: AIMovement and the cleared presses too.
+        void step()
         {
             const VerticalMotion::Jump jump = VerticalMotion::jumpOf(kConfig.jump, T);
             const VerticalMotion::Hover hover = VerticalMotion::hoverOf(kConfig.flight, T);
+            decide();
+            registry.each<WanderAIComponent>([&](EntityID id, const WanderAIComponent &)
+            { MovementSystem::update(registry, id, navigation, jump, hover, kStep); });
+            registry.each<ActorIntentComponent>([](EntityID, ActorIntentComponent &intent)
+            { intent.clearPresses(); });
+        }
+        void run(float seconds)
+        {
             for (int i = 0; i < static_cast<int>(seconds * 60.f); ++i)
-            {
-                decide();
-                registry.each<WanderAIComponent>([&](EntityID id, const WanderAIComponent &)
-                { MovementSystem::update(registry, id, navigation, jump, hover, kStep); });
-                registry.each<ActorIntentComponent>([](EntityID, ActorIntentComponent &intent)
-                { intent.clearPresses(); });
-            }
+                step();
         }
     };
 }
@@ -155,11 +161,11 @@ TEST_SUITE("SwarmSystem")
     {
         SwarmWorld w;
         const EntityID leader = w.leader(tiles(11.f, 9.f));
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().focus == tiles(11.f, 9.f));
 
         w.walkTo(leader, tiles(12.f, 10.f));
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().focus == tiles(12.f, 10.f));
     }
 
@@ -167,17 +173,17 @@ TEST_SUITE("SwarmSystem")
     {
         SwarmWorld w;
         const EntityID leader = w.leader(tiles(11.f, 9.f));
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
 
         w.registry.add<CombatantComponent>(leader);
         w.registry.get<PositionComponent>(leader)->x = 13.f * T;
         w.walkTo(leader, tiles(12.f, 10.f)); // on hold in a battle
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().focus == tiles(11.f, 9.f));
         CHECK(w.state().leader == leader);
 
         w.registry.remove<CombatantComponent>(leader);
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().focus == tiles(12.f, 10.f));
     }
 
@@ -185,7 +191,7 @@ TEST_SUITE("SwarmSystem")
     {
         SwarmWorld w({3.f, 2.f});
         w.leader(tiles(20.f, 11.f));
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().focus.x == doctest::Approx(13.f * T));
         CHECK(w.state().focus.y == doctest::Approx(11.f * T));
     }
@@ -201,18 +207,18 @@ TEST_SUITE("SwarmSystem")
 
         w.registry.destroy(leader);
         w.registry.destroy(a);
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().leader == b);
         CHECK(w.state().members == std::vector<EntityID>{c});
         CHECK(w.state().focus == tiles(9.5f, 10.f)); // the new leader's place
 
         w.registry.destroy(b);
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().leader == c);
         CHECK(w.state().members.empty());
 
         w.registry.destroy(c);
-        CHECK_NOTHROW(SwarmSystem::update(w.registry));
+        CHECK_NOTHROW(w.focusOnly());
         CHECK(w.state().leader == NullEntity);
         CHECK(w.state().members.empty());
     }
@@ -223,10 +229,100 @@ TEST_SUITE("SwarmSystem")
         const EntityID a = w.member(tiles(10.5f, 10.f));
         const EntityID b = w.member(tiles(9.5f, 10.f));
         w.registry.destroy(a);
-        SwarmSystem::update(w.registry);
+        w.focusOnly();
         CHECK(w.state().leader == NullEntity);
         CHECK(w.state().members == std::vector<EntityID>{b});
         CHECK(w.state().focus == tiles(10.f, 10.f));
+    }
+
+    TEST_CASE("a leaderless swarm goes on to a tile near by every 6 to 10 s, in its territory (D120)")
+    {
+        for (std::uint32_t seed = 1; seed <= 20; ++seed)
+        {
+            CAPTURE(seed);
+            SwarmWorld w({3.f, 2.f}, seed);
+            w.member(tiles(10.f, 10.f));
+            w.member(tiles(10.5f, 10.f));
+            w.state().focus = tiles(10.5f, 10.5f); // a tile's centre, as every later one
+
+            int picks = 0;
+            int moves = 0;
+            int lastPick = 0;
+            for (int step = 1; step <= 5 * 60 * 60; ++step)
+            {
+                const std::optional<float> restBefore = w.state().rest;
+                const Vec2f before = w.state().focus;
+                w.focusOnly();
+                const Vec2f focus = w.state().focus;
+                if (!restBefore || *w.state().rest < *restBefore)
+                {
+                    REQUIRE(focus == before); // it rests, from the first step on
+                    continue;
+                }
+                ++picks;
+                moves += focus == before ? 0 : 1; // the tile drawn can be the same one
+                const float waited = static_cast<float>(step - lastPick) * kStep;
+                lastPick = step;
+                CHECK(waited >= SwarmSystem::REST_MIN - (2.f * kStep));
+                CHECK(waited <= SwarmSystem::REST_MAX + (2.f * kStep));
+                CHECK(std::abs(focus.x - before.x) <= (CreatureAISystem::WANDER_RADIUS_TILES * T) + 0.01f);
+                CHECK(std::abs(focus.y - before.y) <= (CreatureAISystem::WANDER_RADIUS_TILES * T) + 0.01f);
+                CHECK(w.outsideTerritory(focus) < 0.01f);
+            }
+            CHECK(picks >= 29); // 300 s
+            CHECK(moves > picks / 2);
+        }
+    }
+
+    TEST_CASE("a territory without a tile's centre keeps the focus inside")
+    {
+        SwarmWorld w({0.25f, 0.25f}); // around a corner of four tiles
+        w.member(tiles(10.f, 10.f));
+        w.state().rest = 0.f;
+        w.focusOnly();
+        CHECK(w.state().focus == tiles(10.f, 10.f));
+        CHECK(*w.state().rest >= SwarmSystem::REST_MIN); // it tries again after a rest
+    }
+
+    TEST_CASE("the same seed takes a leaderless swarm to the same places")
+    {
+        const auto placesOf = [](std::uint32_t seed)
+        {
+            SwarmWorld w({5.f, 5.f}, seed);
+            w.member(tiles(10.f, 10.f));
+            w.member(tiles(10.5f, 10.f));
+            std::vector<Vec2f> places;
+            for (int second = 0; second < 120; ++second)
+            {
+                w.run(1.f);
+                places.push_back(w.state().focus);
+            }
+            return places;
+        };
+        const std::vector<Vec2f> places = placesOf(5);
+        CHECK(places == placesOf(5));
+        CHECK_FALSE(places == placesOf(6));
+    }
+
+    TEST_CASE("a led swarm and one with nobody left draw nothing, and the empty one stays")
+    {
+        SwarmWorld led;
+        led.leader(tiles(11.f, 9.f));
+        led.member(tiles(10.f, 10.f));
+        SwarmWorld empty; // named no leader, and has no members
+        SwarmWorld gone;
+        gone.registry.destroy(gone.leader(tiles(10.f, 10.f)));
+        for (SwarmWorld *w : {&led, &empty, &gone})
+        {
+            for (int step = 0; step < 20 * 60; ++step)
+                w->focusOnly();
+            CHECK_FALSE(w->state().rest.has_value());
+            Random untouched{11}; // SwarmWorld's seed
+            CHECK(w->random.range(0, 1000000) == untouched.range(0, 1000000));
+        }
+        CHECK(empty.state().focus == tiles(10.f, 10.f));
+        CHECK(gone.state().focus == tiles(10.f, 10.f));
+        CHECK(gone.state().leader == NullEntity);
     }
 }
 
@@ -397,6 +493,75 @@ TEST_SUITE("SwarmMembers")
         w.run(20.f);
         CHECK(between(w.at(other), w.at(next)) <=
               w.state().spread + (CreatureAISystem::SWARM_SLACK_TILES * T) + CreatureAISystem::ARRIVE_THRESHOLD);
+    }
+
+    TEST_CASE("the members of a leaderless swarm head for each new focus, also in flight")
+    {
+        for (std::uint32_t seed = 1; seed <= 10; ++seed)
+        {
+            CAPTURE(seed);
+            SwarmWorld w({5.f, 5.f}, seed);
+            const std::vector<EntityID> members{w.member(tiles(10.f, 10.f)), w.member(tiles(10.5f, 10.f)),
+                                                w.member(tiles(9.5f, 10.5f))};
+            const float near = w.state().spread + (CreatureAISystem::SWARM_SLACK_TILES * T);
+            int turned = 0; // in flight
+            int sinceMove = kCallSteps;
+            for (int step = 0; step < 3 * 60 * 60; ++step)
+            {
+                const Vec2f focus = w.state().focus;
+                std::vector<bool> walking;
+                std::vector<Vec2f> targets;
+                for (EntityID member : members)
+                {
+                    walking.push_back(w.ai(member).state == CreatureState::Moving);
+                    targets.push_back(w.target(member));
+                }
+                w.step();
+                const bool moved = !(w.state().focus == focus);
+                sinceMove = moved ? 0 : sinceMove + 1;
+                for (std::size_t i = 0; i < members.size(); ++i)
+                {
+                    const Vec2f place = *SwarmSystem::placeOf(w.registry, members[i]);
+                    if (sinceMove > kCallSteps)
+                    {
+                        CHECK(between(place, w.state().focus) <= near + CreatureAISystem::ARRIVE_THRESHOLD);
+                    }
+                    if (moved && walking[i] && between(targets[i], w.state().focus) > near)
+                    {
+                        ++turned;
+                        CHECK(between(w.target(members[i]), w.state().focus) <= w.state().spread + 0.01f);
+                    }
+                }
+            }
+            CHECK(turned > 0);
+
+            // Let it rest for longer than any walk across the territory: all arrive.
+            w.state().rest = kLongIdle;
+            w.run(45.f);
+            for (EntityID member : members)
+            {
+                CHECK(between(w.at(member), w.state().focus) <= near + CreatureAISystem::ARRIVE_THRESHOLD);
+            }
+        }
+    }
+
+    TEST_CASE("the last member of a leaderless swarm still wanders, and doesn't lead")
+    {
+        SwarmWorld w;
+        const EntityID gone = w.member(tiles(10.5f, 10.f));
+        const EntityID last = w.member(tiles(9.5f, 10.f));
+        w.registry.destroy(gone);
+
+        float furthest = 0.f;
+        for (int second = 0; second < 120; ++second)
+        {
+            w.run(1.f);
+            furthest = std::max(furthest, between(w.at(last), tiles(9.5f, 10.f)));
+            CHECK(w.outsideTerritory(w.at(last)) < 0.01f);
+        }
+        CHECK(w.state().leader == NullEntity);
+        CHECK(w.state().members == std::vector<EntityID>{last});
+        CHECK(furthest > T); // it idles for long by itself: the focus called it
     }
 
     // The random draws of a wanderer without a swarm, as they were before swarms.

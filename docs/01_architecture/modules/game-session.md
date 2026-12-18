@@ -113,7 +113,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03) → `CreatureAI` → `BattleAI` (B11) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(battle or script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` |
 | Presentation | `Animation` → `Camera` (follows the player; while it uses a move, `ActorAction::homeOf`: the dash's origin, D60) |
@@ -123,7 +123,7 @@ flowchart TD
     A["fixed step"] --> B["SpatialIndex: SessionSpatial::rebuild (every Position + Collision box, world items at one tile)"]
     B --> PI["PlayerIntent: ctx.intent (move, sprint, the jump, attack and interact presses) copied into the player's ActorIntentComponent (M03a, M03b)"]
     PI --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize): by its intent: take-off, x, y, z; then reindex(player)"]
-    C --> SW["Swarm: SwarmSystem::update: the next leader if one is gone, then each swarm's focus"]
+    C --> SW["Swarm: SwarmSystem::update: the next leader if one is gone, then each swarm's focus (its leader's place; leaderless: a new tile every 6–10 s)"]
     SW --> D["CreatureAI: wander decisions into each wanderer's intent (move; a hop presses jump, H07, M03a), in place (combatants skipped)"]
     D --> BA["BattleAI: BattleAISystem::update: the opponent walks into its move's reach, then sets its attack intent on cooldown + jitter (D61)"]
     BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update by its intent, as the player's (a hop takes off here), then reindex(it)"]
