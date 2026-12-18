@@ -90,7 +90,7 @@ void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &regis
     const float hp = health ? HealthBarSystem::targetOf(*health) : 0.f;
     const HudLayout hud = layout(renderSystem.viewportSize(), hp, exp, config);
 
-    constexpr RenderLayer layer = RenderLayer::ScreenOverlay; // the bars' too, all at z 0: in submission order
+    constexpr RenderLayer layer = RenderLayer::ScreenOverlay; // the bars' too, all at z 0: the bars are drawn before the texts (SortKey)
     hud.hp.submit(renderSystem, config.borderColor, config.background, HealthBarRenderer::fillColor(hp, healthBar));
     hud.exp.submit(renderSystem, config.borderColor, config.background, config.fill);
     if (font.valid())
