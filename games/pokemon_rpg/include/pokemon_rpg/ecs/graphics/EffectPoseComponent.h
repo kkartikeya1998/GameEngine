@@ -6,14 +6,15 @@
 
 namespace pokemon_rpg
 {
-// How the sprite of a move's effect stands: raised by z, and turned around its
-// position. Runtime only: content can't name it. GameplayRenderer draws by it;
-// a sprite without one isn't turned.
+// How the sprite of a move's effect stands: raised by z, and stretched,
+// turned and mirrored around its position. Runtime only: content can't name it. GameplayRenderer draws by it;
+// a sprite without one is drawn plain.
 struct EffectPoseComponent
 {
     float z = 0.f;         // world px
     float rotation = 0.f;  // degrees, clockwise on the screen, -90 to 90
     bool mirrored = false; // left to right, after the rotation
+    float stretchX = 1.f;  // times its own width, before the rotation
 };
 
 // The pose of art that points right for a unit vector `dir` (+y down, D160): on
@@ -21,7 +22,9 @@ struct EffectPoseComponent
 // goes left is the mirror image, so the art is never upside down.
 inline EffectPoseComponent poseTowards(engine::Vec2f dir, float z)
 {
-    return {z, std::atan2(dir.y, std::abs(dir.x)) * 180.f / std::numbers::pi_v<float>, dir.x < 0.f};
+    return {.z = z,
+            .rotation = std::atan2(dir.y, std::abs(dir.x)) * 180.f / std::numbers::pi_v<float>,
+            .mirrored = dir.x < 0.f};
 }
 
 } // namespace pokemon_rpg

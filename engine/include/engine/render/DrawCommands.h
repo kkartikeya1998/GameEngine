@@ -41,14 +41,16 @@ struct SpriteDraw
     // 0..1: how far each texel's colour is mixed towards white, alpha kept
     // (D67). The backend draws a sprite with flash > 0 with its flash shader.
     float flash = 0.f;
-    // The sprite is turned by `rotation` degrees (clockwise on the screen)
-    // around `pivot`, a world point, then mirrored left to right there.
+    // The sprite is stretched to `stretchX` times its width, turned by `rotation`
+    // degrees (clockwise on the screen) and mirrored left to right, in this order
+    // and each around `pivot`, a world point.
     float rotation = 0.f;
     bool mirrored = false;
     Vec2f pivot{};
+    float stretchX = 1.f;
 
-    // The world rectangle of the sprite before it is turned and mirrored: the
-    // backend places it there and applies those itself.
+    // The world rectangle of the sprite before it is stretched, turned and
+    // mirrored: the backend places it there and applies those itself.
     FloatRect placement() const
     {
         const Vec2f size{static_cast<float>(textureRect.size.x) * scale,
@@ -59,11 +61,11 @@ struct SpriteDraw
         return FloatRect{topLeft, size};
     }
 
-    // Where a world point of the placement ends up, turned and mirrored.
+    // Where a world point of the placement ends up, stretched, turned and mirrored.
     Vec2f turned(Vec2f point) const
     {
         const float angle = rotation * std::numbers::pi_v<float> / 180.f;
-        const Vec2f d = point - pivot;
+        const Vec2f d{(point.x - pivot.x) * stretchX, point.y - pivot.y};
         const float x = d.x * std::cos(angle) - d.y * std::sin(angle);
         const float y = d.x * std::sin(angle) + d.y * std::cos(angle);
         return pivot + Vec2f{mirrored ? -x : x, y};
@@ -73,7 +75,7 @@ struct SpriteDraw
     FloatRect bounds() const
     {
         const FloatRect rect = placement();
-        if (rotation == 0.f && !mirrored)
+        if (rotation == 0.f && !mirrored && stretchX == 1.f)
             return rect;
         const Vec2f a = turned(rect.position);
         const Vec2f b = turned({rect.position.x + rect.size.x, rect.position.y});

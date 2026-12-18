@@ -120,6 +120,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
             sprite.rotation = pose->rotation;
             sprite.mirrored = pose->mirrored;
             sprite.pivot = {pos.x, pos.y - z};
+            sprite.stretchX = pose->stretchX;
         }
         renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });

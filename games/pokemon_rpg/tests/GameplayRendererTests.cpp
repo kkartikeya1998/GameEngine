@@ -638,7 +638,7 @@ TEST_SUITE("GameplayRenderer")
         CHECK(fixture.frame.sprites[0].position == Vec2f{position.x, position.y - 20.f});
     }
 
-    TEST_CASE("an effect's sprite is raised by its pose, and turned and mirrored around its raised position")
+    TEST_CASE("an effect's sprite is raised by its pose, and stretched, turned and mirrored around its raised position")
     {
         Fixture f;
         Registry &registry = f.session->world().registry();
@@ -647,7 +647,7 @@ TEST_SUITE("GameplayRenderer")
         registry.add<PositionComponent>(effect, at.x, at.y + 10.f);
         registry.add<SpriteAssetComponent>(effect, "fx", RenderLayer::Characters, 2.f);
         registry.add<SpriteFrameComponent>(effect, "fx", "fx.png", IntRect{{0, 0}, {30, 10}}, 30).offset = {0.f, 3.f};
-        registry.add<EffectPoseComponent>(effect, EffectPoseComponent{8.f, 45.f, true});
+        registry.add<EffectPoseComponent>(effect, EffectPoseComponent{8.f, 45.f, true, 0.6f});
         f.draw(FontHandle{});
 
         REQUIRE(f.frame.sprites.size() == 2);
@@ -656,8 +656,10 @@ TEST_SUITE("GameplayRenderer")
         CHECK(drawn.pivot == Vec2f{at.x, at.y + 2.f});
         CHECK(drawn.rotation == 45.f);
         CHECK(drawn.mirrored);
+        CHECK(drawn.stretchX == 0.6f);
         CHECK(f.frame.sprites[0].rotation == 0.f); // the player's
         CHECK_FALSE(f.frame.sprites[0].mirrored);
+        CHECK(f.frame.sprites[0].stretchX == 1.f);
     }
 
     TEST_CASE("a sprite over a box, or on its top, is drawn in front of the box")
