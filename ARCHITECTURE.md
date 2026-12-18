@@ -7,8 +7,8 @@ creature-collecting RPG (`games/pokemon_rpg/`, `namespace pokemon_rpg`) and a on
 This document describes the design the code follows: the refactor (S01–S30), then the asset format (A01–A12), battle
 (B01–B12) and experience-and-evolution (E01–E10) plans, then the restructure (R01–R15: layout, namespaces, names and a
 few shared abstractions), then height and jumping (H01–H09) and actor state (M01–M07d: action, intent, rules,
-locomotion and flying). Then came swarms (W01–W05) and group battles (G01–G09). Trainer battles (T01–T08)
-are planned. Where a line is marked *Not implemented*, the code doesn't do it. Signatures shown are the current ones. For how the code works in detail, see [docs/01_architecture/](docs/01_architecture/README.md).
+locomotion and flying). Then came swarms (W01–W05) and group battles (G01–G09), and trainer battles (T01–T08:
+a Pokemon that leads a team). Where a line is marked *Not implemented*, the code doesn't do it. Signatures shown are the current ones. For how the code works in detail, see [docs/01_architecture/](docs/01_architecture/README.md).
 
 | Document | Describes |
 |---|---|
@@ -22,9 +22,9 @@ are planned. Where a line is marked *Not implemented*, the code doesn't do it. S
 | [docs/11_actor_state/](docs/11_actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
 | [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (finished): wild Pokemon that stay together, with or without a leader (W01–W05) |
 | [docs/13_group_battle/](docs/13_group_battle/README.md) | Group battles (finished): a swarm fights the player together, and the HUD shows everyone's HP, and a circle the battle's area (G01–G09) |
-| [docs/14_trainer_battle/](docs/14_trainer_battle/PLAN.md) | Trainer battles (planned): phases inside the session, a closed field on the map, open to a separate battlefield later |
+| [docs/14_trainer_battle/](docs/14_trainer_battle/README.md) | Trainer battles: a Pokemon leads a team and fights with it in a closed field on the map, in phases inside the session, open to a separate battlefield later (T01–T08) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
-| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D138), open questions for the owner |
+| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D159), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
 
 The version of this file before the restructure is in git history at `ec76273`; the one before the refactor
@@ -666,7 +666,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | exp came from `BattleEnded`, which carried the one opponent's species, level and wildness | `OpponentDefeated`, published once per beaten opponent by `BattleDirector::defeat`; `BattleEnded` says only who and how (D131) ✔ (group_battle G01) | G01 |
 | a battle was 1 vs 1: `BattleSetup {player, opponent}`, and the first faint ended it | `BattleSetup {player, opponents, atOnce}`: a roster in joining order, the first `atOnce` fight, the others wait with a `ReserveComponent` and join as one leaves; `Won` when nobody is left, `Fled` from all who fight (D130, D136, D137) ✔ in the director (group_battle G02); the `battle` step brings the target's swarm if that has a `battle` (`BattleDirector::setupAgainst`, `SwarmQuery::partyOf`, D127, D132) ✔ (G04); the flock of viridian_forest fights so, three at a time ✔ (G05) | G02, G04, G05 |
 | every opponent attacked on its own cooldown | turns: `BattleTurn` in `BattleAIComponent`, decided by `BattleAISystem`; `battle.attackers` attack at a time, the others circle, an attacker lingers for `battle.linger` s; one opponent does what it did (D129) ✔ (group_battle G03) | G03 |
-| a battle was only fighting, and `BattleSetup::area` (G09) only a drawing | `BattlePhase` (`Intro`, `Fighting`, `SendOut`, `Outro`) and the port `IBattleStage`, which has the world make room and restores it, for a battle with a `BattleSetup::venue` (replaces `area`); without one nothing changes (D146, D147) ✔ in the director (trainer_battle T01); the session's `BattleStage` does its part: a led team made and brought in one by one, bystanders away, both sides placed, all undone in `leave` ✔ (T06a); what is seen of it, the fade, the camera at rest, the line at the next one (`OpponentSentOut`) ✔ (T06b) | T01, T06 |
+| a battle was only fighting, and `BattleSetup::area` (G09) only a drawing | `BattlePhase` (`Intro`, `Fighting`, `SendOut`, `Outro`) and the port `IBattleStage`, which has the world make room and restores it, for a battle with a `BattleSetup::venue` (replaces `area`); without one nothing changes (D146, D147) ✔ in the director (trainer_battle T01); the session's `BattleStage` does its part: a led team made and brought in one by one, bystanders away, both sides placed, all undone in `leave` ✔ (T06a); what is seen of it, the fade, the camera at rest, the line at the next one (`OpponentSentOut`) ✔ (T06b); viridian_forest's Politoed leads the first team ✔ (T08) | T01, T06, T08 |
 | an entity was in the world or destroyed | it can be away: `Presence::leave` keeps its `PositionComponent` in an `AwayComponent`, `comeBack` gives it back at its place or the nearest free spot, its triggers unarmed; id, HP, level, AI and swarm stay (D148) ✔ in `ecs/presence` (trainer_battle T02); the `BattleStage` uses it ✔ (T06a) | T02, T06 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
@@ -675,7 +675,7 @@ refactor rows uses the names of the time (before R03 and R06).
 - Multithreading, hot reload, save/load format (the `onExit`/`onShutdown` hooks make room for them).
 - Replacing SFML or the custom ECS with a third-party library.
 - A general tilemap module in the engine (only one game uses it).
-- Gameplay features beyond battles and evolution (surfing, trainer battles, saving). Stubs stay stubs, but they plug
+- Gameplay features beyond battles and evolution (surfing, saving). Stubs stay stubs, but they plug
   in through the registries. Battles: [docs/05_battle/ARCHITECTURE.md](docs/05_battle/ARCHITECTURE.md) is their design,
   [game-battle](docs/01_architecture/modules/game-battle.md) how the code does it.
 - Rejected in the restructure (owner, 2026-12-17; [PLAN *Scope*](docs/07_restructure/PLAN.md#scope-owner-2026-12-17)):

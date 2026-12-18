@@ -1,7 +1,8 @@
 # Trainer battle plan
 
-Status: **under way** (the owner asked for T01 on 2026-12-18; the owner's answers of the same day are in the tables below).
-Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D141–D158. Branch:
+Status: **built**, T01–T08 (the owner asked for T01 on 2026-12-18; the owner's answers of the same day are in the tables below).
+How to use it: [README.md](README.md).
+Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) D141–D159. Branch:
 `trainer_battle`. Commits: `[Trainer TNN] <summary>`. ⚑ marks a public API or content format change. The general step
 rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
@@ -226,13 +227,13 @@ Not built here (D158): every led battle is one against one. This is where it sta
 ## Content
 
 ```jsonc
-// The map: a rectangle named "pond_field" in a new object layer "areas" (Tiled), which becomes in the scene
-"areas": { "pond_field": { "at": [1, 0.5], "size": [4.25, 2.25] } }    // tiles: top left corner, size
+// The map: a rectangle named "meadow_field" in a new object layer "areas" (Tiled), which becomes in the scene
+"areas": { "meadow_field": { "at": [1, 0.5625], "size": [4, 2.25] } }  // tiles: top left corner, size (as shipped, T08)
 
 // The leader: a pokemon on its point in the map, without "wild" and "wander", with its own "creature" (species, level)
 // and "movement" in place of "wander": its speed in the battle (T05)
 "team": {
-  "field": "pond_field",
+  "field": "meadow_field",
   "members": [ { "species": "charmander", "level": 5 },                // in the order sent out, after the leader; "moves" optional
                { "species": "bulbasaur",  "level": 6 } ]
 }
@@ -337,6 +338,8 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 - Docs: a README for this plan, *Make a team*; `game-battle.md`.
 - Tests: ShippedContent: the leader, its team and lines; its field in the view, free of props at both places.
 - **Behaviour change (intended): the first team battle.** The point to judge levels and field size, all of it content.
+- Settled (D159): the field is 4 wide, not 4.25, so the chest beside it isn't in it, and begins a little lower, so the Politoed's health
+  bar stays in view. The leader stands left of it, away from the flock. No prop at all stands in the field, not only at the places.
 
 T01, T02 and T04 stand alone. T03 needs T01 (the venue). T05 needs T04. T06 needs T01–T05. T07 needs T05. T08 needs all.
 

@@ -2,12 +2,14 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
 Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D141–D146 and D156–D158
-accepted 2026-12-18, D147–D155 proposed).
+accepted 2026-12-18, D147–D155 and D159 proposed). How to use it: [README.md](README.md).
 Before this: the [group battle plan](../13_group_battle/PROGRESS.md) (G01–G09), finished.
 
 ## Next step
 
-**T08: The first team** ⚑. A "trainer" is a Pokemon that leads a team, not a person (D156).
+None: T08 was the last step. The plan is finished once the owner has run T08's tests and played it ([PLAN](PLAN.md), *Smoke test*).
+To judge in play: the levels, the exp (*Discovered issues*, T08), the field's size, and whether one against one gets stuck in a corner.
+A "trainer" is a Pokemon that leads a team, not a person (D156).
 The owner answered Q5–Q8 ([PLAN](PLAN.md), *The owner's decisions*); the defaults of Q1–Q4 stand until the owner says
 otherwise. The leader fights first, then its team in order (D157).
 
@@ -25,7 +27,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T06a | The stage: enter, send out, leave ⚑ | done | 04024eb | 2026-12-19 | `BattleStage` does its work; `IBattleStage::takeOut`; `setupAgainst` for a leader; `BattleVenue::inField`; exp by `OpponentDefeated::team`. A battle against a placed team runs from end to end; its fade isn't drawn yet. No shipped map has one: no behaviour change in the game |
 | T06b | The stage: what is seen ⚑ | done | f3b9176 | 2026-12-19 | The fade, the camera at rest, the line at the next Pokemon (`OpponentSentOut`), `battle.fade` and `battle.sendOut`; bars, marker and list wait for the field. No shipped map has a team: no behaviour change in the game |
 | T07 | Beaten, and fighting again ⚑ | done | b6882de | 2026-12-19 | `InteractionFlags::beaten / markBeaten`, by the target's key; the `if` condition `beaten`, true or false (`IfStep::condition` is a variant). Only a won battle against a leader counts. No shipped script asks: no behaviour change in the game |
-| T08 | The first team ⚑ | todo | | | |
+| T08 | The first team ⚑ | done, tests pending | | 2026-12-19 | `politoed_1` in viridian_forest leads a Charmander and a Bulbasaur in `meadow_field`, with the script `teams/politoed_battle` (D159). Content only. **Behaviour change: the first team battle** |
 
 ## Working rules
 
@@ -46,6 +48,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | T05 | A team's flyer (a Spearow) would walk: a member has no `locomotion`, and the content no key for it | none yet |
 | T06a | With several at a time, or someone on the place, the next one stands right beside it (the nearest free pixel). Fine for one at a time; several want a row of places | with the first `team.atOnce` |
 | T06a | A beaten team gives its exp again in each battle. After a win T07's `beaten` ends that; after a loss the ones beaten before it count again | Closed in T07: it stays so after a loss (the owner, 2026-12-19) |
+| T08 | The Politoed gives 225 exp (`baseExp` 225, level 7), the Charmander 44, the Bulbasaur 54. A new level 5 Squirtle is level 8 after the Politoed alone, 9 after the team, and 10 (the second evolution) after beating the Politoed in two lost battles | The owner's call: levels, `baseExp`, or leave it |
+| T08 | By the formulas a level 5 Squirtle needs about 14 Tackles for the Politoed, which needs 4; at level 7 (Wartortle) about 10 against 7, at level 8 6 against 9 | The owner's call, after playing it |
+| T08 | The line after a win, "You two are strong!", speaks to two, but the player is one Pokemon (D156). Kept as planned | The owner's call |
 
 ## Session log
 
@@ -53,6 +58,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | T08 | The first team, content only: no C++ outside the tests. The place differs a little from the plan's example (D159). New: [README](README.md) with *Make a team*; the pages that called trainer battles planned are up to date. Debug and Release build without warnings; tests not run (the owner's). 4 new cases in ShippedContent; one older expectation changed, the entity count of viridian_forest (15) |
 | 2026-12-19 | T07 | The owner ran the tests: they pass. T07 done |
 | 2026-12-19 | T07 | The session remembers the leaders beaten, and `if` can ask (D154). `"beaten": false` means "not beaten"; exactly one condition per `if`. Beaten is who the battle was against, and only a leader: `BattleSetup::team` says so, so the step looks at no component. `StepContext` got `targetBeaten` and `onTargetBeaten`; the engine, `BattleDirector` and `BattleStage` are unchanged. Debug and Release build without warnings; tests not run (the owner's). 6 new cases: 2 each in StepRegistry, InteractionDirector and TeamBattle; two older StepRegistry cases changed, one for the variant, one with a `beaten` in its broken script |
 | 2026-12-19 | T06b | The owner ran the tests and the game: they pass, the open world looks as before, nothing in the log. T06b done |

@@ -13,6 +13,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "engine/assets/AssetDatabase.h"
@@ -32,6 +33,8 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/math/AABB.h"
+#include "engine/math/Rect.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/content/ContentManifestLoader.h"
 #include "pokemon_rpg/content/GameAssets.h"
@@ -39,6 +42,7 @@
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/domain/battle/BattleVenue.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
@@ -68,6 +72,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/session/Scene.h"
@@ -75,6 +80,7 @@
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
+#include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -93,6 +99,7 @@ using engine::DirectionComponent;
 using engine::EngineConfig;
 using engine::EntityID;
 using engine::FileSystemAssetResolver;
+using engine::FloatRect;
 using engine::FontHandle;
 using engine::IntRect;
 using engine::JsonMetadataSource;
@@ -246,7 +253,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 14}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 15}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -788,6 +795,183 @@ TEST_SUITE("ShippedContent")
         const SpawnPoint arrival = f.scene("viridian_forest").spawns.at("from_route_1");
         const Vec2f nearest = inTerritory({arrival.x, arrival.y});
         CHECK(std::hypot(arrival.x - nearest.x, arrival.y - nearest.y) > 1.25f * tile);
+    }
+
+    // Trainer battle T08: the first led team (D156, D157), leader first, then its members in this order.
+    TEST_CASE("the Politoed of viridian_forest leads a Charmander and a Bulbasaur, in the field beside it")
+    {
+        const Fixture f;
+        const Scene &forest = f.scene("viridian_forest");
+        const auto placed = std::ranges::find(forest.entities, "politoed_1", &Scene::Entity::id);
+        REQUIRE(placed != forest.entities.end());
+        const auto *leader = placed->components.find<CreatureDef>();
+        REQUIRE(leader != nullptr);
+        CHECK(leader->species == "politoed");
+        CHECK(leader->level.min == 7);
+        CHECK(leader->level.max == 7);
+
+        const auto *team = placed->components.find<TeamDef>();
+        REQUIRE(team != nullptr);
+        CHECK(team->field == "meadow_field");
+
+        // What the stage makes the members from.
+        REQUIRE(f.content.teams.size() == 1);
+        const auto &members = f.content.teams.at("viridian_forest/politoed_1");
+        const std::vector<std::pair<std::string, int>> expected{{"charmander", 5}, {"bulbasaur", 6}};
+        REQUIRE(members.size() == expected.size());
+        for (std::size_t i = 0; i < expected.size(); ++i)
+        {
+            CAPTURE(i);
+            const auto *member = members[i].find<CreatureDef>();
+            REQUIRE(member != nullptr);
+            CHECK(member->species == expected[i].first);
+            CHECK(member->level.min == expected[i].second);
+            CHECK(member->level.max == expected[i].second);
+        }
+
+        Registry world;
+        SceneSpawner::spawnEntities(forest, world, f.content.prefabs);
+        const std::vector<EntityID> leaders = world.collect<TeamComponent>();
+        REQUIRE(leaders.size() == 1);
+        CHECK(world.get<TeamComponent>(leaders[0])->field == forest.areas.at("meadow_field"));
+        CHECK_FALSE(world.has<WildComponent>(leaders[0]));     // it is there again after a battle
+        CHECK_FALSE(world.has<WanderAIComponent>(leaders[0])); // it stands in its place, and walks only in the battle
+        REQUIRE(world.has<FreeMovementComponent>(leaders[0]));
+        CHECK(world.get<FreeMovementComponent>(leaders[0])->speed == 60.f); // as the members and the wild ones
+        const auto *interactable = world.get<InteractableComponent>(leaders[0]);
+        REQUIRE(interactable != nullptr);
+        CHECK(interactable->targetKey == "viridian_forest/politoed_1");
+        CHECK(interactable->name == "Politoed");
+        REQUIRE(interactable->options.size() == 1);
+        CHECK(interactable->options[0].interactionId == "teams/politoed_battle");
+        CHECK(interactable->options[0].trigger == InteractableComponent::Trigger::Press);
+    }
+
+    // D154: after a loss it fights again, after a win it only talks.
+    TEST_CASE("teams/politoed_battle is repeatable, asks \"beaten\", and has a line for before, won, lost and beaten")
+    {
+        const Fixture f;
+        const auto lineOf = [](const InteractionStep &step)
+        {
+            const auto *dialogue = dynamic_cast<const DialogueStep *>(&step);
+            REQUIRE(dialogue != nullptr);
+            return dialogue->text;
+        };
+        const auto *script = f.assets.find<InteractionAssetMetadata>("teams/politoed_battle");
+        REQUIRE(script != nullptr);
+        CHECK(script->repeatable);
+        REQUIRE(script->steps.size() == 1);
+        const auto *visit = dynamic_cast<const IfStep *>(script->steps[0].get());
+        REQUIRE(visit != nullptr);
+        const auto *condition = std::get_if<BeatenCondition>(&visit->condition);
+        REQUIRE(condition != nullptr);
+        CHECK(condition->beaten);
+        REQUIRE(visit->thenSteps.size() == 1);
+        CHECK(lineOf(*visit->thenSteps[0]) == "You two are strong!");
+
+        REQUIRE(visit->elseSteps.size() == 2);
+        CHECK(lineOf(*visit->elseSteps[0]) == "Let's see what you can do!");
+        const auto *battle = dynamic_cast<const BattleStep *>(visit->elseSteps[1].get());
+        REQUIRE(battle != nullptr);
+        REQUIRE(battle->won.size() == 1);
+        CHECK(lineOf(*battle->won[0]) == "Well fought!");
+        REQUIRE(battle->lost.size() == 1);
+        CHECK(lineOf(*battle->lost[0]) == "Come back when you're ready.");
+        CHECK(battle->fled.empty()); // nobody runs from it (D143)
+    }
+
+    TEST_CASE("the Politoed's field fits the view, with no prop in it and room for both sides at their places")
+    {
+        Fixture f;
+        const GameConfig game;
+        Registry world;
+        SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
+        const std::vector<EntityID> leaders = world.collect<TeamComponent>();
+        REQUIRE(leaders.size() == 1);
+        const FloatRect field = world.get<TeamComponent>(leaders[0])->field;
+        CHECK(field.size.x <= game.cameraViewWidth()); // then the camera rests on its middle (D152)
+        CHECK(field.size.y <= game.cameraViewHeight());
+
+        // Who fights there: the player as what it starts as or evolves into, the leader and its team.
+        const auto &leaderAt = *world.get<PositionComponent>(leaders[0]);
+        const BattleVenue venue = BattleVenue::inField(field, {leaderAt.x, leaderAt.y});
+        std::vector<std::pair<std::string, Vec2f>> fighters{{"politoed", venue.opponentPlace}};
+        for (const auto &member : f.content.teams.at("viridian_forest/politoed_1"))
+            fighters.emplace_back(member.find<CreatureDef>()->species, venue.opponentPlace);
+        REQUIRE(f.content.player.find<CreatureDef>() != nullptr);
+        std::optional<std::string> player = f.content.player.find<CreatureDef>()->species;
+        while (player)
+        {
+            fighters.emplace_back(*player, venue.playerPlace);
+            const Species &species = *f.assets.find<Species>(*player);
+            player = species.evolution ? std::optional<std::string>(species.evolution->into) : std::nullopt;
+        }
+        CHECK(fighters.size() == 6);
+
+        // What stays during the battle: every solid box but the creatures' and the NPCs' (D144).
+        std::vector<AABB> props;
+        for (const EntityID id : world.collect<CollisionComponent>())
+            if (world.get<CollisionComponent>(id)->solid && !world.has<CreatureComponent>(id) &&
+                !world.has<NpcComponent>(id))
+                props.push_back(*TriggerContacts::boxOf(world, id));
+        REQUIRE_FALSE(props.empty());
+        // Opponents don't walk round anything, so nothing at all stands in the field, not only at the places.
+        for (const AABB &prop : props)
+            CHECK_FALSE(venue.area.overlapsBox(prop));
+
+        // The camera rests on the field's middle, but doesn't leave the map.
+        const float viewTop = std::max(0.f, venue.area.center.y - game.cameraViewHeight() / 2.f);
+        for (const auto &[species, place] : fighters)
+        {
+            CAPTURE(species);
+            const EntityID form = f.spawn("forms/" + species);
+            const auto *box = f.registry.get<CollisionComponent>(form);
+            REQUIRE(box != nullptr);
+            const AABB there = box->resolve(place.x, place.y);
+            CHECK(venue.area.containsBox(there));
+            for (const AABB &prop : props)
+                CHECK_FALSE(there.intersects(prop));
+
+            // As far up as it can walk its health bar is still in view.
+            const float highest = field.position.y + box->height - box->offsetY;
+            const float anchor = HealthBarRenderer::anchorHeight(nullptr, f.registry.get<SpriteAssetComponent>(form),
+                                                                 f.registry.get<HealthBarAnchorComponent>(form));
+            const auto bar = HealthBarRenderer::barRects({place.x, highest}, anchor, 1.f, f.manifest.healthBar);
+            CHECK(bar.border.position.y >= viewTop);
+        }
+    }
+
+    TEST_CASE("the Politoed stands free, inside the map and out of the reach of the flock's ambush")
+    {
+        const Fixture f;
+        const float tile = GameConfig{}.tileSize;
+        const Scene &forest = f.scene("viridian_forest");
+        Registry world;
+        SceneSpawner::spawnEntities(forest, world, f.content.prefabs);
+        const std::vector<EntityID> leaders = world.collect<TeamComponent>();
+        REQUIRE(leaders.size() == 1);
+        const auto box = TriggerContacts::boxOf(world, leaders[0]);
+        REQUIRE(box.has_value());
+        CHECK(forest.map.inBounds(*box));
+        for (const EntityID other : world.collect<CollisionComponent>())
+        {
+            if (other == leaders[0] || !world.get<CollisionComponent>(other)->solid)
+                continue;
+            CAPTURE(other.index);
+            CHECK_FALSE(box->intersects(*TriggerContacts::boxOf(world, other)));
+        }
+
+        // Whoever talks to it stands right beside it: a tile more than the ambush's radius is plenty.
+        const std::vector<EntityID> swarms = world.collect<SwarmComponent>();
+        REQUIRE(swarms.size() == 1);
+        float radius = 0.f;
+        for (const EntityID member : world.get<SwarmComponent>(swarms[0])->members)
+            for (const InteractableComponent::Option &option : world.get<InteractableComponent>(member)->options)
+                radius = std::max(radius, option.radius);
+        REQUIRE(radius > 0.f);
+        const auto &at = *world.get<PositionComponent>(leaders[0]);
+        const Vec2f nearest = SwarmSystem::clampToTerritory(world, swarms[0], {at.x, at.y});
+        CHECK(std::hypot(at.x - nearest.x, at.y - nearest.y) > radius + tile);
     }
 
     TEST_CASE("the nine starters have their types, and Charizard flies")

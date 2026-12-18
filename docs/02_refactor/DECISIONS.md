@@ -1744,3 +1744,16 @@ A led battle has `atOnce` 1. That stays a number in the setup, never an assumpti
 sides as lists. The opponents' side can do it today (`atOnce`, D132). The player's side can't: `BattleSetup::player` is one, and
 a team for the player is a plan of its own. The rules are in the [plan](../14_trainer_battle/PLAN.md), *More than one per side, later*.
 *Alternative:* sides with several on the player's side in `BattleSetup` now: an API that nothing uses or tests.
+
+### D159: The first team stands left of a field without props, in the meadow of viridian_forest · **Proposed** (session, 2026-12-19) · trainer_battle T08
+Who leads whom is the owner's (Q5): `politoed_1` (level 7), then a Charmander (5) and a Bulbasaur (6). It stands at (0.5, 1.6875)
+tiles and its `meadow_field` is 4 × 2.25 at (1, 0.5625): the opponents start at (2, 1.6875), the player at (4, 1.6875).
+- 4 wide, not the plan's 4.25, so that the chest at its right isn't in it: nothing blocks in the field, as opponents don't walk
+  round props.
+- Its top at 0.5625, not 0.5: a Politoed at the upper edge still has its health bar in view, which it just touches.
+- The leader stands level with the field's middle and half a tile to its left, 5.5 tiles from the flock's territory. *Alternative:* (6, 2),
+  FORMAT's example: there the flock ambushes whoever comes to talk.
+- The script is the leader's own, `teams/politoed_battle`, with the plan's lines. *Alternative:* a shared one, as `wild_battle`: the lines
+  would have to fit every leader.
+`ShippedContentTests` checks the place by these rules, with the starting places from `BattleVenue::inField`. Levels and exp are as
+the plan has them; they are the owner's to judge in play.
