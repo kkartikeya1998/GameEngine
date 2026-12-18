@@ -13,6 +13,7 @@
 #include "pokemon_rpg/state/BattleFadeRenderer.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/MapRenderer.h"
+#include "pokemon_rpg/state/MoveHitBoxRenderer.h"
 #include "pokemon_rpg/state/OpponentListRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/state/ShadowRenderer.h"
@@ -123,7 +124,10 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });
 
-    WaveRenderer::submit(renderSystem, registry, config_.battle.areaLook);
+    WaveRenderer::submit(renderSystem, registry);
+#ifdef ENGINE_DEBUG
+    MoveHitBoxRenderer::submit(renderSystem, registry);
+#endif
 
     // After the sprites, on a layer above them (B07).
     if (!fieldToCome)

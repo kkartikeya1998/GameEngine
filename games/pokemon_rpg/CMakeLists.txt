@@ -72,6 +72,7 @@ add_library(pokemon_rpg STATIC
     src/state/HealthBarRenderer.cpp
     src/state/AimMarkerRenderer.cpp
     src/state/WaveRenderer.cpp
+    src/state/MoveHitBoxRenderer.cpp
     src/state/BattleAreaRenderer.cpp
     src/state/BattleFadeRenderer.cpp
     src/state/ShadowRenderer.cpp

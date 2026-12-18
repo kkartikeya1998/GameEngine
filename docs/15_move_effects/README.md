@@ -65,7 +65,7 @@ Playing the clip from start to end on the moving wave would look wrong, for thre
    ended: at its range, at the edge of the field or map, or because its user stopped fighting (D163).
 
 At `pixelsPerTile` 64, as the Pokemon have, the crest is only 0.8 tiles wide, while Surf's `size`, its hit area, is 1.5. The owner
-wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. The square it hits is outlined as it moves (`WaveRenderer`, the line of `battleArea`). Its pixels are then 1.6 times a Pokemon's.
+wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. A Debug build outlines the box it hits with (§10). Its pixels are then 1.6 times a Pokemon's.
 
 The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, which says only what is a choice:
 
@@ -218,6 +218,9 @@ Steps 1 and 2 came first because step 3 uses both.
 Surf's power is 90, as in the games since generation VI (it was 50 before step 1). Tackle's 40 was already right.
 
 ## 10. Projectiles (step 3)
+
+**Hit boxes (3b):** a Debug build draws the box every move hits with, in magenta (`MoveHitBoxRenderer`): the footprint at the bottom and at
+the top of its span, for a wave, a projectile and a dash on its way out. Release draws none. A dash or a short shot may show it for a few frames only.
 
 Decided by the owner on 2026-12-19 (D164). `ProjectileSystem` runs them.
 

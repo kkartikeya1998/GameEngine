@@ -50,8 +50,7 @@ namespace
     std::optional<Contact> firstTarget(const Registry &registry, const ProjectileComponent &projectile,
                                        const ZSpan &span, Vec2f from, Vec2f delta)
     {
-        const float size = projectile.shape.size;
-        const AABB box{from.x - size / 2.f, from.y - size / 2.f, size, size};
+        const AABB box = footprintOf(from, projectile.shape);
         std::optional<Contact> best;
         registry.each<CombatantComponent, PositionComponent, CollisionComponent>(
             [&](EntityID id, const CombatantComponent &combatant, const PositionComponent &at,
@@ -160,6 +159,11 @@ namespace
         registry.add<PositionComponent>(mark, at);
         registry.add<ProjectileEndComponent>(mark, end);
     }
+}
+
+AABB footprintOf(Vec2f centre, const ProjectileShape &shape)
+{
+    return AABB{centre.x - shape.size / 2.f, centre.y - shape.size / 2.f, shape.size, shape.size};
 }
 
 void update(Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
