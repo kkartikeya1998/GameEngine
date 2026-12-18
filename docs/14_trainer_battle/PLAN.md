@@ -268,7 +268,7 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 
 - `BattleBounds` (the area and who fights), a member of `GameSession` written by the stage and read by `SessionNavigation::isBlocked`:
   a fighter's box must stay wholly inside, anyone else's wholly outside. Rectangles and circles.
-- Tests: SessionNavigation; a walk and a dash stop at the edge from inside; a wanderer stops at it from outside; sliding along it;
+- Tests: BattleBounds; a walk and a dash stop at the edge from inside; a wanderer stops at it from outside; sliding along it;
   nothing changes without bounds.
 - No behaviour change: nothing sets bounds yet.
 

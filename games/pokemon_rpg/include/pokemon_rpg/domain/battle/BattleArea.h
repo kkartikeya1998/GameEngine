@@ -1,6 +1,8 @@
 #pragma once
+#include <algorithm>
 #include <cstdint>
 
+#include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
 
@@ -49,6 +51,26 @@ struct BattleArea
         if (shape == Shape::Circle)
             return dx * dx + dy * dy <= radius() * radius();
         return dx >= -halfSize.x && dx <= halfSize.x && dy >= -halfSize.y && dy <= halfSize.y;
+    }
+
+    // Whether all of the box is inside; it may touch the edge.
+    constexpr bool containsBox(const engine::AABB &box) const
+    {
+        // Both shapes are convex: all of the box is inside if its corners are.
+        return contains(engine::Vec2f{box.x, box.y}) && contains(engine::Vec2f{box.x + box.width, box.y}) &&
+               contains(engine::Vec2f{box.x, box.y + box.height}) &&
+               contains(engine::Vec2f{box.x + box.width, box.y + box.height});
+    }
+
+    // Whether any of the box is inside; touching the edge from outside isn't.
+    constexpr bool overlapsBox(const engine::AABB &box) const
+    {
+        // From the centre to the box's nearest point.
+        const float dx = std::clamp(center.x, box.x, box.x + box.width) - center.x;
+        const float dy = std::clamp(center.y, box.y, box.y + box.height) - center.y;
+        if (shape == Shape::Circle)
+            return dx * dx + dy * dy < radius() * radius();
+        return dx > -halfSize.x && dx < halfSize.x && dy > -halfSize.y && dy < halfSize.y;
     }
 };
 

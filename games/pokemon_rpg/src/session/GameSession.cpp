@@ -50,7 +50,7 @@ namespace
 GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, const std::string &spawn)
     : content_(deps.content), config_(deps.config), events_(deps.events),
       world_(deps.config.tileSize),
-      navigation_(world_.getActiveMap(), world_.registry(), spatial_),
+      navigation_(world_.getActiveMap(), world_.registry(), spatial_, &battleBounds_),
       health_(world_.registry()),
       inventory_(world_.registry(), health_, deps.assets, deps.events, deps.config.tileSize),
       battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config, battleStage_),

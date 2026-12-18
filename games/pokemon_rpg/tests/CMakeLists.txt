@@ -22,6 +22,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     HealthBarTests.cpp
     AimMarkerTests.cpp
     BattleAreaTests.cpp
+    BattleBoundsTests.cpp
     PlayerHudTests.cpp
     OpponentListTests.cpp
     GameplayRendererTests.cpp

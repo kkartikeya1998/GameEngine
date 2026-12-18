@@ -1655,6 +1655,8 @@ height (a flyer stays over a low top); with none near enough it is back at its p
 
 ### D149: The edge asks who you are · **Proposed** (session, 2026-12-18) · trainer_battle T03
 `SessionNavigation::isBlocked`: a fighter's box stays wholly inside the area, every other one wholly outside.
+Settled in T03: touching the edge is allowed on both sides, it reaches every height (no jumping or flying over it), and a
+free spot (`FreeSpot`) respects it too, so who is sent out lands inside. The answer is `BattleBounds`'s (area, fighters).
 
 ### D150: A scene has named areas, rectangles in Tiled's object layer `areas` · **Proposed** (session, 2026-12-18) · trainer_battle T04
 The trainer names one (D145). *Alternative:* the rectangle in the trainer's own properties: not drawn in Tiled.

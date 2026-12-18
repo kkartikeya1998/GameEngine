@@ -7,18 +7,23 @@ namespace pokemon_rpg
 {
 class Map;
 class SpatialIndex;
+struct BattleBounds;
 
 // ---------------------------------------------------------------------------
 // SessionNavigation — the session's INavigationQuery (D25). Tile questions go
 // to the active Map; isBlocked and floorUnder go to CollisionQuery's
-// isAreaBlocked and floorUnder over the session's SpatialIndex and the registry (S29). It lives in session/ because world/ knows nothing about entities
-// and may not include ecs/.
+// isAreaBlocked and floorUnder over the session's SpatialIndex and the registry
+// (S29); isBlocked also to the edge of a battle's field (BattleBounds, D149). It
+// lives in session/ because world/ knows nothing about entities and may not
+// include ecs/.
 // ---------------------------------------------------------------------------
 class SessionNavigation final : public INavigationQuery
 {
 public:
-    SessionNavigation(const Map &map, const engine::Registry &registry, const SpatialIndex &index)
-        : map_(map), registry_(registry), index_(index) {}
+    // Without `bounds` there is never an edge.
+    SessionNavigation(const Map &map, const engine::Registry &registry, const SpatialIndex &index,
+                      const BattleBounds *bounds = nullptr)
+        : map_(map), registry_(registry), index_(index), bounds_(bounds) {}
 
     bool inBounds(const engine::AABB &box) const override;
     bool isPassable(const engine::AABB &box, Traversal traversal) const override;
@@ -33,6 +38,8 @@ private:
     const engine::Registry &registry_;
     // The session's spatial index: a GameSession member declared before this.
     const SpatialIndex &index_;
+    // The session's battle edge, or null: a GameSession member declared before this.
+    const BattleBounds *bounds_;
 };
 
 } // namespace pokemon_rpg

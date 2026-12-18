@@ -27,7 +27,8 @@ public:
     // Every tile under the box allows one of `traversal`. False when the box is
     // out of bounds, so callers need not check inBounds first.
     virtual bool isPassable(const engine::AABB &box, Traversal traversal) const = 0;
-    // The volume overlaps the volume of a solid entity other than `self`.
+    // The volume overlaps the volume of a solid entity other than `self`, or
+    // `self` may not be there (the edge of a battle's field).
     virtual bool isBlocked(const Volume &volume, engine::EntityID self) const = 0;
     // The floor under the volume: the highest finite top above the ground, at
     // or below the volume's bottom (its feet), of a solid entity other than

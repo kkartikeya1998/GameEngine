@@ -20,6 +20,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
+#include "pokemon_rpg/session/BattleBounds.h"
 #include "pokemon_rpg/session/BattleStage.h"
 #include "pokemon_rpg/session/Scene.h"
 #include "pokemon_rpg/session/SessionContext.h"
@@ -158,7 +159,8 @@ private:
     // Declaration order is construction order:
     World world_;
     SpatialIndex spatial_;         // entity boxes for collision and detection queries (S29)
-    SessionNavigation navigation_; // after world_ and spatial_: holds references to them
+    BattleBounds battleBounds_;    // the edge of a battle's field; nothing sets it before trainer_battle T06a
+    SessionNavigation navigation_; // after world_, spatial_ and battleBounds_: holds references to them
     HealthService health_;        // after world_: holds a reference to world_'s Registry
     InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots; not cleared by map changes
