@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "engine/ecs/SpawnContext.h"
+#include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpawnPoint.h"
@@ -29,6 +30,7 @@ struct Scene
     std::string name; // for people
     Map map; // as authored; a session plays on a copy
     std::map<std::string, SpawnPoint> spawns; // always has kDefaultSpawn
+    std::map<std::string, engine::FloatRect> areas; // named rectangles (D150); who names one decides what it is for
     std::vector<Entity> entities; // in file order
 };
 

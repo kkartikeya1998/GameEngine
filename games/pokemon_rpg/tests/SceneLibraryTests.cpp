@@ -103,6 +103,30 @@ TEST_SUITE("SceneLibrary")
         CHECK(f.route.spawns.at("north").y == 0.f);
     }
 
+    TEST_CASE("areas are named, in world pixels, and a scene without any has none (D150)")
+    {
+        Fixture f;
+        CHECK(f.route.areas.empty());
+
+        const auto parsed = SceneParser::parse(nlohmann::json::parse(R"({
+            "name": "Test", "size": [5, 3],
+            "layers": [{"name": "ground", "tileset": "summer",
+                        "tiles": [[0, 1, 0, 1, 0], [0, 1, 0, 1, 0], [0, 1, 0, 1, 0]]}],
+            "spawns": {"default": [1, 1]},
+            "areas": {"pond_field": {"at": [1, 0.5], "size": [3.5, 2.25]}, "all": {"at": [0, 0], "size": [5, 3]}},
+            "entities": []
+        })"), "test", f.prefabs, f.assets);
+        const std::string first = parsed.ok() ? "" : parsed.error().front();
+        REQUIRE_MESSAGE(parsed.ok(), first);
+
+        const auto &areas = parsed.value().areas;
+        REQUIRE(areas.size() == 2);
+        REQUIRE(areas.contains("pond_field"));
+        REQUIRE(areas.contains("all"));
+        CHECK((areas.at("pond_field") == engine::FloatRect{{128.f, 64.f}, {448.f, 288.f}}));
+        CHECK((areas.at("all") == engine::FloatRect{{0.f, 0.f}, {640.f, 384.f}}));
+    }
+
     TEST_CASE("every bad scene of the folder is reported with its file")
     {
         TestScenes f;

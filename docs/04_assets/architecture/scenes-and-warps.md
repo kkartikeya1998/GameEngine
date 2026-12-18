@@ -4,7 +4,7 @@
 
 ## 1. Overview
 
-A **scene** is a map (tile layers), named spawn points and a list of prefab placements. All scenes are parsed and
+A **scene** is a map (tile layers), named spawn points, named areas (optional) and a list of prefab placements. All scenes are parsed and
 compiled **at startup** into a `SceneLibrary` (A08a). Entering a scene then reads no JSON and cannot fail on content.
 `GameSession` enters scenes by id and spawn name (A08b). **Warps** and **touch triggers** (A10) let the player move
 between scenes, or start a script by walking into a box. Both use one enter rule, `TriggerContact`. The scene files
@@ -23,8 +23,8 @@ themselves are generated from **Tiled** maps (A12).
 
 | Class | Role |
 |---|---|
-| `Scene` | A compiled scene: `id`, `name`, `Map` (tile layers, each with a **copy** of its `Tileset`), `spawns` (world pixels, always has `default`), and `entities` (`id`, `ComponentDefs`, position) |
-| `SceneParser` | A namespace. Strict JSON → `Scene`. Converts tile positions to world pixels, compiles each placement through `PrefabLibrary::compile`, and requires an `id` for interactable entities |
+| `Scene` | A compiled scene: `id`, `name`, `Map` (tile layers, each with a **copy** of its `Tileset`), `spawns` (world pixels, always has `default`), `areas` (named rectangles in world pixels, often none; D150), and `entities` (`id`, `ComponentDefs`, position) |
+| `SceneParser` | A namespace. Strict JSON → `Scene`. Converts tile positions to world pixels, checks that each area lies in the scene and is at least 3x2 tiles, compiles each placement through `PrefabLibrary::compile`, and requires an `id` for interactable entities |
 | `SceneLibrary` | Every `*.scene.json`, by id. Exists only if all of them parsed. Immutable |
 | `SceneSpawner` | A namespace. Spawns a scene's entities in file order, and stamps `InteractableComponent::targetKey = "<scene>/<id>"` |
 | `SessionContent` | Prefabs + scenes + player definitions. Also checks every placed warp's target scene and spawn, which needs all the scenes loaded |
@@ -59,6 +59,7 @@ classDiagram
             +string name
             +Map map
             +map~string, SpawnPoint~ spawns
+            +map~string, FloatRect~ areas
             +vector~Entity~ entities
         }
         class SceneEntity {
@@ -127,7 +128,7 @@ classDiagram
 ```
 
 A scene has at least one layer, which the parser enforces
-([SceneParser.cpp:168-175](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L168-L175)). At least one scene must exist,
+([SceneParser.cpp:265-274](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L265-L274)). At least one scene must exist,
 because `game.json`'s `startScene` has to name one.
 
 ## 5. Ownership model
@@ -155,7 +156,7 @@ flowchart TD
 
 - **The session plays on a copy of the map.** `World::replaceMap(scene->map)` copies the authored map into the
   `World`'s map, which is assigned in place. So `SessionContext::map` stays valid across scene changes
-  ([World.h:21-28](../../../games/pokemon_rpg/include/pokemon_rpg/world/World.h#L21-L28), [Scene.h:28](../../../games/pokemon_rpg/include/pokemon_rpg/session/Scene.h#L28)).
+  ([World.h:21-28](../../../games/pokemon_rpg/include/pokemon_rpg/world/World.h#L21-L28), [Scene.h:31](../../../games/pokemon_rpg/include/pokemon_rpg/session/Scene.h#L31)).
 - **A tile layer carries its own copy of its `Tileset`.** The map doesn't depend on the asset database after it is built.
 - **Every entity dies on a scene change**: `replaceMap` calls `registry_.clear()`. Only `PlayerCarryOver` (inventory,
   health) survives, and it is taken from the old player before the clear and applied to the new one
@@ -233,7 +234,8 @@ flowchart LR
     S -->|"ctest"| ST["ShippedContentTests"]
 ```
 
-The importer knows the Tiled format but **not** prefabs or components. A wrong prefab id or component key in a map is
+The importer reads points as spawns and entities, and the rectangles of the layer `areas` as areas. It knows the Tiled
+format but **not** prefabs or components, nor what an area is for or how large it must be. A wrong prefab id or component key in a map is
 only reported by the game's loader or by `ShippedContentTests`
 ([FORMAT.md §6.1](../FORMAT.md#61-painting-a-scene-in-tiled)).
 
@@ -242,7 +244,7 @@ only reported by the game's loader or by `ShippedContentTests`
 - **Stable target keys** (D44): `SceneSpawner` writes `"<scene id>/<entity id>"` into every interactable. Because of
   this, a one-shot interaction stays done after the player leaves the scene and comes back. `SceneParser` requires
   the `id` whenever the merged entity has an `interactable`
-  ([SceneParser.cpp:145-146](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L145-L146)).
+  ([SceneParser.cpp:202-203](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L202-L203)).
 - **Warp targets are a cross-file rule**. The `warp` component check can't see other scenes, so `SessionContent`
   checks every placed warp after all scenes are loaded. A warp prefab that is never placed isn't checked
   ([SessionContent.cpp:23-45](../../../games/pokemon_rpg/src/session/SessionContent.cpp#L23-L45)).
@@ -258,7 +260,7 @@ only reported by the game's loader or by `ShippedContentTests`
 | What | Where |
 |---|---|
 | `Scene` | [Scene.h](../../../games/pokemon_rpg/include/pokemon_rpg/session/Scene.h) |
-| Parser | [SceneParser.cpp:152-185](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L152-L185) |
+| Parser | [SceneParser.cpp:251-288](../../../games/pokemon_rpg/src/session/SceneParser.cpp#L251-L288) |
 | Library | [SceneLibrary.h](../../../games/pokemon_rpg/include/pokemon_rpg/session/SceneLibrary.h), [SceneLibrary.cpp](../../../games/pokemon_rpg/src/session/SceneLibrary.cpp) |
 | Spawner, target keys | [SceneSpawner.cpp:7-15](../../../games/pokemon_rpg/src/session/SceneSpawner.cpp#L7-L15) |
 | Scene entry, map change | [GameSession.cpp:49-133](../../../games/pokemon_rpg/src/session/GameSession.cpp#L49-L133) |
@@ -272,6 +274,6 @@ only reported by the game's loader or by `ShippedContentTests`
 
 - The rest of `GameSession` (navigation, spatial index, rendering) is described in
   [game-session](../../01_architecture/modules/game-session.md) and isn't repeated here.
-- The importer was read only at the level of its functions (`convert`, `object_layer`, `tile_layer`, `overrides`).
+- The importer was read only at the level of its functions (`convert`, `object_layer`, `add_area`, `tile_layer`, `overrides`).
   Its mapping rules are taken from FORMAT §6.1, which the A12 commit wrote alongside it.
 - PROGRESS records that nobody has yet opened the two maps in Tiled to compare them with the game.

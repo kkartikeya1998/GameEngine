@@ -18,6 +18,9 @@ MAPS = ROOT / "maps"
 SCENES = ROOT / "assets" / "scenes"
 
 SPAWN_LAYER = "spawns"
+AREA_LAYER = "areas"
+# What Tiled writes on an object that isn't a plain rectangle, which has no mark of its own.
+OTHER_SHAPES = ("point", "ellipse", "capsule", "polygon", "polyline", "text", "gid", "template")
 FLIP_FLAGS = 0xF0000000  # horizontal, vertical, diagonal and hexagonal-rotation bits of a gid
 LINE_WIDTH = 120
 
@@ -148,18 +151,48 @@ def overrides(obj: dict, where: str, problems: Problems) -> dict:
 def point(obj: dict, where: str, tile_size: int, problems: Problems):
     """The object's position in tiles, if it is a plain point."""
     if obj.get("gid") or not obj.get("point") or obj.get("rotation", 0):
-        problems.add(where, "must be a point object, not rotated (rectangles, tiles and shapes aren't read)")
+        problems.add(where, "must be a point object, not rotated (tiles and shapes aren't read, and rectangles only in "
+                    f"the object layer '{AREA_LAYER}')")
         return None
     return [obj["x"] / tile_size, obj["y"] / tile_size]
 
 
-def object_layer(layer: dict, where: str, tile_size: int, spawns: dict, entities: list, problems: Problems):
+def rectangle(obj: dict, where: str, tile_size: int, problems: Problems):
+    """The object's top left corner and size in tiles, if it is a plain rectangle."""
+    if any(obj.get(shape) for shape in OTHER_SHAPES) or obj.get("rotation", 0):
+        problems.add(where, "must be a rectangle, not rotated (points, tiles and other shapes aren't read here)")
+        return None
+    return {"at": [obj["x"] / tile_size, obj["y"] / tile_size],
+            "size": [obj["width"] / tile_size, obj["height"] / tile_size]}
+
+
+def add_area(obj: dict, name: str, where: str, tile_size: int, areas: dict, problems: Problems):
+    """Adds one rectangle to the scene's areas. What an area is for is said by who names it, so a class or a property
+    on it would be lost: an error."""
+    area = rectangle(obj, where, tile_size, problems)
+    if not name:
+        problems.add(where, "an area needs a name")
+    elif name in areas:
+        problems.add(where, f"area '{name}' is there twice")
+    else:
+        areas[name] = area
+    if obj.get("type") or obj.get("class"):
+        problems.add(where, "an area has no class, only a name")
+    if obj.get("properties"):
+        problems.add(where, "an area has no properties, only a name")
+
+
+def object_layer(layer: dict, where: str, tile_size: int, spawns: dict, areas: dict, entities: list,
+                 problems: Problems):
     if layer.get("offsetx", 0) or layer.get("offsety", 0):
         problems.add(where, "must not be offset")
     is_spawns = layer.get("name") == SPAWN_LAYER
     for i, obj in enumerate(layer.get("objects", [])):
         name = obj.get("name", "")
         here = f"{where}.objects[{i}]" + (f" '{name}'" if name else "")
+        if layer.get("name") == AREA_LAYER:
+            add_area(obj, name, here, tile_size, areas, problems)
+            continue
         at = point(obj, here, tile_size, problems)
         if is_spawns:
             if not name:
@@ -211,7 +244,7 @@ def convert(tmj: Path) -> tuple:
         problems.add("properties", "needs a string property 'name': the scene's name for people")
 
     ranges = tilesets_of(tmj, data.get("tilesets", []), tile_size, problems)
-    layers, spawns, entities = [], {}, []
+    layers, spawns, areas, entities = [], {}, {}, []
     for i, layer in enumerate(data.get("layers", [])):
         where = f"layers[{i}] '{layer.get('name', '')}'"
         kind = layer.get("type")
@@ -220,7 +253,7 @@ def convert(tmj: Path) -> tuple:
             if scene_layer:
                 layers.append(scene_layer)
         elif kind == "objectgroup":
-            object_layer(layer, where, tile_size, spawns, entities, problems)
+            object_layer(layer, where, tile_size, spawns, areas, entities, problems)
         else:
             problems.add(where, f"is a '{kind}' layer; only tile layers and object layers are read")
     if not layers:
@@ -228,7 +261,10 @@ def convert(tmj: Path) -> tuple:
     if "default" not in spawns:
         problems.add("layers", f"needs a point named 'default' in the object layer '{SPAWN_LAYER}'")
 
-    scene = {"name": name, "size": list(size), "layers": layers, "spawns": spawns, "entities": entities}
+    scene = {"name": name, "size": list(size), "layers": layers, "spawns": spawns}
+    if areas:
+        scene["areas"] = areas
+    scene["entities"] = entities
     return scene, problems.messages
 
 

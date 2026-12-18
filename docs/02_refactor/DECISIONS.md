@@ -1660,6 +1660,11 @@ free spot (`FreeSpot`) respects it too, so who is sent out lands inside. The ans
 
 ### D150: A scene has named areas, rectangles in Tiled's object layer `areas` · **Proposed** (session, 2026-12-18) · trainer_battle T04
 The trainer names one (D145). *Alternative:* the rectangle in the trainer's own properties: not drawn in Tiled.
+Settled in T04: `"areas": {name: {at, size}}` in tiles, optional, and written by the importer only if the map has any.
+An area is only a named rectangle; who names one decides what it is for. At least 3 wide and 2 high, so a tall field is
+3 wide too. It may touch the scene's edge and overlap another, with the same 1e-3 tiles of slack as a swarm's territory.
+A class or a custom property on one is an error of the importer, as it would be lost. (A spawn's is still ignored.) Two
+with one name are only seen by the importer: the JSON parser keeps the last of two equal keys.
 
 ### D151: A trainer is a component with a field and a party · **Proposed** (session, 2026-12-18) · trainer_battle T05
 `trainer {field, party: [{species, level, moves?}]}` on an NPC with a script. The party is made for each battle and gone after

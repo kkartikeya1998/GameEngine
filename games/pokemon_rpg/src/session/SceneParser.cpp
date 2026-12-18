@@ -14,6 +14,7 @@
 namespace pokemon_rpg
 {
 using engine::AssetDatabase;
+using engine::FloatRect;
 using engine::JsonReader;
 using engine::PrefabLibrary;
 using engine::Result;
@@ -22,6 +23,11 @@ using engine::Vec2i;
 
 namespace
 {
+    // In tiles. A rectangle drawn in Tiled comes divided by the tile size, so
+    // rounding may leave an edge by a hair.
+    constexpr float kSlack = 1e-3f;
+    constexpr Vec2f kMinAreaSize{3.f, 2.f};
+
     struct Parser
     {
         const PrefabLibrary &prefabs;
@@ -116,6 +122,47 @@ namespace
             return spawns;
         }
 
+        // Optional as a whole: a scene without "areas" has none.
+        std::map<std::string, FloatRect> readAreas(JsonReader &in)
+        {
+            std::map<std::string, FloatRect> areas;
+            if (!in.contains("areas"))
+                return areas;
+            JsonReader reader = in.child("areas");
+            for (const std::string &name : reader.keys())
+            {
+                JsonReader area = reader.child(name);
+                areas[name] = readArea(area);
+            }
+            return areas;
+        }
+
+        // In world px. Only a real rectangle if nothing was reported.
+        FloatRect readArea(JsonReader &in)
+        {
+            if (!in.ok())
+                return {}; // not an object, which is reported: no keys to read
+            const std::size_t beforeAt = errors.size();
+            const Vec2f at = in.vec2("at"); // top left corner
+            const bool atOk = cleanSince(beforeAt);
+            const std::size_t beforeExtent = errors.size();
+            const Vec2f extent = in.vec2("size");
+            const bool extentOk = cleanSince(beforeExtent);
+
+            const Vec2f limit{static_cast<float>(size.x), static_cast<float>(size.y)};
+            if (atOk && sizeOk && (at.x < -kSlack || at.y < -kSlack || at.x > limit.x + kSlack || at.y > limit.y + kSlack))
+                in.error("at", "is outside the scene");
+            if (extentOk && (extent.x < kMinAreaSize.x - kSlack || extent.y < kMinAreaSize.y - kSlack))
+                in.error("size", std::format("must be at least {}x{} tiles", kMinAreaSize.x, kMinAreaSize.y));
+            // Per axis: one that begins beyond the scene is reported at "at".
+            const auto leaves = [](float start, float length, float end)
+            { return start <= end + kSlack && start + length > end + kSlack; };
+            if (atOk && extentOk && sizeOk && (leaves(at.x, extent.x, limit.x) || leaves(at.y, extent.y, limit.y)))
+                in.error("size", "reaches out of the scene");
+            in.finish();
+            return FloatRect{at * tileSize(), extent * tileSize()};
+        }
+
         void readId(JsonReader &in, Scene::Entity &entity)
         {
             if (!in.contains("id"))
@@ -191,11 +238,10 @@ namespace
                 for (std::size_t m = 0; m < swarm->members.size(); ++m)
                     checkMember(std::format("members[{}]", m), swarm->members[m]);
 
-                constexpr float slack = 1e-3f; // tiles: rounding may leave the edge by a hair
                 const Vec2f centre = entities[i].position * (1.f / tileSize());
-                if (centre.x - swarm->roam.x < -slack || centre.y - swarm->roam.y < -slack ||
-                    centre.x + swarm->roam.x > static_cast<float>(size.x) + slack ||
-                    centre.y + swarm->roam.y > static_cast<float>(size.y) + slack)
+                if (centre.x - swarm->roam.x < -kSlack || centre.y - swarm->roam.y < -kSlack ||
+                    centre.x + swarm->roam.x > static_cast<float>(size.x) + kSlack ||
+                    centre.y + swarm->roam.y > static_cast<float>(size.y) + kSlack)
                     errors.push_back(at + ".roam: the territory leaves the scene");
             }
         }
@@ -228,6 +274,7 @@ Result<Scene, std::vector<std::string>> SceneParser::parse(const nlohmann::json 
         in.error("layers", "needs at least one layer");
 
     auto spawns = parser.readSpawns(in);
+    auto areas = parser.readAreas(in);
     std::vector<Scene::Entity> entities;
     in.forEachObject("entities", [&](JsonReader &entity) { entities.push_back(parser.readEntity(entity)); });
     in.finish();
@@ -236,7 +283,8 @@ Result<Scene, std::vector<std::string>> SceneParser::parse(const nlohmann::json 
 
     if (!errors.empty())
         return ParseResult::Err(std::move(errors));
-    return ParseResult::Ok(Scene{id, name, std::move(*map), std::move(spawns), std::move(entities)});
+    return ParseResult::Ok(
+        Scene{id, name, std::move(*map), std::move(spawns), std::move(areas), std::move(entities)});
 }
 
 } // namespace pokemon_rpg
