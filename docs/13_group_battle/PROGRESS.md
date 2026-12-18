@@ -1,0 +1,48 @@
+# Group battle progress
+
+Shared state across sessions. **Read this first** in every session, and **update it last**.
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D127–D138, accepted 2026-12-18).
+Before this: the [swarm plan](../12_swarm/PROGRESS.md) (W01–W05), finished.
+
+## Next step
+
+**G01: A defeat is its own fact** ⚑.
+
+G01–G05 give a playable flock battle. G06 and G07 add the HUD.
+
+## Status
+
+Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (reason)` · `split → GNNa/GNNb`
+
+| Step | Title | Status | Commit | Date | Notes |
+|---|---|---|---|---|---|
+| G01 | A defeat is its own fact ⚑ | todo | | | |
+| G02 | Several opponents in the director ⚑ | todo | | | |
+| G03 | Taking turns ⚑ | todo | | | |
+| G04 | A swarm that fights together ⚑ | todo | | | |
+| G05 | The flock of viridian_forest fights ⚑ | todo | | | The first playable flock battle |
+| G06 | The player's HP in the HUD ⚑ | todo | | | Independent of the others |
+| G07 | The opponents' list ⚑ | todo | | | |
+
+## Working rules
+
+- Build Debug and Release. The owner runs the tests and the game: give them the command,
+  `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="<suites>"`.
+- One commit per step, `[Group GNN] <summary>`, without attribution. Never push.
+
+## Discovered issues
+
+| Found in | Issue | Proposed step |
+|---|---|---|
+| Planning | The bar over a head starts full and drains to the real HP (`HealthBarComponent::shown` is 1), so a survivor with damage looks unhurt for a moment when the next battle starts | Start it at the real HP. A visible change in one-opponent battles too, so the owner's call |
+| Planning | Losing is better than fleeing: it restores the player's HP, and the opponents keep their damage either way (D54, D130) | The owner's call, if it feels wrong |
+| Planning | `2 · level / 5` is cut to whole steps, so damage jumps at levels 3, 5, 8 and 10 and hardly changes in between | None; keep it in mind when choosing wild levels |
+| Planning | The `rpg-engine-dev` skill's table still has the old folder names and names actor_state as the active plan (also in docs/12_swarm, *Discovered issues*). `.claude` isn't in the repository | With G01, if the owner agrees |
+
+## Session log
+
+Newest first. One entry per session.
+
+| Date | Step | What happened |
+|---|---|---|
+| 2026-12-18 | Plan | Read the battle, swarm, interaction and progression code. Simulated the fight to compare rules and levels (PLAN *The numbers*). The owner decided D127–D135. `main` fast-forwarded to `swarm` (`bfd3598`), branch `group_battle` created; nothing pushed. Wrote the plan and proposed D136–D138, accepted with the plan. No code or content change |

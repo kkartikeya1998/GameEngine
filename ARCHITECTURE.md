@@ -7,7 +7,7 @@ creature-collecting RPG (`games/pokemon_rpg/`, `namespace pokemon_rpg`) and a on
 This document describes the design the code follows: the refactor (S01–S30), then the asset format (A01–A12), battle
 (B01–B12) and experience-and-evolution (E01–E10) plans, then the restructure (R01–R15: layout, namespaces, names and a
 few shared abstractions), then height and jumping (H01–H09) and actor state (M01–M07d: action, intent, rules,
-locomotion and flying). Every plan is finished. Where a line is marked *Not implemented*, the code doesn't do it.
+locomotion and flying). Every plan is finished but the group battles. Where a line is marked *Not implemented*, the code doesn't do it.
 Signatures shown are the current ones. For how the code works in detail, see [docs/01_architecture/](docs/01_architecture/README.md).
 
 | Document | Describes |
@@ -21,8 +21,9 @@ Signatures shown are the current ones. For how the code works in detail, see [do
 | [docs/10_height/](docs/10_height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
 | [docs/11_actor_state/](docs/11_actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
 | [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (finished): wild Pokemon that stay together, with or without a leader (W01–W05) |
+| [docs/13_group_battle/](docs/13_group_battle/PROGRESS.md) | Group battles (planned): a swarm fights the player together (G01–G07) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
-| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D126), open questions for the owner |
+| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D138), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
 
 The version of this file before the restructure is in git history at `ec76273`; the one before the refactor

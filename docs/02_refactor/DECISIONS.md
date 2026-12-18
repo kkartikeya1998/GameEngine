@@ -1537,6 +1537,64 @@ It moves from (1.5, 2) into their block, so reaching it means passing their ambu
 territory covers the north-west too, so the birds roam past the Bulbasaur; or the Spearow are leaderless and the Fearow
 stays apart.
 
-### D126: A battle stays one against one; members don't join or keep clear · **Proposed** · swarm
-A group battle is a plan of its own; the swarm gives it the list of who belongs together. Members keep clear of a
-running battle only if the smoke test shows they get in its way.
+### D126: A battle stays one against one; members don't join or keep clear · **Superseded by D127** (2026-12-18) · swarm
+It held until the group battle plan ([docs/13_group_battle/PLAN.md](../13_group_battle/PLAN.md)). It stays true for a
+swarm without `battle` (D132).
+
+### D127: A swarm fights three at a time; the next joins when one faints, the leader last · **Accepted** (owner, 2026-12-18: a limit with replacements, over the proposed "the whole swarm") · group_battle G02, G04, G05
+The joining order is fixed when the battle starts: the starter, the other members by their distance to the player, the
+leader. A leader that starts the battle is in from the first moment. *Alternatives:* the whole swarm at once; only
+members near enough; the leader first, or without a special place.
+
+### D128: Any member's battle starts the swarm's; the Fearow stays press-only · **Accepted** (owner, 2026-12-18) · group_battle G04
+By ambush or by press. A Spearow's ambush brings the Fearow too, so the press next to its shadow is no longer needed to
+fight it. *Alternatives:* the Fearow ambushes too; only the leader brings the others.
+
+### D129: Opponents take turns: one attacks, the others circle · **Accepted** (owner, 2026-12-18) · group_battle G03
+The longest waiting gets the turn. It ends with the move, with a hit that cuts it short, or after 3 s. The attacker then
+stands for 1 s (`battle.linger`), so a dodge can be answered. The others circle at 1.5 tiles (`battle.circle`). While no
+more fight than may attack (`battle.attackers`, 1), all have the turn: one opponent behaves as before. *Rejected:* two
+or all attacking. In a simulation every play style lost within 4–10 s, as each hit interrupts the player's move (D101;
+group_battle PLAN *The numbers*).
+
+### D130: Won when all have fainted, Fled from the nearest, survivors keep their damage · **Accepted** (owner, 2026-12-18) · group_battle G02
+Extends D54. Fled: every fighting opponent is more than `fleeDistance` away; those still waiting don't count. Lost
+restores the player, as before. An opponent removed by other code leaves and is replaced; if it was the last, the battle
+is Aborted. *Alternatives:* survivors back to full HP, or healing slowly.
+
+### D131: Exp comes as each opponent faints · **Accepted** (owner, 2026-12-18) · group_battle G01
+Changes D65, which gave it for a `Won` battle: now it is kept after fleeing or losing. A new fact
+`OpponentDefeated {player, opponent, species, level, wild}` carries it, and `BattleEnded` becomes `{player, outcome}`.
+With one opponent nothing changes: the defeat is the win. *Alternatives:* at the end, for a win only, or always.
+
+### D132: A swarm says that it fights together: `swarm.battle.atOnce` · **Accepted** (owner, 2026-12-18) · group_battle G04
+Without `battle` its members fight one by one, and wild Pokemon without a swarm don't change. With it every member needs
+a `creature`. *Alternatives:* a key on the `battle` step (every bird needs the right script); both (two places can
+disagree).
+
+### D133: The flock's levels: Spearow 2–4, Fearow 6–7 · **Accepted** (owner, 2026-12-18) · group_battle G05
+Changes D117's 3–5 and 6–8. They stay below levels 5 and 8, where the damage formula jumps (a level 5 Spearow hits twice
+as hard as a level 4 one). Simulated at player level 7: a masher beats 3.0 of 5 before losing, about as many as one by
+one today.
+
+### D134: The HUD lists the opponents, and shows the player's HP · **Accepted** (owner, 2026-12-18) · group_battle G06, G07
+Bottom right: name, level and HP bar of each opponent in joining order, those still waiting dimmed, one entry against
+one opponent. Bottom left: an HP bar between the name and the exp bar, also outside battles. Both show
+the real HP without easing, and the bars over the heads stay. *Alternatives:* only the bars over the heads; a counter.
+
+### D135: The flock has its own scripts and lines · **Accepted** (owner, 2026-12-18) · group_battle G05
+`swarm_ambush` and `swarm_battle`: "The flock is beaten!", "You ran back to safety...", "You got away from the flock!".
+*Alternative:* the lines of `wild_ambush`, which also read as a plural.
+
+### D136: The director holds one roster in joining order; the party comes from a query · **Accepted** (owner, 2026-12-18) · group_battle G02, G04
+`BattleSetup {player, opponents, atOnce}`. `BattleDirector::setupAgainst(player, target)` asks `SwarmQuery::partyOf`
+(ecs, pure) and gives the target alone if there is no party. A trainer's party fits later as a roster with `atOnce` 1.
+*Alternative:* the step's handler collects the swarm: it has no registry.
+
+### D137: A waiting opponent circles at 2 tiles, can't be hit and doesn't attack · **Accepted** (owner, 2026-12-18) · group_battle G02, G03
+It has a `ReserveComponent` and isn't a combatant, so it flies at its normal height. `BattleAISystem` steers it, the
+wander AI doesn't. *Alternative:* it goes on wandering near the fight: its body would block the player's dash.
+
+### D138: Branch and commits · **Accepted** (owner, 2026-12-18) · all G steps
+`main` fast-forwarded to `swarm`, then `group_battle` from `main`. One commit per step, `[Group GNN] <summary>`; never
+pushed; merged by the owner.
