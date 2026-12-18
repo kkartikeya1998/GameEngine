@@ -280,8 +280,8 @@ id, the lists to empty. A move of this type does ×2 against the types in `stron
 and an error for now. `power` is 1–250, `cooldown` the seconds (> 0) before the user's next move. `motion` is how the
 move moves, a typed object like a step: `dash` plays the user's attack clip for `windup` seconds (the
 tell; the player may walk meanwhile, an opponent stands), then rushes up to `range` tiles towards the aim at `speed` tiles/s and comes back (both > 0). It hits the first
-opponent it touches whose feet are less than `reach` tiles above the dasher's; one that has jumped higher is missed, and
-its body turns the dash back without a hit (the dodge). `reach` is optional (> 0 when given; without it the dash hits at
+opponent it touches whose feet are less than `reach` tiles above the dasher's; one that has jumped higher is missed (the
+dodge): the dash goes on under it, or turns back where it is in the way. `reach` is optional (> 0 when given; without it the dash hits at
 any height) and so is `windup` (≥ 0 when given, 0 = no tell, the default). An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 
@@ -362,7 +362,8 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
      a jumper by its height itself, so the art mustn't add its own 21–28 px. PMD's `Hover` becomes `hover` (looping), the clip a flyer plays whatever it does in the air (D115);
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
-     pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring),
+     pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring)
+     with the height from that centre to the highest opaque pixel,
      its health bar offset the highest opaque pixel of any `Idle` frame, all from the bottom centre of the first
      `Idle` frame facing down. The player's prefab extends one, and an evolution swaps them;
    - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with the same four
@@ -460,7 +461,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `animation` | `set`, `initial` | `AnimationComponent` | engine |
 | `collider` | `offset`, `size`, `solid`, `unit` | `CollisionComponent` | engine |
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot; what it crosses and whether it jumps come from its mode's profile, D109) | game |
-| `locomotion` | `mode` (`"onFoot"` or `"flying"`), `modes` (the modes it may enter; absent: just `mode`; must include it) | nothing itself: it sets the start mode and the unlock of the mover's `LocomotionComponent` (D110). Needs `movement` or `wander`. A flyer crosses ground and water (never walls), passes over finite tops, is blocked by boxes without a height, never jumps, and hovers by `game.json` `flight`. A wanderer whose `modes` has both lands and takes off by itself now and then (1 in 4 at the end of an idle; in a swarm the leader decides for all, §7 `swarm`); a landing over water is refused | game |
+| `locomotion` | `mode` (`"onFoot"` or `"flying"`), `modes` (the modes it may enter; absent: just `mode`; must include it) | nothing itself: it sets the start mode and the unlock of the mover's `LocomotionComponent` (D110). Needs `movement` or `wander`. A flyer crosses ground and water (never walls), passes over finite tops (walking Pokemon too), is blocked by boxes without a height, never jumps, and hovers by `game.json` `flight`. A wanderer whose `modes` has both lands and takes off by itself now and then (1 in 4 at the end of an idle; in a swarm the leader decides for all, §7 `swarm`); a landing over water is refused | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot) | game |
 | `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
@@ -492,10 +493,12 @@ The registered names, the data an author writes and the ECS components they prod
   above 0; leave the collider out of things that don't block or trigger. A height, if given, must be above 0. Without
   one, the box has no top: it blocks at every height, as every box did before heights (docs/10_height, D80). A top
   at or below `jump.low` can be jumped over, and stood on; one at or above `jump.height` can't be crossed. Nothing may
-  sit between the two (ShippedContent checks every prefab and placement), since crossing it would depend on the
+  sit between the two (ShippedContent checks every prefab and placement but the movers'), since crossing it would depend on the
   jump's timing. The shipped tops are the art's height above the collider's bottom edge: `props/wooden_fence_low`
   (52 px: art made by `games/pokemon_rpg/scripts/make_low_fence.py`, `sheets/wooden_fence_low`) and `props/rock_02`
   to `rock_05` (35–51 px). Every other prop, the other fences and `rock_01` included, has none (D86).
+  A Pokemon's height (19–38 px, from its art) is where it is in the way and can be hit: what is above it passes over
+  it. It is no floor: nobody stands on a Pokemon, and one that comes down on another walks out of it.
 - `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
   defaults to 1.5. `wander.speed` is the mover's speed, also in a battle (a wanderer never sprints, D97). An entity
   can't have both `movement` and `wander` (a load error).

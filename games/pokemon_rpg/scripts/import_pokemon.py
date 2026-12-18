@@ -18,7 +18,8 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
   animation, collider, healthBar). The player's prefab extends one, and an evolution swaps them (D64).
   Where it stands, blocks and shows its health bar is read from the art:
     - feet: the shadow's centre (the white pixel of Idle-Shadow.png) gives sprite.sortOffset;
-    - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size;
+    - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size,
+      its width and depth; the height, size's third number, is from the feet to the highest pixel (below);
     - health bar: the highest opaque pixel of any Idle frame gives healthBar.offset.
   All three are in pixels of the image, from the bottom centre of the first Idle frame facing down.
 - prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with the same
@@ -200,7 +201,8 @@ def placement(folder: Path, idle, shadow_size: int, problems: Problems):
 
     cy = centre[0][1]
     x0, y0, x1, y1 = bounds(ring)
-    size = [x1 - x0 + 1, y1 - y0 + 1]
+    feet_up = height - (cy + 1)  # the feet above the frame's bottom
+    size = [x1 - x0 + 1, y1 - y0 + 1, height - top - feet_up]
     # The position is the frame's bottom centre; resolve puts a box at x - w/2 + offsetX, y - h + offsetY.
     offset = [x0 + size[0] / 2 - width / 2, y1 + 1 - height]
     sort_offset = cy + 1 - height

@@ -359,6 +359,32 @@ TEST_SUITE("MovementSystem")
         CHECK(w.elevation().z == 0.f);
     }
 
+    TEST_CASE("a jumper clears a creature with a height, and one that comes down on it doesn't stand there but walks out")
+    {
+        JumpWorld w;
+        const EntityID narrow = w.addBox(140.f, 16.f, 40.f);
+        w.registry.add<ElevationComponent>(narrow); // a mover
+        w.walk(20);
+        CHECK(w.x() <= 132.f); // on the ground it blocks
+        w.registry.get<PositionComponent>(w.player)->x = 120.f;
+        w.walk(1, true);
+        w.walk(35);
+        CHECK(w.x() - 8.f > 156.f); // over it
+
+        JumpWorld v;
+        const EntityID wide = v.addBox(140.f, 160.f, 40.f);
+        v.registry.add<ElevationComponent>(wide);
+        v.stand(6, true); // up, to above its top
+        while (!v.elevation().grounded())
+            v.walk(1);
+        CHECK(v.elevation().z == 0.f); // on the ground, not on its back
+        REQUIRE(v.x() + 8.f > 140.f); // inside its box
+        REQUIRE(v.x() - 8.f < 300.f);
+        const float landed = v.x();
+        v.walk(10);
+        CHECK(v.x() > landed); // and not stuck
+    }
+
     TEST_CASE("a box without a height blocks at any z")
     {
         JumpWorld w;

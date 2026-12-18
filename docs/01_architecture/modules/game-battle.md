@@ -336,8 +336,8 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 - An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only the dash motion
   exists; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
 - The dodge (H08, D85): Tackle winds up for 0.35 s (`windup`; the player may walk meanwhile, an opponent stands) before it rushes, and hits only up to 0.25 tiles (`reach`)
-  above its user's feet. A jump at the tell lifts the target's feet above the reach; its body (creatures have no top)
-  still blocks, so the dash turns back with no hit. `useMove` refuses a user in a jump's or a fall's arc
+  above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
+  blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc
   (`BattleError::Airborne`), so no move starts in the air; the press is kept like one on cooldown and fires in the landing step if that comes within `battle.attackBuffer` (M04). Busy and Airborne come
   from `ActorRules::constraintsOf` (actor_state M01), checked in the order Busy, Hurt (M05b), cooldown, Airborne; a user without an `ActionComponent` is refused before them (`CannotAct`, M02). The opponent never jumps
   (`BattleAISystem` doesn't, and combatants skip `CreatureAISystem`).

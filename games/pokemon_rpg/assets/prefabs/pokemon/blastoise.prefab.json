@@ -3,7 +3,7 @@
   "components": {
     "sprite": { "sortOffset": -15 },
     "animation": { "set": "blastoise", "initial": "idle" },
-    "collider": { "offset": [0, -12], "size": [22, 8] },
+    "collider": { "offset": [0, -12], "size": [22, 8, 25] },
     "creature": { "species": "blastoise" },
     "healthBar": { "offset": 40 }
   }

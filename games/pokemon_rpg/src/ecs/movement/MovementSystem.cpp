@@ -83,7 +83,8 @@ namespace
         {
             const float dx = velocity->vx * dt;
             const Volume testX = CollisionQuery::volumeOf(collision, position->x + dx, position->y, z);
-            if (!navigation.isBlocked(testX, id) && navigation.inBounds(testX.footprint) &&
+            const Volume here = CollisionQuery::volumeOf(collision, position->x, position->y, z);
+            if (!navigation.isStepBlocked(here, testX, id) && navigation.inBounds(testX.footprint) &&
                 navigation.isPassable(testX.footprint, allowedModes))
             {
                 position->x += dx;
@@ -97,7 +98,8 @@ namespace
         {
             const float dy = velocity->vy * dt;
             const Volume testY = CollisionQuery::volumeOf(collision, position->x, position->y + dy, z);
-            if (!navigation.isBlocked(testY, id) && navigation.inBounds(testY.footprint) &&
+            const Volume here = CollisionQuery::volumeOf(collision, position->x, position->y, z);
+            if (!navigation.isStepBlocked(here, testY, id) && navigation.inBounds(testY.footprint) &&
                 navigation.isPassable(testY.footprint, allowedModes))
             {
                 position->y += dy;

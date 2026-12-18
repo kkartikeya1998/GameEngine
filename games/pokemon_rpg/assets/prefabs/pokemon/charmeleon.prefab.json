@@ -3,7 +3,7 @@
   "components": {
     "sprite": { "sortOffset": -23 },
     "animation": { "set": "charmeleon", "initial": "idle" },
-    "collider": { "offset": [0, -21], "size": [14, 6] },
+    "collider": { "offset": [0, -21], "size": [14, 6, 31] },
     "creature": { "species": "charmeleon" },
     "healthBar": { "offset": 54 }
   }

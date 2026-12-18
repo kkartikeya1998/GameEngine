@@ -28,12 +28,15 @@ namespace CollisionQuery {
     // (so a moving entity doesn't collide with its own not-yet-updated box).
     // Candidates come from the spatial index by footprint; the overlap is
     // checked against their current Position, Collision and elevation (z of
-    // their ElevationComponent, else 0) (S29, D39).
+    // their ElevationComponent, else 0) (S29, D39). With `from`, where `self`
+    // comes from, a mover (an entity with an ElevationComponent) that overlaps
+    // that already doesn't block.
     bool isAreaBlocked(const engine::Registry& registry, const SpatialIndex& index, const Volume& volume,
-                       engine::EntityID self = engine::NullEntity);
+                       engine::EntityID self = engine::NullEntity, const Volume* from = nullptr);
 
     // The floor under `volume` (INavigationQuery::floorUnder): of the solid
-    // entities other than `self` whose footprint overlaps the volume's, the
+    // entities other than `self` that aren't movers (no ElevationComponent: nobody
+    // stands on a Pokemon) and whose footprint overlaps the volume's, the
     // highest finite top that is at or below volume.span.bottom and above the
     // ground (z 0). Its depth is that entity's spriteDepth, or its position's y
     // without a sprite. A default Floor (the ground) if there is none.
