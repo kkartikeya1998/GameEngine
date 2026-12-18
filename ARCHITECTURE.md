@@ -20,8 +20,9 @@ Signatures shown are the current ones. For how the code works in detail, see [do
 | [docs/06_exp_evo/PROGRESS.md](docs/06_exp_evo/PROGRESS.md) | The finished experience-and-evolution plan (E01–E10) |
 | [docs/10_height/](docs/10_height/README.md) | Height and jumping (finished): z, the floor, the jump, shadows, the dodge (H01–H09) |
 | [docs/11_actor_state/](docs/11_actor_state/README.md) | Actor state (finished): action, intent, rules, hurt, locomotion and flying (M01–M07d); merging the branch |
+| [docs/12_swarm/](docs/12_swarm/README.md) | Swarms (active): wild Pokemon that stay together, with or without a leader (W01–W05) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
-| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D117), open questions for the owner |
+| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D126), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
 
 The version of this file before the restructure is in git history at `ec76273`; the one before the refactor
@@ -659,7 +660,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | `ElevationMode`'s `Flying`, entered by nothing | `Hovering {base, t}`, written by `VerticalMotion::hover` (eases to `game.json` `flight.height` above the floor, bobs) for a mover whose `locomotion` mode is `flying` (passable ground and water, no jump: `ActorConstraints::jumpAllowed`, the `hover` clip) (D110–D113, D115) ✔ (actor_state M07a) | M07a |
 | nothing changed how an actor travels at run time | take-off and landing: the intent's `locomotion` press, `LocomotionRules::request`/`touchDown` (the only writers of the mode), a landing hover without the bob, the wander AI's 1-in-4 roll for a creature with both modes (D110) ✔ (actor_state M07b) | M07b |
 | a flyer above every dash's reach could never be hit | in a battle a flyer hovers at `game.json` `flight.battleHeight`, inside the reach, and may start a move while hovering (`ActionRefusal::Airborne` is an arc only) (D114) ✔ (actor_state M07c) | M07c |
-| the flock of viridian_forest stayed together only by copied `allowedTiles` (D117) | a swarm (`SwarmComponent`, named by the map, D118) with a focus set by `SwarmSystem`, around which `CreatureAISystem` picks its members' targets (D119) ✔ (swarm W02; W03: without a leader); the shipped one comes with W04 | W01–W03 |
+| the flock of viridian_forest stayed together only by copied `allowedTiles` (D117) | a swarm (`SwarmComponent`, named by the map, D118) with a focus set by `SwarmSystem`, around which `CreatureAISystem` picks its members' targets (D119) ✔ (swarm W02; W03: without a leader); viridian_forest's Fearow leads its four Spearow (D125) ✔ (W04) | W01–W04 |
 
 ## 10. Non-goals
 

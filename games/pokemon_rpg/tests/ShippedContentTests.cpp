@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -53,6 +54,8 @@
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/TileRestrictionComponent.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
@@ -241,7 +244,7 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.startScene == "route_1");
         CHECK(f.content.scenes.size() == 2);
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 13}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 14}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -629,23 +632,25 @@ TEST_SUITE("ShippedContent")
         }
     }
 
-    // M07d: four Spearow held to one block of the north-east, a Fearow in the north-west; all of them fly, and
-    // land and take off again.
-    TEST_CASE("the flock of viridian_forest flies, the Spearow ambush and keep to one block, the Fearow battles")
+    // Swarm W04: four Spearow led by a Fearow in the north-east; all of them fly, and land and take off again.
+    TEST_CASE("the swarm of viridian_forest flies, led by the Fearow, which battles; the Spearow ambush")
     {
         const Fixture f;
         Registry world;
         SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
-        std::vector<std::string> flyers;
+        const float tile = GameConfig{}.tileSize;
+
+        std::map<std::string, EntityID> flyers; // by target key
         world.each<InteractableComponent>([&](EntityID id, const InteractableComponent &interactable)
         {
             const auto *locomotion = world.get<LocomotionComponent>(id);
             if (!locomotion || kindOf(locomotion->mode) != LocomotionKind::Flying)
                 return;
             CAPTURE(interactable.targetKey);
-            flyers.push_back(interactable.targetKey);
+            flyers.emplace(interactable.targetKey, id);
             CHECK(locomotion->modes.has(LocomotionKind::OnFoot));
             CHECK(world.has<WildComponent>(id));
+            CHECK_FALSE(world.has<TileRestrictionComponent>(id)); // the territory holds it
             REQUIRE(interactable.options.size() == 1);
             const auto *creature = world.get<CreatureComponent>(id);
             REQUIRE(creature != nullptr);
@@ -653,26 +658,39 @@ TEST_SUITE("ShippedContent")
             {
                 CHECK(creature->species == f.assets.handle<Species>("fearow"));
                 CHECK(interactable.options[0].interactionId == "wild_battle");
-                CHECK_FALSE(world.has<TileRestrictionComponent>(id));
                 return;
             }
             CHECK(creature->species == f.assets.handle<Species>("spearow"));
             CHECK(interactable.options[0].interactionId == "wild_ambush");
             CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Proximity);
-            CHECK(interactable.options[0].radius == doctest::Approx(1.25f * GameConfig{}.tileSize));
-            const auto *tiles = world.get<TileRestrictionComponent>(id);
-            REQUIRE(tiles != nullptr);
-            CHECK(tiles->allowedTiles.size() == 10);
-            for (int x = 4; x <= 8; ++x)
-                for (int y = 0; y <= 1; ++y)
-                    CHECK(tiles->isAllowed(x, y));
-            CHECK_FALSE(tiles->isAllowed(3, 1));
-            CHECK_FALSE(tiles->isAllowed(6, 2));
+            CHECK(interactable.options[0].radius == doctest::Approx(1.25f * tile));
         });
-        std::ranges::sort(flyers);
-        CHECK(flyers == std::vector<std::string>{"viridian_forest/fearow_1", "viridian_forest/spearow_1",
-                                                 "viridian_forest/spearow_2", "viridian_forest/spearow_3",
-                                                 "viridian_forest/spearow_4"});
+        REQUIRE(flyers.size() == 5);
+
+        const std::vector<EntityID> swarms = world.collect<SwarmComponent>();
+        REQUIRE(swarms.size() == 1);
+        const SwarmComponent &swarm = *world.get<SwarmComponent>(swarms[0]);
+        CHECK(swarm.leader == flyers["viridian_forest/fearow_1"]);
+        CHECK(swarm.members ==
+              std::vector<EntityID>{flyers["viridian_forest/spearow_1"], flyers["viridian_forest/spearow_2"],
+                                    flyers["viridian_forest/spearow_3"], flyers["viridian_forest/spearow_4"]});
+
+        // The territory is x 4-9, y 0.5-2 tiles, and everyone starts in it.
+        const auto inTerritory = [&](Vec2f point) { return SwarmSystem::clampToTerritory(world, swarms[0], point); };
+        CHECK(inTerritory({0.f, 0.f}) == Vec2f{4.f * tile, 0.5f * tile});
+        CHECK(inTerritory({11.f * tile, 7.f * tile}) == Vec2f{9.f * tile, 2.f * tile});
+        for (const auto &[key, id] : flyers)
+        {
+            CAPTURE(key);
+            const auto &position = *world.get<PositionComponent>(id);
+            const Vec2f at{position.x, position.y};
+            CHECK(inTerritory(at) == at);
+        }
+
+        // No Spearow at rest can ambush a player who has just arrived.
+        const SpawnPoint arrival = f.scene("viridian_forest").spawns.at("from_route_1");
+        const Vec2f nearest = inTerritory({arrival.x, arrival.y});
+        CHECK(std::hypot(arrival.x - nearest.x, arrival.y - nearest.y) > 1.25f * tile);
     }
 
     TEST_CASE("the nine starters have their types, and Charizard flies")

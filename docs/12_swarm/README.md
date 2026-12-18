@@ -1,0 +1,37 @@
+# Swarms
+
+A **swarm** is a group of wild Pokemon that stays together: its members rest near each other and travel together. A
+**led** swarm gathers around its leader, and the next member leads when the leader faints. A **leaderless** one goes
+from place to place as a group. A swarm is content: a new one needs no C++.
+
+| Document | Role |
+|---|---|
+| [PLAN.md](PLAN.md) | Steps W01–W05: the model, the numbers, the fixed step, the smoke test |
+| [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log |
+| [DECISIONS.md](../02_refactor/DECISIONS.md) | D118–D126 (shared log) |
+
+How the code does it now: [game-ecs](../01_architecture/modules/game-ecs.md) (`SwarmSystem`, `CreatureAISystem`),
+[game-session](../01_architecture/modules/game-session.md) (the checks, the spawn, the fixed step). The content format:
+[FORMAT §7](../04_assets/FORMAT.md#7-components).
+
+## In short
+
+- `SwarmSystem` decides **where** a swarm gathers (its focus); `CreatureAISystem` decides **how** each member goes there.
+- The focus is the leader's target while it walks, else its position. Without a leader it is a new tile every 6–10 s.
+- A member more than `spread` plus 0.25 tile from the focus is called: it sets off within 0.4 s, or turns if it walks.
+- Everything stays in the territory, a box of `roam` tiles to each side of the swarm's position.
+- A battle is still one against one. A member comes back to the others after it.
+
+## The shipped swarm
+
+`forest_swarm` in viridian_forest, at (6.5, 1.25) with `roam` [2.5, 0.75], so the tiles x 4–9, y 0.5–2. The Fearow
+(levels 6–8, battles on a press) leads four Spearow (levels 3–5, ambush within 1.25 tiles). Reaching the Fearow means
+passing the Spearow (D125).
+
+## Add one
+
+1. Place its wild Pokemon in the map (`games/pokemon_rpg/maps/<id>.tmj`), each with a name, without
+   `wander.allowedTiles`.
+2. Add a point of class `swarms/flock` at the centre of the territory, with the string properties `swarm.members`
+   (`["spearow_1", "spearow_2"]`), `swarm.roam` (`[2.5, 0.75]`) and, for a led one, `swarm.leader`.
+3. Run `python games/pokemon_rpg/scripts/import_tiled.py`. A mistake stops the game's start with its path.
