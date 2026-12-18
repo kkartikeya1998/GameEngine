@@ -1119,6 +1119,8 @@ TEST_SUITE("ShippedContent")
         for (const engine::AssetFile &file : engine::findAssetFiles(std::filesystem::path(GAME_ASSETS_DIR) / "prefabs",
                                                                     ".prefab.json"))
         {
+            if (file.id.starts_with("forms/"))
+                continue; // a Pokemon's look: a mover only as part of one
             const auto entity = f.content.prefabs.spawn(f.registry, file.id, kPosition);
             if (entity.ok()) // a template can't be spawned alone
                 check(file.id, entity.value());
