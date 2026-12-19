@@ -40,7 +40,8 @@ std::optional<AIMove> of(const MoveMotion &motion, std::size_t slot, float tileS
     {
         move.kind = AIMove::Kind::Wave;
         move.range = wave->range * tileSize;
-        move.size = wave->size * tileSize;
+        move.size = wave->width * tileSize;
+        move.depth = wave->depth * tileSize;
         move.top = wave->height * tileSize;
         move.delay = wave->windup;
         move.speed = wave->speed * tileSize;

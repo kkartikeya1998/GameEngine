@@ -79,7 +79,8 @@ namespace
         wave.aim = start.aim;
         wave.windup = motion.windup;
         wave.shape = WaveShape{motion.range * start.tileSize, motion.speed * start.tileSize,
-                               motion.size * start.tileSize, motion.height * start.tileSize};
+                               motion.width * start.tileSize, motion.depth * start.tileSize,
+                               motion.height * start.tileSize};
         return MotionState{wave};
     }
 

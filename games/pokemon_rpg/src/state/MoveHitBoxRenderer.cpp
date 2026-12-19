@@ -78,8 +78,10 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
     registry.each<WaveComponent, PositionComponent>(
         [&](EntityID, const WaveComponent &wave, const PositionComponent &pos)
     {
-        submitBox(renderSystem, WaveSystem::footprintOf({pos.x, pos.y}, wave.shape),
-                  ZSpan{wave.z, wave.z + wave.shape.height}, pos.y);
+        submitEdge(renderSystem,
+                   HitShape::convexEdge(WaveSystem::footprintOf({pos.x, pos.y}, wave.dir, wave.shape),
+                                        MoveHitBoxRenderer::kDots),
+                   ZSpan{wave.z, wave.z + wave.shape.height}, pos.y);
     });
 
     registry.each<ProjectileComponent, PositionComponent>(
@@ -103,7 +105,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         [&](EntityID, const ConeComponent &cone, const PositionComponent &pos)
     {
         submitEdge(renderSystem,
-                   HitShape::triangleEdge(ConeSystem::triangleOf({pos.x, pos.y}, cone), MoveHitBoxRenderer::kDots),
+                   HitShape::convexEdge(ConeSystem::triangleOf({pos.x, pos.y}, cone), MoveHitBoxRenderer::kDots),
                    ZSpan{cone.z, cone.z + cone.shape.height}, pos.y);
     });
 

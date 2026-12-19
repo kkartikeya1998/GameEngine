@@ -253,7 +253,7 @@ TEST_SUITE("SessionContent")
             "image": "assets://fx/splash.png", "frame": [32, 16], "layout": "rows8", "durations": [6]}, "hit": {
             "image": "assets://fx/splash.png", "frame": [32, 16], "layout": "rows8", "durations": [6]}}})");
         folder.write("moves/splash.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
-            "motion": {"type": "wave", "range": 2, "speed": 4, "size": 1, "height": 0.25},
+            "motion": {"type": "wave", "range": 2, "speed": 4, "width": 1, "depth": 0.5, "height": 0.25},
             "effects": {"cast": "fx/splash", "travel": "fx/splash", "hit": "fx/splash"}})");
         const std::string path = folder.path().string();
         const auto broken = TestAssets::makeAssets({"creatures", path.c_str()});

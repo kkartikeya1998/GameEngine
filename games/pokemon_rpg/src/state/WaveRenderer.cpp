@@ -1,5 +1,7 @@
 #include "pokemon_rpg/state/WaveRenderer.h"
 
+#include <algorithm>
+
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
@@ -11,7 +13,6 @@
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::Color;
 using engine::EntityID;
 using engine::FloatRect;
@@ -27,10 +28,12 @@ namespace
     constexpr Color kWater{56, 136, 248, 150};
 }
 
-FloatRect WaveRenderer::rectOf(Vec2f centre, const WaveShape &shape, float z)
+FloatRect WaveRenderer::rectOf(Vec2f centre, Vec2f dir, const WaveShape &shape, float z)
 {
-    const AABB box = WaveSystem::footprintOf(centre, shape);
-    return FloatRect{{box.x, box.y - z}, {box.width, box.height}};
+    const HitShape::Quad corners = WaveSystem::footprintOf(centre, dir, shape);
+    const auto [left, right] = std::ranges::minmax(corners, {}, &Vec2f::x);
+    const auto [top, bottom] = std::ranges::minmax(corners, {}, &Vec2f::y);
+    return FloatRect{{left.x, top.y - z}, {right.x - left.x, bottom.y - top.y}};
 }
 
 void WaveRenderer::submit(RenderSystem &renderSystem, const Registry &registry)
@@ -40,7 +43,7 @@ void WaveRenderer::submit(RenderSystem &renderSystem, const Registry &registry)
     {
         if (registry.has<SpriteAssetComponent>(id))
             return; // it has art, drawn with the other sprites
-        const FloatRect rect = rectOf({pos.x, pos.y}, wave.shape, wave.z);
+        const FloatRect rect = rectOf({pos.x, pos.y}, wave.dir, wave.shape, wave.z);
         renderSystem.submitRect(RenderLayer::Projectiles, pos.y, rect.position.x, rect.position.y, rect.size.x,
                                 rect.size.y, kWater);
     });

@@ -22,15 +22,14 @@ bool ellipseOverlaps(Vec2f centre, Vec2f radii, const AABB &box)
     return dx * dx + dy * dy < 1.f;
 }
 
-bool triangleOverlaps(const Triangle &triangle, const AABB &box)
+bool convexOverlaps(std::span<const Vec2f> corners, const AABB &box)
 {
-    const std::array<Vec2f, 4> corners{Vec2f{box.x, box.y}, Vec2f{box.x + box.width, box.y},
-                                       Vec2f{box.x, box.y + box.height},
-                                       Vec2f{box.x + box.width, box.y + box.height}};
+    const Quad boxCorners{Vec2f{box.x, box.y}, Vec2f{box.x + box.width, box.y},
+                          Vec2f{box.x + box.width, box.y + box.height}, Vec2f{box.x, box.y + box.height}};
     // Two convex shapes are apart if the line along a side of one of them separates them.
     const auto separates = [&](Vec2f axis)
     {
-        const auto range = [axis](const auto &points)
+        const auto range = [axis](std::span<const Vec2f> points)
         {
             float low = points[0].x * axis.x + points[0].y * axis.y;
             float high = low;
@@ -41,20 +40,27 @@ bool triangleOverlaps(const Triangle &triangle, const AABB &box)
             }
             return Vec2f{low, high};
         };
-        const Vec2f a = range(triangle);
-        const Vec2f b = range(corners);
+        const Vec2f a = range(corners);
+        const Vec2f b = range(boxCorners);
         return a.y <= b.x || b.y <= a.x;
     };
     if (separates({1.f, 0.f}) || separates({0.f, 1.f}))
         return false;
-    for (std::size_t i = 0; i < triangle.size(); ++i)
+    for (std::size_t i = 0; i < corners.size(); ++i)
     {
-        const Vec2f from = triangle[i];
-        const Vec2f to = triangle[(i + 1) % triangle.size()];
-        if (separates({from.y - to.y, to.x - from.x}))
+        const Vec2f from = corners[i];
+        const Vec2f to = corners[(i + 1) % corners.size()];
+        if (from != to && separates({from.y - to.y, to.x - from.x})) // a side without a length has no line
             return false;
     }
     return true;
+}
+
+Quad boxTowards(Vec2f from, Vec2f dir, float length, float width)
+{
+    const Vec2f along = dir * length;
+    const Vec2f half = Vec2f{-dir.y, dir.x} * (width / 2.f);
+    return {from - half, from - half + along, from + half + along, from + half};
 }
 
 std::vector<Vec2f> ellipseEdge(Vec2f centre, Vec2f radii, float spacing)
@@ -70,13 +76,13 @@ std::vector<Vec2f> ellipseEdge(Vec2f centre, Vec2f radii, float spacing)
     return points;
 }
 
-std::vector<Vec2f> triangleEdge(const Triangle &triangle, float spacing)
+std::vector<Vec2f> convexEdge(std::span<const Vec2f> corners, float spacing)
 {
     std::vector<Vec2f> points;
-    for (std::size_t i = 0; i < triangle.size(); ++i)
+    for (std::size_t i = 0; i < corners.size(); ++i)
     {
-        const Vec2f from = triangle[i];
-        const Vec2f to = triangle[(i + 1) % triangle.size()];
+        const Vec2f from = corners[i];
+        const Vec2f to = corners[(i + 1) % corners.size()];
         const int count = std::max(1, static_cast<int>(std::ceil(std::hypot(to.x - from.x, to.y - from.y) / spacing)));
         for (int k = 0; k < count; ++k)
         {

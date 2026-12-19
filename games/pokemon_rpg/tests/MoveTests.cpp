@@ -147,12 +147,13 @@ TEST_SUITE("Moves")
         CHECK(as<DashMotion>(noTell).windup == 0.f);
     }
 
-    TEST_CASE("a wave reads its range, speed, size and height in tiles; the windup is optional")
+    TEST_CASE("a wave reads its range, speed, width, depth and height in tiles; the windup is optional")
     {
         const MotionRegistry motions = MotionRegistry::withBuiltinMotions();
         Errors errors;
         const nlohmann::json json = nlohmann::json::parse(
-            R"({"motion": {"type": "wave", "range": 4, "speed": 7, "size": 1.5, "height": 0.25}})");
+            R"({"motion": {"type": "wave", "range": 4, "speed": 7, "width": 1.5, "depth": 0.5,
+                           "height": 0.25}})");
         JsonReader reader(json, "", errors);
         const auto motion = motions.parseEntry(reader, "motion");
         reader.finish();
@@ -161,7 +162,8 @@ TEST_SUITE("Moves")
         const WaveMotion &wave = as<WaveMotion>(motion);
         CHECK(wave.range == 4.f);
         CHECK(wave.speed == 7.f);
-        CHECK(wave.size == 1.5f);
+        CHECK(wave.width == 1.5f);
+        CHECK(wave.depth == 0.5f);
         CHECK(wave.height == 0.25f);
         CHECK(wave.windup == 0.f);
     }

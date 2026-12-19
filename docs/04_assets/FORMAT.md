@@ -308,9 +308,10 @@ tell; the player may walk meanwhile, an opponent stands), then rushes up to `ran
 opponent it touches whose feet are less than `reach` tiles above the dasher's; one that has jumped higher is missed (the
 dodge): the dash goes on under it, or turns back where it is in the way. `reach` is optional (> 0 when given; without it the dash hits at
 any height) and so is `windup` (≥ 0 when given, 0 = no tell, the default). `wave` (Surf) plays the same clip for `windup` seconds (optional, the
-same), then sends a square of `size` tiles towards the aim, `range` tiles at `speed` tiles/s, while its user is free
-again. It goes through bodies and walls and hits every opponent it passes over, once each, whose feet are less than
-`height` tiles above where its user stood; all four are required and > 0. `projectile` (Ember) plays
+same), then sends a front towards the aim, `range` tiles at `speed` tiles/s, while its user is free
+again: a box `width` tiles across its way and `depth` along it, turned with the aim (D194), whose back starts at the user's middle. So it reaches `range` + `depth` tiles.
+It goes through bodies and walls and hits every opponent when it gets to them, once each, whose feet are less than
+`height` tiles above where its user stood; all five are required and > 0. `projectile` (Ember) plays
 the clip and frees its user in the same way, then sends a cube of `size` tiles straight towards the aim, up to `range` tiles at `speed` tiles/s, its
 middle `height` tiles above its user's feet (all four required and > 0). It hits the first opponent it touches and is over there,
 or at a wall, a solid prop or the edge of the field or map. `burst` (Lava Plume, Whirlpool) plays the clip and frees its user in the same way,
@@ -329,7 +330,7 @@ An unknown motion type is an error. New motion types are added in C++ to `Motion
 `cast` is played once on the user from the start of the `windup`, which should be as long as the clip needs to its release (D161); it
 vanishes if the windup is cut short. `hit` is played once on each target the move hits. `travel` is what a `wave` or a `projectile` shows on its way,
 drawn pointing right and turned with the aim (D160), and the set's clip `end`, if it has one, is played once where the wave is over. A wave
-without it is a blue square; a dash shows none. A projectile needs a `travel`, and has an `impact` instead of a `hit`: played once where it is over,
+without it is a blue box; a dash shows none. A projectile needs a `travel`, and has an `impact` instead of a `hit`: played once where it is over,
 whatever stopped it. Only a projectile has one. A cone needs a `travel`, shown while it blows, with its tip at the user, and its `end` is played where it was over.
 A burst needs a `burst`, a ring on the ground that is played once where it goes off; only a burst has one. An unknown set, one without the clip, or a `cast`, `hit`, `end`, `impact` or `burst` clip that loops, is an error.
 

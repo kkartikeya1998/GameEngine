@@ -58,14 +58,14 @@ CATALOG.html                                 browse everything offline
 
 Playing the clip from start to end on the moving wave would look wrong, for three reasons:
 
-1. **It is too long.** Surf's wave lives `range / speed`, about 0.5 s; the clip lasts 1.4 s. So it is cut into two
+1. **It is too long.** Surf's wave lives `range / speed`, about 0.6 s (0.5 s before D194); the clip lasts 1.4 s. So it is cut into two
    clips: `travel` (the rise, then frame 4 held) and `end` (frames 5 to 19, the break).
 2. **It moves inside its canvas.** The middle of the swell goes from x = 16 to 44 in frames 0–4. The wave entity moves as
    well, so the art would run ahead of the hit area. `frameOffsets` cancels it.
 3. **The wave entity is destroyed when it is over.** The break is an entity of its own that outlives it. It plays however the wave
    ended: at its range, at the edge of the field or map, or because its user stopped fighting (D163).
 
-At `pixelsPerTile` 64, as the Pokemon have, the crest is only 0.8 tiles wide, while Surf's `size`, its hit area, is 1.5. The owner
+At `pixelsPerTile` 64, as the Pokemon have, the crest is only 0.8 tiles wide, while Surf's hit area was a square of 1.5 tiles (since D194 it is a front of 1.3 by 0.25). The owner
 wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. A Debug build outlines the box it hits with (§10). Its pixels are then 1.6 times a Pokemon's.
 
 The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, which says only what is a choice:
@@ -127,7 +127,7 @@ file is set to it by hand, since `impact_ms` is only in `pack.json`: 0.42 for `w
 | ~~One-shot effects~~ | Done in step 2: `OneShotEffect::spawn`, a sprite that lives as long as its clip | A, B, F, G |
 | ~~A move naming its effects~~ | Done: `effects.cast`, `travel` (with its end) and `hit` | F, G and the end of A and B |
 | ~~A ring around someone~~ | Done in step 4: two sprites, its back behind them and its front before them (`EffectPart`) | D |
-| Depth | A wave with art sorts by y among the characters, a quarter of its size in front of its middle. It ignores the top its user stands on, so from a box it may be drawn behind that box. A burst ignores it too | D, E |
+| Depth | A wave with art sorts by y among the characters, half way from its middle to the lowest point of its turned footprint. It ignores the top its user stands on, so from a box it may be drawn behind that box. A burst ignores it too | D, E |
 
 Limits of the battle system that no art changes:
 
@@ -233,7 +233,7 @@ Surf's power is 90, as in the games since generation VI (it was 50 before step 1
 ## 10. Projectiles (step 3)
 
 **Hit boxes (3b):** a Debug build draws the box every move hits with, in magenta (`MoveHitBoxRenderer`): the footprint at the bottom and at
-the top of its span, for a wave, a projectile and a dash on its way out. Release draws none. A dash or a short shot may show it for a few frames only.
+the top of its span, for a wave (dotted, as it is turned), a projectile and a dash on its way out. Release draws none. A dash or a short shot may show it for a few frames only.
 
 Decided by the owner on 2026-12-19 (D164). `ProjectileSystem` runs them.
 
@@ -310,7 +310,7 @@ Decided by the owner on 2026-12-19 (D168 to D171). `BattleAISystem` decides; `AI
 | Whirlpool | 2.25 |
 | Flamethrower | 1.6 from the edge of its own box |
 | Lava Plume | 0.84 to the sides, 0.27 up and down |
-| Surf | 2.85 |
+| Surf | 2.73 |
 
 - **If the player keeps away:** after 6 s out of the move's reach it draws another one (`BattleAISystem::CHOICE_LIMIT`).
 - **Walls (D169):** it doesn't shoot at a wall or a high prop, but goes on walking towards the player. It finds no way round. Tackle and Surf aren't checked.
