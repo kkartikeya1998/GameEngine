@@ -40,10 +40,12 @@
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/presence/Presence.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
@@ -743,6 +745,44 @@ TEST_SUITE("GameplayRenderer")
         CHECK(counts() == without);
         REQUIRE(Presence::comeBack(registry, spatial, navigation, wild, 0.f));
         CHECK(counts() == with);
+    }
+
+    TEST_CASE("one that fainted is drawn as before, shadow included, and neither while it is hidden in a blink (D176)")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        Registry &registry = fixture.session->world().registry();
+        fixture.draw(FontHandle{});
+        const std::size_t without = fixture.frame.sprites.size();
+
+        const PositionComponent at = fixture.playerPosition();
+        const EntityID wild = registry.create();
+        registry.add<PositionComponent>(wild, at.x + 60.f, at.y);
+        registry.add<SpriteAssetComponent>(wild, "box", RenderLayer::Characters);
+        registry.add<SpriteFrameComponent>(wild, "box", "box.png", IntRect{{0, 0}, {30, 10}}, 16);
+        registry.add<CollisionComponent>(wild, 0.f, 0.f, 12.f, 10.f);
+        registry.add<ElevationComponent>(wild).z = 6.f;
+        fixture.draw(FontHandle{});
+        const std::vector<SpriteDraw> alive = fixture.frame.sprites;
+        REQUIRE(alive.size() == without + 2); // the sprite and its shadow
+
+        FaintEffect::spawn(registry, fixture.loaded.assets, wild, fixture.config.battle);
+        registry.destroy(wild);
+        fixture.draw(FontHandle{});
+        REQUIRE(fixture.frame.sprites.size() == alive.size());
+        for (std::size_t i = 0; i < alive.size(); ++i)
+        {
+            CAPTURE(i);
+            CHECK(fixture.frame.sprites[i].position == alive[i].position);
+            CHECK(fixture.frame.sprites[i].scale == alive[i].scale);
+            CHECK(fixture.frame.sprites[i].textureRect == alive[i].textureRect);
+        }
+        LifetimeSystem::update(registry, 0.25f); // in its first blink
+        fixture.draw(FontHandle{});
+        CHECK(fixture.frame.sprites.size() == without);
+        LifetimeSystem::update(registry, 0.12f);
+        fixture.draw(FontHandle{});
+        CHECK(fixture.frame.sprites.size() == alive.size());
     }
 
     TEST_CASE("the shadow is drawn at the floor under its entity, as wide as its footprint, half as wide at the jump's height")

@@ -323,6 +323,7 @@ TEST_SUITE("ContentManifestLoader")
         const BattleTuning none = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle;
         CHECK(none.attackBuffer == doctest::Approx(0.25f));
         CHECK(none.hurtTime == doctest::Approx(0.2f));
+        CHECK(none.faintBlink == doctest::Approx(0.12f));
         CHECK(none.attackers == 1);
         CHECK(none.circle == doctest::Approx(1.5f));
         CHECK(none.reserveCircle == doctest::Approx(2.f));
@@ -335,6 +336,7 @@ TEST_SUITE("ContentManifestLoader")
         const BattleTuning set = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("battle"))).battle;
         CHECK(set.attackBuffer == doctest::Approx(0.4f));
         CHECK(set.hurtTime == doctest::Approx(0.3f));
+        CHECK(set.faintBlink == doctest::Approx(0.2f));
         CHECK(set.attackers == 2);
         CHECK(set.circle == doctest::Approx(1.25f));
         CHECK(set.reserveCircle == doctest::Approx(2.5f));
@@ -351,9 +353,10 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 12 errors:"
+              "ContentManifest: 13 errors:"
               "\n  " + at + "battle.attackBuffer: must be > 0" +
               "\n  " + at + "battle.hurtTime: must be > 0" +
+              "\n  " + at + "battle.faintBlink: must be > 0" +
               "\n  " + at + "battle.attackers: must be >= 1" +
               "\n  " + at + "battle.circle: must be > 0" +
               "\n  " + at + "battle.reserveCircle: must be > 0" +

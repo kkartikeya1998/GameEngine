@@ -17,6 +17,8 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/time/FrameTime.h"
 #include "pokemon_rpg/content/metadata/Species.h"
@@ -25,6 +27,7 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/presence/AwayComponent.h"
@@ -296,6 +299,44 @@ TEST_SUITE("TeamBattle")
         for (int i = 0; i < 30; ++i)
             f.tick();
         CHECK(f.where(f.leader) == TestTeam::kLeader);
+    }
+
+    TEST_CASE("each is seen fainting where it was, gone before the next one comes and before the fade (D176, D177)")
+    {
+        Fixture f("team_battle_faint");
+        f.talk();
+        const std::vector<EntityID> party = f.opponents();
+        REQUIRE(party.size() == 3);
+        for (EntityID id : party)
+        {
+            f.registry.add<engine::SpriteAssetComponent>(id, "no_set", engine::RenderLayer::Characters);
+            f.registry.add<engine::SpriteFrameComponent>(id, "still", "still.png", engine::IntRect{{0, 0}, {16, 16}}, 16);
+        }
+        const auto pictures = [&] { return f.registry.collect<FaintComponent>(); };
+        for (std::size_t i = 0; i < party.size(); ++i)
+        {
+            CAPTURE(i);
+            REQUIRE(f.tickInto(BattlePhase::Fighting));
+            CHECK(pictures().empty());
+            f.faint(party[i]);
+            CHECK_FALSE(f.present(party[i]));
+            REQUIRE(pictures().size() == 1);
+            const auto *away = f.registry.get<AwayComponent>(party[i]);
+            REQUIRE(away != nullptr);
+            CHECK(f.where(pictures()[0]) == Vec2f{away->position.x, away->position.y});
+        }
+        REQUIRE(f.session.battles().phase() == BattlePhase::Outro);
+        CHECK(f.exp.size() == 3); // at once
+        while (!pictures().empty())
+        {
+            CHECK(f.session.battles().phaseProgress() == 0.f);
+            f.tick(walking(1.f, 0.f)); // it is decided: nobody walks
+        }
+        CHECK(f.session.battles().phase() == BattlePhase::Outro);
+        CHECK(f.session.battles().phaseProgress() < 0.1f);
+        REQUIRE(f.tickToTheEnd());
+        f.checkRestored({party[1], party[2]});
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"You won!"});
     }
 
     TEST_CASE("nobody leaves the field while the battle runs; afterwards the player walks into it")

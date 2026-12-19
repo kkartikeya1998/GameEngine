@@ -18,6 +18,8 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/EngineExceptions.h"
@@ -30,6 +32,7 @@
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -196,6 +199,13 @@ namespace
         registry.add<FreeMovementComponent>(id, 60.f, 1.f);
         registry.add<WanderAIComponent>(id);
         return id;
+    }
+
+    // `id` gets a sprite, so it is seen fainting (FaintEffect).
+    void draw(Registry &registry, EntityID id)
+    {
+        registry.add<engine::SpriteAssetComponent>(id, "no_set", engine::RenderLayer::Characters);
+        registry.add<engine::SpriteFrameComponent>(id, "still", "still.png", engine::IntRect{{0, 0}, {16, 16}}, 16);
     }
 
     // Puts `target` (spawnOpponent's) and three more wild creatures, one, two
@@ -1131,6 +1141,78 @@ TEST_SUITE("GameSession")
         CHECK(ended[0].outcome == BattleOutcome::Won);
         for (int i = 0; i < 3; ++i) // the opponent left the spatial index with the registry
             session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+    }
+
+    TEST_CASE("a win's dialogue opens when the opponent isn't seen fainting any more; the battle ends at once (D176, D177)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        draw(registry, wild);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+
+        int ended = 0;
+        const Subscription sub = f.events.subscribe<BattleEnded>([&ended](const BattleEnded &) { ++ended; });
+        registry.get<HealthComponent>(wild)->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        f.events.dispatch();
+        CHECK(ended == 1);
+        CHECK_FALSE(session->battles().isRunning());
+        CHECK_FALSE(registry.alive(wild));
+        REQUIRE(registry.collect<FaintComponent>().size() == 1);
+        CHECK(f.presenter.dialogues.empty());
+        CHECK(session->interactions().isRunning()); // so no other script, and no evolution, begins
+
+        SUBCASE("the player walks meanwhile")
+        {
+            const float x = playerX(*session);
+            const int ticks = tickUntil(*session, f.events, walking(1.f, 0.f), [&] { return !f.presenter.dialogues.empty(); });
+            CHECK(ticks == 55); // 0.92 s, the tick of the faint counted
+            CHECK(f.presenter.dialogues == std::vector<std::string>{"You won!"});
+            CHECK(registry.collect<FaintComponent>().empty());
+            CHECK(playerX(*session) > x);
+        }
+        SUBCASE("a map change takes both away")
+        {
+            session->requestMapChange(kSecond);
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+            f.events.dispatch();
+            CHECK(registry.collect<FaintComponent>().empty());
+            CHECK(session->battles().faintLeft() == 0.f);
+            tickUntil(*session, f.events, ActorIntentComponent{}, [] { return false; });
+            CHECK(f.presenter.dialogues.empty());
+        }
+    }
+
+    TEST_CASE("a loss doesn't wait for one that just fainted: that one blinks on under the dialogue")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        draw(registry, wild);
+        spawnFlock(*session, wild, 2);
+        pressInteract(*session, f.events);
+        registry.get<HealthComponent>(wild)->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        REQUIRE(session->battles().isRunning());
+        registry.get<HealthComponent>(session->player())->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        REQUIRE_FALSE(session->battles().isRunning());
+        CHECK(f.presenter.dialogues.size() == 1);
+
+        // The world is frozen from here on.
+        const std::vector<EntityID> pictures = registry.collect<FaintComponent>();
+        REQUIRE(pictures.size() == 1);
+        CHECK_FALSE(FaintEffect::isHidden(registry, pictures[0]));
+        session->playOutEffects(0.2f);
+        CHECK(FaintEffect::isHidden(registry, pictures[0]));
+        session->playOutEffects(0.12f);
+        CHECK_FALSE(FaintEffect::isHidden(registry, pictures[0]));
+        session->playOutEffects(0.6f);
+        CHECK_FALSE(registry.alive(pictures[0]));
     }
 
     TEST_CASE("a member's script starts the battle with its whole swarm, won when all have fainted (D128)")

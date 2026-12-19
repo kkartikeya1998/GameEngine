@@ -45,7 +45,8 @@ namespace ShadowRenderer
 
     // Submits every shadow, if `config` names one (SessionContent::load has
     // checked `assets` has it). The footprint is the collider's box, or a
-    // point at the position without a collider; `jumpHeight` in world px.
+    // point at the position without a collider; a faint's picture has its own (FaintEffect),
+    // and no shadow while it is hidden. `jumpHeight` in world px.
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry,
                 const engine::AssetDatabase &assets, const ShadowConfig &config, float jumpHeight);
 }

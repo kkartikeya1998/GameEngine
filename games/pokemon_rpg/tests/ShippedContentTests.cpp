@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <numeric>
 #include <optional>
 #include <string>
 #include <tuple>
@@ -76,6 +77,7 @@
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/player/PlayerControlComponent.h"
 #include "pokemon_rpg/session/Scene.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
@@ -485,6 +487,25 @@ TEST_SUITE("ShippedContent")
         CHECK(battle.reserveCircle * game.tileSize < game.cameraViewHeight() / 2.f);
         // The battle's area goes round that circle, and all of it is in view too (D139).
         CHECK((battle.reserveCircle + battle.areaMargin) * game.tileSize < game.cameraViewHeight() / 2.f);
+    }
+
+    TEST_CASE("a faint is over before the next of a team is sent out, and every Pokemon's hurt clip before it blinks (D176)")
+    {
+        const Fixture f;
+        BattleConfig battle;
+        battle.hurtTime = f.manifest.battle.hurtTime;
+        battle.faintBlink = f.manifest.battle.faintBlink;
+        CHECK(FaintEffect::seconds(battle) < f.manifest.battle.sendOut);
+        for (const auto &[species, form] : f.content.forms)
+        {
+            CAPTURE(species);
+            const AnimationSet *set = f.assets.find<AnimationSet>(species);
+            REQUIRE(set != nullptr);
+            REQUIRE(set->clips.contains("hurt"));
+            const AnimationSet::Clip &hurt = set->clips.at("hurt");
+            CHECK_FALSE(hurt.loop);
+            CHECK(std::accumulate(hurt.durations.begin(), hurt.durations.end(), 0.f) <= battle.hurtTime);
+        }
     }
 
     TEST_CASE("the player is a level 5 Squirtle, with its HP from the species and its look from its form")
