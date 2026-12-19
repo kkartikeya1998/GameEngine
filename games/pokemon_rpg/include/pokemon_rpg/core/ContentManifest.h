@@ -27,6 +27,7 @@ struct BattleTuning
     float areaMargin = BattleConfig{}.areaMargin;
     float fade = BattleConfig{}.fade;
     float sendOut = BattleConfig{}.sendOut;
+    float ending = BattleConfig{}.ending;
 };
 
 struct ContentManifest
@@ -68,7 +69,7 @@ struct ContentManifest
     // moves by slot (D175), "aimAheadLevel" (>= 1), the level
     // from which on one aims ahead (D170), and "areaMargin" (> 0), the
     // size of the battle area (D139), and {"fade" (>= 0), "sendOut" (> 0)}, the times
-    // of a battle with a venue (D152), the same way (copied into GameConfig::battle).
+    // of a battle with a venue (D152), and "ending" (>= 0), how long one goes on after the last faint (D186), the same way (copied into GameConfig::battle).
     BattleTuning battle;
     // "flight": the hover of every flyer (D111), the same way (copied into
     // GameConfig::flight).

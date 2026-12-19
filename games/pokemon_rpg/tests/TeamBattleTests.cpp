@@ -60,6 +60,7 @@ namespace
     {
         GameConfig config;
         config.tileSize = TestSession::kTileSize;
+        config.battle.ending = 0.f; // the Outro comes at once, but for a faint that is seen
         return config;
     }
 
@@ -301,7 +302,7 @@ TEST_SUITE("TeamBattle")
         CHECK(f.where(f.leader) == TestTeam::kLeader);
     }
 
-    TEST_CASE("each is seen fainting where it was, gone before the next one comes and before the fade (D176, D177)")
+    TEST_CASE("each is seen fainting where it was, gone before the next one comes and before the fade (D176, D177, D186)")
     {
         Fixture f("team_battle_faint");
         f.talk();
@@ -325,13 +326,15 @@ TEST_SUITE("TeamBattle")
             REQUIRE(away != nullptr);
             CHECK(f.where(pictures()[0]) == Vec2f{away->position.x, away->position.y});
         }
-        REQUIRE(f.session.battles().phase() == BattlePhase::Outro);
         CHECK(f.exp.size() == 3); // at once
+        const Vec2f stands = f.where(f.session.player());
         while (!pictures().empty())
         {
-            CHECK(f.session.battles().phaseProgress() == 0.f);
+            REQUIRE(f.session.battles().phase() == BattlePhase::Ending);
             f.tick(walking(1.f, 0.f)); // it is decided: nobody walks
         }
+        CHECK(f.where(f.session.player()) == stands);
+        f.tick();
         CHECK(f.session.battles().phase() == BattlePhase::Outro);
         CHECK(f.session.battles().phaseProgress() < 0.1f);
         REQUIRE(f.tickToTheEnd());

@@ -22,7 +22,9 @@ namespace MoveEffectSystem
     // is cut short (a hit, the battle's end, its user gone) vanishes.
     // Once per fixed step, after the systems that end a windup and before the step's
     // hits are resolved: a move let go and a hit on its user in one step is a release.
-    void updateCasts(engine::Registry &registry, const engine::AssetDatabase &assets);
+    // `decided`: the battle is, which interrupted every move, so no windup that is
+    // over now was let go: each one's effect vanishes.
+    void updateCasts(engine::Registry &registry, const engine::AssetDatabase &assets, bool decided = false);
 
     // "travel": every new WaveComponent and ProjectileComponent gets the set's clip
     // "travel" as its sprite, turned towards where it goes (poseTowards), once. Every

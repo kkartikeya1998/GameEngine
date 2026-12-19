@@ -53,13 +53,14 @@ enum class BattleError : std::uint8_t
 std::string_view describe(BattleError error);
 
 // What the running battle is doing (trainer_battle T01, D146). Without a venue
-// it is Fighting from start to end.
+// it is Fighting, then Ending.
 enum class BattlePhase : std::uint8_t
 {
     None,     // no battle
     Intro,    // the fade into the venue: out, IBattleStage::enter at black, in
     Fighting, // the only phase with attacks, hits and AI turns
     SendOut,  // an opponent fainted: the next one is in the field in battle.sendOut s; the player may walk
+    Ending,   // won or lost: nobody moves until what is in the air and the last faint are over (D186)
     Outro,    // it is decided: the fade back, IBattleStage::leave at black
 };
 
@@ -107,7 +108,7 @@ struct Opponent
 // has no HP left CombatantFainted. However an opponent lost its HP, it leaves
 // the roster, its defeat is published as OpponentDefeated (D131) and a wild one
 // is destroyed. One that so leaves the world is still seen for a moment, as a picture
-// that no rule knows of (FaintEffect, D176; faintLeft()). A target left with HP is hurt
+// that no rule but the Ending's length knows of (FaintEffect, D176). A target left with HP is hurt
 // for GameConfig::battle.hurtTime s (ActorAction::hurt, D101, D106): the move
 // it was using is interrupted (a dash put back at its origin) and gives its
 // cooldown back (D107). update(), once per fixed step, counts the combatants'
@@ -126,6 +127,11 @@ struct Opponent
 // again each step for battle.attackBuffer s (D99); leaving the battle drops it.
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
+// A battle won or lost has an Ending (D186), of battle.ending s or until nothing of its
+// moves and faints is seen any more, whichever is longer: it is decided, so every move is
+// interrupted, nobody walks, attacks or is hit, and a Lost player's HP is back, but everyone
+// is in the battle still. What is on its way flies on, and hits nobody. Fled and Aborted have none: they
+// end in that step.
 // Leaving the battle, beaten or at its end, interrupts a combatant's move
 // (ActorAction::interrupt, D104: a dash is put back at its origin and stopped
 // in that step), removes the battle's components and stops an opponent. The
@@ -142,11 +148,11 @@ struct Opponent
 //     bringIn, then it joins and OpponentSentOut is published. Who still fights stands still; moves under way
 //     go on, but their hits do nothing;
 //   - takeOut for every opponent that is defeated, in that step;
-//   - Outro, two fades, however the battle ended (but for a map change), once the last one
-//     beaten isn't seen any more (D177). It is decided: moves are interrupted, a Lost player's HP is back. Between the
+//   - Outro, two fades, however the battle ended (but for a map change), after the Ending if it has
+//     one. It is decided here too. Between the
 //     fades everyone is released, then leave; at its end come BattleEnded and onDone.
-// Defeats and the end checks go on in SendOut, not in Intro and Outro. Without a
-// venue there are no such phases (not phases of 0 s) and the stage is never
+// Defeats and the end checks go on in SendOut, not in Intro, Ending and Outro. Without a
+// venue there are no such phases but Ending (not phases of 0 s) and the stage is never
 // called. leave is called exactly once per battle with a venue, or forget if
 // MapLoaded came first.
 //
@@ -199,7 +205,7 @@ public:
     // Fails without side effects.
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
-    // One fixed step of the running battle; without one only faintLeft() runs down. Intro and Outro only run their time
+    // One fixed step of the running battle. Intro, Ending and Outro only run their time
     // down. Fighting: cooldowns and Hurt, then the defeats and
     // the end checks, then each combatant's attack, the player first: a fresh
     // press (its ActorIntentComponent's) or the one kept from an earlier step, tried with useMove; a press refused
@@ -224,12 +230,12 @@ public:
 
     BattlePhase phase() const { return phase_; }
     // How much of the phase is over, 0..1; 0 in None and Fighting, which have no
-    // length, and in an Outro that waits for a faint. In Intro and Outro the screen is black at 0.5.
+    // length; an Ending that waits for an effect stays at 1. In Intro and Outro the screen is black at 0.5.
     float phaseProgress() const;
 
-    // How long the opponent beaten last is still seen fainting (FaintEffect), in seconds; 0 if
-    // none is. Also after the battle, so what it leads to can wait for it (D177).
-    float faintLeft() const { return faintLeft_; }
+    // Whether the running battle has its outcome already (Ending, Outro): nobody walks,
+    // attacks or is hit any more.
+    bool isDecided() const { return phase_ == BattlePhase::Ending || phase_ == BattlePhase::Outro; }
 
     // The running battle's opponents in the order they join, without those that
     // left; empty without a battle. Valid until the next start, update,
@@ -269,13 +275,18 @@ private:
     // Why `setup` can't start now, if it can't.
     std::optional<BattleError> refusalOf(const BattleSetup &setup) const;
     // Enters `phase`. All but Fighting: the opponents stop walking and every kept
-    // press is dropped; Outro: moves are interrupted too.
+    // press is dropped; Ending and Outro: moves are interrupted too.
     void begin(BattlePhase phase);
     void updateIntro(float dt);
+    void updateEnding(float dt);
     void updateOutro(float dt);
-    // The running battle is decided: a Lost player's HP is back. With a venue the
-    // Outro begins, its fade after the last faint, without one everyone is released and it finishes.
+    // Whether something of the battle's moves and faints is still under way or seen.
+    bool effectsLeft() const;
+    // The running battle is decided: a Lost player's HP is back. Won and Lost: the
+    // Ending begins, if it has a length or something to wait for, else it closes at once.
     void conclude(BattleOutcome outcome);
+    // After the Ending: with a venue the Outro begins, without one everyone is released and it finishes.
+    void close();
     // Publishes the concluded battle's BattleEnded, then calls its onDone.
     void finish();
     // Releases the player and the whole roster, and empties the roster.
@@ -320,8 +331,7 @@ private:
     enum class Staging : std::uint8_t { None, Due, Entered };
 
     BattlePhase phase_ = BattlePhase::None;
-    float phaseTime_ = 0.f; // since the phase began, s; not counted in Fighting; below 0 in an Outro that waits
-    float faintLeft_ = 0.f; // see faintLeft()
+    float phaseTime_ = 0.f; // since the phase began, s; not counted in Fighting
     Staging staging_ = Staging::None;
     BattleSetup setup_; // the running battle's, its atOnce at least 1
     BattleOutcome outcome_ = BattleOutcome::Aborted; // once concluded

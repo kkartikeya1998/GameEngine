@@ -1858,7 +1858,7 @@ without a collider or anything a rule looks for (`FaintEffect`). `hurt` for `bat
 (0.12 s) each, 0.92 s in all; that there are three is a constant. One that flew stays in the air. Not the `faint` clip, which some Pokemon lack. Only for one that leaves the world, so not for
 a tame one beaten without a venue, and not for the player. *Alternatives:* the real one stays until it has blinked, so that every rule would have to leave it out; all times as constants, or the number of blinks in the content too.
 
-### D177: The win's dialogue and the Outro's fade wait until the last faint is over · **Accepted** (owner, 2026-12-19) · move_effects step 7b, amends D152
+### D177: The win's dialogue and the Outro's fade wait until the last faint is over · **Amended by D186** (2026-12-19: the battle itself goes on until then, after a loss too, and nobody walks) · **Accepted** (owner, 2026-12-19) · move_effects step 7b, amends D152
 The facts don't: `BattleEnded` in the open world, the exp everywhere, come at once. Only the script's next step (`won`) begins 0.92 s later, so the player can walk meanwhile and an evolution waits, as for any running script. With a venue the
 Outro begins at once (it is decided, nobody moves) but stays clear for that long. After a loss or a flight nothing waits in the open world: one that still blinks does so under the dialogue. In a team the next one
 comes 1 s after a faint (`battle.sendOut`), so just after the blink, which `ShippedContentTests` checks. *Alternatives:* the dialogue at once, with the blink behind it; a fade that covers the faint.
@@ -1901,3 +1901,9 @@ What a battle leaves in the air is ended by one exploration system, `BattleAfter
 
 ### D185: In a battle only what a beaten Pokemon dropped can be picked up · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · battle_state BS03, BS07
 A drop carries a `DroppedComponent`; what lies on the map already waits until the battle is over. Drops are new: nothing in the game drops anything yet. What drops, how often and from whom is open (Q4–Q6 of the plan).
+
+### D186: A battle won or lost ends when its effects do, and nobody moves from the last faint until the next state · **Accepted** (owner, 2026-12-19; a flight has no such ending and stops nobody); how is **Proposed** (session) · battle_state BS02b, amends D177
+Only another state, a dialogue or an evolution, may follow a battle's effects. So a phase `Ending` comes after every `Won` and `Lost`: at least `game.json` `battle.ending` (1.5 s, longer than the 1.2 s of a popup), and as long as a move
+is in the air, its art plays or a faint is seen. It is decided: moves are interrupted (D104), what flies hits nobody, and the exp came with the faint (D131). `BattleEnded` and the script's next step come after it, and with a venue the Outro.
+A lost player's HP is back as the Ending begins, as before, so that a map change can't carry 0 HP over: the bar fills while it stands there.
+*Alternatives:* the state stays open after the battle is over: the stack would no longer follow the director (D182); a fixed time only: a slow move could outlast it.

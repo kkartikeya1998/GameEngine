@@ -1,7 +1,7 @@
 # Battle state plan
 
 Status: **in progress**: BS01 and BS02 done (2026-12-19). Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md)
-D179–D185. Branch: `battle_state`. Commits: `[BattleState BSNN] <summary>`. ⚑ marks a public API change. The general step rules (definition of done,
+D179–D186. Branch: `battle_state`. Commits: `[BattleState BSNN] <summary>`. ⚑ marks a public API change. The general step rules (definition of done,
 sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -21,7 +21,7 @@ While a battle runs, the stack is
 
 **Playable first: BS03**, the part a player notices most.
 
-**Unchanged:** the battle's rules, phases, AI, moves and numbers; `BattleDirector`, `IBattleStage` and the venue; which battles have a transition
+**Unchanged:** the battle's rules, AI, moves and numbers, and its phases but for the `Ending` (BS02b); `BattleDirector`, `IBattleStage` and the venue; which battles have a transition
 (only one with a venue: a led team; a wild Pokemon or a flock has none). Content files, but for the drops of BS07.
 
 **Not in this plan,** but easier after it: another transition than the fade to black, a bag of its own for battles, E for something in a battle
@@ -77,7 +77,7 @@ Every creature has an `ElevationComponent`; the fox (an NPC) and props have none
 
 **The systems.** One list of 32, all run in every step. Ten have work only in a battle. But four things still happen after one: waves, projectiles, bursts and cones in the air
 end (each system ends its abandoned ones), an unreleased cast effect goes, `BattleDirector::update` counts `faintLeft` down, and `MoveEffect` turns the ends into art.
-`GameSession::playOutEffects` does nearly the same under a dialogue.
+(Since BS02b a battle won or lost leaves nothing behind.) `GameSession::playOutEffects` does nearly the same under a dialogue.
 
 **The HUD.** `GameplayRenderer::render` draws six things of a battle beside the world: area, health bars, aim marker, opponents' list, the send-out line and the
 fade. What is drawn is sorted by layer and depth, so it may be submitted from another state.
@@ -136,7 +136,7 @@ Every system belongs to one group. The list stays one, in one order, as the orde
 - The groups are three functions, each adding its own systems, and each system's line says which. The states match them: `GameplayState` is world and exploration, `BattleState` world and battle.
 - **The session switches them, by asking the director** (invariant 2), not the states: else a frame in which the stack is behind would run a battle without hits, and no test could fight without a screen.
   It is asked at each system, so the rest of the step in which a battle ends is exploration's.
-- `BattleAftermath` stands just before `BattleCommands` and does what is left of a battle: ends what is in the air, drops casts, counts `faintLeft` down. `playOutEffects` shares its code.
+- `BattleAftermath` stands just before `BattleCommands` and does what is left of a battle: ends what is in the air, drops casts. `playOutEffects` shares its code. Since BS02b there is something only after a flight.
 - `Warp`, `TouchDetect` and `ProximityDetect` stay in the world: they must go on tracking where the player stands, or one fires at the battle's end.
 
 ### Who isn't in the battle (D181)
@@ -204,6 +204,7 @@ the menu lands on top; poll its own keys only if it was not open; `tick`; `follo
 | Q1 → D181 | The others leave the battle's circle and stay outside as long as it lasts |
 | Q2 → D185 | In a battle you can pick up what a beaten Pokemon dropped, but not what lies on the map |
 | Q3 → D184 | Each state has only the systems it needs |
+| D186 | A battle won or lost goes on until its effects are over; nobody moves from the last faint until the next state. A flight ends at once, and the player runs on |
 
 **Open, for BS07 only.** The plan goes on with the default if you don't mind it.
 
@@ -233,6 +234,19 @@ Every step leaves Debug and Release building without warnings. The owner runs th
   a battle that ends in the middle of a step. Tests that put a `CombatantComponent` on by hand without a battle may need a real one.
 - Docs: ARCHITECTURE.md §5.3, `game-session.md`.
 - Behaviour change: none meant. What is in the air when a battle ends may end one step (1/60 s) later.
+
+### BS02b: The battle ends when its effects do `[M]`
+
+Added by the owner on 2026-12-19 (D186), after BS02.
+
+- `BattlePhase::Ending`, after every `Won` and `Lost`, with or without a venue: `battle.ending` (1.5 s, `game.json`), and longer while a move is in the air, its art plays or a faint is seen.
+  Everyone is in the battle still, but it is decided: no walking, no attack, no hit. `BattleEnded`, the script's next step (a dialogue), an evolution and the Outro's fade come after it.
+- `Fled` and `Aborted` have none. The player isn't stopped.
+- `BattleDirector::faintLeft()` and the delay of `enterOnDone` go: nothing has to wait beside the battle any more.
+- A cast cut short by the end vanishes, as it did (`updateCasts`, `decided`).
+- Tests: won, lost, fled, a side gone; each kind of effect; a map change; nobody walks until the dialogue; the content key.
+- Docs: FORMAT, `game-battle.md`, `game-session.md`, `game-domain.md`, ARCHITECTURE.md.
+- **Behaviour change (intended).** `BattleState` (BS05) needs nothing for it, as it follows `isRunning()`.
 
 ### BS03: Who isn't in the battle keeps clear of it `[M]`
 
@@ -286,7 +300,7 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 - Tests: each load error; a drop with a fixed seed, at the place; picked up in the battle that goes on; none from a team; ShippedContent.
 - **Behaviour change (intended).** Random draws are added, so a test with a seed may see others.
 
-BS01, BS02 and BS04 stand alone. BS03 needs BS02. BS05 needs BS01 and BS04. BS06 needs BS05. BS07 needs BS03.
+BS01, BS02 and BS04 stand alone. BS02b needs BS02. BS03 needs BS02. BS05 needs BS01 and BS04. BS06 needs BS05. BS07 needs BS03.
 
 ## Risks
 
@@ -316,6 +330,7 @@ BS01, BS02 and BS04 stand alone. BS03 needs BS02. BS05 needs BS01 and BS04. BS06
 
 Run `build-debug\PokemonRPG.exe`:
 
+0. (BS02b) Beat a wild Pokemon with a ranged move: you stand still until the blink and the numbers are over, then the dialogue opens. The same after a loss. Run away: no stop.
 1. (Every step) Fight a wild Pokemon, the flock and the Politoed's team; win, lose and flee.
 2. (BS03) Fight near a wandering Pokemon: it leaves the circle and stays out. Run after it: you walk through it, and your Tackle goes through it to the opponent. Trees and the fox still stop you.
    (Items on the map can't be tried in the game, as no map has one: tests cover them.)

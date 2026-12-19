@@ -184,6 +184,7 @@ namespace
     GameConfig testConfig()
     {
         GameConfig config;
+        config.battle.ending = 0.f;
         config.tileSize = TestSession::kTileSize;
         config.battle.aimMarker.color = kAimColor;
         return config;

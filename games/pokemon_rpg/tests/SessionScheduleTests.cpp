@@ -18,8 +18,6 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/ecs/components/SpriteAssetComponent.h"
-#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/time/FrameTime.h"
@@ -50,7 +48,6 @@
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/graphics/CastEffectComponent.h"
-#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
@@ -122,6 +119,8 @@ namespace
                            progression, *assets};
         SessionScheduler scheduler;
         std::vector<SessionSystem> systems = buildSessionSchedule(scheduler);
+
+        Fixture() { config.battle.ending = 0.f; } // a battle ends with the last faint
 
         // The systems of `group`, in order.
         Names systemsOf(SystemGroup group) const
@@ -263,9 +262,6 @@ TEST_SUITE("SessionSchedule")
         const float T = f.config.tileSize;
         const EntityID wild = f.readyToFight(false);
         f.signAtPlayer();
-        f.registry.add<WildComponent>(wild);
-        f.registry.add<engine::SpriteAssetComponent>(wild, "no_set", engine::RenderLayer::Characters); // it is drawn, so it is seen fainting
-        f.registry.add<engine::SpriteFrameComponent>(wild, "still", "still.png", engine::IntRect{{0, 0}, {16, 16}}, 16);
         REQUIRE(f.battles.start({f.player, {wild}}, {}).ok());
         f.step();
 
@@ -277,18 +273,15 @@ TEST_SUITE("SessionSchedule")
         const EntityID cast = f.registry.create();
         f.registry.add<CastEffectComponent>(cast, CastEffectComponent{f.player});
 
-        f.registry.get<HealthComponent>(wild)->currentHP = 0;
+        f.config.battle.fleeDistance = 1.f; // the other is 2 tiles away: fled, which has no Ending
         CHECK(f.requestsOfPress() == 1); // it ended in BattleCommands, before InteractionDetect
         REQUIRE_FALSE(f.battles.isRunning());
         CHECK(f.registry.alive(wave)); // after BattleCommands, where the battle's systems are, nothing ran
         CHECK(f.registry.alive(cast));
-        const float faint = FaintEffect::seconds(f.config.battle);
-        CHECK(f.battles.faintLeft() == faint);
 
         f.step(); // BattleAftermath
         CHECK_FALSE(f.registry.alive(wave));
         CHECK_FALSE(f.registry.alive(cast));
-        CHECK(f.battles.faintLeft() == doctest::Approx(faint - 1.f / 60.f));
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")
@@ -649,11 +642,12 @@ TEST_SUITE("SessionSchedule")
         CHECK(moves[4] == 0);
     }
 
-    TEST_CASE("in a battle's Intro and Outro nobody walks or attacks, whatever is pressed (D146)")
+    TEST_CASE("in a battle's Intro, Ending and Outro nobody walks or attacks, whatever is pressed (D146, D186)")
     {
         Fixture f;
         const float T = f.config.tileSize;
         f.config.battle.fade = 0.25f;
+        f.config.battle.ending = 0.5f; // as long as two fades
         const EntityID other = f.readyToFight(false);
         for (EntityID id : {f.player, other})
         {
@@ -692,7 +686,7 @@ TEST_SUITE("SessionSchedule")
                 REQUIRE(at(other) == opponent);
                 REQUIRE_FALSE(f.dashing());
             }
-            CHECK(steps > 25); // two fades of 0.25 s: about 30
+            CHECK(steps > 25); // 0.5 s: about 30
             CHECK(steps < 35);
         };
 
@@ -706,6 +700,7 @@ TEST_SUITE("SessionSchedule")
 
         f.registry.get<HealthComponent>(f.player)->currentHP = 0;
         f.scheduler.runFrame(f.ctx, frame(1));
+        nobodyMoves(BattlePhase::Ending);
         nobodyMoves(BattlePhase::Outro);
         CHECK_FALSE(f.battles.isRunning());
         CHECK(f.stage.calls == std::vector<std::string>{"enter", "leave"});

@@ -39,7 +39,7 @@ checks that `missing(registry.types())` is empty for the built-ins.
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
 `finishAfter(seconds)`, `AlertStep` → `events().publish(Alerted{target, seconds})`, then `finishAfter(seconds)` (no overlay: gameplay goes on), `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
-refusal is a warning), `BattleStep` → `battles().start(battles().setupAgainst(actor, target), …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`, `won` only once the last opponent isn't seen fainting any more (`battles().faintLeft()`, D177), on `Won` against a team after `onTargetBeaten()`'s callback; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
+refusal is a warning), `BattleStep` → `battles().start(battles().setupAgainst(actor, target), …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`, which is after its Ending (D186), on `Won` against a team after `onTargetBeaten()`'s callback; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
 `IfStep` → `enter(then or else)` by its condition, `inventory().count` or `targetBeaten()` (Done), `ChoiceStep` → `presenter().showChoice` with
 `enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (through `HealthService`) and
 spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with one candidate, the user as actor and target.

@@ -221,12 +221,12 @@ const InteractionAssetMetadata &InteractionDirector::activeScript() const
 
 IInteractionPresenter::DoneFn InteractionDirector::done()
 {
-    return token_.guard([this, serial = serial_] { stepDone(serial, nullptr, 0.f); });
+    return token_.guard([this, serial = serial_] { stepDone(serial, nullptr); });
 }
 
 StepContext::EnterFn InteractionDirector::enterOnDone()
 {
-    return token_.guard([this, serial = serial_](const StepList &steps, float after) { stepDone(serial, &steps, after); });
+    return token_.guard([this, serial = serial_](const StepList &steps) { stepDone(serial, &steps); });
 }
 
 bool InteractionDirector::targetBeaten() const
@@ -245,17 +245,12 @@ StepContext::BeatenFn InteractionDirector::onTargetBeaten()
     });
 }
 
-void InteractionDirector::stepDone(unsigned serial, const StepList *entered, float after)
+void InteractionDirector::stepDone(unsigned serial, const StepList *entered)
 {
     if (serial != serial_ || waiting_ != Waiting::Callback)
         return; // an aborted script's step, an earlier step's, or a second call
     if (entered)
         entered_ = entered;
-    if (after > 0.f)
-    {
-        finishAfter(after); // update() ends the step and enters the list
-        return;
-    }
     waiting_ = Waiting::None;
     if (inRunSteps_)
         return; // runSteps is on the stack and moves on itself

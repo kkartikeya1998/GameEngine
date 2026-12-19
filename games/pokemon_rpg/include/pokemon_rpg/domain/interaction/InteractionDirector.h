@@ -114,8 +114,8 @@ private:
     // first of the list it entered.
     void completeStep();
     // The done() or enterOnDone() callback of the step that had `serial`.
-    // `entered` is the list to enter, or null; `after` the seconds until then.
-    void stepDone(unsigned serial, const StepList *entered, float after);
+    // `entered` is the list to enter, or null.
+    void stepDone(unsigned serial, const StepList *entered);
 
     // StepContext, for the handler of the step being begun.
     engine::EntityID actor() const override { return actor_; }

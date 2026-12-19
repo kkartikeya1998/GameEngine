@@ -64,7 +64,11 @@ namespace
         EntityID player = registry.create();
         EntityID npc = registry.create();
 
-        Fixture() { registry.add<InventoryComponent>(player); }
+        Fixture()
+        {
+            config.battle.ending = 0.f; // a battle ends with the last faint
+            registry.add<InventoryComponent>(player);
+        }
 
         int potions() const { return inventory.count(player, "potion"); }
         int balls() const { return inventory.count(player, "ball"); }
