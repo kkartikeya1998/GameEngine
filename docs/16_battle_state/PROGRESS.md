@@ -6,10 +6,9 @@ Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), f
 
 ## Next step
 
-**BS05**: `BattleState` ([PLAN](PLAN.md#bs05-battlestate--m)). All tests up to BS04 have passed.
+**BS06**: the battle's HUD moves into `BattleState` ([PLAN](PLAN.md#bs06-the-battles-hud-moves-into-it--m)). First: the owner's test run and a look at BS05 in the game. All tests up to BS04 have passed.
 
-For BS05: `GameplayState::update` takes only the attack from the battle map and the rest from exploration's. That line goes, and the aim (`windowToWorld` with `GameSession::cameraView()`) moves to `BattleState`.
-`GameplayState` already has a member `battle_`, the keymap: the plan uses that name for the state it pushed.
+For BS06: `BattleState` and `StateFactory::makeBattle` don't take the font yet, as nothing is drawn with it; the plan's signature has it. `BattleState::render` is empty until then.
 
 Q1–Q3 are answered (D181, D184, D185). Q4–Q6 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) are about drops: ask them before BS07.
 
@@ -24,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | BS02b | The battle ends when its effects do | done | d3e5e0a | 2026-12-19 | Behaviour change, asked for by the owner (D186). `BattlePhase::Ending`, `game.json` `battle.ending`. Both builds without warnings |
 | BS03 | Who isn't in the battle keeps clear of it | done | 7bd019a | 2026-12-19 | Behaviour change. `KeepClearSystem`, `BattleQuery::inBattle`, `DroppedComponent`. Both builds without warnings |
 | BS04 | The controls can come from another state ⚑ | done | 0483d43 | 2026-12-19 | `GameSession::steer`, `tick(frameTime)`, `cameraView`; three keymaps. No behaviour change. Both builds without warnings |
-| BS05 | `BattleState` ⚑ | todo | | | |
+| BS05 | `BattleState` ⚑ | done, tests pending | a32e8e5 | 2026-12-19 | `BattleState`, `GameplayState::followBattle`, `StateFactory::makeBattle`. 14 tests in a new suite. Both builds without warnings |
 | BS06 | The battle's HUD moves into it | todo | | | |
 | BS07 | Drops ⚑ | todo | | | Behaviour change; a new feature. Q4–Q6 first |
 
@@ -47,6 +46,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | BS05 | `BattleState` has the controls, the aim and the menus; `GameplayState` opens and closes it and goes on ticking. No older test had to change. Added to the plan: `GameplayState::session()`, for the tests; left out until BS06: the font. The tests weren't run, nor was the game |
 | 2026-12-19 | BS04 | The owner ran the tests (all pass) and the game: it works |
 | 2026-12-19 | BS04 | `steer` and `tick` apart, three keymaps polled as one, `cameraView()` in place of `lastView_` (checked in the code: the aim stays the same). No older GameSession, TeamBattle or GameplayRenderer test had to change. The tests weren't run, nor was the game |
 | 2026-12-19 | BS03 | The owner ran the tests (all pass, after a too strict check in a new one was fixed, 0e3b2e5) and the game: it works |
