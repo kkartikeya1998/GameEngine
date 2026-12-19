@@ -154,7 +154,7 @@ namespace
         ActorIntentComponent &intentOf(EntityID id) { return *registry.get<ActorIntentComponent>(id); }
 
         bool dashing() const { return ActorAction::motion<DashState>(registry.get<ActionComponent>(player)) != nullptr; }
-        float cooldown() const { return registry.get<CombatantComponent>(player)->cooldown; }
+        float cooldown() const { return registry.get<CombatantComponent>(player)->cooldowns[0]; }
     };
 
     FrameTime frame(int fixedSteps)
@@ -345,7 +345,7 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         const float T = f.config.tileSize;
         f.readyToFight();
-        f.registry.get<CombatantComponent>(f.player)->cooldown = 1.5f / 60.f; // half a step after this one
+        f.registry.get<CombatantComponent>(f.player)->cooldowns[0] = 1.5f / 60.f; // half a step after this one
         f.pressAttack(0, {T * 2.5f, T * 2.f});
 
         f.scheduler.runFrame(f.ctx, frame(1));

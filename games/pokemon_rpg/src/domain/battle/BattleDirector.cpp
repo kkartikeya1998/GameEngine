@@ -127,7 +127,7 @@ std::string_view describe(BattleError error)
     case BattleError::CannotAct: return "the user has no action state";
     case BattleError::Busy: return "the user is still in a move";
     case BattleError::Hurt: return "the user is hurt";
-    case BattleError::OnCooldown: return "the user's move is on cooldown";
+    case BattleError::OnCooldown: return "the move is on cooldown";
     case BattleError::Airborne: return "the user is in the air";
     case BattleError::NoSuchMove: return "the slot holds no move";
     case BattleError::NoMotion: return "the move's motion can't start";
@@ -348,7 +348,7 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
     auto *action = registry_.get<ActionComponent>(user);
     if (!action)
         return R::Err(BattleError::CannotAct); // refused, never given one (D92)
-    // The action (busy, hurt), then the cooldown, then the air: no move starts
+    // The action (busy, hurt), then this move's cooldown, then the air: no move starts
     // in a jump's or a fall's arc (D85), as a dash keeps z as it is and the aim
     // is taken from the ground position. A hoverer may start one (D114): its
     // z holds while it dashes.
@@ -357,7 +357,7 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
         return R::Err(BattleError::Busy);
     if (refusal == ActionRefusal::Hurt)
         return R::Err(BattleError::Hurt);
-    if (combatant->cooldown > 0.f)
+    if (slot < combatant->cooldowns.size() && combatant->cooldowns[slot] > 0.f)
         return R::Err(BattleError::OnCooldown);
     if (refusal == ActionRefusal::Airborne)
         return R::Err(BattleError::Airborne);
@@ -386,7 +386,7 @@ Result<void, BattleError> BattleDirector::useMove(EntityID user, std::size_t slo
         return R::Err(BattleError::NoMotion);
     if (!ActorAction::start(*action, UsingMove{handle, std::move(clip), std::move(*motion)}))
         return R::Err(BattleError::Busy); // not Ready: the checks above make this unreachable today
-    combatant->cooldown = cooldown;
+    combatant->cooldowns[slot] = cooldown;
     moveset->lastUsed = slot;
     LOG_DEBUG(std::format("BattleDirector: {} uses {}", user.index, move.name));
     return R::Ok();
@@ -431,7 +431,8 @@ void BattleDirector::update(float dt)
     const auto recover = [this, dt](EntityID id)
     {
         if (auto *combatant = registry_.get<CombatantComponent>(id))
-            combatant->cooldown = std::max(0.f, combatant->cooldown - dt);
+            for (float &cooldown : combatant->cooldowns)
+                cooldown = std::max(0.f, cooldown - dt);
         if (auto *action = registry_.get<ActionComponent>(id))
             ActorAction::recover(*action, dt);
     };
@@ -769,8 +770,12 @@ void BattleDirector::hurt(EntityID id)
     const bool usingMove = ActorAction::usingMove(action) != nullptr;
     const std::optional<Vec2f> at = ActorAction::hurt(*action, config_.battle.hurtTime);
     if (usingMove)
-        if (auto *combatant = registry_.get<CombatantComponent>(id))
-            combatant->cooldown = 0.f; // its move was cut short: the cooldown is given back (D107)
+    {
+        auto *combatant = registry_.get<CombatantComponent>(id);
+        const auto *moveset = registry_.get<MovesetComponent>(id);
+        if (combatant && moveset)
+            combatant->cooldowns[moveset->lastUsed] = 0.f; // its move was cut short: that cooldown is given back (D107)
+    }
     if (at)
         if (auto *pos = registry_.get<PositionComponent>(id))
         {

@@ -44,7 +44,7 @@ enum class BattleError : std::uint8_t
     CannotAct,      // useMove: the user has no ActionComponent (not a creature)
     Busy,           // useMove: the user is still using a move (ActionComponent: UsingMove)
     Hurt,           // useMove: the user is hurt (ActionComponent: Hurt, D105)
-    OnCooldown,     // useMove: the user's cooldown hasn't run out
+    OnCooldown,     // useMove: the move's cooldown hasn't run out (D174)
     Airborne,       // useMove: the user isn't on the ground (jumping or falling, D85)
     NoSuchMove,     // useMove: the slot holds no move
     NoMotion,       // useMove: the move's motion has no MoveRunner handler, or couldn't start
@@ -193,7 +193,7 @@ public:
     // is off cooldown, is on the ground (its ElevationComponent, if it has one, is
     // grounded) and has a move in the slot (ActorRules gives busy, hurt and
     // the air), then builds the move's motion (MoveRunner::prepare), starts the
-    // action with it (ActorAction::start) and sets the user's cooldown to the
+    // action with it (ActorAction::start) and sets its slot's cooldown to the
     // move's. The motion system delivers any hit and finishes the action.
     // Fails without side effects.
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);

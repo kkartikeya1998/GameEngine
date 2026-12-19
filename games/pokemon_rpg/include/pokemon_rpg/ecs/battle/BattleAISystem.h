@@ -24,7 +24,7 @@ class SpatialIndex;
 //     Tuning::attackers have one at a time (D129), so against a single opponent it always
 //     is, and it goes on in the same step. The turn goes to the one that has waited
 //     longest, a tie to the lower BattleAIComponent::order. It then draws its move, one of
-//     those it knows, all equally likely (D168); one that knows a single move draws nothing;
+//     those that aren't on cooldown (D174), all equally likely (D168); a single one isn't drawn;
 //   - AIApproaching: has the turn and goes for that move:
 //       - out of its reach, or with something in its way, it walks towards the player's box
 //         centre (its intent's `move`: AIMovement moves it at its FreeMovementComponent's
@@ -37,7 +37,7 @@ class SpatialIndex;
 //     short (one cut in the very step it began doesn't count: it tries again);
 //   - AIResting: no longer has the turn. For a random time (Tuning::rest, D173) it
 //     stands or walks round the player at the distance it is at, so it can be answered. A hit
-//     doesn't make it rest longer. It rests on until its cooldown is over.
+//     doesn't make it rest longer. It rests on until a move is available.
 // An opponent without moves takes no turn, doesn't count, and stands still.
 //
 // "In reach": the move, started now and going REACH_FRACTION of its way towards the aim,

@@ -285,6 +285,33 @@ TEST_SUITE("AIMoves")
         CHECK(slotsUsed(6) != slots);
     }
 
+    TEST_CASE("it draws only among the moves off cooldown, and rests on while there is none (D174)")
+    {
+        Fixture f;
+        const EntityID wild = f.opponent({440.f, 400.f}, {*AIMoves::of(dash(), 0, kTile),
+                                                          *AIMoves::of(projectile(), 1, kTile),
+                                                          *AIMoves::of(cone(), 3, kTile)});
+        auto &cooldowns = f.registry.get<CombatantComponent>(wild)->cooldowns;
+        cooldowns = {5.f, 0.f, 0.f, 5.f};
+        for (int i = 0; i < 30; ++i)
+        {
+            f.ai(wild).state = AIWaiting{};
+            const auto attack = f.think(wild);
+            REQUIRE(attack.has_value());
+            CHECK(attack->slot == std::size_t{1});
+        }
+
+        cooldowns = {5.f, 5.f, 0.f, 5.f}; // slot 2 is empty
+        f.ai(wild).state = AIResting{0.1f, 0.f};
+        for (int i = 0; i < 60; ++i)
+            REQUIRE_FALSE(f.think(wild).has_value());
+        CHECK(std::holds_alternative<AIResting>(f.ai(wild).state));
+        cooldowns[3] = 0.f;
+        const auto attack = f.think(wild);
+        REQUIRE(attack.has_value());
+        CHECK(attack->slot == std::size_t{3});
+    }
+
     TEST_CASE("it goes for the move it has chosen, though another would reach; after a while out of reach it draws again")
     {
         Fixture f;

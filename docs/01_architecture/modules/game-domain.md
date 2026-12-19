@@ -230,7 +230,7 @@ can't use a move until they join (D137). Every opponent gets a `BattleAIComponen
 own `FreeMovementComponent` speed (`wander.speed`, D97). `CreatureAISystem` skips combatants, so the opponent stops wandering;
 `BattleAISystem` walks it up to the player instead, and with several opponents decides whose turn it is (D129, [game-battle](game-battle.md) §5.5). The player walks freely (D56 Q1).
 
-`update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldown` down to 0 and runs its
+`update(dt)` (the `BattleCommands` entry, after `AIMovement`) counts each combatant's `cooldowns` down to 0 and runs its
 Hurt down (`ActorAction::recover`, actor_state M05b: `Ready` at 0), then brings the roster up to date and ends
 the battle, checked in this order (D54, D130), and if it goes on uses the `attack` of each side's `ActorIntentComponent` (D59, D95;
 actor_state M03b): it is cleared and replaces the side's kept press (`ActionComponent::kept`, M04, D99), which is then tried with
@@ -266,7 +266,7 @@ an opponent and ends the battle if it was the last one (`Won`) or the player (`L
 combatant's move first (`ActorAction::interrupt(BattleEnded)` in `release`, actor_state M05a, D104: a dash is put back at its origin
 and stopped in that step). A target left with HP is hurt for `battle.hurtTime` (M05b, D101, D106): `ActorAction::hurt`
 interrupts its move (`Hit`), the director puts it where the move leaves it, stops it and, if it was using a move, sets
-its cooldown to 0 (D107). Every hit of the step is applied, also one by an attacker an earlier hit hurt (a trade hurts
+that move's cooldown to 0 (D107). Every hit of the step is applied, also one by an attacker an earlier hit hurt (a trade hurts
 both). The session re-indexes the combatants and reserves after `BattleCommands` and `BattleResolve`, and drops the destroyed ones. `MoveMotionSystem` appends the hits (B09);
 the player's keys reach `useMove` through the intent (B10), the opponent's through `BattleAISystem` (B11).
 

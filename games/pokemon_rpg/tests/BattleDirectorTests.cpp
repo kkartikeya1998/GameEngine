@@ -172,7 +172,9 @@ namespace
         std::optional<AttackRequest> &attackOf(EntityID id) { return registry.get<ActorIntentComponent>(id)->attack; }
         // `id`'s kept press (D99), looked up each time.
         const std::optional<KeptAttack> &keptOf(EntityID id) const { return registry.get<ActionComponent>(id)->kept; }
-        void setCooldown(EntityID id, float seconds) { registry.get<CombatantComponent>(id)->cooldown = seconds; }
+        // `id`'s cooldown of one slot (D174), the first one mostly.
+        float &cooldownOf(EntityID id, std::size_t slot = 0) { return registry.get<CombatantComponent>(id)->cooldowns[slot]; }
+        void setCooldown(EntityID id, float seconds) { cooldownOf(id) = seconds; }
 
         void setHP(EntityID id, int hp) { registry.get<HealthComponent>(id)->currentHP = hp; }
 
@@ -331,7 +333,7 @@ TEST_SUITE("BattleDirector")
         REQUIRE(f.registry.has<CombatantComponent>(f.wild));
         CHECK(f.registry.get<CombatantComponent>(f.player)->side == BattleSide::Player);
         CHECK(f.registry.get<CombatantComponent>(f.wild)->side == BattleSide::Opponent);
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == 0.f);
         CHECK(f.registry.has<HealthBarComponent>(f.player));
         CHECK(f.registry.get<HealthBarComponent>(f.wild)->shown == 1.f); // starts full
         CHECK(f.registry.has<BattleAIComponent>(f.wild));
@@ -550,12 +552,12 @@ TEST_SUITE("BattleDirector")
     {
         Fixture f;
         f.startWild();
-        f.registry.get<CombatantComponent>(f.player)->cooldown = 0.5f;
-        f.registry.get<CombatantComponent>(f.wild)->cooldown = 0.1f;
+        f.cooldownOf(f.player) = 0.5f;
+        f.cooldownOf(f.wild) = 0.1f;
 
         f.director->update(0.25f);
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.25f));
-        CHECK(f.registry.get<CombatantComponent>(f.wild)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == doctest::Approx(0.25f));
+        CHECK(f.cooldownOf(f.wild) == 0.f);
     }
 
     TEST_CASE("MapLoaded aborts the battle: BattleEnded Aborted, and onDone is never called")
@@ -804,7 +806,7 @@ TEST_SUITE("BattleDirector")
         // The wild one's box centre: (128, -8); the player's dash is 3 tiles of 64 px, 2 tiles away.
         REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
         REQUIRE(dashing(f.registry, f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f)); // Tackle's
+        CHECK(f.cooldownOf(f.player) == doctest::Approx(0.8f)); // Tackle's
 
         std::size_t hits = 0;
         for (int i = 0; i < 120 && dashing(f.registry, f.player); ++i)
@@ -830,17 +832,17 @@ TEST_SUITE("BattleDirector")
         CHECK(f.director->useMove(f.player, 7, {2 * kTile, 0.f}).error() == BattleError::NoSuchMove);
         CHECK(f.director->useMove(f.wild, 0, {0.f, 0.f}).error() == BattleError::NoSuchMove); // it has no moveset here
         CHECK_FALSE(dashing(f.registry, f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == 0.f);
 
         REQUIRE(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).error() == BattleError::Busy);
         for (int i = 0; i < 120 && dashing(f.registry, f.player); ++i)
             f.step();
         REQUIRE_FALSE(dashing(f.registry, f.player));
-        REQUIRE(f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f); // the dash is shorter than 0.8 s
+        REQUIRE(f.cooldownOf(f.player) > 0.f); // the dash is shorter than 0.8 s
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).error() == BattleError::OnCooldown);
 
-        while (f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f)
+        while (f.cooldownOf(f.player) > 0.f)
             f.step();
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok());
     }
@@ -859,7 +861,7 @@ TEST_SUITE("BattleDirector")
         CHECK(refused.error() == BattleError::Airborne);
         CHECK(describe(BattleError::Airborne) == "the user is in the air");
         CHECK_FALSE(dashing(f.registry, f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f); // unchanged
+        CHECK(f.cooldownOf(f.player) == 0.f); // unchanged
 
         elevation.z = 0.f;
         elevation.mode = Grounded{};
@@ -937,7 +939,7 @@ TEST_SUITE("BattleDirector")
         CHECK(refused.error() == BattleError::CannotAct);
         CHECK(describe(BattleError::CannotAct) == "the user has no action state");
         CHECK_FALSE(f.registry.has<ActionComponent>(f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == 0.f);
     }
 
     TEST_CASE("a battle that ends mid-dash snaps the dasher back to its origin")
@@ -1035,14 +1037,39 @@ TEST_SUITE("BattleDirector")
         f.step();
         f.step();
         REQUIRE(f.registry.get<PositionComponent>(f.player)->y > 0.f);
-        REQUIRE(f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f);
+        REQUIRE(f.cooldownOf(f.player) > 0.f);
         std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
         f.director->resolveHits(hits);
         CHECK_FALSE(dashing(f.registry, f.player));
         CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
         CHECK(f.registry.get<PositionComponent>(f.player)->x == 0.f);
         CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f);
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == 0.f);
+    }
+
+    TEST_CASE("each move has its own cooldown: another one can follow at once, and a hit gives back only the one it cut (D174)")
+    {
+        Fixture f;
+        f.readyToFight();
+        auto &moves = *f.registry.get<MovesetComponent>(f.player);
+        moves.slots[1] = moves.slots[0]; // the same move twice: what counts is the slot
+        moves.count = 2;
+        f.startWild();
+        REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok());
+        for (int i = 0; i < 120 && dashing(f.registry, f.player); ++i)
+            f.step();
+        REQUIRE_FALSE(dashing(f.registry, f.player));
+        const float left = f.cooldownOf(f.player, 0);
+        REQUIRE(left > 0.f);
+        CHECK(f.cooldownOf(f.player, 1) == 0.f);
+        CHECK(f.director->useMove(f.player, 0, {0.f, 100.f}).error() == BattleError::OnCooldown);
+        REQUIRE(f.director->useMove(f.player, 1, {0.f, 100.f}).ok());
+        CHECK(f.cooldownOf(f.player, 1) == doctest::Approx(0.8f));
+
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
+        f.director->resolveHits(hits);
+        CHECK(f.cooldownOf(f.player, 1) == 0.f);
+        CHECK(f.cooldownOf(f.player, 0) == left);
     }
 
     TEST_CASE("a hit on a side using no move leaves its cooldown alone")
@@ -1053,7 +1080,7 @@ TEST_SUITE("BattleDirector")
         f.setCooldown(f.player, 0.5f);
         std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
         f.director->resolveHits(hits);
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.5f));
+        CHECK(f.cooldownOf(f.player) == doctest::Approx(0.5f));
     }
 
     TEST_CASE("hits of one step are simultaneous: a trade hurts both (D106)")
@@ -1105,7 +1132,7 @@ TEST_SUITE("BattleDirector")
         REQUIRE_FALSE(used);
         CHECK(used.error() == BattleError::Hurt);
         CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == 0.f);
     }
 
     TEST_CASE("a press while hurt is kept and fires in the step Hurt ends (D105)")
@@ -1140,7 +1167,7 @@ TEST_SUITE("BattleDirector")
         f.attackOf(f.player) = AttackRequest{0, {2 * kTile, -8.f}};
         f.director->update(kStep);
         CHECK(dashing(f.registry, f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
+        CHECK(f.cooldownOf(f.player) == doctest::Approx(0.8f));
         CHECK_FALSE(f.attackOf(f.player).has_value());
         CHECK_FALSE(f.keptOf(f.player).has_value()); // it fired: nothing kept
     }
@@ -1195,7 +1222,7 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         CHECK(f.director->isRunning());
         CHECK_FALSE(dashing(f.registry, f.player));
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == 0.f);
+        CHECK(f.cooldownOf(f.player) == 0.f);
         CHECK(f.director->useMove(f.player, 0, {2 * kTile, -8.f}).ok()); // it can still be told to act
     }
 
@@ -1243,7 +1270,7 @@ TEST_SUITE("BattleDirector")
         REQUIRE(dash != nullptr);
         CHECK(dash->dir.x == doctest::Approx(1.f)); // the kept aim, to the right
         CHECK_FALSE(f.keptOf(f.player).has_value());
-        CHECK(f.registry.get<CombatantComponent>(f.player)->cooldown == doctest::Approx(0.8f));
+        CHECK(f.cooldownOf(f.player) == doctest::Approx(0.8f));
     }
 
     TEST_CASE("a press on cooldown is kept and fires in the step the cooldown reaches 0")
@@ -1298,7 +1325,7 @@ TEST_SUITE("BattleDirector")
             f.director->update(kStep);
         CHECK_FALSE(f.keptOf(f.player).has_value());
 
-        while (f.registry.get<CombatantComponent>(f.player)->cooldown > 0.f)
+        while (f.cooldownOf(f.player) > 0.f)
             f.director->update(kStep);
         f.director->update(kStep);
         CHECK_FALSE(dashing(f.registry, f.player));
@@ -1564,7 +1591,7 @@ TEST_SUITE("BattleDirector")
         REQUIRE(std::holds_alternative<AIWaiting>(joined.state)); // it waits for its turn from now on
         CHECK(std::get<AIWaiting>(joined.state).time == 0.f);
         CHECK_FALSE(joined.circling);
-        CHECK(f.registry.get<CombatantComponent>(birds[3])->cooldown == 0.f);
+        CHECK(f.cooldownOf(birds[3]) == 0.f);
         CHECK(f.registry.get<VelocityComponent>(birds[3])->vx == 0.f);
         CHECK(f.registry.get<MovementStateComponent>(birds[3])->current == MovementState::Idle);
 
@@ -1831,7 +1858,7 @@ TEST_SUITE("BattleDirector")
         f.attackOf(birds[0]) = AttackRequest{0, {0.f, 0.f}};
         f.attackOf(birds[1]) = AttackRequest{0, {0.f, 0.f}};
         f.director->update(0.25f);
-        CHECK(f.registry.get<CombatantComponent>(birds[0])->cooldown == doctest::Approx(0.25f));
+        CHECK(f.cooldownOf(birds[0]) == doctest::Approx(0.25f));
         CHECK_FALSE(dashing(f.registry, birds[0]));
         CHECK(dashing(f.registry, birds[1]));
     }

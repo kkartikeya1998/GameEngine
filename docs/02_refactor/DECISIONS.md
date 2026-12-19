@@ -1841,3 +1841,8 @@ the rests the opponent stands, else it walks round the player, either way, at th
 So a lone opponent, Tackle-only ones included, attacks less often: with Tackle about every 1.75 s instead of 1.05 s. In a rough simulation (one opponent, always in reach) a player who attacks without a pause keeps 86 % of their HP
 instead of 67 %. The flock's attacks don't come more often, as the rest is never shorter than `linger` was.
 *Alternatives:* no rest after a cut move, about as hard as before for one opponent; half a rest after it, in which a player who only attacks cuts every move short; 0.5 to 1 s for all, too short to jump, land and answer.
+
+### D174: Every move has its own cooldown, for the player too · **Accepted** (owner, 2026-12-19) · move_effects step 6b, changes D54, amends D107
+`CombatantComponent::cooldowns`, one per slot, in place of one for the combatant. An opponent draws only among the moves that are off cooldown and rests on while none is; `isAvailable` in `BattleAISystem` is the place for later rules against a move.
+A hit that cuts a move short gives back that move's cooldown only. The player can let another move follow as soon as one is over, so they attack more often than before if they know several; they have no rest.
+Opponents' strong moves (2.2 to 2.5 s) hardly ever come twice in a row now, the others may. *Alternative* (the session's proposal): only for opponents, which would have left the player's controls and the balance as they were.
