@@ -3,5 +3,5 @@
   "player": "player",
   "fonts": { "ui": "assets://fonts/ui.otf" },
   "battle": { "attackBuffer": 0.4, "hurtTime": 0.3, "attackers": 2, "circle": 1.25, "reserveCircle": 2.5,
-              "linger": 0.5, "areaMargin": 0.75, "fade": 0, "sendOut": 1.5 }
+              "linger": 0.5, "aimAheadLevel": 12, "areaMargin": 0.75, "fade": 0, "sendOut": 1.5 }
 }

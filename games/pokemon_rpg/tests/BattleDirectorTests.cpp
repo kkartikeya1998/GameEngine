@@ -1376,26 +1376,43 @@ TEST_SUITE("BattleDirector")
         CHECK(dashing(f.registry, f.wild));
     }
 
-    TEST_CASE("start gives the opponent's AI the reach of its slot-0 dash in world px")
+    TEST_CASE("start gives the opponent's AI its moves, with their slots and reach in world px, and whether it aims ahead")
     {
         Fixture f;
         MovesetComponent &moves = f.registry.add<MovesetComponent>(f.wild);
         moves.slots[0] = f.assets->handle<MoveMetadata>("tackle"); // the fixture's: a dash of 3 tiles
-        moves.count = 1;
+        moves.slots[1] = f.assets->handle<MoveMetadata>("ember"); // one of 1.5 tiles
+        moves.count = 2;
         f.startWild();
         const auto *ai = f.registry.get<BattleAIComponent>(f.wild);
         REQUIRE(ai != nullptr);
-        CHECK(ai->preferredRange == doctest::Approx(3 * kTile));
+        REQUIRE(ai->moves.size() == 2);
+        CHECK(ai->moves[0].slot == 0);
+        CHECK(ai->moves[0].range == doctest::Approx(3 * kTile));
+        CHECK(ai->moves[1].slot == 1);
+        CHECK(ai->moves[1].range == doctest::Approx(1.5f * kTile));
+        CHECK_FALSE(ai->chosen.has_value());
         CHECK(ai->thinkTimer == 0.f);
+        CHECK_FALSE(ai->aimsAhead); // it is level 1
+
+        for (const int level : {6, 7})
+        {
+            CAPTURE(level);
+            Fixture g;
+            REQUIRE(g.cfg.battle.aimAheadLevel == 7);
+            g.registry.get<CreatureComponent>(g.wild)->level = level;
+            g.startWild();
+            CHECK(g.registry.get<BattleAIComponent>(g.wild)->aimsAhead == (level == 7));
+        }
     }
 
-    TEST_CASE("an opponent with no move gets no reach")
+    TEST_CASE("an opponent with no move has none for its AI either")
     {
         Fixture f;
         f.startWild(); // no MovesetComponent
         const auto *ai = f.registry.get<BattleAIComponent>(f.wild);
         REQUIRE(ai != nullptr);
-        CHECK(ai->preferredRange == 0.f);
+        CHECK(ai->moves.empty());
     }
 
     TEST_CASE("the end stops the opponent its AI was walking, and leaves the player's velocity alone")
@@ -1516,7 +1533,7 @@ TEST_SUITE("BattleDirector")
         CHECK(BattleSetup{}.atOnce == 1);
     }
 
-    TEST_CASE("an opponent that faints leaves and the next reserve joins in the same step, its AI with its reach")
+    TEST_CASE("an opponent that faints leaves and the next reserve joins in the same step, its AI with its moves")
     {
         Fixture f;
         const std::vector<EntityID> birds = f.flock(5);
@@ -1526,6 +1543,7 @@ TEST_SUITE("BattleDirector")
         circler->side = -1.f;
         circler->circling = true;
         circler->turnTime = 9.f;
+        circler->aimsAhead = true;
         f.setHP(birds[1], 1);
 
         std::vector<MoveHit> hits{f.hit(f.player, birds[1])};
@@ -1540,7 +1558,9 @@ TEST_SUITE("BattleDirector")
         CHECK(f.waits(birds[4]));
         CHECK(f.fightingCount() == 3);
         const BattleAIComponent &joined = *f.registry.get<BattleAIComponent>(birds[3]);
-        CHECK(joined.preferredRange == doctest::Approx(3 * kTile));
+        REQUIRE(joined.moves.size() == 1);
+        CHECK(joined.moves[0].range == doctest::Approx(3 * kTile));
+        CHECK(joined.aimsAhead);
         CHECK(joined.order == 3);
         CHECK(joined.turn == BattleTurn::Waiting); // it waits for its turn from now on
         CHECK(joined.turnTime == 0.f);

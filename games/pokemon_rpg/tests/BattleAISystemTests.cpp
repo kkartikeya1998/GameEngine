@@ -6,7 +6,8 @@
 // intents only (docs/11_actor_state, M03a): its walk is the intent's `move`, a
 // unit vector that AIMovement turns into velocity and gait. Several opponents
 // (group_battle G03): the turns, lingering, circling and the reserves; Group
-// emulates the rest of the step for them.
+// emulates the rest of the step for them. Everyone here knows one move, a dash; the choice
+// among several and the other motions are in AIMovesTests.
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -34,6 +35,9 @@
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
+#include "pokemon_rpg/session/SessionNavigation.h"
+#include "pokemon_rpg/world/Map.h"
+#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -60,6 +64,9 @@ namespace
         explicit Fixture(std::uint32_t seed = 1) : random(seed) {}
 
         Registry registry;
+        Map map{4, 4, 64}; // a dash doesn't ask what is in its way
+        SpatialIndex spatial;
+        SessionNavigation navigation{map, registry, spatial};
         Random random;
         // One attacks, the others circle at 90 px, the reserves at 130.
         BattleAISystem::Tuning tuning{1, 90.f, 130.f, 1.f};
@@ -75,13 +82,15 @@ namespace
             return id;
         }
 
-        // An opponent whose box's left edge is `gap` px right of the player's box.
+        // An opponent whose box's left edge is `gap` px right of the player's box. With no
+        // reach it knows no move.
         EntityID opponent(float gap, float y = 0.f, float reach = kReach)
         {
             const EntityID id = combatant(16.f + gap, y, BattleSide::Opponent);
             registry.add<ActorIntentComponent>(id).move = kEarlier;
             BattleAIComponent ai;
-            ai.preferredRange = reach;
+            if (reach > 0.f)
+                ai.moves = {AIMove{.kind = AIMove::Kind::Dash, .slot = 0, .range = reach}};
             ai.order = opponents++;
             registry.add<BattleAIComponent>(id, ai);
             return id;
@@ -96,7 +105,7 @@ namespace
             return id;
         }
 
-        void update() { BattleAISystem::update(registry, player, tuning, random, kStep); }
+        void update() { BattleAISystem::update(registry, navigation, spatial, player, tuning, random, kStep); }
 
         BattleAIComponent &ai(EntityID id) { return *registry.get<BattleAIComponent>(id); }
 
@@ -278,7 +287,7 @@ namespace
                 const Vec2f toAim{aim.x - from.x, aim.y - from.y};
                 const float away = std::sqrt(toAim.x * toAim.x + toAim.y * toAim.y);
                 const Vec2f dir = away > 1e-4f ? Vec2f{toAim.x / away, toAim.y / away} : Vec2f{0.f, 0.f};
-                const float reach = ai.preferredRange * BattleAISystem::REACH_FRACTION;
+                const float reach = ai.moves[0].range * BattleAISystem::REACH_FRACTION;
                 if (MoveMotionSystem::sweepEntry(box, {dir.x * reach, dir.y * reach}, playerBox) < 0.f)
                 {
                     intent.move = dir;
@@ -309,7 +318,7 @@ TEST_SUITE("BattleAISystem")
         CHECK_FALSE(f.attack(wild).has_value());
     }
 
-    TEST_CASE("in reach the opponent stops and attacks with slot 0, aimed at the player's box centre")
+    TEST_CASE("in reach the opponent stops and attacks with its move, aimed at the player's box centre")
     {
         Fixture f;
         const EntityID wild = f.opponent(40.f);
@@ -457,7 +466,7 @@ TEST_SUITE("BattleAISystem")
         CHECK(f.attack(wild).has_value());
     }
 
-    TEST_CASE("an opponent with no reach stands still and never attacks")
+    TEST_CASE("an opponent without a move stands still and never attacks")
     {
         Fixture f;
         const EntityID wild = f.opponent(40.f, 0.f, 0.f);
@@ -628,7 +637,7 @@ TEST_SUITE("BattleAISystem")
         CHECK(f.attack(b).has_value());
     }
 
-    TEST_CASE("an opponent with no reach takes no turn and doesn't make another wait")
+    TEST_CASE("an opponent without a move takes no turn and doesn't make another wait")
     {
         Fixture f;
         const EntityID idle = f.opponent(40.f, 0.f, 0.f);

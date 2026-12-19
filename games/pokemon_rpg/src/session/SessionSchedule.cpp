@@ -264,7 +264,8 @@ void buildSessionSchedule(SessionScheduler &s)
           [](SessionContext &ctx, float dt)
           {
               if (ctx.battles.phase() == BattlePhase::Fighting)
-                  BattleAISystem::update(ctx.registry, ctx.player, battleTuningOf(ctx), ctx.random, dt);
+                  BattleAISystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.player, battleTuningOf(ctx),
+                                         ctx.random, dt);
           });
     s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
     // After every move of the step, so the flee distance is where both end up.

@@ -1807,3 +1807,25 @@ The pack draws rings on a floor in perspective, about three times as wide as hig
 ellipse with the art's two radii (`radius`, `radiusY`), which grows as the ring does. A sprite has one depth, so the ring is two one-shots of the same clip, cut along
 a level line half of `radiusY` above the middle: what is above sorts at the back of the ellipse, what is below at its front, and whoever
 stands inside is between them. The sizes were halved or cut by a quarter to a third after the owner found the art too big and too coarse. `fire/flame-ring` is kept as an alternate art for Lava Plume (docs/15_move_effects §11). *Alternatives:* a circle, which would hit people well above and below the ring; one sprite behind or before everybody.
+
+### D168: An opponent draws its next move at random and walks to where that one reaches · **Accepted** (owner, 2026-12-19) · move_effects step 5, amends D61, D162
+All the moves it knows are equally likely. It draws on its first turn and after each attack, so it walks up to the distance of the move it will use, and doesn't back off if it is closer. One
+that knows a single move draws nothing, so it fights as before. "In reach" is worked out per motion (`AIMoves`, `BattleAISystem`) with the margin of D61. It stands while it uses a move, also through a Flamethrower, so the player
+can step out of the way. *Later* (owner): a state machine that makes a move, rests for a time, and then picks from the available moves by a probability distribution, with constraints such as a
+cooldown per move. *Alternatives:* only among the moves in reach, which would nearly always be the long ones; by power and type; weights in the content.
+Proposed by the session and built so: after 6 s out of the chosen move's reach it draws again. It walks half a tile a second, so otherwise a player who keeps away would never be attacked by one that drew Tackle.
+
+### D169: An opponent doesn't shoot at a wall · **Accepted** (owner, 2026-12-19) · move_effects step 5
+With a wall, or a prop as high as the move, between it and its aim, it holds a projectile, a burst or a cone back and goes on walking towards the player until the way is free. It keeps the move it has
+drawn. Tackle and Surf aren't checked: a dash just tries, and a wave goes through walls. It still finds no way round; in a group it passes its turn on after 3 s. *Alternatives:* draw another move;
+no check.
+
+### D170: Opponents aim ahead of a walking player from level 7 on · **Accepted** (owner: only from a higher level; the level is the session's, 2026-12-19) · move_effects step 5
+Below it they aim at the player's middle, as it is when the windup begins, so walking on is enough to dodge. From `game.json` `battle.aimAheadLevel` (7) on, a projectile and Whirlpool are aimed where the player will be
+if they walk on, and changing direction or jumping dodges them. Not if that is behind a wall or past the opponent itself; not for the other moves. 7 makes the Politoed the first that does it: the wild ones and its team are below,
+and the Fearow (6 to 7) only tackles. *Alternatives:* always at the middle; always ahead.
+
+### D171: The first Bulbasaurs don't know Seed Bomb, and Politoed learns Water Gun and Whirlpool · **Accepted** (owner, 2026-12-19) · move_effects step 5
+Seed Bomb is strong against the player's Squirtle and does 12 to 21 of its 19 HP at levels 3 to 6; every other move of the opponents there does 9 at most. So the two wild Bulbasaurs and the one in the Politoed's team get
+`creature.moves` (`moves` in the team) with Tackle and Acid. The species keeps it. Politoed's water moves do less to a Squirtle than its Tackle, but reach farther. *Alternatives:* moves learnt by level, a feature of its own that would change the player's Pokemon too;
+a longer wait after strong moves, which doesn't make one hit weaker; Surf for Politoed as well.

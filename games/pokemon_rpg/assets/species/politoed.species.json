@@ -2,7 +2,7 @@
   "name": "Politoed",
   "types": ["water"],
   "base": { "hp": 90, "attack": 75, "defense": 75, "spAttack": 90, "spDefense": 100, "speed": 70 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "water_gun", "whirlpool"],
   "baseExp": 225,
   "growth": "mediumSlow"
 }

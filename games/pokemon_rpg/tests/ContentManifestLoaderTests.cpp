@@ -327,6 +327,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(none.circle == doctest::Approx(1.5f));
         CHECK(none.reserveCircle == doctest::Approx(2.f));
         CHECK(none.linger == doctest::Approx(1.f));
+        CHECK(none.aimAheadLevel == 7);
         CHECK(none.areaMargin == doctest::Approx(0.2f));
         CHECK(none.fade == doctest::Approx(0.3f));
         CHECK(none.sendOut == doctest::Approx(1.f));
@@ -337,6 +338,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(set.circle == doctest::Approx(1.25f));
         CHECK(set.reserveCircle == doctest::Approx(2.5f));
         CHECK(set.linger == doctest::Approx(0.5f));
+        CHECK(set.aimAheadLevel == 12);
         CHECK(set.areaMargin == doctest::Approx(0.75f));
         CHECK(set.fade == 0.f); // allowed: no fade is seen
         CHECK(set.sendOut == doctest::Approx(1.5f));
@@ -347,13 +349,14 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 10 errors:"
+              "ContentManifest: 11 errors:"
               "\n  " + at + "battle.attackBuffer: must be > 0" +
               "\n  " + at + "battle.hurtTime: must be > 0" +
               "\n  " + at + "battle.attackers: must be >= 1" +
               "\n  " + at + "battle.circle: must be > 0" +
               "\n  " + at + "battle.reserveCircle: must be > 0" +
               "\n  " + at + "battle.linger: must be > 0" +
+              "\n  " + at + "battle.aimAheadLevel: must be >= 1" +
               "\n  " + at + "battle.areaMargin: must be > 0" +
               "\n  " + at + "battle.fade: must be >= 0" +
               "\n  " + at + "battle.sendOut: must be > 0" +

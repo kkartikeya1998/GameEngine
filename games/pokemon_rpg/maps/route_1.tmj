@@ -619,6 +619,11 @@
        "value": "[3, 5]"
       },
       {
+       "name": "creature.moves",
+       "type": "string",
+       "value": "[\"tackle\", \"acid\"]"
+      },
+      {
        "name": "interactable.name",
        "type": "string",
        "value": "Bulbasaur"

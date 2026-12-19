@@ -135,18 +135,23 @@ namespace
                 in.error(key, "must be > 0");
             return given > 0.f;
         };
+        const auto atLeastOne = [&in](const char *key, int &value)
+        {
+            const int given = in.optional(key, value);
+            if (given >= 1)
+                value = given;
+            else
+                in.error(key, "must be >= 1");
+        };
         positive("attackBuffer", battle.attackBuffer);
         positive("hurtTime", battle.hurtTime);
-        const int attackers = in.optional("attackers", battle.attackers);
-        if (attackers >= 1)
-            battle.attackers = attackers;
-        else
-            in.error("attackers", "must be >= 1");
+        atLeastOne("attackers", battle.attackers);
         const bool circle = positive("circle", battle.circle);
         const bool reserve = positive("reserveCircle", battle.reserveCircle);
         if (circle && reserve && battle.reserveCircle <= battle.circle)
             in.error("reserveCircle", "must be > circle");
         positive("linger", battle.linger);
+        atLeastOne("aimAheadLevel", battle.aimAheadLevel);
         positive("areaMargin", battle.areaMargin);
         const float fade = in.optional("fade", battle.fade);
         if (fade >= 0.f)

@@ -14,10 +14,10 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
-#include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/domain/battle/AIMoves.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 #include "pokemon_rpg/domain/battle/IBattleStage.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -100,17 +100,16 @@ namespace
             state->current = MovementState::Idle;
     }
 
-    // How far the move in `id`'s slot 0 reaches (world px): a dash's range.
-    // 0 without a move there, or for a motion that isn't a dash (D61).
-    float reachOf(const Registry &registry, const AssetDatabase &assets, EntityID id, float tileSize)
+    // What `id`'s AI knows about itself, without its place in the roster: its moves (D168)
+    // and whether it is of a level to aim ahead (D170).
+    BattleAIComponent brainOf(const Registry &registry, const AssetDatabase &assets, const GameConfig &config, EntityID id)
     {
-        const auto *moveset = registry.get<MovesetComponent>(id);
-        if (!moveset || moveset->count == 0 || !moveset->slots[0].valid())
-            return 0.f;
-        const MoveMetadata &move = assets.get(moveset->slots[0]);
-        if (const auto *dash = dynamic_cast<const DashMotion *>(move.motion.get()))
-            return dash->range * tileSize;
-        return 0.f;
+        BattleAIComponent ai;
+        if (const auto *moveset = registry.get<MovesetComponent>(id))
+            ai.moves = AIMoves::of(*moveset, assets, config.tileSize);
+        const auto *creature = registry.get<CreatureComponent>(id);
+        ai.aimsAhead = creature && creature->level >= config.battle.aimAheadLevel;
+        return ai;
     }
 }
 
@@ -227,10 +226,9 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     int order = 0;
     for (const Opponent &opponent : roster_)
     {
-        BattleAIComponent ai; // a reserve's too: it circles (D137)
+        BattleAIComponent ai = brainOf(registry_, assets_, config_, opponent.id); // a reserve's too: it circles (D137)
         ai.order = order++;
-        ai.preferredRange = reachOf(registry_, assets_, opponent.id, config_.tileSize);
-        registry_.add<BattleAIComponent>(opponent.id, ai);
+        registry_.add<BattleAIComponent>(opponent.id, std::move(ai));
     }
     fillUp();
     for (const Opponent &opponent : roster_)
@@ -317,16 +315,18 @@ void BattleDirector::join(EntityID id)
     registry_.add<CombatantComponent>(id).side = BattleSide::Opponent;
     registry_.add<HealthBarComponent>(id);
     stop(registry_, id);
-    float reach = 0.f;
+    bool fightsBack = false;
     if (auto *ai = registry_.get<BattleAIComponent>(id))
     {
         BattleAIComponent fresh; // it only circled so far: it starts to wait for its turn now (D129)
         fresh.order = ai->order;
-        fresh.preferredRange = reach = ai->preferredRange;
-        *ai = fresh;
+        fresh.moves = std::move(ai->moves);
+        fresh.aimsAhead = ai->aimsAhead;
+        fightsBack = !fresh.moves.empty();
+        *ai = std::move(fresh);
     }
     LOG_DEBUG(std::format("BattleDirector: opponent {} joins{}", id.index,
-                          reach > 0.f ? "" : ", with no dash in slot 0: it won't fight back"));
+                          fightsBack ? "" : ", with no move: it won't fight back"));
 }
 
 bool BattleDirector::isFighting(EntityID id) const
