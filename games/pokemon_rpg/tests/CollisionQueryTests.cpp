@@ -11,6 +11,8 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
@@ -304,6 +306,45 @@ TEST_SUITE("CollisionQuery")
 
         registry.remove<ElevationComponent>(creature); // a prop: never let through
         CHECK(CollisionQuery::isAreaBlocked(registry, index, fartherIn, NullEntity, &inside));
+    }
+
+    TEST_CASE("who is in the battle and a Pokemon outside it pass through each other; every other pair blocks (D181)")
+    {
+        enum class Kind { Fighter, Reserve, Outsider, Plain }; // Plain: a prop, or an NPC like the fox
+        const auto blocks = [](Kind self, Kind other)
+        {
+            Map map{4, 4, T};
+            Registry registry;
+            SpatialIndex index;
+            const auto add = [&registry](Kind kind)
+            {
+                const EntityID id = addBox(registry, T * 1.5f, T * 2.f);
+                if (kind != Kind::Plain)
+                    registry.add<ElevationComponent>(id);
+                if (kind == Kind::Fighter)
+                    registry.add<CombatantComponent>(id);
+                if (kind == Kind::Reserve)
+                    registry.add<ReserveComponent>(id);
+                return id;
+            };
+            const EntityID mover = add(self);
+            add(other);
+            SessionSpatial::rebuild(index, registry, map);
+            return CollisionQuery::isAreaBlocked(registry, index, Volume{AABB{T, T, T, T}}, mover);
+        };
+
+        for (Kind inBattle : {Kind::Fighter, Kind::Reserve})
+        {
+            CHECK_FALSE(blocks(inBattle, Kind::Outsider));
+            CHECK_FALSE(blocks(Kind::Outsider, inBattle));
+            CHECK(blocks(inBattle, Kind::Fighter));
+            CHECK(blocks(inBattle, Kind::Reserve));
+            CHECK(blocks(inBattle, Kind::Plain));
+            CHECK(blocks(Kind::Plain, inBattle));
+        }
+        CHECK(blocks(Kind::Outsider, Kind::Outsider));
+        CHECK(blocks(Kind::Outsider, Kind::Plain));
+        CHECK(blocks(Kind::Plain, Kind::Outsider));
     }
 
     TEST_CASE("an entity destroyed since the rebuild no longer blocks")

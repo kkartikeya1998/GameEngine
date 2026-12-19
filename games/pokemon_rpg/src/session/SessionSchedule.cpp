@@ -40,6 +40,7 @@
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
+#include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
 #include "pokemon_rpg/ecs/interaction/WarpSystem.h"
@@ -47,6 +48,7 @@
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/npc/CreatureAISystem.h"
+#include "pokemon_rpg/ecs/npc/KeepClearSystem.h"
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
@@ -122,6 +124,16 @@ namespace
         SessionSpatial::reindex(ctx.spatial, ctx.registry, ctx.player, ctx.map.getTileSize());
     }
 
+    // Who isn't in the battle leaves its circle and stays out of it (D181). Not in a
+    // team's field: who stood there is away, and its edge keeps the others out (D142, D148).
+    void keepClear(SessionContext &ctx, float dt)
+    {
+        if (ctx.battles.atVenue())
+            return;
+        if (const std::optional<BattleArea> area = ctx.battles.area())
+            KeepClearSystem::update(ctx.registry, area->center, area->radius(), dt);
+    }
+
     // Moves every wanderer, then every battle AI that doesn't wander (D61):
     // an opponent needs no WanderAIComponent to walk up to the player. The
     // same call as the player's: each moves by its intent (M03a).
@@ -145,7 +157,8 @@ namespace
         });
     }
 
-    // Grants every world item the player's box overlaps.
+    // Grants every world item the player's box overlaps; in a battle only what a
+    // beaten Pokemon dropped (D185): the others wait until it is over.
     void itemPickups(SessionContext &ctx)
     {
         Registry &registry = ctx.registry;
@@ -159,9 +172,10 @@ namespace
         // Hits are gathered first and picked up after the query: pickup destroys
         // the item, and the index must not change while it is being queried.
         std::vector<EntityID> hits;
+        const bool onlyDropped = ctx.battles.isRunning();
         ctx.spatial.query(playerBox, [&](EntityID id)
         {
-            if (!registry.has<WorldItemComponent>(id))
+            if (!registry.has<WorldItemComponent>(id) || (onlyDropped && !registry.has<DroppedComponent>(id)))
                 return false;
             const auto itemBox = SessionSpatial::boxOf(registry, id, ctx.map.getTileSize());
             if (itemBox && playerBox.intersects(*itemBox))
@@ -310,6 +324,9 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
                   BattleAISystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.player, battleTuningOf(ctx),
                                          ctx.random, dt);
           });
+    // After the brains, whose move intents it turns, and before AIMovement uses
+    // them. In every phase: in the Ending too the others stay out.
+    s.battle(Stage::FixedUpdate, "KeepClear", keepClear);
     s.world(Stage::FixedUpdate, "AIMovement", aiMovement);
     // Where the battle's systems stand: in the step after a battle's last one it
     // ends what is still in the air, as after a flight, which has no Ending (D186).

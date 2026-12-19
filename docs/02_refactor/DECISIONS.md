@@ -1885,6 +1885,7 @@ That answers D146's objection: one ticker, and only the input changes hands (`Ga
 ### D181: Who isn't in a battle goes on living, but leaves its circle and stays out of it · **Accepted** (owner, 2026-12-19: no freezing, no taking part, no interfering; they leave and stay outside); how is **Proposed** (session) · battle_state BS03
 A battle system, `KeepClear`, turns the wanderers' move intents: out of the circle (D139), and never into it. The circle goes with the player, who is faster than they are, so it can run over one: until it is out, it and the fighters walk and
 dash through each other, as projectiles pass it already. Props and NPCs without an elevation (the fox) block as before. In a team's field D142 and D144 hold.
+One that hops or lands as the circle reaches it does that first, standing: walking on, a hop could cross a low top and a landing end on water.
 *Alternatives:* only walking through each other; an edge as a field has: who is inside couldn't move; away, as in a team's field: they would vanish before your eyes.
 
 ### D182: The stack follows the director: `GameplayState` opens and closes `BattleState` · **Proposed** (session, 2026-12-19) · battle_state BS01, BS05

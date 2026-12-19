@@ -30,7 +30,9 @@ namespace CollisionQuery {
     // checked against their current Position, Collision and elevation (z of
     // their ElevationComponent, else 0) (S29, D39). With `from`, where `self`
     // comes from, a mover (an entity with an ElevationComponent) that overlaps
-    // that already doesn't block.
+    // that already doesn't block. While a battle runs, who is in it and a mover that
+    // isn't never block each other, whichever of the two is `self` (D181); who
+    // has no elevation (a prop, an NPC like the fox) blocks everyone.
     bool isAreaBlocked(const engine::Registry& registry, const SpatialIndex& index, const Volume& volume,
                        engine::EntityID self = engine::NullEntity, const Volume* from = nullptr);
 

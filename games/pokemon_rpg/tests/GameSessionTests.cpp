@@ -53,6 +53,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
@@ -199,6 +200,24 @@ namespace
         registry.add<ActorIntentComponent>(id); // what "wander" adds (D94, D97)
         registry.add<FreeMovementComponent>(id, 60.f, 1.f);
         registry.add<WanderAIComponent>(id);
+        return id;
+    }
+
+    // A Pokemon that wanders, `dx` px right of the player, idle for long; its body blocks.
+    EntityID spawnBystander(GameSession &session, float dx)
+    {
+        Registry &registry = session.world().registry();
+        const PositionComponent at = *registry.get<PositionComponent>(session.player());
+        const EntityID id = registry.create();
+        registry.add<PositionComponent>(id, at.x + dx, at.y);
+        registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f);
+        registry.add<ElevationComponent>(id);
+        registry.add<VelocityComponent>(id);
+        registry.add<DirectionComponent>(id);
+        registry.add<MovementStateComponent>(id);
+        registry.add<ActorIntentComponent>(id);
+        registry.add<FreeMovementComponent>(id, 60.f, 1.f);
+        registry.add<WanderAIComponent>(id).stateTimer = 1000.f;
         return id;
     }
 
@@ -1457,6 +1476,148 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<HealthComponent>(wild)->currentHP < 19);
         CHECK(damaged == 1);
         CHECK(session->battles().isRunning());
+    }
+
+    TEST_CASE("a dash goes through a wandering Pokemon to the opponent behind it (D181)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        armForBattle(*session, f.loaded.assets, wild);
+        registry.get<PositionComponent>(wild)->x += 150.f; // in Tackle's range (3 tiles)
+        const EntityID bystander = spawnBystander(*session, 70.f);
+        const float origin = playerX(*session);
+
+        session->tick(frame(1.0 / 60.0), attacking(0, boxCentre(registry, wild)));
+        REQUIRE(dashing(registry, session->player()));
+        for (int i = 0; i < 120 && dashing(registry, session->player()); ++i)
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        CHECK(playerX(*session) == origin);
+        CHECK(registry.get<HealthComponent>(wild)->currentHP < 19);
+        CHECK_FALSE(registry.has<CombatantComponent>(bystander));
+    }
+
+    TEST_CASE("a wanderer walks out of the battle's circle, through an opponent in its way (D181)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        registry.get<PositionComponent>(wild)->x += 100.f;
+        registry.get<CollisionComponent>(wild)->solid = true;
+        const EntityID bystander = spawnBystander(*session, 60.f);
+        const float radius = session->battles().area()->radius();
+
+        for (int i = 0; i < 180; ++i)
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        REQUIRE(session->battles().isRunning());
+        const float out = registry.get<PositionComponent>(bystander)->x - playerX(*session);
+        CHECK(out > radius);
+        CHECK(out < radius + 2.f); // it stands at the edge
+    }
+
+    TEST_CASE("after a battle that ends with the player in a wanderer both can walk away (D181)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        registry.add<ElevationComponent>(session->player());
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        const EntityID bystander = spawnBystander(*session, 4.f);
+        registry.get<HealthComponent>(wild)->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        REQUIRE_FALSE(session->battles().isRunning());
+
+        const float player = playerX(*session);
+        const float other = registry.get<PositionComponent>(bystander)->x;
+        REQUIRE(other - player < 16.f); // the boxes overlap
+        auto &ai = *registry.get<WanderAIComponent>(bystander);
+        ai.state = CreatureState::Moving;
+        ai.targetX = other + 100.f;
+        ai.targetY = registry.get<PositionComponent>(bystander)->y;
+        session->tick(frame(1.0 / 60.0), walking(-1.f, 0.f));
+        CHECK(playerX(*session) < player);
+        CHECK(registry.get<PositionComponent>(bystander)->x > other);
+    }
+
+    TEST_CASE("in a battle only what was dropped is picked up; what lies on the map is, once it is over (D185)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        const EntityID lying = spawnAtPlayer(*session);
+        const EntityID dropped = spawnAtPlayer(*session);
+        registry.add<WorldItemComponent>(lying, "potion", 2);
+        registry.add<WorldItemComponent>(dropped, "potion", 3);
+        registry.add<DroppedComponent>(dropped);
+        for (EntityID id : {lying, dropped})
+            registry.add<CollisionComponent>(id, -8.f, -16.f, 16.f, 16.f, false);
+        const auto potions = [&] { return session->inventory().count(session->player(), "potion"); };
+
+        for (int i = 0; i < 5; ++i)
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        CHECK(potions() == 3);
+        CHECK_FALSE(registry.alive(dropped));
+        CHECK(registry.alive(lying));
+
+        registry.get<HealthComponent>(wild)->currentHP = 0;
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        REQUIRE_FALSE(session->battles().isRunning());
+        CHECK(potions() == 5);
+        CHECK_FALSE(registry.alive(lying));
+    }
+
+    TEST_CASE("a proximity zone entered in a battle doesn't start its script when the battle ends")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID ambush = spawnRightOfPlayer(*session, 5.f * TestSession::kTileSize, 32.f);
+        registry.add<InteractableComponent>(ambush).options.push_back(
+            {"repeatableGift", "", InteractableComponent::Trigger::Proximity, {},
+             static_cast<float>(TestSession::kTileSize)});
+        const auto tick = [&](int ticks)
+        {
+            for (int i = 0; i < ticks; ++i)
+            {
+                session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+                f.events.dispatch();
+            }
+        };
+        const auto potions = [&] { return session->inventory().count(session->player(), "potion"); };
+        const auto putPlayer = [&](float dx) // from the ambush
+        { registry.get<PositionComponent>(session->player())->x = registry.get<PositionComponent>(ambush)->x + dx; };
+
+        tick(1); // outside: armed
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        putPlayer(-60.f); // inside, and not too far from the opponent
+        tick(2);
+        REQUIRE(session->battles().isRunning());
+        registry.get<HealthComponent>(wild)->currentHP = 0;
+        tick(1);
+        REQUIRE_FALSE(session->battles().isRunning());
+        REQUIRE(f.presenter.finishDialogue()); // "You won!", then the script's potion
+        REQUIRE_FALSE(session->interactions().isRunning());
+        tick(3);
+        CHECK(potions() == 1);
+
+        putPlayer(-300.f); // out and in again: now it starts
+        tick(1);
+        putPlayer(-60.f);
+        tick(1);
+        CHECK(potions() == 2);
     }
 
     TEST_CASE("an armed opponent walks up and tackles on its cooldown until the battle is Lost, the player never attacking")

@@ -8,7 +8,7 @@ decisions: [docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md), D5
 
 A battle is real-time and takes place in the world, not on a screen (D50). An interaction script's `battle` step starts
 one between the player and the script's target. Everything else keeps running: the player walks freely, and other
-creatures go on wandering. The player attacks with the keys 1–4, one per move slot, or a right click (the last used move again), aimed at the mouse. The opponent
+creatures go on wandering, but leave the battle's circle and stay out of it (§5.7). The player attacks with the keys 1–4, one per move slot, or a right click (the last used move again), aimed at the mouse. The opponent
 walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. An opponent
 without HP leaves the battle; a wild one is removed. The battle ends `Won` (no opponent is left), `Lost` (the player has
 no HP; it goes back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent) or
@@ -25,7 +25,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | Layer | Pieces |
 |---|---|
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
-| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, a cooldown per slot, D174), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
+| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, a cooldown per slot, D174), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`; `BattleQuery::inBattle` (battle_state BS03). Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; the schedule's battle group, which runs only in a battle, and `BattleAftermath`, which ends what one left (battle_state BS02, [game-session](game-session.md) §5.1) |
@@ -38,7 +38,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 |---|---|
 | `BattleDirector` | The only code that starts or ends a battle and the only code that changes HP in one (D50, D51). Owned by `GameSession`. See [game-domain](game-domain.md) §5.3. |
 | `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, venue, canFlee, team}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136); `venue`: §5.6; `canFlee` false: the flee distance doesn't count (D143); `team`: they are a leader and its team, which `OpponentDefeated` passes on (D153). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
-| `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`, and for a box `containsBox` (all of it) and `overlapsBox` (any of it; T03). `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. `atVenue()` says whether it is a venue's. |
+| `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`, and for a box `containsBox` (all of it) and `overlapsBox` (any of it; T03). `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it: `BattleAreaRenderer` draws it, and who isn't in the battle keeps out of it (§5.7). `atVenue()` says whether it is a venue's. |
 | `OpponentSentOut` | The event at the next one of a led team, in a battle with a venue only (trainer_battle T06b). §5.6. |
 | `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Ending` (battle_state BS02b, D186), `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade; `isDecided()` in the last two. Without a venue a battle is `Fighting`, then `Ending`. §5.3, §5.6. |
 | `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). `inField(field, leader)` works the places out for a led team (D152): see §5.6. |
@@ -359,6 +359,17 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 | Health bars, aim marker, opponents' list | `GameplayRenderer` leaves them out until the field is there (`Intro` and not `atVenue()`), although the battle has begun |
 | The camera | The `Camera` entry: while `atVenue()` and the field fits the view (8 × 4.5 tiles), it rests on the field's middle, still kept inside the map. In a larger field it follows the player as ever. It jumps there and back while the screen is black |
 | "Charmander joins in!" | `OpponentSentOut`, published in `SendOut` after `bringIn` for each that joins, so not for the leader → `SendOutNotice` → `SendOutNoticeRenderer`: top centre, 2 s, the fight goes on. Several sent out at once are listed |
+
+### 5.7 Who isn't in the battle (battle_state BS03, D181, D185)
+
+They go on living, but don't get in its way. This is the open world's; in a team's field the bystanders are away and the edge keeps the rest out (§5.6).
+
+- **They leave.** `KeepClear`, a battle system between the brains and `AIMovement`, turns the move intent of every wanderer that isn't in the battle: inside the circle of
+  `area()` it walks straight out, at the edge it walks along it. It runs until the battle is over, so in the `Ending` too. Who never walks stays: the fox, a team's leader.
+- **Until they are out, they are no obstacle.** The circle goes with the player, who is faster than they are. Who is in the battle (`BattleQuery::inBattle`: fighting or in reserve) and a
+  Pokemon that isn't walk and dash through each other (`CollisionQuery::isAreaBlocked`). Fighters still block fighters, outsiders outsiders, and props and the fox everyone. If the
+  battle ends with two in one place, both can walk away: a mover never blocks the way out of itself.
+- **What lies on the map stays there** until the battle is over: `ItemPickup` takes only items with a `DroppedComponent`, which nothing drops yet (BS07).
 
 ## 6. Notes and risks
 
