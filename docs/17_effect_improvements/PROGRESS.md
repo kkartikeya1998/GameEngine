@@ -2,39 +2,45 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: EI06, "Surf is a thin front" ⚑
+## Next step: EI06 to be tested and seen, then EI07, "Surf's new art"
 
-EI01 to EI05 are tested and seen; nothing is open before this.
+**For the owner first (EI06):**
 
-**Goal of EI06.** Surf is a front 1.3 tiles wide and 0.25 deep that turns with its aim, and hits when it arrives. Plan: [EI06](PLAN.md#ei06-surf-is-a-thin-front--m-). Decision: D194 (the numbers are proposed). Size M.
-⚑ The content format and the rules of a fight change. The art stays `tidal-wave` until EI07, so it won't lie on the box yet.
+```
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="HitShape,Wave,Cone,AIMoves,BattleAISystem,MoveEffect,MoveHitBoxRenderer,Moves,SessionContent,BattleDirector,GameSession,ShippedContent"
+build-debug\PokemonRPG.exe
+```
 
-**How it works today (read in the source, 2026-12-19):**
+On route_1, Surf (key 2) in all directions, at a slant too: the dotted magenta box is a thin bar across the way of the wave, turns with the aim and goes 3 tiles. Two opponents in a row are hit one after the other.
+The art is still the old wave, so it doesn't lie on the box: that is EI07. What to feel for: whether Surf hits too rarely now (width 1.3, depth 0.25, 4.5 tiles/s; all in `surf.move.json`).
 
-- `WaveMotion::size` → `MoveRunner`'s `beginWave` → `WaveShape::size` (px) → `WaveSystem::footprintOf`, an upright square. `WaveSystem`'s `cast` puts its middle `size / 2` ahead of its user, and `advance` tests with `MoveMotionSystem::sweepEntry`, which only knows upright boxes.
-- Who else reads the size: `AIMoves` (`AIMove::size`) and `BattleAISystem`'s `isInReach` (`squareTouches`, with 0.9 of the range), `MoveEffectSystem` (`waveSortOffset`, also from `WaveEndComponent::size`), `MoveHitBoxRenderer` (`submitBox`) and `WaveRenderer` (the blue square of a wave without art).
-- `HitShape::triangleOverlaps` tests by separating axes, with the triangle's three sides written in as an array's size. `triangleEdge` gives the points for the debug line.
-- A cone is the model for a turned shape: `ConeSystem::triangleOf` is asked by the system and by the debug box.
+**Goal of EI07.** Surf is drawn as two lines of foam, recoloured, across its way. Plan: [EI07](PLAN.md#ei07-surfs-new-art--s-needs-ei06). Decision: D194 (the last row of the picture; don't ask again). Size S.
 
-**What to change, in this order** (the build is green after each):
+**How it is today (read in the source and the pack, 2026-12-19):**
 
-1. **`HitShape`**: the test and the edge take any convex shape (a span of corners); the triangle's are calls of them. Tests for a turned box.
-2. **`WaveShape`** gets `width` and `depth`. `WaveSystem` gives the corners of the front, and of what it sweeps in a step (the same box, longer by the step), and `advance` tests that. Its middle starts `depth / 2` ahead.
-3. **The readers**: `isInReach` asks for the box swept over the whole way, the debug box is drawn by its edge, and the sort offset and the placeholder come from the turned box's extent up and down.
-4. **The format**: `width` and `depth` in place of `size` in `MoveMotions`, `surf.move.json`, `fixtures/move_effects/moves/splash.move.json` and the tests that write a wave (`MoveTests`, `SessionContentTests`, `AIMovesTests`).
+- The foam is in the owner's download of the pack, not in the repo: `Downloads/pvfx-foundry-thirteen-spritesheets/legacy/0.10.0/effects/shoreline-foam/grid/`. 16 frames of 50 ms, a loop, canvas 96 x 96, pivot (48, 72).
+  What is seen is 85 px wide (x 6 to 91) and lies at y 60 to 78: 12 px behind the pivot and 6 before it.
+- Its manifest has the schema `pvfx.export-manifest/0.2-dev`; `import_fx.py` takes only `pvfx.fx.export-manifest/1`. The rest of what it reads is there (`source_size`, `pivot`, `loop_mode`, `frames` with `duration`, `sheet`, `visible_bounds`).
+- `MoveEffectSystem` poses a wave's `travel` (`showTravel`) and its `end` (`showWaveEnd`) with `poseTowards(dir, z)`: art that points right, mirrored on the left. `showTravel` is the projectile's too.
+- `scripts/make_shadow.py` is the model for a script that makes a picture (Pillow, `--check`).
+
+**What to change, in this order:**
+
+1. `scripts/make_surf_foam.py` writes the sheet and a manifest of the schema the importer takes to `assets/textures/fx/pvfx/water/surf-foam/`: two lines, five colours swapped for Water Gun's blues. The pack's sheet has to be copied into the repo, so that the script can be run again.
+2. `clips.json`: `travel` is frames 0 to 11 (0.6 s; the wave takes 0.61 s), `end` is 12 to 15, both `once`. Then `import_fx.py`.
+3. A wave's pose: turned by 90° more than other art (D194), for `travel` and `end`. The foam's front must point where the wave goes; a wave to the left needn't be mirrored.
+4. `surf.move.json` names `fx/water/surf-foam`; `tidal-wave` is deleted (its folder and its set).
 
 **Watch out:**
 
-- Reach stays 3 tiles: 2.75 of range and 0.25 of depth. It was 1.5 of range and 1.5 of size.
-- The sweep must begin at the front's back edge of this step, so that nobody is skipped between two steps (4.5 tiles/s is 4.8 px a step, the front 16 px deep).
-- `AIMovesTests` fires every move from every side where the AI says it reaches; `ShippedContentTests` compares Surf's times with its art.
-- The blue placeholder is a `submitRect`, which can't be turned: draw it by its edge, or keep an upright box around it.
+- `EffectPoseComponent::rotation` says -90 to 90; art across its way needs the full turn. Check `GameplayRenderer` and the culling.
+- `ShippedContentTests` on Surf's art: the rise is shorter than the way, and the `end` goes on from the last frame's offset.
+- `MoveEffectSystemTests` has the poses of a wave to the left as mirrored.
+- To be looked at: a wave to the side is 1.3 tiles tall on the screen but has one depth. If that looks wrong, it is drawn on the ground, below everyone.
 
-**Tests:** `HitShape`, `WaveSystem` (turned at a slant; the nearest first, not all at once; nobody skipped; a jump over it), `AIMoves`, `MoveHitBoxRenderer`, `MoveEffectSystem`, `Move`, `ShippedContent`.
+**Documents to correct:** `docs/15_move_effects/README.md` (§2, the table of moves, the licence of 0.10), FORMAT (`travel` of a wave), `game-ecs.md`, `game-battle.md`.
 
-**Documents to correct:** FORMAT (`wave`), `game-battle.md`, `game-ecs.md`, `game-content.md`, `game-state-ui.md`, `docs/15_move_effects/README.md`.
-
-**After it:** EI07, Surf's new art.
+**After it:** EI08, Dropped items bounce.
 
 ## Status
 
@@ -47,7 +53,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI03 | The camera shakes when the player is hit | done | 5ae6a16, dfe974f | 2026-12-19 | `CameraShake`, `CombatantDamaged::hpLost` and `hpMax`, `RenderSystem::cameraView()`, `game.json` `cameraShake`. A new suite, `CameraShake`. Both builds without warnings |
 | EI04 | Popups with decorators | done | 1148599, 8a1e042 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`, `HeadHeight.h`, `CombatantDamaged::head`; engine: `TextOutline`, `stretchX`. Both builds without warnings |
 | EI05 | "No effect" as a fact of the battle ⚑ | done | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
-| EI06 | Surf is a thin front ⚑ | todo | | | Behaviour change |
+| EI06 | Surf is a thin front ⚑ | done, tests pending | b769cab | 2026-12-19 | `WaveShape::width` and `depth`, `HitShape::convexOverlaps`, `convexEdge` and `boxTowards`. The format of `wave` changed. Both builds without warnings |
 | EI07 | Surf's new art | todo | | | Needs EI06 |
 | EI08 | Dropped items bounce | todo | | | |
 
@@ -67,6 +73,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | EI06 | Done as planned, with the proposed numbers. The wave's back starts at its user's middle, so it reaches 3 tiles as before. `convexOverlaps` and `convexEdge` took the place of the triangle's own functions. The placeholder of a wave without art is an upright box around the footprint, as no rectangle can be drawn turned. Opponents attack with Surf from 2.73 tiles instead of 2.85. The tests weren't run, nor was the game. The handover for EI07 written from the source and the pack |
 | 2026-12-19 | EI05 | The owner ran the tests (all pass) and the game: it works |
 | 2026-12-19 | EI05 | Done as planned, with the three proposals: a landing flyer counts as flying until it touches down, no hit effect, and a flyer above the burst is told too. The reason is an optional on `MoveHit`, not a second enum beside the event's. `AreaHits::collect` asks who is unaffected before it looks at heights. The tests weren't run, nor was the game. The handover for EI06 written from the source |
 | 2026-12-19 | EI04 | The owner ran the tests (all pass) and the Debug game: the popups are clear now. The Release game was open while it was linked, so it stayed old; linked again. The handover for EI05 written from the source |
