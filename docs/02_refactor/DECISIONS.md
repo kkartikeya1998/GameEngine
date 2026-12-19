@@ -1893,6 +1893,8 @@ One that hops or lands as the circle reaches it does that first, standing: walki
 ### D182: The stack follows the director: `GameplayState` opens and closes `BattleState` · **Proposed** (session, 2026-12-19) · battle_state BS01, BS05
 It asks `BattleDirector::isRunning()` before and after its tick, and takes the state off with the new `StateMachine::remove(state)`. Not `pop`: a loss opens its dialogue in the tick that ends the battle, and `pop` would close that one.
 *Alternative:* a port like `IInteractionPresenter`: the domain would know of the screen, and every test of a battle would need a presenter.
+Settled in BS05: whether `BattleState` has steered this frame is asked before the first `followBattle`, so in the frame it is pushed exploration's keys still count, and in the frame after a map change the battle's.
+`GameplayState::session()` is new, for the tests of the two states.
 
 ### D183: Branch and commits · **Proposed** (session, 2026-12-19) · all BS steps
 Branch `battle_state` from `move_effects`, which `main` equals. `[BattleState BSNN] <summary>`, one commit per step, never pushed.

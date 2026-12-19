@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "type": "dialogue", "text": "Fight!" },
+    { "type": "battle" }
+  ]
+}

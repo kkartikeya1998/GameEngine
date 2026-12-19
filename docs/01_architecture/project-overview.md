@@ -199,6 +199,7 @@ classDiagram
     class GameClock
     class EventBus
     class GameplayState
+    class BattleState
     class GameSession
     class World
     class Registry
@@ -221,6 +222,8 @@ classDiagram
     PokemonGame "1" *-- "0..1" SessionContent : prefabs, scenes, player
     StateMachine~IGameState~ "1" *-- "0..*" IGameState : unique_ptr stack
     IGameState <|-- GameplayState
+    IGameState <|-- BattleState
+    BattleState --> GameSession : reference, steers it in a battle
     IInteractionPresenter <|.. StateStackPresenter
     GameplayState "1" *-- "0..1" GameSession : unique_ptr
     GameplayState "1" *-- "1" StateStackPresenter
@@ -293,7 +296,8 @@ sequenceDiagram
     App->>Input: beginFrame, handleEvent per WindowEvent
     App->>SM: update(frameTime)
     SM->>GS: update (top state first, stops at blocksUpdateBelow)
-    GS->>GS: poll the keymaps: a GameplayIntent
+    Note over SM,GS: in a battle BattleState updates first and steers the session in GameplayState's place
+    GS->>GS: poll the keymap: a GameplayIntent
     GS->>Sess: steer(intent.control)
     GS->>Sess: tick(frameTime)
     Sess->>Sched: runFrame(ctx)

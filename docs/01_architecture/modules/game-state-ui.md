@@ -6,8 +6,9 @@ every layer up to `session`, and each other.
 ## 1. Overview
 
 The screens on the engine's state stack and the menu helpers they draw with. `GameplayState` owns the
-`GameSession`, turns keys into a `GameplayIntent`, ticks the session and has its `GameplayRenderer` draw the world. Overlays (`PauseState`,
-`InventoryState`, `DialogueState`) are pushed on top of it; they get services (`InventoryService&`, the state
+`GameSession`, turns keys into a `GameplayIntent`, ticks the session and has its `GameplayRenderer` draw the world. While a battle runs `BattleState` is above it, with the
+player's controls and menus; the world goes on below (D179). Overlays (`PauseState`,
+`InventoryState`, `DialogueState`) are pushed on top; they get services (`InventoryService&`, the state
 machine), never the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
 domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutionPresenter` by pushing the dialogues and
 `EvolutionState` around an evolution ([game-progression](game-progression.md)).
@@ -16,7 +17,8 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns three `KeyBindings<GameplayIntent>` (`exploration_`, `battle_`, `debug_`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>`, `optional<LevelUpNotice>` and `optional<SendOutNotice>` (made in `onEnter`, the last three after the session; reset in `onExit`, the session last). Opens Pause and Inventory, advances both notices by the frame dt, steers and ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown(), sentOut_->shown())`; `update` sets an attack press's aim to `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10). Until battle_state BS05 it polls exploration and battle as one: everything from `exploration_`, only the attack from `battle_`, as what both maps have would count twice. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`). |
+| `GameplayState` | Owns two `KeyBindings<GameplayIntent>` (`exploration_`, `debug_`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>`, `optional<LevelUpNotice>` and `optional<SendOutNotice>` (made in `onEnter`, the last three after the session; reset in `onExit`, the session last). Outside a battle it opens Pause and Inventory and steers the session; always it advances both notices by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown(), sentOut_->shown())`. `followBattle`, before and after the tick, pushes `BattleState` when `battles().isRunning()` and removes it (`StateMachine::remove`, never `pop`: a loss has just pushed its dialogue) when not (D182). `session()`: for tests. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`). |
+| `BattleState` | The player's side of a battle (battle_state BS05, D179): polls `makeBattle()`, opens Pause and Inventory, sets an attack press's aim to `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10), and steers the session. Never ticks it. `blocksUpdateBelow()` is true only in a frame in which it opened a menu, so the world stops at once. Draws nothing until BS06. |
 | `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt, sentOut = nullopt)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), the running battle's area (`BattleAreaRenderer`), the shadows (`ShadowRenderer`), every sprite but a faint's picture in the hidden part of a blink (`FaintEffect::isHidden`, D176; `ShadowRenderer` leaves its shadow out too) (bottom-centred at its position raised by its `ElevationComponent::z`, plus `SpriteFrameComponent::offset` × render scale, the clip's pivot, H02; its depth `spriteDepth(asset, pos)`, or with an elevation `spriteDepth(asset, pos, floor)` = max(that, `floor.depth + kFloorDepthStep`), so it draws in front of the box it is over or stands on, H04; with its `SpriteFlashComponent::white` as `flash`, E07; with an `EffectPoseComponent` raised by its z, stretched, turned and mirrored around that point, D160, D165, and only its rows above or below a line for one half of a ring, D167; Debug: its collider's footprint, at the position, and, when the box has a height, its top: the footprint raised by the top), a wave without art (`WaveRenderer`), in Debug the hit boxes of the moves (`MoveHitBoxRenderer`), `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's view), entity text (only with a valid font), `PlayerHudRenderer`, `OpponentListRenderer`, `SendOutNoticeRenderer`, `BattleFadeRenderer` (section 5.2). In the Intro of a battle with a venue the health bars, the aim marker and the list wait until its field is there (trainer_battle T06b, D152). |
 | `FeedbackPopups` | The popups and markers of gameplay facts (R13). Its constructor `(EventBus&, GameSession&)` subscribes, in an `engine::SubscriptionSet` (its last member), to `CombatantDamaged` → `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08) and `session.showHit(used, middle)` (the move's hit effect), `ExperienceGained` → "+N Exp", light blue (E05), and `Alerted` → `session.mark` of a yellow "!" (`FloatingTextSystem::kMarkerCharacterSize`) over the entity's head (`HealthBarRenderer::anchorHeight` + 4 px), held, not rising or fading, for the event's seconds; it follows the head up a jump (`FloatingTextComponent::followsHeight`), while the popups follow the owner's ground position. Holds the session by reference; `GameplayState` makes it after the session and destroys it before. Not copyable or movable. |
 | `LevelUpNotice` | The HUD's level-up line. `(EventBus&, const GameSession&)` subscribes to `LeveledUp`; one of the session's player (at delivery) starts the notice again for that level. `update(dt)` (from `GameplayState::update`, so it waits under an overlay); `shown()` → `optional<PlayerHudRenderer::Notice>{level, progress 0..1}` for `kSeconds` (1.5). Another entity's level up shows nothing. Not copyable or movable. |
@@ -26,7 +28,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor over the position raised by its `ElevationComponent::z` (H04). Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame's top: (frame height − offset y) × render scale, H02), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
 | `EvolutionState` | The evolution screen (E09): an overlay that blocks updates and lets the world render. `onEnter` starts an `EvolutionAnimation`; each `update` polls `defaultBindings()` (Escape and C → `CancelEvolutionCommand`, Press, rebindable; it consumes Escape, so the pause menu doesn't open) and `advance(dt)`; when the animation ends it pops itself and calls `onDone(evolved)` once. Holds the session's `EvolutionService&` through a driver that checks `EvolutionService::token()` before every call. |
 | `EvolutionAnimation` | The screen's logic without input: `start` (the old form, facing down, white 0), `update(dt)` follows `EvolutionTimeline` (`setWhite`, `showForm` on each change, `commit` once when done), `requestCancel` before the commit shows the old form and fades the white from its value to 0 over `fadeOut`, then `cancel`. Talks to an `EvolutionAnimation::Driver` (tests use a fake). |
-| `GameplayIntent` | One frame of player requests: `control` (an `ActorIntentComponent`, passed to `GameSession::steer`; an attack press's `aim` is filled by `GameplayState` from the mouse through the last frame's view, only when there is a press, actor_state M03b), `openPause`, `openInventory`, `cycleDebugMap`, `debugLevelUp`, `debugTeachMoves` (Debug only). |
+| `GameplayIntent` | One frame of player requests: `control` (an `ActorIntentComponent`, passed to `GameSession::steer`; an attack press's `aim` is filled by `BattleState` from the mouse through the last frame's view, only when there is a press, actor_state M03b), `openPause`, `openInventory`, `cycleDebugMap`, `debugLevelUp`, `debugTeachMoves` (Debug only). |
 | `ShadowRenderer` | `submit(renderSystem, registry, assets, config.shadow, jump height in world px)` (H04, D87): if `game.json` names a shadow, for each `ElevationComponent + PositionComponent` that frame of its sheet, centred on the collider's footprint (a point at the position without one; a faint's picture keeps the footprint of who it shows, D176) raised to `floor.z`, as wide as the footprint (the frame's own size without a collider) times `shrink(z − floor.z, jumpHeight)` = 1 − ½·clamp(h / jumpHeight, 0, 1): half size at the jump's height and above. On the map's ground (floor depth −inf) on `GroundDecoration` at the footprint's centre y, under every character; on a top on `Characters` at `floor.depth + kFloorDepthStep/2`, in front of the box and behind its entity. `place` is the pure part. |
 | `BattleAreaRenderer` | `submit(renderSystem, area, view, battle.areaLook)` (group_battle G08, D140), with `session.battles().area()`, so only during a battle: up to three parts, rings for a circle, rects for a rectangle (`frame(outer, inner)`: the four around the inner one; G09). The `fill` and the `line` along the inside of the edge on `GroundDecoration` (z −1: under the shadows), and the `outside`, from the edge to the view's end (a circle's: `coveringRadius(area, view)`), on `ForegroundEffects` (z −1: over the creatures, under the bars and the marker). A transparent colour isn't submitted. Look from `game.json` `battleArea`. |
 | `WaveRenderer` | `submit(renderSystem, registry)`: every `WaveComponent` without a sprite (its move has no `effects.travel`) as a translucent blue square on `Projectiles`. |
@@ -43,8 +45,8 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
 | `DialogueState` | One text box at the bottom of the screen (its text wrapped to the box, `UISystem`). Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. `text()` (tests). |
 | `ChoiceState` | The question in the dialogue box, the options in a list above its right end. Up/Down move the cursor (wrapping), Enter or E picks, Escape picks the last option. `handle(MenuContext)` is one frame's input; `choose(index)` pops itself, then runs `onChosen` once. |
-| `StateStackPresenter` | `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: a battle plays in the world (`BattleDirector`, D50), and `startBattle` was removed in B06. |
-| `StateFactory` | `makeGameplay`, `makePause`, `makeInventory(ctx, inventory, player)`, `makeDialogue(ctx, text, onDone)`, `makeChoice(ctx, text, labels, onChosen)`, `makeEvolution(ctx, evolution, view, onDone)` (E09). |
+| `StateStackPresenter` | `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: `GameplayState` opens `BattleState` by itself (D182), and `startBattle` was removed in B06. |
+| `StateFactory` | `makeGameplay`, `makeBattle(ctx, session)`, `makePause`, `makeInventory(ctx, inventory, player)`, `makeDialogue(ctx, text, onDone)`, `makeChoice(ctx, text, labels, onChosen)`, `makeEvolution(ctx, evolution, view, onDone)` (E09). |
 | `MenuInput` | `bindDefaults` (Up/Down/Enter/Escape) and `bindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
 | `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
@@ -69,14 +71,18 @@ classDiagram
     }
     class GameplayState {
         -exploration_ KeyBindings~GameplayIntent~
-        -battle_ KeyBindings~GameplayIntent~
         -debug_ KeyBindings~GameplayIntent~
+        -battle_ IGameState_ptr
         -renderer_ GameplayRenderer
         -popups_ optional~FeedbackPopups~
         -levelUp_ optional~LevelUpNotice~
         -sentOut_ optional~SendOutNotice~
         -presenter_ StateStackPresenter
         -session_ unique_ptr~GameSession~
+    }
+    class BattleState {
+        -bindings_ KeyBindings~GameplayIntent~
+        -openedMenu_ bool
     }
     class PauseState {
         -panel_ Panel~PauseActionContext~
@@ -127,6 +133,7 @@ classDiagram
     }
 
     IGameState <|-- GameplayState
+    IGameState <|-- BattleState
     IGameState <|-- PauseState
     IGameState <|-- InventoryState
     IGameState <|-- DialogueState
@@ -142,7 +149,9 @@ classDiagram
     GameplayRenderer ..> GameSession : reads, per render
     GameSession "1" *-- "1" InventoryService
     InventoryState --> InventoryService : reference, owned by the session below
-    GameplayState ..> StateFactory : makePause, makeInventory
+    GameplayState ..> StateFactory : makeBattle, makePause, makeInventory
+    BattleState ..> StateFactory : makePause, makeInventory
+    BattleState --> GameSession : reference, steer, owned by GameplayState below
     StateStackPresenter ..> StateFactory : makeDialogue
     PauseState "1" *-- "1" Panel~Ctx~
     InventoryState "1" *-- "1" Panel~Ctx~
@@ -161,11 +170,14 @@ event bus, config, random, content manifest and session content. Every state kee
   and first on destruction), so a handler never reaches a destroyed session.
 - `renderer_` holds references to the engine's `ResourceCache`, `AssetDatabase`, `InputManager` and the game's
   `GameConfig`, owned by `Application` and `PokemonGame`, which outlive every state. It gets the session per call.
+- `BattleState` holds a `GameSession&`, the one exception to "overlays get services" (D180): the session is
+  `GameplayState`'s, below it on the stack. `GameplayState::battle_` points back at it; only `followBattle` takes it off, or
+  the stack's `clear`, which then exits `GameplayState` too.
 - `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
   it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
 - Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or at first `render`
   (overlays). The cache owns the font.
-- Blocking: every state keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` only lets the effects of moves and the popups play out, and not in the pause menu or the inventory)
+- Blocking: every state but `BattleState` keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` only lets the effects of moves and the popups play out, and not in the pause menu or the inventory)
   and `blocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
 
 ## 5. Runtime flow
@@ -175,25 +187,34 @@ event bus, config, random, content manifest and session content. Every state kee
 ```mermaid
 sequenceDiagram
     participant SM as "StateMachine"
+    participant B as "BattleState"
     participant G as "GameplayState"
     participant KB as "KeyBindings#lt;GameplayIntent#gt;"
     participant IM as "InputManager"
     participant S as "GameSession"
 
-    SM->>G: update(frameTime) (top of the stack)
-    G->>KB: poll(input) (exploration, and the attack from battle)
-    KB->>IM: isKeyDown / wasKeyPressed per binding
-    KB-->>G: GameplayIntent (each bound command executed on it)
-    G->>G: intent.control.attack->aim = windowToWorld(mouse, session.cameraView()) (only with an attack press)
-    alt "openPause"
-        G->>SM: push(makePause(ctx)), return
-    else "openInventory"
-        G->>SM: push(makeInventory(ctx, session.inventory(), session.player())), return
-    else "otherwise"
-        G->>S: requestMapChange(next) (cycleDebugMap, Debug only)
-        G->>S: steer(intent.control)
-        G->>S: tick(frameTime)
+    opt "BattleState is on the stack"
+        SM->>B: update(frameTime)
+        B->>KB: poll(input): the battle's keymap
+        alt "openPause or openInventory"
+            B->>SM: push the menu, and block this frame's updates below
+        else "otherwise"
+            B->>B: intent.control.attack->aim = windowToWorld(mouse, session.cameraView()) (only with an attack press)
+            B->>S: steer(intent.control)
+        end
     end
+    SM->>G: update(frameTime)
+    G->>SM: followBattle: push or remove BattleState
+    opt "BattleState wasn't on the stack"
+        G->>KB: poll(input): exploration's keymap
+        KB->>IM: isKeyDown / wasKeyPressed per binding
+        KB-->>G: GameplayIntent (each bound command executed on it)
+        G->>SM: openPause, openInventory: push(makePause(ctx) or makeInventory(...)), return
+        G->>S: steer(intent.control)
+    end
+    G->>S: requestMapChange(next) (cycleDebugMap, Debug only)
+    G->>S: tick(frameTime)
+    G->>SM: followBattle again
 ```
 
 Pushes apply at the end of `StateMachine::update`, so the new overlay updates first on the next frame and the key
@@ -241,6 +262,7 @@ so `InventoryState` rebuilds its options in the same frame.
 | Topic | File |
 |---|---|
 | Gameplay update | `games/pokemon_rpg/src/state/GameplayState.cpp` |
+| A battle's controls | `games/pokemon_rpg/src/state/BattleState.cpp` |
 | Gameplay frame | `games/pokemon_rpg/src/state/GameplayRenderer.cpp` |
 | Popups of hits and exp, the alert marker | `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |
 | The HUD's level-up notice | `games/pokemon_rpg/src/state/LevelUpNotice.cpp` |

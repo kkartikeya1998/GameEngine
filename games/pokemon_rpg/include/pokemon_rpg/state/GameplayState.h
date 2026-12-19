@@ -21,6 +21,11 @@ namespace pokemon_rpg
 {
 class GameSession;
 
+// ---------------------------------------------------------------------------
+// GameplayState - the bottom of the stack: owns the session, ticks it (nobody
+// else does, D180) and draws it. It has the player's controls and menus while
+// no battle runs; in one BattleState does, which it opens and closes (D182).
+// ---------------------------------------------------------------------------
 class GameplayState : public engine::IGameState
 {
 public:
@@ -38,18 +43,26 @@ public:
     void updateBlocked(const engine::FrameTime &frameTime) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
+    // The session between onEnter and onExit, else null. For tests, which set up
+    // and inspect its world.
+    GameSession *session() { return session_.get(); }
+
 private:
+    // Opens or closes BattleState, so that one is on the stack while a battle runs.
+    void followBattle();
+
     GameContext ctx_;
     std::filesystem::path fontPath_;
     engine::FontHandle font_; // from the ResourceCache in onEnter; invalid if fontPath_ is empty
 
-    // Polled as one until a battle has a state of its own (battle_state BS05):
-    // what both maps have comes from exploration_, the attacks from battle_.
-    engine::KeyBindings<GameplayIntent> exploration_; // GameplayBindings::makeExploration()
-    engine::KeyBindings<GameplayIntent> battle_;      // GameplayBindings::makeBattle()
+    engine::KeyBindings<GameplayIntent> exploration_; // GameplayBindings::makeExploration(); not polled in a battle
     engine::KeyBindings<GameplayIntent> debug_;       // GameplayBindings::makeDebug(); polled only in Debug builds
+    // The BattleState it pushed, on the stack (or queued for it) while not null.
+    // Only followBattle takes it off, and at shutdown the stack, which then exits
+    // this state too; so it never dangles.
+    engine::IGameState *battle_ = nullptr;
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
-    // The pause menu or the inventory is open. All holds meanwhile: the inventory
+    // The pause menu or the inventory, opened here, is open. All holds meanwhile: the inventory
     // covers the player, whose "+N HP" shows once it closes.
     bool menuOpen_ = false;
     // Before session_: the session's InteractionDirector holds a reference to it.

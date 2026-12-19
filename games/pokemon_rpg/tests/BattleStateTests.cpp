@@ -1,0 +1,470 @@
+// Tests for BattleState (pokemon_rpg/state/BattleState.h) and how GameplayState
+// opens and closes it (D179, D180, D182): the stack of a running game without a
+// window, frame by frame as Application drives it, on fixtures/session/. Battles
+// start through a script of fixtures/scripts/, as in the game.
+#include <doctest/doctest.h>
+
+#include <initializer_list>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "TestSession.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/CollisionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/VelocityComponent.h"
+#include "engine/events/EventBus.h"
+#include "engine/input/InputManager.h"
+#include "engine/state/StateMachine.h"
+#include "engine/time/FrameTime.h"
+#include "engine/time/GameClock.h"
+#include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/core/GameContext.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
+#include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/session/GameSession.h"
+#include "pokemon_rpg/state/BattleState.h"
+#include "pokemon_rpg/state/DialogueState.h"
+#include "pokemon_rpg/state/GameplayState.h"
+#include "pokemon_rpg/state/InventoryState.h"
+#include "pokemon_rpg/state/PauseState.h"
+#include "pokemon_rpg/state/StateFactory.h"
+
+namespace pokemon_rpg
+{
+using engine::CollisionComponent;
+using engine::DirectionComponent;
+using engine::EngineServices;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::GameClock;
+using engine::IGameState;
+using engine::InputManager;
+using engine::Key;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::ResourceCache;
+using engine::StateMachine;
+using engine::Subscription;
+using engine::Vec2i;
+using engine::Vec2u;
+using engine::VelocityComponent;
+using engine::WindowEvent;
+
+namespace
+{
+    using Stack = std::vector<std::string>;
+
+    GameConfig testConfig()
+    {
+        GameConfig config;
+        config.tileSize = TestSession::kTileSize;
+        config.battle.ending = 0.f; // a battle ends with the last faint
+        return config;
+    }
+
+    std::string nameOf(IGameState *state)
+    {
+        if (dynamic_cast<GameplayState *>(state))
+            return "Gameplay";
+        if (dynamic_cast<BattleState *>(state))
+            return "Battle";
+        if (dynamic_cast<DialogueState *>(state))
+            return "Dialogue";
+        if (dynamic_cast<PauseState *>(state))
+            return "Pause";
+        if (dynamic_cast<InventoryState *>(state))
+            return "Inventory";
+        return "?";
+    }
+
+    // GameplayState on the stack, with a wild Pokemon 100 px right of the player
+    // that never attacks, and an entity that counts the world's time.
+    struct Fixture
+    {
+        TestSession content;
+        InputManager input;
+        GameClock clock;
+        ResourceCache resources{content.assets.resolver()};
+        EventBus events;
+        GameConfig config = testConfig();
+        StateMachine<IGameState> states;
+        GameContext ctx{EngineServices{input, content.assets, states, clock, resources}, events, config, content.random,
+                        content.manifest, content.content};
+        GameplayState *gameplay = nullptr; // on the stack
+        EntityID wild;
+        EntityID timer;
+        float timeLeft = 1000.f;    // the timer's, at the last call of steps()
+        std::vector<Key> toRelease; // pressed in the last frame
+
+        Fixture()
+        {
+            input.handleEvent(WindowEvent::Resized{Vec2u{1024u, 576u}});
+            auto state = std::make_unique<GameplayState>(ctx);
+            gameplay = state.get();
+            states.push(std::move(state));
+            states.update(FrameTime{}); // enters it
+            REQUIRE(gameplay->session() != nullptr);
+
+            const EntityID player = session().player();
+            arm(player);
+            const PositionComponent at = *registry().get<PositionComponent>(player);
+            wild = registry().create();
+            registry().add<PositionComponent>(wild, at.x + 100.f, at.y);
+            registry().add<CollisionComponent>(wild, -8.f, -16.f, 16.f, 16.f, false);
+            registry().add<HealthComponent>(wild, 19, 19);
+            registry().add<VelocityComponent>(wild);
+            registry().add<DirectionComponent>(wild);
+            registry().add<MovementStateComponent>(wild);
+            registry().add<ActorIntentComponent>(wild);
+            registry().add<WildComponent>(wild);
+            arm(wild);
+            registry().get<MovesetComponent>(wild)->count = 0;
+            timer = registry().create();
+            registry().add<LifetimeComponent>(timer).remainingSeconds = timeLeft;
+        }
+
+        ~Fixture() { states.clear(); } // as Application's shutdown
+
+        Fixture(const Fixture &) = delete;
+        Fixture &operator=(const Fixture &) = delete;
+
+        GameSession &session() { return *gameplay->session(); }
+        Registry &registry() { return session().world().registry(); }
+        bool fighting() { return session().battles().isRunning(); }
+
+        // What a fighter needs: a species, stats, an action, Tackle in slot 0.
+        void arm(EntityID id)
+        {
+            registry().add<CreatureComponent>(id, content.assets.handle<Species>("bulbasaur"), 5);
+            registry().add<ActionComponent>(id);
+            registry().add<StatsComponent>(id, StatsComponent{10, 10, 10, 10, 10, {}});
+            MovesetComponent &moves = registry().add<MovesetComponent>(id);
+            moves.slots[0] = content.assets.handle<MoveMetadata>("tackle");
+            moves.count = 1;
+        }
+
+        // One frame of one fixed step as Application runs it, without drawing:
+        // `pressed` go down in it and up in the next.
+        void frame(std::initializer_list<Key> pressed = {})
+        {
+            input.beginFrame();
+            for (Key key : toRelease)
+                input.handleEvent(WindowEvent::KeyReleased{key});
+            for (Key key : pressed)
+                input.handleEvent(WindowEvent::KeyPressed{key});
+            toRelease = pressed;
+            FrameTime time;
+            time.dt = time.fixedDt = 1.0 / 60.0;
+            time.fixedSteps = 1;
+            states.update(time);
+            events.dispatch(); // PokemonGame::onFrameEnd
+        }
+
+        // The states from the bottom up.
+        Stack stack() const
+        {
+            Stack names;
+            (void)states.findFirst([&names](IGameState *state) -> IGameState *
+            {
+                names.insert(names.begin(), nameOf(state));
+                return nullptr; // all of them
+            });
+            return names;
+        }
+
+        // The player's request for `script` on the wild one, delivered as at a frame's end.
+        void request(const std::string &script)
+        {
+            events.publish(InteractionRequested::one(session().player(), wild, script));
+            events.dispatch();
+        }
+
+        void startBattle()
+        {
+            request("battleThenGift");
+            REQUIRE(fighting());
+            frame();
+            REQUIRE(stack() == Stack{"Gameplay", "Battle"});
+        }
+
+        void losePlayer() { registry().get<HealthComponent>(session().player())->currentHP = 0; }
+
+        float playerX() { return registry().get<PositionComponent>(session().player())->x; }
+
+        const DashState *dash()
+        {
+            return ActorAction::motion<DashState>(registry().get<ActionComponent>(session().player()));
+        }
+
+        // The fixed steps the world has run since the last call.
+        int steps()
+        {
+            const float left = registry().get<LifetimeComponent>(timer)->remainingSeconds;
+            const float passed = timeLeft - left;
+            timeLeft = left;
+            return static_cast<int>(passed * 60.f + 0.5f);
+        }
+    };
+}
+
+TEST_SUITE("BattleState")
+{
+    TEST_CASE("a battle begun as events are delivered has its state after the next update, which still has exploration's keys")
+    {
+        Fixture f;
+        f.request("battleThenGift");
+        REQUIRE(f.fighting());
+        CHECK(f.stack() == Stack{"Gameplay"});
+
+        f.frame({Key::Num1}); // a frame behind: no attack yet, and no harm
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+        CHECK(f.dash() == nullptr);
+
+        f.frame(); // 1 goes up
+        f.frame({Key::Num1});
+        CHECK(f.dash() != nullptr);
+    }
+
+    TEST_CASE("a battle begun by a script within the tick has its state in the same frame")
+    {
+        Fixture f;
+        f.request("waitThenBattle"); // 0.1 s
+        int frames = 0;
+        while (!f.fighting() && frames < 30)
+        {
+            CHECK(f.stack() == Stack{"Gameplay"});
+            f.frame();
+            ++frames;
+        }
+        REQUIRE(f.fighting());
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+    }
+
+    TEST_CASE("a battle begun by the end of a dialogue has its state one frame later")
+    {
+        Fixture f;
+        f.request("dialogueThenBattle");
+        f.frame();
+        REQUIRE(f.stack() == Stack{"Gameplay", "Dialogue"});
+        f.frame({Key::Enter});
+        REQUIRE(f.fighting());
+        CHECK(f.stack() == Stack{"Gameplay"});
+        f.frame();
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+    }
+
+    TEST_CASE("an attack aims at the mouse in the world")
+    {
+        Fixture f;
+        f.startBattle();
+        f.input.handleEvent(WindowEvent::MouseMoved{Vec2i{0, 288}}); // the left edge, at half the height
+        f.frame({Key::Num1});
+        REQUIRE(f.dash() != nullptr);
+        CHECK(f.dash()->dir.x < -0.9f); // away from the opponent, which is on the right
+    }
+
+    TEST_CASE("the state goes as the battle ends, and the player has exploration's keys again")
+    {
+        Fixture f;
+        f.startBattle();
+        f.registry().get<PositionComponent>(f.wild)->x += 400.f; // beyond the flee distance, 6 tiles of 64 px
+        f.frame();
+        CHECK_FALSE(f.fighting());
+        CHECK(f.stack() == Stack{"Gameplay"});
+
+        const float x = f.playerX();
+        f.frame({Key::D, Key::Num1});
+        CHECK(f.playerX() > x);
+        CHECK(f.dash() == nullptr);
+        f.frame();
+        f.frame({Key::Escape});
+        CHECK(f.stack() == Stack{"Gameplay", "Pause"});
+    }
+
+    TEST_CASE("the world runs each fixed step once a frame, before, in and after a battle")
+    {
+        Fixture f;
+        f.frame();
+        CHECK(f.steps() == 1);
+        f.request("battleThenGift");
+        f.frame(); // the state is pushed
+        CHECK(f.steps() == 1);
+        for (int i = 0; i < 5; ++i)
+        {
+            f.frame();
+            CHECK(f.steps() == 1);
+        }
+        REQUIRE(f.stack() == Stack{"Gameplay", "Battle"});
+        f.registry().get<PositionComponent>(f.wild)->x += 400.f;
+        f.frame(); // it is removed
+        CHECK(f.steps() == 1);
+        REQUIRE(f.stack() == Stack{"Gameplay"});
+        f.frame();
+        CHECK(f.steps() == 1);
+    }
+
+    TEST_CASE("the player moves as fast in a battle as outside one")
+    {
+        Fixture f;
+        const float start = f.playerX();
+        f.frame({Key::D});
+        const float outside = f.playerX() - start;
+        REQUIRE(outside > 0.f);
+        f.frame();
+        f.startBattle();
+        const float before = f.playerX();
+        f.frame({Key::D});
+        CHECK(f.playerX() - before == doctest::Approx(outside));
+    }
+
+    TEST_CASE("the dialogue a loss opens stays, without the battle's state under it")
+    {
+        Fixture f;
+        SUBCASE("at once") {}
+        SUBCASE("after the battle's Ending") { f.config.battle.ending = 0.1f; }
+        f.startBattle();
+        f.losePlayer();
+        f.frame();
+        for (int i = 0; i < 30 && f.fighting(); ++i)
+        {
+            CHECK(f.stack() == Stack{"Gameplay", "Battle"}); // the Ending is the battle's
+            f.frame();
+        }
+        REQUIRE_FALSE(f.fighting());
+        REQUIRE(f.stack() == Stack{"Gameplay", "Dialogue"});
+        CHECK(dynamic_cast<DialogueState *>(f.states.top())->text() == "You lost...");
+
+        f.frame({Key::Enter});
+        CHECK(f.stack() == Stack{"Gameplay"});
+        const float x = f.playerX();
+        f.frame({Key::D});
+        CHECK(f.playerX() > x);
+    }
+
+    TEST_CASE("the next battle of a script begins as the last one ends: the state stays")
+    {
+        Fixture f;
+        int started = 0;
+        Subscription sub = f.events.subscribe<BattleStarted>([&](const BattleStarted &) { ++started; });
+        f.request("battleTwice");
+        f.frame();
+        REQUIRE(f.stack() == Stack{"Gameplay", "Battle"});
+        const IGameState *battle = f.states.top();
+        f.losePlayer(); // the opponent stays, so the second one can start
+        f.frame();
+        CHECK(f.fighting());
+        CHECK(started == 2);
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+        CHECK(f.states.top() == battle);
+    }
+
+    TEST_CASE("a map change closes it a frame later, and the player can walk all the while")
+    {
+        Fixture f;
+        f.startBattle();
+        f.session().requestMapChange("second");
+        f.frame(); // the change is applied at the tick's end, the battle ends as MapLoaded is delivered
+        REQUIRE(f.session().sceneId() == "second");
+        REQUIRE_FALSE(f.fighting());
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+
+        SUBCASE("walking and attacking in that frame")
+        {
+            const float x = f.playerX();
+            f.frame({Key::D, Key::Num1});
+            CHECK(f.stack() == Stack{"Gameplay"});
+            const float second = f.playerX();
+            CHECK(second > x);
+            f.frame();
+            f.frame({Key::D});
+            CHECK(f.playerX() > second);
+        }
+        SUBCASE("opening a menu in that frame")
+        {
+            f.frame({Key::Escape});
+            CHECK(f.stack() == Stack{"Gameplay", "Battle", "Pause"});
+            f.frame();
+            f.frame({Key::Escape});
+            f.frame();
+            CHECK(f.stack() == Stack{"Gameplay"});
+        }
+    }
+
+    TEST_CASE("a menu opened in a battle stops the world from that frame on, and closes to the battle")
+    {
+        Fixture f;
+        f.startBattle();
+        (void)f.steps();
+        Key key = Key::Escape;
+        std::string menu = "Pause";
+        SUBCASE("pause") {}
+        SUBCASE("inventory")
+        {
+            key = Key::I;
+            menu = "Inventory";
+        }
+
+        f.frame({key});
+        CHECK(f.stack() == Stack{"Gameplay", "Battle", menu}); // one menu, not one per state
+        f.frame();
+        f.frame();
+        CHECK(f.steps() == 0);
+        f.frame({key}); // the menu closes itself
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+        CHECK(f.fighting());
+        CHECK(f.steps() == 0);
+        f.frame();
+        CHECK(f.steps() == 1);
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+    }
+
+    TEST_CASE("a menu opened in the frame the state is pushed lands on top of it")
+    {
+        Fixture f;
+        f.request("battleThenGift");
+        f.frame({Key::Escape});
+        CHECK(f.stack() == Stack{"Gameplay", "Battle", "Pause"});
+        CHECK(f.steps() == 0);
+    }
+
+    TEST_CASE("a dialogue over a battle stops it")
+    {
+        Fixture f;
+        f.startBattle();
+        f.states.push(StateFactory::makeDialogue(f.ctx, "Hey."));
+        f.frame(); // the push is applied at its end
+        REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
+        (void)f.steps();
+        f.frame({Key::Num1});
+        f.frame();
+        CHECK(f.steps() == 0);
+        f.frame({Key::Enter});
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+        f.frame();
+        CHECK(f.steps() == 1);
+        CHECK(f.fighting());
+        CHECK(f.dash() == nullptr); // the press under the dialogue is gone
+    }
+
+    TEST_CASE("the game can quit in the middle of a battle")
+    {
+        Fixture f;
+        f.startBattle();
+        f.states.clear();
+        CHECK(f.states.empty());
+    }
+}
+
+} // namespace pokemon_rpg

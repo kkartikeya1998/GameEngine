@@ -91,6 +91,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     SpeciesTests.cpp
     MoveTests.cpp
     StateStackPresenterTests.cpp
+    BattleStateTests.cpp
     GameAssetsTests.cpp
     ContentManifestLoaderTests.cpp
     LaunchOptionsTests.cpp

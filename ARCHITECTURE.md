@@ -449,7 +449,10 @@ bus in `onFrameEnd`, so events are delivered **every frame, even while an overla
 
 ```mermaid
 flowchart TD
-    GPS["GameplayState (state/)<br/>bindings, overlays, debug keys"]
+    GPS["GameplayState (state/)<br/>exploration's bindings, overlays, debug keys"]
+    BS["BattleState (state/, D179)<br/>a battle's bindings, aim, overlays"]
+    GPS -->|"opens and closes"| BS
+    BS -->|"steers"| GS
     GR["GameplayRenderer (state/, R12)<br/>references only"]
     FP["FeedbackPopups (state/, R13)<br/>SubscriptionSet"]
     PRES["StateStackPresenter (state/)<br/>implements the ports"]
@@ -550,18 +553,21 @@ frame `dt`.
 
 ### 5.6 Presentation
 
-- States: `GameplayState` (bottom), overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
+- States: `GameplayState` (bottom), `BattleState` above it while a battle runs, overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
   `EvolutionState` (exp_evo E09), created only through `StateFactory`.
-- `GameplayState` keeps input (`GameplayBindings`: one keymap for exploration, one for a battle, polled as one until
-  battle_state BS05, and one for Debug; keys 1–4 attack towards the mouse, `AttackCommand`, D55), the
-  overlays it opens and the Debug keys (F5 cycles the scenes, F7 levels the player up). Two parts left it in the
+- `BattleState` (battle_state BS05, D179) has the controls (keys 1–4 attack towards the mouse, `AttackCommand`, D55) and
+  the pause and inventory keys in a battle. It doesn't block updates below it, but in a frame in which it opens a menu, and
+  never ticks: it steers, then `GameplayState` ticks in the same update (D180). `GameplayState::followBattle` pushes and
+  removes it by `BattleDirector::isRunning()`, before and after the tick (D182), so the stack can be a frame behind.
+- `GameplayState` keeps exploration's input (`GameplayBindings`: a keymap each for exploration, a battle and Debug), the
+  overlays it opens outside a battle and the Debug keys (F5 cycles the scenes, F7 levels the player up). Two parts left it in the
   restructure:
   - **`GameplayRenderer`** (R12) draws the gameplay frame: `render(RenderSystem&, const GameSession&, FontHandle) const`
     submits the camera view, the culled tiles (`MapRenderer`), the battle's area (`BattleAreaRenderer`, group_battle G08, D139, D140), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an
     evolution, `SpriteFlashComponent` → `SpriteDraw::flash`, a shader in `SFMLRenderer`, D67; a move's effect stretched, turned, mirrored and cut in two by its `EffectPoseComponent`, D160, D165, D167; Debug: collider boxes),
     the health bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), entity text and the player HUD
     (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar) and the opponents' list (`OpponentListRenderer`, G07), and **returns** the camera view. It holds four references from
-    `GameContext` and no state. The view is `GameSession::cameraView()`, which `GameplayState` also uses to turn the
+    `GameContext` and no state. The view is `GameSession::cameraView()`, which `BattleState` also uses to turn the
     next update's mouse into the aim: it doesn't change between two ticks. `GameplayRendererTests` pins the order that reaches the backend.
   - **`FeedbackPopups`** (R13) subscribes to `CombatantDamaged` (damage numbers, `DamagePopup`), `ExperienceGained`
     ("+N Exp") and `LeveledUp` ("Lv. N!") and turns each into `GameSession::popUp`. It holds the session by
@@ -593,7 +599,8 @@ must have at least one producer when it is added (no speculative events).
 2. `GameSession` owns everything that refers to the registry. Nothing outside the session holds `Registry&`.
 3. Overlays receive services owned by the session. They stay valid because the session can't be destroyed while
    an overlay is above `GameplayState` (map changes are deferred to the end of `tick`, which doesn't run while an
-   overlay blocks updates).
+   overlay blocks updates). `BattleState` is the one exception: it holds the `GameSession&` itself, which is
+   `GameplayState`'s, below it on the stack (D180). It keeps no entity id, as the session ticks under it.
 4. Long-lived references to content use `AssetHandle<T>` (S19). `const T*` from `find` is for transient use.
 5. Entity ids are weak. Code that caches one either subscribes to `MapLoaded` or re-resolves it each frame.
 6. Event subscriptions are kept in a `SubscriptionSet` member (declared last) of the object whose `this` they capture.
@@ -685,6 +692,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | an entity was in the world or destroyed | it can be away: `Presence::leave` keeps its `PositionComponent` in an `AwayComponent`, `comeBack` gives it back at its place or the nearest free spot, its triggers unarmed; id, HP, level, AI and swarm stay (D148) ✔ in `ecs/presence` (trainer_battle T02); the `BattleStage` uses it ✔ (T06a) | T02, T06 |
 | a wandering Pokemon stopped a fighter and its dash, and stayed where the fight was | it leaves the circle and stays out (`KeepClearSystem`), and until then passes through who fights, both ways (`CollisionQuery::isAreaBlocked`, `BattleQuery::inBattle`) (D181); in a battle `ItemPickup` takes only what has a `DroppedComponent` (D185) ✔ (battle_state BS03) | BS03 |
 | `GameSession::tick(frameTime, input)` was the only way in for controls; one keymap (`makeDefault`); `GameplayState::lastView_` | `steer(input)` and `tick(frameTime)` (the old `tick` is both), `makeExploration`/`makeBattle`/`makeDebug`, `GameSession::cameraView()` (D180) ✔ (battle_state BS04) | BS04 |
+| `GameplayState` had the controls, the aim and the menus in a battle too (D50) | `BattleState` above it, opened and closed by `GameplayState::followBattle`; the session still ticks in `GameplayState` (D179, D180, D182) ✔ (battle_state BS05); the HUD follows in BS06 | BS05, BS06 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals
