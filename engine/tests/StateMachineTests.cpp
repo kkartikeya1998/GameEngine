@@ -242,6 +242,162 @@ TEST_SUITE("StateMachine")
         CHECK(topName(machine) == "C");
     }
 
+    TEST_CASE("remove is deferred, and takes the top state off with its onExit")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto b = makeState("B", log);
+        b->onDestroyHook = [&] { log.push_back("B:destroy"); };
+        const IGameState *const target = b.get();
+        machine.push(makeState("A", log));
+        machine.push(std::move(b));
+        machine.update(FrameTime{});
+        log.clear();
+
+        machine.remove(target);
+        CHECK(topName(machine) == "B");
+
+        machine.update(FrameTime{});
+        CHECK(log == Log{"B:update", "B:exit", "B:destroy"});
+        CHECK(topName(machine) == "A");
+    }
+
+    TEST_CASE("remove takes a state out of the middle; the ones above and below stay and aren't told")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto b = makeState("B", log, /*blocksUpdate=*/false);
+        const IGameState *const target = b.get();
+        bool sawNull = false;
+        b->onDestroyHook = [&]
+        {
+            log.push_back("B:destroy");
+            machine.findFirst([&](IGameState *state) { sawNull |= state == nullptr; return false; });
+        };
+        machine.push(makeState("A", log, false));
+        machine.push(std::move(b));
+        machine.push(makeState("C", log, false));
+        machine.update(FrameTime{});
+        log.clear();
+
+        machine.remove(target);
+        machine.update(FrameTime{});
+        CHECK(log == Log{"C:update", "B:update", "A:update", "B:exit", "B:destroy"});
+        CHECK_FALSE(sawNull);
+        log.clear();
+
+        machine.update(FrameTime{});
+        CHECK(log == Log{"C:update", "A:update"});
+    }
+
+    TEST_CASE("remove of a state that isn't in the stack, or of null, does nothing")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        const auto stranger = makeState("stranger", log);
+        machine.remove(stranger.get()); // on an empty stack
+        machine.push(makeState("A", log));
+        machine.update(FrameTime{});
+
+        machine.remove(stranger.get());
+        machine.remove(nullptr);
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"A:enter", "A:update"});
+        CHECK(topName(machine) == "A");
+    }
+
+    TEST_CASE("a state removed twice exits once")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto b = makeState("B", log);
+        const IGameState *const target = b.get();
+        machine.push(makeState("A", log));
+        machine.push(std::move(b));
+        machine.update(FrameTime{});
+        log.clear();
+
+        machine.remove(target);
+        machine.remove(target);
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"B:update", "B:exit"});
+        CHECK(topName(machine) == "A");
+    }
+
+    TEST_CASE("remove applies in the order it was queued, and leaves what was pushed around it")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto a = makeState("A", log);
+        const IGameState *const target = a.get();
+
+        SUBCASE("push A, push B, remove A")
+        {
+            machine.push(std::move(a));
+            machine.push(makeState("B", log));
+            machine.remove(target);
+            machine.update(FrameTime{});
+            CHECK(log == Log{"A:enter", "B:enter", "A:exit"});
+        }
+
+        SUBCASE("remove A, push B")
+        {
+            machine.push(std::move(a));
+            machine.update(FrameTime{});
+            log.clear();
+
+            machine.remove(target);
+            machine.push(makeState("B", log));
+            machine.update(FrameTime{});
+            CHECK(log == Log{"A:update", "A:exit", "B:enter"});
+        }
+
+        CHECK(topName(machine) == "B");
+        machine.pop();
+        machine.update(FrameTime{});
+        CHECK(machine.empty()); // only B was left
+    }
+
+    TEST_CASE("a remove queued from onExit is handled in the same update")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto a = makeState("A", log);
+        const IGameState *const target = a.get();
+        auto b = makeState("B", log);
+        b->onExitHook = [&] { machine.remove(target); };
+        machine.push(makeState("base", log));
+        machine.push(std::move(a));
+        machine.push(std::move(b));
+        machine.update(FrameTime{});
+        log.clear();
+
+        machine.pop();
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"B:update", "B:exit", "A:exit"});
+        CHECK(topName(machine) == "base");
+    }
+
+    TEST_CASE("clear drops a queued remove: the state exits once")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto a = makeState("A", log);
+        const IGameState *const target = a.get();
+        machine.push(std::move(a));
+        machine.update(FrameTime{});
+
+        machine.remove(target);
+        machine.clear();
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"A:enter", "A:exit"});
+        CHECK(machine.empty());
+    }
+
     TEST_CASE("update runs top-down and stops at the first state that blocks updates below")
     {
         Log log;

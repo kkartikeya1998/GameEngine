@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <format>
 #include <memory>
 #include <vector>
@@ -11,7 +12,7 @@
 namespace engine
 {
 // ---------------------------------------------------------------------------
-// StateMachine — a stack of states with deferred push/pop/replace.
+// StateMachine — a stack of states with deferred push/pop/replace/remove.
 //
 // Stack operations are queued and applied at the end of update. A state may
 // queue more operations from onEnter/onExit: they apply in the next round of
@@ -41,6 +42,16 @@ public:
     {
         pending_.push_back(
             {Operation::Replace, std::move(state)});
+    }
+
+    // Takes `state` off wherever it is in the stack, with its onExit; nothing
+    // if it isn't there when the operation is applied. The states above it stay
+    // and aren't told. Unlike pop, it can't hit a state pushed in the meantime.
+    // `state` is only compared, never dereferenced.
+    void remove(const State *state)
+    {
+        pending_.push_back(
+            {Operation::Remove, nullptr, state});
     }
 
     void update(const FrameTime &frameTime)
@@ -127,13 +138,15 @@ private:
     {
         Push,
         Pop,
-        Replace
+        Replace,
+        Remove
     };
 
     struct PendingOperation
     {
         Operation operation;
-        std::unique_ptr<State> state;
+        std::unique_ptr<State> state;  // Push, Replace
+        const State *target = nullptr; // Remove
     };
 
     void applyPendingOperations()
@@ -183,6 +196,19 @@ private:
             states_.push_back(std::move(op.state));
             states_.back()->onEnter();
             break;
+
+        case Operation::Remove:
+        {
+            const auto it = std::ranges::find(states_, op.target, &std::unique_ptr<State>::get);
+            if (it == states_.end())
+                break;
+            (*it)->onExit(); // can only queue operations, so `it` stays valid
+            // Out of the stack before it is destroyed: erase alone would run its
+            // destructor with a null entry still in states_.
+            const std::unique_ptr<State> removed = std::move(*it);
+            states_.erase(it);
+            break;
+        }
         }
     }
 
