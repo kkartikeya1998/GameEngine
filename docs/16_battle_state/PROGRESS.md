@@ -1,14 +1,14 @@
 # Battle state progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D179 accepted 2026-12-19; D181 accepted in part; D180, D182, D183 proposed).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D179, D181, D184 and D185 accepted 2026-12-19; how they are done and D180, D182, D183 are proposed).
 Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), finished.
 
 ## Next step
 
 **BS01**: `StateMachine::remove` in the engine ([PLAN](PLAN.md#bs01-take-a-certain-state-off-the-stack--s)). Small, no behaviour change. Then BS02.
 
-The defaults of Q1–Q3 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) stand until the owner says otherwise. Q1 and Q2 matter for BS02.
+Q1–Q3 are answered (D181, D184, D185). Q4–Q6 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) are about drops: ask them before BS07.
 
 ## Status
 
@@ -17,10 +17,12 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | BS01 | Take a certain state off the stack ⚑ | todo | | | |
-| BS02 | Who isn't in the battle doesn't get in its way | todo | | | Behaviour change |
-| BS03 | The controls can come from another state ⚑ | todo | | | |
-| BS04 | `BattleState` ⚑ | todo | | | |
-| BS05 | The battle's HUD moves into it | todo | | | |
+| BS02 | Systems by group | todo | | | |
+| BS03 | Who isn't in the battle keeps clear of it | todo | | | Behaviour change |
+| BS04 | The controls can come from another state ⚑ | todo | | | |
+| BS05 | `BattleState` ⚑ | todo | | | |
+| BS06 | The battle's HUD moves into it | todo | | | |
+| BS07 | Drops ⚑ | todo | | | Behaviour change; a new feature. Q4–Q6 first |
 
 ## Working rules
 
@@ -41,4 +43,5 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | Planning | The owner's answers to Q1–Q3: the others leave the circle and stay out (D181), only drops can be picked up in a battle (D185), each state has only its systems (D184). New steps BS02 (groups) and BS07 (drops, which the game doesn't have yet); the others moved up by one. No code changed |
 | 2026-12-19 | Planning | The owner wants a battle state, above a gameplay state that goes on updating: the others don't freeze, and don't interfere (D179, D181). It replaces D146. The plan and its decisions are written from the source; no code changed, nothing built |
