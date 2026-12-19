@@ -1,6 +1,6 @@
 # Effect improvements plan
 
-Status: **settled**, EI01 to EI03 built (2026-12-19). Progress and the handover for the next step: [PROGRESS.md](PROGRESS.md). Decisions: D189–D195 in
+Status: **settled**, EI01 to EI04 built (2026-12-19). Progress and the handover for the next step: [PROGRESS.md](PROGRESS.md). Decisions: D189–D195 in
 [DECISIONS.md](../02_refactor/DECISIONS.md). Branch: `effect_improvements`. Commits: `[Effects EINN] <summary>`.
 ⚑ marks a change of a public API or of the content format. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 It builds on the [move effects](../15_move_effects/README.md) and the [battle state](../16_battle_state/README.md).
@@ -98,7 +98,7 @@ struct HitPopup { std::string number; std::string label; engine::Color color; un
 using Decorator = HitPopup (*)(HitPopup, const HitFacts &);
 
 // A new rule is one function and one entry here.
-constexpr std::array<Decorator, 2> kDecorators{&withEffectiveness, &withImmunity};
+constexpr std::array<Decorator, 3> kDecorators{&withEffectiveness, &withBorder, &withImmunity};
 ```
 
 **Why by value and not the classic pattern (D192).** The classic one is an interface `IPopup`, with each decorator a class that owns the one inside it through a `unique_ptr`. It is worth that
@@ -109,6 +109,7 @@ Also in this step, since every popup gains from it:
 
 - Text is **centred** over its owner. Only the renderer can measure text, so it's a flag on `TextRenderComponent`.
 - A thin dark shadow behind it, as grey on grass is hard to read.
+- Damage popups have a dark border of 1 px instead, by the decorator `withBorder` (the owner's wish, 2026-12-19).
 - Exp and item popups stay as they are, but centred.
 
 ### EI05: "No effect" as a fact of the battle · M ⚑
