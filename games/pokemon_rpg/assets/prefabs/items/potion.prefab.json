@@ -1,0 +1,7 @@
+{
+  "extends": "items/pickup",
+  "components": {
+    "sprite": { "sheet": "items", "frame": "potion" },
+    "worldItem": { "item": "potion" }
+  }
+}

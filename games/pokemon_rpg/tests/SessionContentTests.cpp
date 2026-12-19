@@ -264,6 +264,57 @@ TEST_SUITE("SessionContent")
                   "root/moves/splash.move.json: effects.hit: the clip 'hit' of 'fx/splash' is played once and must not loop"});
     }
 
+    TEST_CASE("what can be dropped needs a prefab that can lie on the ground (BS07)")
+    {
+        const TestSession f;
+        TempFolder root("session_content_drops");
+        root.write("species/dropper.species.json", R"({"types": ["grass"], "base": {"hp": 1, "attack": 1, "defense": 1,
+            "spAttack": 1, "spDefense": 1, "speed": 1}, "moves": ["tackle"], "baseExp": 1, "growth": "fast",
+            "drops": [{"item": "potion", "chance": 1}, {"item": "ball", "chance": 1}, {"item": "doubleHeal", "chance": 1},
+                      {"item": "giftBox", "chance": 1}]})");
+        const std::string path = root.path().string();
+        const auto assets = TestAssets::makeAssets({"scripts", "creatures", path.c_str()});
+        const std::string flat = R"("collider": {"size": [1, 1], "unit": "tiles", "solid": false})";
+        root.write("prefabs/items/potion.prefab.json",
+                   "{\"components\": {" + flat + R"(, "worldItem": {"item": "potion"}}})");
+        root.write("prefabs/items/doubleHeal.prefab.json",
+                   "{\"components\": {" + flat + R"(, "worldItem": {"item": "potion"}}})");
+        root.write("prefabs/items/giftBox.prefab.json", R"({"components": {
+            "collider": {"size": [1, 1], "unit": "tiles"}, "worldItem": {"item": "giftBox"}}})");
+        auto prefabs = PrefabLibrary::load(root.path() / "prefabs", JsonMetadataSource{}, f.components, *assets);
+        REQUIRE(prefabs.ok());
+
+        const std::vector<std::string> ofSpecies{
+            "content/species/dropper.species.json: drops[1].item: 'ball' has no prefab prefabs/items/ball to lie on the ground",
+            "content/species/dropper.species.json: drops[2].item: prefabs/items/doubleHeal needs a worldItem of 'doubleHeal'",
+            "content/species/dropper.species.json: drops[3].item: prefabs/items/giftBox needs a collider with \"solid\": false"};
+        const auto check = [&](const std::string &item)
+        { return SessionContent::checkDrops(*assets, prefabs.value(), TeamDropConfig{item, 1, 1.f}, "content"); };
+        CHECK(check("") == ofSpecies); // members drop nothing
+        CHECK(check("potion") == ofSpecies);
+
+        std::vector<std::string> all = ofSpecies;
+        all.push_back("game.json: teamDrops.item: 'ball' has no prefab prefabs/items/ball to lie on the ground");
+        CHECK(check("ball") == all);
+        all.back() = "game.json: teamDrops.item: unknown item 'gold'";
+        CHECK(check("gold") == all);
+    }
+
+    TEST_CASE("the load stops at a drop without a prefab")
+    {
+        TempFolder root("session_content_team_drops");
+        root.write("prefabs/player.prefab.json", R"({"components": {}})");
+        root.write("scenes/start.scene.json", kScene);
+        ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
+        CHECK(loadError(root, manifest).empty());
+        manifest.teamDrops.item = "ball";
+        CHECK(loadError(root, manifest) == "Drops: 1 content error:\n  game.json: teamDrops.item: 'ball' has no prefab "
+                                           "prefabs/items/ball to lie on the ground");
+        root.write("prefabs/items/ball.prefab.json", R"({"template": true, "components": {"worldItem": {}}})");
+        CHECK(loadError(root, manifest).starts_with(
+            "Drops: 1 content error:\n  game.json: teamDrops.item: prefabs/items/ball can't be dropped: "));
+    }
+
     TEST_CASE("an evolution chain that comes back, and an evolution without a form on either end, are errors")
     {
         const TestSession f;

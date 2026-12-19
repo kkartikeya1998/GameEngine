@@ -5,6 +5,7 @@
 
 #include <string>
 
+#include "TempFolder.h"
 #include "TestAssets.h"
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/content/metadata/Species.h"
@@ -14,6 +15,7 @@
 namespace pokemon_rpg
 {
 using engine::AssetLoadException;
+using engine::TempFolder;
 
 namespace
 {
@@ -104,13 +106,32 @@ TEST_SUITE("Species")
         CHECK_FALSE(assets->find<Species>("bloom")->evolution.has_value());
     }
 
+    TEST_CASE("a species reads its drops, the quantity 1 if left out; without the key it has none")
+    {
+        TempFolder root("species_drops");
+        root.write("species/dropper.species.json", R"({"types": ["grass"], "base": {"hp": 1, "attack": 1, "defense": 1,
+            "spAttack": 1, "spDefense": 1, "speed": 1}, "moves": ["tackle"], "baseExp": 1, "growth": "fast",
+            "drops": [{"item": "potion", "chance": 0.25}, {"item": "ball", "quantity": 3, "chance": 1}]})");
+        const std::string path = root.path().string();
+        const auto assets = TestAssets::makeAssets({"scripts", "creatures", path.c_str()});
+        const std::vector<ItemDrop> &drops = assets->find<Species>("dropper")->drops;
+        REQUIRE(drops.size() == 2);
+        CHECK(drops[0].item == "potion");
+        CHECK(drops[0].quantity == 1);
+        CHECK(drops[0].chance == 0.25f);
+        CHECK(drops[1].item == "ball");
+        CHECK(drops[1].quantity == 3);
+        CHECK(drops[1].chance == 1.f);
+        CHECK(assets->find<Species>("bulbasaur")->drops.empty());
+    }
+
     TEST_CASE("broken types and species stop the load with every problem")
     {
         const std::string error = loadError({"broken/creatures"});
         const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
         CAPTURE(error);
 
-        CHECK(error.starts_with("AssetDatabase: 16 content errors:"));
+        CHECK(error.starts_with("AssetDatabase: 21 content errors:"));
         CHECK(lists(in("species/unknownKey.species.json") + "base.luck: unknown key"));
         CHECK(lists(in("species/noTypes.species.json") + "types: needs 1 or 2 types (got 0)"));
         CHECK(lists(in("species/badStats.species.json") + "types[0]: unknown Type 'dragon'"));
@@ -127,6 +148,11 @@ TEST_SUITE("Species")
         CHECK(lists(in("species/badExp.species.json") + "baseExp: must be between 1 and 1000 (got 0)"));
         CHECK(lists(in("species/badExp.species.json") + "evolution.into: unknown Species 'missingno'"));
         CHECK(lists(in("species/badExp.species.json") + "evolution.level: must be between 2 and 100 (got 1)"));
+        CHECK(lists(in("species/badDrops.species.json") + "drops[0].item: unknown Item 'missing'"));
+        CHECK(lists(in("species/badDrops.species.json") + "drops[0].quantity: must be >= 1 (got 0)"));
+        CHECK(lists(in("species/badDrops.species.json") + "drops[0].chance: must be > 0 and <= 1 (got 0)"));
+        CHECK(lists(in("species/badDrops.species.json") + "drops[1].item: unknown Item 'missing'"));
+        CHECK(lists(in("species/badDrops.species.json") + "drops[1].chance: must be > 0 and <= 1 (got 1.5)"));
         CHECK(lists(in("species/selfEvolution.species.json") + "evolution.into: a species can't evolve into itself"));
     }
 }

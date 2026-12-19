@@ -80,6 +80,10 @@ struct ContentManifest
     // "battleArea": the look of the area of a battle (D140), the same way
     // (copied into GameConfig::battle.areaLook).
     BattleAreaConfig battleArea;
+    // "teamDrops": {"item", "perLevel" (>= 1), "chance" (> 0, <= 1)}, what a beaten
+    // member of a led team leaves (D187), copied into GameConfig::teamDrops. Optional:
+    // without it members leave nothing. SessionContent::load checks the item.
+    TeamDropConfig teamDrops{};
 };
 
 } // namespace pokemon_rpg

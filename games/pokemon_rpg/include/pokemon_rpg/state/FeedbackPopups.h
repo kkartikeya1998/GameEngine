@@ -2,6 +2,7 @@
 
 #include "engine/events/SubscriptionSet.h"
 
+namespace engine { class AssetDatabase; }
 namespace engine { class EventBus; }
 
 namespace pokemon_rpg
@@ -11,12 +12,14 @@ class GameSession;
 /// @file FeedbackPopups.h
 /// The popups and markers that show gameplay facts over the world (R13): GameplayState owns one per session.
 
-/// Subscribes to three events for as long as it lives, and turns each into a
+/// Subscribes to four events for as long as it lives, and turns each into a
 /// popup or a marker above the entity the event names:
 /// - CombatantDamaged: GameSession::popUp of the damage number, text and colour
 ///   from DamagePopup::of (B08), and GameSession::showHit of the move's hit
 ///   effect on the target's body (docs/15_move_effects);
 /// - ExperienceGained: GameSession::popUp of "+N Exp", light blue (E05);
+/// - ItemGranted: GameSession::popUp of "+N <item's name>", pale yellow, over the
+///   owner: picked up or given by a script (D188). Nothing if the owner is in no place;
 /// - Alerted: GameSession::mark of a yellow "!" over the entity's head (its
 ///   health bar's anchor, HealthBarRenderer::anchorHeight), held for the
 ///   event's seconds; it follows the head up a jump.
@@ -27,13 +30,14 @@ class GameSession;
 class FeedbackPopups
 {
 public:
-    /// Subscribes to `events`. `session` must outlive this object:
+    /// Subscribes to `events`. `assets` (the items' names) outlives every state. `session` must outlive this object:
     /// GameplayState makes it after its session and destroys it before.
     /// The subscriptions are released on destruction, also if `events` is gone.
-    FeedbackPopups(engine::EventBus &events, GameSession &session);
+    FeedbackPopups(engine::EventBus &events, GameSession &session, const engine::AssetDatabase &assets);
 
 private:
     GameSession &session_;     // GameplayState's: made before this object and destroyed after it
+    const engine::AssetDatabase &assets_; // the engine's, immutable
     engine::SubscriptionSet subs_; // last: the handlers go before the members they reach
 };
 

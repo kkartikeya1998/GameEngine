@@ -15,13 +15,13 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 |---|---|---|---|
 | `InteractionRequested` | `actor`, `candidates` (each `InteractionCandidate`: `target`, `interactionId`, `targetKey`, `label`), nearest first; `one(...)` makes a request of one | `InteractionSystem::update` (player pressed interact near interactables), `updateTouch` (walked into one); the `interaction` item effect (`ItemEffectHandlers`) | `InteractionDirector` (starts the script, or offers a pick menu) |
 | `Alerted` | `entity` (the interaction's target), `seconds` | the `alert` step's handler (`StepHandlers`), through `StepContext::events()` | `FeedbackPopups`: the "!" marker over the entity for `seconds` |
-| `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | no game subscriber today (tests observe it) |
+| `ItemGranted` | `owner`, `itemId`, `quantity` | `InventoryService::grant` | `FeedbackPopups`: the "+N Potion" popup (battle_state BS07, D188) |
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
 | `BattleStarted` | `player`, `opponents` (in joining order; those beyond `atOnce` wait in reserve; group_battle G02) | `BattleDirector::start` | no game subscriber today (tests observe it) |
 | `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit), `used` (the move's handle), `middle` (of the target's body as drawn) | `BattleDirector::resolveHits` (B08) | `FeedbackPopups`: the damage popup and the move's hit effect |
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `OpponentDefeated` (an opponent) and the `BattleEnded` (the player or the last opponent) of the same hit | no game subscriber today (tests observe it) |
-| `OpponentDefeated` | `player`, `opponent` (dead if it was wild), and what it was: `species`, `level`, `wild`, read before a wild one is destroyed (group_battle G01, D131), and `team`: it fought in a led team, the leader too (trainer_battle T06a) | `BattleDirector`, once per opponent without HP, whatever took it, before any `BattleEnded` | `ProgressionService`: exp for a wild opponent (E05) or one of a team (D153) |
+| `OpponentDefeated` | `player`, `opponent` (dead if it was wild), and what it was: `species`, `level`, `wild`, read before a wild one is destroyed (group_battle G01, D131), and `team`: it fought in a led team, the leader too (trainer_battle T06a), `leader`: it is that leader, and `position`: where it stood, a dash taken back; none if it was in no place (battle_state BS07) | `BattleDirector`, once per opponent without HP, whatever took it, before any `BattleEnded` | `ProgressionService`: exp for a wild opponent (E05) or one of a team (D153). `DropService`: what it leaves on the ground (D187) |
 | `OpponentSentOut` | `player`, `opponent`, `species` | `BattleDirector`, once for each opponent that joins in a `SendOut` (trainer_battle T06b), so only with a venue and not for those who fight from the start | `SendOutNotice`: "Charmander joins in!" |
 | `BattleEnded` | `player`, `outcome` (`BattleOutcome`: `Won`, `Lost`, `Fled`, `Aborted`) | `BattleDirector`, when a battle ends, and on `MapLoaded` (`Aborted`) | no game subscriber today (tests observe it) |
 | `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "+N Exp" popup |
@@ -99,6 +99,8 @@ classDiagram
         +level int
         +wild bool
         +team bool
+        +leader bool
+        +position optional~Vec2f~
     }
     class OpponentSentOut {
         +player EntityID

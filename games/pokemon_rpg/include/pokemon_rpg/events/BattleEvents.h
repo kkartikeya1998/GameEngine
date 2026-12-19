@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -64,8 +65,10 @@ struct CombatantFainted { engine::EntityID entity; };
 /// by other code (D131). Once per opponent, before any BattleEnded it leads to.
 /// What the opponent was is kept in the event, since a wild one is destroyed
 /// by the time it is delivered: its species and level, whether it was wild, and
-/// whether it fought in a led team, its leader too (D156). ProgressionService
-/// awards exp for both kinds (D65, D153).
+/// whether it fought in a led team, its leader too (D156), and whether it is that
+/// leader. `position` is where it stood, a dash taken back; nothing if it was in no place
+/// (a member beaten before it was sent out). ProgressionService awards exp for both
+/// kinds (D65, D153), DropService leaves what they drop (D187).
 struct OpponentDefeated
 {
     engine::EntityID player;
@@ -74,6 +77,8 @@ struct OpponentDefeated
     int level = 0;
     bool wild = false;
     bool team = false;
+    bool leader = false;
+    std::optional<engine::Vec2f> position{};
 };
 
 /// BattleDirector: the next of a side that sends its Pokemon out one after the

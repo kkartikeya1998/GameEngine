@@ -4,5 +4,6 @@
   "base": { "hp": 78, "attack": 84, "defense": 78, "spAttack": 109, "spDefense": 85, "speed": 100 },
   "moves": ["tackle", "ember", "lava_plume", "flamethrower"],
   "baseExp": 240,
-  "growth": "mediumSlow"
+  "growth": "mediumSlow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
 }

@@ -67,8 +67,8 @@ void GameplayState::onEnter()
                     ctx_.sessionContent},
         ctx_.content.startScene);
 
-    // Damage numbers and exp: facts shown as popups over the session.
-    popups_.emplace(ctx_.events, *session_);
+    // Damage numbers, exp and items got: facts shown as popups over the session.
+    popups_.emplace(ctx_.events, *session_, ctx_.engine.assets);
     // The level up of the player: a notice beside the HUD's exp bar.
     levelUp_.emplace(ctx_.events, *session_);
 

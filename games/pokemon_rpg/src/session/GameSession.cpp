@@ -65,6 +65,8 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
                  [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       progression_(world_.registry(), health_, evolution_, deps.evolutionPresenter, deps.assets, deps.events,
                    deps.config),
+      drops_(world_.registry(), spatial_, navigation_, deps.content.prefabs, deps.assets, deps.events, deps.random,
+             deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, battles_, deps.presenter,
                     interactionFlags_),
       animation_(deps.assets),

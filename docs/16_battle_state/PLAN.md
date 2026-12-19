@@ -1,7 +1,7 @@
 # Battle state plan
 
-Status: **in progress**: BS01, BS02, BS02b, BS03, BS04, BS05 and BS06 done (2026-12-19). Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md)
-D179–D186. Branch: `battle_state`. Commits: `[BattleState BSNN] <summary>`. ⚑ marks a public API change. The general step rules (definition of done,
+Status: **in progress**: all steps done (2026-12-19); the tests of BS07 and the game are still to be run. Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md)
+D179–D188. Branch: `battle_state`. Commits: `[BattleState BSNN] <summary>`. ⚑ marks a public API change. The general step rules (definition of done,
 sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -206,13 +206,15 @@ the menu lands on top; poll its own keys only if it was not open; `tick`; `follo
 | Q3 → D184 | Each state has only the systems it needs |
 | D186 | A battle won or lost goes on until its effects are over; nobody moves from the last faint until the next state. A flight ends at once, and the player runs on |
 
-**Open, for BS07 only.** The plan goes on with the default if you don't mind it.
+**For BS07,** answered on 2026-12-19 (D187, D188).
 
-| | Question | Default |
+| | Question | Answer |
 |---|---|---|
-| Q4 | What drops, and how often? | A list in the species file, each entry with an item, a quantity and a chance. To begin with a potion at 25 % for every wild species; there are only a potion and a pokeball |
-| Q5 | Do a team's Pokemon drop too? | No, only wild ones: the team comes back after a loss, so it could be farmed |
+| Q4 | What drops, and how often? | A potion at 25 % for every species. A list in the species file, each entry with an item, a quantity and a chance |
+| Q5 | Do a team's Pokemon drop too? | Yes: the leader drops what its species does, the others coins, as many as their level, at 50 %. Coins are an item. That a team beaten in part drops again after a loss is all right |
 | Q6 | Does a drop stay? | Until picked up or the map changes. Nothing on the map is saved today either |
+| | What does an item on the ground look like? | Simple pixel art of its own for each, made by a script; better art may replace it |
+| | Does the player see that they got one? | Yes, "+1 Potion" over the player, also for what a script gives |
 
 ## Steps
 
@@ -296,8 +298,10 @@ Added by the owner on 2026-12-19 (D186), after BS02.
 - Content: `drops` in the species file (Q4), checked at load: a known item, a quantity from 1, a chance above 0 and at most 1. FORMAT §4.
 - Who makes them: a service in `domain/` that listens to `OpponentDefeated`, as `ProgressionService` does for exp. The event says the species and whether it was wild, but not where: it needs the position, as the Pokemon is
   gone when the event arrives. The item is spawned from a prefab with its picture, at the place or the nearest free spot, with a `DroppedComponent`.
-- To settle first, with the owner: Q4–Q6. To look at first: `items/pickup` is a template without a sprite and no prefab extends it, so a potion on the ground needs a prefab and a picture.
-- Tests: each load error; a drop with a fixed seed, at the place; picked up in the battle that goes on; none from a team; ShippedContent.
+- Settled with the owner (Q4–Q6): a team drops too, its leader as a wild one, its members coins (`game.json` `teamDrops`, a new item `coin`).
+- One prefab per item, `prefabs/items/<item>`, checked at load, and its picture in `textures/items/items.png` (`make_items.py`).
+- The "+1 Potion" popup (D188).
+- Tests: each load error; who drops what, with which chance and where; picked up in the battle that goes on; a team's in its field; a map change in the same tick; the popup; ShippedContent.
 - **Behaviour change (intended).** Random draws are added, so a test with a seed may see others.
 
 BS01, BS02 and BS04 stand alone. BS02b needs BS02. BS03 needs BS02. BS05 needs BS01 and BS04. BS06 needs BS05. BS07 needs BS03.
@@ -338,5 +342,6 @@ Run `build-debug\PokemonRPG.exe`:
 4. (BS05) Pause and open the inventory in a battle, in every phase: all stands still, and goes on after it.
 5. (BS05) Keys 1–4 outside a battle do nothing. F5 in a battle: the new map, no battle, you can walk.
 6. (BS06) Bars, list, marker, circle and fade are as before; after the battle they are gone.
-7. (BS07) Beat wild Pokemon until one drops something: pick it up, also while the rest of the flock still fights.
+7. (BS07) Beat wild Pokemon until one drops a potion (25 %): pick it up, also while the rest of the flock still fights: "+1 Potion", and it is in the inventory.
+   Beat the Politoed's team: its members leave coins (50 %) in the field, which stay there after the battle.
 8. `game.log`: one `BattleState` enter and one exit per battle, no `ERROR`/`FATAL`.

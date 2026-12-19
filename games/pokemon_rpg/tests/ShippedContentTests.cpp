@@ -67,6 +67,7 @@
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
+#include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
@@ -1450,6 +1451,39 @@ TEST_SUITE("ShippedContent")
         REQUIRE_FALSE(missing.ok());
         REQUIRE(missing.error().size() == 1);
         CHECK(missing.error().front() == "entities[0].components.worldItem.item: required key is missing");
+    }
+
+    TEST_CASE("every species drops a potion in a quarter of the cases, a team's members coins, one a level, in half (D187)")
+    {
+        const Fixture f;
+        f.assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
+        {
+            CAPTURE(id);
+            REQUIRE(species.drops.size() == 1);
+            CHECK(species.drops[0].item == "potion");
+            CHECK(species.drops[0].quantity == 1);
+            CHECK(species.drops[0].chance == 0.25f);
+        });
+        CHECK(f.manifest.teamDrops.item == "coin");
+        CHECK(f.manifest.teamDrops.perLevel == 1);
+        CHECK(f.manifest.teamDrops.chance == 0.5f);
+    }
+
+    TEST_CASE("every item can lie on the ground: prefabs/items/<id> with its frame of sheets/items, made by make_items.py")
+    {
+        Fixture f;
+        const Sheet *sheet = f.assets.find<Sheet>("items");
+        REQUIRE(sheet != nullptr);
+        CHECK(std::filesystem::exists(sheet->imagePath));
+        f.assets.repository<ItemMetadata>().forEach([&](const std::string &id, const ItemMetadata &)
+        {
+            CAPTURE(id);
+            CHECK(sheet->frames.contains(id));
+            const EntityID item = f.spawn("items/" + id);
+            CHECK(f.registry.get<WorldItemComponent>(item)->itemId == id);
+            CHECK(f.registry.has<SpriteAssetComponent>(item));
+            f.checkCollider(item, {0.f, 0.f, 64.f, 64.f, false});
+        });
     }
 
     TEST_CASE("route_1 and viridian_forest lead to each other, and the player arrives next to a warp, not on it")

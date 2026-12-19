@@ -76,7 +76,7 @@ assets/
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
 the battle health bars, the aim marker and the player HUD, the battle's attack buffer, the pace of levelling, the
-evolution animation's timing, the jump, the flyers' hover and the shadow, which are optional:
+evolution animation's timing, the jump, the flyers' hover, the shadow and what a team's members drop, which are optional:
 
 ```json
 {
@@ -90,6 +90,7 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
+  "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
   "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
               "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
@@ -152,6 +153,9 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   come after it. The damage and exp numbers last 1.2 s.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a defeated wild opponent gives
   (its `baseExp · level / 7`, rounded down, at least 1).
+- `teamDrops` (battle_state BS07, D187): what a beaten member of a led `team` may leave on the ground. Its leader drops what its
+  species does (§4, `drops`). Without the section members drop nothing; given, `item` (an item with a prefab `prefabs/items/<item>`, §5.2) is required. `perLevel` (an
+  integer >= 1, default 1) is how many for each of its levels, `chance` (> 0, at most 1, default 0.5) how often.
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values
   above as built-in ones. The sprite fades to white over `fadeIn` (>= 0), then the forms alternate for `swaps`
   intervals (an integer >= 1; the last shows the new form), the first `firstInterval` long (> 0) and each next
@@ -339,7 +343,9 @@ A burst needs a `burst`, a ring on the ground that is played once where it goes 
 `baseExp · level / 7` exp) and `growth` (how fast it levels: `fast`, `mediumFast`, `mediumSlow` or `slow`, the classic
 curves) are required. `evolution` is optional: `into` names another species (not itself) and `level` (2–100) is when it
 evolves. A chain that comes back on itself, and an evolution whose species or `into` has no form
-(`prefabs/forms/<id>`, §5.1), stop the start (docs/06_exp_evo). A creature's stats come from these and its level, and it
+(`prefabs/forms/<id>`, §5.1), stop the start (docs/06_exp_evo). `drops` is optional (battle_state BS07, D187): what one may leave on the
+ground when it is beaten, wild or as the leader of a `team`. Each entry has an `item`, a `quantity` (>= 1, default 1) and a `chance` (> 0, at most 1 = always), and is
+rolled on its own. An item without its prefab (§5.2) stops the start. A creature's stats come from these and its level, and it
 knows these moves unless its `creature` lists its own (§7, `creature`).
 
 ```json
@@ -350,7 +356,8 @@ knows these moves unless its `creature` lists its own (§7, `creature`).
   "moves": ["tackle"],
   "baseExp": 64,
   "growth": "mediumSlow",
-  "evolution": { "into": "ivysaur", "level": 7 }
+  "evolution": { "into": "ivysaur", "level": 7 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
 }
 ```
 
@@ -408,7 +415,7 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
      components as its form;
    - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, every base stat 50, Tackle,
      `baseExp` 50, `growth` `mediumFast`).
-3. Fill in the species: `name`, `types` (1–2), `base` stats, `baseExp`, `growth` and any `evolution`
+3. Fill in the species: `name`, `types` (1–2), `base` stats, `baseExp`, `growth` and any `evolution` and `drops`
    ([§4](#4-resources)). The script never changes an
    existing species file.
 4. Place `pokemon/<id>` in a map (`games/pokemon_rpg/maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
@@ -422,6 +429,18 @@ run, and `import_pokemon.py --check` reports it (with every folder whose files a
 `prefabs/forms/` or `prefabs/pokemon/` file without a folder). To change one placement, override its components in the
 map. The player is a Pokemon too: its prefab (`characters/player`, written by hand) extends its form,
 `forms/squirtle`, and adds the player's own components.
+
+### 5.2 Items on the ground
+
+What can be dropped (a species' `drops`, `teamDrops` in `game.json`) lies on the ground as the prefab `prefabs/items/<item id>`. It is checked at load: it must be there
+and no template, have a `worldItem` of that item, and a collider with `"solid": false`. The drop sets its own quantity.
+
+```json
+{ "extends": "items/pickup", "components": { "sprite": { "sheet": "items", "frame": "potion" }, "worldItem": { "item": "potion" } } }
+```
+
+For a new item: its `items/<id>.item.json`, a 16 x 16 px picture in `textures/items/items.png`, its frame in `sheets/items.sheet.json`, and this prefab. The shipped pictures
+are drawn by `games/pokemon_rpg/scripts/make_items.py`, which keeps an image that is there unless it gets `--force`, so better art can replace it. The same prefab can be placed in a map.
 
 ## 6. Scenes
 

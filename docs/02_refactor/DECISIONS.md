@@ -1907,10 +1907,21 @@ What a battle leaves in the air is ended by one exploration system, `BattleAfter
 *Alternative* (the session's first default): no groups.
 
 ### D185: In a battle only what a beaten Pokemon dropped can be picked up · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · battle_state BS03, BS07
-A drop carries a `DroppedComponent`; what lies on the map already waits until the battle is over. Drops are new: nothing in the game drops anything yet. What drops, how often and from whom is open (Q4–Q6 of the plan).
+A drop carries a `DroppedComponent`; what lies on the map already waits until the battle is over. Drops are new with BS07: D187.
 
 ### D186: A battle won or lost ends when its effects do, and nobody moves from the last faint until the next state · **Accepted** (owner, 2026-12-19; a flight has no such ending and stops nobody); how is **Proposed** (session) · battle_state BS02b, amends D177
 Only another state, a dialogue or an evolution, may follow a battle's effects. So a phase `Ending` comes after every `Won` and `Lost`: at least `game.json` `battle.ending` (1.5 s, longer than the 1.2 s of a popup), and as long as a move
 is in the air, its art plays or a faint is seen. It is decided: moves are interrupted (D104), what flies hits nobody, and the exp came with the faint (D131). `BattleEnded` and the script's next step come after it, and with a venue the Outro.
 A lost player's HP is back as the Ending begins, as before, so that a map change can't carry 0 HP over: the bar fills while it stands there.
 *Alternatives:* the state stays open after the battle is over: the stack would no longer follow the director (D182); a fixed time only: a slow move could outlast it.
+
+### D187: A wild Pokemon and a team's leader may drop an item, a team's other members coins · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · battle_state BS07
+The owner's answers to Q4–Q6: a potion in 25 % for every species; "only the lead drops items, others drop money/coins", as many as its level, in 50 %; a drop stays until the map changes. It comes as each faints, so a team that comes
+back after a loss drops again, as it gives exp again (accepted too).
+Coins are an item, `coin`, in the inventory like any other. *Alternative:* a money counter with its place in the HUD: worth it once something can be bought.
+Species list their `drops`; the members' is one rule for all, `game.json` `teamDrops`. The session read "the lead" as a led team's leader: a flock is wild, and each of it drops what its species does.
+`DropService` in `domain/items/` listens to `OpponentDefeated`, which now has the position and `leader`. A drop lies where the player can walk to, at most 2 tiles away, or there is none. One prefab per item, `prefabs/items/<item>`, checked at load.
+*Alternative:* one prefab for all, with one picture: you couldn't see what lies there.
+
+### D188: An item got is shown as "+1 Potion" over the player · **Accepted** (owner, 2026-12-19) · battle_state BS07
+`FeedbackPopups` on `ItemGranted`, so also for what a script gives. Pale yellow, beside the red and blue of hits and exp.

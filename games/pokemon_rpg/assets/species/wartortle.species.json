@@ -5,5 +5,6 @@
   "moves": ["tackle", "water_gun", "whirlpool"],
   "baseExp": 142,
   "growth": "mediumSlow",
-  "evolution": { "into": "blastoise", "level": 10 }
+  "evolution": { "into": "blastoise", "level": 10 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
 }

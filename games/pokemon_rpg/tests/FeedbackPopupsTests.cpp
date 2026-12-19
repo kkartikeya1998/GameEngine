@@ -1,5 +1,5 @@
 // Tests for FeedbackPopups (pokemon_rpg/state/FeedbackPopups.h, R13): the
-// popups a hit and an exp gain make (a level up makes none: LevelUpNotice),
+// popups a hit, an exp gain and an item make (a level up makes none: LevelUpNotice),
 // and the marker of an alert, on a bus and a session on the
 // scene "start" of fixtures/session/ (see TestSession.h; 64 px tiles).
 #include <doctest/doctest.h>
@@ -25,6 +25,7 @@
 #include "pokemon_rpg/ecs/animation/FloatingTextComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/InventoryEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/DamagePopup.h"
@@ -66,7 +67,7 @@ namespace
             session = std::make_unique<GameSession>(
                 SessionDeps{loaded.assets, events, config, loaded.random, presenter, presenter, loaded.content},
                 "start");
-            popups.emplace(events, *session);
+            popups.emplace(events, *session, loaded.assets);
         }
 
         // Every floating text in the session, in the order it was made.
@@ -113,6 +114,27 @@ TEST_SUITE("FeedbackPopups")
         CHECK(popups[1].text == "+30 Exp");
         CHECK(popups[1].color == Color{120, 200, 255, 255});
         CHECK(popups[1].position == Vec2f{100.f, 168.f});
+    }
+
+    TEST_CASE("an item got pops up its quantity and name above whoever got it (D188)")
+    {
+        Fixture fixture;
+        const EntityID player = fixture.session->player();
+        const PositionComponent at = *fixture.session->world().registry().get<PositionComponent>(player);
+        REQUIRE(fixture.session->inventory().grant(player, "potion", 2).ok());
+        CHECK(fixture.shown().empty()); // not before the event is delivered
+        fixture.events.dispatch();
+        fixture.events.publish(ItemGranted{player, "no_such_item", 1});
+        fixture.events.publish(ItemGranted{EntityID{9999, 0}, "potion", 1}); // gone with its map: nothing
+        fixture.events.dispatch();
+
+        const std::vector<Popup> popups = fixture.shown();
+        REQUIRE(popups.size() == 2);
+        CHECK(popups[0].owner == player);
+        CHECK(popups[0].text == "+2 Potion");
+        CHECK(popups[0].color == Color{255, 240, 160, 255});
+        CHECK(popups[0].position == Vec2f{at.x, at.y - 32.f});
+        CHECK(popups[1].text == "+1 no_such_item");
     }
 
     // The fixture's moves have no effects; what one plays is MoveEffectSystemTests'.
