@@ -38,4 +38,4 @@ A fade for a battle in the open world needs phases it doesn't have: that is a ch
 
 ## Status
 
-BS01, BS02, BS02b, BS03, BS04 and BS05 done, tested and seen; BS06 done, its tests pending (2026-12-19).
+BS01, BS02, BS02b, BS03, BS04, BS05 and BS06 done, tested and seen (2026-12-19). Left: BS07, drops.
