@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 6 and 7b of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 7a, Whirlpool only against those on the ground, is decided but not built.** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 6 and 7b of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 7a, Whirlpool only against those on the ground, is built; its tests aren't run and it isn't seen in the game yet.** Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -211,7 +211,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 6a (done) | The opponents' states, and a rest after each move (§13) | A pause to answer in, against a single opponent too |
 | 6b (done) | A cooldown per move, for the player too (§13) | Another move can follow at once |
 | 6c (done) | Fixed odds per slot, which a placed Pokemon can replace (§13) | The order of the moves says how often each comes |
-| 7a (open) | Whirlpool hits only who stands on the ground | – |
+| 7a (done) | Whirlpool hits only who stands on the ground (D178, §11) | Birds and whoever stands on a rock are safe from it |
 | 7b (done) | A beaten opponent is seen hurt and blinks before it is gone (§14) | A faint that can be seen |
 
 Steps 1 and 2 came first because step 3 uses both.
@@ -261,19 +261,22 @@ since step 4 it gives others (§11).
 
 ## 11. Bursts and cones (step 4)
 
-Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the ring are D167.
+Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the ring are D167, Whirlpool's ground D178.
 
 | | Lava Plume | Whirlpool | Flamethrower |
 |---|---|---|---|
 | Motion | `burst`, around its user | `burst`, at the mouse, at most 2.5 tiles away | `cone` |
 | Hits in | An ellipse, 0.93 tiles to the sides, 0.3 up and down | An ellipse, 0.55 by 0.22 | A triangle, 1.8 tiles long, 0.9 wide at its end |
 | When | 0.12 to 0.48 s after it is let go, as the ring grows | 0.35 s after it, all at once, when the crest is highest | 0.72 s, all the way out after 0.18 s |
-| Height | Feet below 0.3 tiles | Feet below 0.3 tiles | Feet below 0.375 tiles |
+| Height | Feet below 0.3 tiles | Feet on the map's ground (at most 1 px above it) | Feet below 0.375 tiles |
 | Cooldown | 2.5 s | 1.5 s | 2.5 s |
 
-- **Both:** each opponent is hit once per use. Hoverers are hit, a jump clears them. A wall, or a solid prop as high as the move, protects whoever is behind it,
+- **Both:** each opponent is hit once per use. Hoverers are hit, except by Whirlpool; a jump clears them all. A wall, or a solid prop as high as the move, protects whoever is behind it,
   but the art is still drawn over it.
 - **A burst** (`BurstSystem`) frees its user as soon as it is let go, and a hit on the user doesn't stop it. One at the mouse goes off in front of a wall that is in the way, and inside the field.
+- **Whirlpool is `groundOnly`** (D178, step 7a): it goes down into the ground, so it hits nobody above it: no hovering bird until it has landed, nobody on a rock or box. A jump dodges it for nearly
+  all of its 0.55 s (before, about 0.35 s). The pool lies on the map's ground even if its user stands on a rock. Its `height` (0.3) only says which walls and props are in the way.
+  *Later, maybe:* opponents don't draw it while the player stands on something (`isAvailable` in `BattleAISystem.cpp`). Not needed now: only the Politoed has it, and its field has no props.
 - **A cone** (`ConeSystem`) keeps its user busy while it blows, but the user walks. It goes with the user and turns to the point it was aimed at; if that is nearer than its
   range, to the point at its range in that direction. A hit on the user ends it. If it had come all the way out it burns off (`end`), else it vanishes.
 - **The art sets the times**, by hand: `delay` and `delay + grow` are when the ring starts and is widest, `duration` is the length of `travel`. `ShippedContentTests` checks them. The art of a burst and the
@@ -288,6 +291,7 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 
 **Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on keys 1 to 4, until the next scene. Whirlpool takes the place of Water Gun
 (both are on the Squirtle's own keys 3 and 4 without F8), Lava Plume that of Seed Bomb, and Flamethrower that of Acid.
+For `groundOnly`: on route_1 Whirlpool (key 4) hits the wild Bulbasaur; in viridian_forest it does nothing to the flock, and the Politoed's can be jumped over.
 
 ## 12. Opponents use their moves (step 5)
 
