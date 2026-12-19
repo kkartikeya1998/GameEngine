@@ -6,7 +6,7 @@ Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), f
 
 ## Next step
 
-**BS02**: systems by group ([PLAN](PLAN.md#bs02-systems-by-group-m)). First ask whether the owner's run of the BS01 tests (`engine_tests.exe -ts=StateMachine`) passed.
+**BS03**: who isn't in the battle keeps clear of it ([PLAN](PLAN.md#bs03-who-isnt-in-the-battle-keeps-clear-of-it-m)). First ask whether the owner's run of the BS02 tests (`pokemon_rpg_tests.exe`, all of it) passed.
 
 Q1–Q3 are answered (D181, D184, D185). Q4–Q6 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) are about drops: ask them before BS07.
 
@@ -16,8 +16,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| BS01 | Take a certain state off the stack ⚑ | done, tests pending | 64e3bd4 | 2026-12-19 | `StateMachine::remove`; nothing calls it yet. Both builds without warnings |
-| BS02 | Systems by group | todo | | | |
+| BS01 | Take a certain state off the stack ⚑ | done | 64e3bd4 | 2026-12-19 | `StateMachine::remove`; nothing calls it yet. Tests passed (owner) |
+| BS02 | Systems by group | done, tests pending | 5984f01 | 2026-12-19 | `SystemGroup`, `BattleAftermath`. `KeepClear` (BS03) joins the battle group. Both builds without warnings |
 | BS03 | Who isn't in the battle keeps clear of it | todo | | | Behaviour change |
 | BS04 | The controls can come from another state ⚑ | todo | | | |
 | BS05 | `BattleState` ⚑ | todo | | | |
@@ -43,6 +43,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | BS02 | Every system in one of three groups, switched by the director; `BattleAftermath` ends what a battle left, shared with `playOutEffects`. Three new tests. No older test had to change but the order test. The BS01 tests passed (owner); those of BS02 weren't run, nor was the game |
 | 2026-12-19 | BS01 | `StateMachine::remove(const State *)` and seven tests. Debug and Release build without warnings; the tests weren't run (the owner does) |
 | 2026-12-19 | Planning | The owner's answers to Q1–Q3: the others leave the circle and stay out (D181), only drops can be picked up in a battle (D185), each state has only its systems (D184). New steps BS02 (groups) and BS07 (drops, which the game doesn't have yet); the others moved up by one. No code changed |
 | 2026-12-19 | Planning | The owner wants a battle state, above a gameplay state that goes on updating: the others don't freeze, and don't interfere (D179, D181). It replaces D146. The plan and its decisions are written from the source; no code changed, nothing built |
