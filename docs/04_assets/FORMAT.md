@@ -57,7 +57,7 @@ assets/
   fonts/        textures/                       raw files (textures/pokemon/<id>/: a downloaded sprite folder)
   sheets/       summer_objects.sheet.json, fx.sheet.json, wooden_fence_low.sheet.json
   tilesets/     summer.tileset.json
-  animations/   bulbasaur.anim.json, fx/water/tidal-wave.anim.json
+  animations/   bulbasaur.anim.json, fx/water/surf-foam.anim.json
   items/        potion.item.json
   types/        grass.type.json
   moves/        tackle.move.json

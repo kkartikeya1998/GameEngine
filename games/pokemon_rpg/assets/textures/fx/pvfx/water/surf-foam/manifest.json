@@ -1,0 +1,320 @@
+{
+  "schema": "pvfx.fx.export-manifest/1",
+  "made_by": "scripts/make_surf_foam.py",
+  "program": "water/surf-foam",
+  "loop_mode": "loop",
+  "source_size": [
+    32,
+    96
+  ],
+  "pivot": [
+    22,
+    48
+  ],
+  "frames": [
+    {
+      "frame": 0,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        14,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 0,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 1,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 32,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 2,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 64,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 3,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 96,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 4,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 128,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 5,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        5,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 160,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 6,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        4,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 192,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 7,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        4,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 224,
+        "y": 0,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 8,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        2,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 0,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 9,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        2,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 32,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 10,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        4,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 64,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 11,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        5,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 96,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 12,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 128,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 13,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 160,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 14,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        6,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 192,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    },
+    {
+      "frame": 15,
+      "duration": {
+        "numerator_ms": 1000,
+        "denominator": 20
+      },
+      "visible_bounds": [
+        14,
+        5,
+        30,
+        90
+      ],
+      "sheet": {
+        "x": 224,
+        "y": 96,
+        "width": 32,
+        "height": 96
+      }
+    }
+  ]
+}

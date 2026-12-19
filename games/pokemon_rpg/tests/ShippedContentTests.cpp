@@ -655,17 +655,19 @@ TEST_SUITE("ShippedContent")
         CHECK(f.manifest.flight.battleHeight + f.manifest.flight.bob < wave->height);
         // A jump clears it.
         CHECK(wave->height < f.manifest.jump.height);
-        // Its art rises while it travels, and holds the crest for the rest of the way.
+        // Its foam swells while it travels, and holds the last frame for the rest of the way.
+        CHECK(surf->effects.travel == "fx/water/surf-foam");
         const AnimationSet *art = f.assets.find<AnimationSet>(surf->effects.travel);
         REQUIRE(art != nullptr);
         REQUIRE(art->clips.contains(MoveEffects::kTravelClip));
         const AnimationSet::Clip &travel = art->clips.at(MoveEffects::kTravelClip);
         CHECK_FALSE(travel.loop);
-        float rise = 0.f;
+        float swell = 0.f;
         for (const float seconds : travel.durations)
-            rise += seconds;
-        CHECK(rise < wave->range / wave->speed);
-        // Its end goes on from the crest, which the last frame of the rise holds.
+            swell += seconds;
+        CHECK(swell < wave->range / wave->speed);
+        CHECK(swell > 0.9f * wave->range / wave->speed);
+        // It runs out where the wave stopped: the end stands as the last frame did.
         REQUIRE(art->clips.contains(MoveEffects::kEndClip));
         CHECK(art->clips.at(MoveEffects::kEndClip).offsetOf(0) == travel.offsetOf(travel.frameCount() - 1));
         // It is let go when the cast's clip does (its impact_ms, D161): at the start of one of its frames.
