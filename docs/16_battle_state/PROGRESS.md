@@ -1,16 +1,12 @@
 # Battle state progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D179, D181, D184, D185 and D186 accepted 2026-12-19; how they are done and D180, D182, D183 are proposed).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D179, D181, D184–D188 accepted 2026-12-19; how they are done and D180, D182, D183 are proposed).
 Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), finished.
 
 ## Next step
 
-**BS07**: drops (*BS07* in [PLAN](PLAN.md#steps)), the last step. All tests up to BS06 have passed.
-
-For BS07, read in the code: `OpponentDefeated` is delivered after the tick, so a map change in that same tick has loaded the new map by then; a drop mustn't land there.
-
-Q1–Q3 are answered (D181, D184, D185). Q4–Q6 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) are about drops: ask them before BS07.
+None: BS07, the last step, is done. The owner runs its tests and the game. Once they say it works: record it, and mark the plan as finished here, in PLAN and in README.
 
 ## Status
 
@@ -25,7 +21,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | BS04 | The controls can come from another state ⚑ | done | 0483d43 | 2026-12-19 | `GameSession::steer`, `tick(frameTime)`, `cameraView`; three keymaps. No behaviour change. Both builds without warnings |
 | BS05 | `BattleState` ⚑ | done | a32e8e5 | 2026-12-19 | `BattleState`, `GameplayState::followBattle`, `StateFactory::makeBattle`. 14 tests in a new suite. Both builds without warnings |
 | BS06 | The battle's HUD moves into it | done | 0adc524, a3ef767 | 2026-12-19 | `BattleHudRenderer`; `BattleState` owns the `SendOutNotice` and gets the font. A new suite, `BattleHudRenderer`, with `FrameRecorder.h` and `FrameFixture.h`. Both builds without warnings |
-| BS07 | Drops ⚑ | todo | | | Behaviour change; a new feature. Q4–Q6 first |
+| BS07 | Drops ⚑ | done, tests pending | 61925cb | 2026-12-19 | Behaviour change; a new feature. `DropService`, `Species::drops`, `teamDrops`, the item `coin`, `prefabs/items/<item>`, the popup of an item got. A new suite, `DropService`. Both builds without warnings |
 
 ## Working rules
 
@@ -46,6 +42,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | BS07 | The owner's answers (D187, D188): a potion at 25 %, coins from a team's members, a picture for each item, a popup. A drop's spot is looked for as the player, else the field's edge would push a team's out. A late event is known by its player, who is gone with the old map. The tests weren't run, nor was the game |
 | 2026-12-19 | BS06 | The owner ran the tests (all pass, after a wrong check in a new one was fixed, a3ef767) and the game: it works |
 | 2026-12-19 | BS06 | What is seen of a battle is drawn by `BattleState`. Read in the code: every tie in the draw order comes out as before, and the line at the next Pokemon (2 s) is over before the state goes (at least 1.5 s of `Ending` and 0.6 s of `Outro`); only a map change cuts it short. The tests weren't run, nor was the game |
 | 2026-12-19 | BS05 | The owner ran the tests (all pass) and the game: it works |
