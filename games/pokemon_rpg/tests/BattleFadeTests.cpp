@@ -34,7 +34,7 @@ TEST_SUITE("BattleFade")
 
     TEST_CASE("no other phase has a fade")
     {
-        for (BattlePhase phase : {BattlePhase::None, BattlePhase::Fighting, BattlePhase::SendOut})
+        for (BattlePhase phase : {BattlePhase::None, BattlePhase::Fighting, BattlePhase::SendOut, BattlePhase::Ending})
             for (float progress : {0.f, 0.5f, 1.f})
                 CHECK(BattleFadeRenderer::opacity(phase, progress) == 0.f);
     }

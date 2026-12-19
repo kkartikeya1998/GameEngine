@@ -101,6 +101,10 @@ struct BattleConfig
     // game.json "battle".
     float fade = 0.3f;
     float sendOut = 1.f;
+    // How long a battle won or lost goes on at least after the last faint, in seconds
+    // (its Ending, D186): nobody moves meanwhile. 0: only as long as an effect is seen.
+    // From game.json "battle".
+    float ending = 1.5f;
     HealthBarConfig healthBar;
     AimMarkerConfig aimMarker;
     BattleAreaConfig areaLook;

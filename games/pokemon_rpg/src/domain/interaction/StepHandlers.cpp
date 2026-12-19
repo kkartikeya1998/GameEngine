@@ -35,7 +35,7 @@ StepHandlers StepHandlers::withBuiltinSteps()
             // `step` is asset data, which outlives the battle. enter and done
             // end this step; only the first call counts. The director makes the call itself,
             // so it is there.
-            auto onOutcome = [&step, &battles, team = setup.team, beaten = ctx.onTargetBeaten(), enter = ctx.enterOnDone(),
+            auto onOutcome = [&step, team = setup.team, beaten = ctx.onTargetBeaten(), enter = ctx.enterOnDone(),
                               done = ctx.done()](BattleOutcome outcome)
             {
                 switch (outcome)
@@ -43,10 +43,10 @@ StepHandlers StepHandlers::withBuiltinSteps()
                 case BattleOutcome::Won:
                     if (team)
                         beaten(); // a leader only (D154), and before enter, which runs the next steps
-                    enter(step.won, battles.faintLeft()); // seen first, then the next steps (D177)
+                    enter(step.won);
                     return;
-                case BattleOutcome::Lost: enter(step.lost, 0.f); return;
-                case BattleOutcome::Fled: enter(step.fled, 0.f); return;
+                case BattleOutcome::Lost: enter(step.lost); return;
+                case BattleOutcome::Fled: enter(step.fled); return;
                 case BattleOutcome::Aborted: break; // a side stopped existing: no branch
                 }
                 done();
@@ -114,7 +114,7 @@ StepHandlers StepHandlers::withBuiltinSteps()
                                        {
                                            // A presenter's index is in range; the last option if not.
                                            index = std::min(index, step.options.size() - 1);
-                                           enter(step.options[index].steps, 0.f);
+                                           enter(step.options[index].steps);
                                        });
             return StepStatus::Running;
         });

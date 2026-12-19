@@ -6,7 +6,8 @@ namespace engine { class Registry; }
 namespace pokemon_rpg
 {
 // What is left of a battle once it is over. Its own systems don't run any more
-// (SystemGroup::Battle), so this ends what they left unfinished.
+// (SystemGroup::Battle), so this ends what they left unfinished. A battle won
+// or lost leaves nothing, as its Ending waits for it (D186); one fled from does.
 namespace BattleAftermath
 {
     // Ends the waves, projectiles, bursts and cones still under way, and the cast

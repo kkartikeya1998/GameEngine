@@ -123,8 +123,8 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
-    // "battle": the attack buffer, Hurt, the blink of a faint, how several opponents share the fight, the area's margin and the
-    // times of a battle with a venue.
+    // "battle": the attack buffer, Hurt, the blink of a faint, how several opponents share the fight, the area's margin, the
+    // times of a battle with a venue and the length of an Ending.
     void readBattle(JsonReader &in, BattleTuning &battle)
     {
         const auto positive = [&in](const char *key, float &value)
@@ -165,12 +165,17 @@ namespace
             in.error("slotWeights", "each must be >= 1");
         atLeastOne("aimAheadLevel", battle.aimAheadLevel);
         positive("areaMargin", battle.areaMargin);
-        const float fade = in.optional("fade", battle.fade);
-        if (fade >= 0.f)
-            battle.fade = fade;
-        else
-            in.error("fade", "must be >= 0");
+        const auto notNegative = [&in](const char *key, float &value)
+        {
+            const float given = in.optional(key, value);
+            if (given >= 0.f)
+                value = given;
+            else
+                in.error(key, "must be >= 0");
+        };
+        notNegative("fade", battle.fade);
         positive("sendOut", battle.sendOut);
+        notNegative("ending", battle.ending);
     }
 
     // Every value > 0, and low below height (a top between them couldn't be

@@ -25,14 +25,18 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
+#include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
@@ -81,6 +85,7 @@ namespace
         case BattlePhase::Intro: return "intro";
         case BattlePhase::Fighting: return "fighting";
         case BattlePhase::SendOut: return "send-out";
+        case BattlePhase::Ending: return "ending";
         case BattlePhase::Outro: return "outro";
         }
         return "?";
@@ -91,6 +96,13 @@ namespace
     {
         const auto *health = registry.get<HealthComponent>(id);
         return health ? health->currentHP : 0;
+    }
+
+    // Whether an entity has any of these components.
+    template <typename... Ts>
+    bool hasAny(const Registry &registry)
+    {
+        return (... || !registry.collect<Ts>().empty());
     }
 
     void stop(Registry &registry, EntityID id)
@@ -251,7 +263,7 @@ void BattleDirector::begin(BattlePhase phase)
 {
     phase_ = phase;
     phaseTime_ = 0.f;
-    if (setup_.venue)
+    if (setup_.venue || phase == BattlePhase::Ending)
         LOG_DEBUG(std::format("BattleDirector: phase {}", phaseName(phase)));
     if (phase == BattlePhase::Fighting)
         return;
@@ -269,7 +281,7 @@ void BattleDirector::begin(BattlePhase phase)
         if (auto *intent = registry_.get<ActorIntentComponent>(opponent.id))
             *intent = ActorIntentComponent{};
     }
-    if (phase != BattlePhase::Outro)
+    if (!isDecided())
         return;
     interrupt(player_, InterruptReason::BattleEnded);
     for (const Opponent &opponent : roster_)
@@ -283,7 +295,9 @@ float BattleDirector::phaseProgress() const
         length = 2.f * config_.battle.fade;
     else if (phase_ == BattlePhase::SendOut)
         length = config_.battle.sendOut;
-    return length > 0.f ? std::clamp(phaseTime_ / length, 0.f, 1.f) : 0.f; // an Outro that waits is below 0
+    else if (phase_ == BattlePhase::Ending)
+        length = config_.battle.ending;
+    return length > 0.f ? std::clamp(phaseTime_ / length, 0.f, 1.f) : 0.f;
 }
 
 bool BattleDirector::canFillUp() const
@@ -410,6 +424,21 @@ void BattleDirector::updateIntro(float dt)
         begin(BattlePhase::Fighting);
 }
 
+void BattleDirector::updateEnding(float dt)
+{
+    phaseTime_ += dt;
+    if (phaseTime_ >= config_.battle.ending && !effectsLeft())
+        close();
+}
+
+bool BattleDirector::effectsLeft() const
+{
+    // The moves on their way, their ends until MoveEffectSystem has made art of them, and that art
+    // (the picture of a faint too). Each of them ends by itself.
+    return hasAny<WaveComponent, ProjectileComponent, BurstComponent, ConeComponent, WaveEndComponent,
+                  ProjectileEndComponent, ConeEndComponent, OneShotComponent>(registry_);
+}
+
 void BattleDirector::updateOutro(float dt)
 {
     phaseTime_ += dt;
@@ -425,11 +454,11 @@ void BattleDirector::updateOutro(float dt)
 
 void BattleDirector::update(float dt)
 {
-    faintLeft_ = std::max(0.f, faintLeft_ - dt); // without a battle too: the last one's
     switch (phase_)
     {
     case BattlePhase::None: return;
     case BattlePhase::Intro: updateIntro(dt); return;
+    case BattlePhase::Ending: updateEnding(dt); return;
     case BattlePhase::Outro: updateOutro(dt); return;
     case BattlePhase::Fighting:
     case BattlePhase::SendOut: break;
@@ -572,7 +601,7 @@ void BattleDirector::resolveHits(std::vector<MoveHit> &hits)
         // No fighting, or an earlier hit ended it (and onDone may have started the
         // next battle). One that began a SendOut doesn't stop the rest: the hits
         // of one step are simultaneous (D106).
-        if (!fighting || serial_ != battle || phase_ == BattlePhase::None || phase_ == BattlePhase::Outro)
+        if (!fighting || serial_ != battle || phase_ == BattlePhase::None || isDecided())
             break;
         if (!apply(hit))
             LOG_TRACE(std::format("BattleDirector: hit by {} on {} ignored", hit.attacker.index, hit.target.index));
@@ -676,17 +705,25 @@ std::optional<BattleArea> BattleDirector::area() const
 void BattleDirector::conclude(BattleOutcome outcome)
 {
     outcome_ = outcome;
+    if (outcome == BattleOutcome::Lost)
+        health_.restore(player_); // at once, so no map change can carry 0 HP over
+    // Who flees runs on, and one that is gone leaves nothing to see.
+    const bool fainted = outcome == BattleOutcome::Won || outcome == BattleOutcome::Lost;
+    if (fainted && (config_.battle.ending > 0.f || effectsLeft()))
+        begin(BattlePhase::Ending);
+    else
+        close();
+}
+
+void BattleDirector::close()
+{
     if (setup_.venue)
     {
         begin(BattlePhase::Outro);
-        phaseTime_ = -faintLeft_; // the fade waits until the last one beaten is gone (D177)
+        return;
     }
-    else
-        disband();
-    if (outcome == BattleOutcome::Lost)
-        health_.restore(player_); // at once, so no map change can carry 0 HP over
-    if (!setup_.venue)
-        finish();
+    disband();
+    finish();
 }
 
 void BattleDirector::finish()
@@ -728,8 +765,8 @@ void BattleDirector::defeat(EntityID opponent)
     const bool wild = registry_.has<WildComponent>(opponent);
     // After release, which puts a dash back at its origin, and before it is gone. One that
     // stays in the world needs no picture.
-    if ((setup_.venue || wild) && FaintEffect::spawn(registry_, assets_, opponent, config_.battle) != engine::NullEntity)
-        faintLeft_ = FaintEffect::seconds(config_.battle);
+    if (setup_.venue || wild)
+        FaintEffect::spawn(registry_, assets_, opponent, config_.battle);
     if (setup_.venue)
         stage_.takeOut(opponent);
     OpponentDefeated defeated{player_, opponent};
@@ -748,7 +785,6 @@ void BattleDirector::defeat(EntityID opponent)
 
 void BattleDirector::abort()
 {
-    faintLeft_ = 0.f; // gone with the map, also after a battle
     if (!isRunning())
         return;
     ++serial_;

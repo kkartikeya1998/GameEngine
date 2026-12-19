@@ -40,7 +40,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | `BattleSetup`, `Opponent` | Who fights: `{player, opponents, atOnce, venue, canFlee, team}`, the opponents in the order they join, the starter first, `atOnce` (1) of them at a time (D136); `venue`: §5.6; `canFlee` false: the flee distance doesn't count (D143); `team`: they are a leader and its team, which `OpponentDefeated` passes on (D153). `BattleDirector::opponents()` shows the running battle's roster as `{id, fighting}` in that order. |
 | `BattleArea` | Where the running battle takes place (D139, D141): a circle or a rectangle in world px (`circle`, `rectangle`, `bounds`), `contains(point)`, and for a box `containsBox` (all of it) and `overlapsBox` (any of it; T03). `BattleDirector::area()` gives it, none without a battle: the venue's area, which never moves, from the stage's `enter` to its `leave`; without a venue a circle around the player's position (its dash's origin during a dash), `battle.reserveCircle + battle.areaMargin` tiles in radius. No rule of the battle uses it; `BattleAreaRenderer` draws it. `atVenue()` says whether it is a venue's. |
 | `OpponentSentOut` | The event at the next one of a led team, in a battle with a venue only (trainer_battle T06b). §5.6. |
-| `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade. Without a venue a battle is `Fighting` from start to end. §5.6. |
+| `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Ending` (battle_state BS02b, D186), `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade; `isDecided()` in the last two. Without a venue a battle is `Fighting`, then `Ending`. §5.3, §5.6. |
 | `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). `inField(field, leader)` works the places out for a led team (D152): see §5.6. |
 | `IBattleStage` | The port through which the director has the world make room and be restored: `makeParty`, `enter`, `bringIn`, `takeOut`, `leave`, `forget` (D147). Implemented by the session's `BattleStage` (trainer_battle T06a, §5.6); the tests' `TestBattleStage` records the calls. |
 | `ReserveComponent` | An opponent that hasn't joined yet (D137, G02). Empty. It isn't a combatant, so it can't be hit, and `useMove` refuses it (`NotInBattle`). Added and removed only by the director. |
@@ -205,8 +205,11 @@ flowchart TD
 ### 5.3 The end
 
 The defeats come first: for each opponent without HP `OpponentDefeated` is published, with what it was, and a wild one is
-destroyed (`defeat`, group_battle G01, D131). Then `conclude(outcome)`: the components are removed and a `Lost` player's HP
-goes back to max (with a venue the Outro comes first, §5.6). Then `finish`: the battle's state is cleared, `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
+destroyed (`defeat`, group_battle G01, D131). Then `conclude(outcome)`: a `Lost` player's HP
+goes back to max, and after `Won` and `Lost` the `Ending` begins (battle_state BS02b, D186). It lasts `battle.ending` (1.5 s), or longer, until no wave, projectile, burst, cone, end of one or
+one-shot art (a faint's picture too) is left (`effectsLeft`). It is decided: moves are interrupted, a cast not let go vanishes, what flies hits nobody, no AI takes a turn and
+`PlayerIntent` gives the player an empty intent, so nobody moves; everyone is still in the battle. `Fled` and `Aborted` have no Ending: the player runs on, and `BattleAftermath` ends what is in the air.
+Then `close`: with a venue the Outro comes (§5.6), without one the components are removed at once. Then `finish`: the battle's state is cleared, `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
 
 **The faint (D176, D177).** An opponent that so leaves the world (a wild one, or any with a venue) is still seen for a moment. `defeat` has
@@ -216,9 +219,8 @@ It plays `hurt` for `battle.hurtTime`, then it is hidden and shown three times, 
 blink is worked out from the `LifetimeComponent`'s time left, and both renderers leave a hidden one out. It is a one-shot, so
 `playOutEffects` plays it on under a dialogue, the pause menu and the inventory hold it, and a map change clears it.
 
-The rules don't wait: exp, the next one joining, `Won` and `BattleEnded` come in the step of the faint. `BattleDirector::faintLeft()` says how long the
-last picture is still there, and two things wait for it: the script's `won` list (`enterOnDone` with a delay), so the dialogue opens once it is gone,
-and the fade of an `Outro` (§5.6). One that isn't drawn leaves no picture, and nothing waits. The player's own faint has none.
+The exp and the next one joining don't wait: they come in the step of the faint. After the last faint the `Ending` waits for the picture, so `BattleEnded`, the script's next step
+and the fade of an `Outro` come once it is gone (D186, which replaces the waits of D177). The player's own faint has no picture.
 
 ### 5.4 Several opponents (group_battle G02)
 
@@ -299,8 +301,11 @@ stateDiagram-v2
     Intro --> Fighting : two fades are over
     Fighting --> SendOut : an opponent left, a reserve waits and there is room
     SendOut --> Fighting : battle.sendOut s are over
-    Fighting --> Outro : won, lost, fled, or a side is gone
-    SendOut --> Outro : the same
+    Fighting --> Ending : won or lost
+    SendOut --> Ending : the same
+    Ending --> Outro : battle.ending s are over and no effect is left
+    Fighting --> Outro : fled, or a side is gone
+    SendOut --> Outro : a side is gone
     Outro --> [*] : BattleEnded, onDone
 ```
 
@@ -309,12 +314,13 @@ stateDiagram-v2
 | `Intro` | 2 × `battle.fade` (0.3 s) | `enter` between the fades | Everyone has their battle components and stands still |
 | `Fighting` | open | `takeOut` for each one beaten, in that step | As without a venue |
 | `SendOut` | `battle.sendOut` (1 s) | `bringIn` for each that joins, at its end; `takeOut` as in `Fighting` | The player walks. Cooldowns, Hurt, defeats and the end checks go on. A move under way goes on, its hits don't count |
-| `Outro` | the last faint's 0.92 s, then 2 × `battle.fade` | `leave` between the fades, after everyone was released | It is decided: moves are interrupted, a lost player's HP is back. Nobody moves. While the last one beaten is still seen fainting (`faintLeft()`) `phaseProgress()` stays 0: no fade yet (D177) |
+| `Ending` | `battle.ending` (1.5 s), or until no effect is left | — | It is decided: moves are interrupted, a lost player's HP is back. Nobody moves. No fade yet (§5.3, D186) |
+| `Outro` | 2 × `battle.fade` | `leave` between the fades, after everyone was released | Decided as in the `Ending`. Nobody moves |
 
-- **Without a venue none of this exists:** the battle is `Fighting` from start to end, the next reserve joins in the step
+- **Without a venue there is only `Fighting` and `Ending`:** the next reserve joins in the step
   of the faint, and the stage is never called.
 - Attacks, hits and AI turns happen in `Fighting` only: `useMove` refuses (`NotInBattle`), `resolveHits` drops the hits, the
-  `BattleAI` stage is skipped. A phase that begins drops the kept presses and the opponents' intents. In `Intro` and
+  `BattleAI` stage is skipped. A phase that begins drops the kept presses and the opponents' intents. In `Intro`, `Ending` and
   `Outro` the `PlayerIntent` stage gives the player an empty intent. The hits of the step that begins a `SendOut` all count (D106).
 - `leave` runs exactly once, before `BattleEnded`, which comes before `onDone`. If the map changed, `forget` runs in its
   place (nothing if `leave` was done). A refused `start` with a venue calls `leave`, so that a party from `makeParty` goes; not while
@@ -342,7 +348,7 @@ What the session's `BattleStage` does, the only code that hides, brings back or 
 - `makeParty` while a battle runs keeps what must come back for that one; its `leave` takes both teams away.
 - After a win the leader counts as beaten (T07, D154): the `battle` step marks its target in `InteractionFlags` from `onDone`, so
   at the end of the `Outro`, and the `if` condition `beaten` has the leader only talk from then on. After a loss it fights
-  again with a new, whole team. A map change during the `Outro` is `Aborted`: not beaten, although the fight was won.
+  again with a new, whole team. A map change during the `Ending` or the `Outro` is `Aborted`: not beaten, although the fight was won.
 - In the game: the Politoed of viridian_forest (T08, D159). To make another: [docs/14_trainer_battle](../../14_trainer_battle/README.md#make-a-team).
 
 What is seen of it (T06b, D152), nothing of which happens without a venue:

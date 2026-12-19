@@ -41,7 +41,9 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
@@ -50,11 +52,14 @@
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
+#include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
@@ -87,6 +92,7 @@ namespace
     {
         GameConfig c;
         c.tileSize = kTile;
+        c.battle.ending = 0.f; // a battle ends with the last faint, but in the tests of the Ending
         return c; // battle.fleeDistance: 6 tiles
     }
 
@@ -504,7 +510,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.registry.get<HealthComponent>(tame)->currentHP == 0);
     }
 
-    TEST_CASE("a wild opponent that faints leaves a picture behind, where its dash began, and the rules don't wait for it (D176)")
+    TEST_CASE("a wild opponent that faints leaves a picture behind, where its dash began, and the battle ends once it is gone (D176, D186)")
     {
         Fixture f;
         f.readyToFight();
@@ -517,24 +523,24 @@ TEST_SUITE("BattleDirector")
         for (int i = 0; i < 60 && f.registry.get<PositionComponent>(f.wild)->x == 2 * kTile; ++i)
             MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kStep);
         REQUIRE(f.registry.get<PositionComponent>(f.wild)->x != 2 * kTile);
-        CHECK(f.director->faintLeft() == 0.f);
 
         f.setHP(f.wild, 0);
         f.director->update(kStep);
         CHECK_FALSE(f.registry.alive(f.wild));
-        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
-        CHECK(TestEvents::drain<BattleEnded>(f.events).size() == 1);
+        CHECK(f.director->phase() == BattlePhase::Ending);
         const std::vector<EntityID> pictures = f.registry.collect<FaintComponent>();
         REQUIRE(pictures.size() == 1);
         CHECK(f.registry.get<PositionComponent>(pictures[0])->x == 2 * kTile);
 
-        // It is told after the battle too, until the picture is gone.
-        CHECK(f.director->faintLeft() == FaintEffect::seconds(f.cfg.battle));
-        f.director->update(0.5f);
-        CHECK(f.director->faintLeft() == doctest::Approx(FaintEffect::seconds(f.cfg.battle) - 0.5f));
-        f.events.publish(MapLoaded{});
-        f.events.dispatch();
-        CHECK(f.director->faintLeft() == 0.f);
+        f.director->update(10.f); // however long: the picture is still there
+        CHECK(f.director->phase() == BattlePhase::Ending);
+        CHECK(f.outcomes.empty());
+        LifetimeSystem::update(f.registry, FaintEffect::seconds(f.cfg.battle) + kStep);
+        REQUIRE(f.registry.collect<FaintComponent>().empty());
+        f.director->update(kStep);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
+        CHECK(TestEvents::drain<BattleEnded>(f.events).size() == 1);
     }
 
     TEST_CASE("one that stays in the world when it is beaten leaves no picture")
@@ -547,7 +553,7 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         CHECK(f.registry.alive(f.wild));
         CHECK(f.registry.collect<FaintComponent>().empty());
-        CHECK(f.director->faintLeft() == 0.f);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won}); // nothing to wait for
     }
 
     TEST_CASE("the player at 0 HP: Lost, and the player's HP is back to max where they stand")
@@ -2240,11 +2246,9 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes.size() == 1);
     }
 
-    TEST_CASE("with a venue the last one is seen fainting before the fade begins; the next one doesn't wait (D177)")
+    TEST_CASE("with a venue the last one is seen fainting before the fade begins; the next one doesn't wait (D177, D186)")
     {
         VenueFixture f;
-        f.cfg.battle.hurtTime = 0.25f;
-        f.cfg.battle.faintBlink = 0.125f; // 1 s in all: 8 steps
         const EntityID second = f.creature(3 * kTile, 0.f, 19);
         draw(f.registry, f.wild);
         draw(f.registry, second);
@@ -2260,12 +2264,15 @@ TEST_SUITE("BattleDirector")
         f.setHP(second, 0);
         f.pass(1);
         CHECK(f.registry.collect<FaintComponent>().size() == 2); // nothing ends them here
-        CHECK(f.director->phase() == BattlePhase::Outro);
+        CHECK(f.director->phase() == BattlePhase::Ending);
         CHECK(f.facts.defeated == std::vector<EntityID>{f.wild, second}); // at once
         f.pass(8);
+        CHECK(f.director->phase() == BattlePhase::Ending);
+        CHECK(f.director->atVenue());
+        LifetimeSystem::update(f.registry, 10.f);
+        f.pass(1);
         CHECK(f.director->phase() == BattlePhase::Outro);
         CHECK(f.director->phaseProgress() == 0.f);
-        CHECK(f.director->atVenue());
         f.pass(1);
         CHECK(f.director->phaseProgress() == 0.25f);
         CHECK(f.stage.calls == Calls{"enter", "takeOut", "bringIn", "takeOut"});
@@ -2431,6 +2438,7 @@ TEST_SUITE("BattleDirector")
             {"Intro, after enter", 2, false, false, Calls{"enter", "forget"}, BattlePhase::Intro},
             {"Fighting", 5, false, false, Calls{"enter", "forget"}, BattlePhase::Fighting},
             {"SendOut", 5, true, false, Calls{"enter", "takeOut", "forget"}, BattlePhase::SendOut},
+            {"Ending", 5, false, true, Calls{"enter", "forget"}, BattlePhase::Ending},
             {"Outro, before leave", 5, false, true, Calls{"enter", "forget"}, BattlePhase::Outro},
             {"Outro, after leave: nothing to forget", 7, false, true, Calls{"enter", "leave"}, BattlePhase::Outro},
         };
@@ -2438,6 +2446,8 @@ TEST_SUITE("BattleDirector")
         {
             CAPTURE(c.name);
             VenueFixture f;
+            if (c.phase == BattlePhase::Ending)
+                f.cfg.battle.ending = 0.5f;
             const EntityID second = f.creature(3 * kTile, 0.f, 19);
             REQUIRE(f.director->start(f.venueSetup({f.wild, second}), f.record()).ok());
             for (int i = 0; i < c.steps; ++i)
@@ -2549,7 +2559,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes.empty());
     }
 
-    TEST_CASE("a battle without a venue is Fighting from start to end and never calls the stage, however it ends")
+    TEST_CASE("a battle without a venue and an Ending is Fighting from start to end and never calls the stage, however it ends")
     {
         VenueFixture f;
         const EntityID second = f.creature(2 * kTile, kTile, 19);
@@ -2650,9 +2660,102 @@ TEST_SUITE("BattleDirector")
         f.pass(4);
         REQUIRE(f.director->phase() == BattlePhase::Fighting);
         CHECK(f.fights(birds[2]));
+        f.cfg.battle.ending = 0.5f;
         f.setHP(f.player, 0);
         f.pass(1);
+        nothingHappens(BattlePhase::Ending);
+        f.pass(4);
         nothingHappens(BattlePhase::Outro);
+    }
+
+    TEST_CASE("a battle won or lost goes on for battle.ending s: everyone is in it still, and nobody is told before (D186)")
+    {
+        VenueFixture f; // its steps of 1/8 s; no venue
+        f.cfg.battle.ending = 0.5f;
+        const EntityID second = f.creature(3 * kTile, 0.f, 19);
+        f.registry.add<WildComponent>(second);
+        REQUIRE(f.director->start({f.player, {f.wild, second}, 2}, f.record()).ok());
+        f.pass(1);
+        BattleOutcome expected = BattleOutcome::Won;
+        SUBCASE("won")
+        {
+            f.setHP(f.wild, 0);
+            f.setHP(second, 0);
+        }
+        SUBCASE("lost")
+        {
+            f.setHP(f.player, 0);
+            expected = BattleOutcome::Lost;
+        }
+        f.pass(1);
+        CHECK(f.director->phase() == BattlePhase::Ending);
+        CHECK(f.director->isRunning());
+        CHECK(f.director->isDecided());
+        CHECK(f.director->phaseProgress() == 0.f);
+        CHECK(f.director->area().has_value());
+        CHECK(f.isCombatant(f.player));
+        CHECK(f.facts.defeated.size() == (expected == BattleOutcome::Won ? 2u : 0u)); // at once, and so the exp
+        CHECK(f.hp(f.player) == 24);
+        f.pass(3);
+        CHECK(f.director->phase() == BattlePhase::Ending);
+        CHECK(f.director->phaseProgress() == 0.75f);
+        CHECK(f.facts.ended.empty());
+        CHECK(f.outcomes.empty());
+        f.pass(1);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK_FALSE(f.director->isDecided());
+        CHECK(f.facts.ended == std::vector<BattleOutcome>{expected});
+        CHECK(f.outcomes == std::vector<BattleOutcome>{expected});
+        CHECK_FALSE(f.isCombatant(f.player));
+        CHECK(f.stage.calls.empty());
+    }
+
+    TEST_CASE("the Ending lasts until what is in the air and its art are over (D186)")
+    {
+        for (int kind = 0; kind < 8; ++kind)
+        {
+            CAPTURE(kind);
+            VenueFixture f;
+            f.cfg.battle.ending = 0.25f;
+            REQUIRE(f.director->start({f.player, {f.wild}}, f.record()).ok());
+            const EntityID effect = f.registry.create();
+            switch (kind)
+            {
+            case 0: f.registry.add<WaveComponent>(effect); break;
+            case 1: f.registry.add<ProjectileComponent>(effect); break;
+            case 2: f.registry.add<BurstComponent>(effect); break;
+            case 3: f.registry.add<ConeComponent>(effect); break;
+            case 4: f.registry.add<WaveEndComponent>(effect); break;
+            case 5: f.registry.add<ProjectileEndComponent>(effect); break;
+            case 6: f.registry.add<ConeEndComponent>(effect); break;
+            default: f.registry.add<OneShotComponent>(effect); break;
+            }
+            f.setHP(f.wild, 0);
+            f.pass(9);
+            CHECK(f.director->phase() == BattlePhase::Ending);
+            CHECK(f.director->phaseProgress() == 1.f);
+            f.registry.destroy(effect);
+            f.pass(1);
+            CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
+        }
+    }
+
+    TEST_CASE("a battle fled from, or whose side is gone, has no Ending (D186)")
+    {
+        VenueFixture f;
+        f.cfg.battle.ending = 0.5f;
+        REQUIRE(f.director->start({f.player, {f.wild}}, f.record()).ok());
+        f.registry.add<WaveComponent>(f.registry.create()); // still in the air
+        BattleOutcome expected = BattleOutcome::Aborted;
+        SUBCASE("fled")
+        {
+            f.registry.get<PositionComponent>(f.player)->x = -20 * kTile;
+            expected = BattleOutcome::Fled;
+        }
+        SUBCASE("the opponent is gone") { f.registry.destroy(f.wild); }
+        f.pass(1);
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.outcomes == std::vector<BattleOutcome>{expected});
     }
 
     TEST_CASE("the player's dash goes on in SendOut, and the Outro puts it back at its origin (D104)")

@@ -191,7 +191,7 @@ namespace
     }
 }
 
-void MoveEffectSystem::updateCasts(Registry &registry, const AssetDatabase &assets)
+void MoveEffectSystem::updateCasts(Registry &registry, const AssetDatabase &assets, bool decided)
 {
     std::vector<EntityID> shown; // who has the effect of the windup it is in
     for (const EntityID id : registry.collect<CastEffectComponent>())
@@ -200,7 +200,8 @@ void MoveEffectSystem::updateCasts(Registry &registry, const AssetDatabase &asse
         if (cast.released)
             continue;
         const auto *action = registry.alive(cast.user) ? registry.get<ActionComponent>(cast.user) : nullptr;
-        if (!action || !registry.has<CombatantComponent>(cast.user) || ActorAction::isHurt(action))
+        if (!action || !registry.has<CombatantComponent>(cast.user) || ActorAction::isHurt(action) ||
+            (decided && !ActorAction::isWindingUp(action)))
         {
             registry.destroy(id);
             continue;

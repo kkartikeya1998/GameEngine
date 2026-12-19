@@ -73,6 +73,7 @@
 #include "pokemon_rpg/ecs/battle/BurstSystem.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
+#include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
@@ -497,6 +498,7 @@ TEST_SUITE("ShippedContent")
         battle.hurtTime = f.manifest.battle.hurtTime;
         battle.faintBlink = f.manifest.battle.faintBlink;
         CHECK(FaintEffect::seconds(battle) < f.manifest.battle.sendOut);
+        CHECK(f.manifest.battle.ending > FloatingTextSystem::kPopupSeconds); // the damage and the exp are read before the dialogue (D186)
         for (const auto &[species, form] : f.content.forms)
         {
             CAPTURE(species);

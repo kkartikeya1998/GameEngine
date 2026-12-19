@@ -32,7 +32,8 @@
     "aimAheadLevel": 7,
     "areaMargin": 0.2,
     "fade": 0.3,
-    "sendOut": 1
+    "sendOut": 1,
+    "ending": 1.5
   },
   "evolution": {
     "fadeIn": 0.6,

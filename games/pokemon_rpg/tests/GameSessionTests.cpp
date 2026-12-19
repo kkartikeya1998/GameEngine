@@ -93,6 +93,7 @@ namespace
     {
         GameConfig config;
         config.tileSize = TestSession::kTileSize; // "start" is 1280x768, larger than the 1024x576 camera view
+        config.battle.ending = 0.f; // a battle ends with the last faint, but for an effect that is seen
         return config;
     }
 
@@ -1143,9 +1144,10 @@ TEST_SUITE("GameSession")
             session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
     }
 
-    TEST_CASE("a win's dialogue opens when the opponent isn't seen fainting any more; the battle ends at once (D176, D177)")
+    TEST_CASE("a win's dialogue opens when the battle's Ending is over, and until then nobody walks (D177, D186)")
     {
         Fixture f;
+        f.config.battle.ending = 1.5f;
         auto session = f.makeSession();
         Registry &registry = session->world().registry();
         const EntityID wild = spawnOpponent(*session);
@@ -1158,20 +1160,25 @@ TEST_SUITE("GameSession")
         registry.get<HealthComponent>(wild)->currentHP = 0;
         session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
         f.events.dispatch();
-        CHECK(ended == 1);
-        CHECK_FALSE(session->battles().isRunning());
+        CHECK(ended == 0);
+        CHECK(session->battles().phase() == BattlePhase::Ending);
         CHECK_FALSE(registry.alive(wild));
         REQUIRE(registry.collect<FaintComponent>().size() == 1);
         CHECK(f.presenter.dialogues.empty());
         CHECK(session->interactions().isRunning()); // so no other script, and no evolution, begins
 
-        SUBCASE("the player walks meanwhile")
+        SUBCASE("the player stands meanwhile, whatever is pressed, and walks after it")
         {
             const float x = playerX(*session);
             const int ticks = tickUntil(*session, f.events, walking(1.f, 0.f), [&] { return !f.presenter.dialogues.empty(); });
-            CHECK(ticks == 55); // 0.92 s, the tick of the faint counted
+            CHECK(ticks >= 89); // 1.5 s, the sum of 1/60 s may fall a step short or long
+            CHECK(ticks <= 91);
             CHECK(f.presenter.dialogues == std::vector<std::string>{"You won!"});
+            CHECK(ended == 1);
+            CHECK_FALSE(session->battles().isRunning());
             CHECK(registry.collect<FaintComponent>().empty());
+            CHECK(playerX(*session) == x);
+            session->tick(frame(1.0 / 60.0), walking(1.f, 0.f));
             CHECK(playerX(*session) > x);
         }
         SUBCASE("a map change takes both away")
@@ -1180,13 +1187,13 @@ TEST_SUITE("GameSession")
             session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
             f.events.dispatch();
             CHECK(registry.collect<FaintComponent>().empty());
-            CHECK(session->battles().faintLeft() == 0.f);
+            CHECK_FALSE(session->battles().isRunning());
             tickUntil(*session, f.events, ActorIntentComponent{}, [] { return false; });
             CHECK(f.presenter.dialogues.empty());
         }
     }
 
-    TEST_CASE("a loss doesn't wait for one that just fainted: that one blinks on under the dialogue")
+    TEST_CASE("a loss waits for one that just fainted too: no dialogue opens while an effect is seen (D186)")
     {
         Fixture f;
         auto session = f.makeSession();
@@ -1200,19 +1207,15 @@ TEST_SUITE("GameSession")
         REQUIRE(session->battles().isRunning());
         registry.get<HealthComponent>(session->player())->currentHP = 0;
         session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
-        REQUIRE_FALSE(session->battles().isRunning());
-        CHECK(f.presenter.dialogues.size() == 1);
+        REQUIRE(session->battles().phase() == BattlePhase::Ending);
+        REQUIRE(registry.collect<FaintComponent>().size() == 1);
+        CHECK(f.presenter.dialogues.empty());
 
-        // The world is frozen from here on.
-        const std::vector<EntityID> pictures = registry.collect<FaintComponent>();
-        REQUIRE(pictures.size() == 1);
-        CHECK_FALSE(FaintEffect::isHidden(registry, pictures[0]));
-        session->playOutEffects(0.2f);
-        CHECK(FaintEffect::isHidden(registry, pictures[0]));
-        session->playOutEffects(0.12f);
-        CHECK_FALSE(FaintEffect::isHidden(registry, pictures[0]));
-        session->playOutEffects(0.6f);
-        CHECK_FALSE(registry.alive(pictures[0]));
+        const int ticks = tickUntil(*session, f.events, ActorIntentComponent{}, [&] { return !f.presenter.dialogues.empty(); });
+        CHECK(ticks < 60); // 0.92 s from the faint
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"You lost..."});
+        CHECK(registry.collect<FaintComponent>().empty());
+        CHECK_FALSE(session->battles().isRunning());
     }
 
     TEST_CASE("a member's script starts the battle with its whole swarm, won when all have fainted (D128)")

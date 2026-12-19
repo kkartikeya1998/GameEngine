@@ -431,6 +431,25 @@ TEST_SUITE("MoveEffect")
         }
     }
 
+    TEST_CASE("once the battle is decided a cast not let go is gone, and one let go before plays on (D186)")
+    {
+        Fixture f;
+        const EntityID cut = f.fighter();
+        const EntityID letGo = f.fighter(BattleSide::Opponent);
+        f.windUp(letGo, "splash");
+        f.casts();
+        REQUIRE(f.sprites().size() == 1);
+        const EntityID released = f.sprites()[0];
+        ActorAction::finish(*f.registry.get<ActionComponent>(letGo));
+        f.windUp(cut, "splash");
+        f.casts();
+        REQUIRE(f.sprites().size() == 2);
+
+        (void)ActorAction::interrupt(*f.registry.get<ActionComponent>(cut), InterruptReason::BattleEnded); // still a combatant
+        MoveEffectSystem::updateCasts(f.registry, *f.assets, true);
+        CHECK(f.sprites() == std::vector<EntityID>{released});
+    }
+
     TEST_CASE("a dash shows its cast in its windup only, and a move without one shows none")
     {
         Fixture f;

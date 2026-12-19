@@ -92,7 +92,7 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   "experience": { "scale": 1 },
   "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
               "aimAheadLevel": 7,
-              "areaMargin": 0.2, "fade": 0.3, "sendOut": 1 },
+              "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "flight": { "height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2 },
@@ -144,9 +144,12 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   where a walking player will be; below it aims at where they are.
   `areaMargin` (tiles, > 0, default 0.2; G08, D139) is how far the battle's area, the circle that goes with the player, reaches
   beyond `reserveCircle`. No rule depends on it.
-  The last two are for a battle in a field, against a Pokemon that leads a `team` (docs/14_trainer_battle, D152). `fade`
+  `fade` and `sendOut` are for a battle in a field, against a Pokemon that leads a `team` (docs/14_trainer_battle, D152). `fade`
   (seconds, >= 0, default 0.3) is how long the screen takes to black, and again to clear, at its beginning and at its end; with 0
   no fade is seen. `sendOut` (seconds, > 0, default 1) is the time from a faint until the next one is in the field.
+  `ending` (seconds, >= 0, default 1.5; battle_state BS02b, D186) is how long every battle won or lost goes on after the last faint: nobody moves
+  or attacks. It lasts longer if a move in the air, its art or the faint does, so with 0 only those count. The script (a dialogue) and an evolution
+  come after it. The damage and exp numbers last 1.2 s.
 - `experience` (exp_evo E05, D68): optional. `scale` (> 0, default 1) multiplies the exp a defeated wild opponent gives
   (its `baseExp · level / 7`, rounded down, at least 1).
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values

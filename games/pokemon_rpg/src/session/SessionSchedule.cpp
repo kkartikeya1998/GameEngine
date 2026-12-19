@@ -108,11 +108,10 @@ namespace
 
     // The session's input (move, sprint and the presses) becomes the player's
     // intent (D95): from here on the player moves, attacks and interacts like
-    // any other actor. While a battle fades in or out it asks for nothing (D146).
+    // any other actor. While a battle fades in or out, or is decided, it asks for nothing (D146, D186).
     void playerIntent(SessionContext &ctx)
     {
-        const BattlePhase phase = ctx.battles.phase();
-        const bool held = phase == BattlePhase::Intro || phase == BattlePhase::Outro;
+        const bool held = ctx.battles.phase() == BattlePhase::Intro || ctx.battles.isDecided();
         if (auto *intent = ctx.registry.get<ActorIntentComponent>(ctx.player))
             *intent = held ? ActorIntentComponent{} : ctx.intent;
     }
@@ -313,12 +312,9 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
           });
     s.world(Stage::FixedUpdate, "AIMovement", aiMovement);
     // Where the battle's systems stand: in the step after a battle's last one it
-    // ends what was still in the air, and what is seen of a faint runs down.
-    s.exploration(Stage::FixedUpdate, "BattleAftermath", [](SessionContext &ctx, float dt)
-          {
-              BattleAftermath::endMoves(ctx.registry, ctx.assets);
-              ctx.battles.update(dt); // without a battle: only faintLeft
-          });
+    // ends what is still in the air, as after a flight, which has no Ending (D186).
+    s.exploration(Stage::FixedUpdate, "BattleAftermath",
+          [](SessionContext &ctx, float) { BattleAftermath::endMoves(ctx.registry, ctx.assets); });
     // After every move of the step, so the flee distance is where both end up.
     s.battle(Stage::FixedUpdate, "BattleCommands", battleCommands);
     // After every ordinary move, so a dash sees where its target ended up,
@@ -338,7 +334,7 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
     // After the windups ran down and before BattleResolve: one cut short in this step
     // is seen as Hurt in the next, so it isn't taken for a move that was let go.
     s.battle(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
-          { MoveEffectSystem::updateCasts(ctx.registry, ctx.assets); });
+          { MoveEffectSystem::updateCasts(ctx.registry, ctx.assets, ctx.battles.isDecided()); });
     // Right after the motion: HP changes and the battle can end in the step of the hit (D51).
     s.battle(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is
