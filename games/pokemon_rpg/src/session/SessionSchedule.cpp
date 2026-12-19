@@ -40,6 +40,7 @@
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
+#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
@@ -256,42 +257,33 @@ namespace
         CameraSystem::update(target, mapWorldBounds(ctx.map), *cam);
     }
 
-    // Adds systems to the scheduler, each through the function of its group (D184).
+    // The one mode the frame is in now.
+    RunsIn modeOf(const SessionContext &ctx)
+    {
+        if (ctx.underOverlay)
+            return RunsIn::Overlay;
+        return ctx.battles.isRunning() ? RunsIn::Battle : RunsIn::Exploration;
+    }
+
+    // Adds systems to the scheduler, each to run only in its modes (D198).
     class Table
     {
     public:
         explicit Table(SessionScheduler &scheduler) : scheduler_(scheduler) {}
 
-        void world(Stage stage, const char *name, SessionScheduler::Fn fn)
+        void add(Stage stage, const char *name, RunsIn runsIn, SessionScheduler::Fn fn)
         {
-            add(stage, name, SystemGroup::World, std::move(fn));
-        }
-        void battle(Stage stage, const char *name, SessionScheduler::Fn fn)
-        {
-            add(stage, name, SystemGroup::Battle, [fn = std::move(fn)](SessionContext &ctx, float dt)
+            scheduler_.add(stage, name, [runsIn, fn = std::move(fn)](SessionContext &ctx, float dt)
                 {
-                    if (ctx.battles.isRunning())
+                    if (contains(runsIn, modeOf(ctx)))
                         fn(ctx, dt);
                 });
-        }
-        void exploration(Stage stage, const char *name, SessionScheduler::Fn fn)
-        {
-            add(stage, name, SystemGroup::Exploration, [fn = std::move(fn)](SessionContext &ctx, float dt)
-                {
-                    if (!ctx.battles.isRunning())
-                        fn(ctx, dt);
-                });
+            systems_.push_back({name, runsIn});
         }
 
         std::vector<SessionSystem> takeSystems() { return std::move(systems_); }
 
     private:
-        void add(Stage stage, const char *name, SystemGroup group, SessionScheduler::Fn fn)
-        {
-            scheduler_.add(stage, name, std::move(fn));
-            systems_.push_back({name, group});
-        }
-
         SessionScheduler &scheduler_; // buildSessionSchedule's, which makes and drops this table
         std::vector<SessionSystem> systems_;
     };
@@ -302,22 +294,22 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
     Table s(scheduler);
     // Simulation, once per fixed step with fixedDt.
     // First: collision and detection below query the index; movers re-index themselves.
-    s.world(Stage::FixedUpdate, "SpatialIndex",
+    s.add(Stage::FixedUpdate, "SpatialIndex", RunsIn::World,
           [](SessionContext &ctx, float) { SessionSpatial::rebuild(ctx.spatial, ctx.registry, ctx.map); });
     // Before every mover: the player moves first (D96), by its intent.
-    s.world(Stage::FixedUpdate, "PlayerIntent", [](SessionContext &ctx, float) { playerIntent(ctx); });
-    s.world(Stage::FixedUpdate, "PlayerMovement", playerMovement);
+    s.add(Stage::FixedUpdate, "PlayerIntent", RunsIn::World, [](SessionContext &ctx, float) { playerIntent(ctx); });
+    s.add(Stage::FixedUpdate, "PlayerMovement", RunsIn::World, playerMovement);
     // Before CreatureAI, whose swarm members gather around the focus it sets.
     // The leader's new target (CreatureAI) reaches them in the next step.
-    s.world(Stage::FixedUpdate, "Swarm",
+    s.add(Stage::FixedUpdate, "Swarm", RunsIn::World,
           [](SessionContext &ctx, float dt) { SwarmSystem::update(ctx.registry, ctx.config, ctx.random, dt); });
-    s.world(Stage::FixedUpdate, "CreatureAI",
+    s.add(Stage::FixedUpdate, "CreatureAI", RunsIn::World,
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     // After CreatureAI, which skips combatants and reserves, and before
     // AIMovement, which moves the opponents by the move intents it sets. An
     // attack intent is used by BattleCommands in the same step. Only while
     // the battle is Fighting: in its other phases nobody takes a turn (D146).
-    s.battle(Stage::FixedUpdate, "BattleAI",
+    s.add(Stage::FixedUpdate, "BattleAI", RunsIn::Battle,
           [](SessionContext &ctx, float dt)
           {
               if (ctx.battles.phase() == BattlePhase::Fighting)
@@ -326,61 +318,66 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
           });
     // After the brains, whose move intents it turns, and before AIMovement uses
     // them. In every phase: in the Ending too the others stay out.
-    s.battle(Stage::FixedUpdate, "KeepClear", keepClear);
-    s.world(Stage::FixedUpdate, "AIMovement", aiMovement);
+    s.add(Stage::FixedUpdate, "KeepClear", RunsIn::Battle, keepClear);
+    s.add(Stage::FixedUpdate, "AIMovement", RunsIn::World, aiMovement);
     // Where the battle's systems stand: in the step after a battle's last one it
     // ends what is still in the air, as after a flight, which has no Ending (D186).
-    s.exploration(Stage::FixedUpdate, "BattleAftermath",
+    // Under an overlay too: a flight's script may open a dialogue before that step.
+    s.add(Stage::FixedUpdate, "BattleAftermath", RunsIn::Exploration | RunsIn::Overlay,
           [](SessionContext &ctx, float) { BattleAftermath::endMoves(ctx.registry, ctx.assets); });
     // After every move of the step, so the flee distance is where both end up.
-    s.battle(Stage::FixedUpdate, "BattleCommands", battleCommands);
+    s.add(Stage::FixedUpdate, "BattleCommands", RunsIn::Battle, battleCommands);
     // After every ordinary move, so a dash sees where its target ended up,
     // and before Direction, which then faces the dasher along the dash.
-    s.battle(Stage::FixedUpdate, "MoveMotion", [](SessionContext &ctx, float dt)
+    s.add(Stage::FixedUpdate, "MoveMotion", RunsIn::Battle, [](SessionContext &ctx, float dt)
           { MoveMotionSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
     // With the dashes, after every ordinary move: waves go no farther than a battle's field, or the map.
-    s.battle(Stage::FixedUpdate, "Wave", [](SessionContext &ctx, float dt)
+    s.add(Stage::FixedUpdate, "Wave", RunsIn::Battle, [](SessionContext &ctx, float dt)
           { WaveSystem::update(ctx.registry, moveLimits(ctx), ctx.hits, dt); });
-    s.battle(Stage::FixedUpdate, "Projectile", [](SessionContext &ctx, float dt)
+    s.add(Stage::FixedUpdate, "Projectile", RunsIn::Battle, [](SessionContext &ctx, float dt)
           { ProjectileSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
-    s.battle(Stage::FixedUpdate, "Burst", [](SessionContext &ctx, float dt)
+    s.add(Stage::FixedUpdate, "Burst", RunsIn::Battle, [](SessionContext &ctx, float dt)
           { BurstSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
     // After every ordinary move too: a jet goes with its user.
-    s.battle(Stage::FixedUpdate, "Cone", [](SessionContext &ctx, float dt)
+    s.add(Stage::FixedUpdate, "Cone", RunsIn::Battle, [](SessionContext &ctx, float dt)
           { ConeSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
     // After the windups ran down and before BattleResolve: one cut short in this step
     // is seen as Hurt in the next, so it isn't taken for a move that was let go.
-    s.battle(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
+    s.add(Stage::FixedUpdate, "CastEffect", RunsIn::Battle, [](SessionContext &ctx, float)
           { MoveEffectSystem::updateCasts(ctx.registry, ctx.assets, ctx.battles.isDecided()); });
     // Right after the motion: HP changes and the battle can end in the step of the hit (D51).
-    s.battle(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
+    s.add(Stage::FixedUpdate, "BattleResolve", RunsIn::Battle, [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is
     // resolved once per step for everyone, including diagonal wander moves.
-    s.world(Stage::FixedUpdate, "Direction", [](SessionContext &ctx, float) { DirectionSystem::update(ctx.registry); });
-    // Drifting entities (popups). Entities with a MovementStateComponent are
-    // moved by MovementSystem with collision instead.
-    s.world(Stage::FixedUpdate, "VelocityIntegration", [](SessionContext &ctx, float dt)
+    s.add(Stage::FixedUpdate, "Direction", RunsIn::World,
+          [](SessionContext &ctx, float) { DirectionSystem::update(ctx.registry); });
+    // For what drifts by its velocity alone: nothing in the RPG does today (D200).
+    // Whoever has a MovementStateComponent is moved by MovementSystem, with
+    // collision, and FloatingText places the popups.
+    s.add(Stage::FixedUpdate, "VelocityIntegration", RunsIn::World, [](SessionContext &ctx, float dt)
           { VelocityIntegrationSystem::update<MovementStateComponent>(ctx.registry, dt); });
-    s.world(Stage::FixedUpdate, "ItemPickup", [](SessionContext &ctx, float) { itemPickups(ctx); });
+    s.add(Stage::FixedUpdate, "ItemPickup", RunsIn::World, [](SessionContext &ctx, float) { itemPickups(ctx); });
     // After every move of the step, so the player's box is where it ends up.
     // The change itself waits for the end of the tick.
-    s.world(Stage::FixedUpdate, "Warp", [](SessionContext &ctx, float)
+    s.add(Stage::FixedUpdate, "Warp", RunsIn::World, [](SessionContext &ctx, float)
           { WarpSystem::update(ctx.registry, ctx.player, ctx.interactions.isRunning(), ctx.changeMap); });
-    s.exploration(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
+    s.add(Stage::FixedUpdate, "InteractionDetect", RunsIn::Exploration, [](SessionContext &ctx, float)
           { InteractionSystem::update(ctx.registry, ctx.spatial, ctx.player, ctx.events); });
     // After the press: of a press and an entry in one step, the press is
     // published first and starts its script.
-    s.world(Stage::FixedUpdate, "TouchDetect",
+    s.add(Stage::FixedUpdate, "TouchDetect", RunsIn::World,
           [](SessionContext &ctx, float) { InteractionSystem::updateTouch(ctx.registry, ctx.player, ctx.events); });
     // After touch: of entries into both in one step, the touch request is published first.
-    s.world(Stage::FixedUpdate, "ProximityDetect", [](SessionContext &ctx, float)
+    s.add(Stage::FixedUpdate, "ProximityDetect", RunsIn::World, [](SessionContext &ctx, float)
           { InteractionSystem::updateProximity(ctx.registry, ctx.player, ctx.events); });
-    s.world(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
+    // Only effects, popups and the picture of a faint have a lifetime, so they end under an overlay too.
+    s.add(Stage::FixedUpdate, "Lifetime", RunsIn::World | RunsIn::Overlay,
+          [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
     // however many steps the frame runs (a frame with none keeps it). Every
     // actor's presses last one step too (D95); a refused one lives on only in
     // its acceptor's buffer (the jump buffer).
-    s.world(Stage::FixedUpdate, "ConsumeInputPresses", [](SessionContext &ctx, float)
+    s.add(Stage::FixedUpdate, "ConsumeInputPresses", RunsIn::World, [](SessionContext &ctx, float)
           {
               ctx.intent.clearPresses();
               ctx.registry.each<ActorIntentComponent>([](EntityID, ActorIntentComponent &intent)
@@ -388,27 +385,32 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
           });
 
     // Update: timed interaction steps, once per frame with the frame dt.
-    s.world(Stage::Update, "InteractionDirector",
+    s.add(Stage::Update, "InteractionDirector", RunsIn::World,
           [](SessionContext &ctx, float dt) { ctx.interactions.update(dt); });
 
     // First after the interaction stages (D69): a script a win continues (the
     // "won" dialogue) is seen as running, and the evolution waits for it.
-    s.exploration(Stage::PostUpdate, "EvolutionCheck", [](SessionContext &ctx, float)
+    s.add(Stage::PostUpdate, "EvolutionCheck", RunsIn::Exploration, [](SessionContext &ctx, float)
           { ctx.progression.update(ctx.interactions.isRunning()); });
     // The jump clip follows the same arc as MovementSystem's jump.
-    s.world(Stage::PostUpdate, "MovementAnimation", [](SessionContext &ctx, float)
+    s.add(Stage::PostUpdate, "MovementAnimation", RunsIn::World, [](SessionContext &ctx, float)
           { MovementAnimationSystem::update(ctx.registry, ctx.animation, jumpOf(ctx).arc); });
     // Once per frame with the frame dt: the bars are presentation, eased after
     // the fixed steps changed HP.
-    s.battle(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
+    s.add(Stage::PostUpdate, "HealthBar", RunsIn::Battle, [](SessionContext &ctx, float dt)
           { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
-    s.world(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
+    s.add(Stage::PostUpdate, "FloatingText", RunsIn::World | RunsIn::Overlay,
+          [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
     // After the fixed steps made and ended the moves' waves, projectiles, bursts and cones, before Animation plays their clips.
-    s.world(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
+    s.add(Stage::PostUpdate, "MoveEffect", RunsIn::World | RunsIn::Overlay, [](SessionContext &ctx, float)
           { MoveEffectSystem::update(ctx.registry, ctx.assets); });
 
-    s.world(Stage::Presentation, "Animation", [](SessionContext &ctx, float dt) { ctx.animation.update(ctx.registry, dt); });
-    s.world(Stage::Presentation, "Camera", [](SessionContext &ctx, float) { camera(ctx); });
+    s.add(Stage::Presentation, "Animation", RunsIn::World,
+          [](SessionContext &ctx, float dt) { ctx.animation.update(ctx.registry, dt); });
+    // In place of Animation, which plays everyone's clips: under an overlay only the one-shots go on.
+    s.add(Stage::Presentation, "OneShotAnimation", RunsIn::Overlay,
+          [](SessionContext &ctx, float dt) { OneShotEffect::animate(ctx.registry, ctx.animation, dt); });
+    s.add(Stage::Presentation, "Camera", RunsIn::World, [](SessionContext &ctx, float) { camera(ctx); });
     return s.takeSystems();
 }
 
@@ -425,20 +427,24 @@ void logSessionSchedule(const SessionScheduler &scheduler, const std::vector<Ses
         }
         LOG_DEBUG(std::format("Session schedule {}: {}", stageName(stage), names.empty() ? "(none)" : names));
     }
-    for (const auto &[group, when] : {std::pair{SystemGroup::Battle, "only in a battle"},
-                                      std::pair{SystemGroup::Exploration, "only outside one"}})
+    const auto logWhere = [&systems](std::string_view when, auto belongs)
     {
         std::string names;
         for (const SessionSystem &system : systems)
         {
-            if (system.group != group)
+            if (!belongs(system.runsIn))
                 continue;
             if (!names.empty())
                 names += ", ";
             names += system.name;
         }
         LOG_DEBUG(std::format("Session schedule, {}: {}", when, names));
-    }
+    };
+    logWhere("only in a battle", [](RunsIn modes)
+             { return contains(modes, RunsIn::Battle) && !contains(modes, RunsIn::Exploration); });
+    logWhere("only outside one", [](RunsIn modes)
+             { return contains(modes, RunsIn::Exploration) && !contains(modes, RunsIn::Battle); });
+    logWhere("under an overlay", [](RunsIn modes) { return contains(modes, RunsIn::Overlay); });
 }
 
 } // namespace pokemon_rpg

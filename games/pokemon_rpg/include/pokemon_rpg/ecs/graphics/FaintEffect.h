@@ -17,7 +17,7 @@ struct BattleConfig;
 // so its shadow too, and nothing else. It has no collider, so it is in nobody's way and can't
 // be hit, and nothing moves it: one that fainted in the air stays there. It is
 // a one-shot (OneShotComponent) with a LifetimeComponent, so it plays on where
-// those do (GameSession::playOutEffects) and a map change clears it. The battle's
+// those do (GameSession::tickUnderOverlay) and a map change clears it. The battle's
 // Ending waits for it (D186).
 // ---------------------------------------------------------------------------
 

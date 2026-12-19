@@ -50,6 +50,7 @@
 #include "pokemon_rpg/ecs/graphics/CastEffectComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -122,12 +123,12 @@ namespace
 
         Fixture() { config.battle.ending = 0.f; } // a battle ends with the last faint
 
-        // The systems of `group`, in order.
-        Names systemsOf(SystemGroup group) const
+        // The systems that run in exactly `modes`, in order.
+        Names systemsOf(RunsIn modes) const
         {
             Names names;
             for (const SessionSystem &system : systems)
-                if (system.group == group)
+                if (system.runsIn == modes)
                     names.emplace_back(system.name);
             return names;
         }
@@ -216,23 +217,31 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText", "MoveEffect"});
-        CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 34);
+        CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "OneShotAnimation", "Camera"});
+        CHECK(f.scheduler.size() == 35);
     }
 
-    TEST_CASE("every system belongs to the world, to the battle or to exploration (D184)")
+    TEST_CASE("the table says in which modes each system runs, and only five do under an overlay (D198)")
     {
         Fixture f;
         CHECK(f.systems.size() == f.scheduler.size());
-        CHECK(f.systemsOf(SystemGroup::World) ==
+        CHECK(f.systemsOf(RunsIn::World) ==
               Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "AIMovement", "Direction",
-                    "VelocityIntegration", "ItemPickup", "Warp", "TouchDetect", "ProximityDetect", "Lifetime",
-                    "ConsumeInputPresses", "InteractionDirector", "MovementAnimation", "FloatingText", "MoveEffect",
-                    "Animation", "Camera"});
-        CHECK(f.systemsOf(SystemGroup::Battle) ==
+                    "VelocityIntegration", "ItemPickup", "Warp", "TouchDetect", "ProximityDetect",
+                    "ConsumeInputPresses", "InteractionDirector", "MovementAnimation", "Animation", "Camera"});
+        CHECK(f.systemsOf(RunsIn::Battle) ==
               Names{"BattleAI", "KeepClear", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect",
                     "BattleResolve", "HealthBar"});
-        CHECK(f.systemsOf(SystemGroup::Exploration) == Names{"BattleAftermath", "InteractionDetect", "EvolutionCheck"});
+        CHECK(f.systemsOf(RunsIn::Exploration) == Names{"InteractionDetect", "EvolutionCheck"});
+
+        CHECK(f.systemsOf(RunsIn::World | RunsIn::Overlay) == Names{"Lifetime", "FloatingText", "MoveEffect"});
+        CHECK(f.systemsOf(RunsIn::Exploration | RunsIn::Overlay) == Names{"BattleAftermath"});
+        CHECK(f.systemsOf(RunsIn::Overlay) == Names{"OneShotAnimation"});
+        Names underOverlay;
+        for (const SessionSystem &system : f.systems)
+            if (contains(system.runsIn, RunsIn::Overlay))
+                underOverlay.emplace_back(system.name);
+        CHECK(underOverlay == Names{"BattleAftermath", "Lifetime", "FloatingText", "MoveEffect", "OneShotAnimation"});
     }
 
     TEST_CASE("without a battle none of the battle's systems run, and in one none of exploration's (D184)")
@@ -254,6 +263,33 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.hits.empty());
         CHECK(shown() > 0.5f);
         CHECK(f.battles.isRunning());
+    }
+
+    TEST_CASE("under an overlay neither exploration's, the battle's nor the world's systems run (D198)")
+    {
+        Fixture f;
+        const EntityID wild = f.readyToFight(false);
+        f.signAtPlayer();
+        const EntityID hurt = f.creature(f.config.tileSize * 3.5f, f.config.tileSize * 3.5f);
+        f.registry.add<HealthBarComponent>(hurt).shown = 0.5f;
+        f.hits.push_back(MoveHit{f.player, wild, {}});
+        const EntityID shot = f.registry.create();
+        f.registry.add<LifetimeComponent>(shot).remainingSeconds = 1.5f / 60.f;
+
+        f.ctx.underOverlay = true;
+        CHECK(f.requestsOfPress() == 0);                                   // no InteractionDetect
+        CHECK(f.intent.interact);                                          // no ConsumeInputPresses
+        CHECK_FALSE(f.intentOf(f.player).interact);                        // no PlayerIntent
+        CHECK(f.hits.size() == 1);                                         // no BattleResolve
+        CHECK(f.registry.get<HealthBarComponent>(hurt)->shown == 0.5f);    // no HealthBar
+        CHECK(f.registry.alive(shot));
+        f.step();
+        CHECK_FALSE(f.registry.alive(shot)); // Lifetime, by its fixed steps
+
+        f.ctx.underOverlay = false;
+        f.step();
+        CHECK(TestEvents::drain<InteractionRequested>(f.events).size() == 1); // the press that waited
+        CHECK_FALSE(f.intent.interact);
     }
 
     TEST_CASE("a wanderer leaves the battle's circle, in its Ending too, but nothing turns it in a venue's field (D181)")

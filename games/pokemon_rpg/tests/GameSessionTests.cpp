@@ -474,7 +474,7 @@ TEST_SUITE("GameSession")
         const float after = session->cameraView()->centerX;
         CHECK(after > before);
 
-        session->playOutEffects(0.5f); // under a dialogue: the view stays
+        session->tickUnderOverlay(frame(0.5, 30)); // under a dialogue: the view stays
         CHECK(session->cameraView()->centerX == after);
 
         session->requestMapChange(kSecond);
@@ -1506,7 +1506,7 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<PositionComponent>(popups[1])->y == 30.f);
     }
 
-    TEST_CASE("playOutEffects ends what a battle left without a tick, moves nobody, and does nothing while one runs")
+    TEST_CASE("tickUnderOverlay ends what a battle left without a tick, moves nobody, and does nothing while one runs")
     {
         Fixture f;
         auto session = f.makeSession();
@@ -1533,7 +1533,7 @@ TEST_SUITE("GameSession")
         };
         const float x = playerX(*session);
         const std::vector<EntityID> left = leaveEffects();
-        session->playOutEffects(0.3f);
+        session->tickUnderOverlay(frame(0.3, 18));
         CHECK_FALSE(registry.alive(left[0]));
         CHECK(registry.collect<WaveEndComponent>().empty());
         CHECK_FALSE(registry.alive(left[3]));
@@ -1541,11 +1541,11 @@ TEST_SUITE("GameSession")
         CHECK_FALSE(registry.alive(left[4]));
         CHECK_FALSE(registry.alive(left[5]));
         CHECK(registry.alive(left[1]));
-        session->playOutEffects(0.3f);
+        session->tickUnderOverlay(frame(0.3, 18));
         CHECK_FALSE(registry.alive(left[1]));
         REQUIRE(registry.alive(left[2]));
         CHECK(registry.get<TextRenderComponent>(left[2])->color.a == doctest::Approx(127).epsilon(0.02)); // 0.6 of its 1.2 s: half faded
-        session->playOutEffects(0.7f);
+        session->tickUnderOverlay(frame(0.7, 42));
         CHECK_FALSE(registry.alive(left[2]));
         CHECK(playerX(*session) == x);
 
@@ -1553,9 +1553,54 @@ TEST_SUITE("GameSession")
         pressInteract(*session, f.events);
         REQUIRE(session->battles().isRunning());
         const std::vector<EntityID> held = leaveEffects();
-        session->playOutEffects(2.f);
+        session->tickUnderOverlay(frame(2.0, 120));
         for (const EntityID id : held)
             CHECK(registry.alive(id));
+    }
+
+    TEST_CASE("under an overlay lifetimes run by the fixed steps, and a frame without one ages nothing (D198)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID shot = registry.create();
+        registry.add<OneShotComponent>(shot);
+        registry.add<LifetimeComponent>(shot).remainingSeconds = 0.5f;
+
+        session->tickUnderOverlay(frame(0.25, 0));
+        CHECK(registry.get<LifetimeComponent>(shot)->remainingSeconds == 0.5f);
+        session->tickUnderOverlay(frame(0.25, 15));
+        CHECK(registry.get<LifetimeComponent>(shot)->remainingSeconds == doctest::Approx(0.25f));
+    }
+
+    TEST_CASE("under an overlay held keys move nobody, and a press and a map change wait for the next tick (D198)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "unknown");
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        const float x = playerX(*session);
+        ActorIntentComponent input = walking(1.f, 0.f);
+        input.interact = true;
+
+        session->steer(input);
+        session->requestMapChange(kSecond);
+        session->tickUnderOverlay(frame(0.5, 30));
+        CHECK(playerX(*session) == x);
+        CHECK(f.drain<InteractionRequested>().empty());
+        CHECK(session->playerInput().pending().interact);
+        CHECK(session->mapChangePending());
+        CHECK(session->sceneId() == kStart);
+
+        session->tick(frame(1.0 / 60.0)); // everything runs again: the press is used, then the map changes
+        CHECK(f.drain<InteractionRequested>().size() == 1);
+        CHECK_FALSE(session->mapChangePending());
+        CHECK(session->sceneId() == kSecond);
+        const float arrived = playerX(*session);
+        session->tick(frame(1.0 / 60.0)); // what was held is held still
+        CHECK(playerX(*session) > arrived);
     }
 
     TEST_CASE("teachPlayer gives the player the moves that exist, and changes nothing if none does")

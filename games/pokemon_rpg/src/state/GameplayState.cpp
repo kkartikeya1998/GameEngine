@@ -158,7 +158,7 @@ void GameplayState::updateBlocked(const FrameTime &frameTime)
 {
     shake_.update(static_cast<float>(frameTime.dt));
     if (session_ && !menuOpen_)
-        session_->playOutEffects(static_cast<float>(frameTime.dt));
+        session_->tickUnderOverlay(frameTime);
 }
 
 void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)

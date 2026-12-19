@@ -219,7 +219,7 @@ its own with its position, facing, elevation (one that flew stays in the air), s
 It plays `hurt` for `battle.hurtTime`, then it is hidden and shown three times, `battle.faintBlink` (0.12 s) each: 0.92 s in all. The
 picture flashes white at its start as anybody does who is hit (`HitFlash`, D190: `battle.hitFlash`, 0.08 s, worked out from how long it has been hurt). The
 blink is worked out from the `LifetimeComponent`'s time left, and both renderers leave a hidden one out. It is a one-shot, so
-`playOutEffects` plays it on under a dialogue, the pause menu and the inventory hold it, and a map change clears it.
+`GameSession::tickUnderOverlay` plays it on under a dialogue, the pause menu and the inventory hold it, and a map change clears it.
 
 The exp and the next one joining don't wait: they come in the step of the faint. After the last faint the `Ending` waits for the picture, so `BattleEnded`, the script's next step
 and the fade of an `Outro` come once it is gone (D186, which replaces the waits of D177). The player's own faint has no picture, and so no flash.

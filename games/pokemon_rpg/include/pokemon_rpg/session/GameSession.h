@@ -95,11 +95,13 @@ public:
     // Both: steer(input), then tick(frameTime).
     void tick(const engine::FrameTime &frameTime, const ActorIntentComponent &input);
 
-    // For a frame without a tick, because an overlay (a dialogue, the evolution)
-    // freezes the world: the moves' effects left over from a battle play on and end,
-    // and the popups rise and fade, so none stands still under it. A wave or a
-    // projectile on its way ends there. Nothing else moves, and nothing at all while a battle runs.
-    void playOutEffects(float dt);
+    // In place of tick, for a frame in which an overlay (a dialogue, the evolution)
+    // freezes the world: runs the same schedule, but only its systems with
+    // RunsIn::Overlay (D198). The moves' effects left over from a battle play on and
+    // end, and the popups rise and fade, so none stands still under it. A wave or a
+    // projectile on its way ends there. Nothing else moves, and nothing at all while
+    // a battle runs. The player's presses and a pending map change wait for the next tick.
+    void tickUnderOverlay(const engine::FrameTime &frameTime);
 
     // Read access for rendering and overlays (Registry has a const API, D37).
     const World &world() const { return world_; }

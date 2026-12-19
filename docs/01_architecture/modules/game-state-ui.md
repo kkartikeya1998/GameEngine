@@ -215,7 +215,7 @@ event bus, config, random, content manifest and session content. `GameplayState`
   it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
 - Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or asked for at every `render`
   (overlays, `UiContext::font`). The cache loads the font once and owns it.
-- Blocking: every state but `BattleState` keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` only lets the effects of moves and the popups play out, and not in the pause menu or the inventory)
+- Blocking: every state but `BattleState` keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` calls `GameSession::tickUnderOverlay`, which only lets the effects of moves and the popups play out, and not in the pause menu or the inventory)
   and `blocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
 
 ## 5. Runtime flow

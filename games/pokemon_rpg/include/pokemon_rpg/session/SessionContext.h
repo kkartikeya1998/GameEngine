@@ -68,6 +68,9 @@ struct SessionContext
     ProgressionService &progression;
     // PokemonGame's (SessionDeps), immutable: what systems look up by id or handle.
     const engine::AssetDatabase &assets;
+    // Set by GameSession::tickUnderOverlay for the frame it runs: only the systems
+    // with RunsIn::Overlay do anything then (D198).
+    bool underOverlay = false;
 };
 
 } // namespace pokemon_rpg

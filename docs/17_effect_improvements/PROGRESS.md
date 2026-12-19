@@ -21,13 +21,13 @@ screen but has one depth, so it covers some and is covered by others. If that lo
 - `DropService::drop` spawns the prefab, puts it on a free spot, in the spatial index, and adds `DroppedComponent`. The item lies there at once.
 - `SessionSchedule`'s item step walks the world items the player overlaps and calls `ItemPickup::pickup`; in a battle only those with a `DroppedComponent` (`onlyDropped`).
 - `GameplayRenderer` raises a sprite by its `ElevationComponent::z`, or else by its `EffectPoseComponent::z`. `ShadowRenderer` draws a shadow for whoever has an `ElevationComponent`.
-- `GameSession::playOutEffects` runs under a dialogue once no battle runs: lifetimes, popups, one-shots. The bounce has to be aged there too.
+- `GameSession::tickUnderOverlay` runs the schedule's systems with `RunsIn::Overlay` under a dialogue, once no battle runs: lifetimes, popups, one-shots (state_cleanup SC03, D198). The bounce has to be aged there too.
 - `cameraShake` is the model for a block of numbers in `game.json`: `ContentManifestLoader`, `ContentManifest`, `GameConfig`, `PokemonGame`.
 
 **What to change, in this order:**
 
 1. `DropBounceComponent { age }` and the pure `DropBounce::heightAt(t, config)`: up 0.4 tiles and down in 0.4 s, then two smaller ones, still after about 0.8 s. `game.json` `dropBounce`.
-2. A system ages it, in the schedule and in `playOutEffects`, and removes it when it lies still. `DropService` adds it.
+2. A system ages it, one line in the schedule with `RunsIn::World | RunsIn::Overlay`, and removes it when it lies still. `DropService` adds it.
 3. The item step leaves an item until its first landing.
 4. The renderer raises it, and its shadow lies below.
 

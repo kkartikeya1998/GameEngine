@@ -41,7 +41,7 @@ namespace OneShotEffect
     engine::EntityID spawn(engine::Registry &registry, const engine::AssetDatabase &assets, const Spec &spec);
 
     // Plays the clip of every one-shot on by `dt`, and nothing else's: for a frozen
-    // world (GameSession::playOutEffects), where AnimationSystem doesn't update.
+    // world (GameSession::tickUnderOverlay), where AnimationSystem doesn't update.
     void animate(engine::Registry &registry, engine::AnimationSystem &animation, float dt);
 }
 

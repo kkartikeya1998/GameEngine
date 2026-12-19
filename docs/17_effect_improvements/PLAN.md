@@ -161,7 +161,7 @@ Flying move), `water/frost-mist-spray` (ice), `water/water-jet` (a beam: a good 
 
 - `DropBounceComponent` (its age) and a pure `DropBounce::heightAt(t)`: up 0.4 tiles and down in 0.4 s, then two smaller bounces, still after about 0.8 s. Numbers in `game.json` `dropBounce`.
 - The item's place is fixed from the start, so pickup, collision and depth don't change: only the drawing is raised, with a shadow below. It gets no `ElevationComponent`: that marks creatures.
-- `ItemPickup` leaves it until its first landing. It goes on under a dialogue (`playOutEffects`). Items of the map and from scripts lie still.
+- `ItemPickup` leaves it until its first landing. It goes on under a dialogue (`RunsIn::Overlay`). Items of the map and from scripts lie still.
 - Tests: the curve ends at 0; no pickup before the landing, one after it; nothing left over once it lies still.
 
 ## Further recommendations (not in the plan)

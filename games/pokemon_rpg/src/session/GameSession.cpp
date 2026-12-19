@@ -15,12 +15,9 @@
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
-#include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
-#include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
 #include "pokemon_rpg/events/WorldEvents.h"
-#include "pokemon_rpg/session/BattleAftermath.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
@@ -51,6 +48,17 @@ namespace
                              {static_cast<float>(map.getWidth()) * map.getTileSize(),
                               static_cast<float>(map.getHeight()) * map.getTileSize()}};
     }
+
+    // Sets the flag for as long as it lives, so also if a system throws: left on,
+    // the world would stand still.
+    struct OverlayGuard
+    {
+        explicit OverlayGuard(bool &flag) : flag_(flag) { flag_ = true; }
+        ~OverlayGuard() { flag_ = false; }
+        OverlayGuard(const OverlayGuard &) = delete;
+        OverlayGuard &operator=(const OverlayGuard &) = delete;
+        bool &flag_; // the session's SessionContext; the guard lives inside tickUnderOverlay
+    };
 }
 
 GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, const std::string &spawn)
@@ -157,16 +165,12 @@ std::optional<CameraView> GameSession::cameraView() const
     return CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
 }
 
-void GameSession::playOutEffects(float dt)
+void GameSession::tickUnderOverlay(const FrameTime &frameTime)
 {
     if (battles_.isRunning())
         return;
-    Registry &registry = world_.registry();
-    BattleAftermath::endMoves(registry, ctx_.assets);
-    MoveEffectSystem::update(registry, ctx_.assets);
-    LifetimeSystem::update(registry, dt); // only effects, popups and the picture of a faint have a lifetime
-    FloatingTextSystem::update(registry);
-    OneShotEffect::animate(registry, animation_, dt);
+    const OverlayGuard guard(ctx_.underOverlay);
+    scheduler_.runFrame(ctx_, frameTime);
 }
 
 ItemGrantFn GameSession::itemGrant()
