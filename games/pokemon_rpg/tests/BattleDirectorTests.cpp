@@ -174,7 +174,10 @@ namespace
         const std::optional<KeptAttack> &keptOf(EntityID id) const { return registry.get<ActionComponent>(id)->kept; }
         // `id`'s cooldown of one slot (D174), the first one mostly.
         float &cooldownOf(EntityID id, std::size_t slot = 0) { return registry.get<CombatantComponent>(id)->cooldowns[slot]; }
-        void setCooldown(EntityID id, float seconds) { cooldownOf(id) = seconds; }
+        void setCooldown(EntityID id, float seconds) // of every slot
+        {
+            registry.get<CombatantComponent>(id)->cooldowns.fill(seconds);
+        }
 
         void setHP(EntityID id, int hp) { registry.get<HealthComponent>(id)->currentHP = hp; }
 
