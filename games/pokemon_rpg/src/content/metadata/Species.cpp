@@ -1,6 +1,7 @@
 #include "pokemon_rpg/content/metadata/Species.h"
 
 #include <format>
+#include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 
@@ -34,6 +35,15 @@ Species Species::read(JsonReader &in, const std::string &id)
         species.evolution = Evolution{evolution.required<std::string>("into"), evolution.required<int>("level")};
         evolution.finish();
     }
+    if (in.contains("drops"))
+        in.forEachObject("drops", [&species](JsonReader &drop)
+        {
+            ItemDrop entry;
+            entry.item = drop.required<std::string>("item");
+            entry.quantity = drop.optional("quantity", entry.quantity);
+            entry.chance = drop.required<float>("chance");
+            species.drops.push_back(std::move(entry));
+        });
     return species;
 }
 
@@ -72,6 +82,16 @@ void Species::validate(const Species &species, ValidationContext &ctx)
             (void)ctx.require<Species>(evolution->into, "evolution.into"); // only that it exists
         if (evolution->level < 2 || evolution->level > 100)
             ctx.errorAt("evolution.level", std::format("must be between 2 and 100 (got {})", evolution->level));
+    }
+
+    for (std::size_t i = 0; i < species.drops.size(); ++i)
+    {
+        const ItemDrop &drop = species.drops[i];
+        (void)ctx.require<ItemMetadata>(drop.item, std::format("drops[{}].item", i)); // only that it exists
+        if (drop.quantity < 1)
+            ctx.errorAt(std::format("drops[{}].quantity", i), std::format("must be >= 1 (got {})", drop.quantity));
+        if (!(drop.chance > 0.f && drop.chance <= 1.f))
+            ctx.errorAt(std::format("drops[{}].chance", i), std::format("must be > 0 and <= 1 (got {})", drop.chance));
     }
 }
 

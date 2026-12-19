@@ -118,6 +118,19 @@ struct ExperienceConfig
     float scale = 1.f;
 };
 
+// What a beaten member of a led team leaves, but not its leader, which drops what
+// its species does (docs/16_battle_state BS07, D187): `perLevel` of `item` for each
+// of its levels, with `chance`. game.json's "teamDrops" sets these; SessionContent::load
+// checks the item. Left empty, members leave nothing.
+struct TeamDropConfig
+{
+    std::string item;
+    int perLevel = 1;
+    float chance = 0.5f; // above 0, at most 1 (always)
+
+    bool enabled() const { return !item.empty(); }
+};
+
 // The evolution animation (docs/06_exp_evo ARCHITECTURE §5.4, EvolutionTimeline):
 // the sprite fades to white over `fadeIn` s, then the form alternates for
 // `swaps` intervals, the first `firstInterval` s long and each next one
@@ -227,7 +240,7 @@ struct ShadowConfig
 // are in the prefabs; the look of the health bars, the aim marker and the battle area is in
 // game.json (PokemonGame copies ContentManifest::healthBar, ::aimMarker and ::battleArea
 // into battle, D58, D59, D140), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution)
-// and the jump's (::jump), the shadow's (::shadow) and the flight's (::flight). Built once by PokemonGame, which
+// and the jump's (::jump), the shadow's (::shadow), the flight's (::flight) and what a team's members drop (::teamDrops). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -250,6 +263,7 @@ struct GameConfig
 
     BattleConfig battle;
     ExperienceConfig experience;
+    TeamDropConfig teamDrops;
     PlayerHudConfig playerHud;
     OpponentListConfig opponentList;
     EvolutionConfig evolution;

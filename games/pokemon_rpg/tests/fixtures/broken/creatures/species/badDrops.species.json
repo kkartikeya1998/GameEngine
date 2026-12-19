@@ -1,0 +1,1 @@
+{ "types": ["fire"], "base": { "hp": 1, "attack": 1, "defense": 1, "spAttack": 1, "spDefense": 1, "speed": 1 }, "moves": ["ember"], "baseExp": 1, "growth": "slow", "drops": [{ "item": "missing", "quantity": 0, "chance": 0 }, { "item": "missing", "chance": 1.5 }] }

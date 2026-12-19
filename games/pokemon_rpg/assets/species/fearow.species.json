@@ -4,5 +4,6 @@
   "base": { "hp": 65, "attack": 90, "defense": 65, "spAttack": 61, "spDefense": 61, "speed": 100 },
   "moves": ["tackle"],
   "baseExp": 155,
-  "growth": "mediumFast"
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
 }

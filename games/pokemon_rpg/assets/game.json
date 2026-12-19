@@ -20,6 +20,7 @@
   "experience": {
     "scale": 1
   },
+  "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
   "battle": {
     "attackBuffer": 0.25,
     "hurtTime": 0.2,

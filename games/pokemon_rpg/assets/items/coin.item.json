@@ -1,0 +1,7 @@
+{
+  "displayName": "Coin",
+  "description": "A shiny coin. Somebody may want to trade for it.",
+  "category": "misc",
+  "icon": "coin",
+  "maxStack": 9999
+}

@@ -1,0 +1,9 @@
+{
+  "image": "assets://textures/items/items.png",
+  "pixelsPerTile": 64,
+  "frames": {
+    "potion": [0, 0, 16, 16],
+    "pokeball": [16, 0, 16, 16],
+    "coin": [32, 0, 16, 16]
+  }
+}

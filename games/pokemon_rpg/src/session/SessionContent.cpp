@@ -9,9 +9,12 @@
 #include "engine/assets/AssetDatabase.h"
 #include "engine/assets/metadata/AnimationSet.h"
 #include "engine/assets/metadata/Sheet.h"
+#include "engine/ecs/EngineComponents.h"
+#include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/ContentManifest.h"
+#include "pokemon_rpg/domain/items/DropService.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
 
 namespace pokemon_rpg
@@ -19,6 +22,7 @@ namespace pokemon_rpg
 using engine::AnimationSet;
 using engine::AssetDatabase;
 using engine::AssetLoadException;
+using engine::ColliderDef;
 using engine::ComponentDefs;
 using engine::ComponentRegistry;
 using engine::IMetadataSource;
@@ -58,6 +62,24 @@ namespace
                         std::format("{}.spawn: scene '{}' has no spawn '{}'", at, warp->scene, warp->spawn));
             }
         });
+    }
+
+    // What keeps `item` from lying on the ground as a drop, or "".
+    std::string dropProblem(const PrefabLibrary &prefabs, const std::string &item)
+    {
+        const std::string prefab = DropService::prefabOf(item);
+        if (!prefabs.contains(prefab))
+            return std::format("'{}' has no prefab prefabs/{} to lie on the ground", item, prefab);
+        const auto defs = prefabs.compile(prefab, nlohmann::json::object(), prefab);
+        if (!defs.ok()) // a template
+            return std::format("prefabs/{} can't be dropped: {}", prefab, defs.error().front());
+        const WorldItemDef *worldItem = defs.value().find<WorldItemDef>();
+        if (!worldItem || worldItem->item != item)
+            return std::format("prefabs/{} needs a worldItem of '{}'", prefab, item);
+        const ColliderDef *collider = defs.value().find<ColliderDef>();
+        if (!collider || collider->solid)
+            return std::format("prefabs/{} needs a collider with \"solid\": false", prefab);
+        return "";
     }
 
     using Forms = std::map<std::string, ComponentDefs, std::less<>>;
@@ -181,6 +203,29 @@ std::vector<std::string> SessionContent::checkMoveEffects(const AssetDatabase &a
     return errors;
 }
 
+std::vector<std::string> SessionContent::checkDrops(const AssetDatabase &assets, const PrefabLibrary &prefabs,
+                                                    const TeamDropConfig &teamDrops,
+                                                    const std::filesystem::path &assetRoot)
+{
+    std::vector<std::string> errors;
+    assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
+    {
+        const std::string file = (assetRoot / "species" / (id + ".species.json")).generic_string();
+        for (std::size_t i = 0; i < species.drops.size(); ++i)
+            if (const std::string problem = dropProblem(prefabs, species.drops[i].item); !problem.empty())
+                errors.push_back(std::format("{}: drops[{}].item: {}", file, i, problem));
+    });
+    if (teamDrops.enabled())
+    {
+        const std::string problem = assets.find<ItemMetadata>(teamDrops.item)
+                                        ? dropProblem(prefabs, teamDrops.item)
+                                        : std::format("unknown item '{}'", teamDrops.item);
+        if (!problem.empty())
+            errors.push_back(std::format("{}: teamDrops.item: {}", ContentManifest::kFile, problem));
+    }
+    return errors;
+}
+
 SessionContent SessionContent::load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
                                     const IMetadataSource &source, const ComponentRegistry &components,
                                     const AssetDatabase &assets)
@@ -195,6 +240,9 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     errors = checkMoveEffects(assets, assetRoot);
     if (!errors.empty())
         fail("Move effects", errors);
+    errors = checkDrops(assets, prefabs.value(), manifest.teamDrops, assetRoot);
+    if (!errors.empty())
+        fail("Drops", errors);
 
     Forms forms;
     assets.repository<Species>().forEach([&](const std::string &id, const Species &)

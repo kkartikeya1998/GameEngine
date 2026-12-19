@@ -370,7 +370,22 @@ They go on living, but don't get in its way. This is the open world's; in a team
 - **Until they are out, they are no obstacle.** The circle goes with the player, who is faster than they are. Who is in the battle (`BattleQuery::inBattle`: fighting or in reserve) and a
   Pokemon that isn't walk and dash through each other (`CollisionQuery::isAreaBlocked`). Fighters still block fighters, outsiders outsiders, and props and the fox everyone. If the
   battle ends with two in one place, both can walk away: a mover never blocks the way out of itself.
-- **What lies on the map stays there** until the battle is over: `ItemPickup` takes only items with a `DroppedComponent`, which nothing drops yet (BS07).
+- **What lies on the map stays there** until the battle is over: `ItemPickup` takes only items with a `DroppedComponent` (§5.8).
+
+### 5.8 What a beaten one drops (battle_state BS07, D185, D187)
+
+`DropService` (`domain/items/`) hears `OpponentDefeated`, as `ProgressionService` does for exp, so a drop comes as each faints, and can be picked up while the rest still fight.
+
+| Who | Leaves |
+|---|---|
+| A wild one (a flock's too), and the leader of a team | What its species lists in `drops`, each entry rolled on its own: a potion in 25 % |
+| A team's other members | `game.json` `teamDrops`: one coin for each level, in 50 % |
+
+- It lies where the opponent stood, or at the nearest spot within 2 tiles where the player could be on foot (`FreeSpot`): a flyer may be beaten over water. No such spot: no drop, and a line in the log.
+  The spot is looked for as the player, so that a team's drop stays inside the field's edge.
+- It stays until it is picked up or the map changes; after a team's battle it lies in the field, in the open world. The team comes back after a loss and drops again, as it gives exp again.
+- The event arrives after the tick. If that tick changed the map, the event's player is gone with the old one, and nothing is dropped on the new one.
+- The item is the prefab `prefabs/items/<item>`; that each has one is checked at load (`SessionContent::checkDrops`). "+1 Potion" over the player says it was picked up (`FeedbackPopups`).
 
 ## 6. Notes and risks
 

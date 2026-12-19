@@ -9,7 +9,8 @@
 // fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
 // optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle"), fixtures/flight/ and
 // fixtures/broken/flight/ (the optional "flight"), fixtures/opponent_list/ and fixtures/broken/opponent_list/ (the
-// optional "opponentList"), fixtures/battle_area/ and fixtures/broken/battle_area/ (the optional "battleArea").
+// optional "opponentList"), fixtures/battle_area/ and fixtures/broken/battle_area/ (the optional "battleArea"),
+// fixtures/team_drops/ and fixtures/broken/team_drops/ (the optional "teamDrops").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -460,6 +461,31 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "shadow.sheet: must not be empty" +
               "\n  " + at + "shadow.frame: expected a string, got 3" +
               "\n  " + at + "shadow.size: unknown key");
+    }
+
+    TEST_CASE("without a teamDrops section members drop nothing; what it leaves out keeps its built-in value")
+    {
+        const auto load = [](const char *fixture)
+        { return ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture(fixture))).teamDrops; };
+        CHECK_FALSE(load("content").enabled());
+
+        const TeamDropConfig set = load("team_drops");
+        CHECK(set.enabled());
+        CHECK(set.item == "coin"); // whether it exists is SessionContent's to check
+        CHECK(set.perLevel == 3);
+        CHECK(set.chance == TeamDropConfig{}.chance);
+    }
+
+    TEST_CASE("a broken teamDrops section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/team_drops").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 4 errors:"
+              "\n  " + at + "teamDrops.item: must not be empty" +
+              "\n  " + at + "teamDrops.perLevel: must be >= 1" +
+              "\n  " + at + "teamDrops.chance: must be > 0 and <= 1" +
+              "\n  " + at + "teamDrops.count: unknown key");
     }
 
     TEST_CASE("a font that doesn't exist fails the load")

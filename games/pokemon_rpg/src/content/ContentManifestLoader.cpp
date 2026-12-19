@@ -238,6 +238,26 @@ namespace
         name("frame", shadow.frame);
     }
 
+    // The item is required; that it exists is checked later.
+    void readTeamDrops(JsonReader &in, TeamDropConfig &drops, const std::vector<std::string> &errors)
+    {
+        const std::size_t before = errors.size();
+        const auto item = in.required<std::string>("item");
+        if (errors.size() == before && item.empty()) // else missing or not a string: already reported
+            in.error("item", "must not be empty");
+        drops.item = item;
+        const int perLevel = in.optional("perLevel", drops.perLevel);
+        if (perLevel >= 1)
+            drops.perLevel = perLevel;
+        else
+            in.error("perLevel", "must be >= 1");
+        const float chance = in.optional("chance", drops.chance);
+        if (chance > 0.f && chance <= 1.f)
+            drops.chance = chance;
+        else
+            in.error("chance", "must be > 0 and <= 1");
+    }
+
     // [width, height], each > 0, into the two values; they stay if it is absent or wrong.
     void readSize(JsonReader &in, std::string_view key, float &width, float &height)
     {
@@ -438,6 +458,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (area.ok())
                 readBattleArea(area, manifest.battleArea, errors);
             area.finish();
+        }
+        if (in.contains("teamDrops"))
+        {
+            JsonReader drops = in.child("teamDrops");
+            if (drops.ok())
+                readTeamDrops(drops, manifest.teamDrops, errors);
+            drops.finish();
         }
         in.finish();
     }

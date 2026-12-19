@@ -14,6 +14,7 @@ namespace engine { class IMetadataSource; }
 namespace pokemon_rpg
 {
 struct ContentManifest;
+struct TeamDropConfig;
 
 // ---------------------------------------------------------------------------
 // SessionContent — what every GameSession is built from: the prefabs, the
@@ -41,7 +42,7 @@ struct SessionContent
     // Loads prefabs/ and scenes/ under `assetRoot` and resolves what `manifest`
     // names. Throws AssetLoadException listing every problem of one stage:
     // first the prefabs, then the evolution chains (checkEvolutions), the moves'
-    // effects (checkMoveEffects), then the forms, then the scenes (with their warps and teams) and the manifest (its
+    // effects (checkMoveEffects), what is dropped (checkDrops), then the forms, then the scenes (with their warps and teams) and the manifest (its
     // start scene, player and shadow frame), because a scene can't be checked against a broken
     // prefab. `components` and `assets` (finalized) must outlive the result.
     static SessionContent load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
@@ -52,6 +53,12 @@ struct SessionContent
     // a travel set needs no "end"), and one that is played once doesn't loop; that the set exists is checked when the assets load. One error per problem.
     static std::vector<std::string> checkMoveEffects(const engine::AssetDatabase &assets,
                                                      const std::filesystem::path &assetRoot);
+
+    // Everything that can be dropped, by a species or by a team's members
+    // (`teamDrops`, whose item must exist too), has its prefab DropService::prefabOf: one
+    // that can be placed, a worldItem of that item, in nobody's way. One error per drop.
+    static std::vector<std::string> checkDrops(const engine::AssetDatabase &assets, const engine::PrefabLibrary &prefabs,
+                                               const TeamDropConfig &teamDrops, const std::filesystem::path &assetRoot);
 
     // What a species' own check can't see, because it needs every species and
     // the prefabs: an evolution chain that comes back to where it started, and

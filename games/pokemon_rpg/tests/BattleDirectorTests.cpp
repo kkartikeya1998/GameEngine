@@ -458,6 +458,7 @@ TEST_SUITE("BattleDirector")
         Fixture f;
         f.arm(f.wild, "charmander", 4, StatsComponent{10, 10, 10, 10, 10, {}});
         f.startWild();
+        const PositionComponent stood = *f.registry.get<PositionComponent>(f.wild);
         f.setHP(f.wild, 0);
         f.director->update(kStep);
         REQUIRE_FALSE(f.registry.alive(f.wild));
@@ -470,6 +471,8 @@ TEST_SUITE("BattleDirector")
         CHECK(defeated[0].species == f.assets->handle<Species>("charmander"));
         CHECK(defeated[0].level == 4);
         CHECK(defeated[0].wild);
+        CHECK_FALSE(defeated[0].leader);
+        CHECK(defeated[0].position == std::optional<Vec2f>{Vec2f{stood.x, stood.y}}); // where its drop lies (BS07)
     }
 
     TEST_CASE("an opponent that wasn't beaten isn't reported: no OpponentDefeated on Lost, Fled or Aborted")
@@ -2354,9 +2357,11 @@ TEST_SUITE("BattleDirector")
         moves.count = 1;
         BattleSetup setup = f.venueSetup({f.wild, second});
         setup.team = true;
+        f.registry.add<TeamComponent>(second); // it leads them, though it comes second here
         REQUIRE(f.director->start(setup, f.record()).ok());
         f.pass(4);
         REQUIRE(f.director->phase() == BattlePhase::Fighting);
+        const PositionComponent stood = *f.registry.get<PositionComponent>(f.wild);
 
         REQUIRE(f.director->useMove(f.wild, 0, {2 * kTile, -100.f}).ok()); // away from the player
         const auto y = [&] { return f.registry.get<PositionComponent>(f.wild)->y; };
@@ -2383,6 +2388,9 @@ TEST_SUITE("BattleDirector")
         CHECK_FALSE(defeated[1].wild);
         CHECK(defeated[0].team); // both are the setup's
         CHECK(defeated[1].team);
+        CHECK_FALSE(defeated[0].leader);
+        CHECK(defeated[1].leader);
+        CHECK(defeated[0].position == std::optional<Vec2f>{Vec2f{stood.x, stood.y}}); // back from its dash
     }
 
     TEST_CASE("the end of a battle with a venue: leave, then BattleEnded, then onDone")

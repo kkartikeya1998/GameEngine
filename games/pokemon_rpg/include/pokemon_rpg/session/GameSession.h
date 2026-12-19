@@ -17,6 +17,7 @@
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
+#include "pokemon_rpg/domain/items/DropService.h"
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/domain/progression/IEvolutionPresenter.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
@@ -58,7 +59,7 @@ struct SessionDeps
 
 // ---------------------------------------------------------------------------
 // GameSession — one gameplay session: the world (registry + map), the player
-// and camera entities, the health, inventory, evolution and progression services, the
+// and camera entities, the health, inventory, evolution, progression and drop services, the
 // battle and interaction directors and the system schedule.
 // Constructed ⇒ playable: the constructor enters a scene and spawns the player
 // and camera. Owned by GameplayState (created in onEnter, reset in onExit).
@@ -197,6 +198,7 @@ private:
     BattleDirector battles_;           // after world_, health_ and battleStage_: holds references to them
     EvolutionService evolution_;       // after world_ and health_: holds references to them
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
+    DropService drops_;                // after world_, spatial_ and navigation_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     engine::AnimationSystem animation_;
     std::string sceneId_;

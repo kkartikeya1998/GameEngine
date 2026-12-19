@@ -5,5 +5,6 @@
   "moves": ["tackle", "seed_bomb", "acid"],
   "baseExp": 142,
   "growth": "mediumSlow",
-  "evolution": { "into": "venusaur", "level": 10 }
+  "evolution": { "into": "venusaur", "level": 10 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
 }

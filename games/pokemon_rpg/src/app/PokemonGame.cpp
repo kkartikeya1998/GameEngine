@@ -52,6 +52,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.jump = content_.jump;                  // and the jump's arc (docs/10_height, D82)
     config_.shadow = content_.shadow;              // and the shadow's frame (D87)
     config_.flight = content_.flight;              // and the flyers' hover (D111)
+    config_.teamDrops = content_.teamDrops;        // and what a team's members drop (D187)
     registerEngineComponents(components_);
     registerGameComponents(components_, random_);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));

@@ -68,6 +68,7 @@ add_library(pokemon_rpg STATIC
     src/domain/battle/MoveRunner.cpp
     src/domain/interaction/InteractionDirector.cpp
     src/domain/interaction/StepHandlers.cpp
+    src/domain/items/DropService.cpp
     src/domain/items/ItemEffectHandlers.cpp
 
     src/state/GameplayState.cpp

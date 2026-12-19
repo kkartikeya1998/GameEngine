@@ -763,13 +763,15 @@ void BattleDirector::defeat(EntityID opponent)
     std::erase_if(roster_, [opponent](const Opponent &entry) { return entry.id == opponent; });
     release(opponent);
     const bool wild = registry_.has<WildComponent>(opponent);
-    // After release, which puts a dash back at its origin, and before it is gone. One that
-    // stays in the world needs no picture.
+    OpponentDefeated defeated{player_, opponent};
+    // After release, which puts a dash back at its origin, and before it is gone.
+    if (const auto *position = registry_.get<PositionComponent>(opponent))
+        defeated.position = Vec2f{position->x, position->y};
+    // The picture too. One that stays in the world needs none.
     if (setup_.venue || wild)
         FaintEffect::spawn(registry_, assets_, opponent, config_.battle);
     if (setup_.venue)
         stage_.takeOut(opponent);
-    OpponentDefeated defeated{player_, opponent};
     if (const auto *creature = registry_.get<CreatureComponent>(opponent))
     {
         defeated.species = creature->species;
@@ -777,6 +779,7 @@ void BattleDirector::defeat(EntityID opponent)
     }
     defeated.wild = wild;
     defeated.team = setup_.team;
+    defeated.leader = setup_.team && registry_.has<TeamComponent>(opponent);
     events_.publish(defeated);
     LOG_DEBUG(std::format("BattleDirector: opponent {} defeated, {} left", opponent.index, roster_.size()));
     if (defeated.wild)

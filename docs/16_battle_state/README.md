@@ -8,7 +8,7 @@ goes on living, but leaves the battle's circle and stays out of it.
 |---|---|
 | [PLAN.md](PLAN.md) | Why, what is there today, the model, steps BS01–BS07, risks, smoke test |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, next step, discovered issues, session log |
-| [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D186 (shared log); D179 replaces D146 and part of D50 |
+| [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D188 (shared log); D179 replaces D146 and part of D50 |
 
 ## What is where
 
@@ -21,6 +21,7 @@ All in `games/pokemon_rpg/src/state/` unless it says otherwise.
 | What is seen of a battle, and in what order | `BattleHudRenderer`: area, health bars, aim marker, opponents' list, send-out line, fade. Each has a renderer of its own |
 | The world, the fighters, the player's HUD | `GameplayRenderer`, in a battle too |
 | The rules and the phases | `BattleDirector` (`src/domain/battle/`) |
+| What a beaten one drops | `DropService` (`src/domain/items/`); what and how often: `drops` in `assets/species/`, `teamDrops` in `assets/game.json` |
 | What the world does at black | `BattleStage` (`src/session/`): places, bystanders, the field |
 
 ## Change the transition
@@ -38,4 +39,4 @@ A fade for a battle in the open world needs phases it doesn't have: that is a ch
 
 ## Status
 
-BS01, BS02, BS02b, BS03, BS04, BS05 and BS06 done, tested and seen (2026-12-19). Left: BS07, drops.
+BS01, BS02, BS02b, BS03, BS04, BS05 and BS06 done, tested and seen (2026-12-19). BS07, drops, is done; its tests and the game are still to be run.

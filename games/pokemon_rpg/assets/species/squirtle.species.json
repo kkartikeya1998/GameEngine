@@ -5,5 +5,6 @@
   "moves": ["tackle", "surf", "water_gun", "whirlpool"],
   "baseExp": 63,
   "growth": "mediumSlow",
-  "evolution": { "into": "wartortle", "level": 7 }
+  "evolution": { "into": "wartortle", "level": 7 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
 }
