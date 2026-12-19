@@ -1802,8 +1802,8 @@ follows the mouse; nothing blocks, as for Surf; Gust as the cone (its art draws 
 Proposed by the session and built so: an aim nearer than the cone's range is moved out to the range when the jet starts, or a user who walks past it
 would swing the jet around; a cone cut short before it is all the way out just vanishes, as its end shows a full jet.
 
-### D167: A burst hits in an ellipse, and its ring is drawn in two halves · **Proposed** (session, 2026-12-19, shown to the owner before building) · move_effects step 4
+### D167: A burst hits in an ellipse, and its ring is drawn in two halves · **Accepted** (owner, 2026-12-19, seen in the game) · move_effects step 4
 The pack draws rings on a floor in perspective, about three times as wide as high, and our footprints are flat in the same way. So a burst hits in an
 ellipse with the art's two radii (`radius`, `radiusY`), which grows as the ring does. A sprite has one depth, so the ring is two one-shots of the same clip, cut along
 a level line half of `radiusY` above the middle: what is above sorts at the back of the ellipse, what is below at its front, and whoever
-stands inside is between them. *Alternatives:* a circle, which would hit people well above and below the ring; one sprite behind or before everybody.
+stands inside is between them. The sizes were halved or cut by a quarter to a third after the owner found the art too big and too coarse. `fire/flame-ring` is kept as an alternate art for Lava Plume (docs/15_move_effects §11). *Alternatives:* a circle, which would hit people well above and below the ring; one sprite behind or before everybody.

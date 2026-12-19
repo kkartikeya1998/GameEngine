@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 4 of §8 are done (2026-12-19). The owner has seen steps 1 to 3b in the game, not yet step 4.** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 4 of §8 are done (2026-12-19). The owner has seen them all in the game.** Next, as proposed: step 5, opponents use them. Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -207,6 +207,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 3 (done) | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 3b (done) | Hit boxes as a debug drawing, for every move; an impact that suits steep aims (D165) | Clearer tuning, better impacts |
 | 4 (done) | The `burst` and `cone` motions (§11) | Lava Plume, Whirlpool and Flamethrower |
+| 5 (proposed) | Opponents use their other moves (D162): `BattleAISystem` picks a move and knows each motion's reach | Every species fights with its own moves |
 
 Steps 1 and 2 came first because step 3 uses both.
 
@@ -275,6 +276,9 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 - **The art sets the sizes**, by `pixelsPerTile`: 64 for Whirlpool and Flamethrower, so their pixels are as small as a Pokemon's, and 48 for Lava Plume, 1.33 times that. They were 32, 48 and 32
   at first, which the owner found too big and too coarse (2026-12-19). To change one, scale the move's sizes in tiles by the same factor. The magenta hit box (dots for these) shows whether they agree.
 - **Whirlpool's art is a loop** in the pack, so it appears and vanishes at once; a fade would need new drawing code.
+- **An alternate art for Lava Plume** (the owner, 2026-12-19): `fire/flame-ring`, not copied into the game yet. Canvas 112 x 80, pivot (56, 60), 17 frames of 70 ms, one-shot, the same
+  kind of ring. It starts in frame 1 and is widest from frame 5, about 52 px to each side and 17 up and down. At `pixelsPerTile` 64 that is `radius` 0.81, `radiusY` 0.27, `delay` 0.07 and
+  `grow` 0.28. To use it: copy it (§7), name it in `effects.burst` and set those four; `ShippedContentTests` has `fire-nova`'s frames written in (2 and 8; here 1 and 5).
 - **Not used:** `wind/air-burst` draws dust on a level floor, which stands on its side when the art is turned up or down. `fire/flamethrower` loops and has no end.
 
 **Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on keys 1 to 4, until the next scene. Whirlpool takes the place of Water Gun
