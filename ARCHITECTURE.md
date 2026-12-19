@@ -25,7 +25,7 @@ a Pokemon that leads a team). Where a line is marked *Not implemented*, the code
 | [docs/14_trainer_battle/](docs/14_trainer_battle/README.md) | Trainer battles: a Pokemon leads a team and fights with it in a closed field on the map, in phases inside the session, open to a separate battlefield later (T01–T08) |
 | [docs/15_move_effects/](docs/15_move_effects/README.md) | Art for the moves: how the PVFX Foundry pack is built, how it fits the animation format, what each kind of effect needs; Surf has its art (step 1) |
 | [docs/16_battle_state/](docs/16_battle_state/README.md) | Battle state (finished): a battle gets a state of its own above `GameplayState`, which goes on running the world (BS01–BS07) |
-| [docs/17_effect_improvements/](docs/17_effect_improvements/README.md) | Effect improvements (built): the splash on the target, a flash, a camera shake, popups, Surf as a thin wave, drops that bounce (EI01–EI08) |
+| [docs/17_effect_improvements/](docs/17_effect_improvements/README.md) | Effect improvements (finished): the splash on the target, a flash, a camera shake, popups, Surf as a thin wave, drops that bounce (EI01–EI08) |
 | [docs/18_state_cleanup/](docs/18_state_cleanup/README.md) | State cleanup (in progress): each state gets only what it uses, one table says when a system runs, exploration gets a state of its own (SC01–SC05) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D195), open questions for the owner |

@@ -2,22 +2,9 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: EI08 to be tested and seen; then the plan is finished
+## Next step: none, the plan is finished
 
-**For the owner (EI08):**
-
-```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DropBounce,DropService,GameSession,SessionSchedule,GameplayRenderer,ContentManifestLoader,ShippedContent"
-build-debug\PokemonRPG.exe
-```
-
-Beat wild Pokemon until a potion drops (25 %), or a team's members, which drop coins in half of the cases. The item jumps up, bounces twice and lies still; standing on it, it is picked up at its
-first landing. Win into a dialogue: it goes on bouncing under it. To look at: its shadow is gone once it lies still; if that can be seen as a jump, dropped items could keep one.
-The numbers are in `game.json` `dropBounce`.
-
-**Open from EI07:** whether its tests were run isn't written down. Seen it was: the owner corrected the foam afterwards (0e11fa0, two flips).
-
-**After it:** [state cleanup](../18_state_cleanup/PROGRESS.md), SC04.
+EI01 to EI08 are done, tested and seen. The numbers of every effect are in `game.json`. What comes next: [state cleanup](../18_state_cleanup/PROGRESS.md), SC04.
 
 ## Status
 
@@ -31,8 +18,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI04 | Popups with decorators | done | 1148599, 8a1e042 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`, `HeadHeight.h`, `CombatantDamaged::head`; engine: `TextOutline`, `stretchX`. Both builds without warnings |
 | EI05 | "No effect" as a fact of the battle ⚑ | done | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
 | EI06 | Surf is a thin front ⚑ | done | b769cab | 2026-12-19 | `WaveShape::width` and `depth`, `HitShape::convexOverlaps`, `convexEdge` and `boxTowards`. The format of `wave` changed. Both builds without warnings |
-| EI07 | Surf's new art | done, tests pending | 68b2f58 | 2026-12-19 | `scripts/make_surf_foam.py`, `water/surf-foam`; `tidal-wave` deleted. No C++ but a test. Both builds without warnings |
-| EI08 | Dropped items bounce | done, tests pending | 4670df9 | 2026-12-20 | `DropBounce`, `game.json` `dropBounce`. A new suite, `DropBounce`. On the branch `state_cleanup`, as it needs SC03. Both builds without warnings |
+| EI07 | Surf's new art | done | 68b2f58 | 2026-12-19 | `scripts/make_surf_foam.py`, `water/surf-foam`; `tidal-wave` deleted. No C++ but a test. Both builds without warnings |
+| EI08 | Dropped items bounce | done | 4670df9 | 2026-12-20 | `DropBounce`, `game.json` `dropBounce`. A new suite, `DropBounce`. On the branch `state_cleanup`, as it needs SC03. Both builds without warnings |
 
 ## Working rules
 
@@ -50,6 +37,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-20 | EI08 | The owner ran the tests (all pass) and the game: the bounce works. With them ran `ShippedContent`, which has EI07's test, so EI07 is done too: the owner saw it before, and corrected the foam (0e11fa0) |
 | 2026-12-20 | EI08 | Done as planned, after SC03 and on its branch, `state_cleanup`. The component keeps its height beside its age, so the renderers need no numbers. The bounces follow from one number, the share of the speed that a landing keeps. The shadow is as wide as the picture: the collider of an item is twice as wide. The tests weren't run, nor was the game |
 | 2026-12-19 | EI07 | Done, with the owner's wish: the second line is the mirror image of the first, from end to end, so the white crests cross. Not as planned: the script turns the foam by a quarter, so it points right and the game needs no exception for waves. The pack's sheet is in `scripts/art/`, which isn't shipped. Seen in a picture made from the sheet, not in the game; the tests weren't run. The handover for EI08 written from the source |
 | 2026-12-19 | EI06 | The owner ran the tests (all pass) and the game: Surf works well, the numbers stay. A wish for EI07: one of the two lines of foam is the mirror image of the other |
