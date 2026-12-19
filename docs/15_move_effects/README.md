@@ -260,7 +260,7 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 | | Lava Plume | Whirlpool | Flamethrower |
 |---|---|---|---|
 | Motion | `burst`, around its user | `burst`, at the mouse, at most 2.5 tiles away | `cone` |
-| Hits in | An ellipse, 1.4 tiles to the sides, 0.45 up and down | An ellipse, 1.1 by 0.45 | A triangle, 2.4 tiles long, 1.2 wide at its end |
+| Hits in | An ellipse, 0.93 tiles to the sides, 0.3 up and down | An ellipse, 0.55 by 0.22 | A triangle, 1.8 tiles long, 0.9 wide at its end |
 | When | 0.12 to 0.48 s after it is let go, as the ring grows | 0.35 s after it, all at once, when the crest is highest | 0.72 s, all the way out after 0.18 s |
 | Height | Feet below 0.3 tiles | Feet below 0.3 tiles | Feet below 0.375 tiles |
 | Cooldown | 2.5 s | 1.5 s | 2.5 s |
@@ -272,7 +272,8 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
   range, to the point at its range in that direction. A hit on the user ends it. If it had come all the way out it burns off (`end`), else it vanishes.
 - **The art sets the times**, by hand: `delay` and `delay + grow` are when the ring starts and is widest, `duration` is the length of `travel`. `ShippedContentTests` checks them. The art of a burst and the
   end of a cone are one-shots that outlive the motion.
-- **The art sets the sizes**, by `pixelsPerTile`: 32 for the two bursts, 48 for the cone. The magenta hit box (dots for these) shows whether they agree.
+- **The art sets the sizes**, by `pixelsPerTile`: 64 for Whirlpool and Flamethrower, so their pixels are as small as a Pokemon's, and 48 for Lava Plume, 1.33 times that. They were 32, 48 and 32
+  at first, which the owner found too big and too coarse (2026-12-19). To change one, scale the move's sizes in tiles by the same factor. The magenta hit box (dots for these) shows whether they agree.
 - **Whirlpool's art is a loop** in the pack, so it appears and vanishes at once; a fade would need new drawing code.
 - **Not used:** `wind/air-burst` draws dust on a level floor, which stands on its side when the art is turned up or down. `fire/flamethrower` loops and has no end.
 

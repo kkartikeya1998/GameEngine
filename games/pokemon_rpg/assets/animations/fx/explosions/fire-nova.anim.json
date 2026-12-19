@@ -1,5 +1,5 @@
 {
-  "pixelsPerTile": 32,
+  "pixelsPerTile": 48,
   "clips": {
     "burst": {"image": "assets://textures/fx/pvfx/explosions/fire-nova/sprite-sheet.png", "frame": [96, 64], "columns": 8, "strips": {"down": 0}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [0, 20]}
   }
