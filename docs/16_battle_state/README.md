@@ -10,4 +10,4 @@ goes on living, but leaves the battle's circle and stays out of it.
 | [PROGRESS.md](PROGRESS.md) | Status of each step, next step, discovered issues, session log |
 | [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D185 (shared log); D179 replaces D146 and part of D50 |
 
-Status: planned, nothing built yet (2026-12-19).
+Status: BS01 done, its tests not yet run (2026-12-19).
