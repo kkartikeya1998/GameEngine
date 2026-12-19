@@ -100,13 +100,18 @@ namespace
             state->current = MovementState::Idle;
     }
 
-    // What `id`'s AI knows about itself, without its place in the roster: its moves (D168)
+    // What `id`'s AI knows about itself, without its place in the roster: its moves (D168), their odds (D175)
     // and whether it is of a level to aim ahead (D170).
     BattleAIComponent brainOf(const Registry &registry, const AssetDatabase &assets, const GameConfig &config, EntityID id)
     {
         BattleAIComponent ai;
         if (const auto *moveset = registry.get<MovesetComponent>(id))
+        {
             ai.moves = AIMoves::of(*moveset, assets, config.tileSize);
+            static_assert(std::tuple_size_v<decltype(config.battle.slotWeights)> == kMaxMoves);
+            for (AIMove &move : ai.moves)
+                move.weight = moveset->weights.value_or(config.battle.slotWeights)[move.slot];
+        }
         const auto *creature = registry.get<CreatureComponent>(id);
         ai.aimsAhead = creature && creature->level >= config.battle.aimAheadLevel;
         return ai;

@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstddef>
+#include <optional>
 #include "engine/assets/AssetHandle.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 
@@ -13,6 +14,9 @@ struct MovesetComponent
 {
     std::array<engine::AssetHandle<MoveMetadata>, kMaxMoves> slots{};
     std::size_t count = 0;
+    // How often an opponent goes for each slot's move (D175); without its own, game.json's
+    // battle.slotWeights. The player's are of no use.
+    std::optional<std::array<int, kMaxMoves>> weights;
     // The slot of the last move that started (BattleDirector::useMove); the first until one has.
     std::size_t lastUsed = 0;
 };

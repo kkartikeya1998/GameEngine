@@ -1846,3 +1846,8 @@ instead of 67 %. The flock's attacks don't come more often, as the rest is never
 `CombatantComponent::cooldowns`, one per slot, in place of one for the combatant. An opponent draws only among the moves that are off cooldown and rests on while none is; `isAvailable` in `BattleAISystem` is the place for later rules against a move.
 A hit that cuts a move short gives back that move's cooldown only. The player can let another move follow as soon as one is over, so they attack more often than before if they know several; they have no rest.
 Opponents' strong moves (2.2 to 2.5 s) hardly ever come twice in a row now, the others may. *Alternative* (the session's proposal): only for opponents, which would have left the player's controls and the balance as they were.
+
+### D175: The odds of a move belong to its slot: 40, 30, 20, 10, and a placed Pokemon can have its own · **Accepted** (owner, 2026-12-19) · move_effects step 6c, changes D168
+`game.json` `battle.slotWeights`, the same for every opponent. Only the moves available at that moment count, so two moves come 57 to 43. Which move is in which slot is the order of `moves`, of the species or the placed creature.
+`creature.slotWeights`, also for a member of a team, replaces them for one Pokemon: one weight per move, each at least 1, else the start stops; to never use a move, leave it out. The distance doesn't change the odds, and a move may come twice in a row.
+Proposed by the session and built so: a move given up after 6 s out of reach (D168) isn't drawn again right then if there is another. *Alternatives:* weights on the move or the species; odds worked out from distance, power or type.

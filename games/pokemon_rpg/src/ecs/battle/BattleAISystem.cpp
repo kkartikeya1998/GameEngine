@@ -93,18 +93,31 @@ namespace
         return std::ranges::any_of(member.ai->moves, [&](const AIMove &move) { return isAvailable(combatant, move); });
     }
 
-    // The available move it goes for next, an index into its moves; none without one. A
-    // single one isn't drawn.
-    std::optional<std::size_t> drawMove(const Registry &registry, const Member &member, Random &random)
+    // The available move it goes for next, an index into its moves, drawn by their weights
+    // (D175); none without one. A single one isn't drawn. `givenUp` comes only if it is the
+    // only one.
+    std::optional<std::size_t> drawMove(const Registry &registry, const Member &member, Random &random,
+                                        std::optional<std::size_t> givenUp = std::nullopt)
     {
+        const std::vector<AIMove> &moves = member.ai->moves;
         const CombatantComponent &combatant = *registry.get<CombatantComponent>(member.id);
         std::vector<std::size_t> available;
-        for (std::size_t i = 0; i < member.ai->moves.size(); ++i)
-            if (isAvailable(combatant, member.ai->moves[i]))
+        int total = 0;
+        for (std::size_t i = 0; i < moves.size(); ++i)
+            if (i != givenUp && isAvailable(combatant, moves[i]))
+            {
                 available.push_back(i);
+                total += moves[i].weight;
+            }
         if (available.empty())
-            return std::nullopt;
-        return available[static_cast<std::size_t>(random.range(0, static_cast<int>(available.size()) - 1))];
+            return givenUp && isAvailable(combatant, moves[*givenUp]) ? givenUp : std::nullopt;
+        if (available.size() == 1)
+            return available.front();
+        int drawn = random.range(1, total);
+        for (const std::size_t i : available)
+            if ((drawn -= moves[i].weight) <= 0)
+                return i;
+        return available.back(); // unreachable: the weights add up to `total`
     }
 
     // A rest of its own length, spent standing or walking round the player either way.
@@ -323,7 +336,7 @@ namespace
         }
         walk(scene.registry, id, MoveMotionSystem::directionTo(from, centreOf(scene.playerBox), {0.f, 0.f}));
         if (state.outOfReach >= CHOICE_LIMIT)
-            if (const std::optional<std::size_t> next = drawMove(scene.registry, member, scene.random))
+            if (const std::optional<std::size_t> next = drawMove(scene.registry, member, scene.random, state.move))
                 ai.state = AIApproaching{*next}; // ends `state`
     }
 

@@ -90,7 +90,8 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
-  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "aimAheadLevel": 7,
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
+              "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
@@ -133,6 +134,9 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   `reserveCircle` (tiles, more than `circle`, default 2). Both are measured from box centre to box centre.
   `rest` (`[min, max]` in seconds, min > 0, default `[1, 1.5]`; D173) is how long every opponent rests after its move, a random time
   between the two, so it can be answered.
+  `slotWeights` (4 integers >= 1, default `[40, 30, 20, 10]`; D175) is how often an opponent goes for the move in slot 1, 2, 3 and 4, against the others
+  it could use at that moment: with two moves 40 to 30. The order of the `moves` in `creature` or the species so says which come often. A
+  creature's own `slotWeights` replace them.
   `aimAheadLevel` (an integer >= 1, default 7; D170) is the level from which on an opponent aims a projectile, and a burst with a `range`,
   where a walking player will be; below it aims at where they are.
   `areaMargin` (tiles, > 0, default 0.2; G08, D139) is how far the battle's area, the circle that goes with the player, reaches
@@ -299,7 +303,7 @@ reaches, once each. `cone` (Flamethrower) plays the clip for `windup` seconds an
 jet that goes with the user and turns to the aim, its front `range` tiles away after `range` / `speed` seconds and `width` tiles wide there. It too hits each opponent once, and a
 hit on its user ends it. Both hit feet less than `height` tiles above the user's, and a wall, or a solid prop that high, protects whoever is behind it. `radius`, `radiusY`,
 `width`, `duration`, `height`, and a cone's `range` and `speed`, are required and > 0. Opponents use all
-the moves they know (D168).
+the moves they know (D168), how often by slot (`battle.slotWeights`).
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 `effects` is the move's art (docs/15_move_effects): each key is optional and names an animation set, which has a clip of the key's name.
@@ -489,7 +493,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `movement` | `speed`, `sprintMultiplier` | `FreeMovementComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot; what it crosses and whether it jumps come from its mode's profile, D109) | game |
 | `locomotion` | `mode` (`"onFoot"` or `"flying"`), `modes` (the modes it may enter; absent: just `mode`; must include it) | nothing itself: it sets the start mode and the unlock of the mover's `LocomotionComponent` (D110). Needs `movement` or `wander`. A flyer crosses ground and water (never walls), passes over finite tops (walking Pokemon too), is blocked by boxes without a height, never jumps, and hovers by `game.json` `flight`. A wanderer whose `modes` has both lands and takes off by itself now and then (1 in 4 at the end of an idle; in a swarm the leader decides for all, §7 `swarm`); a landing over water is refused | game |
 | `wander` | `speed`, `allowedTiles` | `WanderAIComponent`, `FreeMovementComponent` (its `speed`, no sprint), `TileRestrictionComponent`, velocity, direction, movement state, `ActorIntentComponent`, `LocomotionComponent` (on foot) | game |
-| `creature` | `species`, `level`, `moves` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
+| `creature` | `species`, `level`, `moves`, `slotWeights` | `CreatureComponent` (species, a level rolled in the range), `StatsComponent`, `MovesetComponent`, `ExperienceComponent` (the start of that level on the species' curve), and `HealthComponent` unless the entity has `health` | game |
 | `wild` | none | `WildComponent` | game |
 | `npc` | none | `NpcComponent` | game |
 | `health` | `max` | `HealthComponent` | game |
@@ -500,7 +504,7 @@ The registered names, the data an author writes and the ECS components they prod
 | `worldItem` | `item`, `quantity` | `WorldItemComponent` | game |
 | `warp` | `scene`, `spawn` | `WarpComponent` | game |
 | `swarm` | `leader`, `members`, `roam`, `spread`, `spacing`, `battle` | `SwarmComponent`; its creatures get a `SwarmMemberComponent` when the scene spawns | game |
-| `team` | `field`, `members` (`species`, `level`, `moves`) | `TeamComponent`, on the leader; the members are made for the battle | game |
+| `team` | `field`, `members` (`species`, `level`, `moves`, `slotWeights`) | `TeamComponent`, on the leader; the members are made for the battle | game |
 
 - `healthBar.offset` is where the battle health bar sits: image pixels above the entity's position (up is positive,
   unlike `sortOffset`), usually the top of the creature's head, so the empty space in animation frames doesn't push the
@@ -533,6 +537,8 @@ The registered names, the data an author writes and the ECS components they prod
   `[5, 5]`. It is rolled again at every spawn. The stats at that level are `2·base·level/100 + 5` (integer maths), and
   the max HP is `2·base·level/100 + level + 10`; a creature starts with full HP.
 - `creature.moves` (optional, 1–4 move ids) replaces the species' moves; the first is slot 1 (key 1 in battle).
+- `creature.slotWeights` (optional, an integer >= 1 per move; D175) replaces `battle.slotWeights` of `game.json` for this creature, e.g. `"moves": ["tackle",
+  "acid"], "slotWeights": [20, 80]`. Only opponents use it. In Tiled: the string property `creature.slotWeights` with the value `[20, 80]`.
 - `wild` marks a wild creature. `creatures/wild_base` has it. The player is a creature too, but not wild.
 - `npc` marks a character that isn't a creature, such as the fox that trades: it tells it from a prop. `characters/fox` has it. In a
   battle against a team the NPCs in its field disappear until it ends, as creatures do (D144, D148).
@@ -606,7 +612,7 @@ the rules for a good place: [docs/14_trainer_battle](../14_trainer_battle/README
 - `field` (required) is one of the scene's `areas` ([§6](#6-scenes)). The leader stands beside it: its collider may touch
   the area but not reach into it. Both are checked with the scene, once the rest of it is right.
 - `members` (required, at least one) lists the others, without the leader. `species` and `level` (one number, 1–100) are
-  required, and the species needs a form (`prefabs/forms/<species>`). `moves` replaces the species' moves, as in `creature`.
+  required, and the species needs a form (`prefabs/forms/<species>`). `moves` and `slotWeights` work as in `creature`.
 - A member is the template `creatures/trained_base` (its walking speed) with that creature and its species' form. It isn't
   `wild`, doesn't `wander` and has no `interactable`.
 - In Tiled, `team.field` is a string property and `team.members` one that holds the list as JSON. `wild` and `wander` are

@@ -59,7 +59,7 @@ namespace
                     "creature": {"species": "bulbasaur"}, "interactable": {"interaction": "giftPotion"},
                     "team": {"field": "pond", "members": [
                         {"species": "charmander", "level": 6},
-                        {"species": "bulbasaur", "level": 7, "moves": ["ember", "tackle"]}]}}}
+                        {"species": "bulbasaur", "level": 7, "moves": ["ember", "tackle"], "slotWeights": [90, 10]}]}}}
             ]})");
     }
 
@@ -207,6 +207,7 @@ TEST_SUITE("SessionContent")
             REQUIRE(registry.has<CreatureComponent>(id));
             CHECK(registry.get<CreatureComponent>(id)->species == f.assets.handle<Species>(species[i]));
             CHECK(registry.has<HealthComponent>(id));
+            CHECK(registry.get<MovesetComponent>(id)->weights.has_value() == (i == 1)); // its slotWeights (D175)
             CHECK(registry.has<CollisionComponent>(id)); // the form's
             REQUIRE(registry.has<FreeMovementComponent>(id));
             CHECK(registry.get<FreeMovementComponent>(id)->speed == 48.f); // the template's

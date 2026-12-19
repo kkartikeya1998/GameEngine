@@ -57,7 +57,7 @@ beside it, where `bulbasaur_2` walks: that one disappears for the battle (D159).
    | `interactable.name` | string | `Politoed`, for the menu if something else is in reach too |
    | `interactable.interaction` | string | `teams/politoed_battle`, its script |
    | `team.field` | string | `meadow_field`, the rectangle's name |
-   | `team.members` | string | `[{"species": "charmander", "level": 5}, {"species": "bulbasaur", "level": 6}]`, in the order they come in, without the leader; `"moves"` is optional |
+   | `team.members` | string | `[{"species": "charmander", "level": 5}, {"species": "bulbasaur", "level": 6}]`, in the order they come in, without the leader; `"moves"` and `"slotWeights"` are optional |
 
 3. **The script.** Copy `assets/interactions/teams/politoed_battle.interaction.json` and change the lines. Keep `"repeatable": true` and the `if`
    with `"beaten": true`: without them the leader never fights again after a loss, or fights again after a win. It needs no `fled`.

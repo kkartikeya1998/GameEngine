@@ -1,4 +1,5 @@
 #include "pokemon_rpg/ecs/GameComponents.h"
+#include <algorithm>
 #include <format>
 #include <optional>
 #include <unordered_set>
@@ -183,6 +184,8 @@ namespace
         def.level = in.range("level", def.level);
         if (in.contains("moves"))
             def.moves = in.required<std::vector<std::string>>("moves");
+        if (in.contains("slotWeights"))
+            def.slotWeights = in.numbers<int>("slotWeights", 1, kMaxMoves);
         return def;
     }
 
@@ -195,13 +198,28 @@ namespace
             (void)check.require<MoveMetadata>(std::format("{}[{}]", key, i), moves[i]); // reported there if unknown
     }
 
+    // The odds at `key` of `moves`, or else of the moves of `species` (null: unknown, reported).
+    void checkSlotWeights(const std::vector<int> &weights, const std::optional<std::vector<std::string>> &moves,
+                          const Species *species, const std::string &key, ComponentCheck &check)
+    {
+        if (!std::ranges::all_of(weights, [](int weight) { return weight >= 1; }))
+            check.errorAt(key, "each must be >= 1");
+        if (!moves && !species)
+            return;
+        const std::size_t count = moves ? moves->size() : species->moves.size();
+        if (weights.size() != count)
+            check.errorAt(key, std::format("needs one per move, {} (got {})", count, weights.size()));
+    }
+
     void checkCreature(const CreatureDef &def, ComponentCheck &check)
     {
-        (void)check.require<Species>("species", def.species); // reported there if unknown
+        const Species *species = check.require<Species>("species", def.species); // reported there if unknown
         if (def.level.min < 1)
             check.errorAt("level", "must be >= 1");
         if (def.moves) // else the species' moves, checked with the species
             checkMoves(*def.moves, "moves", check);
+        if (def.slotWeights)
+            checkSlotWeights(*def.slotWeights, def.moves, species, "slotWeights", check);
     }
 
     void spawnCreature(const CreatureDef &def, SpawnContext &ctx, Random &random)
@@ -225,6 +243,8 @@ namespace
         for (const std::string &move : def.moves ? *def.moves : species.moves)
             if (moveset.count < moveset.slots.size())
                 moveset.slots[moveset.count++] = ctx.assets().handle<MoveMetadata>(move);
+        if (def.slotWeights) // checked: one per move
+            std::ranges::copy(*def.slotWeights, moveset.weights.emplace().begin());
 
         if (!ctx.def<HealthDef>()) // else "health" sets the max
             ctx.add<HealthComponent>(stats.maxHP, stats.maxHP);
@@ -442,6 +462,8 @@ namespace
                              member.level = entry.required<int>("level");
                              if (entry.contains("moves"))
                                  member.moves = entry.required<std::vector<std::string>>("moves");
+                             if (entry.contains("slotWeights"))
+                                 member.slotWeights = entry.numbers<int>("slotWeights", 1, kMaxMoves);
                              entry.finish();
                              def.members.push_back(std::move(member));
                          });
@@ -462,12 +484,14 @@ namespace
         {
             const TeamDef::Member &member = def.members[i];
             const std::string at = std::format("members[{}].", i);
-            (void)check.require<Species>(at + "species", member.species); // reported there if unknown
+            const Species *species = check.require<Species>(at + "species", member.species); // reported there if unknown
             if (member.level < 1 || member.level > Experience::kMaxLevel)
                 check.errorAt(at + "level",
                               std::format("must be from 1 to {} (got {})", Experience::kMaxLevel, member.level));
             if (member.moves)
                 checkMoves(*member.moves, at + "moves", check);
+            if (member.slotWeights)
+                checkSlotWeights(*member.slotWeights, member.moves, species, at + "slotWeights", check);
         }
     }
 }

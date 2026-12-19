@@ -27,6 +27,7 @@
     "circle": 1.5,
     "reserveCircle": 2,
     "rest": [1, 1.5],
+    "slotWeights": [40, 30, 20, 10],
     "aimAheadLevel": 7,
     "areaMargin": 0.2,
     "fade": 0.3,
