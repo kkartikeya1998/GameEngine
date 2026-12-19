@@ -218,6 +218,20 @@ TEST_SUITE("MoveHitBoxRenderer")
         CHECK(drawn.size.y == doctest::Approx(40.f + 16.f).epsilon(0.02));
     }
 
+    TEST_CASE("a groundOnly burst is one ring, on the ground (D178)")
+    {
+        Fixture f;
+        BurstComponent &burst = f.registry.add<BurstComponent>(f.at(500.f, 400.f));
+        burst.shape = BurstShape{{100.f, 40.f}, 16.f, 0.f, 0.f};
+        (void)f.dotted();
+        const std::size_t both = f.rects.size();
+        burst.shape.groundOnly = true;
+        const FloatRect drawn = f.dotted();
+        CHECK(f.rects.size() * 2 == both);
+        CHECK(drawn.position.y == doctest::Approx(360.f).epsilon(0.002));
+        CHECK(drawn.size.y == doctest::Approx(80.f).epsilon(0.02));
+    }
+
     TEST_CASE("a cone is dotted around the triangle it has come out to, at its user's feet and its height")
     {
         Fixture f;

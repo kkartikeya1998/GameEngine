@@ -25,8 +25,8 @@ namespace AreaHits
     inline ZSpan topOf(float z, float height) { return ZSpan{z + std::max(0.f, height - 1.f), z + height}; }
 
     // One MoveHit for every combatant `area` (with `attacker`, `side`, `move`, `z` and
-    // `hit`) hits now and hasn't hit before: an opponent whose footprint `covers` (an
-    // AABB), whose span overlaps the `height` above the area's z, and whose middle no
+    // `hit`) hits now and hasn't hit before: an opponent whom `covers` (given its
+    // Volume) accepts, whose span overlaps the `height` above the area's z, and whose middle no
     // wall or prop parts from `source`.
     template <typename TArea, typename Covers>
     void collect(const engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
@@ -41,7 +41,7 @@ namespace AreaHits
                 return;
             const auto *elevation = registry.get<ElevationComponent>(id);
             const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, elevation ? elevation->z : 0.f);
-            if (!target.span.overlaps(span) || !covers(target.footprint))
+            if (!target.span.overlaps(span) || !covers(target))
                 return;
             const engine::Vec2f middle{target.footprint.x + target.footprint.width / 2.f,
                                        target.footprint.y + target.footprint.height / 2.f};

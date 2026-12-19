@@ -109,7 +109,7 @@ namespace
         burst.windup = motion.windup;
         burst.range = motion.range.value_or(0.f) * start.tileSize;
         burst.shape = BurstShape{{motion.radius * start.tileSize, motion.radiusY * start.tileSize},
-                                 motion.height * start.tileSize, motion.delay, motion.grow};
+                                 motion.height * start.tileSize, motion.delay, motion.grow, motion.groundOnly};
         return MotionState{burst};
     }
 

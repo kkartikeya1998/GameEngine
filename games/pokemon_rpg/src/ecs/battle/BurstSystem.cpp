@@ -6,16 +6,15 @@
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/math/AABB.h"
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
+#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::EntityID;
 using engine::FloatRect;
 using engine::PositionComponent;
@@ -37,7 +36,8 @@ namespace
         return !registry.alive(burst.attacker) || !registry.has<CombatantComponent>(burst.attacker);
     }
 
-    // Where it goes off.
+    // Where it goes off. The way there is at its user's height, also for a groundOnly one:
+    // the rock its user stands on is under it.
     Vec2f placeOf(const Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
                   const FloatRect &limits, const CastRelease &cast, const BurstState &state)
     {
@@ -63,7 +63,11 @@ namespace
         const Vec2f radii = reachOf(burst);
         if (radii.x > 0.f)
             AreaHits::collect(registry, navigation, spatial, burst, burst.shape.height, centre, hits,
-                              [&](const AABB &target) { return HitShape::ellipseOverlaps(centre, radii, target); });
+                              [&](const Volume &target)
+                              {
+                                  return (!burst.shape.groundOnly || target.span.bottom <= kGroundTolerance) &&
+                                         HitShape::ellipseOverlaps(centre, radii, target.footprint);
+                              });
         return burst.age < burst.shape.delay + burst.shape.grow;
     }
 }
@@ -89,7 +93,7 @@ void update(Registry &registry, const INavigationQuery &navigation, const Spatia
         burst.side = cast.side;
         burst.move = cast.move;
         burst.shape = state.shape;
-        burst.z = cast.z;
+        burst.z = state.shape.groundOnly ? 0.f : cast.z;
         released.push_back({std::move(burst), placeOf(registry, navigation, spatial, limits, cast, state)});
     });
     for (Release &release : released)

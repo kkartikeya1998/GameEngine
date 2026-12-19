@@ -92,6 +92,7 @@ namespace
         m.radiusY = 0.22f;
         m.range = 2.5f;
         m.height = 0.3f;
+        m.groundOnly = true; // as Whirlpool (D178)
         m.delay = 0.35f;
         m.windup = 0.42f;
         return m;
@@ -250,6 +251,20 @@ TEST_SUITE("AIMoves")
             }
             CHECK(attacks >= 10);
             CHECK(walks >= 10);
+        }
+    }
+
+    TEST_CASE("a move that is groundOnly misses a player just off the ground, one that isn't hits them (D178)")
+    {
+        for (const bool groundOnly : {true, false})
+        {
+            CAPTURE(groundOnly);
+            Fixture f;
+            BurstMotion motion = burstAt();
+            motion.groundOnly = groundOnly;
+            const EntityID wild = f.opponent({470.f, 400.f}, motion);
+            f.registry.get<ElevationComponent>(f.user)->z = 5.f;
+            CHECK(f.playOut(wild, motion, {400.f, 400.f}) == !groundOnly);
         }
     }
 

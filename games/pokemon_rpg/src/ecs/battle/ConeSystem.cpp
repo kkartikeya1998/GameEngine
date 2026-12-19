@@ -8,14 +8,13 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
-#include "engine/math/AABB.h"
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
+#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -92,7 +91,7 @@ namespace
         cone.age += dt;
         const HitShape::Triangle jet = triangleOf(tip, cone);
         AreaHits::collect(registry, navigation, spatial, cone, cone.shape.height, centre, hits,
-                          [&jet](const AABB &target) { return HitShape::triangleOverlaps(jet, target); });
+                          [&jet](const Volume &target) { return HitShape::triangleOverlaps(jet, target.footprint); });
         if (cone.age < cone.shape.duration)
             return true;
         ActorAction::finish(*action);

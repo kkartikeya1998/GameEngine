@@ -208,6 +208,7 @@ TEST_SUITE("Moves")
         CHECK(blast.delay == 0.1f);
         CHECK(blast.grow == 0.2f);
         CHECK(blast.windup == 0.3f);
+        CHECK_FALSE(blast.groundOnly); // the default
         const auto &breath = as<ConeMotion>(assets->find<MoveMetadata>("breath")->motion);
         CHECK(breath.range == 2.f);
         CHECK(breath.width == 1.f);
@@ -215,6 +216,13 @@ TEST_SUITE("Moves")
         CHECK(breath.duration == 0.5f);
         CHECK(breath.height == 0.25f);
         CHECK(breath.windup == 0.f);
+
+        TempFolder pools("ground_moves");
+        pools.write("moves/pool.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "burst", "radius": 1, "radiusY": 1, "height": 1, "groundOnly": true}, "effects": {"burst": "fx/splash"}})");
+        const std::string poolPath = pools.path().string();
+        const auto pooled = TestAssets::makeAssets({"creatures", "move_effects", poolPath.c_str()});
+        CHECK(as<BurstMotion>(pooled->find<MoveMetadata>("pool")->motion).groundOnly);
 
         TempFolder folder("burst_moves");
         folder.write("moves/burst.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,

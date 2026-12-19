@@ -1862,3 +1862,11 @@ a tame one beaten without a venue, and not for the player. *Alternatives:* the r
 The facts don't: `BattleEnded` in the open world, the exp everywhere, come at once. Only the script's next step (`won`) begins 0.92 s later, so the player can walk meanwhile and an evolution waits, as for any running script. With a venue the
 Outro begins at once (it is decided, nobody moves) but stays clear for that long. After a loss or a flight nothing waits in the open world: one that still blinks does so under the dialogue. In a team the next one
 comes 1 s after a faint (`battle.sendOut`), so just after the blink, which `ShippedContentTests` checks. *Alternatives:* the dialogue at once, with the blink behind it; a fade that covers the faint.
+
+### D178: Whirlpool hits only who stands on the map's ground · **Accepted** (owner, 2026-12-19) · move_effects step 7a, changes D166 and D167 for Whirlpool
+A whirlpool goes down into the ground, so it does nothing to anybody above it. The burst motion has a key `groundOnly` (default false), set for Whirlpool only: it hits feet at most 1 px
+(`BurstSystem::kGroundTolerance`) above the map's ground, z 0. So a hoverer is immune until it has landed (in a battle its feet are never below about 8 px, which `ShippedContentTests` checks), and so is whoever stands on a rock or
+a box. The player's Whirlpool does nothing to the flock, and a jump dodges it for nearly all of its 0.55 s, until now for about 0.35 s.
+The pool lies on the map's ground, its art too, also when its user stands on a rock; only its way to the aim is at the user's height, or that rock would block it. `height` still says which walls and props are in the way.
+Opponents have no rule against using it while the player stands on something: only the Politoed has it, and its field has no props. If that changes, `isAvailable` in `BattleAISystem.cpp` is the place.
+*Alternatives:* a hover at `battleHeight` counts as ground; a negative or empty span, which would hit nobody, as `ZSpan::overlaps` is strict.

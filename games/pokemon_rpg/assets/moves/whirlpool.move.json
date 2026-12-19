@@ -4,6 +4,6 @@
   "category": "special",
   "power": 35,
   "cooldown": 1.5,
-  "motion": { "type": "burst", "range": 2.5, "radius": 0.55, "radiusY": 0.22, "height": 0.3, "delay": 0.35, "windup": 0.42 },
+  "motion": { "type": "burst", "range": 2.5, "radius": 0.55, "radiusY": 0.22, "height": 0.3, "groundOnly": true, "delay": 0.35, "windup": 0.42 },
   "effects": { "cast": "fx/water/water-cast", "burst": "fx/water/whirlpool" }
 }
