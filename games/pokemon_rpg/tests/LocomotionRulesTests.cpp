@@ -94,6 +94,7 @@ TEST_SUITE("LocomotionRules")
         CHECK(LocomotionRules::request(bird, LocomotionKind::Flying, true));
         REQUIRE(std::holds_alternative<Flying>(bird.mode));
         CHECK_FALSE(LocomotionRules::isLanding(&bird));
+        CHECK(LocomotionRules::isFlying(&bird));
     }
 
     TEST_CASE("request on foot lands a flyer, which is on foot only at touchDown; flying again calls it off")
@@ -105,6 +106,7 @@ TEST_SUITE("LocomotionRules")
 
         CHECK(LocomotionRules::request(bird, LocomotionKind::OnFoot, false));
         CHECK(LocomotionRules::isLanding(&bird));
+        CHECK(LocomotionRules::isFlying(&bird)); // until it touches down (D193)
         CHECK(LocomotionRules::profileOf(bird.mode).vertical == VerticalModel::Hover); // still flying down
         CHECK(LocomotionRules::request(bird, LocomotionKind::Flying, false));
         CHECK_FALSE(LocomotionRules::isLanding(&bird));
@@ -112,7 +114,9 @@ TEST_SUITE("LocomotionRules")
         CHECK(LocomotionRules::request(bird, LocomotionKind::OnFoot, false));
         LocomotionRules::touchDown(bird);
         CHECK(std::holds_alternative<OnFoot>(bird.mode));
+        CHECK_FALSE(LocomotionRules::isFlying(&bird));
         CHECK(LocomotionRules::isLanding(nullptr) == false);
+        CHECK_FALSE(LocomotionRules::isFlying(nullptr));
 
         LocomotionComponent always{Flying{}, LocomotionKinds{LocomotionKind::Flying}};
         CHECK_FALSE(LocomotionRules::request(always, LocomotionKind::OnFoot, false)); // never lands

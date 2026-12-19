@@ -69,6 +69,9 @@ namespace LocomotionRules
     // A landing flyer touched its floor: on foot. Nothing otherwise.
     void touchDown(LocomotionComponent &locomotion);
 
+    // Whether it is on its wings, also while it lands: until touchDown.
+    bool isFlying(const LocomotionComponent *locomotion);
+
     // Whether it is coming down to land.
     bool isLanding(const LocomotionComponent *locomotion);
 

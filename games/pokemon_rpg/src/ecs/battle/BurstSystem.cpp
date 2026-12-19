@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 #include "engine/ecs/Registry.h"
@@ -11,6 +12,7 @@
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
+#include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -62,12 +64,20 @@ namespace
         burst.age += dt;
         const Vec2f radii = reachOf(burst);
         if (radii.x > 0.f)
-            AreaHits::collect(registry, navigation, spatial, burst, burst.shape.height, centre, hits,
-                              [&](const Volume &target)
-                              {
-                                  return (!burst.shape.groundOnly || target.span.bottom <= kGroundTolerance) &&
-                                         HitShape::ellipseOverlaps(centre, radii, target.footprint);
-                              });
+        {
+            const bool groundOnly = burst.shape.groundOnly;
+            const auto flies = [&registry](EntityID id)
+            { return LocomotionRules::isFlying(registry.get<LocomotionComponent>(id)); };
+            AreaHits::collect(
+                registry, navigation, spatial, burst, burst.shape.height, centre, hits,
+                [&](EntityID id, const Volume &target)
+                {
+                    return (!groundOnly || target.span.bottom <= kGroundTolerance || flies(id)) &&
+                           HitShape::ellipseOverlaps(centre, radii, target.footprint);
+                },
+                [&](EntityID id)
+                { return groundOnly && flies(id) ? std::optional(NoEffectReason::Flying) : std::nullopt; });
+        }
         return burst.age < burst.shape.delay + burst.shape.grow;
     }
 }

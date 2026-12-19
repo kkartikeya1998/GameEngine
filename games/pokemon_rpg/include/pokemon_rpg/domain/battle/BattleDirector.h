@@ -217,7 +217,8 @@ public:
     // when the battle wasn't Fighting as the step's hits came in (or it was
     // decided by an earlier hit, even if onDone started the next one), when attacker or target is dead, not a combatant (a
     // reserve, an opponent beaten by an earlier hit) or out of HP, when both are
-    // on the same side, or when the move or a side's creature data is missing. Each applied
+    // on the same side, or when the move or a side's creature data is missing. One without effect
+    // (MoveHit::noEffect, or a type that does ×0) publishes MoveHadNoEffect and changes nothing. Each other
     // hit lowers the target's HP and publishes CombatantDamaged; a target left
     // with no HP publishes CombatantFainted: the player ends the battle (Lost), an
     // opponent is defeated, the last one ends it (Won). One left with HP is hurt.
@@ -259,6 +260,8 @@ public:
 private:
     // Applies one hit; false if it was ignored.
     bool apply(const MoveHit &hit);
+    // Publishes that `hit` did nothing to its target (D193).
+    void reportNoEffect(const MoveHit &hit, NoEffectReason reason);
     // Brings the roster up to date: drops the opponents that stopped existing,
     // defeats those without HP (reserves too), concludes the battle if it is
     // Aborted, Won or Lost, else lets reserves join (with a venue: SendOut).

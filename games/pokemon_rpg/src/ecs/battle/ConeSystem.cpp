@@ -91,7 +91,8 @@ namespace
         cone.age += dt;
         const HitShape::Triangle jet = triangleOf(tip, cone);
         AreaHits::collect(registry, navigation, spatial, cone, cone.shape.height, centre, hits,
-                          [&jet](const Volume &target) { return HitShape::triangleOverlaps(jet, target.footprint); });
+                          [&jet](EntityID, const Volume &target)
+                          { return HitShape::triangleOverlaps(jet, target.footprint); });
         if (cone.age < cone.shape.duration)
             return true;
         ActorAction::finish(*action);

@@ -1947,8 +1947,10 @@ A damage popup starts just above the target's health bar, and every popup is dra
 *Alternative for the border:* the text eight times in dark under itself, without a change to the engine: the copies add up, so a fading text would turn dark.
 *Alternative:* the classic chain of classes, each owning the one inside: worth it for behaviour wrapped at run time, but a popup is a few values made once.
 
-### D193: A move without effect is a fact of its own, and doesn't hurt · **Accepted** (owner, 2026-12-19: only who flies, not who dodged); how is **Proposed** (session) · effect_improvements EI05, amends D178
+### D193: A move without effect is a fact of its own, and doesn't hurt · **Accepted** (owner, 2026-12-19: only who flies, not who dodged; and the details below) · effect_improvements EI05, amends D178
 `MoveHadNoEffect` with its reason, for a flyer over a `groundOnly` burst and for a type that does nothing (×0). It interrupts nobody. One who jumped or stands on a rock dodged the move: no event.
+Who flies is who is in the mode `Flying`, so also one that is landing, until it touches down, and one still higher than the burst. The move's hit effect isn't played. `MoveHit::noEffect` is an optional reason, the event's own
+enum: no reason is a hit, so no system that only hits had to change. The same flyer is told once per burst.
 
 ### D194: Surf is a thin front that turns with its aim, drawn as two lines of foam · **Accepted** (owner, 2026-12-19); the numbers are **Proposed** (session) · effect_improvements EI06, EI07, amends D160 for waves
 The motion `wave` has `width` and `depth` in place of `size`: 1.3 by 0.25 tiles, 2.75 tiles at 4.5 tiles/s, so it reaches as far as before. Its art lies across its way, so a wave's is turned by 90° more than other art.

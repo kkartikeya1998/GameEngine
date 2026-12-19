@@ -330,6 +330,11 @@ TEST_SUITE("BattleState")
         f.frame();
         CHECK(f.shake() == Vec2f{});
 
+        f.events.publish(MoveHadNoEffect{f.wild, f.session().player()}); // nor one that did nothing (D193)
+        f.events.dispatch();
+        f.frame();
+        CHECK(f.shake() == Vec2f{});
+
         f.hit(f.session().player());
         f.frame();
         CHECK(f.shake() != Vec2f{});

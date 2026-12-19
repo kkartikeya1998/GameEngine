@@ -121,7 +121,7 @@ TEST_SUITE("Burst")
         CHECK(f.wasHit(hovering));
     }
 
-    TEST_CASE("a groundOnly one hits only who stands on the map's ground: no hoverer, no jumper, nobody on a rock (D178)")
+    TEST_CASE("a groundOnly one hits only who stands on the map's ground; one who jumped or stands on a rock gets nothing (D178)")
     {
         Fixture f;
         const EntityID standing = f.fighter({440.f, 400.f});
@@ -131,7 +131,7 @@ TEST_SUITE("Burst")
         const EntityID raised = f.fighter({330.f, 400.f});
         f.box({330.f, 400.f}, 20.f, 12.f, 15.f); // lower than the burst is high, so it protects nobody itself
         f.registry.get<ElevationComponent>(within)->z = BurstSystem::kGroundTolerance;
-        f.registry.get<ElevationComponent>(hovering)->z = 8.f;
+        f.fly(hovering, 8.f);
         f.registry.get<ElevationComponent>(jumping)->z = BurstSystem::kGroundTolerance + 0.5f;
         f.registry.get<ElevationComponent>(raised)->z = 15.f;
         const EntityID plain = f.fighter({400.f, 380.f});
@@ -144,6 +144,60 @@ TEST_SUITE("Burst")
             CHECK(f.wasHit(id));
         for (const EntityID id : {hovering, jumping, raised})
             CHECK_FALSE(f.wasHit(id));
+        CHECK(f.timesWithoutEffect(hovering) == 1);
+        CHECK(f.hits.size() == 4); // so nothing for the jumper and the one on the rock
+    }
+
+    TEST_CASE("a groundOnly one has no effect on a flyer in its ellipse, told once, at any height and until it has landed (D193)")
+    {
+        Fixture f;
+        const EntityID hovering = f.fighter({440.f, 400.f});
+        const EntityID above = f.fighter({360.f, 400.f});
+        const EntityID landing = f.fighter({400.f, 420.f});
+        const EntityID landed = f.fighter({400.f, 380.f});
+        const EntityID outside = f.fighter({480.f, 435.f}); // in the bounding box only
+        const EntityID friendly = f.fighter({420.f, 400.f}, BattleSide::Player);
+        f.fly(hovering, 6.f);
+        f.fly(above, 48.f); // the burst is 20 high
+        f.fly(landing, 0.5f, true);
+        f.fly(landed, 0.f);
+        f.registry.get<LocomotionComponent>(landed)->mode = OnFoot{};
+        f.fly(outside, 6.f);
+        f.fly(friendly, 6.f);
+        BurstState state = f.burst();
+        state.shape.groundOnly = true;
+        state.shape.grow = 10.f * Fixture::kDt;
+        f.start(state);
+        f.step(15);
+        for (const EntityID id : {hovering, above, landing})
+        {
+            CHECK(f.timesWithoutEffect(id) == 1);
+            CHECK_FALSE(f.wasHit(id));
+        }
+        CHECK(f.wasHit(landed));
+        CHECK(f.hits.size() == 4);
+    }
+
+    TEST_CASE("a wall between a groundOnly one and a flyer: nothing; another burst hits a flyer at its height")
+    {
+        Fixture f;
+        f.box({440.f, 400.f}, 10.f, 30.f, kUnbounded);
+        f.fly(f.fighter({470.f, 400.f}), 6.f);
+        BurstState state = f.burst();
+        state.shape.groundOnly = true;
+        f.start(state);
+        f.step();
+        CHECK(f.hits.empty());
+
+        Fixture g;
+        const EntityID low = g.fighter({440.f, 400.f});
+        const EntityID high = g.fighter({360.f, 400.f});
+        g.fly(low, 6.f);
+        g.fly(high, 48.f);
+        g.start(g.burst());
+        g.step();
+        CHECK(g.wasHit(low));
+        CHECK(g.hits.size() == 1);
     }
 
     TEST_CASE("thrown off a rock, a groundOnly one lies on the map's ground and hits who stands there; another stays up")

@@ -6,7 +6,8 @@
 // the reserve, joining after a faint, and the end. Outside resolveHits a test
 // ends a battle by setting a side's HealthComponent to 0. A battle with a venue
 // (trainer_battle T01): its phases, and its calls to a stand-in stage
-// (TestBattleStage). Species, types and moves come from fixtures/creatures/.
+// (TestBattleStage). Species, types and moves come from fixtures/creatures/, a type
+// that does nothing to normal ones and its move Lick from fixtures/immunity/.
 #include <doctest/doctest.h>
 
 #include <cstddef>
@@ -123,7 +124,7 @@ namespace
     struct Fixture
     {
         GameConfig cfg = config();
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures"});
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures", "immunity"});
         Random random{1};
         Registry registry;
         EventBus events;
@@ -1155,6 +1156,62 @@ TEST_SUITE("BattleDirector")
         std::vector<MoveHit> hits{f.hit(f.wild, f.player)};
         f.director->resolveHits(hits);
         CHECK(f.cooldownOf(f.player) == doctest::Approx(0.5f));
+    }
+
+    TEST_CASE("a move without effect, by type or on a flyer, is a fact of its own: no HP lost, nobody hurt, the target's dash goes on (D193)")
+    {
+        for (const NoEffectReason reason : {NoEffectReason::Type, NoEffectReason::Flying})
+        {
+            CAPTURE(static_cast<int>(reason));
+            Fixture f;
+            f.readyToFight();
+            f.arm(f.player, "charmander", 5, StatsComponent{10, 10, 10, 10, 10, {}}); // partly normal
+            f.startWild();
+            REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok()); // away from the wild one
+            f.step();
+            f.step();
+            REQUIRE(dashing(f.registry, f.player));
+            f.events.dispatch();
+            const float cooldown = f.cooldownOf(f.player);
+            const PositionComponent at = *f.registry.get<PositionComponent>(f.player);
+
+            int damaged = 0;
+            Subscription sub = f.events.subscribe<CombatantDamaged>([&](const CombatantDamaged &) { ++damaged; });
+            MoveHit hit = f.hit(f.wild, f.player, reason == NoEffectReason::Type ? "lick" : "tackle");
+            if (reason == NoEffectReason::Flying)
+                hit.noEffect = reason;
+            std::vector<MoveHit> hits{hit};
+            f.director->resolveHits(hits);
+
+            CHECK(hits.empty());
+            CHECK(f.hp(f.player) == 24);
+            CHECK(dashing(f.registry, f.player));
+            CHECK_FALSE(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+            CHECK(f.cooldownOf(f.player) == cooldown);
+            const std::vector<MoveHadNoEffect> facts = TestEvents::drain<MoveHadNoEffect>(f.events);
+            CHECK(damaged == 0);
+            REQUIRE(facts.size() == 1);
+            CHECK(facts[0].attacker == f.wild);
+            CHECK(facts[0].target == f.player);
+            CHECK(facts[0].used == hit.move);
+            CHECK(facts[0].reason == reason);
+            CHECK(facts[0].position == Vec2f{at.x, at.y});
+            CHECK(facts[0].head == drawnHeadHeight(f.registry, f.player));
+        }
+    }
+
+    TEST_CASE("a move without effect on one's own side, on a bystander or on one out of HP isn't reported (D193)")
+    {
+        Fixture f;
+        f.readyToFight();
+        const EntityID bystander = f.creature(kTile, 0.f, 20);
+        f.startWild();
+        f.setHP(f.wild, 0);
+        std::vector<MoveHit> hits{f.hit(f.player, f.player), f.hit(f.player, bystander), f.hit(f.player, f.wild)};
+        for (MoveHit &hit : hits)
+            hit.noEffect = NoEffectReason::Flying;
+        f.director->resolveHits(hits);
+        CHECK(TestEvents::drain<MoveHadNoEffect>(f.events).empty());
     }
 
     TEST_CASE("hits of one step are simultaneous: a trade hurts both (D106)")

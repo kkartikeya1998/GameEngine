@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <optional>
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
@@ -24,13 +25,21 @@ namespace AreaHits
     // as that is in its way, it passes over a lower one.
     inline ZSpan topOf(float z, float height) { return ZSpan{z + std::max(0.f, height - 1.f), z + height}; }
 
+    // The `noEffectOn` of an area that affects everyone.
+    struct AffectsAll
+    {
+        std::optional<NoEffectReason> operator()(engine::EntityID) const { return std::nullopt; }
+    };
+
     // One MoveHit for every combatant `area` (with `attacker`, `side`, `move`, `z` and
-    // `hit`) hits now and hasn't hit before: an opponent whom `covers` (given its
+    // `hit`) hits now and hasn't hit before: an opponent whom `covers` (given its id and
     // Volume) accepts, whose span overlaps the `height` above the area's z, and whose middle no
-    // wall or prop parts from `source`.
-    template <typename TArea, typename Covers>
+    // wall or prop parts from `source`. One for whom `noEffectOn` (given its id) has a
+    // reason gets a MoveHit without effect instead, at any height (D193).
+    template <typename TArea, typename Covers, typename NoEffectOn = AffectsAll>
     void collect(const engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
-                 TArea &area, float height, engine::Vec2f source, std::vector<MoveHit> &hits, Covers covers)
+                 TArea &area, float height, engine::Vec2f source, std::vector<MoveHit> &hits, Covers covers,
+                 NoEffectOn noEffectOn = {})
     {
         const ZSpan span{area.z, area.z + height};
         registry.each<CombatantComponent, engine::PositionComponent, engine::CollisionComponent>(
@@ -41,14 +50,15 @@ namespace AreaHits
                 return;
             const auto *elevation = registry.get<ElevationComponent>(id);
             const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, elevation ? elevation->z : 0.f);
-            if (!target.span.overlaps(span) || !covers(target))
+            const std::optional<NoEffectReason> noEffect = noEffectOn(id);
+            if ((!noEffect && !target.span.overlaps(span)) || !covers(id, target))
                 return;
             const engine::Vec2f middle{target.footprint.x + target.footprint.width / 2.f,
                                        target.footprint.y + target.footprint.height / 2.f};
             if (!MovePath::isClear(registry, navigation, spatial, topOf(area.z, height), source, middle))
                 return;
             area.hit.push_back(id);
-            hits.push_back(MoveHit{area.attacker, id, area.move});
+            hits.push_back(MoveHit{area.attacker, id, area.move, noEffect});
         });
     }
 }

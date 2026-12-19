@@ -24,6 +24,7 @@ namespace pokemon_rpg
 {
 using engine::AssetDatabase;
 using engine::Color;
+using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
 using engine::Registry;
@@ -46,18 +47,14 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
     // Damage numbers and the move's hit effect: a fact from the session's battle, shown by presentation.
     subs_.add(events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
     {
-        DamagePopup::HitPopup popup = DamagePopup::of({hit.amount, hit.effectiveness});
-        // From the target's health bar upwards: the line, then the number. Heights of a text's top above the position.
-        const float bar = -HealthBarRenderer::barRects({0.f, 0.f}, hit.head, 1.f, bar_).border.position.y;
-        const float line =
-            popup.label.empty() ? bar : bar + kLineGap + static_cast<float>(DamagePopup::kLabelSize);
-        if (!popup.number.empty())
-            session_.popUp(hit.target, hit.position, std::move(popup.number), popup.color, {popup.size, popup.edge},
-                           line + kLineGap + static_cast<float>(popup.size));
-        if (!popup.label.empty())
-            session_.popUp(hit.target, hit.position, std::move(popup.label), popup.color,
-                           {DamagePopup::kLabelSize, popup.edge}, line);
+        popUpHit(hit.target, hit.position, hit.head, {hit.amount, hit.effectiveness});
         session_.showHit(hit.used, hit.middle);
+    }));
+
+    // A move that did nothing: only words, whatever the reason, and no hit effect.
+    subs_.add(events.subscribe<MoveHadNoEffect>([this](const MoveHadNoEffect &fact)
+    {
+        popUpHit(fact.target, fact.position, fact.head, {.amount = 0, .effectiveness = 0.f});
     }));
 
     // Exp (E05). The level up is LevelUpNotice's, in the HUD.
@@ -90,6 +87,20 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
         session_.mark(alert.entity, Vec2f{0.f, -(head + kMarkerMargin + size)}, "!",
                       Color{255, 230, 64, 255}, alert.seconds);
     }));
+}
+
+void FeedbackPopups::popUpHit(EntityID target, Vec2f position, float head, const DamagePopup::HitFacts &facts)
+{
+    DamagePopup::HitPopup popup = DamagePopup::of(facts);
+    // From the target's health bar upwards: the line, then the number. Heights of a text's top above the position.
+    const float bar = -HealthBarRenderer::barRects({0.f, 0.f}, head, 1.f, bar_).border.position.y;
+    const float line = popup.label.empty() ? bar : bar + kLineGap + static_cast<float>(DamagePopup::kLabelSize);
+    if (!popup.number.empty())
+        session_.popUp(target, position, std::move(popup.number), popup.color, {popup.size, popup.edge},
+                       line + kLineGap + static_cast<float>(popup.size));
+    if (!popup.label.empty())
+        session_.popUp(target, position, std::move(popup.label), popup.color, {DamagePopup::kLabelSize, popup.edge},
+                       line);
 }
 
 } // namespace pokemon_rpg

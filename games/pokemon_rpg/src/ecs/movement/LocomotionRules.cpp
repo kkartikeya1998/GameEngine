@@ -55,6 +55,11 @@ namespace LocomotionRules
             locomotion.mode = OnFoot{};
     }
 
+    bool isFlying(const LocomotionComponent *locomotion)
+    {
+        return locomotion && kindOf(locomotion->mode) == LocomotionKind::Flying;
+    }
+
     bool isLanding(const LocomotionComponent *locomotion)
     {
         const auto *flying = locomotion ? std::get_if<Flying>(&locomotion->mode) : nullptr;
