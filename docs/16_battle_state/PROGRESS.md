@@ -6,9 +6,9 @@ Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), f
 
 ## Next step
 
-The owner runs the tests of BS06 and looks at it in the game (smoke test 1, 4, 5 and 6). All tests up to BS05 have passed.
+**BS07**: drops (*BS07* in [PLAN](PLAN.md#steps)), the last step. All tests up to BS06 have passed.
 
-Then **BS07**: drops ([PLAN](PLAN.md#bs07-drops---m)).
+For BS07, read in the code: `OpponentDefeated` is delivered after the tick, so a map change in that same tick has loaded the new map by then; a drop mustn't land there.
 
 Q1–Q3 are answered (D181, D184, D185). Q4–Q6 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) are about drops: ask them before BS07.
 
@@ -24,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | BS03 | Who isn't in the battle keeps clear of it | done | 7bd019a | 2026-12-19 | Behaviour change. `KeepClearSystem`, `BattleQuery::inBattle`, `DroppedComponent`. Both builds without warnings |
 | BS04 | The controls can come from another state ⚑ | done | 0483d43 | 2026-12-19 | `GameSession::steer`, `tick(frameTime)`, `cameraView`; three keymaps. No behaviour change. Both builds without warnings |
 | BS05 | `BattleState` ⚑ | done | a32e8e5 | 2026-12-19 | `BattleState`, `GameplayState::followBattle`, `StateFactory::makeBattle`. 14 tests in a new suite. Both builds without warnings |
-| BS06 | The battle's HUD moves into it | done, tests pending | 0adc524 | 2026-12-19 | `BattleHudRenderer`; `BattleState` owns the `SendOutNotice` and gets the font. A new suite, `BattleHudRenderer`, with `FrameRecorder.h` and `FrameFixture.h`. Both builds without warnings |
+| BS06 | The battle's HUD moves into it | done | 0adc524, a3ef767 | 2026-12-19 | `BattleHudRenderer`; `BattleState` owns the `SendOutNotice` and gets the font. A new suite, `BattleHudRenderer`, with `FrameRecorder.h` and `FrameFixture.h`. Both builds without warnings |
 | BS07 | Drops ⚑ | todo | | | Behaviour change; a new feature. Q4–Q6 first |
 
 ## Working rules
@@ -46,6 +46,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | BS06 | The owner ran the tests (all pass, after a wrong check in a new one was fixed, a3ef767) and the game: it works |
 | 2026-12-19 | BS06 | What is seen of a battle is drawn by `BattleState`. Read in the code: every tie in the draw order comes out as before, and the line at the next Pokemon (2 s) is over before the state goes (at least 1.5 s of `Ending` and 0.6 s of `Outro`); only a map change cuts it short. The tests weren't run, nor was the game |
 | 2026-12-19 | BS05 | The owner ran the tests (all pass) and the game: it works |
 | 2026-12-19 | BS05 | `BattleState` has the controls, the aim and the menus; `GameplayState` opens and closes it and goes on ticking. No older test had to change. Added to the plan: `GameplayState::session()`, for the tests; left out until BS06: the font. The tests weren't run, nor was the game |
