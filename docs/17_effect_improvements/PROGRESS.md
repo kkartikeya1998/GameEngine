@@ -2,16 +2,9 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: EI05 to be tested and seen, then EI06, "Surf is a thin front" ⚑
+## Next step: EI06, "Surf is a thin front" ⚑
 
-**For the owner first (EI05):**
-
-```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="Burst,Cone,BattleDirector,FeedbackPopups,BattleState,LocomotionRules,AIMoves,GameSession,SessionSchedule,ShippedContent"
-build-debug\PokemonRPG.exe
-```
-
-In viridian_forest: F8, then Whirlpool (key 2) on the flock: "No effect" over each bird in it, no health lost, no splash, and the birds go on. Jump over the Politoed's Whirlpool: no text.
+EI01 to EI05 are tested and seen; nothing is open before this.
 
 **Goal of EI06.** Surf is a front 1.3 tiles wide and 0.25 deep that turns with its aim, and hits when it arrives. Plan: [EI06](PLAN.md#ei06-surf-is-a-thin-front--m-). Decision: D194 (the numbers are proposed). Size M.
 ⚑ The content format and the rules of a fight change. The art stays `tidal-wave` until EI07, so it won't lie on the box yet.
@@ -53,7 +46,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI02 | One white flash when hurt | done | 071079d | 2026-12-19 | `HitFlash::whiteOf`, `battle.hitFlash`. A new suite, `HitFlash`. Both builds without warnings |
 | EI03 | The camera shakes when the player is hit | done | 5ae6a16, dfe974f | 2026-12-19 | `CameraShake`, `CombatantDamaged::hpLost` and `hpMax`, `RenderSystem::cameraView()`, `game.json` `cameraShake`. A new suite, `CameraShake`. Both builds without warnings |
 | EI04 | Popups with decorators | done | 1148599, 8a1e042 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`, `HeadHeight.h`, `CombatantDamaged::head`; engine: `TextOutline`, `stretchX`. Both builds without warnings |
-| EI05 | "No effect" as a fact of the battle ⚑ | done, tests pending | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
+| EI05 | "No effect" as a fact of the battle ⚑ | done | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
 | EI06 | Surf is a thin front ⚑ | todo | | | Behaviour change |
 | EI07 | Surf's new art | todo | | | Needs EI06 |
 | EI08 | Dropped items bounce | todo | | | |
@@ -74,6 +67,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | EI05 | The owner ran the tests (all pass) and the game: it works |
 | 2026-12-19 | EI05 | Done as planned, with the three proposals: a landing flyer counts as flying until it touches down, no hit effect, and a flyer above the burst is told too. The reason is an optional on `MoveHit`, not a second enum beside the event's. `AreaHits::collect` asks who is unaffected before it looks at heights. The tests weren't run, nor was the game. The handover for EI06 written from the source |
 | 2026-12-19 | EI04 | The owner ran the tests (all pass) and the Debug game: the popups are clear now. The Release game was open while it was linked, so it stayed old; linked again. The handover for EI05 written from the source |
 | 2026-12-19 | EI04 | The owner: the damage was behind the health bar until it faded. It started half a tile up, just below the bar, and was sorted by its own height, so behind it. Now it starts above the bar (`CombatantDamaged::head`), and popups have a layer over the bars. To be run and seen again |
