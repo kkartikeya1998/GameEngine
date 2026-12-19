@@ -2,61 +2,37 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: EI04, popups with decorators
+## Next step: EI05, "No effect" as a fact of the battle ⚑
 
-EI01 to EI03 are tested and seen; nothing is open before this.
+**First:** the owner's run of EI04 (below). If something failed, that comes before EI05.
 
-**Goal.** A popup says why a move did much or little: the number, larger or smaller, and a line below it; centred over its owner, with a thin dark shadow. Plan: [EI04](PLAN.md#ei04-popups-with-decorators--m).
-Decision: D192 (by value, not a class chain; don't ask again). Size M. No change to a fight, to the content format or to the engine.
+**Goal.** A move that does nothing says so, and hurts nobody: a flyer over a Whirlpool, and a type that is immune (×0). Plan: [EI05](PLAN.md#ei05-no-effect-as-a-fact-of-the-battle--m-). Decision: D193. Size M. ⚑ A new event, and `MoveHit` changes.
 
-| Hit | Number | Line below |
-|---|---|---|
-| Plain | `-12`, white | none |
-| Super effective | `-24`, larger, gold | `Super effective!`, gold |
-| Not very effective | `-5`, smaller, dull blue | `Not very effective`, dull blue |
-| No effect | none | `No effect`, grey |
+**Read in the source (2026-12-19):**
 
-**How it works today (read in the source, 2026-12-19):**
+- `BurstSystem`'s `advance` drops whoever is above `kGroundTolerance` in the `covers` it hands to `AreaHits::collect`. `covers` gets only a `Volume`, so it can't tell who flies from who jumped: it needs the id too, or
+  `collect` a third answer. `ConeSystem` uses `collect` as well.
+- `collect` asks for the overlap in height first, then `covers`, then a clear way, and then puts the target in `area.hit`. A flyer told "No effect" belongs in `area.hit` too, so it is told once per burst.
+- Who flies: `LocomotionComponent::mode` holds a `Flying`. With `landing` it is still in the air on its way down.
+- `BattleDirector::apply` is where a ×0 hit becomes a `CombatantDamaged` with 0 and then `hurt(target)`. Both must stop for it.
+- `CombatantDamaged` has two subscribers, `FeedbackPopups` (number and the move's hit effect) and `GameplayState` (the shake). Neither hears of a hit without effect then.
+- `DamagePopup::withImmunity` (EI04) makes "No effect". `FeedbackPopups` can ask `DamagePopup::of({0, 0.f})` for the new event, so the words stay in one place.
 
-- `DamagePopup::of(amount, effectiveness)` (`state/`, pure) gives one text and a colour. `FeedbackPopups` passes them to `GameSession::popUp`, which calls `FloatingTextSystem::spawn` half a tile above the owner, always at 16 px.
-- A popup is one entity with one `TextRenderComponent`. Its position is the **top left** of the text, so today it starts at the owner's middle and runs to the right.
-- `FloatingTextSystem::update` fades it by writing `color.a`. `GameplayRenderer` draws every `TextRenderComponent` (its loop is near the end of `render`).
-- The heal's "+N HP" calls `FloatingTextSystem::spawn` itself, not `popUp`. The alert's "!" comes from `spawnMarker` and is centred by hand, with `-0.15f * size` in `FeedbackPopups`.
+**To decide or to ask:** whether a flyer that is landing counts as flying (proposal: yes, until touchdown); whether a ×0 hit still plays the move's hit effect (proposal: no).
 
-**What to change, in this order** (the build is green after each):
+**After it:** EI06, Surf is a thin front ⚑.
 
-1. **Drawing.** `TextRenderComponent` gets `centred` and `shadow`, both false by default. `GameplayRenderer` moves a centred text left by half of `RenderSystem::textWidth`, rounded, and submits the shadow just before the
-   text: same layer and depth, so the order of submission holds. The shadow takes its alpha from the text's, or it stays when the text has faded.
-2. **Spawning.** `FloatingTextSystem::spawn` sets both flags, so every popup gets them ("+N HP", exp and items too), and takes a character size (default `kPopupCharacterSize`); so does `popUp`, with an offset for the line
-   below. `spawnMarker` can be centred too, without its `-0.15f`.
-3. **The decorators.** In `DamagePopup.h`: `HitFacts` (amount, effectiveness), `HitPopup` and the list `kDecorators`, as in the plan. `of` starts with the plain number and applies each. Immunity comes last: it clears the number.
-4. **`FeedbackPopups`** pops up the number and the line, each only if it isn't empty: two entities, which rise and fade alike.
-
-**To decide while doing it, and to say in the report** (proposals): the sizes, 22, 16 and 13 px, and 13 for the line; the line where the popup is now, with the number above it, as lower down it would cover the
-body; the dull blue, light enough to be read on grass.
-
-**Watch out:**
-
-- `textWidth` is 0 for the tests' placeholder font. So put the centring in a small pure function and test that; `ShippedContentTests` (near line 1674) shows how to get the real font.
-- `FrameRecorder` doesn't keep the world's texts, only the call `"text"`. It needs a list of them (position, size, colour) for the tests of the shadow and of the order.
-- A test that draws a dialogue or a menu on the fixture of `BattleStateTests` must set `content.manifest.uiFont` (EI03).
-- "No effect" can't be seen in the game before EI05: no shipped type is immune, and a flyer over a Whirlpool isn't reported yet. Only the tests show it.
-
-**Tests:** `DamagePopup` (all four rows; both texts are replaced), `FeedbackPopups` (the first case counts 2 popups and will have 3; the alert's place, if it is centred by the flag), `GameplayRenderer` (centred, the shadow before its
-text and fading with it), `GameSession` (a popup's size and place).
-
-**Documents to correct:** `game-state-ui.md` (the rows `DamagePopup`, `FeedbackPopups`, `GameplayRenderer`), `game-ecs.md` (`TextRenderComponent`, `FloatingTextSystem::spawn`), `game-session.md` if it names `popUp`.
-
-**For the owner to run then:**
+## To be run by the owner: EI04
 
 ```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DamagePopup,FeedbackPopups,GameplayRenderer,BattleHudRenderer,GameSession,ShippedContent"
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DamagePopup,FeedbackPopups,GameplayRenderer,BattleHudRenderer,GameSession,Presence,ShippedContent"
+build-debug\engine\tests\engine_tests.exe -ts="RenderSystem"
 build-debug\PokemonRPG.exe
 ```
 
-In the game, route_1: Water Gun (key 3) at the wild Bulbasaur: "Not very effective". F8, then Ember (key 1): "Super effective!". Its Tackle on you: the number alone. The exp and a potion picked up are centred too.
-
-**After it:** EI05, "No effect" as a fact of the battle ⚑.
+In the game, route_1: Water Gun (key 3) at the wild Bulbasaur: a small dull blue number, "Not very effective" below it. F8, then Ember (key 1): a larger gold one, "Super effective!". Its Tackle on you: the white number
+alone. All three with a dark border of 1 px, which fades with them. The exp, a potion picked up and the "+N HP" of one used are centred, with a shadow and no border. The "!" of an alert is centred over the head.
+"No effect" can't be seen before EI05.
 
 ## Status
 
@@ -67,7 +43,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI01 | The splash on the target | done | e6fd67e | 2026-12-19 | `ProjectileSystem`: `Contact::body`, `endOn`. Three new tests. Both builds without warnings |
 | EI02 | One white flash when hurt | done | 071079d | 2026-12-19 | `HitFlash::whiteOf`, `battle.hitFlash`. A new suite, `HitFlash`. Both builds without warnings |
 | EI03 | The camera shakes when the player is hit | done | 5ae6a16, dfe974f | 2026-12-19 | `CameraShake`, `CombatantDamaged::hpLost` and `hpMax`, `RenderSystem::cameraView()`, `game.json` `cameraShake`. A new suite, `CameraShake`. Both builds without warnings |
-| EI04 | Popups with decorators | todo | | | |
+| EI04 | Popups with decorators | done, tests pending | 1148599 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`; engine: `TextOutline`. Both builds without warnings |
 | EI05 | "No effect" as a fact of the battle ⚑ | todo | | | Needs EI04. Behaviour change |
 | EI06 | Surf is a thin front ⚑ | todo | | | Behaviour change |
 | EI07 | Surf's new art | todo | | | Needs EI06 |
@@ -89,6 +65,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | EI04 | Done as planned, with the owner's wish of a 1 px border around damage popups, as a decorator of its own. The plan had no change to the engine; the border is one (`TextOutline`), as drawing the text eight times in dark would turn it dark while it fades. The border takes the shadow's place, so the shadow is for the other popups. Settled: 22, 16 and 13 px, 13 for the line; the line where a number alone is, the number 2 px above it; the dull blue is (150, 180, 220). The tests weren't run, nor was the game |
 | 2026-12-19 | EI03 | The owner ran the tests again (all pass) and the game: the feel is perfect, so the numbers stay. The handover for EI04 written from the source |
 | 2026-12-19 | EI03 | The owner ran the tests: all pass but one, "a shake runs out under a dialogue and a menu". The test was wrong, not the game: its manifest names no UI font. Fixed in dfe974f; to be run again |
 | 2026-12-19 | EI03 | Done as planned, and two things the plan didn't have: the aim marker and the battle's area are drawn in the world, so they take the shaken view, from the new `RenderSystem::cameraView()`; and the shake runs out under the menus too, not only under a dialogue. A new hit starts it again with at least what was left. The tests weren't run, nor was the game |
