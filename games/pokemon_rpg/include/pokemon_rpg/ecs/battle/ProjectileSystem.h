@@ -19,8 +19,9 @@ struct ProjectileShape;
 // action whose motion is a ProjectileState, then finishes the action and creates
 // the projectile in the middle of its user; and moves every ProjectileComponent.
 //
-// It flies straight and is over at the first of these, where it leaves a
-// ProjectileEndComponent entity, whichever it was:
+// It flies straight and is over at the first of these. Whichever it was, it leaves a
+// ProjectileEndComponent entity: on the middle of the combatant it hit, at its own
+// height kept within the body (D189), or else where it stopped.
 //   - an opposing combatant its cube touches (the earliest on the way, the lower
 //     id on a tie): one MoveHit. One whose span the cube's misses (it jumped over
 //     it) doesn't stop it. Nor do its own side, reserves and other Pokemon.

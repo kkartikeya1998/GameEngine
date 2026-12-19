@@ -402,8 +402,8 @@ They go on living, but don't get in its way. This is the open world's; in a team
   map, and when its user fights no more. It leaves a `WaveEndComponent` entity there, for its art. `MoveEffectSystem` gives both the art the move names (`effects.travel`, D160, D163); `WaveRenderer` draws a blue square for one without.
 - A projectile (Ember, the `projectile` motion, D164): `ProjectileState` is the cast (both run by `runCastWindups`); `ProjectileSystem`
   then makes a `ProjectileComponent` entity without a collider, which flies to the first opposing combatant (one `MoveHit`), wall, solid
-  prop, edge of the field or map, or its range, swept in short steps. It too is over when its user fights no more. The `ProjectileEndComponent` it leaves becomes
-  the one-shot `effects.impact`, which stands in for `effects.hit`.
+  prop, edge of the field or map, or its range, swept in short steps. It too is over when its user fights no more. The `ProjectileEndComponent` it leaves, on the middle of
+  whom it hit (D189) or else where it stopped, becomes the one-shot `effects.impact`, which stands in for `effects.hit`.
 - A burst (Lava Plume, Whirlpool; the `burst` motion, D166, D167): `BurstState` is the cast; `BurstSystem` then makes a `BurstComponent` entity in the middle of
   the user, or at the aim within `range` (`MovePath::reach` stops it at walls and props), which grows to its ellipse and appends one `MoveHit` per opposing combatant. It goes on if
   its user is hit and is over when its user fights no more. Its art is started by a `BurstStartComponent` entity and doesn't depend on it.

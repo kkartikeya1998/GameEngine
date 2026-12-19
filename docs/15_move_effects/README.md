@@ -159,7 +159,7 @@ The family is part of the id because the pack uses names twice (`fireball-impact
 | `travel` | `travel`, `end` (optional) | A cone: at its user, posed anew as it moves and turns | While it blows; then `end` once, if it had come all the way out |
 | `burst` | `burst` | A burst: where it goes off, on the ground | Once, from the moment it is let go, also if it stops hitting before |
 | `hit` | `hit` | The middle of the target's body | At each hit, once. Not for a projectile |
-| `impact` | `impact` | Where a projectile was over, mirrored with its way but not turned (D164); after a steep shot in two halves (D165) | Once, whatever stopped it |
+| `impact` | `impact` | The middle of whom a projectile hit (D189), else where it was over; mirrored with its way but not turned (D164); after a steep shot in two halves (D165) | Once, whatever stopped it |
 
 An unknown set, one without its clip, or a clip that is played once but loops, stops the start. Changing a move's look is one line.
 Effects and popups play on under a dialogue or the evolution screen, which freeze the world, once no battle runs
@@ -246,7 +246,8 @@ Decided by the owner on 2026-12-19 (D164). `ProjectileSystem` runs them.
   standing beside a wall couldn't shoot along it. So a target pressed against the far side of a very thin prop can be hit through it.
 - **The impact** is one sheet, the flight another, so it has its own key, `impact`. It plays once wherever the projectile is over and takes the
   place of `hit`: a projectile with a `hit`, or one without a `travel`, stops the start, as does an `impact` on another motion.
-  It is drawn over all characters. It isn't turned, because water and acid run down into a puddle, which at this height lies
+  On a hit its pivot is on the middle of the target's footprint, at the projectile's height kept within the target's body (D189);
+  otherwise it is where the projectile stopped. It is drawn over all characters. It isn't turned, because water and acid run down into a puddle, which at this height lies
   roughly on the ground.
 - **A steep shot (D165):** the art shows a hit from the left, so the steeper the shot, the thinner the impact (down to 0.6 of its width), and
   the wider a second, mirrored one on the other side of the hit point. Straight up or down the two are equal. Below `|dir.y|` = 0.35, about 20°,
