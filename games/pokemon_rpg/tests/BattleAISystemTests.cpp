@@ -148,7 +148,7 @@ namespace
             {
                 update();
                 CombatantComponent &c = side(id);
-                c.cooldown = std::max(0.f, c.cooldown - kStep);
+                c.cooldowns[0] = std::max(0.f, c.cooldowns[0] - kStep);
                 if (moveLeft > 0 && --moveLeft == 0)
                     action(id).state = Ready{};
                 if (!attack(id))
@@ -156,7 +156,7 @@ namespace
                 attack(id).reset();
                 action(id).state = UsingMove{{}, "walk", DashState{}};
                 moveLeft = kMoveSteps;
-                c.cooldown = cooldown;
+                c.cooldowns[0] = cooldown;
                 attacks.push_back(static_cast<float>(i) * kStep);
             }
             return attacks;
@@ -191,7 +191,7 @@ namespace
             for (std::size_t i = 0; i < birds.size(); ++i)
             {
                 const EntityID id = birds[i];
-                side(id).cooldown = std::max(0.f, side(id).cooldown - kStep);
+                side(id).cooldowns[0] = std::max(0.f, side(id).cooldowns[0] - kStep);
                 if (movesLeft[i] > 0)
                 {
                     if (--movesLeft[i] == 0)
@@ -204,7 +204,7 @@ namespace
                 attack(id).reset();
                 action(i).state = UsingMove{{}, "walk", DashState{}};
                 movesLeft[i] = kMoveSteps;
-                side(id).cooldown = kCooldown;
+                side(id).cooldowns[0] = kCooldown;
                 attacks.push_back(i);
             }
         }
@@ -307,7 +307,7 @@ TEST_SUITE("BattleAISystem")
         CHECK(longest - shortest > 0.2f);
     }
 
-    TEST_CASE("it rests on until its cooldown is over")
+    TEST_CASE("it rests on until its only move is off cooldown")
     {
         Fixture f;
         const EntityID wild = f.opponent(40.f);

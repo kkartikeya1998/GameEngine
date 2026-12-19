@@ -81,11 +81,30 @@ namespace
         return std::holds_alternative<AIApproaching>(ai.state) || std::holds_alternative<AIAttacking>(ai.state);
     }
 
-    // The move it goes for next, an index into its moves; one that knows a single move
-    // draws nothing.
-    std::size_t drawMove(const BattleAIComponent &ai, Random &random)
+    // Whether an opponent can go for the move now. A new rule against a move belongs here.
+    bool isAvailable(const CombatantComponent &combatant, const AIMove &move)
     {
-        return static_cast<std::size_t>(random.range(0, static_cast<int>(ai.moves.size()) - 1));
+        return combatant.cooldowns[move.slot] <= 0.f;
+    }
+
+    bool hasMove(const Registry &registry, const Member &member)
+    {
+        const CombatantComponent &combatant = *registry.get<CombatantComponent>(member.id); // a fighter has one
+        return std::ranges::any_of(member.ai->moves, [&](const AIMove &move) { return isAvailable(combatant, move); });
+    }
+
+    // The available move it goes for next, an index into its moves; none without one. A
+    // single one isn't drawn.
+    std::optional<std::size_t> drawMove(const Registry &registry, const Member &member, Random &random)
+    {
+        const CombatantComponent &combatant = *registry.get<CombatantComponent>(member.id);
+        std::vector<std::size_t> available;
+        for (std::size_t i = 0; i < member.ai->moves.size(); ++i)
+            if (isAvailable(combatant, member.ai->moves[i]))
+                available.push_back(i);
+        if (available.empty())
+            return std::nullopt;
+        return available[static_cast<std::size_t>(random.range(0, static_cast<int>(available.size()) - 1))];
     }
 
     // A rest of its own length, spent standing or walking round the player either way.
@@ -119,7 +138,7 @@ namespace
         else if (auto *resting = std::get_if<AIResting>(&ai.state))
         {
             resting->left -= dt;
-            if (resting->left <= 0.f && registry.get<CombatantComponent>(member.id)->cooldown <= 0.f)
+            if (resting->left <= 0.f && hasMove(registry, member))
                 ai.state = AIWaiting{};
         }
     }
@@ -138,20 +157,20 @@ namespace
             std::ranges::count_if(able, [](const Member &member) { return hasTurn(*member.ai); }));
         for (; turns < tuning.attackers; ++turns)
         {
-            BattleAIComponent *next = nullptr;
+            const Member *next = nullptr;
             float longest = 0.f;
             for (const Member &member : able)
             {
                 const auto *waiting = std::get_if<AIWaiting>(&member.ai->state);
-                if (waiting && (!next || waiting->time > longest)) // a tie keeps the earlier one in the roster
+                if (waiting && (!next || waiting->time > longest) && hasMove(registry, member))
                 {
-                    next = member.ai;
+                    next = &member; // a tie keeps the earlier one in the roster
                     longest = waiting->time;
                 }
             }
             if (!next)
                 return; // the others attack or rest
-            next->state = AIApproaching{drawMove(*next, random)};
+            next->ai->state = AIApproaching{*drawMove(registry, *next, random)}; // it has one
         }
     }
 
@@ -285,8 +304,10 @@ namespace
 
     // Closes in until its move reaches the player, then attacks: in every step until the
     // move has begun, as BattleDirector may refuse one for a moment.
-    void approach(const Scene &scene, EntityID id, BattleAIComponent &ai, AIApproaching &state, const AABB &box)
+    void approach(const Scene &scene, const Member &member, AIApproaching &state, const AABB &box)
     {
+        const EntityID id = member.id;
+        BattleAIComponent &ai = *member.ai;
         const AIMove &move = ai.moves[state.move];
         const Vec2f from = centreOf(box);
         const AABB target = targetOf(scene, id, ai, move, from);
@@ -302,7 +323,8 @@ namespace
         }
         walk(scene.registry, id, MoveMotionSystem::directionTo(from, centreOf(scene.playerBox), {0.f, 0.f}));
         if (state.outOfReach >= CHOICE_LIMIT)
-            ai.state = AIApproaching{drawMove(ai, scene.random)}; // ends `state`
+            if (const std::optional<std::size_t> next = drawMove(scene.registry, member, scene.random))
+                ai.state = AIApproaching{*next}; // ends `state`
     }
 
     void steer(const Scene &scene, const Member &member)
@@ -335,7 +357,7 @@ namespace
         }
         ai.circling = false;
         if (auto *approaching = std::get_if<AIApproaching>(&ai.state); approaching && box)
-            approach(scene, id, ai, *approaching, *box);
+            approach(scene, member, *approaching, *box);
         else
             stand(registry, id); // a rest, or it knows no move: nothing to close in for
     }

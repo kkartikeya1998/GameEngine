@@ -1473,7 +1473,7 @@ TEST_SUITE("GameSession")
             CAPTURE(slot);
             session->tick(frame(1.0 / 60.0), attacking(slot, right));
             CHECK_FALSE(dashing(registry, session->player()));
-            CHECK(registry.get<CombatantComponent>(session->player())->cooldown == 0.f);
+            CHECK(registry.get<CombatantComponent>(session->player())->cooldowns[0] == 0.f);
         }
         CHECK(registry.get<HealthComponent>(wild)->currentHP == 19);
     }

@@ -25,7 +25,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | Layer | Pieces |
 |---|---|
 | content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
-| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, cooldown), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
+| ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, a cooldown per slot, D174), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`. Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; schedule entries `BattleAI`, `BattleCommands`, `MoveMotion`, `BattleResolve`, `HealthBar` |
@@ -238,7 +238,7 @@ flowchart TD
   are left it is `Lost`, and the beaten one still counts as defeated (D130).
 - `Fled` is checked in `update` after the reserves joined, against the fighting opponents only. The survivors keep their
   HP, after `Lost` too.
-- One that joins gets what an opponent gets at the start (its AI with its reach, cooldown 0) and is stopped. It acts from
+- One that joins gets what an opponent gets at the start (its AI with its reach, cooldowns 0) and is stopped. It acts from
   the next step, as `BattleAI` runs before `BattleCommands`.
 - A faint that doesn't end the battle leaves the player's move alone: a dash goes back to its origin as usual.
 - `onDone` runs last, after all battle state is cleared, so it may start the next battle. The hits left over from the step
@@ -257,7 +257,7 @@ stateDiagram-v2
     AIApproaching --> AIApproaching : 6 s out of reach: draws again
     AIApproaching --> AIWaiting : 3 s without a move, if others wait
     AIAttacking --> AIResting : the move is over, or a hit cut it short
-    AIResting --> AIWaiting : the rest and the cooldown are over
+    AIResting --> AIWaiting : the rest is over and a move is off cooldown
 ```
 
 | State | What it does |
@@ -271,6 +271,7 @@ stateDiagram-v2
   group, finds it free whenever its rest is over, so it never circles.
 - The turn is free in the step a rest begins, so the next one flies in while the last attacker rests. A tie goes to the
   earlier one in the roster.
+- `isAvailable` in `BattleAISystem.cpp` says which moves it can draw: those off cooldown (D174). A new rule against a move goes there.
 - Hurt isn't a state: the state goes on meanwhile, and a hit doesn't make a rest longer.
 - A hit on an opponent that hasn't begun its move doesn't end its turn.
 - The circle: within a quarter of its radius an opponent bends onto it, farther off it heads in or out at an angle. If
@@ -347,7 +348,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 - An opponent on its turn walks straight at the player. It doesn't path around walls (in a group it passes the turn on
   after 3 s), and it ignores its
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
-- An opponent goes for one move at a time (D168), drawn evenly from its `BattleAIComponent::moves` when it gets its turn; with a single move nothing is drawn. It walks up until that move
+- An opponent goes for one move at a time (D168), drawn evenly from those of its `BattleAIComponent::moves` that are off cooldown when it gets its turn; a single one isn't drawn. It walks up until that move
   reaches the player (worked out per `AIMove::Kind` in `BattleAISystem`, with 0.9 of the range), and draws again after 6 s out of reach. It holds a projectile, a burst and a cone back while
   `MovePath::isClear` finds a wall or a prop at the move's height (D169). It aims at the player's box centre, or with `aimsAhead` a projectile and a burst with a range at where the player walks to (D170). It stands while it uses any move.
 - A new motion adds its reach in `AIMoves` (without it no opponent uses the move; `ShippedContentTests` checks every species' moves), its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
@@ -369,7 +370,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
   blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc
   (`BattleError::Airborne`), so no move starts in the air; the press is kept like one on cooldown and fires in the landing step if that comes within `battle.attackBuffer` (M04). Busy and Airborne come
-  from `ActorRules::constraintsOf` (actor_state M01), checked in the order Busy, Hurt (M05b), cooldown, Airborne; a user without an `ActionComponent` is refused before them (`CannotAct`, M02). The opponent never jumps
+  from `ActorRules::constraintsOf` (actor_state M01), checked in the order Busy, Hurt (M05b), the move's cooldown, Airborne; a user without an `ActionComponent` is refused before them (`CannotAct`, M02). The opponent never jumps
   (`BattleAISystem` doesn't, and combatants skip `CreatureAISystem`).
 - A flyer in a battle (actor_state M07c, D114): a combatant whose locomotion is `Flying` hovers at `game.json`
   `flight.battleHeight` (0.1 tile ± the bob: inside Tackle's reach, checked for every dash by `ShippedContentTests`) and
@@ -380,7 +381,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   run in a battle, so it neither lands nor takes off there (a landing under way finishes).
 - Hurt (actor_state M05, D101–D108): every hit that leaves its target with HP hurts it for `battle.hurtTime` (0.2 s),
   either side. The move it was using is interrupted (`ActorAction::hurt` → `interrupt(Hit)`: a dash is put back at its
-  origin) and gives its cooldown back (D107), so after a counter in its windup the hurt side gets the next chance
+  origin) and gives that move's cooldown back (D107), so after a counter in its windup the hurt side gets the next chance
   instead of being locked out. While hurt it stands (`ActorRules`: `moveLocked`, its z still falls, so a target hit in
   the air below the reach lands), `BattleAISystem` leaves it alone, and `useMove` refuses it (`BattleError::Hurt`, kept
   like a press on cooldown: as 0.2 s < the 0.25 s buffer, a press made while hurt fires in the step Hurt ends). A
