@@ -2,17 +2,9 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: EI06 to be tested and seen, then EI07, "Surf's new art"
+## Next step: EI07, "Surf's new art"
 
-**For the owner first (EI06):**
-
-```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="HitShape,Wave,Cone,AIMoves,BattleAISystem,MoveEffect,MoveHitBoxRenderer,Moves,SessionContent,BattleDirector,GameSession,ShippedContent"
-build-debug\PokemonRPG.exe
-```
-
-On route_1, Surf (key 2) in all directions, at a slant too: the dotted magenta box is a thin bar across the way of the wave, turns with the aim and goes 3 tiles. Two opponents in a row are hit one after the other.
-The art is still the old wave, so it doesn't lie on the box: that is EI07. What to feel for: whether Surf hits too rarely now (width 1.3, depth 0.25, 4.5 tiles/s; all in `surf.move.json`).
+EI01 to EI06 are tested and seen; nothing is open before this.
 
 **Goal of EI07.** Surf is drawn as two lines of foam, recoloured, across its way. Plan: [EI07](PLAN.md#ei07-surfs-new-art--s-needs-ei06). Decision: D194 (the last row of the picture; don't ask again). Size S.
 
@@ -53,7 +45,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI03 | The camera shakes when the player is hit | done | 5ae6a16, dfe974f | 2026-12-19 | `CameraShake`, `CombatantDamaged::hpLost` and `hpMax`, `RenderSystem::cameraView()`, `game.json` `cameraShake`. A new suite, `CameraShake`. Both builds without warnings |
 | EI04 | Popups with decorators | done | 1148599, 8a1e042 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`, `HeadHeight.h`, `CombatantDamaged::head`; engine: `TextOutline`, `stretchX`. Both builds without warnings |
 | EI05 | "No effect" as a fact of the battle ⚑ | done | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
-| EI06 | Surf is a thin front ⚑ | done, tests pending | b769cab | 2026-12-19 | `WaveShape::width` and `depth`, `HitShape::convexOverlaps`, `convexEdge` and `boxTowards`. The format of `wave` changed. Both builds without warnings |
+| EI06 | Surf is a thin front ⚑ | done | b769cab | 2026-12-19 | `WaveShape::width` and `depth`, `HitShape::convexOverlaps`, `convexEdge` and `boxTowards`. The format of `wave` changed. Both builds without warnings |
 | EI07 | Surf's new art | todo | | | Needs EI06 |
 | EI08 | Dropped items bounce | todo | | | |
 
@@ -73,6 +65,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | EI06 | The owner ran the tests (all pass) and the game: Surf works well, the numbers stay. A wish for EI07: one of the two lines of foam is the mirror image of the other |
 | 2026-12-19 | EI06 | Done as planned, with the proposed numbers. The wave's back starts at its user's middle, so it reaches 3 tiles as before. `convexOverlaps` and `convexEdge` took the place of the triangle's own functions. The placeholder of a wave without art is an upright box around the footprint, as no rectangle can be drawn turned. Opponents attack with Surf from 2.73 tiles instead of 2.85. The tests weren't run, nor was the game. The handover for EI07 written from the source and the pack |
 | 2026-12-19 | EI05 | The owner ran the tests (all pass) and the game: it works |
 | 2026-12-19 | EI05 | Done as planned, with the three proposals: a landing flyer counts as flying until it touches down, no hit effect, and a flyer above the burst is told too. The reason is an optional on `MoveHit`, not a second enum beside the event's. `AreaHits::collect` asks who is unaffected before it looks at heights. The tests weren't run, nor was the game. The handover for EI06 written from the source |
