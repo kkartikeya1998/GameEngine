@@ -13,6 +13,7 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/world/Map.h"
@@ -55,12 +56,26 @@ struct MoveAreaFixture
 
     ActionComponent &action(engine::EntityID id) { return *registry.get<ActionComponent>(id); }
     void start(const MotionState &motion) { REQUIRE(ActorAction::start(action(user), UsingMove{{}, "attack", motion})); }
+    // `id` flies from now on, `z` above the ground.
+    void fly(engine::EntityID id, float z, bool landing = false)
+    {
+        registry.add<LocomotionComponent>(id).mode = Flying{landing};
+        registry.get<ElevationComponent>(id)->z = z;
+    }
     bool wasHit(engine::EntityID id) const
     {
         for (const MoveHit &hit : hits)
-            if (hit.target == id)
+            if (hit.target == id && !hit.noEffect)
                 return true;
         return false;
+    }
+    // How often `id` was told that the move does nothing to it, as it flies.
+    int timesWithoutEffect(engine::EntityID id) const
+    {
+        int times = 0;
+        for (const MoveHit &hit : hits)
+            times += hit.target == id && hit.noEffect == NoEffectReason::Flying ? 1 : 0;
+        return times;
     }
     engine::Vec2f at(engine::EntityID id)
     {

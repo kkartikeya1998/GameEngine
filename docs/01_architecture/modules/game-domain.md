@@ -258,7 +258,8 @@ With a venue the phases and the stage come around this: [game-battle](game-battl
 
 `resolveHits(hits)` (the `BattleResolve` entry, after the step's moves) applies the step's `MoveHit`s in order and
 empties the buffer. A hit is ignored without a running battle (or after an earlier hit ended it), when attacker or target
-is dead, not a combatant (a reserve, an opponent an earlier hit beat) or out of HP, when both are on the same side, or without a move, stats or species. Otherwise it builds a
+is dead, not a combatant (a reserve, an opponent an earlier hit beat) or out of HP, when both are on the same side, or without a move, stats or species. One without effect (`MoveHit::noEffect`, or a type that does ×0)
+publishes `MoveHadNoEffect` and changes nothing: no HP is lost, and the target isn't hurt (D193). Otherwise it builds a
 `DamageInput` (Attack/Defense for a physical move, Sp. Attack/Sp. Defense for a special one; STAB from the attacker's
 species types; effectiveness from the move's type against the target's species types; a roll from `Random`), lowers the
 target's HP and publishes `CombatantDamaged`. A target left with no HP publishes `CombatantFainted`; then `settle` defeats

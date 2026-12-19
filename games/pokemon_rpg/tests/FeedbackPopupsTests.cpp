@@ -138,22 +138,29 @@ TEST_SUITE("FeedbackPopups")
 
     TEST_CASE("a plain hit shows only its number and one without effect only its line, both just above the bar (EI04)")
     {
-        for (const float effectiveness : {1.f, 0.f})
+        for (const bool effect : {true, false})
         {
-            CAPTURE(effectiveness);
+            CAPTURE(effect);
             Fixture fixture;
-            CombatantDamaged hit;
-            hit.target = fixture.session->player();
-            hit.amount = 12;
-            hit.effectiveness = effectiveness;
-            hit.position = {100.f, 200.f};
-            hit.head = 50.f;
-            fixture.events.publish(hit);
+            const EntityID player = fixture.session->player();
+            if (effect)
+            {
+                CombatantDamaged hit;
+                hit.target = player;
+                hit.amount = 12;
+                hit.position = {100.f, 200.f};
+                hit.head = 50.f;
+                fixture.events.publish(hit);
+            }
+            else
+                fixture.events.publish(
+                    MoveHadNoEffect{{}, player, {}, NoEffectReason::Flying, {100.f, 200.f}, 50.f});
             fixture.events.dispatch();
 
             const std::vector<Popup> popups = fixture.shown();
             REQUIRE(popups.size() == 1);
-            CHECK(popups[0].text == (effectiveness > 0.f ? "-12" : "No effect"));
+            CHECK(popups[0].owner == player);
+            CHECK(popups[0].text == (effect ? "-12" : "No effect"));
             CHECK(popups[0].position ==
                   Vec2f{100.f, fixture.barTop(200.f, 50.f) - 2.f - static_cast<float>(popups[0].size)});
         }

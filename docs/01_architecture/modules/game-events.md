@@ -20,6 +20,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
 | `BattleStarted` | `player`, `opponents` (in joining order; those beyond `atOnce` wait in reserve; group_battle G02) | `BattleDirector::start` | no game subscriber today (tests observe it) |
 | `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `hpLost` (not more than the target had), `hpMax`, `effectiveness`, `position` (the target's, at the hit), `used` (the move's handle), `middle` (of the target's body as drawn), `head` (how far above `position` its head was drawn) | `BattleDirector::resolveHits` (B08) | `FeedbackPopups`: the damage popup and the move's hit effect; `GameplayState`: the shake, if the player was hit (D191) |
+| `MoveHadNoEffect` | `attacker`, `target`, `used` (the move's handle), `reason` (`NoEffectReason`: `Type`, its type is immune to the move's; `Flying`, it flies and the move lies on the ground), `position` and `head` as `CombatantDamaged`'s | `BattleDirector::resolveHits`, in place of `CombatantDamaged`: no HP lost, nobody hurt (effect_improvements EI05, D193). One who dodged (a jump, a rock) isn't reported | `FeedbackPopups`: "No effect" |
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `OpponentDefeated` (an opponent) and the `BattleEnded` (the player or the last opponent) of the same hit | no game subscriber today (tests observe it) |
 | `OpponentDefeated` | `player`, `opponent` (dead if it was wild), and what it was: `species`, `level`, `wild`, read before a wild one is destroyed (group_battle G01, D131), and `team`: it fought in a led team, the leader too (trainer_battle T06a), `leader`: it is that leader, and `position`: where it stood, a dash taken back; none if it was in no place (battle_state BS07) | `BattleDirector`, once per opponent without HP, whatever took it, before any `BattleEnded` | `ProgressionService`: exp for a wild opponent (E05) or one of a team (D153). `DropService`: what it leaves on the ground (D187) |
 | `OpponentSentOut` | `player`, `opponent`, `species` | `BattleDirector`, once for each opponent that joins in a `SendOut` (trainer_battle T06b), so only with a venue and not for those who fight from the start | `SendOutNotice`: "Charmander joins in!" |
@@ -90,6 +91,15 @@ classDiagram
         +position Vec2f
         +used AssetHandle~MoveMetadata~
         +middle Vec2f
+        +head float
+    }
+    class MoveHadNoEffect {
+        +attacker EntityID
+        +target EntityID
+        +used AssetHandle~MoveMetadata~
+        +reason NoEffectReason
+        +position Vec2f
+        +head float
     }
     class CombatantFainted {
         +entity EntityID
@@ -131,6 +141,7 @@ classDiagram
     BattleDirector ..> BattleStarted : publishes
     BattleDirector ..> BattleEnded : publishes
     BattleDirector ..> CombatantDamaged : publishes
+    BattleDirector ..> MoveHadNoEffect : publishes
     BattleDirector ..> CombatantFainted : publishes
     BattleDirector ..> OpponentDefeated : publishes
     BattleDirector ..> OpponentSentOut : publishes
@@ -161,6 +172,6 @@ director ignores it because its actor is no longer alive.
 
 | Topic | File |
 |---|---|
-| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`, `Alerted`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
+| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `NoEffectReason`, `MoveHadNoEffect`, `CombatantFainted`, `OpponentDefeated`, `OpponentSentOut`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`, `Alerted`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
 | Producers | `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/domain/progression/EvolutionService.cpp` |
 | Subscribers | `games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |

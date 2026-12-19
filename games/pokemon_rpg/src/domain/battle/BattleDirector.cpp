@@ -99,6 +99,13 @@ namespace
         return health ? health->currentHP : 0;
     }
 
+    // Where it is; {0, 0} without a PositionComponent.
+    Vec2f placeOf(const Registry &registry, EntityID id)
+    {
+        const auto *pos = registry.get<PositionComponent>(id);
+        return pos ? Vec2f{pos->x, pos->y} : Vec2f{0.f, 0.f};
+    }
+
     // Whether an entity has any of these components.
     template <typename... Ts>
     bool hasAny(const Registry &registry)
@@ -620,6 +627,11 @@ bool BattleDirector::apply(const MoveHit &hit)
         return false;
     if (hpOf(registry_, hit.attacker) <= 0 || hpOf(registry_, hit.target) <= 0)
         return false;
+    if (hit.noEffect)
+    {
+        reportNoEffect(hit, *hit.noEffect);
+        return true;
+    }
 
     const auto *attacker = registry_.get<CreatureComponent>(hit.attacker);
     const auto *target = registry_.get<CreatureComponent>(hit.target);
@@ -634,6 +646,12 @@ bool BattleDirector::apply(const MoveHit &hit)
         return false; // validated at load; only a test's database could lack it
     const Species &attackerSpecies = assets_.get(attacker->species);
     const Species &targetSpecies = assets_.get(target->species);
+    const float effectiveness = DamageCalc::effectiveness(*moveType, targetSpecies.types);
+    if (effectiveness <= 0.f)
+    {
+        reportNoEffect(hit, NoEffectReason::Type);
+        return true;
+    }
 
     const bool physical = move.category == MoveCategory::Physical;
     DamageInput input;
@@ -642,13 +660,11 @@ bool BattleDirector::apply(const MoveHit &hit)
     input.attack = physical ? attackerStats->attack : attackerStats->spAttack;
     input.defense = physical ? targetStats->defense : targetStats->spDefense;
     input.stab = DamageCalc::stabFor(move.type, attackerSpecies.types);
-    input.effectiveness = DamageCalc::effectiveness(*moveType, targetSpecies.types);
+    input.effectiveness = effectiveness;
     input.roll = DamageCalc::roll(random_);
     const int amount = DamageCalc::damage(input);
 
-    Vec2f where{0.f, 0.f};
-    if (const auto *pos = registry_.get<PositionComponent>(hit.target))
-        where = {pos->x, pos->y};
+    const Vec2f where = placeOf(registry_, hit.target);
     const int hpLost = health_.damage(hit.target, amount); // the event reports the move's damage too, even past 0 HP
     const int hpMax = registry_.get<HealthComponent>(hit.target)->maxHP; // it has HP, checked above
     const int hpLeft = hpOf(registry_, hit.target);
@@ -668,6 +684,14 @@ bool BattleDirector::apply(const MoveHit &hit)
     else
         hurt(hit.target);
     return true;
+}
+
+void BattleDirector::reportNoEffect(const MoveHit &hit, NoEffectReason reason)
+{
+    events_.publish(MoveHadNoEffect{hit.attacker, hit.target, hit.move, reason, placeOf(registry_, hit.target),
+                                    drawnHeadHeight(registry_, hit.target)});
+    LOG_DEBUG(std::format("BattleDirector: {} had no effect on {} with {} ({})", hit.attacker.index, hit.target.index,
+                          assets_.get(hit.move).name, reason == NoEffectReason::Flying ? "it flies" : "its type"));
 }
 
 bool BattleDirector::fled() const

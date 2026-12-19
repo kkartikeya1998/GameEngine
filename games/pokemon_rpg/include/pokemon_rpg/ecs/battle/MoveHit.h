@@ -1,7 +1,10 @@
 #pragma once
+#include <optional>
+
 #include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/events/BattleEvents.h"
 
 namespace pokemon_rpg
 {
@@ -13,6 +16,7 @@ struct MoveHit
     engine::EntityID attacker;
     engine::EntityID target;
     engine::AssetHandle<MoveMetadata> move;
+    std::optional<NoEffectReason> noEffect{}; // why it does nothing to the target (D193); none: a hit
 };
 
 } // namespace pokemon_rpg

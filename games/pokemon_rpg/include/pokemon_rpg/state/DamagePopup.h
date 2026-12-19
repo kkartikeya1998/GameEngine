@@ -24,7 +24,7 @@ namespace DamagePopup
     struct HitFacts
     {
         int amount = 0;
-        float effectiveness = 1.f; ///< CombatantDamaged::effectiveness: > 1 super effective, < 1 not very, 0 no effect
+        float effectiveness = 1.f; ///< > 1 super effective, < 1 not very, 0 no effect (MoveHadNoEffect)
     };
 
     /// What is shown of it. An empty text isn't shown.

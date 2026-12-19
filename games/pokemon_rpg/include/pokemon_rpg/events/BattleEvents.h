@@ -38,9 +38,9 @@ struct BattleStarted
 };
 
 /// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
-/// HP (0 against an immune target), leaving it `hpLeft` of `hpMax`. `hpLost` is
+/// HP, at least 1, leaving it `hpLeft` of `hpMax`. `hpLost` is
 /// what it really lost: `amount`, but not more than it had. `effectiveness` is
-/// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
+/// the type multiplier (×2 super effective, ×0.5 not very); at ×0 it is a MoveHadNoEffect.
 /// `move` is the move's display name and `used` the move itself. `position` is
 /// where the target was and `middle` the middle of its body as drawn (bodyMiddle),
 /// as a fainted wild target is gone by the time the event is delivered. `head` is how
@@ -58,6 +58,24 @@ struct CombatantDamaged
     engine::Vec2f position{0.f, 0.f};
     engine::AssetHandle<MoveMetadata> used{};
     engine::Vec2f middle{0.f, 0.f};
+    float head = 0.f;
+};
+
+/// Why a move does nothing to one it reaches (D193). Type: its type is immune to
+/// the move's (×0). Flying: it flies, and the move lies on the ground (groundOnly).
+enum class NoEffectReason : std::uint8_t { Type, Flying };
+
+/// BattleDirector::resolveHits: `attacker`'s move `used` reached `target` and did
+/// nothing to it: no HP lost, not hurt, its own move goes on. In place of
+/// CombatantDamaged, never with it. One who dodged the move (a jump, a rock) isn't
+/// reported. `position` and `head` as CombatantDamaged's.
+struct MoveHadNoEffect
+{
+    engine::EntityID attacker;
+    engine::EntityID target;
+    engine::AssetHandle<MoveMetadata> used{};
+    NoEffectReason reason = NoEffectReason::Type;
+    engine::Vec2f position{0.f, 0.f};
     float head = 0.f;
 };
 

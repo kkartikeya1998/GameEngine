@@ -275,7 +275,7 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 - **Both:** each opponent is hit once per use. Hoverers are hit, except by Whirlpool; a jump clears them all. A wall, or a solid prop as high as the move, protects whoever is behind it,
   but the art is still drawn over it.
 - **A burst** (`BurstSystem`) frees its user as soon as it is let go, and a hit on the user doesn't stop it. One at the mouse goes off in front of a wall that is in the way, and inside the field.
-- **Whirlpool is `groundOnly`** (D178, step 7a): it goes down into the ground, so it hits nobody above it: no hovering bird until it has landed, nobody on a rock or box. A jump dodges it for nearly
+- **Whirlpool is `groundOnly`** (D178, step 7a): it goes down into the ground, so it hits nobody above it: no hovering bird until it has landed, nobody on a rock or box. Over a flyer "No effect" pops up (D193), over the others nothing. A jump dodges it for nearly
   all of its 0.55 s (before, about 0.35 s). The pool lies on the map's ground even if its user stands on a rock. Its `height` (0.3) only says which walls and props are in the way.
   *Later, maybe:* opponents don't draw it while the player stands on something (`isAvailable` in `BattleAISystem.cpp`). Not needed now: only the Politoed has it, and its field has no props.
 - **A cone** (`ConeSystem`) keeps its user busy while it blows, but the user walks. It goes with the user and turns to the point it was aimed at; if that is nearer than its
@@ -292,7 +292,7 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 
 **Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on keys 1 to 4, until the next scene. Whirlpool takes the place of Water Gun
 (both are on the Squirtle's own keys 3 and 4 without F8), Lava Plume that of Seed Bomb, and Flamethrower that of Acid.
-For `groundOnly`: on route_1 Whirlpool (key 4) hits the wild Bulbasaur; in viridian_forest it does nothing to the flock, and the Politoed's can be jumped over.
+For `groundOnly`: on route_1 Whirlpool (key 4) hits the wild Bulbasaur; in viridian_forest the flock gets "No effect", and the Politoed's can be jumped over.
 
 ## 12. Opponents use their moves (step 5)
 

@@ -26,8 +26,9 @@ struct MoveHit;
 // Every opposing combatant in its reach (reachOf) and at its height is hit once, unless
 // a wall, or a prop as high as the burst, is between the burst's middle and the
 // target's. One that is groundOnly (Whirlpool, D178) lies on the map's ground, z 0, also
-// when it is thrown off a rock, and hits only who has their feet there: no hoverer, no
-// jumper and nobody on a prop. It is over when it has grown, or when its attacker no longer fights; a hit
+// when it is thrown off a rock, and hits only who has their feet there. It has no effect on
+// who flies, at any height and until touchdown: a MoveHit that says so, once (D193). A
+// jumper or somebody on a prop dodged it: nothing. It is over when it has grown, or when its attacker no longer fights; a hit
 // on the attacker doesn't end it.
 // ---------------------------------------------------------------------------
 namespace BurstSystem
