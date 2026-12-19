@@ -30,7 +30,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; the schedule's battle group, which runs only in a battle, and `BattleAftermath`, which ends what one left (battle_state BS02, [game-session](game-session.md) §5.1) |
-| state | `BattleState` (the battle's controls, aim and menus, battle_state BS05); `AttackCommand(slot)` on keys 1–4, `RepeatAttackCommand` on a right click, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
+| state | `BattleState` (the battle's controls, aim and menus, battle_state BS05) with its `BattleHudRenderer` (what is seen of a battle but the world and the player's HUD, BS06); `AttackCommand(slot)` on keys 1–4, `RepeatAttackCommand` on a right click, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05); in the west the Politoed (press, level 7) that leads a Charmander (5) and a Bulbasaur (6) in `meadow_field`, with its script `interactions/teams/politoed_battle` (trainer_battle T08, D159) |
 
 ## 2. Important types
@@ -200,7 +200,7 @@ flowchart TD
     C --> D["BattleCommands: BattleDirector::update: cooldowns, defeats, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
     D --> E["MoveMotion: winds up while it may walk, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
     E --> F["BattleResolve: resolveHits: DamageCalc → HP, CombatantDamaged; no HP left → CombatantFainted; an opponent: OpponentDefeated, the next one joins; the player or the last opponent: the end"]
-    F --> G["PostUpdate HealthBar: bars ease towards the HP; GameplayRenderer draws bars and the aim marker, FeedbackPopups makes the damage popups"]
+    F --> G["PostUpdate HealthBar: bars ease towards the HP; BattleHudRenderer draws bars and the aim marker, FeedbackPopups makes the damage popups"]
 ```
 
 ### 5.3 The end
@@ -357,9 +357,9 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 | What | How |
 |---|---|
 | The fade | `BattleFadeRenderer`, last in the frame, over the world and the HUD: from clear to black and back in `Intro` and `Outro`, by `phaseProgress()`. Black for the middle fifth, as the world changes in the first step past the middle and a slow frame draws it some steps later. A menu opened meanwhile lies over it. With `battle.fade` 0 nothing is drawn |
-| Health bars, aim marker, opponents' list | `GameplayRenderer` leaves them out until the field is there (`Intro` and not `atVenue()`), although the battle has begun |
+| Health bars, aim marker, opponents' list | `BattleHudRenderer` leaves them out until the field is there (`Intro` and not `atVenue()`), although the battle has begun |
 | The camera | The `Camera` entry: while `atVenue()` and the field fits the view (8 × 4.5 tiles), it rests on the field's middle, still kept inside the map. In a larger field it follows the player as ever. It jumps there and back while the screen is black |
-| "Charmander joins in!" | `OpponentSentOut`, published in `SendOut` after `bringIn` for each that joins, so not for the leader → `SendOutNotice` → `SendOutNoticeRenderer`: top centre, 2 s, the fight goes on. Several sent out at once are listed |
+| "Charmander joins in!" | `OpponentSentOut`, published in `SendOut` after `bringIn` for each that joins, so not for the leader → `SendOutNotice` → `SendOutNoticeRenderer`: top centre, 2 s, the fight goes on. `BattleState` owns the notice, so it goes with the battle at the latest. Several sent out at once are listed |
 
 ### 5.7 Who isn't in the battle (battle_state BS03, D181, D185)
 
@@ -440,5 +440,5 @@ They go on living, but don't get in its way. This is the open world's; in a team
 | Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |
-| Presentation | `games/pokemon_rpg/src/state/BattleState.cpp`, `GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `PlayerHudRenderer`, `OpponentListRenderer`, `BattleFadeRenderer`, `SendOutNotice`, `SendOutNoticeRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
+| Presentation | `games/pokemon_rpg/src/state/BattleState.cpp`, `BattleHudRenderer.cpp`, `GameplayState.cpp`, `GameplayRenderer.cpp`, `FeedbackPopups.cpp`, `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `PlayerHudRenderer`, `OpponentListRenderer`, `BattleFadeRenderer`, `SendOutNotice`, `SendOutNoticeRenderer`, `DamagePopup` in `pokemon_rpg/state/` |
 | Shipped content | `games/pokemon_rpg/assets/interactions/wild_battle.interaction.json`, `wild_ambush.interaction.json`, `swarm_battle.interaction.json`, `swarm_ambush.interaction.json`, `teams/politoed_battle.interaction.json`, `games/pokemon_rpg/maps/route_1.tmj`, `games/pokemon_rpg/maps/viridian_forest.tmj` |

@@ -10,6 +10,7 @@
 namespace pokemon_rpg
 {
 using engine::EntityID;
+using engine::FontHandle;
 using engine::IGameState;
 
 namespace StateFactory
@@ -19,9 +20,9 @@ namespace StateFactory
         return std::make_unique<GameplayState>(ctx);
     }
 
-    std::unique_ptr<IGameState> makeBattle(GameContext ctx, GameSession &session)
+    std::unique_ptr<IGameState> makeBattle(GameContext ctx, GameSession &session, FontHandle font)
     {
-        return std::make_unique<BattleState>(ctx, session);
+        return std::make_unique<BattleState>(ctx, session, font);
     }
 
     std::unique_ptr<IGameState> makePause(GameContext ctx)

@@ -13,7 +13,7 @@ namespace engine { class EventBus; }
 namespace pokemon_rpg
 {
 /// @file SendOutNotice.h
-/// The line at a led team's next Pokemon (trainer_battle T06b): GameplayState owns one per session.
+/// The line at a led team's next Pokemon (trainer_battle T06b): BattleState owns one, so a line goes with its battle.
 
 /// Subscribes to OpponentSentOut for as long as it lives, and shows the species'
 /// name of the one sent out for kSeconds of update() time. Those sent out at
@@ -32,8 +32,8 @@ public:
     /// if `events` is gone.
     SendOutNotice(engine::EventBus &events, const engine::AssetDatabase &assets);
 
-    /// Advances the notice by `dt` seconds. GameplayState calls it from its
-    /// update, so the notice waits while an overlay freezes gameplay.
+    /// Advances the notice by `dt` seconds. BattleState calls it from its
+    /// update, so the notice waits while an overlay freezes the battle.
     void update(float dt);
 
     /// The notice to draw this frame, or none. Its names are valid until the

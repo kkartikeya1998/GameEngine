@@ -1,7 +1,7 @@
 // Tests for the battle area (group_battle G08): BattleArea
 // (pokemon_rpg/domain/battle/BattleArea.h) and how BattleAreaRenderer
 // (pokemon_rpg/state/BattleAreaRenderer.h) draws it. Where a battle's area is:
-// BattleDirectorTests; its place in a frame: GameplayRendererTests.
+// BattleDirectorTests; its place in a frame: BattleHudRendererTests.
 #include <doctest/doctest.h>
 
 #include <array>

@@ -11,12 +11,19 @@
 namespace pokemon_rpg
 {
 using engine::CameraView;
+using engine::FontHandle;
 using engine::FrameTime;
 using engine::InputManager;
+using engine::RenderSystem;
 using engine::windowToWorld;
 
-BattleState::BattleState(GameContext ctx, GameSession &session)
-    : ctx_(ctx), session_(session), bindings_(GameplayBindings::makeBattle())
+BattleState::BattleState(GameContext ctx, GameSession &session, FontHandle font)
+    : ctx_(ctx),
+      session_(session),
+      bindings_(GameplayBindings::makeBattle()),
+      font_(font),
+      hud_(ctx.engine.assets, ctx.engine.input, ctx.config),
+      sentOut_(ctx.events, ctx.engine.assets)
 {
     LOG_INFO("Creating state");
 }
@@ -31,7 +38,7 @@ void BattleState::onExit()
     LOG_INFO("Exiting state");
 }
 
-void BattleState::update(const FrameTime &)
+void BattleState::update(const FrameTime &frameTime)
 {
     LOG_TRACE("Updating state");
     const InputManager &input = ctx_.engine.input;
@@ -43,7 +50,7 @@ void BattleState::update(const FrameTime &)
         ctx_.engine.states.push(intent.openPause
                                     ? StateFactory::makePause(ctx_)
                                     : StateFactory::makeInventory(ctx_, session_.inventory(), session_.player()));
-        return;
+        return; // the world doesn't run this frame, so the line holds too
     }
 
     // An attack press aims at the mouse in the world, through the camera view
@@ -52,6 +59,12 @@ void BattleState::update(const FrameTime &)
         intent.control.attack->aim =
             windowToWorld(input.mousePosition(), input.windowSize(), session_.cameraView().value_or(CameraView{}));
     session_.steer(intent.control);
+    sentOut_.update(static_cast<float>(frameTime.dt));
+}
+
+void BattleState::render(RenderSystem &renderSystem, const FrameTime &)
+{
+    hud_.render(renderSystem, session_, font_, sentOut_.shown());
 }
 
 } // namespace pokemon_rpg

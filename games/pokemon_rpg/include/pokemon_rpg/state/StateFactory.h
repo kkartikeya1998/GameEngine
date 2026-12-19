@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "engine/ecs/EntityID.h"
+#include "engine/resources/ResourceHandles.h"
 #include "pokemon_rpg/core/GameContext.h"
 #include "engine/state/IGameState.h"
 
@@ -24,8 +25,8 @@ struct EvolutionView;
 namespace StateFactory
 {
     std::unique_ptr<engine::IGameState> makeGameplay(GameContext ctx);
-    // `session` is GameplayState's, below the battle's state on the stack.
-    std::unique_ptr<engine::IGameState> makeBattle(GameContext ctx, GameSession &session);
+    // `session` is GameplayState's, below the battle's state on the stack; `font` its UI font.
+    std::unique_ptr<engine::IGameState> makeBattle(GameContext ctx, GameSession &session, engine::FontHandle font);
     std::unique_ptr<engine::IGameState> makePause(GameContext ctx);
     std::unique_ptr<engine::IGameState> makeInventory(GameContext ctx, InventoryService &inventory, engine::EntityID player);
     std::unique_ptr<engine::IGameState> makeDialogue(GameContext ctx, std::string text, std::function<void()> onDone = {});

@@ -2,7 +2,7 @@
 // T02, D148): what one who is away keeps, what no longer finds it, and where
 // and how it comes back. On an open map of 64 px tiles with the session's own
 // navigation and index. A whole step with one who is away: SessionScheduleTests;
-// that it isn't drawn: GameplayRendererTests; who fights: SwarmQueryTests.
+// that it isn't drawn: GameplayRendererTests and BattleHudRendererTests; who fights: SwarmQueryTests.
 #include <doctest/doctest.h>
 
 #include <string>

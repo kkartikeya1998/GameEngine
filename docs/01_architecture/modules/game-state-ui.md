@@ -7,7 +7,7 @@ every layer up to `session`, and each other.
 
 The screens on the engine's state stack and the menu helpers they draw with. `GameplayState` owns the
 `GameSession`, turns keys into a `GameplayIntent`, ticks the session and has its `GameplayRenderer` draw the world. While a battle runs `BattleState` is above it, with the
-player's controls and menus; the world goes on below (D179). Overlays (`PauseState`,
+player's controls and menus and the battle's HUD; the world goes on below (D179). Overlays (`PauseState`,
 `InventoryState`, `DialogueState`) are pushed on top; they get services (`InventoryService&`, the state
 machine), never the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
 domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutionPresenter` by pushing the dialogues and
@@ -17,12 +17,13 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns two `KeyBindings<GameplayIntent>` (`exploration_`, `debug_`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>`, `optional<LevelUpNotice>` and `optional<SendOutNotice>` (made in `onEnter`, the last three after the session; reset in `onExit`, the session last). Outside a battle it opens Pause and Inventory and steers the session; always it advances both notices by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown(), sentOut_->shown())`. `followBattle`, before and after the tick, pushes `BattleState` when `battles().isRunning()` and removes it (`StateMachine::remove`, never `pop`: a loss has just pushed its dialogue) when not (D182). `session()`: for tests. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`). |
-| `BattleState` | The player's side of a battle (battle_state BS05, D179): polls `makeBattle()`, opens Pause and Inventory, sets an attack press's aim to `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10), and steers the session. Never ticks it. `blocksUpdateBelow()` is true only in a frame in which it opened a menu, so the world stops at once. Draws nothing until BS06. |
-| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt, sentOut = nullopt)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const InputManager&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), the running battle's area (`BattleAreaRenderer`), the shadows (`ShadowRenderer`), every sprite but a faint's picture in the hidden part of a blink (`FaintEffect::isHidden`, D176; `ShadowRenderer` leaves its shadow out too) (bottom-centred at its position raised by its `ElevationComponent::z`, plus `SpriteFrameComponent::offset` × render scale, the clip's pivot, H02; its depth `spriteDepth(asset, pos)`, or with an elevation `spriteDepth(asset, pos, floor)` = max(that, `floor.depth + kFloorDepthStep`), so it draws in front of the box it is over or stands on, H04; with its `SpriteFlashComponent::white` as `flash`, E07; with an `EffectPoseComponent` raised by its z, stretched, turned and mirrored around that point, D160, D165, and only its rows above or below a line for one half of a ring, D167; Debug: its collider's footprint, at the position, and, when the box has a height, its top: the footprint raised by the top), a wave without art (`WaveRenderer`), in Debug the hit boxes of the moves (`MoveHitBoxRenderer`), `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's view), entity text (only with a valid font), `PlayerHudRenderer`, `OpponentListRenderer`, `SendOutNoticeRenderer`, `BattleFadeRenderer` (section 5.2). In the Intro of a battle with a venue the health bars, the aim marker and the list wait until its field is there (trainer_battle T06b, D152). |
+| `GameplayState` | Owns two `KeyBindings<GameplayIntent>` (`exploration_`, `debug_`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>` and `optional<LevelUpNotice>` (made in `onEnter`, the last two after the session; reset in `onExit`, the session last). Outside a battle it opens Pause and Inventory and steers the session; always it advances the notice by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown())`. `followBattle`, before and after the tick, pushes `BattleState` when `battles().isRunning()` and removes it (`StateMachine::remove`, never `pop`: a loss has just pushed its dialogue) when not (D182). `session()`: for tests. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`). |
+| `BattleState` | The player's side of a battle (battle_state BS05, D179): polls `makeBattle()`, opens Pause and Inventory, sets an attack press's aim to `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10), and steers the session. Never ticks it. `blocksUpdateBelow()` is true only in a frame in which it opened a menu, so the world stops at once. It is made with `GameplayState`'s font and owns a `BattleHudRenderer` and the `SendOutNotice`, which it advances by the frame dt, but not in a frame in which it opened a menu, as the world stands still then; `render` draws the battle's HUD with both (BS06). |
+| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`), every sprite but a faint's picture in the hidden part of a blink (`FaintEffect::isHidden`, D176; `ShadowRenderer` leaves its shadow out too) (bottom-centred at its position raised by its `ElevationComponent::z`, plus `SpriteFrameComponent::offset` × render scale, the clip's pivot, H02; its depth `spriteDepth(asset, pos)`, or with an elevation `spriteDepth(asset, pos, floor)` = max(that, `floor.depth + kFloorDepthStep`), so it draws in front of the box it is over or stands on, H04; with its `SpriteFlashComponent::white` as `flash`, E07; with an `EffectPoseComponent` raised by its z, stretched, turned and mirrored around that point, D160, D165, and only its rows above or below a line for one half of a ring, D167; Debug: its collider's footprint, at the position, and, when the box has a height, its top: the footprint raised by the top), a wave without art (`WaveRenderer`), in Debug the hit boxes of the moves (`MoveHitBoxRenderer`), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). What a battle adds is `BattleHudRenderer`'s. |
+| `BattleHudRenderer` | Draws what is seen of the running battle beside its world (battle_state BS06): `render(renderSystem, const GameSession&, font, sentOut = nullopt)`, called by `BattleState::render`, so after `GameplayRenderer` in the same frame. Holds only references (`const AssetDatabase&`, `const InputManager&`, `const GameConfig&`), no state. In order: `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's `cameraView()`), `OpponentListRenderer`, `SendOutNoticeRenderer`, `BattleFadeRenderer`. In the Intro of a battle with a venue the health bars, the aim marker and the list wait until its field is there (trainer_battle T06b, D152). Nothing at all without a battle, as `BattleState` may be a frame behind (D182). |
 | `FeedbackPopups` | The popups and markers of gameplay facts (R13). Its constructor `(EventBus&, GameSession&)` subscribes, in an `engine::SubscriptionSet` (its last member), to `CombatantDamaged` → `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08) and `session.showHit(used, middle)` (the move's hit effect), `ExperienceGained` → "+N Exp", light blue (E05), and `Alerted` → `session.mark` of a yellow "!" (`FloatingTextSystem::kMarkerCharacterSize`) over the entity's head (`HealthBarRenderer::anchorHeight` + 4 px), held, not rising or fading, for the event's seconds; it follows the head up a jump (`FloatingTextComponent::followsHeight`), while the popups follow the owner's ground position. Holds the session by reference; `GameplayState` makes it after the session and destroys it before. Not copyable or movable. |
 | `LevelUpNotice` | The HUD's level-up line. `(EventBus&, const GameSession&)` subscribes to `LeveledUp`; one of the session's player (at delivery) starts the notice again for that level. `update(dt)` (from `GameplayState::update`, so it waits under an overlay); `shown()` → `optional<PlayerHudRenderer::Notice>{level, progress 0..1}` for `kSeconds` (1.5). Another entity's level up shows nothing. Not copyable or movable. |
-| `SendOutNotice` | The line at a led team's next Pokemon (trainer_battle T06b). `(EventBus&, const AssetDatabase&)` subscribes to `OpponentSentOut`; `update(dt)` as `LevelUpNotice`; `shown()` → `optional<SendOutNoticeRenderer::Notice>{names, progress 0..1}` for `kSeconds` (2). Those sent out at once are named together, a later one replaces them. Not copyable or movable. |
+| `SendOutNotice` | The line at a led team's next Pokemon (trainer_battle T06b); `BattleState` owns it, so it goes with the battle. `(EventBus&, const AssetDatabase&)` subscribes to `OpponentSentOut`; `update(dt)` from `BattleState::update`, so it waits under an overlay; `shown()` → `optional<SendOutNoticeRenderer::Notice>{names, progress 0..1}` for `kSeconds` (2). Those sent out at once are named together, a later one replaces them. Not copyable or movable. |
 | `DamagePopup` | `of(amount, effectiveness)` → text and colour: `"-12"` (white), `"-24 super effective!"`, `"-5 not very effective"`, `"no effect"`. Pure. |
 | `MapRenderer` | `submitTiles(renderSystem, resources, map, range)`: draws the tiles of each layer, one texture lookup per layer, z = the layer's number. |
 | `HealthBarRenderer` | `submit(renderSystem, registry, battle.healthBar)`: for each `CombatantComponent + HealthComponent + HealthBarComponent + PositionComponent`, an outline, the background box (a full bar, max HP) and a fill `shown · width` wide on `ForegroundEffects` (z = y), centred `margin` above the bar's anchor over the position raised by its `ElevationComponent::z` (H04). Pure parts: `anchorHeight` (the `HealthBarAnchorComponent` offset × render scale, else the frame's top: (frame height − offset y) × render scale, H02), `fillColor` (high > 50 %, mid > 20 %, low otherwise) and `barRects` (B07). The look comes from `game.json` through `GameConfig`. |
@@ -33,7 +34,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `BattleAreaRenderer` | `submit(renderSystem, area, view, battle.areaLook)` (group_battle G08, D140), with `session.battles().area()`, so only during a battle: up to three parts, rings for a circle, rects for a rectangle (`frame(outer, inner)`: the four around the inner one; G09). The `fill` and the `line` along the inside of the edge on `GroundDecoration` (z −1: under the shadows), and the `outside`, from the edge to the view's end (a circle's: `coveringRadius(area, view)`), on `ForegroundEffects` (z −1: over the creatures, under the bars and the marker). A transparent colour isn't submitted. Look from `game.json` `battleArea`. |
 | `WaveRenderer` | `submit(renderSystem, registry)`: every `WaveComponent` without a sprite (its move has no `effects.travel`) as a translucent blue square on `Projectiles`. |
 | `MoveHitBoxRenderer` | `submit(renderSystem, registry)`, called in Debug builds only: the box every move under way hits with, as an exact magenta line on `ForegroundEffects`, its footprint at the bottom and at the top of its span. A wave's footprint and height, a projectile's cube, a burst's ellipse (one that is `groundOnly` at the bottom only) and a cone's triangle (dotted, as `submitRect` draws no slanting line), and the collider of a dasher in `DashPhase::Out` up to its reach. |
-| `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `GameplayRenderer` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The aim is a point on the ground plane and the move starts from its user's ground position, so the marker has no origin to raise with z (H04). The look comes from `game.json` through `GameConfig`. |
+| `AimMarkerRenderer` | `submit(renderSystem, registry, player, aim, battle.aimMarker)`: while the player has a `CombatantComponent`, one rect `markerRect(aim, config)` (the configured size, centred on the aim) in the configured colour on `ForegroundEffects` (z = aim y); nothing otherwise. `BattleHudRenderer` passes the mouse through this frame's view, so the marker stays under the cursor (B10, D59). The aim is a point on the ground plane and the move starts from its user's ground position, so the marker has no origin to raise with z (H04). The look comes from `game.json` through `GameConfig`. |
 | `PlayerHudRenderer` | `submit(renderSystem, registry, assets, player, font, playerHud, healthBar, notice)`: while the player has a `CreatureComponent`, at the bottom left in screen space on `ScreenOverlay` (z 0, so an overlay's dim covers it): the exp bar, `gap` above it the HP bar (group_battle G06, D134: the real HP without easing, `HealthBarSystem::targetOf`, in `HealthBarRenderer::fillColor`'s colours), each a `HudBar`, and, if the font is valid, `label(species name, level)` ("Squirtle  Lv. 5") `gap` above the HP bar, and with a `Notice` (from `LevelUpNotice`) "Lv. N!" one line above the label (`noticePosition`: risen by `kNoticeRise` = 12 px at the end), gold, fading over the second half (`noticeColor`). Pure parts: `expFraction(growth, level, exp)` (the way from `Experience::at(level)` to `at(level + 1)`, 0..1, 1 at level 100), `label` and `layout(viewport, hpFraction, expFraction, config)` (E06). The look comes from `game.json` `playerHud` through `GameConfig`. |
 | `OpponentListRenderer` | `submit(renderSystem, registry, assets, session.battles().opponents(), font, config)` (group_battle G07, D134): at the bottom right in screen space on `ScreenOverlay`, one entry per opponent of the running battle in joining order, the last at the bottom, so the others stay where they are when the first one leaves: `PlayerHudRenderer::label` and under it a `HudBar` with the real HP (no easing). One in reserve is drawn at `waitingAlpha` times the opacity (`faded`). Nothing without a battle; only the bars without a font; one destroyed since the last step is left out. Pure parts: `layout(viewport, hpFractions, borderWidth, config)`, `faded`. Sizes from `game.json` `opponentList`, the outline and the colours from `playerHud`, the fills from `healthBar`. |
 | `SendOutNoticeRenderer` | `submit(renderSystem, font, notice, playerHud)` (trainer_battle T06b): "Charmander joins in!" for each name, top centre in screen space on `ScreenOverlay` (z 0), one under the other, in the size, colour and margins of `playerHud`, fading over the second half. Nothing without a font. Pure parts: `text`, `position(viewport, width, line, config)`, `color`. |
@@ -46,7 +47,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `DialogueState` | One text box at the bottom of the screen (its text wrapped to the box, `UISystem`). Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. `text()` (tests). |
 | `ChoiceState` | The question in the dialogue box, the options in a list above its right end. Up/Down move the cursor (wrapping), Enter or E picks, Escape picks the last option. `handle(MenuContext)` is one frame's input; `choose(index)` pops itself, then runs `onChosen` once. |
 | `StateStackPresenter` | `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: `GameplayState` opens `BattleState` by itself (D182), and `startBattle` was removed in B06. |
-| `StateFactory` | `makeGameplay`, `makeBattle(ctx, session)`, `makePause`, `makeInventory(ctx, inventory, player)`, `makeDialogue(ctx, text, onDone)`, `makeChoice(ctx, text, labels, onChosen)`, `makeEvolution(ctx, evolution, view, onDone)` (E09). |
+| `StateFactory` | `makeGameplay`, `makeBattle(ctx, session, font)`, `makePause`, `makeInventory(ctx, inventory, player)`, `makeDialogue(ctx, text, onDone)`, `makeChoice(ctx, text, labels, onChosen)`, `makeEvolution(ctx, evolution, view, onDone)` (E09). |
 | `MenuInput` | `bindDefaults` (Up/Down/Enter/Escape) and `bindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
 | `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
@@ -76,13 +77,14 @@ classDiagram
         -renderer_ GameplayRenderer
         -popups_ optional~FeedbackPopups~
         -levelUp_ optional~LevelUpNotice~
-        -sentOut_ optional~SendOutNotice~
         -presenter_ StateStackPresenter
         -session_ unique_ptr~GameSession~
     }
     class BattleState {
         -bindings_ KeyBindings~GameplayIntent~
         -openedMenu_ bool
+        -hud_ BattleHudRenderer
+        -sentOut_ SendOutNotice
     }
     class PauseState {
         -panel_ Panel~PauseActionContext~
@@ -114,7 +116,10 @@ classDiagram
         -subs_ SubscriptionSet
     }
     class GameplayRenderer {
-        +render(RenderSystem, const GameSession, FontHandle, optional~Notice~, optional~Notice~) CameraView
+        +render(RenderSystem, const GameSession, FontHandle, optional~Notice~) CameraView
+    }
+    class BattleHudRenderer {
+        +render(RenderSystem, const GameSession, FontHandle, optional~Notice~)
     }
     class StateFactory {
         <<namespace>>
@@ -145,8 +150,10 @@ classDiagram
     FeedbackPopups --> GameSession : reference, popUp, mark
     GameplayState "1" *-- "0..1" LevelUpNotice
     LevelUpNotice --> GameSession : const reference, player()
-    GameplayState "1" *-- "0..1" SendOutNotice
+    BattleState "1" *-- "1" BattleHudRenderer
+    BattleState "1" *-- "1" SendOutNotice
     GameplayRenderer ..> GameSession : reads, per render
+    BattleHudRenderer ..> GameSession : reads, per render
     GameSession "1" *-- "1" InventoryService
     InventoryState --> InventoryService : reference, owned by the session below
     GameplayState ..> StateFactory : makeBattle, makePause, makeInventory
@@ -168,8 +175,9 @@ event bus, config, random, content manifest and session content. Every state kee
 - `presenter_` is declared before `session_`: the session's `InteractionDirector` holds a reference to it.
 - `popups_` is declared last and holds `GameSession&`: it is made after `session_` and reset before it (in `onExit`,
   and first on destruction), so a handler never reaches a destroyed session.
-- `renderer_` holds references to the engine's `ResourceCache`, `AssetDatabase`, `InputManager` and the game's
-  `GameConfig`, owned by `Application` and `PokemonGame`, which outlive every state. It gets the session per call.
+- `renderer_` holds references to the engine's `ResourceCache` and `AssetDatabase` and the game's
+  `GameConfig`, owned by `Application` and `PokemonGame`, which outlive every state. It gets the session per call. The same
+  holds for `BattleState::hud_`, which has the `InputManager` instead of the `ResourceCache`.
 - `BattleState` holds a `GameSession&`, the one exception to "overlays get services" (D180): the session is
   `GameplayState`'s, below it on the stack. `GameplayState::battle_` points back at it; only `followBattle` takes it off, or
   the stack's `clear`, which then exits `GameplayState` too.
@@ -201,6 +209,7 @@ sequenceDiagram
         else "otherwise"
             B->>B: intent.control.attack->aim = windowToWorld(mouse, session.cameraView()) (only with an attack press)
             B->>S: steer(intent.control)
+            B->>B: sentOut_.update(dt)
         end
     end
     SM->>G: update(frameTime)
@@ -228,20 +237,22 @@ flowchart TD
     B --> C["GameplayRenderer::render: setCameraView(session.cameraView())"]
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
-    E --> BA["BattleAreaRenderer::submit, during a battle: fill and line on GroundDecoration, the outside on ForegroundEffects under the bars"]
-    BA --> SH["ShadowRenderer::submit: each Elevation + Position, at its floor, GroundDecoration or (on a top) Characters"]
+    E --> SH["ShadowRenderer::submit: each Elevation + Position, at its floor, GroundDecoration or (on a top) Characters"]
     SH --> F["each Sprite + Frame + Position: Debug: submitDebugRect for its footprint, and its top if finite; depth = spriteDepth (y plus the sprite's sort offset; with an elevation at least floor.depth + 1), drawn at the position raised by z plus frame.offset × renderScale, flash = SpriteFlashComponent::white if any, submit(layer, depth, sprite, CenterBottom)"]
-    F --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
-    HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
-    AM --> H["each TextRenderComponent + Position: submitText (world space)"]
+    F --> H["each TextRenderComponent + Position: submitText (world space)"]
     H --> HUD["PlayerHudRenderer::submit: name, level, HP bar, exp bar and level-up notice, ScreenOverlay, screen space"]
-    HUD --> OL["OpponentListRenderer::submit: name, level and HP bar of each opponent of the running battle, ScreenOverlay, screen space"]
+    HUD --> BR["BattleState::render, while it is on the stack: hud_.render(renderSystem, session_, font_, sentOut_.shown()); nothing without a battle"]
+    BR --> BA["BattleAreaRenderer::submit: fill and line on GroundDecoration under the shadows, the outside on ForegroundEffects under the bars"]
+    BA --> HB["HealthBarRenderer::submit: each combatant's bar, ForegroundEffects"]
+    HB --> AM["AimMarkerRenderer::submit: the marker at the mouse while the player is a combatant"]
+    AM --> OL["OpponentListRenderer::submit: name, level and HP bar of each opponent, ScreenOverlay, screen space"]
     OL --> SO["SendOutNoticeRenderer::submit, if one was sent out: top centre, ScreenOverlay, screen space"]
-    SO --> FA["BattleFadeRenderer::submit: black over all of it, in the Intro and Outro of a battle with a venue; return view"]
-    FA --> I["overlay render: submitRect / submitText on ScreenOverlay or UI, screen space"]
+    SO --> FA["BattleFadeRenderer::submit: black over all of it, in the Intro and Outro of a battle with a venue"]
+    HUD --> I["overlay render: submitRect / submitText on ScreenOverlay or UI, screen space"]
+    FA --> I
 ```
 
-`GameplayRendererTests` pins the order that reaches the backend. Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws
+`GameplayRendererTests` pins the order that reaches the backend, `BattleHudRendererTests` that of a battle's whole frame. What is drawn where doesn't depend on which state submits it: only at an equal pass, layer, z and texture does the order of submission decide. Sprites sort by layer, then z, so an entity lower on the screen draws over one above it. The engine sorts and draws
 everything in `RenderSystem::endFrame` ([engine-render](engine-render.md)).
 
 ### 5.3 Menus
@@ -263,6 +274,7 @@ so `InventoryState` rebuilds its options in the same frame.
 |---|---|
 | Gameplay update | `games/pokemon_rpg/src/state/GameplayState.cpp` |
 | A battle's controls | `games/pokemon_rpg/src/state/BattleState.cpp` |
+| A battle's HUD | `games/pokemon_rpg/src/state/BattleHudRenderer.cpp` |
 | Gameplay frame | `games/pokemon_rpg/src/state/GameplayRenderer.cpp` |
 | Popups of hits and exp, the alert marker | `games/pokemon_rpg/src/state/FeedbackPopups.cpp` |
 | The HUD's level-up notice | `games/pokemon_rpg/src/state/LevelUpNotice.cpp` |
