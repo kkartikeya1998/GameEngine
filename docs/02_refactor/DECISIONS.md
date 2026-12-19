@@ -1952,9 +1952,10 @@ A damage popup starts just above the target's health bar, and every popup is dra
 Who flies is who is in the mode `Flying`, so also one that is landing, until it touches down, and one still higher than the burst. The move's hit effect isn't played. `MoveHit::noEffect` is an optional reason, the event's own
 enum: no reason is a hit, so no system that only hits had to change. The same flyer is told once per burst.
 
-### D194: Surf is a thin front that turns with its aim, drawn as two lines of foam · **Accepted** (owner, 2026-12-19); the numbers are **Proposed** (session) · effect_improvements EI06, EI07, amends D160 for waves
-The motion `wave` has `width` and `depth` in place of `size`: 1.3 by 0.25 tiles, 2.75 tiles at 4.5 tiles/s, so it reaches as far as before, 3 tiles. Its back starts at its user's middle, and it hits when it arrives, the nearest first. Its art lies across its way, so a wave's is turned by 90° more than other art.
-The sheet is made by a script from the pack's `shoreline-foam` (0.10, CC0): two lines, recoloured (owner). A jump over it gets much easier.
+### D194: Surf is a thin front that turns with its aim, drawn as two lines of foam · **Accepted** (owner, 2026-12-19); the numbers are **Proposed** (session) · effect_improvements EI06, EI07
+The motion `wave` has `width` and `depth` in place of `size`: 1.3 by 0.25 tiles, 2.75 tiles at 4.5 tiles/s, so it reaches as far as before, 3 tiles. Its back starts at its user's middle, and it hits when it arrives, the nearest first.
+The sheet is made by a script from the pack's `shoreline-foam` (0.10, CC0): two lines, recoloured, the second the mirror image of the first (owner). A jump over it gets much easier.
+The script also turns the foam by a quarter, so it points right like all art, and D160 holds for waves too. The plan had the game turn a wave's art by 90° more: an exception in the code for what the sheet can say.
 *Alternatives:* the side view of `tidal-wave`, which stands on its side when aimed up or down; the foam as it is, nearly black on grass.
 
 ### D195: A dropped item bounces, and can be picked up from its first landing on · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI08, adds to D187

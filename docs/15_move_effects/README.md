@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: all steps of §8 (1 to 7b) are done and seen by the owner in the game, their tests pass (2026-12-19).** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: all steps of §8 (1 to 7b) are done and seen by the owner in the game, their tests pass (2026-12-19).** Surf gathers water on its user, sends two lines of foam that run out where they stop;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -45,42 +45,36 @@ CATALOG.html                                 browse everything offline
 - **Strict:** hard edges and few colours, like the Pokemon sprites. `lit` is the same animation with a soft glow.
 - **Grid:** one cell size per sheet, which is what our format reads. `packed` would need a new reader, to save little space.
 
-## 2. The example: `water/tidal-wave` for Surf
+## 2. The example: `water/surf-foam` for Surf
 
-96 x 56 canvas, pivot (48, 47) on the ground, 20 frames of 70 ms (1.4 s), one-shot, `impact_ms` 350.
+Surf had the pack's `water/tidal-wave` at first, a wave seen from the side, which stood on its side when aimed up or down. Since effect_improvements EI07 (D194) it is foam, a line
+on the ground seen from above, so it can be turned any way. It is the only sheet that isn't the pack's as it is: `scripts/make_surf_foam.py` makes it from `shoreline-foam` of the pack's
+old version 0.10 (CC0 too), kept unchanged in `scripts/art/shoreline-foam/`. It draws two lines, the second the mirror image of the first (the owner's wish), in Water Gun's blues,
+and turns them by a quarter, so that their front points right as all art does.
+
+32 x 96 canvas, pivot (22, 48), 16 frames of 50 ms, a loop. The front is 8 px before the pivot: half of Surf's `depth`, so it lies on the front of the box it hits with.
 
 | Frames | What is seen | Use for Surf |
 |---|---|---|
-| 0–4 | The swell rises and curls | Rise, then hold frame 4 while the wave travels |
-| 5 | It breaks (350 ms) | Start of the end |
-| 5–18 | Foam, spray, a puddle that drains | Plays where the wave stops |
-| 19 | Empty | |
+| 0–11 | The foam swells | `travel`: 0.6 s; the wave lives `range / speed`, 0.61 s |
+| 12–15 | It runs out | `end`: plays where the wave stops |
 
-Playing the clip from start to end on the moving wave would look wrong, for three reasons:
+The end is a clip of its own because the wave entity is destroyed when it is over: an entity of its own outlives it. It plays however the wave
+ended: at its range, at the edge of the field or map, or because its user stopped fighting (D163).
 
-1. **It is too long.** Surf's wave lives `range / speed`, about 0.6 s (0.5 s before D194); the clip lasts 1.4 s. So it is cut into two
-   clips: `travel` (the rise, then frame 4 held) and `end` (frames 5 to 19, the break).
-2. **It moves inside its canvas.** The middle of the swell goes from x = 16 to 44 in frames 0–4. The wave entity moves as
-   well, so the art would run ahead of the hit area. `frameOffsets` cancels it.
-3. **The wave entity is destroyed when it is over.** The break is an entity of its own that outlives it. It plays however the wave
-   ended: at its range, at the edge of the field or map, or because its user stopped fighting (D163).
-
-At `pixelsPerTile` 64, as the Pokemon have, the crest is only 0.8 tiles wide, while Surf's hit area was a square of 1.5 tiles (since D194 it is a front of 1.3 by 0.25). The owner
-wanted it bigger, so this effect has 40: the crest is 1.3 tiles wide and 0.9 high. A Debug build outlines the box it hits with (§10). Its pixels are then 1.6 times a Pokemon's.
-
-The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, which says only what is a choice:
+`import_fx.py` writes the set `fx/water/surf-foam` from the folder's `clips.json`, which says only what is a choice:
 
 ```json
 {
-  "pixelsPerTile": 40,
   "clips": {
-    "travel": { "frames": [0, 4], "centre": true },
-    "end": { "frames": [5, 19], "centre": 4 }
+    "travel": { "frames": [0, 11], "once": true },
+    "end": { "frames": [12, 15], "once": true }
   }
 }
 ```
 
-`"centre": 4` moves every frame of the end as far as frame 4 was moved, so the break goes on exactly where the held crest stood.
+Two more keys are for art that needs them: `"pixelsPerTile"` draws it bigger or smaller (64, the Pokemon's, if not given), and `"centre"` cancels a drift inside the canvas,
+which would run ahead of what the game moves (§3). `tidal-wave` needed both.
 
 ## 3. From a manifest to our format
 
@@ -103,7 +97,7 @@ the pivot, a frame number moves the whole clip as far as that one frame needs.
 | Shape | How to recognise it | Examples | What the game needs |
 |---|---|---|---|
 | **A. Flight and impact** | `<name>-flight` (loop) with `<name>-impact` | fireball, water-bolt, thorn-shot, acid-glob, ice-shard, lightning-bolt | The `projectile` motion (done): straight, ends at the first hit. Rotation |
-| **B. Wave on the ground** | Pivot on the ground, seen from the side | `water/tidal-wave` | The `wave` motion (done). Rotation and mirroring (D160) |
+| **B. Wave on the ground** | A line across its way, seen from above | `water/surf-foam` (made by us, §2) | The `wave` motion (done). Rotation and mirroring (D160). One seen from the side (`water/tidal-wave`) stands on its side when aimed up or down |
 | **C. Out of the user** | Pivot at the left edge | `fire/flamethrower`, `fire/fire-breath`, `water/water-jet`, `wind/air-burst` | The `cone` motion (done): stays with its user and turns with the aim. Rotation |
 | **D. Around the user** | Pivot in the middle, a ring | `explosions/fire-nova`, `ice/frost-nova`, `lightning/static-burst` | The `burst` motion (done): an ellipse on the ground, drawn in two halves. No rotation |
 | **E. At a point** | Pivot low, the action comes down or up | `lightning/lightning-strike`, `nature/vine-snare`, `fire/fire-pillar` | The `burst` motion with a `range` and a `delay` hits at the aim. Its art is drawn as a ring on the ground, so a pillar or a bolt still needs its own drawing. No rotation |
@@ -139,7 +133,7 @@ Limits of the battle system that no art changes:
 ## 6. Where things go
 
 ```
-assets/textures/fx/pvfx/<family>/<effect>/        sprite-sheet.png, manifest.json   copied from strict/grid, unchanged
+assets/textures/fx/pvfx/<family>/<effect>/        sprite-sheet.png, manifest.json   copied from strict/grid, unchanged (surf-foam: made, §2)
                                                   clips.json                        written by hand (§3)
 assets/animations/fx/<family>/<effect>.anim.json  written by import_fx.py           id: fx/<family>/<effect>
 assets/moves/<move>.move.json                     names the effects                 the only place that links the two
@@ -148,7 +142,7 @@ assets/moves/<move>.move.json                     names the effects             
 The family is part of the id because the pack uses names twice (`fireball-impact`). In the move file:
 
 ```json
-"effects": { "travel": "fx/water/tidal-wave" }
+"effects": { "travel": "fx/water/surf-foam" }
 ```
 
 | Key | Clip of the set | Where | When |
@@ -176,7 +170,7 @@ and for every combatant (D162).
 
 | Move | Type | Shape | Cast | Travel | Hit | Who learns it |
 |---|---|---|---|---|---|---|
-| Surf | water | B | `water/water-cast` (420 ms) | `water/tidal-wave` | – | Squirtle (has it) |
+| Surf | water | B | `water/water-cast` (420 ms) | `water/surf-foam` | – | Squirtle (has it) |
 | Tackle | normal | F | – | – | `impacts/hit-spark` | Everyone (has it) |
 | Ember | fire | A | `fire/fire-cast` (480 ms) | `projectiles/fireball-flight` | `projectiles/fireball-impact` | The Charmander line (has it) |
 | Water Gun | water | A | `water/water-cast` (420 ms) | `projectiles/water-bolt-flight` | `projectiles/water-bolt-impact` | The Squirtle line (has it) |

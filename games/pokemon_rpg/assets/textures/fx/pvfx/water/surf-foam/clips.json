@@ -1,0 +1,6 @@
+{
+  "clips": {
+    "travel": { "frames": [0, 11], "once": true },
+    "end": { "frames": [12, 15], "once": true }
+  }
+}

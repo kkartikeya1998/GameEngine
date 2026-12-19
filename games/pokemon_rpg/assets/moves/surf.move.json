@@ -5,5 +5,5 @@
   "power": 90,
   "cooldown": 2.5,
   "motion": { "type": "wave", "range": 2.75, "speed": 4.5, "width": 1.3, "depth": 0.25, "height": 0.15, "windup": 0.42 },
-  "effects": { "cast": "fx/water/water-cast", "travel": "fx/water/tidal-wave" }
+  "effects": { "cast": "fx/water/water-cast", "travel": "fx/water/surf-foam" }
 }

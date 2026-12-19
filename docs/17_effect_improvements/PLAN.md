@@ -146,10 +146,10 @@ Also in this step, since every popup gains from it:
 **The owner's idea, the shoreline foam, suits it better than the art there is:** the foam is a line on the ground seen from above, so it can be turned any way. Three things follow from the art:
 
 - **It is dark and thin.** It comes from version 0.10 of the pack, with its own dull palette. So it is two lines, one behind the other, in the blues of Water Gun (the owner's choice, the last row).
-- It is drawn **across** its way, not along it. So a wave's art is turned by 90° more than other art: an exception to D160, for waves only.
+- It is drawn **across** its way, not along it. So the script turns it by a quarter, and it points right like all art (done so in EI07; the plan was an exception to D160 in the code).
 - It is a loop that rises and falls. Surf plays frames 0 to 11 on its way (0.6 s) and 12 to 15 as its end: it swells, passes and runs out.
 
-How: a small script, `scripts/make_surf_foam.py`, makes the sheet `water/surf-foam` from the pack's (two lines, five colours swapped) in the layout that `import_fx.py` reads. So neither the importer nor the
+How: a small script, `scripts/make_surf_foam.py`, makes the sheet `water/surf-foam` from the pack's (two lines, the second the mirror image of the first (the owner's wish), five colours swapped) in the layout that `import_fx.py` reads. So neither the importer nor the
 game has to learn anything. The old version's licence is CC0 as well, so it may be changed. `tidal-wave` is deleted from the assets.
 
 To be looked at in the game: a wave to the side is 1.3 tiles tall on the screen but has one depth, so it covers some and is covered by others. If that looks wrong, it is drawn on the ground, below everyone.

@@ -1,0 +1,7 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "travel": {"image": "assets://textures/fx/pvfx/water/surf-foam/sprite-sheet.png", "frame": [32, 96], "columns": 8, "strips": {"down": 0}, "durations": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "loop": false, "offset": [-6, 48]},
+    "end": {"image": "assets://textures/fx/pvfx/water/surf-foam/sprite-sheet.png", "frame": [32, 96], "columns": 8, "strips": {"down": 12}, "durations": [3, 3, 3, 3], "loop": false, "offset": [-6, 48]}
+  }
+}
