@@ -6,7 +6,7 @@ Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), f
 
 ## Next step
 
-**BS05**: `BattleState` ([PLAN](PLAN.md#bs05-battlestate--m)). First: the owner's test run and a look at BS04 in the game. All tests up to BS03 have passed.
+**BS05**: `BattleState` ([PLAN](PLAN.md#bs05-battlestate--m)). All tests up to BS04 have passed.
 
 For BS05: `GameplayState::update` takes only the attack from the battle map and the rest from exploration's. That line goes, and the aim (`windowToWorld` with `GameSession::cameraView()`) moves to `BattleState`.
 `GameplayState` already has a member `battle_`, the keymap: the plan uses that name for the state it pushed.
@@ -23,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | BS02 | Systems by group | done | 5984f01 | 2026-12-19 | `SystemGroup`, `BattleAftermath`. `KeepClear` (BS03) joins the battle group. Both builds without warnings |
 | BS02b | The battle ends when its effects do | done | d3e5e0a | 2026-12-19 | Behaviour change, asked for by the owner (D186). `BattlePhase::Ending`, `game.json` `battle.ending`. Both builds without warnings |
 | BS03 | Who isn't in the battle keeps clear of it | done | 7bd019a | 2026-12-19 | Behaviour change. `KeepClearSystem`, `BattleQuery::inBattle`, `DroppedComponent`. Both builds without warnings |
-| BS04 | The controls can come from another state ⚑ | done, tests pending | 0483d43 | 2026-12-19 | `GameSession::steer`, `tick(frameTime)`, `cameraView`; three keymaps. No behaviour change. Both builds without warnings |
+| BS04 | The controls can come from another state ⚑ | done | 0483d43 | 2026-12-19 | `GameSession::steer`, `tick(frameTime)`, `cameraView`; three keymaps. No behaviour change. Both builds without warnings |
 | BS05 | `BattleState` ⚑ | todo | | | |
 | BS06 | The battle's HUD moves into it | todo | | | |
 | BS07 | Drops ⚑ | todo | | | Behaviour change; a new feature. Q4–Q6 first |
@@ -47,6 +47,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | BS04 | The owner ran the tests (all pass) and the game: it works |
 | 2026-12-19 | BS04 | `steer` and `tick` apart, three keymaps polled as one, `cameraView()` in place of `lastView_` (checked in the code: the aim stays the same). No older GameSession, TeamBattle or GameplayRenderer test had to change. The tests weren't run, nor was the game |
 | 2026-12-19 | BS03 | The owner ran the tests (all pass, after a too strict check in a new one was fixed, 0e3b2e5) and the game: it works |
 | 2026-12-19 | BS03 | Wanderers leave the circle and stay out; they and the fighters pass through each other; in a battle only dropped items are picked up. Added to the plan: one that hops or lands does that first. Of the older tests only the order and group tests changed. The tests weren't run, nor was the game |
