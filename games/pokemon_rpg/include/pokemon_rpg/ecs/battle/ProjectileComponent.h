@@ -37,12 +37,13 @@ struct ProjectileComponent
     engine::AssetHandle<MoveMetadata> move;
     engine::Vec2f dir{0.f, 1.f};
     ProjectileShape shape;
-    float z = 0.f;         // its middle; it keeps it
+    float z = 0.f;         // its middle; it keeps it until it hits (D189)
     float travelled = 0.f; // world px
 };
 
-// Where a projectile was over, on an entity of its own (with its PositionComponent),
-// for its art only: it hits nobody. MoveEffectSystem turns it into the impact.
+// Where the impact of a projectile that is over goes, on an entity of its own (with its
+// PositionComponent): the middle of whom it hit (D189), or else where it stopped. For
+// its art only: it hits nobody. MoveEffectSystem turns it into the impact.
 struct ProjectileEndComponent
 {
     engine::AssetHandle<MoveMetadata> move;

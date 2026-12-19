@@ -16,6 +16,7 @@
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -34,6 +35,7 @@ namespace
     struct Contact
     {
         EntityID target;
+        Volume body;   // the target's
         float t = 0.f; // of the way, 0 to 1
     };
 
@@ -62,12 +64,22 @@ namespace
                 return;
             const float t = MoveMotionSystem::sweepEntry(box, delta, target.footprint);
             if (t >= 0.f && (!best || t < best->t || (t == best->t && id.index < best->target.index)))
-                best = Contact{id, t};
+                best = Contact{id, target, t};
         });
         return best;
     }
 
-    // Flies on; false when it is over, with `pos` where that is.
+    // On the middle of `body`, at its own height kept within it (D189). Taken from the
+    // hit itself: a beaten target may be gone before the impact is made.
+    void endOn(const Volume &body, ProjectileComponent &projectile, PositionComponent &pos)
+    {
+        const AABB &box = body.footprint;
+        pos = PositionComponent{box.x + box.width / 2.f, box.y + box.height / 2.f};
+        projectile.z = std::clamp(projectile.z, body.span.bottom, body.span.top);
+    }
+
+    // Flies on; false when it is over, with `pos` (and after a hit its z) where its
+    // impact goes.
     bool advance(const Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
                  const FloatRect &limits, std::vector<MoveHit> &hits, ProjectileComponent &projectile,
                  PositionComponent &pos, float dt)
@@ -92,8 +104,12 @@ namespace
             const Vec2f to = along(from, delta, t);
             pos = PositionComponent{to.x, to.y};
             if (hit)
+            {
                 hits.push_back(MoveHit{projectile.attacker, target->target, projectile.move});
-            if (hit || obstacle || !limits.contains(to))
+                endOn(target->body, projectile, pos);
+                return false;
+            }
+            if (obstacle || !limits.contains(to))
                 return false;
             done += d;
             projectile.travelled += d;
@@ -101,7 +117,7 @@ namespace
         return projectile.travelled < projectile.shape.range - 1e-3f;
     }
 
-    // Destroys the projectile and leaves its ProjectileEndComponent where it was.
+    // Destroys the projectile and leaves its ProjectileEndComponent at its position.
     void end(Registry &registry, EntityID id)
     {
         const auto &projectile = *registry.get<ProjectileComponent>(id);

@@ -48,20 +48,20 @@ namespace
         std::vector<MoveHit> hits;
         EntityID caster = fighter(200.f, BattleSide::Player);
 
-        // Its box is width x 16, its bottom centre at (x, 204).
-        EntityID box(float x, float width, float height)
+        // Its box is width x 16, its bottom centre at (x, y).
+        EntityID box(float x, float width, float height, float y = 204.f)
         {
             const EntityID id = registry.create();
-            registry.add<PositionComponent>(id, x, 204.f);
+            registry.add<PositionComponent>(id, x, y);
             auto &collision = registry.add<CollisionComponent>(id, 0.f, 0.f, width, 16.f);
             collision.sizeZ = height;
-            spatial.insert(id, collision.resolve(x, 204.f));
+            spatial.insert(id, collision.resolve(x, y));
             return id;
         }
 
-        EntityID body(float x, float width = 16.f)
+        EntityID body(float x, float width = 16.f, float y = 204.f)
         {
-            const EntityID id = box(x, width, 40.f);
+            const EntityID id = box(x, width, 40.f, y);
             registry.add<VelocityComponent>(id);
             registry.add<MovementStateComponent>(id);
             registry.add<ElevationComponent>(id);
@@ -69,9 +69,9 @@ namespace
             return id;
         }
 
-        EntityID fighter(float x, BattleSide side, float width = 16.f)
+        EntityID fighter(float x, BattleSide side, float width = 16.f, float y = 204.f)
         {
-            const EntityID id = body(x, width);
+            const EntityID id = body(x, width, y);
             registry.add<CombatantComponent>(id).side = side;
             return id;
         }
@@ -101,6 +101,7 @@ namespace
             const auto *pos = registry.get<PositionComponent>(ends()[0]);
             return {pos->x, pos->y};
         }
+        float endZ() { return registry.get<ProjectileEndComponent>(ends()[0])->z; }
     };
 
     doctest::Approx about(float value) { return doctest::Approx(value).epsilon(0.001); }
@@ -141,7 +142,7 @@ TEST_SUITE("Projectile")
         CHECK(f.ends().empty());
     }
 
-    TEST_CASE("it hits the first opponent on its way only, where it touches it, and passes everyone else")
+    TEST_CASE("it hits the first opponent on its way only, is over on its middle, and passes everyone else")
     {
         Fixture f;
         f.fighter(330.f, BattleSide::Opponent); // behind the other, though made before it
@@ -154,7 +155,7 @@ TEST_SUITE("Projectile")
         REQUIRE(f.hits.size() == 1);
         CHECK(f.hits[0].target == first);
         CHECK(f.hits[0].attacker == f.caster);
-        CHECK(f.end().x == about(292.f - 8.f));
+        CHECK(f.end().x == about(300.f));
         CHECK(f.end().y == about(196.f));
     }
 
@@ -177,7 +178,7 @@ TEST_SUITE("Projectile")
         CHECK(f.flying().size() == 1);
         f.step(5);
         CHECK(f.end().y == about(196.f + 240.f));
-        CHECK(f.registry.get<ProjectileEndComponent>(f.ends()[0])->z == 16.f);
+        CHECK(f.endZ() == 16.f);
         CHECK(f.hits.empty());
     }
 
@@ -194,7 +195,64 @@ TEST_SUITE("Projectile")
             f.step(40);
             REQUIRE(f.hits.size() == 1);
             CHECK(f.hits[0].target == (over ? far : near));
+            CHECK(f.end().x == about(over ? 340.f : 300.f));
+            CHECK(f.endZ() == (over ? 16.f : 18.f)); // not below the hoverer's feet
         }
+    }
+
+    TEST_CASE("from every side and at a slant it is over on its target's middle, also when it only grazes it")
+    {
+        struct Case
+        {
+            Vec2f dir;
+            Vec2f target; // its middle, from the caster's
+        };
+        for (const Case &c : {Case{{1.f, 0.f}, {100.f, 6.f}}, Case{{-1.f, 0.f}, {-100.f, -6.f}},
+                              Case{{0.f, 1.f}, {6.f, 100.f}}, Case{{0.f, -1.f}, {-6.f, -100.f}},
+                              Case{{0.8f, 0.6f}, {80.f, 60.f}}, Case{{-0.8f, 0.6f}, {-80.f, 50.f}}})
+        {
+            CAPTURE(c.dir.x);
+            CAPTURE(c.dir.y);
+            Fixture f;
+            const EntityID target = f.fighter(200.f + c.target.x, BattleSide::Opponent, 16.f, 204.f + c.target.y);
+            f.cast(c.dir);
+            f.step(40);
+            REQUIRE(f.hits.size() == 1);
+            CHECK(f.hits[0].target == target);
+            CHECK(f.end().x == about(200.f + c.target.x));
+            CHECK(f.end().y == about(196.f + c.target.y));
+            CHECK(f.endZ() == 16.f);
+        }
+    }
+
+    TEST_CASE("on a hit its height is kept within the body: under the top of a low one, its own on one without a top")
+    {
+        for (const bool low : {true, false})
+        {
+            CAPTURE(low);
+            Fixture f;
+            const EntityID target = f.fighter(300.f, BattleSide::Opponent);
+            f.registry.get<CollisionComponent>(target)->sizeZ = low ? 10.f : kUnbounded; // the cube: 8 to 24
+            f.cast({1.f, 0.f});
+            f.step(40);
+            REQUIRE(f.hits.size() == 1);
+            CHECK(f.end().x == about(300.f));
+            CHECK(f.endZ() == (low ? 10.f : 16.f));
+        }
+    }
+
+    TEST_CASE("a target that is gone right after the hit leaves the end on its middle")
+    {
+        Fixture f;
+        const EntityID target = f.fighter(300.f, BattleSide::Opponent);
+        f.cast({1.f, 0.f});
+        for (int i = 0; i < 40 && f.hits.empty(); ++i)
+            f.step();
+        REQUIRE(f.hits.size() == 1);
+        f.registry.destroy(target);
+        CHECK(f.end().x == about(300.f));
+        CHECK(f.end().y == about(196.f));
+        CHECK(f.endZ() == 16.f);
     }
 
     TEST_CASE("however fast, it passes through no thin target and no thin prop")
@@ -206,7 +264,7 @@ TEST_SUITE("Projectile")
         f.step();
         REQUIRE(f.hits.size() == 1);
         CHECK(f.hits[0].target == thin);
-        CHECK(f.end().x == about(299.f - 8.f));
+        CHECK(f.end().x == about(300.f));
 
         Fixture g;
         g.box(300.f, 2.f, kUnbounded);
