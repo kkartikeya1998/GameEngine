@@ -18,7 +18,8 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `IEvolutionPresenter&` (E08), `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs`, every species' form (`forms`, by species id) and the members of every placed team (`teams`, by the leader's target key, trainer_battle T05, D157: the template `creatures/trained_base` with their species, level and moves; spawn one, then apply its form). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage; the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
-| `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it, `logSessionSchedule` logs the order at DEBUG. |
+| `SessionScheduler` | `SystemScheduler<SessionContext>`; `buildSessionSchedule` fills it and returns every system with its `SystemGroup` (world, battle or exploration, battle_state BS02), `logSessionSchedule` logs the order and the groups at DEBUG. |
+| `BattleAftermath` | `endMoves(registry, assets)`: ends the waves, projectiles, bursts, cones and cut-short cast effects a battle left (BS02). Called by the system of that name after a battle, and by `playOutEffects`. |
 | `SessionNavigation` | `INavigationQuery` over the map and the spatial index: bounds, terrain passability, `isBlocked(volume, self)` and `floorUnder(volume, self)` via `CollisionQuery::isAreaBlocked` and `floorUnder`. `isStepBlocked(from, to, self)` lets a mover out of one it overlaps. Both also ask the `BattleBounds`. |
 | `BattleBounds` | The edge of a battle's field (trainer_battle T03, D142, D149): `area`, none without an edge, and the `fighters`. `blocks(box, self)`: a fighter's box must be wholly inside, any other wholly outside, at every height; touching is allowed. Only `BattleStage` writes it: from `enter` to `leave` or `forget`. |
 | `BattleStage` | The world around a battle with a venue (trainer_battle T06a, D147): makes a led team, sends bystanders away, places both sides, sets the `BattleBounds`, and undoes all of it in `leave`. Holds references to the registry, the index, the navigation, the bounds, `HealthService` and `SessionContent`. What each call does: [game-battle](game-battle.md) §5.6. |
@@ -123,10 +124,23 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`; an empty one in a battle's Intro and Outro, trainer_battle T01) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03, W05) → `CreatureAI` → `BattleAI` (B11; only while `battles.phase()` is `Fighting`, trainer_battle T01) → `AIMovement` (+ re-index each) → `BattleCommands` → `MoveMotion` → `Wave` (the area moves) → `Projectile` → `Burst` → `Cone` → `CastEffect` (the art of windups) → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`; an empty one in a battle's Intro and Outro, trainer_battle T01) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03, W05) → `CreatureAI` → `BattleAI` (B11; only while `battles.phase()` is `Fighting`, trainer_battle T01) → `AIMovement` (+ re-index each) → `BattleAftermath` (BS02: ends what a battle left in the air, runs `faintLeft` down) → `BattleCommands` → `MoveMotion` → `Wave` (the area moves) → `Projectile` → `Burst` → `Cone` → `CastEffect` (the art of windups) → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
-| PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(battle or script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` → `MoveEffect` (art for new waves, projectiles and bursts, for cones, and for ended ones) |
+| PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` → `MoveEffect` (art for new waves, projectiles and bursts, for cones, and for ended ones) |
 | Presentation | `Animation` → `Camera` (follows the player; while it uses a move, `ActorAction::homeOf`: the dash's origin, D60; in a battle's field that fits the view it rests on the field's middle, trainer_battle T06b, D152) |
+
+**Groups** (battle_state BS02, D184). Each system is added through the function of its group (`world`, `battle`, `exploration`), and `buildSessionSchedule` returns them with their `SystemGroup`.
+
+| Group | Runs | Systems |
+|---|---|---|
+| Battle | While `BattleDirector::isRunning()` | `BattleAI`, `BattleCommands`, `MoveMotion`, `Wave`, `Projectile`, `Burst`, `Cone`, `CastEffect`, `BattleResolve`, `HealthBar` |
+| Exploration | While it isn't | `BattleAftermath`, `InteractionDetect`, `EvolutionCheck` |
+| World | Always | All others |
+
+The session asks the director at each system, not the state stack, which may be a frame behind. So when a battle ends in the middle of a step, the rest of
+that step is exploration's, and what was in the air ends in the next one, in `BattleAftermath`.
+
+The chart shows a step of a battle and of exploration in one.
 
 ```mermaid
 flowchart TD
@@ -137,13 +151,15 @@ flowchart TD
     SW --> D["CreatureAI: wander decisions into each wanderer's intent (move; a hop presses jump, H07, M03a), in place (combatants and reserves skipped)"]
     D --> BA["BattleAI: BattleAISystem::update: each opponent's state (D172); on its turn (D129) one draws a move (D168), walks into its reach and sets its attack intent; the others rest or circle"]
     BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update by its intent, as the player's (a hop takes off here), then reindex(it)"]
-    E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled; then each combatant's ActorIntentComponent::attack → useMove, once, M03b); a destroyed opponent leaves the index"]
+    E -- "no battle" --> BAM["BattleAftermath: BattleAftermath::endMoves, then BattleDirector::update, which only runs faintLeft down"]
+    BAM --> F
+    E -- "a battle runs" --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled; then each combatant's ActorIntentComponent::attack → useMove, once, M03b); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: the windup, then dashes out (sweep, contact within the reach → MoveHit, wall or a body out of reach, range) and back; re-index (H08)"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
     BR --> F["Direction, VelocityIntegration (popups)"]
     F --> G["ItemPickup: query the player box, gather hits, then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
-    W --> H["InteractionDetect: the player's intent asks to interact? press options in reach, nearest first, publish InteractionRequested"]
+    W --> H["InteractionDetect (not in a battle): the player's intent asks to interact? press options in reach, nearest first, publish InteractionRequested"]
     H --> T["TouchDetect: player entered a touch option's box? publish InteractionRequested"]
     T --> P["ProximityDetect: player entered a proximity option's zone (box + radius)? publish InteractionRequested"]
     P --> I["Lifetime: destroy expired entities"]

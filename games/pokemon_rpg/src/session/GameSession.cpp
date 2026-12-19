@@ -14,16 +14,13 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
-#include "pokemon_rpg/ecs/battle/BurstSystem.h"
-#include "pokemon_rpg/ecs/battle/ConeSystem.h"
-#include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
-#include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/player/PlayerCarryOver.h"
 #include "pokemon_rpg/events/WorldEvents.h"
+#include "pokemon_rpg/session/BattleAftermath.h"
 #include "pokemon_rpg/session/SceneSpawner.h"
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
@@ -75,8 +72,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
            deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_, deps.assets}
 {
-    buildSessionSchedule(scheduler_);
-    logSessionSchedule(scheduler_);
+    logSessionSchedule(scheduler_, buildSessionSchedule(scheduler_));
     enterScene(sceneId, spawn, nullptr);
 }
 
@@ -158,11 +154,7 @@ void GameSession::playOutEffects(float dt)
     if (battles_.isRunning())
         return;
     Registry &registry = world_.registry();
-    MoveEffectSystem::updateCasts(registry, ctx_.assets); // nobody winds up now: ends the unreleased ones
-    WaveSystem::endAbandoned(registry);
-    ProjectileSystem::endAbandoned(registry);
-    BurstSystem::endAbandoned(registry);
-    ConeSystem::endAbandoned(registry);
+    BattleAftermath::endMoves(registry, ctx_.assets);
     MoveEffectSystem::update(registry, ctx_.assets);
     LifetimeSystem::update(registry, dt); // only effects, popups and the picture of a faint have a lifetime
     FloatingTextSystem::update(registry);

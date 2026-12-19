@@ -37,7 +37,7 @@ namespace ProjectileSystem
                 const engine::FloatRect &limits, std::vector<MoveHit> &hits, float dt);
 
     // Ends every projectile whose attacker no longer fights, as update would, and
-    // moves none: for a world that is frozen after a battle.
+    // moves none: for after a battle, when update doesn't run.
     void endAbandoned(engine::Registry &registry);
 
     // The footprint of the cube of a projectile whose middle is above `centre`.
