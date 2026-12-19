@@ -6,6 +6,7 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -53,7 +54,11 @@ namespace
             if (onUpdateHook)
                 onUpdateHook();
         }
-        void updateBlocked(const FrameTime &) override { ++blockedUpdates; }
+        void updateBlocked(const FrameTime &, bool stilled) override
+        {
+            ++blockedUpdates;
+            lastStilled = stilled;
+        }
         void render(RenderSystem &, const FrameTime &frameTime) override
         {
             lastRender = &frameTime;
@@ -62,6 +67,11 @@ namespace
 
         bool blocksUpdateBelow() const override { return blocksUpdate_; }
         bool blocksRenderBelow() const override { return blocksRender_; }
+        bool stillsBelow() const override
+        {
+            ++stillsAsked;
+            return stills;
+        }
 
         const std::string &name() const { return name_; }
 
@@ -69,7 +79,10 @@ namespace
         std::function<void()> onEnterHook;
         std::function<void()> onExitHook;
         std::function<void()> onDestroyHook;
-        int blockedUpdates = 0; // not in the log
+        bool stills = false; // the answer of stillsBelow
+        int blockedUpdates = 0; // not in the log, as the next two
+        std::optional<bool> lastStilled; // given to the last updateBlocked
+        mutable int stillsAsked = 0;
         const FrameTime *lastUpdate = nullptr; // only compared by address, never read after the call
         const FrameTime *lastRender = nullptr;
 
@@ -147,6 +160,36 @@ TEST_SUITE("StateMachine")
         CHECK(states[0]->blockedUpdates == 1);
         CHECK(states[1]->blockedUpdates == 0);
         CHECK(states[2]->blockedUpdates == 0);
+    }
+
+    TEST_CASE("updateBlocked gets stillsBelow of the state that blocks, in every state below it, and of no other (D199)")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto bottom = makeState("bottom", log);
+        auto middle = makeState("middle", log);
+        auto blocking = makeState("blocking", log);
+        auto through = makeState("through", log, false);
+        FakeState *const states[] = {bottom.get(), middle.get(), blocking.get(), through.get()};
+        SUBCASE("it stills") { blocking->stills = true; }
+        SUBCASE("it doesn't; one above it that lets updates through would, and so would one below")
+        {
+            through->stills = true;
+            middle->stills = true;
+        }
+        const bool stilled = blocking->stills;
+        machine.push(std::move(bottom));
+        machine.push(std::move(middle));
+        machine.push(std::move(blocking));
+        machine.push(std::move(through));
+        machine.update(FrameTime{}); // applies the pushes
+        machine.update(FrameTime{});
+        CHECK(states[0]->lastStilled == stilled);
+        CHECK(states[1]->lastStilled == stilled);
+        CHECK_FALSE(states[2]->lastStilled.has_value()); // it was updated
+        CHECK_FALSE(states[3]->lastStilled.has_value());
+        CHECK(states[1]->stillsAsked == 0);
+        CHECK(states[3]->stillsAsked == 0);
     }
 
     TEST_CASE("a new machine is empty")

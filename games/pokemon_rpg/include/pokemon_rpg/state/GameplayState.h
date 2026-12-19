@@ -41,9 +41,9 @@ public:
     void onExit() override;
     void update(const engine::FrameTime &frameTime) override;
     // Under an overlay the session doesn't tick: its effects and popups play out
-    // under a dialogue or the evolution, and hold in a menu the player opened. A shake
+    // under a dialogue or the evolution, and hold (`stilled`) under a menu. A shake
     // runs out under any of them, so the picture never stays off.
-    void updateBlocked(const engine::FrameTime &frameTime) override;
+    void updateBlocked(const engine::FrameTime &frameTime, bool stilled) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
     // The session between onEnter and onExit, else null. For tests, which set up
@@ -66,9 +66,6 @@ private:
     engine::IGameState *battle_ = nullptr;
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
     CameraShake shake_; // of the picture, when the player is hit (D191)
-    // The pause menu or the inventory, opened here, is open. All holds meanwhile: the inventory
-    // covers the player, whose "+N HP" shows once it closes.
-    bool menuOpen_ = false;
     // Before session_: the session's InteractionDirector holds a reference to it.
     StateStackPresenter presenter_;
     // Created in onEnter, reset in onExit.

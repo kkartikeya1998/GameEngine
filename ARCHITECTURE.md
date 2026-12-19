@@ -713,6 +713,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | every state was given the whole `GameContext`, and each overlay loaded the UI font with its own code | overlays get a `UiContext` and what else they use (D196) ✔ (state_cleanup SC01) | SC01 |
 | `BattleState` held the whole `GameContext` and a writable `GameSession&`; it and `GameplayState` each had code to open the menus | it reads the session and steers by the session's `PlayerInput` (D197); both open the menus through `PlayerMenus` ✔ (state_cleanup SC02) | SC02 |
 | when a system runs was said twice: by its `SystemGroup`, and by hand in `GameSession::playOutEffects` for a frame under an overlay | `RunsIn`, a set of modes, at each system of the one table; `GameSession::tickUnderOverlay` runs that table (D198) ✔ (state_cleanup SC03) | SC03 |
+| `GameplayState::menuOpen_` remembered whether it had opened a menu, to hold the effects under it | the overlay says it: `IGameState::stillsBelow()`, handed to `updateBlocked(frameTime, stilled)` of every state below (D199) ✔ (state_cleanup SC04) | SC04 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals

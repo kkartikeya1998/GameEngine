@@ -22,8 +22,9 @@ struct PauseActionContext
 // ---------------------------------------------------------------------------
 // PauseState — sits on top of GameplayState, or of BattleState. Doesn't touch
 // GameSession at all; blocksUpdateBelow (default true) freezes
-// gameplay logic, blocksRenderBelow=false lets the frozen world still
-// render behind whatever pause UI this draws.
+// gameplay logic, stillsBelow its effects and popups too (D199), and
+// blocksRenderBelow=false lets the frozen world still render behind
+// whatever pause UI this draws.
 // ---------------------------------------------------------------------------
 class PauseState : public engine::IGameState
 {
@@ -34,6 +35,7 @@ public:
     void onExit() override;
     void update(const engine::FrameTime &frameTime) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    bool stillsBelow() const override { return true; }
 
 private:
     static constexpr float kBoxWidth = 600.f;

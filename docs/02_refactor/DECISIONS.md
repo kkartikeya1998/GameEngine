@@ -1978,6 +1978,7 @@ Lifetimes then run in fixed steps under an overlay too.
 
 ### D199: An overlay says how much it freezes, and the player's controls outside a battle are a state too · **Accepted** (owner, 2026-12-20); how is **Proposed** (session; `ExplorationState` to be confirmed before SC05) · state_cleanup SC04, SC05, amends D180 and D182
 `IGameState::stillsBelow()`: a menu holds the effects below it, a dialogue lets them play out. `GameplayState` needn't remember who opened what.
+`BattleState` answers true too in the frame it opens a menu: it blocks in that frame, as the menu isn't on the stack yet (SC04).
 `ExplorationState` or `BattleState` is right above `GameplayState`, which keeps the session, the tick and the world's drawing. They are swapped where they stand, with a new `StateMachine::replace(which, state)`: a loss pushes its dialogue in the
 tick that ends the battle, and a pushed state would land above it.
 *Alternative:* a plain class for the exploration controls in `GameplayState`: the fallback, without a change of the engine.

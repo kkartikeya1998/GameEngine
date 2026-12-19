@@ -102,7 +102,6 @@ void GameplayState::update(const FrameTime &frameTime)
     LOG_TRACE("Updating State");
     if (!session_)
         return;
-    menuOpen_ = false; // on top again
 
     const bool steered = battle_ != nullptr; // by BattleState, which is above and so was updated first
     // A battle that began since the last tick (E, a dialogue's end), or ended
@@ -111,9 +110,8 @@ void GameplayState::update(const FrameTime &frameTime)
     if (!steered)
     {
         const GameplayIntent intent = exploration_.poll(ctx_.engine.input);
-        menuOpen_ = PlayerMenus::open(intent, uiContextOf(ctx_), ctx_.engine.assets, session_->inventory(),
-                                      session_->player());
-        if (menuOpen_)
+        if (PlayerMenus::open(intent, uiContextOf(ctx_), ctx_.engine.assets, session_->inventory(),
+                              session_->player()))
             return;
         session_->steer(intent.control);
     }
@@ -154,10 +152,10 @@ void GameplayState::followBattle()
     }
 }
 
-void GameplayState::updateBlocked(const FrameTime &frameTime)
+void GameplayState::updateBlocked(const FrameTime &frameTime, bool stilled)
 {
     shake_.update(static_cast<float>(frameTime.dt));
-    if (session_ && !menuOpen_)
+    if (session_ && !stilled)
         session_->tickUnderOverlay(frameTime);
 }
 

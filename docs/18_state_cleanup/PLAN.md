@@ -1,6 +1,6 @@
 # State cleanup plan
 
-Status: **in progress** (2026-12-20): SC01 to SC03 are built. Progress and the handover for the next step: [PROGRESS.md](PROGRESS.md). Decisions: D196–D200 in
+Status: **in progress** (2026-12-20): SC01 to SC04 are built. Progress and the handover for the next step: [PROGRESS.md](PROGRESS.md). Decisions: D196–D200 in
 [DECISIONS.md](../02_refactor/DECISIONS.md). Branch: `state_cleanup`. Commits: `[StateCleanup SCNN] <summary>`. ⚑ marks a public API change of the engine.
 The general step rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 It builds on the [battle state](../16_battle_state/README.md).
@@ -155,11 +155,12 @@ Every step leaves Debug and Release building without warnings, and the game play
 
 - Engine: `IGameState::stillsBelow()`, and `updateBlocked` gets the answer of the state that blocks. `StateMachine::update` asks it right after `blocksUpdateBelow()`.
 - `PauseState` and `InventoryState` answer true. The dialogue, the choice and the evolution keep false.
+- `BattleState` answers true in the frame it opens a menu, as it blocks then and the menu isn't on the stack yet.
 - `GameplayState::updateBlocked`: the shake runs out either way (D191), and the effects play only if `stilled` is false. `menuOpen_` goes.
 - It is a parameter and not a skipped call, because the shake has to run out under a menu too.
 - Tests. Engine: the answer reaches every state below, and it is that of the state that blocks, not of one above it that lets updates through. RPG: popups and effects hold under Pause and Inventory, and play under a dialogue.
 - Docs: `engine-core.md`, `game-state-ui.md`.
-- No behaviour change. Flappy doesn't override `updateBlocked`, so it isn't touched.
+- **What differs:** a menu opened in the one frame between a map change that ended a battle and the end of `BattleState` holds the effects too; before, they played on under it. Flappy doesn't override `updateBlocked`, so it isn't touched.
 
 ### SC05: `ExplorationState` ⚑ `[M]`
 

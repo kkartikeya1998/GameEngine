@@ -46,6 +46,8 @@ public:
     // Only in a frame whose update opened a menu: the world stops at once, not
     // when the menu is on the stack.
     bool blocksUpdateBelow() const override { return openedMenu_; }
+    // In that frame it blocks in the menu's place, so it answers as the menu will.
+    bool stillsBelow() const override { return openedMenu_; }
 
 private:
     // For their owners, see the constructor.

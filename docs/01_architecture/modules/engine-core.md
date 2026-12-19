@@ -17,7 +17,7 @@ with a fixed-step count. `EngineServices` is the bundle of references a state ge
 | `EngineConfig` | Window size and title, frame cap, `fixedHz`, `maxFixedSteps`, tile size, asset root. |
 | `EngineServices` | Non-owning references: `InputManager`, `const AssetDatabase`, `StateMachine<IGameState>`, `GameClock`, `ResourceCache`. Cheap to copy. |
 | `StateMachine<State>` | A stack of `unique_ptr<State>`. `push`/`pop`/`replace`/`remove` are queued and applied at the end of `update`. `pop` takes off whatever is on top by then; `remove(state)` takes off that state wherever it is, and the ones above stay and aren't told (nothing if it is gone already). |
-| `IGameState` | `onEnter`, `onExit`, `update(const FrameTime&)`, `render(RenderSystem&, const FrameTime&)`, `updateBlocked(const FrameTime&)` (default nothing; called instead of `update` under a state that blocks it), `blocksUpdateBelow` (default true), `blocksRenderBelow` (default false). |
+| `IGameState` | `onEnter`, `onExit`, `update(const FrameTime&)`, `render(RenderSystem&, const FrameTime&)`, `updateBlocked(const FrameTime&, bool stilled)` (default nothing; called instead of `update` under a state that blocks it, with that state's `stillsBelow()`), `blocksUpdateBelow` (default true), `stillsBelow` (default false; asked only of the state that blocks: what it freezes shouldn't even play out, D199), `blocksRenderBelow` (default false). |
 | `GameClock` | Clamps the raw delta to 0.25 s, scales it, and takes whole fixed steps out of an accumulator (at most `maxFixedSteps`, extra steps dropped). |
 | `FrameTime` | `dt`, `fixedDt`, `fixedSteps`, `alpha`, `total`, `frame`. |
 
@@ -54,7 +54,9 @@ classDiagram
         +onExit()
         +update(FrameTime)
         +render(RenderSystem, FrameTime)
+        +updateBlocked(FrameTime, bool stilled)
         +blocksUpdateBelow() bool
+        +stillsBelow() bool
         +blocksRenderBelow() bool
     }
     class GameClock {

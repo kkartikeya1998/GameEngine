@@ -33,6 +33,7 @@
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
@@ -254,6 +255,42 @@ namespace
             return ActorAction::motion<DashState>(registry().get<ActionComponent>(session().player()));
         }
 
+        // What may play out under an overlay: a popup over the player, and an item that
+        // was just dropped. Both last longer than a test's few frames.
+        struct Effects
+        {
+            EntityID popup;
+            EntityID item;
+        };
+
+        Effects leaveEffects()
+        {
+            const std::vector<EntityID> before = registry().collect<LifetimeComponent>();
+            session().popUp(session().player(), {100.f, 100.f}, "-12", engine::Color{255, 255, 255, 255});
+            Effects effects;
+            for (const EntityID id : registry().collect<LifetimeComponent>())
+                if (std::ranges::find(before, id) == before.end())
+                    effects.popup = id;
+            REQUIRE(registry().alive(effects.popup));
+            effects.item = registry().create();
+            registry().add<DropBounceComponent>(effects.item);
+            return effects;
+        }
+
+        // Runs `count` frames and checks that both effects went on by `played` fixed steps.
+        void checkPlayed(const Effects &effects, int count, int played)
+        {
+            const float left = registry().get<LifetimeComponent>(effects.popup)->remainingSeconds;
+            const float age = registry().get<DropBounceComponent>(effects.item)->age;
+            for (int i = 0; i < count; ++i)
+                frame();
+            REQUIRE(registry().has<LifetimeComponent>(effects.popup));
+            REQUIRE(registry().has<DropBounceComponent>(effects.item));
+            const float seconds = static_cast<float>(played) / 60.f;
+            CHECK(left - registry().get<LifetimeComponent>(effects.popup)->remainingSeconds == doctest::Approx(seconds));
+            CHECK(registry().get<DropBounceComponent>(effects.item)->age - age == doctest::Approx(seconds));
+        }
+
         // The fixed steps the world has run since the last call.
         int steps()
         {
@@ -367,6 +404,41 @@ TEST_SUITE("BattleState")
             f.frame();
         CHECK(f.stack().size() == 3);
         CHECK(f.shake() == Vec2f{});
+    }
+
+    TEST_CASE("popups and a bouncing item hold under a menu and go on after it (D199)")
+    {
+        Fixture f;
+        Key key = Key::Escape;
+        std::string menu = "Pause";
+        SUBCASE("pause") {}
+        SUBCASE("inventory")
+        {
+            key = Key::I;
+            menu = "Inventory";
+        }
+        const Fixture::Effects effects = f.leaveEffects();
+        f.checkPlayed(effects, 3, 3);
+        const float age = f.registry().get<DropBounceComponent>(effects.item)->age;
+
+        f.frame({key}); // from this frame on
+        REQUIRE(f.stack() == Stack{"Gameplay", menu});
+        f.checkPlayed(effects, 10, 0);
+        f.frame({key}); // the menu closes itself
+        REQUIRE(f.stack() == Stack{"Gameplay"});
+        CHECK(f.registry().get<DropBounceComponent>(effects.item)->age == age);
+        f.checkPlayed(effects, 3, 3);
+    }
+
+    TEST_CASE("popups and a bouncing item play on under a dialogue (D199)")
+    {
+        Fixture f;
+        f.states.push(StateFactory::makeDialogue(uiContextOf(f.ctx), "Hey."));
+        f.frame(); // the push is applied at its end
+        REQUIRE(f.stack() == Stack{"Gameplay", "Dialogue"});
+        const Fixture::Effects effects = f.leaveEffects();
+        f.checkPlayed(effects, 10, 10);
+        CHECK(f.stack() == Stack{"Gameplay", "Dialogue"});
     }
 
     TEST_CASE("the state goes as the battle ends, and the player has exploration's keys again")
@@ -485,11 +557,13 @@ TEST_SUITE("BattleState")
             f.frame({Key::D});
             CHECK(f.playerX() > second);
         }
-        SUBCASE("opening a menu in that frame")
+        SUBCASE("opening a menu in that frame: effects hold from then on, as under any menu (D199)")
         {
+            const Fixture::Effects effects = f.leaveEffects();
             f.frame({Key::Escape});
             CHECK(f.stack() == Stack{"Gameplay", "Battle", "Pause"});
-            f.frame();
+            CHECK(f.registry().get<DropBounceComponent>(effects.item)->age == 0.f);
+            f.checkPlayed(effects, 5, 0);
             f.frame({Key::Escape});
             f.frame();
             CHECK(f.stack() == Stack{"Gameplay"});

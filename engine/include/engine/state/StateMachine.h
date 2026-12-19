@@ -57,15 +57,17 @@ public:
     void update(const FrameTime &frameTime)
     {
         bool blocked = false;
+        bool stilled = false; // the answer of the state that blocks
         for (auto it = states_.rbegin(); it != states_.rend(); ++it)
         {
             if (blocked)
             {
-                (*it)->updateBlocked(frameTime);
+                (*it)->updateBlocked(frameTime, stilled);
                 continue;
             }
             (*it)->update(frameTime);
             blocked = (*it)->blocksUpdateBelow();
+            stilled = blocked && (*it)->stillsBelow();
         }
 
         applyPendingOperations();

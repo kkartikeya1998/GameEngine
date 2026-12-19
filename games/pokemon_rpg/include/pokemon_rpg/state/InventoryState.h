@@ -38,6 +38,8 @@ public:
     void onExit() override;
     void update(const engine::FrameTime &frameTime) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
+    // It covers the player, whose "+N HP" shows once it closes.
+    bool stillsBelow() const override { return true; }
 
 private:
     void refreshOptions();
