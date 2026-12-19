@@ -39,7 +39,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | SC01 | Overlays get a small context | done | 9cfa176 | 2026-12-20 | `UiContext`, `uiContextOf`. One new test, for the font. The tests pass (owner) |
 | SC02 | `BattleState` can steer, but not run the world | done | e45750e | 2026-12-20 | `PlayerInput`, `PlayerMenus`. Four new tests. The tests pass (owner) |
-| SC03 | One table for when a system runs | done, tests pending | (this commit) | 2026-12-20 | `RunsIn`, `tickUnderOverlay`, `OneShotAnimation`. Three new tests. Both builds without warnings |
+| SC03 | One table for when a system runs | done, tests pending | bba8106 | 2026-12-20 | `RunsIn`, `tickUnderOverlay`, `OneShotAnimation`. Three new tests. Both builds without warnings |
 | SC04 | An overlay says how much it freezes ⚑ | todo | | | After SC03 |
 | SC05 | `ExplorationState` ⚑ | todo | | | Needs SC02 and SC04. Ask the owner before starting |
 
