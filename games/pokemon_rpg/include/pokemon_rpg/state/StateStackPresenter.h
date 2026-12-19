@@ -1,11 +1,13 @@
 #pragma once
 
-#include "pokemon_rpg/core/GameContext.h"
 #include "pokemon_rpg/domain/interaction/IInteractionPresenter.h"
 #include "pokemon_rpg/domain/progression/IEvolutionPresenter.h"
+#include "pokemon_rpg/state/UiContext.h"
 
 namespace pokemon_rpg
 {
+struct EvolutionConfig;
+
 // ---------------------------------------------------------------------------
 // StateStackPresenter — IInteractionPresenter and IEvolutionPresenter on the
 // state stack. showDialogue pushes a DialogueState that calls onDone when it
@@ -22,7 +24,8 @@ namespace pokemon_rpg
 class StateStackPresenter : public IInteractionPresenter, public IEvolutionPresenter
 {
 public:
-    explicit StateStackPresenter(GameContext ctx) : ctx_(ctx) {}
+    // `evolution` (the animation's timing) is GameConfig's, PokemonGame's, which outlives every state.
+    StateStackPresenter(UiContext ui, const EvolutionConfig &evolution) : ui_(ui), timing_(evolution) {}
 
     void showDialogue(const std::string &text, IInteractionPresenter::DoneFn onDone) override;
     void showChoice(const std::string &text, std::vector<std::string> labels, ChosenFn onChosen) override;
@@ -30,7 +33,8 @@ public:
                        IEvolutionPresenter::DoneFn onDone) override;
 
 private:
-    GameContext ctx_;
+    UiContext ui_;
+    const EvolutionConfig &timing_;
 };
 
 } // namespace pokemon_rpg

@@ -1,12 +1,11 @@
 #pragma once
 #include <cstddef>
-#include <filesystem>
 #include <functional>
 #include <string>
 #include <vector>
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
-#include "pokemon_rpg/core/GameContext.h"
+#include "pokemon_rpg/state/UiContext.h"
 #include "pokemon_rpg/ui/DialogueBoxData.h"
 #include "pokemon_rpg/ui/MenuCommands.h"
 #include "pokemon_rpg/ui/Panel.h"
@@ -24,8 +23,8 @@ class ChoiceState : public engine::IGameState
 public:
     // onChosen runs once, with the index of the picked label. `labels` must
     // not be empty.
-    ChoiceState(GameContext ctx, std::string text, std::vector<std::string> labels,
-                std::function<void(std::size_t)> onChosen, std::filesystem::path fontPath = {});
+    ChoiceState(UiContext ui, std::string text, std::vector<std::string> labels,
+                std::function<void(std::size_t)> onChosen);
 
     void onEnter() override;
     void onExit() override;
@@ -46,12 +45,10 @@ private:
     {
     }; // the options carry no command: handle() decides what a confirm does
 
-    GameContext ctx_;
+    UiContext ui_;
     engine::KeyBindings<MenuContext> navInput_;
     DialogueBoxData box_;
     Panel<NoAction> panel_;
-    std::filesystem::path fontPath_;
-    engine::FontHandle font_; // from ctx_.engine.resources at first render
     std::function<void(std::size_t)> onChosen_;
     bool chosen_ = false;
 };

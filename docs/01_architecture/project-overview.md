@@ -241,7 +241,8 @@ classDiagram
 
 `SessionScheduler` is `SystemScheduler<SessionContext>`. States reach the engine through `EngineServices`
 (references to input, assets, the state stack, the clock and the resource cache) inside `GameContext`, which adds
-the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`.
+the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`. Overlays get a `UiContext`
+(input, the state stack, the resource cache, the UI font) and what else they use (D196).
 
 Declaration order is the ownership argument. `Application` declares `game_` first, then `config_`, `assets_`,
 `resources_`, ..., so the game outlives every subsystem and the asset database outlives every state and session.

@@ -48,8 +48,9 @@ void BattleState::update(const FrameTime &frameTime)
     if (openedMenu_)
     {
         ctx_.engine.states.push(intent.openPause
-                                    ? StateFactory::makePause(ctx_)
-                                    : StateFactory::makeInventory(ctx_, session_.inventory(), session_.player()));
+                                    ? StateFactory::makePause(uiContextOf(ctx_))
+                                    : StateFactory::makeInventory(uiContextOf(ctx_), ctx_.engine.assets,
+                                                                  session_.inventory(), session_.player()));
         return; // the world doesn't run this frame, so the line holds too
     }
 

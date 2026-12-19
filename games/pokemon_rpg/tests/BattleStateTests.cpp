@@ -353,7 +353,7 @@ TEST_SUITE("BattleState")
         f.hit(f.session().player());
         SUBCASE("dialogue")
         {
-            f.states.push(StateFactory::makeDialogue(f.ctx, "Hey."));
+            f.states.push(StateFactory::makeDialogue(uiContextOf(f.ctx), "Hey."));
             f.frame();
             REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
         }
@@ -537,7 +537,7 @@ TEST_SUITE("BattleState")
     {
         Fixture f;
         f.startBattle();
-        f.states.push(StateFactory::makeDialogue(f.ctx, "Hey."));
+        f.states.push(StateFactory::makeDialogue(uiContextOf(f.ctx), "Hey."));
         f.frame(); // the push is applied at its end
         REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
         (void)f.steps();
@@ -609,7 +609,7 @@ TEST_SUITE("BattleState")
         }
         SUBCASE("a dialogue")
         {
-            f.states.push(StateFactory::makeDialogue(f.ctx, "Hey."));
+            f.states.push(StateFactory::makeDialogue(uiContextOf(f.ctx), "Hey."));
             f.frame();
             REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
             frames(150);

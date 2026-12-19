@@ -2,7 +2,6 @@
 #include "engine/logging/Logger.h"
 #include "engine/state/StateMachine.h"
 #include "engine/input/InputManager.h"
-#include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
@@ -46,13 +45,10 @@ void PauseState::onExit()
     LOG_INFO("Exiting state");
 }
 
-PauseState::PauseState(GameContext ctx,
-                       std::filesystem::path fontPath)
-    : ctx_(ctx)
+PauseState::PauseState(UiContext ui)
+    : ui_(ui)
 {
     LOG_INFO("Creating state");
-    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
-
     MenuInput::bindDefaults(navInput_);
     MenuInput::bindBackKey(navInput_, Key::Escape);
 
@@ -70,12 +66,12 @@ void PauseState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
 
-    MenuContext nav = navInput_.poll(ctx_.engine.input); // translate raw keys to menu intent
+    MenuContext nav = navInput_.poll(ui_.input); // translate raw keys to menu intent
 
-    if (UISystem::handleDefaultBack(nav, ctx_.engine.states))
+    if (UISystem::handleDefaultBack(nav, ui_.states))
         return; // Escape already popped — don't also run navigation this frame
 
-    PauseActionContext actionCtx{ctx_.engine.states, ctx_.engine.input}; // what Resume/Quit commands need
+    PauseActionContext actionCtx{ui_.states, ui_.input}; // what Resume/Quit commands need
     UISystem::handleNavigation(panel_, nav, actionCtx);              // move cursor / fire selected command
 }
 
@@ -94,11 +90,7 @@ void PauseState::render(RenderSystem &renderSystem, const FrameTime &)
     // 70% of the way down the space the panel leaves free.
     panel_.layout.offset.y = (viewport.y - kBoxHeight) * 0.7f;
 
-    // Fetched at first render (tests that never render load nothing); the
-    // cache loads the font once and owns it.
-    if (!font_.valid())
-        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::render(panel_, renderSystem, font_); // panel backdrop + options
+    UISystem::render(panel_, renderSystem, ui_.font()); // panel backdrop + options
 }
 
 } // namespace pokemon_rpg

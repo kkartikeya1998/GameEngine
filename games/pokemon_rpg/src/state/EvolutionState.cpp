@@ -5,6 +5,7 @@
 
 #include "engine/input/InputManager.h"
 #include "engine/logging/Logger.h"
+#include "engine/state/StateMachine.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
 namespace pokemon_rpg
@@ -14,9 +15,10 @@ using engine::Key;
 using engine::KeyBindings;
 using engine::TriggerMode;
 
-EvolutionState::EvolutionState(GameContext ctx, EvolutionService &evolution, EvolutionView view, DoneFn onDone)
-    : ctx_(ctx), bindings_(defaultBindings()), driver_(evolution, view.entity),
-      animation_(ctx.config.evolution, driver_), onDone_(std::move(onDone))
+EvolutionState::EvolutionState(UiContext ui, const EvolutionConfig &timing, EvolutionService &evolution,
+                               EvolutionView view, DoneFn onDone)
+    : ui_(ui), bindings_(defaultBindings()), driver_(evolution, view.entity),
+      animation_(timing, driver_), onDone_(std::move(onDone))
 {
     LOG_INFO(std::format("Creating state: {} into {}", view.fromName, view.intoName));
 }
@@ -39,7 +41,7 @@ void EvolutionState::onEnter()
 void EvolutionState::update(const FrameTime &frameTime)
 {
     LOG_TRACE("Updating state");
-    if (bindings_.poll(ctx_.engine.input).cancel)
+    if (bindings_.poll(ui_.input).cancel)
         cancel();
     advance(static_cast<float>(frameTime.dt));
 }
@@ -52,7 +54,7 @@ void EvolutionState::advance(float dt)
     if (!animation_.finished())
         return;
     done_ = true;
-    ctx_.engine.states.pop();
+    ui_.states.pop();
     // May push the closing dialogue: applied after the pop, in this same Update.
     if (onDone_)
         onDone_(animation_.evolved());

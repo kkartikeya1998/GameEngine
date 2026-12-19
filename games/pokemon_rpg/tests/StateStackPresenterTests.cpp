@@ -13,9 +13,12 @@
 #include <memory>
 #include <vector>
 
+#include "FrameRecorder.h"
 #include "TestSession.h"
 #include "engine/events/EventBus.h"
 #include "engine/input/InputManager.h"
+#include "engine/render/RenderSystem.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/FrameTime.h"
 #include "engine/time/GameClock.h"
@@ -48,6 +51,7 @@ using engine::InputManager;
 using engine::Key;
 using engine::KeyBindings;
 using engine::Registry;
+using engine::RenderSystem;
 using engine::ResourceCache;
 using engine::StateMachine;
 using engine::WindowEvent;
@@ -63,10 +67,10 @@ namespace
         ResourceCache resources{session.assets.resolver()};
         EventBus events;
         GameConfig config;
-        ContentManifest content; // no font: the overlays are never rendered here
+        ContentManifest content; // no font: only the test of the font draws an overlay
         GameContext ctx{EngineServices{input, session.assets, states, clock, resources}, events, config, session.random, content,
                         session.content};
-        StateStackPresenter presenter{ctx};
+        StateStackPresenter presenter{uiContextOf(ctx), config.evolution};
 
         DialogueState *topDialogue() const { return dynamic_cast<DialogueState *>(states.top()); }
         ChoiceState *topChoice() const { return dynamic_cast<ChoiceState *>(states.top()); }
@@ -248,6 +252,28 @@ TEST_SUITE("StateStackPresenter")
         CHECK(f.done == std::vector<bool>{false});
         f.applyStack();
         CHECK(f.states.empty());
+    }
+
+    TEST_CASE("an overlay loads the UI font when it is first drawn, once for all of them (D196)")
+    {
+        Fixture f;
+        f.content.uiFont = "no_such_font.ttf"; // the placeholder: a load that fails counts as one
+        Frame frame;
+        RenderSystem renderSystem{std::make_unique<FrameRecorder>(frame), f.resources, TestSession::kTileSize};
+
+        f.presenter.showDialogue("Hello.", {});
+        f.applyStack();
+        REQUIRE(f.topDialogue() != nullptr);
+        f.applyStack(); // a frame that isn't drawn
+        CHECK(f.resources.fileLoads() == 0);
+        f.states.render(renderSystem, FrameTime{});
+        f.states.render(renderSystem, FrameTime{});
+        CHECK(f.resources.fileLoads() == 1);
+
+        std::vector<std::size_t> chosen;
+        (void)f.showChoice(chosen);
+        f.states.render(renderSystem, FrameTime{});
+        CHECK(f.resources.fileLoads() == 1);
     }
 
     TEST_CASE("the evolution screen cancels on Escape and C, and on nothing else")

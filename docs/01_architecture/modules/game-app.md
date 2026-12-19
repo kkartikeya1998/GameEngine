@@ -7,7 +7,7 @@ Folders: `games/pokemon_rpg/include/pokemon_rpg/app`, `games/pokemon_rpg/src/app
 The top of the game: `main` works out where assets and the log live, adds the file log sink, and runs an engine
 `Application` with a `PokemonGame`. `PokemonGame` implements the engine's `IGame` hooks: it reads `game.json`,
 supplies the `EngineConfig`, registers and loads the game's assets, then the prefabs and scenes, and creates the first
-state. It also owns the game-wide services that every state reaches through `GameContext`.
+state. It also owns the game-wide services that states reach through `GameContext`, and overlays through the smaller `UiContext` made from it.
 
 ## 2. Important types
 

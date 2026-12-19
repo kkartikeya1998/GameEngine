@@ -55,7 +55,7 @@ GameplayState::GameplayState(GameContext ctx,
       debug_(GameplayBindings::makeDebug()),
       renderer_(ctx.engine.resources, ctx.engine.assets, ctx.config),
       shake_(ctx.config.cameraShake),
-      presenter_(ctx)
+      presenter_(uiContextOf(ctx), ctx.config.evolution)
 {
     LOG_INFO("Creating state");
 }
@@ -113,13 +113,14 @@ void GameplayState::update(const FrameTime &frameTime)
         if (intent.openPause)
         {
             menuOpen_ = true;
-            ctx_.engine.states.push(StateFactory::makePause(ctx_));
+            ctx_.engine.states.push(StateFactory::makePause(uiContextOf(ctx_)));
             return;
         }
         if (intent.openInventory)
         {
             menuOpen_ = true;
-            ctx_.engine.states.push(StateFactory::makeInventory(ctx_, session_->inventory(), session_->player()));
+            ctx_.engine.states.push(StateFactory::makeInventory(uiContextOf(ctx_), ctx_.engine.assets,
+                                                                      session_->inventory(), session_->player()));
             return;
         }
         session_->steer(intent.control);

@@ -6,12 +6,14 @@
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
 #include "engine/utility/LifetimeToken.h"
-#include "pokemon_rpg/core/GameContext.h"
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/state/EvolutionAnimation.h"
+#include "pokemon_rpg/state/UiContext.h"
 
 namespace pokemon_rpg
 {
+struct EvolutionConfig;
+
 // One frame of requests on the evolution screen.
 struct EvolutionIntent
 {
@@ -44,7 +46,9 @@ class EvolutionState : public engine::IGameState
 public:
     using DoneFn = std::function<void(bool evolved)>;
 
-    EvolutionState(GameContext ctx, EvolutionService &evolution, EvolutionView view, DoneFn onDone);
+    // `timing` is copied.
+    EvolutionState(UiContext ui, const EvolutionConfig &timing, EvolutionService &evolution, EvolutionView view,
+                   DoneFn onDone);
 
     void onEnter() override;
     void update(const engine::FrameTime &frameTime) override;
@@ -84,7 +88,7 @@ private:
         engine::EntityID entity_;
     };
 
-    GameContext ctx_;
+    UiContext ui_;
     engine::KeyBindings<EvolutionIntent> bindings_;
     ServiceDriver driver_;          // before animation_, which holds a reference to it
     EvolutionAnimation animation_;

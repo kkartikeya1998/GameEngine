@@ -8,8 +8,8 @@ every layer up to `session`, and each other.
 The screens on the engine's state stack and the menu helpers they draw with. `GameplayState` owns the
 `GameSession`, turns keys into a `GameplayIntent`, ticks the session and has its `GameplayRenderer` draw the world. While a battle runs `BattleState` is above it, with the
 player's controls and menus and the battle's HUD; the world goes on below (D179). Overlays (`PauseState`,
-`InventoryState`, `DialogueState`) are pushed on top; they get services (`InventoryService&`, the state
-machine), never the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
+`InventoryState`, `DialogueState`) are pushed on top; they get a `UiContext` and the services they use (`InventoryService&`),
+never the `GameContext` (D196) nor the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
 domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutionPresenter` by pushing the dialogues and
 `EvolutionState` around an evolution ([game-progression](game-progression.md)).
 
@@ -47,8 +47,9 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
 | `DialogueState` | One text box at the bottom of the screen (its text wrapped to the box, `UISystem`). Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. `text()` (tests). |
 | `ChoiceState` | The question in the dialogue box, the options in a list above its right end. Up/Down move the cursor (wrapping), Enter or E picks, Escape picks the last option. `handle(MenuContext)` is one frame's input; `choose(index)` pops itself, then runs `onChosen` once. |
-| `StateStackPresenter` | `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: `GameplayState` opens `BattleState` by itself (D182), and `startBattle` was removed in B06. |
-| `StateFactory` | `makeGameplay`, `makeBattle(ctx, session, font)`, `makePause`, `makeInventory(ctx, inventory, player)`, `makeDialogue(ctx, text, onDone)`, `makeChoice(ctx, text, labels, onChosen)`, `makeEvolution(ctx, evolution, view, onDone)` (E09). |
+| `UiContext` | What every overlay needs (state_cleanup SC01, D196): the input, the state stack, the resource cache and the UI font's path, as references; made from a `GameContext` by `uiContextOf`. `font()` asks the cache, which loads the font at the first call. |
+| `StateStackPresenter` | `(UiContext, const EvolutionConfig&)`. `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: `GameplayState` opens `BattleState` by itself (D182), and `startBattle` was removed in B06. |
+| `StateFactory` | `makeGameplay(ctx)`, `makeBattle(ctx, session, font)`; the overlays take a `UiContext`: `makePause(ui)`, `makeInventory(ui, assets, inventory, player)`, `makeDialogue(ui, text, onDone)`, `makeChoice(ui, text, labels, onChosen)`, `makeEvolution(ui, timing, evolution, view, onDone)` (E09). |
 | `MenuInput` | `bindDefaults` (Up/Down/Enter/Escape) and `bindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
 | `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
@@ -136,6 +137,9 @@ classDiagram
     class GameSession
     class InventoryService
     class GameContext
+    class UiContext {
+        +font() FontHandle
+    }
     class Panel~Ctx~ {
         +title string
         +options vector~MenuOption~
@@ -174,10 +178,16 @@ classDiagram
     InventoryState "1" *-- "1" Panel~Ctx~
     UISystem ..> Panel~Ctx~ : navigates, renders
     GameplayState --> GameContext : copy
+    BattleState --> GameContext : copy
+    PauseState --> UiContext : copy
+    InventoryState --> UiContext : copy
+    DialogueState --> UiContext : copy
+    StateStackPresenter --> UiContext : copy
 ```
 
 `GameContext` holds `EngineServices` (references to the engine's services) and references to `PokemonGame`'s
-event bus, config, random, content manifest and session content. Every state keeps a copy.
+event bus, config, random, content manifest and session content. `GameplayState` and `BattleState` keep a copy. The overlays keep a
+`UiContext`, whose references have the same owners; a callback that runs later holds a copy of it.
 
 ## 4. Ownership and lifetime
 
@@ -193,8 +203,8 @@ event bus, config, random, content manifest and session content. Every state kee
   the stack's `clear`, which then exits `GameplayState` too.
 - `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
   it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
-- Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or at first `render`
-  (overlays). The cache owns the font.
+- Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or asked for at every `render`
+  (overlays, `UiContext::font`). The cache loads the font once and owns it.
 - Blocking: every state but `BattleState` keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` only lets the effects of moves and the popups play out, and not in the pause menu or the inventory)
   and `blocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
 

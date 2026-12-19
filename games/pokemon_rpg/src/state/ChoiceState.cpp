@@ -1,9 +1,9 @@
 #include "pokemon_rpg/state/ChoiceState.h"
 #include <utility>
+#include "engine/input/InputManager.h"
 #include "engine/logging/Logger.h"
 #include "engine/state/StateMachine.h"
 #include "engine/utility/Assert.h"
-#include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/state/MenuInput.h"
 #include "pokemon_rpg/ui/UISystem.h"
 
@@ -27,13 +27,11 @@ namespace
     constexpr float kListGap = 8.f;
 }
 
-ChoiceState::ChoiceState(GameContext ctx, std::string text, std::vector<std::string> labels,
-                         std::function<void(std::size_t)> onChosen, std::filesystem::path fontPath)
-    : ctx_(ctx), onChosen_(std::move(onChosen))
+ChoiceState::ChoiceState(UiContext ui, std::string text, std::vector<std::string> labels,
+                         std::function<void(std::size_t)> onChosen)
+    : ui_(ui), onChosen_(std::move(onChosen))
 {
     ENGINE_ASSERT_MSG(!labels.empty(), "ChoiceState: a choice needs at least one option");
-    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
-
     MenuInput::bindDefaults(navInput_);
     navInput_.bind(Key::E, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
 
@@ -65,7 +63,7 @@ void ChoiceState::onExit()
 
 void ChoiceState::update(const FrameTime &)
 {
-    handle(navInput_.poll(ctx_.engine.input));
+    handle(navInput_.poll(ui_.input));
 }
 
 void ChoiceState::handle(const MenuContext &nav)
@@ -86,7 +84,7 @@ void ChoiceState::choose(std::size_t index)
     if (chosen_)
         return;
     chosen_ = true;
-    ctx_.engine.states.pop();
+    ui_.states.pop();
     // May push the branch's first dialogue: applied after the pop, in this
     // same update, so it shows without a gap frame.
     if (onChosen_)
@@ -95,11 +93,9 @@ void ChoiceState::choose(std::size_t index)
 
 void ChoiceState::render(RenderSystem &renderSystem, const FrameTime &)
 {
-    // Fetched at first render (tests that never render load nothing).
-    if (!font_.valid())
-        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::render(box_, renderSystem, font_);
-    UISystem::render(panel_, renderSystem, font_);
+    const engine::FontHandle font = ui_.font();
+    UISystem::render(box_, renderSystem, font);
+    UISystem::render(panel_, renderSystem, font);
 }
 
 } // namespace pokemon_rpg

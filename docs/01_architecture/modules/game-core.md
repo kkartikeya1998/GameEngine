@@ -5,7 +5,7 @@ Folder: `games/pokemon_rpg/include/pokemon_rpg/core` (header-only). Layer `core`
 ## 1. Overview
 
 The game's shared vocabulary: tuning values (`GameConfig`), the seeded random source (`Random`), what `game.json` says
-(`ContentManifest`), and the bundle every state receives (`GameContext`). Nothing here owns a subsystem; the
+(`ContentManifest`), and the bundle of the game's services for its states (`GameContext`). Nothing here owns a subsystem; the
 objects live in `PokemonGame` ([game-app](game-app.md)).
 
 ## 2. Important types
@@ -16,7 +16,7 @@ objects live in `PokemonGame` ([game-app](game-app.md)).
 | `Random` | `engine::Random` ([engine-support](engine-support.md), R11): `range(lo, hi)`, `chance(in)` (and `uniform`, which the RPG doesn't use). `PokemonGame` owns it and seeds it from `GameConfig::seed`. |
 | `ContentManifest` | `games/pokemon_rpg/assets/game.json`: the start scene's id, the player prefab's id, the resolved path of the UI font `healthBar` (a `HealthBarConfig`) and `aimMarker` (an `AimMarkerConfig`), each with the built-in values where `game.json` leaves a key out. `PokemonGame` copies both into `GameConfig::battle` at construction (D58, D59), its `jump` into `GameConfig::jump` (H03) and its `shadow` into `GameConfig::shadow` (H04). |
 | `TerrainType` | `Ground`, `Wall` or `Water`: used by tilesets (`content`) and map tiles (`world`). |
-| `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random`, `const ContentManifest` and `const SessionContent` (declared here, defined in [game-session](game-session.md)). Passed by value to every state. |
+| `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random`, `const ContentManifest` and `const SessionContent` (declared here, defined in [game-session](game-session.md)). Passed by value to `GameplayState` and `BattleState`; the overlays get a `UiContext` made from it ([game-state-ui](game-state-ui.md), D196). |
 
 ## 3. Class relationships
 
@@ -79,7 +79,7 @@ flowchart LR
     S --> C["GameContext{engine, events_, config_, random_, content_, sessionContent_}"]
     C --> D["StateFactory::makeGameplay(ctx)"]
     D --> E["GameplayState copies ctx"]
-    E --> F["StateFactory::makePause / makeInventory / makeDialogue(ctx, ...)"]
+    E --> F["StateFactory::makePause / makeInventory / makeDialogue(uiContextOf(ctx), ...)"]
     E --> G["SessionDeps{assets, events, config, random, presenter, sessionContent}"]
 ```
 

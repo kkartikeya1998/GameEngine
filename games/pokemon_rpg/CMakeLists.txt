@@ -102,6 +102,7 @@ add_library(pokemon_rpg STATIC
     src/state/DialogueState.cpp
     src/state/StateFactory.cpp
     src/state/StateStackPresenter.cpp
+    src/state/UiContext.cpp
 
     src/ui/UISystem.cpp
 

@@ -1,5 +1,7 @@
 #include "pokemon_rpg/state/DialogueState.h"
-#include "pokemon_rpg/core/ContentManifest.h"
+#include "engine/input/InputManager.h"
+#include "engine/logging/Logger.h"
+#include "engine/state/StateMachine.h"
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
@@ -20,12 +22,10 @@ void DialogueState::onExit()
     LOG_INFO("Exiting state");
 }
 
-DialogueState::DialogueState(GameContext ctx, std::string text, std::function<void()> onDone,
-                             std::filesystem::path fontPath)
-    : ctx_(ctx), text_(std::move(text)), onDone_(std::move(onDone))
+DialogueState::DialogueState(UiContext ui, std::string text, std::function<void()> onDone)
+    : ui_(ui), text_(std::move(text)), onDone_(std::move(onDone))
 {
     LOG_INFO("Creating state");
-    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
 
     navInput_.bind(Key::Enter, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
     navInput_.bind(Key::E, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
@@ -43,7 +43,7 @@ DialogueState::DialogueState(GameContext ctx, std::string text, std::function<vo
 void DialogueState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
-    MenuContext nav = navInput_.poll(ctx_.engine.input);
+    MenuContext nav = navInput_.poll(ui_.input);
 
     if (nav.confirm || nav.cancel)
         finish();
@@ -54,7 +54,7 @@ void DialogueState::finish()
     if (finished_)
         return;
     finished_ = true;
-    ctx_.engine.states.pop();
+    ui_.states.pop();
     // May push the script's next dialogue: applied after the pop, in this
     // same Update, so it shows without a gap frame.
     if (onDone_)
@@ -64,11 +64,7 @@ void DialogueState::finish()
 void DialogueState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
-    // Fetched at first render (tests that never render load nothing); the
-    // cache loads the font once and owns it.
-    if (!font_.valid())
-        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::render(box_, renderSystem, font_);
+    UISystem::render(box_, renderSystem, ui_.font());
 }
 
 } // namespace pokemon_rpg

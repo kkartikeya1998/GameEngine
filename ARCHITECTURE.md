@@ -560,7 +560,8 @@ frame `dt`.
 ### 5.6 Presentation
 
 - States: `GameplayState` (bottom), `BattleState` above it while a battle runs, overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
-  `EvolutionState` (exp_evo E09), created only through `StateFactory`.
+  `EvolutionState` (exp_evo E09), created only through `StateFactory`. An overlay gets a `UiContext` (input, states, resources, the UI font) and the
+  services it uses, not the `GameContext` (state_cleanup SC01, D196).
 - `BattleState` (battle_state BS05, D179) has the controls (keys 1–4 attack towards the mouse, `AttackCommand`, D55) and
   the pause and inventory keys in a battle. It doesn't block updates below it, but in a frame in which it opens a menu, and
   never ticks: it steers, then `GameplayState` ticks in the same update (D180). `GameplayState::followBattle` pushes and
@@ -703,6 +704,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | `GameSession::tick(frameTime, input)` was the only way in for controls; one keymap (`makeDefault`); `GameplayState::lastView_` | `steer(input)` and `tick(frameTime)` (the old `tick` is both), `makeExploration`/`makeBattle`/`makeDebug`, `GameSession::cameraView()` (D180) ✔ (battle_state BS04) | BS04 |
 | `GameplayState` had the controls, the aim and the menus in a battle too (D50) | `BattleState` above it, opened and closed by `GameplayState::followBattle`; the session still ticks in `GameplayState` (D179, D180, D182) ✔ (battle_state BS05); it also draws the battle's HUD and the fade, by its `BattleHudRenderer`, and owns the `SendOutNotice`, all of which `GameplayRenderer` and `GameplayState` had ✔ (BS06) | BS05, BS06 |
 | nothing dropped anything, and only the inventory showed that an item was got | `DropService` on `OpponentDefeated`, which now says where and whether it was the leader; `FeedbackPopups` shows `ItemGranted` (D187, D188) ✔ (battle_state BS07) | BS07 |
+| every state was given the whole `GameContext`, and each overlay loaded the UI font with its own code | overlays get a `UiContext` and what else they use (D196) ✔ (state_cleanup SC01) | SC01 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals

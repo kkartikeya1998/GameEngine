@@ -1,12 +1,16 @@
 #include "pokemon_rpg/state/InventoryState.h"
+#include "engine/assets/AssetDatabase.h"
+#include "engine/input/InputManager.h"
+#include "engine/logging/Logger.h"
+#include "engine/state/StateMachine.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
-#include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/ui/UISystem.h"
 #include "pokemon_rpg/state/MenuInput.h"
 
 namespace pokemon_rpg
 {
+using engine::AssetDatabase;
 using engine::EntityID;
 using engine::FrameTime;
 using engine::ICommand;
@@ -41,15 +45,14 @@ public:
     }
 };
 
-InventoryState::InventoryState(GameContext ctx,
+InventoryState::InventoryState(UiContext ui,
+                               const AssetDatabase &assets,
                                InventoryService &inventory,
-                               EntityID player,
-                               std::filesystem::path fontPath)
-    : ctx_(ctx), inventory_(inventory), player_(player)
+                               EntityID player)
+    : ui_(ui), assets_(assets), inventory_(inventory), player_(player)
 {
     LOG_INFO("Creating state");
 
-    fontPath_ = fontPath.empty() ? ctx.content.uiFont : std::move(fontPath);
     MenuInput::bindDefaults(navInput_);
     MenuInput::bindBackKey(navInput_, Key::Escape);
     MenuInput::bindBackKey(navInput_, Key::I);
@@ -81,7 +84,7 @@ void InventoryState::refreshOptions()
 
     for (const ItemStack &stack : inventory_.stacks(player_))
     {
-        const auto *meta = ctx_.engine.assets.find<ItemMetadata>(stack.itemId);
+        const auto *meta = assets_.find<ItemMetadata>(stack.itemId);
         std::string label = meta ? meta->name : stack.itemId;
         panel_.options.push_back(
             {label + " x" + std::to_string(stack.quantity),
@@ -98,11 +101,11 @@ void InventoryState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
 
-    MenuContext nav = navInput_.poll(ctx_.engine.input);
-    if (UISystem::handleDefaultBack(nav, ctx_.engine.states))
+    MenuContext nav = navInput_.poll(ui_.input);
+    if (UISystem::handleDefaultBack(nav, ui_.states))
         return; // popped: onExit runs at the end of the stack's update
 
-    InventoryActionContext actionCtx{inventory_, player_, ctx_.engine.states};
+    InventoryActionContext actionCtx{inventory_, player_, ui_.states};
     UISystem::handleNavigation(panel_, nav, actionCtx);
 
     // Item use is synchronous, so the counts can be shown this frame.
@@ -113,11 +116,7 @@ void InventoryState::update(const FrameTime &)
 void InventoryState::render(RenderSystem &renderSystem, const FrameTime &)
 {
     LOG_TRACE("Rendering state");
-    // Fetched at first render (tests that never render load nothing); the
-    // cache loads the font once and owns it.
-    if (!font_.valid())
-        font_ = ctx_.engine.resources.font(fontPath_.generic_string());
-    UISystem::render(panel_, renderSystem, font_);
+    UISystem::render(panel_, renderSystem, ui_.font());
 }
 
 } // namespace pokemon_rpg
