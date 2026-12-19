@@ -13,6 +13,7 @@ namespace pokemon_rpg
 {
 
 class EvolutionService;
+class GameSession;
 class InventoryService;
 struct EvolutionView;
 // ---------------------------------------------------------------------------
@@ -23,6 +24,8 @@ struct EvolutionView;
 namespace StateFactory
 {
     std::unique_ptr<engine::IGameState> makeGameplay(GameContext ctx);
+    // `session` is GameplayState's, below the battle's state on the stack.
+    std::unique_ptr<engine::IGameState> makeBattle(GameContext ctx, GameSession &session);
     std::unique_ptr<engine::IGameState> makePause(GameContext ctx);
     std::unique_ptr<engine::IGameState> makeInventory(GameContext ctx, InventoryService &inventory, engine::EntityID player);
     std::unique_ptr<engine::IGameState> makeDialogue(GameContext ctx, std::string text, std::function<void()> onDone = {});

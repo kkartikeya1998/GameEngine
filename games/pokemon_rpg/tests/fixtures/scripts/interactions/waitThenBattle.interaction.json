@@ -1,0 +1,6 @@
+{
+  "steps": [
+    { "type": "wait", "seconds": 0.1 },
+    { "type": "battle" }
+  ]
+}

@@ -55,7 +55,7 @@ public:
 
 // Uses the move in `slot` (0–3) of the player's moveset (B10, D55). Which key
 // fires a slot is the binding; which move a slot holds is MovesetComponent.
-// The aim is filled by GameplayState from the mouse when a press is present.
+// The aim is filled by BattleState from the mouse when a press is present.
 class AttackCommand : public engine::ICommand<GameplayIntent>
 {
 public:

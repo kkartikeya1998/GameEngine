@@ -646,7 +646,8 @@ stateDiagram-v2
   lags by that frame.
 - **Damage numbers.** `GameplayState` subscribes to `CombatantDamaged` and spawns a `FloatingText` above the target
   ("-12", "-24 super effective!") through the session's existing popup path, the way the heal effect shows "+N HP".
-- **No battle screen state.** Pause and inventory stay overlays above `GameplayState`; they freeze the battle
+- **No battle screen state.** (Superseded by D179: `BattleState` has a battle's controls and menus, see
+  [docs/16_battle_state](../16_battle_state/README.md). The world still isn't frozen.) Pause and inventory stay overlays above `GameplayState`; they freeze the battle
   with the rest of the session (an item heals during a battle).
 
 ---

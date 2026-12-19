@@ -3,8 +3,7 @@
 #include <string_view>
 #include <utility>
 
-#include "engine/input/InputManager.h"
-#include "engine/render/CameraView.h"
+#include "engine/state/StateMachine.h"
 
 #include "pokemon_rpg/state/GameplayState.h"
 #include "pokemon_rpg/core/ContentManifest.h"
@@ -16,11 +15,8 @@
 
 namespace pokemon_rpg
 {
-using engine::CameraView;
 using engine::FrameTime;
-using engine::InputManager;
 using engine::RenderSystem;
-using engine::windowToWorld;
 
 namespace
 {
@@ -54,7 +50,6 @@ GameplayState::GameplayState(GameContext ctx,
     : ctx_(ctx),
       fontPath_(std::move(fontPath)),
       exploration_(GameplayBindings::makeExploration()),
-      battle_(GameplayBindings::makeBattle()),
       debug_(GameplayBindings::makeDebug()),
       renderer_(ctx.engine.resources, ctx.engine.assets, ctx.engine.input, ctx.config),
       presenter_(ctx)
@@ -87,6 +82,7 @@ void GameplayState::onEnter()
 void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
+    battle_ = nullptr; // it was above this one, so it is gone already
     sentOut_.reset();
     levelUp_.reset(); // before the session they hold
     popups_.reset();
@@ -100,28 +96,26 @@ void GameplayState::update(const FrameTime &frameTime)
         return;
     menuOpen_ = false; // on top again
 
-    GameplayIntent intent = exploration_.poll(ctx_.engine.input);
-    // Only the attacks: the rest is in both maps and would count twice.
-    intent.control.attack = battle_.poll(ctx_.engine.input).control.attack;
-    // An attack press aims at the mouse in the world, through the camera view
-    // the last frame was drawn with (B10).
-    if (intent.control.attack)
+    const bool steered = battle_ != nullptr; // by BattleState, which is above and so was updated first
+    // A battle that began since the last tick (E, a dialogue's end), or ended
+    // since (a map change). Before a menu is pushed, so that it lands on top.
+    followBattle();
+    if (!steered)
     {
-        const InputManager &input = ctx_.engine.input;
-        intent.control.attack->aim = windowToWorld(input.mousePosition(), input.windowSize(),
-                                                    session_->cameraView().value_or(CameraView{}));
-    }
-    if (intent.openPause)
-    {
-        menuOpen_ = true;
-        ctx_.engine.states.push(StateFactory::makePause(ctx_));
-        return;
-    }
-    if (intent.openInventory)
-    {
-        menuOpen_ = true;
-        ctx_.engine.states.push(StateFactory::makeInventory(ctx_, session_->inventory(), session_->player()));
-        return;
+        const GameplayIntent intent = exploration_.poll(ctx_.engine.input);
+        if (intent.openPause)
+        {
+            menuOpen_ = true;
+            ctx_.engine.states.push(StateFactory::makePause(ctx_));
+            return;
+        }
+        if (intent.openInventory)
+        {
+            menuOpen_ = true;
+            ctx_.engine.states.push(StateFactory::makeInventory(ctx_, session_->inventory(), session_->player()));
+            return;
+        }
+        session_->steer(intent.control);
     }
 
 #ifdef ENGINE_DEBUG
@@ -139,8 +133,25 @@ void GameplayState::update(const FrameTime &frameTime)
 
     levelUp_->update(static_cast<float>(frameTime.dt));
     sentOut_->update(static_cast<float>(frameTime.dt));
-    session_->steer(intent.control);
     session_->tick(frameTime);
+    followBattle(); // one that the tick began or ended
+}
+
+void GameplayState::followBattle()
+{
+    const bool running = session_->battles().isRunning();
+    if (running && !battle_)
+    {
+        auto battle = StateFactory::makeBattle(ctx_, *session_);
+        battle_ = battle.get();
+        ctx_.engine.states.push(std::move(battle));
+    }
+    else if (!running && battle_)
+    {
+        // Not pop: the tick that ended the battle may have pushed a dialogue.
+        ctx_.engine.states.remove(battle_);
+        battle_ = nullptr;
+    }
 }
 
 void GameplayState::updateBlocked(const FrameTime &frameTime)
