@@ -1960,3 +1960,27 @@ The script also turns the foam by a quarter, so it points right like all art, an
 
 ### D195: A dropped item bounces, and can be picked up from its first landing on · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI08, adds to D187
 Only its drawing is raised; its place is fixed from the start. Items of the map and from scripts lie still.
+
+### D196: A state is given only what it uses · **Accepted** (owner, 2026-12-20); how is **Proposed** (session) · state_cleanup SC01
+The overlays get a `UiContext` (input, states, resources, the UI font) and their own service, not the whole `GameContext`. `GameplayState` keeps that, as it makes the session.
+*Alternative:* leave `GameContext`: shorter to pass, but no constructor says what its state can change.
+
+### D197: `BattleState` reads the session and steers the player, no more · **Accepted** (owner, 2026-12-20); how is **Proposed** (session) · state_cleanup SC02, amends D180
+It holds a `const GameSession &`, a `PlayerInput &` and the `InventoryService &`, so it can't tick the world or change it. `PlayerInput` is the session's, and `GameSession::steer` forwards to it.
+*Alternative:* an interface with `steer`, implemented by `GameSession`: a virtual call for one implementation.
+
+### D198: One table says when a system runs: in exploration, in a battle, under an overlay · **Accepted** (owner, 2026-12-20); how is **Proposed** (session) · state_cleanup SC03, amends D184
+`RunsIn` is a set, in place of the three groups. `GameSession::playOutEffects`, a second list by hand, becomes `tickUnderOverlay`, which runs the same table. Battle or exploration is still asked of the director at each system.
+Lifetimes then run in fixed steps under an overlay too.
+*Alternative:* a second scheduler for the overlay: two lists again.
+
+### D199: An overlay says how much it freezes, and the player's controls outside a battle are a state too · **Accepted** (owner, 2026-12-20); how is **Proposed** (session; `ExplorationState` to be confirmed before SC05) · state_cleanup SC04, SC05, amends D180 and D182
+`IGameState::stillsBelow()`: a menu holds the effects below it, a dialogue lets them play out. `GameplayState` needn't remember who opened what.
+`ExplorationState` or `BattleState` is right above `GameplayState`, which keeps the session, the tick and the world's drawing. They are swapped where they stand, with a new `StateMachine::replace(which, state)`: a loss pushes its dialogue in the
+tick that ends the battle, and a pushed state would land above it.
+*Alternative:* a plain class for the exploration controls in `GameplayState`: the fallback, without a change of the engine.
+
+### D200: The systems that look redundant stay · **Accepted** (owner, 2026-12-20) · state_cleanup
+`VelocityIntegration` finds nothing to move in the RPG: whoever has a velocity has a `MovementStateComponent` too. No shipped map has a `touch` trigger, which `TouchDetect` looks for. `WaveRenderer` draws a wave without art, and Surf has some.
+They cost next to nothing, and content or code to come may use them.
+*Alternative* (the session's proposal): remove the first and the last, and merge `TouchDetect` with `ProximityDetect`.
