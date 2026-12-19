@@ -3,6 +3,7 @@
 #include <cstddef>
 
 #include "engine/ecs/EntityID.h"
+#include "engine/math/Range.h"
 
 namespace engine { class Random; }
 namespace engine { class Registry; }
@@ -14,33 +15,31 @@ class INavigationQuery;
 class SpatialIndex;
 
 // ---------------------------------------------------------------------------
-// BattleAISystem — the opponents' side of a battle (B11, D54, D61, D129, D168). Each
-// step, while `player` is a combatant, it decides whose turn it is, then steers
-// every opponent (an entity with BattleAIComponent that is a combatant or in
-// reserve).
+// BattleAISystem — the opponents' side of a battle (B11, D54, D61, D129, D168, D172). Each
+// step, while `player` is a combatant, it moves every opponent's AIState on, then steers
+// them (an entity with BattleAIComponent that is a combatant or in reserve).
 //
-// Turns (D129): while no more opponents fight than may attack
-// (Tuning::attackers), all have the turn. Otherwise:
-//   - Attacking: has the turn. It ends when its move is over, also if a hit cut
-//     it short (a move cut in the very step it began doesn't count), or
-//     after TURN_LIMIT s without a move: it can't reach the player;
-//   - Lingering: after a move it stands for Tuning::linger s;
-//   - Waiting: circles at Tuning::circle. A free turn goes to the one that has
-//     waited longest, a tie to the lower BattleAIComponent::order.
+// The states:
+//   - AIWaiting: circles at Tuning::circle until a turn is free. At most
+//     Tuning::attackers have one at a time (D129), so against a single opponent it always
+//     is, and it goes on in the same step. The turn goes to the one that has waited
+//     longest, a tie to the lower BattleAIComponent::order. It then draws its move, one of
+//     those it knows, all equally likely (D168); one that knows a single move draws nothing;
+//   - AIApproaching: has the turn and goes for that move:
+//       - out of its reach, or with something in its way, it walks towards the player's box
+//         centre (its intent's `move`: AIMovement moves it at its FreeMovementComponent's
+//         speed, D97). After CHOICE_LIMIT s out of reach it draws again;
+//       - in reach it stops (a zero `move`; it never backs off) and sets intent {attack, the
+//         move's slot, the aim}, in every step until the move has begun. BattleDirector uses
+//         the intent in the same step, or refuses it.
+//     While others wait, it loses the turn after TURN_LIMIT s: it can't reach the player;
+//   - AIAttacking: uses the move, standing. It is over when the move is, also if a hit cut it
+//     short (one cut in the very step it began doesn't count: it tries again);
+//   - AIResting: no longer has the turn. For a random time (Tuning::rest, D173) it
+//     stands or walks round the player at the distance it is at, so it can be answered. A hit
+//     doesn't make it rest longer. It rests on until its cooldown is over.
 // An opponent without moves takes no turn, doesn't count, and stands still.
 //
-// On its turn it goes for one move at a time (D168). When it has none chosen, on its
-// first turn and after each attack, it draws one of those it knows, all equally likely;
-// one that knows a single move draws nothing. Then:
-//   - out of the move's reach, or with something in its way: walks towards the
-//     player's box centre (its intent's `move`: AIMovement moves it at its
-//     FreeMovementComponent's speed, D97). After CHOICE_LIMIT s out of reach it draws
-//     again;
-//   - in reach: stops (a zero `move`; it never backs off) and, once its cooldown is
-//     over and its thinkTimer has run out, sets intent {attack, the move's slot, the
-//     aim} and draws a new thinkTimer of 0–0.5 s from `random`. BattleDirector uses
-//     the intent in the same step; one it refuses is dropped, and the AI attacks again
-//     after the next jitter.
 // "In reach": the move, started now and going REACH_FRACTION of its way towards the aim,
 // touches the player's box there (a dash: the AI's own box does).
 // "In its way" (D169): for a projectile, a burst and a cone, a wall or a prop at the move's
@@ -52,7 +51,7 @@ class SpatialIndex;
 // (D170), unless that is behind a wall or past the AI itself.
 //
 // Mid-dash (ActorRules: motion-driven) or hurt it is left alone, and while it uses any
-// other move, when it could walk, it stands.
+// other move, when it could walk, it stands. Its state goes on meanwhile.
 //
 // A reserve (D137) circles at Tuning::reserveCircle and never attacks. A circle
 // is round the player's box centre, from box centre to box centre. One whose way
@@ -61,19 +60,17 @@ class SpatialIndex;
 // slides on round the obstacle.
 //
 // It writes intents and BattleAIComponent only, never velocity or gait (D95).
-// Pure: randomness only from `random`, and only for the choice and the jitter.
+// Pure: randomness only from `random`, and only for the move and the rest.
 // ---------------------------------------------------------------------------
 namespace BattleAISystem
 {
     // Of the move's reach, how far the AI tests: a margin for a player who
     // steps back while the dash is under way.
     constexpr float REACH_FRACTION = 0.9f;
-    // The jitter after the cooldown: 0..JITTER_MS ms, in whole ms (D54).
-    constexpr int JITTER_MS = 500;
     // A chosen move is given up after this many seconds out of its reach, as the player
     // keeps away. At 0.5 tiles/s enough to walk from a projectile's reach up to a dash's.
     constexpr float CHOICE_LIMIT = 6.f;
-    // A turn without a move is given up after this many seconds.
+    // A turn without a move is given up after this many seconds, if others wait.
     constexpr float TURN_LIMIT = 3.f;
     // Seconds between two turns round on the circle.
     constexpr float SIDE_REST = 0.5f;
@@ -88,7 +85,7 @@ namespace BattleAISystem
         std::size_t attackers = 1;
         float circle = 0.f;
         float reserveCircle = 0.f;
-        float linger = 0.f;
+        engine::Range<float> rest; // seconds
     };
     Tuning tuningOf(const BattleConfig &config, float tileSize);
 

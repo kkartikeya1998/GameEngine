@@ -116,6 +116,7 @@ namespace
         Random random;
         FloatRect limits{{0.f, 0.f}, {1280.f, 1280.f}};
         MoveRunner runner = MoveRunner::withBuiltinMotions();
+        BattleAISystem::Tuning tuning{1, 96.f, 128.f, {1.f, 1.5f}};
 
         EntityID opponent(Vec2f at, std::vector<AIMove> moves)
         {
@@ -135,7 +136,7 @@ namespace
         ActorIntentComponent &intent(EntityID id) { return *registry.get<ActorIntentComponent>(id); }
         std::optional<AttackRequest> think(EntityID id)
         {
-            BattleAISystem::update(registry, navigation, spatial, user, {1, 96.f, 128.f, 1.f}, random, kDt);
+            BattleAISystem::update(registry, navigation, spatial, user, tuning, random, kDt);
             const std::optional<AttackRequest> attack = intent(id).attack;
             intent(id).attack.reset();
             return attack;
@@ -258,13 +259,21 @@ TEST_SUITE("AIMoves")
         const auto slotsUsed = [](std::uint32_t seed)
         {
             Fixture f(seed);
+            f.tuning.rest = {0.05f, 0.05f};
             const EntityID wild = f.opponent({440.f, 400.f}, {*AIMoves::of(dash(), 0, kTile),
                                                               *AIMoves::of(projectile(), 1, kTile),
                                                               *AIMoves::of(cone(), 3, kTile)});
             std::vector<std::size_t> slots;
             for (int i = 0; i < 60 * 40; ++i)
-                if (const auto attack = f.think(wild)) // with no cooldown: only the jitter passes between two
-                    slots.push_back(attack->slot.value());
+            {
+                const auto attack = f.think(wild);
+                if (!attack)
+                    continue;
+                slots.push_back(attack->slot.value());
+                REQUIRE(ActorAction::start(f.action(wild), UsingMove{{}, "attack", DashState{}}));
+                (void)f.think(wild); // it uses the move, which is over at once
+                ActorAction::finish(f.action(wild));
+            }
             return slots;
         };
         const std::vector<std::size_t> slots = slotsUsed(5);
@@ -281,7 +290,7 @@ TEST_SUITE("AIMoves")
         Fixture f;
         const EntityID wild =
             f.opponent({530.f, 400.f}, {*AIMoves::of(dash(), 0, kTile), *AIMoves::of(projectile(), 1, kTile)});
-        f.ai(wild).chosen = 0; // the projectile would reach
+        f.ai(wild).state = AIApproaching{0}; // the projectile would reach
         int steps = 0;
         std::optional<AttackRequest> attack;
         while (!attack && steps < 60 * 60) // it isn't moved: the player keeps its distance
@@ -291,7 +300,7 @@ TEST_SUITE("AIMoves")
             if (static_cast<float>(steps) * Fixture::kDt < BattleAISystem::CHOICE_LIMIT - 0.1f)
             {
                 REQUIRE_FALSE(attack.has_value());
-                REQUIRE(f.ai(wild).chosen == std::size_t{0});
+                REQUIRE(std::get<AIApproaching>(f.ai(wild).state).move == 0);
                 REQUIRE(f.intent(wild).move.x < 0.f);
             }
         }
@@ -321,8 +330,8 @@ TEST_SUITE("AIMoves")
                 CHECK(f.intent(wild).move.x < 0.f);
                 for (int i = 0; i < 60 * 8; ++i)
                     REQUIRE_FALSE(f.think(wild).has_value());
-                CHECK(f.ai(wild).chosen.has_value());
-                CHECK(f.ai(wild).outOfReach == 0.f); // it is in reach: the way is what isn't free
+                REQUIRE(std::holds_alternative<AIApproaching>(f.ai(wild).state));
+                CHECK(std::get<AIApproaching>(f.ai(wild).state).outOfReach == 0.f); // it is in reach: the way is what isn't free
 
                 f.registry.get<engine::CollisionComponent>(prop)->sizeZ = 6.f; // lower than the move
                 CHECK(f.think(wild).has_value());

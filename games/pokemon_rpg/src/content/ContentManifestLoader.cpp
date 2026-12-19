@@ -150,7 +150,11 @@ namespace
         const bool reserve = positive("reserveCircle", battle.reserveCircle);
         if (circle && reserve && battle.reserveCircle <= battle.circle)
             in.error("reserveCircle", "must be > circle");
-        positive("linger", battle.linger);
+        const engine::Range<float> rest = in.range("rest", battle.rest);
+        if (rest.min > 0.f)
+            battle.rest = rest;
+        else
+            in.error("rest", "min must be > 0");
         atLeastOne("aimAheadLevel", battle.aimAheadLevel);
         positive("areaMargin", battle.areaMargin);
         const float fade = in.optional("fade", battle.fade);

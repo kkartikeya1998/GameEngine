@@ -135,7 +135,7 @@ flowchart TD
     PI --> C["PlayerMovement: MovementSystem::update(player, the jump from config.jump at tileSize): by its intent: take-off, x, y, z; then reindex(player)"]
     C --> SW["Swarm: SwarmSystem::update: the next leader if one is gone, then each swarm's focus (its leader's place; leaderless: a new tile every 6–10 s) and whether it walks or flies"]
     SW --> D["CreatureAI: wander decisions into each wanderer's intent (move; a hop presses jump, H07, M03a), in place (combatants and reserves skipped)"]
-    D --> BA["BattleAI: BattleAISystem::update: whose turn it is (D129); on its turn an opponent draws a move (D168), walks into its reach, then sets its attack intent on cooldown + jitter (D61); the others linger or circle"]
+    D --> BA["BattleAI: BattleAISystem::update: each opponent's state (D172); on its turn (D129) one draws a move (D168), walks into its reach and sets its attack intent; the others rest or circle"]
     BA --> E["AIMovement: each WanderAI entity, then each BattleAI entity that doesn't wander: MovementSystem::update by its intent, as the player's (a hop takes off here), then reindex(it)"]
     E --> BC["BattleCommands: BattleDirector::update (cooldowns; Won, Lost, Fled; then each combatant's ActorIntentComponent::attack → useMove, once, M03b); a destroyed opponent leaves the index"]
     BC --> MM["MoveMotion: MoveMotionSystem::update: the windup, then dashes out (sweep, contact within the reach → MoveHit, wall or a body out of reach, range) and back; re-index (H08)"]

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <iterator>
 #include <optional>
+#include <variant>
 #include <vector>
 
 #include "engine/ecs/Registry.h"
@@ -75,56 +76,82 @@ namespace
 
     void stand(Registry &registry, EntityID id) { walk(registry, id, {0.f, 0.f}); }
 
-    void setTurn(BattleAIComponent &ai, BattleTurn turn)
+    bool hasTurn(const BattleAIComponent &ai)
     {
-        ai.turn = turn;
-        ai.turnTime = 0.f;
-        ai.struck = false;
+        return std::holds_alternative<AIApproaching>(ai.state) || std::holds_alternative<AIAttacking>(ai.state);
     }
 
-    // Ends the turns and the lingering that are over, then gives the free
-    // turns away. `fighters` are in roster order.
-    void takeTurns(const Registry &registry, const std::vector<Member> &fighters, const Tuning &tuning, float dt)
+    // The move it goes for next, an index into its moves; one that knows a single move
+    // draws nothing.
+    std::size_t drawMove(const BattleAIComponent &ai, Random &random)
+    {
+        return static_cast<std::size_t>(random.range(0, static_cast<int>(ai.moves.size()) - 1));
+    }
+
+    // A rest of its own length, spent standing or walking round the player either way.
+    AIResting drawRest(const Tuning &tuning, Random &random)
+    {
+        AIResting rest;
+        rest.left = random.uniform(tuning.rest.min, tuning.rest.max);
+        const int way = random.range(0, 3); // half of the rests it stands
+        rest.way = way == 2 ? 1.f : way == 3 ? -1.f : 0.f;
+        return rest;
+    }
+
+    // Leaves a state that is over. `contested`: more opponents fight than may attack.
+    void advance(const Registry &registry, const Member &member, bool contested, const Tuning &tuning, Random &random,
+                 float dt)
+    {
+        BattleAIComponent &ai = *member.ai;
+        const bool usesMove = ActorAction::usingMove(registry.get<ActionComponent>(member.id)) != nullptr;
+        if (usesMove)
+            ai.state = AIAttacking{};
+        else if (auto *waiting = std::get_if<AIWaiting>(&ai.state))
+            waiting->time += dt;
+        else if (auto *approaching = std::get_if<AIApproaching>(&ai.state))
+        {
+            approaching->time += dt;
+            if (contested && approaching->time >= TURN_LIMIT)
+                ai.state = AIWaiting{}; // it can't get there: the next one tries
+        }
+        else if (std::holds_alternative<AIAttacking>(ai.state))
+            ai.state = drawRest(tuning, random); // its move is over, or a hit cut it short
+        else if (auto *resting = std::get_if<AIResting>(&ai.state))
+        {
+            resting->left -= dt;
+            if (resting->left <= 0.f && registry.get<CombatantComponent>(member.id)->cooldown <= 0.f)
+                ai.state = AIWaiting{};
+        }
+    }
+
+    // Moves every state on, then gives the free turns away. `fighters` are in roster order.
+    void takeTurns(const Registry &registry, const std::vector<Member> &fighters, const Tuning &tuning, Random &random,
+                   float dt)
     {
         std::vector<Member> able; // in roster order too
         std::ranges::copy_if(fighters, std::back_inserter(able),
                              [](const Member &member) { return !member.ai->moves.empty(); });
-        if (able.size() <= tuning.attackers)
-        {
-            for (const Member &member : able)
-                setTurn(*member.ai, BattleTurn::Attacking); // all of them, for as long as it stays so
-            return;
-        }
-
-        std::size_t attacking = 0;
         for (const Member &member : able)
-        {
-            BattleAIComponent &ai = *member.ai;
-            ai.turnTime += dt;
-            if (ai.turn == BattleTurn::Attacking)
-            {
-                if (ActorAction::usingMove(registry.get<ActionComponent>(member.id)))
-                    ai.struck = true;
-                else if (ai.struck)
-                    setTurn(ai, BattleTurn::Lingering); // its move is over, or a hit cut it short
-                else if (ai.turnTime >= TURN_LIMIT)
-                    setTurn(ai, BattleTurn::Waiting); // it can't get there: the next one tries
-            }
-            else if (ai.turn == BattleTurn::Lingering && ai.turnTime >= tuning.linger)
-                setTurn(ai, BattleTurn::Waiting);
-            if (ai.turn == BattleTurn::Attacking)
-                ++attacking;
-        }
+            advance(registry, member, able.size() > tuning.attackers, tuning, random, dt);
 
-        for (; attacking < tuning.attackers; ++attacking)
+        auto turns = static_cast<std::size_t>(
+            std::ranges::count_if(able, [](const Member &member) { return hasTurn(*member.ai); }));
+        for (; turns < tuning.attackers; ++turns)
         {
             BattleAIComponent *next = nullptr;
+            float longest = 0.f;
             for (const Member &member : able)
-                if (member.ai->turn == BattleTurn::Waiting && (!next || member.ai->turnTime > next->turnTime))
-                    next = member.ai; // a tie keeps the earlier one in the roster
+            {
+                const auto *waiting = std::get_if<AIWaiting>(&member.ai->state);
+                if (waiting && (!next || waiting->time > longest)) // a tie keeps the earlier one in the roster
+                {
+                    next = member.ai;
+                    longest = waiting->time;
+                }
+            }
             if (!next)
-                return; // the others attack or linger
-            setTurn(*next, BattleTurn::Attacking);
+                return; // the others attack or rest
+            next->state = AIApproaching{drawMove(*next, random)};
         }
     }
 
@@ -143,8 +170,10 @@ namespace
         return wanted > 1e-3f && dot(got, round) < 0.5f * wanted;
     }
 
-    // Flies round `centre` at `radius`, and towards that circle when off it.
-    void circle(Registry &registry, EntityID id, BattleAIComponent &ai, Vec2f centre, float radius, float dt)
+    // Goes round `centre` at `radius`, and towards that circle when off it; without a radius
+    // at the distance it is at. `way` (1 or -1) turns when something is in its way.
+    void circle(Registry &registry, EntityID id, BattleAIComponent &ai, float &way, Vec2f centre,
+                std::optional<float> radius, float dt)
     {
         const std::optional<AABB> box = boxOf(registry, id);
         if (!box)
@@ -155,16 +184,17 @@ namespace
         const Vec2f clockwise{-out.y, out.x}; // on the screen, as y points down
 
         ai.sideRest = std::max(0.f, ai.sideRest - dt);
-        if (ai.circling && ai.sideRest <= 0.f && isBlocked(registry, id, clockwise * ai.side))
+        if (ai.circling && ai.sideRest <= 0.f && isBlocked(registry, id, clockwise * way))
         {
-            ai.side = -ai.side;
+            way = -way;
             ai.sideRest = SIDE_REST;
         }
         ai.circling = true;
 
-        const float radial =
-            radius > 0.f ? std::clamp((radius - distance) / (radius * CIRCLE_BAND), -MAX_RADIAL, MAX_RADIAL) : 0.f;
-        const float round = std::sqrt(1.f - radial * radial) * ai.side;
+        const float radial = radius && *radius > 0.f
+                                 ? std::clamp((*radius - distance) / (*radius * CIRCLE_BAND), -MAX_RADIAL, MAX_RADIAL)
+                                 : 0.f;
+        const float round = std::sqrt(1.f - radial * radial) * way;
         walk(registry, id, out * radial + clockwise * round);
     }
 
@@ -189,18 +219,6 @@ namespace
         if (!velocity || constraints.motionDriven || constraints.moveLocked)
             return {0.f, 0.f};
         return {velocity->vx, velocity->vy};
-    }
-
-    // The move it goes for; draws one if it has none. Only for one that knows a move.
-    const AIMove &choose(BattleAIComponent &ai, Random &random)
-    {
-        if (!ai.chosen)
-        {
-            const int last = static_cast<int>(ai.moves.size()) - 1;
-            ai.chosen = last > 0 ? static_cast<std::size_t>(random.range(0, last)) : 0;
-            ai.outOfReach = 0.f;
-        }
-        return ai.moves[*ai.chosen];
     }
 
     // Whether the move, used now from `box` at the middle of `target`, touches it.
@@ -265,32 +283,26 @@ namespace
         return pastUser || !isWayClear(scene, id, move, from, centreOf(ahead)) ? scene.playerBox : ahead;
     }
 
-    // On its turn: closes in until its move reaches the player, then attacks. What a
-    // single opponent does all the time.
-    void attack(const Scene &scene, EntityID id, BattleAIComponent &ai, float cooldown, const AABB &box)
+    // Closes in until its move reaches the player, then attacks: in every step until the
+    // move has begun, as BattleDirector may refuse one for a moment.
+    void approach(const Scene &scene, EntityID id, BattleAIComponent &ai, AIApproaching &state, const AABB &box)
     {
-        const AIMove move = choose(ai, scene.random);
+        const AIMove &move = ai.moves[state.move];
         const Vec2f from = centreOf(box);
         const AABB target = targetOf(scene, id, ai, move, from);
         const Vec2f aim = centreOf(target);
         const bool reaches = isInReach(move, box, target);
-        if (!reaches || !isWayClear(scene, id, move, from, aim))
+        state.outOfReach = reaches ? 0.f : state.outOfReach + scene.dt;
+        if (reaches && isWayClear(scene, id, move, from, aim))
         {
-            walk(scene.registry, id, MoveMotionSystem::directionTo(from, centreOf(scene.playerBox), {0.f, 0.f}));
-            ai.outOfReach = reaches ? 0.f : ai.outOfReach + scene.dt;
-            if (ai.outOfReach >= CHOICE_LIMIT)
-                ai.chosen.reset();
+            stand(scene.registry, id);
+            if (auto *intent = scene.registry.get<ActorIntentComponent>(id))
+                intent->attack = AttackRequest{move.slot, aim};
             return;
         }
-
-        ai.outOfReach = 0.f;
-        stand(scene.registry, id);
-        if (cooldown > 0.f || ai.thinkTimer > 0.f)
-            return;
-        if (auto *intent = scene.registry.get<ActorIntentComponent>(id))
-            intent->attack = AttackRequest{move.slot, aim};
-        ai.thinkTimer = static_cast<float>(scene.random.range(0, JITTER_MS)) / 1000.f;
-        ai.chosen.reset();
+        walk(scene.registry, id, MoveMotionSystem::directionTo(from, centreOf(scene.playerBox), {0.f, 0.f}));
+        if (state.outOfReach >= CHOICE_LIMIT)
+            ai.state = AIApproaching{drawMove(ai, scene.random)}; // ends `state`
     }
 
     void steer(const Scene &scene, const Member &member)
@@ -308,29 +320,31 @@ namespace
             stand(registry, id); // its tell, or its jet: it could walk, but then nobody could step out of its way
             return;
         }
-        const float cooldown = registry.get<CombatantComponent>(id)->cooldown; // a fighter has one
-        if (cooldown <= 0.f)
-            ai.thinkTimer = std::max(0.f, ai.thinkTimer - scene.dt);
         const std::optional<AABB> box = boxOf(registry, id);
-        if (!box || ai.moves.empty() || ai.turn == BattleTurn::Lingering)
+        const Vec2f centre = centreOf(scene.playerBox);
+        ai.circling = circled;
+        if (auto *waiting = std::get_if<AIWaiting>(&ai.state); waiting && box && !ai.moves.empty())
         {
-            stand(registry, id); // without a move: nothing to close in for
+            circle(registry, id, ai, ai.side, centre, scene.tuning.circle, scene.dt);
             return;
         }
-        if (ai.turn == BattleTurn::Waiting)
+        if (auto *resting = std::get_if<AIResting>(&ai.state); resting && resting->way != 0.f)
         {
-            ai.circling = circled;
-            circle(registry, id, ai, centreOf(scene.playerBox), scene.tuning.circle, scene.dt);
+            circle(registry, id, ai, resting->way, centre, std::nullopt, scene.dt);
             return;
         }
-        attack(scene, id, ai, cooldown, *box);
+        ai.circling = false;
+        if (auto *approaching = std::get_if<AIApproaching>(&ai.state); approaching && box)
+            approach(scene, id, ai, *approaching, *box);
+        else
+            stand(registry, id); // a rest, or it knows no move: nothing to close in for
     }
 }
 
 Tuning tuningOf(const BattleConfig &config, float tileSize)
 {
     return Tuning{static_cast<std::size_t>(std::max(config.attackers, 1)), config.circle * tileSize,
-                  config.reserveCircle * tileSize, config.linger};
+                  config.reserveCircle * tileSize, config.rest};
 }
 
 void update(Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial, EntityID player,
@@ -355,12 +369,12 @@ void update(Registry &registry, const INavigationQuery &navigation, const Spatia
     });
     std::ranges::stable_sort(fighters, {}, [](const Member &member) { return member.ai->order; });
 
-    takeTurns(registry, fighters, tuning, dt);
+    takeTurns(registry, fighters, tuning, random, dt);
     const Scene scene{registry, navigation, spatial, *playerBox, walkingVelocity(registry, player), tuning, random, dt};
     for (const Member &member : fighters)
         steer(scene, member);
     for (const Member &member : reserves)
-        circle(registry, member.id, *member.ai, centreOf(*playerBox), tuning.reserveCircle, dt);
+        circle(registry, member.id, *member.ai, member.ai->side, centreOf(*playerBox), tuning.reserveCircle, dt);
 }
 } // namespace BattleAISystem
 

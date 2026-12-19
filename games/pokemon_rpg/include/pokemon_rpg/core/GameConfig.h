@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 
+#include "engine/math/Range.h"
 #include "engine/render/Color.h"
 
 namespace pokemon_rpg
@@ -74,12 +75,13 @@ struct BattleConfig
     // How the opponents share the fight (BattleAISystem, D129, D137), from
     // game.json "battle". `attackers` have the turn at a time, the other
     // fighting ones keep `circle` tiles from the player and the reserves
-    // `reserveCircle` (more than `circle`), centre to centre; one whose attack
-    // is over stands for `linger` s.
+    // `reserveCircle` (more than `circle`), centre to centre.
     int attackers = 1;
     float circle = 1.5f;
     float reserveCircle = 2.f;
-    float linger = 1.f;
+    // How long an opponent rests after its move, in seconds: a random time between the
+    // two (D173). From game.json "battle".
+    engine::Range<float> rest{1.f, 1.5f};
     // The level from which on an opponent aims ahead of a walking player (D170). From
     // game.json "battle".
     int aimAheadLevel = 7;

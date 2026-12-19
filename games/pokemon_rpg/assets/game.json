@@ -26,7 +26,7 @@
     "attackers": 1,
     "circle": 1.5,
     "reserveCircle": 2,
-    "linger": 1,
+    "rest": [1, 1.5],
     "aimAheadLevel": 7,
     "areaMargin": 0.2,
     "fade": 0.3,
