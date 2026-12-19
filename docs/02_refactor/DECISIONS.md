@@ -923,7 +923,7 @@ DEBUG. `InventoryService::grant` returns `Ok(quantity added)`; `use` returns `Us
 
 ## Battle system (plan: docs/05_battle/PLAN.md)
 
-### D50: A battle is a session mode in the world, not a screen state · **Proposed** · B06, B07
+### D50: A battle is a session mode in the world, not a screen state · **Proposed**, its *Alternative* superseded by D179 · B06, B07
 - The battle runs on the map with the normal camera, sprites and collision. `BattleDirector` (domain) is owned by
   `GameSession` by value, like `InteractionDirector`, and "in battle" means "the director is running". Health bars are
   drawn by `GameplayState` for entities with a `CombatantComponent`.
@@ -1635,7 +1635,7 @@ A wild Pokemon or NPC that stands in the field when the battle starts is gone un
 ### D145: A trainer's field is a rectangle drawn in the Tiled map, beside the trainer · **Accepted** (owner, 2026-12-18) · trainer_battle ([plan](../14_trainer_battle/PLAN.md))
 So every trainer can have their own. *Alternative:* a size around the two sides.
 
-### D146: A battle isn't a screen state; it gets phases inside the session, open to a separate battlefield · **Accepted** (owner, 2026-12-18) · trainer_battle T01, T06
+### D146: A battle isn't a screen state; it gets phases inside the session, open to a separate battlefield · **Superseded by D179** (2026-12-19; the phases stay) · trainer_battle T01, T06
 Keeps D50. Intro, fighting, sending out the next one, outro; one place that enters and one that leaves. *Alternative:* an
 `IGameState` on the stack: it would have to run the world itself, or share the input with the state below.
 
@@ -1870,3 +1870,25 @@ a box. The player's Whirlpool does nothing to the flock, and a jump dodges it fo
 The pool lies on the map's ground, its art too, also when its user stands on a rock; only its way to the aim is at the user's height, or that rock would block it. `height` still says which walls and props are in the way.
 Opponents have no rule against using it while the player stands on something: only the Politoed has it, and its field has no props. If that changes, `isAvailable` in `BattleAISystem.cpp` is the place.
 *Alternatives:* a hover at `battleHeight` counts as ground; a negative or empty span, which would hit nobody, as `ZSpan::overlaps` is strict.
+
+## Battle state (plan: docs/16_battle_state/PLAN.md)
+
+### D179: A battle is a screen state of its own, above a gameplay state that goes on updating · **Accepted** (owner, 2026-12-19) · battle_state BS04, BS05, replaces D146 and the *Alternative* of D50
+`BattleState` has the battle's controls, menus and HUD. The rest of D50 and D146 stays: the battle is on the map, `BattleDirector` in the session runs its rules and phases,
+and pause, inventory and dialogues freeze all of it. Which battles have a transition doesn't change either: only those with a venue (D152).
+*Alternative* (the session's proposal): `BattleState` runs the session with systems of its own, and everyone else freezes. The owner wants the world to go on.
+
+### D180: `GameplayState` ticks the session, always; the controls come from the state on top · **Proposed** (session, 2026-12-19) · battle_state BS03, BS04
+That answers D146's objection: one ticker, and only the input changes hands (`GameSession::steer`). There is one list of systems: their order inside a fixed step matters, so it can't be split between two states.
+`BattleState` holds a `GameSession &`, the one exception to "overlays get services": the session is `GameplayState`'s, which is below it and so outlives it. *Alternative:* both tick, each its own systems.
+
+### D181: Who isn't in a battle goes on as always, and doesn't interfere with it · **Accepted** (owner, 2026-12-19: they don't freeze, don't take part, don't interfere); how is **Proposed** (session) · battle_state BS02
+A Pokemon outside the battle and one in it, fighting or in reserve, walk and dash through each other, as projectiles pass it already. Props and NPCs without an elevation (the fox) block as before. In a team's field D142 and D144 hold.
+Items aren't picked up during a battle. *Alternatives:* the others walk out of the battle's circle: new wander behaviour, and the circle goes with the player; they are away, as in a team's field: they would vanish before your eyes.
+
+### D182: The stack follows the director: `GameplayState` opens and closes `BattleState` · **Proposed** (session, 2026-12-19) · battle_state BS01, BS04
+It asks `BattleDirector::isRunning()` before and after its tick, and takes the state off with the new `StateMachine::remove(state)`. Not `pop`: a loss opens its dialogue in the tick that ends the battle, and `pop` would close that one.
+*Alternative:* a port like `IInteractionPresenter`: the domain would know of the screen, and every test of a battle would need a presenter.
+
+### D183: Branch and commits · **Proposed** (session, 2026-12-19) · all BS steps
+Branch `battle_state` from `move_effects`, which `main` equals. `[BattleState BSNN] <summary>`, one commit per step, never pushed.
