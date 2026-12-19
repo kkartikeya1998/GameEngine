@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 5 of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 6, the opponents' state machine (§13), is being built: 6a is written, its tests haven't run yet.** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 5 of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 6, the opponents' state machine (§13), is being built: 6a and 6b are written, their tests haven't run yet.** Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -209,7 +209,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 4 (done) | The `burst` and `cone` motions (§11) | Lava Plume, Whirlpool and Flamethrower |
 | 5 (done) | Opponents use their other moves (D162, §12): `BattleAISystem` picks a move and knows each motion's reach | Every species fights with its own moves |
 | 6a (written) | The opponents' states, and a rest after each move (§13) | A pause to answer in, against a single opponent too |
-| 6b | A cooldown per move, for the player too (§13) | Another move can follow at once |
+| 6b (written) | A cooldown per move, for the player too (§13) | Another move can follow at once |
 | 6c | Fixed odds per slot, which a placed Pokemon can replace (§13) | The order of the moves says how often each comes |
 
 Steps 1 and 2 came first because step 3 uses both.
@@ -325,6 +325,9 @@ waiting -- a turn is free: draws a move --> approaching -- the move begins --> a
 - **The rest:** 1 to 1.5 s, drawn each time (`game.json` `battle.rest`), also after a move that a hit cut short. Half of the rests it stands, else it walks round the
   player at the distance it is at. A hit doesn't make it longer. It took the place of `battle.linger` and the jitter.
 - **No rest before the first attack.**
+- **Cooldowns (D174):** each move has its own, for the player too. An opponent draws only among the moves that are off cooldown, and rests on while none is. Strong moves
+  (2.2 to 2.5 s) so hardly ever come twice in a row.
 - How it works: [game-battle](../01_architecture/modules/game-battle.md) §5.5.
 
-**Trying it:** the same Pokemon as in §12, and the flock of viridian_forest (Tackle only), whose last bird now rests as well.
+**Trying it:** the same Pokemon as in §12, and the flock of viridian_forest (Tackle only), whose last bird now rests as well. As the player, let
+Water Gun or Surf follow a Tackle at once.
