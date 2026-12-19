@@ -8,6 +8,6 @@ goes on living, but leaves the battle's circle and stays out of it.
 |---|---|
 | [PLAN.md](PLAN.md) | Why, what is there today, the model, steps BS01–BS07, risks, smoke test |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, next step, discovered issues, session log |
-| [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D185 (shared log); D179 replaces D146 and part of D50 |
+| [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D186 (shared log); D179 replaces D146 and part of D50 |
 
-Status: BS01 and BS02 done, the tests of BS02 not yet run (2026-12-19).
+Status: BS01, BS02 and BS02b done, the tests of the last two not yet run (2026-12-19).

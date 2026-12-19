@@ -1,12 +1,12 @@
 # Battle state progress
 
 Shared state across sessions. **Read this first** in every session, and **update it last**.
-Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D179, D181, D184 and D185 accepted 2026-12-19; how they are done and D180, D182, D183 are proposed).
+Plan: [PLAN.md](PLAN.md) · Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md) (D179, D181, D184, D185 and D186 accepted 2026-12-19; how they are done and D180, D182, D183 are proposed).
 Before this: the [move effects](../15_move_effects/README.md) (steps 1 to 7b), finished.
 
 ## Next step
 
-**BS03**: who isn't in the battle keeps clear of it ([PLAN](PLAN.md#bs03-who-isnt-in-the-battle-keeps-clear-of-it-m)). First ask whether the owner's run of the BS02 tests (`pokemon_rpg_tests.exe`, all of it) passed.
+**BS03**: who isn't in the battle keeps clear of it ([PLAN](PLAN.md#bs03-who-isnt-in-the-battle-keeps-clear-of-it-m)). First ask whether the owner's run of the BS02 and BS02b tests (`pokemon_rpg_tests.exe`, all of it) passed.
 
 Q1–Q3 are answered (D181, D184, D185). Q4–Q6 ([PLAN](PLAN.md#the-owners-decisions-and-questions)) are about drops: ask them before BS07.
 
@@ -18,6 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | BS01 | Take a certain state off the stack ⚑ | done | 64e3bd4 | 2026-12-19 | `StateMachine::remove`; nothing calls it yet. Tests passed (owner) |
 | BS02 | Systems by group | done, tests pending | 5984f01 | 2026-12-19 | `SystemGroup`, `BattleAftermath`. `KeepClear` (BS03) joins the battle group. Both builds without warnings |
+| BS02b | The battle ends when its effects do | done, tests pending | d3e5e0a | 2026-12-19 | Behaviour change, asked for by the owner (D186). `BattlePhase::Ending`, `game.json` `battle.ending`. Both builds without warnings |
 | BS03 | Who isn't in the battle keeps clear of it | todo | | | Behaviour change |
 | BS04 | The controls can come from another state ⚑ | todo | | | |
 | BS05 | `BattleState` ⚑ | todo | | | |
@@ -43,6 +44,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | BS02b | The owner: only another state may follow a battle's effects, nobody moves until then, a flight stops nobody. New phase `Ending`; `faintLeft()` is gone. The tests weren't run, nor was the game |
 | 2026-12-19 | BS02 | Every system in one of three groups, switched by the director; `BattleAftermath` ends what a battle left, shared with `playOutEffects`. Three new tests. No older test had to change but the order test. The BS01 tests passed (owner); those of BS02 weren't run, nor was the game |
 | 2026-12-19 | BS01 | `StateMachine::remove(const State *)` and seven tests. Debug and Release build without warnings; the tests weren't run (the owner does) |
 | 2026-12-19 | Planning | The owner's answers to Q1–Q3: the others leave the circle and stay out (D181), only drops can be picked up in a battle (D185), each state has only its systems (D184). New steps BS02 (groups) and BS07 (drops, which the game doesn't have yet); the others moved up by one. No code changed |
