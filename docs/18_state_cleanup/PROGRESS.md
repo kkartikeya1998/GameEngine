@@ -2,18 +2,9 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: SC03 to be tested and seen, then EI08 (plan 17) or SC04 ⚑
+## Next step: SC04 ⚑, "An overlay says how much it freezes"
 
-**For the owner first (SC03):**
-
-```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="SessionSchedule,GameSession,BattleState"
-build-debug\PokemonRPG.exe
-```
-
-In the game: flee with a move in the air, into a dialogue: the move ends, and the numbers rise and fade under it at their usual speed. F7 until an evolution: the popups fade under it. They stand still under Pause and the inventory.
-
-**EI08** (dropped items bounce) is now one line in the table, `RunsIn::World | RunsIn::Overlay`: [its handover](../17_effect_improvements/PROGRESS.md).
+**Where things stand.** SC01 to SC03 are done, and the owner's tests pass. EI08 (plan 17, [its progress](../17_effect_improvements/PROGRESS.md)) comes first: the owner started it on 2026-12-20.
 
 **Goal of SC04.** An overlay says itself how much it freezes, so `GameplayState` needn't remember who opened what. Plan: [SC04](PLAN.md#sc04-an-overlay-says-how-much-it-freezes--s). Decision: D199. Size S. ⚑: it changes the engine's `IGameState`.
 
@@ -39,7 +30,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | SC01 | Overlays get a small context | done | 9cfa176 | 2026-12-20 | `UiContext`, `uiContextOf`. One new test, for the font. The tests pass (owner) |
 | SC02 | `BattleState` can steer, but not run the world | done | e45750e | 2026-12-20 | `PlayerInput`, `PlayerMenus`. Four new tests. The tests pass (owner) |
-| SC03 | One table for when a system runs | done, tests pending | bba8106 | 2026-12-20 | `RunsIn`, `tickUnderOverlay`, `OneShotAnimation`. Three new tests. Both builds without warnings |
+| SC03 | One table for when a system runs | done | bba8106 | 2026-12-20 | `RunsIn`, `tickUnderOverlay`, `OneShotAnimation`. Three new tests. The tests pass (owner) |
 | SC04 | An overlay says how much it freezes ⚑ | todo | | | After SC03 |
 | SC05 | `ExplorationState` ⚑ | todo | | | Needs SC02 and SC04. Ask the owner before starting |
 
