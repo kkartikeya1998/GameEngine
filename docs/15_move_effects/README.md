@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 5 of §8 are done (2026-12-19). The owner has seen steps 1 to 4 in the game, not yet step 5: opponents use their moves (§12).** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 5 of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 6, the opponents' state machine (§13), is being built: 6a is written, its tests haven't run yet.** Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -208,6 +208,9 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 3b (done) | Hit boxes as a debug drawing, for every move; an impact that suits steep aims (D165) | Clearer tuning, better impacts |
 | 4 (done) | The `burst` and `cone` motions (§11) | Lava Plume, Whirlpool and Flamethrower |
 | 5 (done) | Opponents use their other moves (D162, §12): `BattleAISystem` picks a move and knows each motion's reach | Every species fights with its own moves |
+| 6a (written) | The opponents' states, and a rest after each move (§13) | A pause to answer in, against a single opponent too |
+| 6b | A cooldown per move, for the player too (§13) | Another move can follow at once |
+| 6c | Fixed odds per slot, which a placed Pokemon can replace (§13) | The order of the moves says how often each comes |
 
 Steps 1 and 2 came first because step 3 uses both.
 
@@ -288,7 +291,7 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 
 Decided by the owner on 2026-12-19 (D168 to D171). `BattleAISystem` decides; `AIMoves` (domain) tells it how each of an opponent's moves reaches the player.
 
-- **Which move:** drawn at random from those it knows, all equally likely, on its first turn and after each attack. One that knows only Tackle fights exactly as before.
+- **Which move:** drawn at random from those it knows, all equally likely, each time it has its turn (since step 6: §13).
 - **Where from:** it walks up until the drawn move reaches the player and doesn't back off. It stands while it uses a move, Flamethrower included.
 
 | Move | It attacks from about (tiles, from its middle to the nearest edge of the player's box) |
@@ -308,6 +311,20 @@ Decided by the owner on 2026-12-19 (D168 to D171). `BattleAISystem` decides; `AI
 - **Balance (D171):** the wild Bulbasaurs of both scenes and the one in the Politoed's team know only Tackle and Acid. Politoed knows Tackle, Water Gun and Whirlpool.
 - **Tests:** `AIMovesTests` lets an opponent attack from every side and distance with each motion and runs the real move: wherever it attacks, it must hit a player who stands still.
 
-**Next, as the owner wants it (not planned yet):** a state machine. An opponent makes a move, rests for some time, and then picks one of the available moves by a probability distribution, with constraints such as a cooldown per move.
-
 **Trying it:** route_1 has a wild Bulbasaur (Tackle, Acid); viridian_forest has the Charmander that ambushes (Tackle, Ember, Lava Plume, Flamethrower) and the Politoed's team. F5 changes the scene.
+
+## 13. The opponents' state machine (step 6)
+
+Decided by the owner on 2026-12-19 (D172, D173): an opponent makes a move, rests for some time, then picks its next move.
+
+```
+waiting -- a turn is free: draws a move --> approaching -- the move begins --> attacking -- it is over or cut short --> resting --> waiting
+```
+
+- **Waiting** is for groups: it circles until its turn comes. A single opponent goes on at once.
+- **The rest:** 1 to 1.5 s, drawn each time (`game.json` `battle.rest`), also after a move that a hit cut short. Half of the rests it stands, else it walks round the
+  player at the distance it is at. A hit doesn't make it longer. It took the place of `battle.linger` and the jitter.
+- **No rest before the first attack.**
+- How it works: [game-battle](../01_architecture/modules/game-battle.md) §5.5.
+
+**Trying it:** the same Pokemon as in §12, and the flock of viridian_forest (Tackle only), whose last bird now rests as well.
