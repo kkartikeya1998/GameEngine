@@ -47,7 +47,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | `CombatantComponent` | Added by the director when someone joins the fight, removed when they leave it. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
 | `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
 | `KeptAttack` | `{slot, aim, left}` in `ActionComponent::kept` (actor_state M04, D99): the side's attack press, written only through `ActorAction` (`keep`, `runDownKept`, `dropKept`). Each step `BattleDirector::update` (after the cooldowns and the end checks) lets a fresh press replace it (with `left` = `battle.attackBuffer`, 0.25 s), then tries it with `useMove`: it fires → dropped; refused `Busy`, `Hurt`, `OnCooldown` or `Airborne` → kept with `dt` less left, dropped when none is left; any other refusal → dropped. At most one is held, so a press never fires twice. The battle's end (`release`) drops it. With Tackle, whose 0.8 s cooldown outlasts its dash by about 0.3 s, a press made during the dash runs out; one made in the last 0.25 s of the cooldown fires when it ends, and one made in the air fires in the landing step. Timelines: [actor_state PLAN, *M04 timing*](../../11_actor_state/PLAN.md). |
-| `BattleAIComponent` | Every opponent's, a reserve's too: `thinkTimer` (jitter left), and `preferredRange` (the reach of its slot-0 move, px; D61) and `order` (its place in the roster), filled by the director at the start. Its part in the turns (§5.5) is `BattleAISystem`'s, and starts afresh when a reserve joins. It walks at its `FreeMovementComponent` speed (D97). |
+| `BattleAIComponent` | Every opponent's, a reserve's too: `thinkTimer` (jitter left), `chosen` (the move it goes for) and `outOfReach`, and what the director fills in at the start: `moves` (an `AIMove` per move it knows: kind, slot, reach, size, heights and timing in px and s; made by `AIMoves`, D168), `aimsAhead` (its level is at least `battle.aimAheadLevel`, D170) and `order` (its place in the roster). Its part in the turns (§5.5) is `BattleAISystem`'s, and starts afresh when a reserve joins. It walks at its `FreeMovementComponent` speed (D97). |
 | `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready`, `UsingMove {move, clip, MotionState motion}` or `Hurt {left}` (M05b, D101), and `kept`, the attack press kept for a moment (`KeptAttack`, M04). Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`, `interrupt`, `hurt`, `recover`; `keep`, `runDownKept`, `dropKept`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. In the windup the user walks as it likes (an opponent's brain stands), and the origin and direction follow; after it the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
 | `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
@@ -92,7 +92,12 @@ classDiagram
     class BattleAISystem {
         <<namespace>>
         +tuningOf(BattleConfig, tileSize) Tuning
-        +update(Registry, player, Tuning, Random, dt)
+        +update(Registry, navigation, spatial, player, Tuning, Random, dt)
+    }
+    class AIMoves {
+        <<namespace>>
+        +of(MoveMotion, slot, tileSize) optional~AIMove~
+        +of(MovesetComponent, AssetDatabase, tileSize) vector~AIMove~
     }
     class MoveMotionSystem {
         <<namespace>>
@@ -103,6 +108,7 @@ classDiagram
         <<namespace>>
         +partyOf(Registry, member, near) optional~SwarmParty~
     }
+    class MovePath
     class CombatantComponent
     class ReserveComponent
     class ActorIntentComponent
@@ -125,11 +131,13 @@ classDiagram
     BattleDirector ..> ReserveComponent : adds, removes
     BattleDirector ..> ActorIntentComponent : uses and clears attack
     BattleDirector ..> BattleAIComponent : adds, fills
+    BattleDirector ..> AIMoves : start
     MoveRunner ..> DashState : builds
     BattleDirector ..> ActionComponent : ActorAction start, keeps the refused press
     ActionComponent *-- DashState : UsingMove motion
     BattleAISystem ..> ActorIntentComponent : sets move and attack
     BattleAISystem ..> MoveMotionSystem : sweepEntry
+    BattleAISystem ..> MovePath : isClear
     MoveMotionSystem ..> ActionComponent : advances the dash, ActorAction finish
     MoveMotionSystem ..> MoveHit : appends
     StepHandlers ..> BattleStep : runs
@@ -178,7 +186,7 @@ sequenceDiagram
     BS->>BD: setupAgainst(actor, target)
     BD-->>BS: the target, or its swarm in joining order (SwarmQuery::partyOf)
     BS->>BD: start(setup, onOutcome)
-    BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (reach)
+    BD->>BD: checks, adds CombatantComponent, HealthBarComponent, BattleAIComponent (its moves)
     BD-->>ID: BattleStarted (published); the step is Running
 ```
 
@@ -186,7 +194,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["CreatureAI: combatants and reserves skipped"] --> B["BattleAI: whose turn it is; on its turn an opponent walks into its reach, then sets its attack intent on cooldown + 0–0.5 s; the others linger or circle"]
+    A["CreatureAI: combatants and reserves skipped"] --> B["BattleAI: whose turn it is; on its turn an opponent draws a move, walks into its reach, then sets its attack intent on cooldown + 0–0.5 s; the others linger or circle"]
     B --> C["AIMovement: moves them by their move intents"]
     C --> D["BattleCommands: BattleDirector::update: cooldowns, defeats, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
     D --> E["MoveMotion: winds up while it may walk, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
@@ -252,7 +260,7 @@ stateDiagram-v2
 
 | State | What it does |
 |---|---|
-| `Attacking` | Closes in, stops in reach, attacks once its cooldown and jitter are over |
+| `Attacking` | Goes for one move (D168): closes in, stops in its reach if the way is clear, attacks once its cooldown and jitter are over |
 | `Lingering` | Stands where its attack ended |
 | `Waiting` | Circles the player at `battle.circle`; a reserve at `battle.reserveCircle`, for as long as it is one |
 
@@ -262,7 +270,7 @@ stateDiagram-v2
 - The circle: within a quarter of its radius an opponent bends onto it, farther off it heads in or out at an angle. If
   `MovementSystem` blocked its way round (a zeroed velocity, D98), it turns round, at most every 0.5 s. Blocked only on
   the way in, it slides on round the obstacle.
-- An opponent with no reach stands still, takes no turn and doesn't count as fighting here.
+- An opponent without a move stands still, takes no turn and doesn't count as fighting here.
 - The wander AI skips a reserve as it skips a combatant, and a swarm whose leader is in either keeps its focus.
 
 ### 5.6 With a venue: phases and the stage (trainer_battle T01, T06, D146, D147)
@@ -333,8 +341,10 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 - An opponent on its turn walks straight at the player. It doesn't path around walls (in a group it passes the turn on
   after 3 s), and it ignores its
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
-- An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only a
-  dash has one, so opponents use no other motion; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
+- An opponent goes for one move at a time (D168), drawn evenly from its `BattleAIComponent::moves` on its first turn and after each attack; with a single move nothing is drawn. It walks up until that move
+  reaches the player (worked out per `AIMove::Kind` in `BattleAISystem`, with 0.9 of the range), and draws again after 6 s out of reach. It holds a projectile, a burst and a cone back while
+  `MovePath::isClear` finds a wall or a prop at the move's height (D169). It aims at the player's box centre, or with `aimsAhead` a projectile and a burst with a range at where the player walks to (D170). It stands while it uses any move.
+- A new motion adds its reach in `AIMoves` (without it no opponent uses the move; `ShippedContentTests` checks every species' moves), its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
 - An area move (Surf, the `wave` motion): `WaveState` is the cast, which its user walks through; `WaveSystem` then
   makes a wave, an entity with a `WaveComponent` and no collider, that goes through everything and appends one `MoveHit`
   per opposing combatant it passes over. Reserves aren't hit. It ends after its range, at the edge of the field or the
@@ -388,7 +398,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 | Motions, damage | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/MoveRunner.h`, `DamageCalc.h` and their `.cpp` |
 | The battle step | `games/pokemon_rpg/src/domain/interaction/StepHandlers.cpp` (`BattleStep`), `games/pokemon_rpg/include/pokemon_rpg/content/metadata/InteractionSteps.h` |
 | A swarm's party | `games/pokemon_rpg/include/pokemon_rpg/ecs/npc/SwarmQuery.h`, `games/pokemon_rpg/src/ecs/npc/SwarmQuery.cpp` |
-| AI, dash, bars | `games/pokemon_rpg/src/ecs/battle/BattleAISystem.cpp`, `MoveMotionSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |
+| AI, dash, bars | `games/pokemon_rpg/include/pokemon_rpg/domain/battle/AIMoves.h` and its `.cpp`, `games/pokemon_rpg/src/ecs/battle/BattleAISystem.cpp`, `MoveMotionSystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/HealthBarSystem.h` |
 | Components | `games/pokemon_rpg/include/pokemon_rpg/ecs/battle/` |
 | Content kinds | `games/pokemon_rpg/include/pokemon_rpg/content/metadata/TypeInfo.h`, `Species.h`, `MoveMetadata.h`, `MoveMotions.h` |
 | Schedule | `games/pokemon_rpg/src/session/SessionSchedule.cpp` (`BattleAI`, `battleCommands`, `MoveMotion`, `battleResolve`, `HealthBar`) |

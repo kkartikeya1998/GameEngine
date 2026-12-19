@@ -98,8 +98,8 @@ struct Opponent
 // while there is room. The order never changes during a battle.
 //
 // start() checks everyone, adds those components, stops those who fight and publishes
-// BattleStarted. An opponent's BattleAIComponent gets the reach of its slot-0
-// move (a dash's range, world px; 0 for none, D61); it walks at its own
+// BattleStarted. An opponent's BattleAIComponent gets what it needs to know
+// about its moves (AIMoves, D168) and whether it aims ahead (by its level, D170); it walks at its own
 // speed (FreeMovementComponent, D97). useMove() starts a combatant's move (its action,
 // with the motion MoveRunner builds) and its cooldown; resolveHits(), right after the motion of each fixed step,
 // is the only code that damages a combatant (D51): it applies each hit by the

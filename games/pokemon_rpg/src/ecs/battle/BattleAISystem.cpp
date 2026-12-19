@@ -20,8 +20,12 @@
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -84,7 +88,7 @@ namespace
     {
         std::vector<Member> able; // in roster order too
         std::ranges::copy_if(fighters, std::back_inserter(able),
-                             [](const Member &member) { return member.ai->preferredRange > 0.f; });
+                             [](const Member &member) { return !member.ai->moves.empty(); });
         if (able.size() <= tuning.attackers)
         {
             for (const Member &member : able)
@@ -164,34 +168,134 @@ namespace
         walk(registry, id, out * radial + clockwise * round);
     }
 
-    // On its turn: closes in, then attacks. What a single opponent does all the time.
-    void attack(Registry &registry, EntityID id, BattleAIComponent &ai, float cooldown, const AABB &box,
-                const AABB &playerBox, Random &random)
+    // What every opponent's step needs to know.
+    struct Scene
     {
-        const Vec2f aim = centreOf(playerBox);
-        const Vec2f from = centreOf(box);
-        const Vec2f toAim{aim.x - from.x, aim.y - from.y};
-        const float length = std::sqrt(toAim.x * toAim.x + toAim.y * toAim.y);
-        const Vec2f dir = length > 1e-4f ? Vec2f{toAim.x / length, toAim.y / length} : Vec2f{0.f, 0.f};
-        const float reach = ai.preferredRange * REACH_FRACTION;
-        const float t = MoveMotionSystem::sweepEntry(box, {dir.x * reach, dir.y * reach}, playerBox);
-        if (t < 0.f)
+        Registry &registry;
+        const INavigationQuery &navigation;
+        const SpatialIndex &spatial;
+        AABB playerBox;
+        Vec2f playerVelocity;
+        const Tuning &tuning;
+        Random &random;
+        float dt;
+    };
+
+    // px/s; zero while something other than its legs moves the player, or nothing does.
+    Vec2f walkingVelocity(const Registry &registry, EntityID player)
+    {
+        const ActorConstraints constraints = ActorRules::constraintsOf(registry, player);
+        const auto *velocity = registry.get<VelocityComponent>(player);
+        if (!velocity || constraints.motionDriven || constraints.moveLocked)
+            return {0.f, 0.f};
+        return {velocity->vx, velocity->vy};
+    }
+
+    // The move it goes for; draws one if it has none. Only for one that knows a move.
+    const AIMove &choose(BattleAIComponent &ai, Random &random)
+    {
+        if (!ai.chosen)
         {
-            walk(registry, id, dir);
+            const int last = static_cast<int>(ai.moves.size()) - 1;
+            ai.chosen = last > 0 ? static_cast<std::size_t>(random.range(0, last)) : 0;
+            ai.outOfReach = 0.f;
+        }
+        return ai.moves[*ai.chosen];
+    }
+
+    // Whether the move, used now from `box` at the middle of `target`, touches it.
+    bool isInReach(const AIMove &move, const AABB &box, const AABB &target)
+    {
+        const Vec2f from = centreOf(box);
+        const Vec2f dir = MoveMotionSystem::directionTo(from, centreOf(target), {0.f, 0.f});
+        const Vec2f way = dir * (move.range * REACH_FRACTION);
+        const auto squareTouches = [&](Vec2f start, float size)
+        {
+            const AABB front{start.x - size / 2.f, start.y - size / 2.f, size, size};
+            return MoveMotionSystem::sweepEntry(front, way, target) >= 0.f;
+        };
+        switch (move.kind)
+        {
+        case AIMove::Kind::Dash: return MoveMotionSystem::sweepEntry(box, way, target) >= 0.f;
+        case AIMove::Kind::Wave: return squareTouches(from + dir * (move.size / 2.f), move.size);
+        case AIMove::Kind::Projectile: return squareTouches(from, move.size);
+        case AIMove::Kind::Cone: // its axis, from the edge of the user's box
+            return squareTouches({from.x + dir.x * box.width / 2.f, from.y + dir.y * box.height / 2.f}, 0.f);
+        case AIMove::Kind::BurstAt: return squareTouches(from, 0.f);
+        case AIMove::Kind::BurstAround: return HitShape::ellipseOverlaps(from, move.radii * REACH_FRACTION, target);
+        }
+        return false;
+    }
+
+    // Whether neither a wall nor a prop keeps the move from getting from `from` to `to`.
+    bool isWayClear(const Scene &scene, EntityID id, const AIMove &move, Vec2f from, Vec2f to)
+    {
+        if (move.kind == AIMove::Kind::Dash || move.kind == AIMove::Kind::Wave)
+            return true;
+        const auto *elevation = scene.registry.get<ElevationComponent>(id);
+        const float z = elevation ? elevation->z : 0.f;
+        return MovePath::isClear(scene.registry, scene.navigation, scene.spatial, ZSpan{z + move.bottom, z + move.top},
+                                 from, to);
+    }
+
+    // How far the player walks until the move, pressed now at `from`, gets to them.
+    Vec2f leadOf(const Scene &scene, const AIMove &move, Vec2f from)
+    {
+        const Vec2f middle = centreOf(scene.playerBox);
+        Vec2f lead{0.f, 0.f};
+        for (int i = 0; i < 4; ++i) // closer each time, as the move is faster than the player
+        {
+            const Vec2f way = middle + lead - from;
+            const float flight = move.speed > 0.f ? std::sqrt(dot(way, way)) / move.speed : 0.f;
+            lead = scene.playerVelocity * (move.delay + flight);
+        }
+        return lead;
+    }
+
+    // The player's box where the move is aimed: where it is, or where it will be.
+    AABB targetOf(const Scene &scene, EntityID id, const BattleAIComponent &ai, const AIMove &move, Vec2f from)
+    {
+        if (!ai.aimsAhead || (move.kind != AIMove::Kind::Projectile && move.kind != AIMove::Kind::BurstAt))
+            return scene.playerBox;
+        const Vec2f lead = leadOf(scene, move, from);
+        AABB ahead = scene.playerBox;
+        ahead.x += lead.x;
+        ahead.y += lead.y;
+        const bool pastUser = dot(centreOf(ahead) - from, centreOf(scene.playerBox) - from) <= 0.f;
+        return pastUser || !isWayClear(scene, id, move, from, centreOf(ahead)) ? scene.playerBox : ahead;
+    }
+
+    // On its turn: closes in until its move reaches the player, then attacks. What a
+    // single opponent does all the time.
+    void attack(const Scene &scene, EntityID id, BattleAIComponent &ai, float cooldown, const AABB &box)
+    {
+        const AIMove move = choose(ai, scene.random);
+        const Vec2f from = centreOf(box);
+        const AABB target = targetOf(scene, id, ai, move, from);
+        const Vec2f aim = centreOf(target);
+        const bool reaches = isInReach(move, box, target);
+        if (!reaches || !isWayClear(scene, id, move, from, aim))
+        {
+            walk(scene.registry, id, MoveMotionSystem::directionTo(from, centreOf(scene.playerBox), {0.f, 0.f}));
+            ai.outOfReach = reaches ? 0.f : ai.outOfReach + scene.dt;
+            if (ai.outOfReach >= CHOICE_LIMIT)
+                ai.chosen.reset();
             return;
         }
 
-        stand(registry, id);
+        ai.outOfReach = 0.f;
+        stand(scene.registry, id);
         if (cooldown > 0.f || ai.thinkTimer > 0.f)
             return;
-        if (auto *intent = registry.get<ActorIntentComponent>(id))
-            intent->attack = AttackRequest{0, aim};
-        ai.thinkTimer = static_cast<float>(random.range(0, JITTER_MS)) / 1000.f;
+        if (auto *intent = scene.registry.get<ActorIntentComponent>(id))
+            intent->attack = AttackRequest{move.slot, aim};
+        ai.thinkTimer = static_cast<float>(scene.random.range(0, JITTER_MS)) / 1000.f;
+        ai.chosen.reset();
     }
 
-    void steer(Registry &registry, const Member &member, const AABB &playerBox, const Tuning &tuning, Random &random,
-               float dt)
+    void steer(const Scene &scene, const Member &member)
     {
+        Registry &registry = scene.registry;
         const EntityID id = member.id;
         BattleAIComponent &ai = *member.ai;
         const bool circled = ai.circling;
@@ -201,25 +305,25 @@ namespace
             return; // mid-dash (MoveMotionSystem moves it and faces it) or hurt (it stands)
         if (ActorAction::usingMove(registry.get<ActionComponent>(id)))
         {
-            stand(registry, id); // its tell: it could walk, but then nobody could step out of its way
+            stand(registry, id); // its tell, or its jet: it could walk, but then nobody could step out of its way
             return;
         }
         const float cooldown = registry.get<CombatantComponent>(id)->cooldown; // a fighter has one
         if (cooldown <= 0.f)
-            ai.thinkTimer = std::max(0.f, ai.thinkTimer - dt);
+            ai.thinkTimer = std::max(0.f, ai.thinkTimer - scene.dt);
         const std::optional<AABB> box = boxOf(registry, id);
-        if (!box || ai.preferredRange <= 0.f || ai.turn == BattleTurn::Lingering)
+        if (!box || ai.moves.empty() || ai.turn == BattleTurn::Lingering)
         {
-            stand(registry, id); // no reach: nothing to close to
+            stand(registry, id); // without a move: nothing to close in for
             return;
         }
         if (ai.turn == BattleTurn::Waiting)
         {
             ai.circling = circled;
-            circle(registry, id, ai, centreOf(playerBox), tuning.circle, dt);
+            circle(registry, id, ai, centreOf(scene.playerBox), scene.tuning.circle, scene.dt);
             return;
         }
-        attack(registry, id, ai, cooldown, *box, playerBox, random);
+        attack(scene, id, ai, cooldown, *box);
     }
 }
 
@@ -229,7 +333,8 @@ Tuning tuningOf(const BattleConfig &config, float tileSize)
                   config.reserveCircle * tileSize, config.linger};
 }
 
-void update(Registry &registry, EntityID player, const Tuning &tuning, Random &random, float dt)
+void update(Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial, EntityID player,
+            const Tuning &tuning, Random &random, float dt)
 {
     if (!registry.alive(player) || !registry.has<CombatantComponent>(player))
         return; // no battle: the director removes BattleAIComponent at the end anyway
@@ -251,8 +356,9 @@ void update(Registry &registry, EntityID player, const Tuning &tuning, Random &r
     std::ranges::stable_sort(fighters, {}, [](const Member &member) { return member.ai->order; });
 
     takeTurns(registry, fighters, tuning, dt);
+    const Scene scene{registry, navigation, spatial, *playerBox, walkingVelocity(registry, player), tuning, random, dt};
     for (const Member &member : fighters)
-        steer(registry, member, *playerBox, tuning, random, dt);
+        steer(scene, member);
     for (const Member &member : reserves)
         circle(registry, member.id, *member.ai, centreOf(*playerBox), tuning.reserveCircle, dt);
 }

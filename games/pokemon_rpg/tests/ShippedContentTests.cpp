@@ -42,6 +42,7 @@
 #include "pokemon_rpg/content/metadata/InteractionSteps.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/domain/battle/AIMoves.h"
 #include "pokemon_rpg/domain/battle/BattleVenue.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/GameComponents.h"
@@ -67,6 +68,7 @@
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
+#include "pokemon_rpg/ecs/battle/BattleAISystem.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
@@ -392,7 +394,68 @@ TEST_SUITE("ShippedContent")
         }
     }
 
-    // D129, D137: who circles has to fly in before it can attack, and who waits to join stays near enough to see.
+    // D168: a move whose reach the AI doesn't know is never used by an opponent.
+    TEST_CASE("opponents can use every move, and their bodies don't keep a burst around them from reaching")
+    {
+        Fixture f;
+        const float tile = GameConfig{}.tileSize;
+        std::size_t around = 0;
+        f.assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
+        {
+            CAPTURE(id);
+            const auto *box = f.registry.get<CollisionComponent>(f.spawn("pokemon/" + id));
+            REQUIRE(box != nullptr);
+            for (const std::string &name : species.moves)
+            {
+                CAPTURE(name);
+                const std::optional<AIMove> move = AIMoves::of(*f.assets.find<MoveMetadata>(name)->motion, 0, tile);
+                REQUIRE(move.has_value());
+                if (move->kind != AIMove::Kind::BurstAround)
+                    continue;
+                ++around;
+                // Walking up it stops where the two boxes touch, half of its own from its middle.
+                CHECK(box->width / 2.f < move->radii.x * BattleAISystem::REACH_FRACTION);
+                CHECK(box->height / 2.f < move->radii.y * BattleAISystem::REACH_FRACTION);
+            }
+        });
+        CHECK(around == 3); // Lava Plume, the Charmander line's
+    }
+
+    // D171: one hit of it takes most or all of the HP of a new player.
+    TEST_CASE("no opponent of the two scenes knows Seed Bomb, and of those with several moves only the Politoed aims ahead")
+    {
+        Fixture f;
+        const auto seedBomb = f.assets.handle<MoveMetadata>("seed_bomb");
+        int bulbasaurs = 0;
+        for (const char *id : {"route_1", "viridian_forest"})
+        {
+            CAPTURE(id);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            for (const EntityID entity : world.collect<CreatureComponent>())
+            {
+                const MovesetComponent &moves = *world.get<MovesetComponent>(entity);
+                CHECK(std::ranges::count(moves.slots, seedBomb) == 0);
+                const CreatureComponent &creature = *world.get<CreatureComponent>(entity);
+                bulbasaurs += creature.species == f.assets.handle<Species>("bulbasaur");
+                if (moves.count > 1)
+                    CHECK((creature.level >= f.manifest.battle.aimAheadLevel) == world.has<TeamComponent>(entity));
+            }
+        }
+        CHECK(bulbasaurs == 2);
+        for (const auto &member : f.content.teams.at("viridian_forest/politoed_1"))
+        {
+            const auto *creature = member.find<CreatureDef>();
+            REQUIRE(creature != nullptr);
+            CHECK(creature->level.max < f.manifest.battle.aimAheadLevel);
+            if (creature->species == "bulbasaur")
+                CHECK(creature->moves == std::vector<std::string>{"tackle", "acid"});
+        }
+        CHECK(f.assets.find<Species>("politoed")->moves ==
+              std::vector<std::string>{"tackle", "water_gun", "whirlpool"});
+    }
+
+    // D129, D137: in a group, whose members know only dashes, who circles has to fly in before it can attack, and who waits to join stays near enough to see.
     TEST_CASE("battle: the circle is out of every dash's reach, the reserves' circle farther out and inside the view")
     {
         Fixture f;
@@ -1145,7 +1208,7 @@ TEST_SUITE("ShippedContent")
             const Species *species = f.assets.find<Species>(id);
             REQUIRE(species != nullptr);
             CHECK(species->types == types);
-            std::vector<std::string> moves{"tackle"}; // slot 1: an opponent uses only that (D162)
+            std::vector<std::string> moves{"tackle"}; // slot 1
             if (id == "squirtle")
                 moves.push_back("surf");
             if (types[0] == "water")

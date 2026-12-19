@@ -52,7 +52,7 @@
       "prefab": "pokemon/bulbasaur",
       "at": [3.0, 1.5],
       "components": {
-        "creature": { "level": [3, 4] },
+        "creature": { "level": [3, 4], "moves": ["tackle", "acid"] },
         "interactable": { "name": "Bulbasaur", "interaction": "wild_battle" }
       }
     },
@@ -131,7 +131,10 @@
         "interactable": { "name": "Politoed", "interaction": "teams/politoed_battle" },
         "team": {
           "field": "meadow_field",
-          "members": [{ "species": "charmander", "level": 5 }, { "species": "bulbasaur", "level": 6 }]
+          "members": [
+            { "species": "charmander", "level": 5 },
+            { "species": "bulbasaur", "level": 6, "moves": ["tackle", "acid"] }
+          ]
         }
       }
     }

@@ -90,7 +90,7 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
                 "high": [64, 200, 72], "mid": [232, 200, 48], "low": [216, 56, 48] }
   },
   "experience": { "scale": 1 },
-  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "linger": 1,
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "linger": 1, "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
@@ -132,6 +132,8 @@ evolution animation's timing, the jump, the flyers' hover and the shadow, which 
   ones keep `circle` (tiles, > 0, default 1.5) from the player and fly round them; those still waiting to join keep
   `reserveCircle` (tiles, more than `circle`, default 2). Both are measured from box centre to box centre. An opponent
   whose attack is over stands for `linger` (seconds, > 0, default 1), so it can be answered.
+  `aimAheadLevel` (an integer >= 1, default 7; D170) is the level from which on an opponent aims a projectile, and a burst with a `range`,
+  where a walking player will be; below it aims at where they are.
   `areaMargin` (tiles, > 0, default 0.2; G08, D139) is how far the battle's area, the circle that goes with the player, reaches
   beyond `reserveCircle`. No rule depends on it.
   The last two are for a battle in a field, against a Pokemon that leads a `team` (docs/14_trainer_battle, D152). `fade`
@@ -295,7 +297,8 @@ grows for `grow` seconds (both optional, ≥ 0) to an ellipse `radius` tiles to 
 reaches, once each. `cone` (Flamethrower) plays the clip for `windup` seconds and for the `duration` seconds it blows, while its user may walk: a
 jet that goes with the user and turns to the aim, its front `range` tiles away after `range` / `speed` seconds and `width` tiles wide there. It too hits each opponent once, and a
 hit on its user ends it. Both hit feet less than `height` tiles above the user's, and a wall, or a solid prop that high, protects whoever is behind it. `radius`, `radiusY`,
-`width`, `duration`, `height`, and a cone's `range` and `speed`, are required and > 0. An opponent only uses a dash, from slot 1.
+`width`, `duration`, `height`, and a cone's `range` and `speed`, are required and > 0. Opponents use all
+the moves they know (D168).
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 `effects` is the move's art (docs/15_move_effects): each key is optional and names an animation set, which has a clip of the key's name.

@@ -80,6 +80,9 @@ struct BattleConfig
     float circle = 1.5f;
     float reserveCircle = 2.f;
     float linger = 1.f;
+    // The level from which on an opponent aims ahead of a walking player (D170). From
+    // game.json "battle".
+    int aimAheadLevel = 7;
     // How far the area that goes with the player reaches beyond the reserves'
     // circle (tiles, D139), so that it goes round everyone. From game.json "battle".
     float areaMargin = 0.2f;

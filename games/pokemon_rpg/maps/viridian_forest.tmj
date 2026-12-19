@@ -333,6 +333,11 @@
        "value": "[3, 4]"
       },
       {
+       "name": "creature.moves",
+       "type": "string",
+       "value": "[\"tackle\", \"acid\"]"
+      },
+      {
        "name": "interactable.name",
        "type": "string",
        "value": "Bulbasaur"
@@ -643,7 +648,7 @@
       {
        "name": "team.members",
        "type": "string",
-       "value": "[{\"species\": \"charmander\", \"level\": 5}, {\"species\": \"bulbasaur\", \"level\": 6}]"
+       "value": "[{\"species\": \"charmander\", \"level\": 5}, {\"species\": \"bulbasaur\", \"level\": 6, \"moves\": [\"tackle\", \"acid\"]}]"
       }
      ]
     }

@@ -20,6 +20,7 @@ struct BattleTuning
     float circle = BattleConfig{}.circle;
     float reserveCircle = BattleConfig{}.reserveCircle;
     float linger = BattleConfig{}.linger;
+    int aimAheadLevel = BattleConfig{}.aimAheadLevel;
     float areaMargin = BattleConfig{}.areaMargin;
     float fade = BattleConfig{}.fade;
     float sendOut = BattleConfig{}.sendOut;
@@ -58,7 +59,8 @@ struct ContentManifest
     // "battle": {"attackBuffer", "hurtTime"} (each > 0), how long a refused
     // attack press is kept (D99) and how long a hit stops its target (D101),
     // and {"attackers" (>= 1), "circle", "reserveCircle", "linger"} (each > 0),
-    // how several opponents share the fight (D129), and "areaMargin" (> 0), the
+    // how several opponents share the fight (D129), "aimAheadLevel" (>= 1), the level
+    // from which on one aims ahead (D170), and "areaMargin" (> 0), the
     // size of the battle area (D139), and {"fade" (>= 0), "sendOut" (> 0)}, the times
     // of a battle with a venue (D152), the same way (copied into GameConfig::battle).
     BattleTuning battle;

@@ -55,6 +55,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/interaction/WarpSystem.cpp
     src/ecs/interaction/InteractionSystem.cpp
     src/domain/inventory/InventoryService.cpp
+    src/domain/battle/AIMoves.cpp
     src/domain/battle/BattleDirector.cpp
     src/domain/battle/DamageCalc.cpp
     src/domain/health/HealthService.cpp

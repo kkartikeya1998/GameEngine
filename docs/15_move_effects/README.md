@@ -131,7 +131,7 @@ file is set to it by hand, since `impact_ms` is only in `pack.json`: 0.42 for `w
 
 Limits of the battle system that no art changes:
 
-- **Opponents only use a dash, from slot 1.** New moves are for the player until `BattleAISystem` learns them.
+- ~~Opponents only use a dash, from slot 1.~~ Done in step 5 (§12). A new motion needs its reach in `AIMoves`, or opponents never use it.
 - **`status` moves are an error,** so heals, shields, buffs, poison and sleep have no rule behind them yet.
 - **Types:** fire, flying, grass, normal, poison and water exist. A lightning or ice move needs a new type file first
   (content only), and no species in the game has those types.
@@ -207,7 +207,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 3 (done) | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 3b (done) | Hit boxes as a debug drawing, for every move; an impact that suits steep aims (D165) | Clearer tuning, better impacts |
 | 4 (done) | The `burst` and `cone` motions (§11) | Lava Plume, Whirlpool and Flamethrower |
-| 5 (proposed) | Opponents use their other moves (D162): `BattleAISystem` picks a move and knows each motion's reach | Every species fights with its own moves |
+| 5 (done) | Opponents use their other moves (D162, §12): `BattleAISystem` picks a move and knows each motion's reach | Every species fights with its own moves |
 
 Steps 1 and 2 came first because step 3 uses both.
 
@@ -220,7 +220,7 @@ Steps 1 and 2 came first because step 3 uses both.
    plays is tuned later. Type, category and power come from the Pokemon games' data. Cooldown, range, speed and size aren't in
    that data: they stay ours.
 3. **Broken off (D163).** A wave that is cut short still breaks. A cast effect whose windup is cut short vanishes.
-4. **Opponents (D162).** They will use the new moves as well, but later. Until then they use a dash from slot 1. New motions
+4. **Opponents (D162).** They use the new moves as well, since step 5 (§12). New motions
    must not assume that the user is the player.
 
 Surf's power is 90, as in the games since generation VI (it was 50 before step 1). Tackle's 40 was already right.
@@ -283,3 +283,31 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
 
 **Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on keys 1 to 4, until the next scene. Whirlpool takes the place of Water Gun
 (both are on the Squirtle's own keys 3 and 4 without F8), Lava Plume that of Seed Bomb, and Flamethrower that of Acid.
+
+## 12. Opponents use their moves (step 5)
+
+Decided by the owner on 2026-12-19 (D168 to D171). `BattleAISystem` decides; `AIMoves` (domain) tells it how each of an opponent's moves reaches the player.
+
+- **Which move:** drawn at random from those it knows, all equally likely, on its first turn and after each attack. One that knows only Tackle fights exactly as before.
+- **Where from:** it walks up until the drawn move reaches the player and doesn't back off. It stands while it uses a move, Flamethrower included.
+
+| Move | It attacks from about (tiles, from its middle to the nearest edge of the player's box) |
+|---|---|
+| Tackle | 0.9, from box to box |
+| Ember, Seed Bomb | 2.4 |
+| Water Gun | 2.8 |
+| Acid | 2.15 |
+| Whirlpool | 2.25 |
+| Flamethrower | 1.6 from the edge of its own box |
+| Lava Plume | 0.84 to the sides, 0.27 up and down |
+| Surf | 2.85 |
+
+- **If the player keeps away:** after 6 s out of the move's reach it draws again (`BattleAISystem::CHOICE_LIMIT`).
+- **Walls (D169):** it doesn't shoot at a wall or a high prop, but goes on walking towards the player. It finds no way round. Tackle and Surf aren't checked.
+- **The aim (D170):** the player's middle when the windup begins. From level 7 on (`game.json` `battle.aimAheadLevel`) Water Gun and the like and Whirlpool are aimed where a walking player will be. A jump still clears them all.
+- **Balance (D171):** the wild Bulbasaurs of both scenes and the one in the Politoed's team know only Tackle and Acid. Politoed knows Tackle, Water Gun and Whirlpool.
+- **Tests:** `AIMovesTests` lets an opponent attack from every side and distance with each motion and runs the real move: wherever it attacks, it must hit a player who stands still.
+
+**Next, as the owner wants it (not planned yet):** a state machine. An opponent makes a move, rests for some time, and then picks one of the available moves by a probability distribution, with constraints such as a cooldown per move.
+
+**Trying it:** route_1 has a wild Bulbasaur (Tackle, Acid); viridian_forest has the Charmander that ambushes (Tackle, Ember, Lava Plume, Flamethrower) and the Politoed's team. F5 changes the scene.
