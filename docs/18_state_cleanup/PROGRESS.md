@@ -2,22 +2,10 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: the owner's tests of SC05, then the plan is finished
+## Next step: none, the plan is finished
 
-**Where things stand.** Branch `state_cleanup`, nothing pushed. SC01 to SC04 are done and tested. SC05 is built, Debug and Release without warnings; its tests and the game haven't been run.
-
-**For the owner to run:**
-
-```
-build-debug\engine\tests\engine_tests.exe -ts="StateMachine"
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="BattleState,StateStackPresenter,GameSession"
-build-debug\PokemonRPG.exe
-```
-
-In the game ([smoke test](PLAN.md#smoke-test) 1 and 6): lose a battle, the dialogue opens and closes, and you can walk. F5 in a battle: the new map, and you can walk. Keys 1–4 outside a battle do nothing. Pause and the inventory open in both.
-`build-debug/game.log`: no `ERROR` or `FATAL`, and every `BattleState` enter has an `ExplorationState` exit, and the other way round.
-
-**After it:** set SC05 to `done` here, the status in PLAN.md to finished, and the rows of the skill and of ARCHITECTURE.md that name the active plan. Then merge the branch, if the owner says so.
+SC01 to SC05 are done and their tests pass (owner). The branch `state_cleanup` isn't pushed or merged: that is the owner's call.
+Left open, if the owner wants it: `StateMachine::remove(state)` has no caller in a game any more (*Discovered issues*).
 
 ## Status
 
@@ -29,7 +17,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | SC02 | `BattleState` can steer, but not run the world | done | e45750e | 2026-12-20 | `PlayerInput`, `PlayerMenus`. Four new tests. The tests pass (owner) |
 | SC03 | One table for when a system runs | done | bba8106 | 2026-12-20 | `RunsIn`, `tickUnderOverlay`, `OneShotAnimation`. Three new tests. The tests pass (owner) |
 | SC04 | An overlay says how much it freezes ⚑ | done | 9aeb935 | 2026-12-20 | `stillsBelow`, `updateBlocked(frameTime, stilled)`. Three new tests, and one extended. The tests pass (owner) |
-| SC05 | `ExplorationState` ⚑ | done, tests pending | c2dbe63 | 2026-12-20 | `StateMachine::replace(which, state)`, `followMode`. Six new tests, one rewritten, and the fixture of `BattleStateTests` checks after every frame that one state is in control |
+| SC05 | `ExplorationState` ⚑ | done | c2dbe63 | 2026-12-20 | `StateMachine::replace(which, state)`, `followMode`. Six new tests, one rewritten, and the fixture of `BattleStateTests` checks after every frame that one state is in control. The tests pass (owner) |
 
 ## Working rules
 
@@ -51,6 +39,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-20 | SC05 | The owner's tests pass; the plan is finished |
 | 2026-12-20 | SC05 | As planned. The test "a menu opened in the frame the state is pushed lands on top of it" is rewritten, as the plan changes that: the menu opens over `ExplorationState`, and `BattleState` comes after it. The tests weren't run, nor was the game |
 | 2026-12-20 | SC04 | The owner's tests pass; they said to start SC05 |
 | 2026-12-20 | SC04 | As planned, and `BattleState::stillsBelow()` besides: it blocks in the frame it opens a menu. So effects now hold under a menu opened in the frame after a map change ended a battle; before, they played on. The tests weren't run, nor was the game |

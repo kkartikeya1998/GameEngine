@@ -1,6 +1,6 @@
 # State cleanup plan
 
-Status: **built** (2026-12-20): SC01 to SC05; SC05 waits for the owner's tests. Progress: [PROGRESS.md](PROGRESS.md). Decisions: D196–D200 in
+Status: **finished**, SC01 to SC05 (2026-12-20). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D196–D200 in
 [DECISIONS.md](../02_refactor/DECISIONS.md). Branch: `state_cleanup`. Commits: `[StateCleanup SCNN] <summary>`. ⚑ marks a public API change of the engine.
 The general step rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 It builds on the [battle state](../16_battle_state/README.md).
