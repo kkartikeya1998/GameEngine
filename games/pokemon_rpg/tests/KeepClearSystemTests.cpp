@@ -116,8 +116,8 @@ TEST_SUITE("KeepClearSystem")
         const EntityID idle = f.wanderer({30.f, 40.f});
         for (int i = 0; i < 40; ++i)
             f.step(idle);
-        CHECK(f.fromCentre(idle).x == doctest::Approx(54.f)); // 50 + 40 px out, the same way
-        CHECK(f.fromCentre(idle).y == doctest::Approx(72.f));
+        CHECK(f.fromCentre(idle).x == doctest::Approx(54.f).epsilon(0.001)); // 50 + 40 px out, the same way; 40 steps of rounding
+        CHECK(f.fromCentre(idle).y == doctest::Approx(72.f).epsilon(0.001));
         for (int i = 0; i < 60; ++i)
             f.step(idle);
         CHECK(f.distance(idle) > kRadius);
