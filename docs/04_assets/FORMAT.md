@@ -304,7 +304,9 @@ then goes off around it, or with a `range` (optional, > 0) at the aim, at most t
 grows for `grow` seconds (both optional, ≥ 0) to an ellipse `radius` tiles to the sides and `radiusY` up and down, and hits every opponent it
 reaches, once each. `cone` (Flamethrower) plays the clip for `windup` seconds and for the `duration` seconds it blows, while its user may walk: a
 jet that goes with the user and turns to the aim, its front `range` tiles away after `range` / `speed` seconds and `width` tiles wide there. It too hits each opponent once, and a
-hit on its user ends it. Both hit feet less than `height` tiles above the user's, and a wall, or a solid prop that high, protects whoever is behind it. `radius`, `radiusY`,
+hit on its user ends it. Both hit feet less than `height` tiles above the user's, and a wall, or a solid prop that high, protects whoever is behind it. A burst with
+`"groundOnly": true` (optional, default `false`; Whirlpool, D178) lies on the map's ground, whatever its user stands on, and hits only who stands there too: nobody who hovers, jumps or stands on a prop. Its `height` then
+says only which walls and props are in the way. `radius`, `radiusY`,
 `width`, `duration`, `height`, and a cone's `range` and `speed`, are required and > 0. Opponents use all
 the moves they know (D168), how often by slot (`battle.slotWeights`).
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`

@@ -66,14 +66,17 @@ struct ProjectileMotion : MoveMotion
 // many tiles away (Whirlpool). After `delay` s its reach grows for `grow` s (0: at
 // once) to an ellipse on the ground, `radius` tiles to the sides and `radiusY` up and
 // down, as the art is drawn; every opponent it reaches is hit once, up to `height`
-// tiles above the user's feet. Walls and props protect whoever is behind them. A given
-// range > 0, delay, grow and windup >= 0, the rest > 0.
+// tiles above the user's feet. With `groundOnly` it lies on the map's ground, whatever
+// its user stands on, and hits only who stands there too (D178); `height` then says only
+// which walls and props are in its way. Walls and props protect whoever is behind them.
+// A given range > 0, delay, grow and windup >= 0, the rest > 0.
 struct BurstMotion : MoveMotion
 {
     float radius = 0.f;         // tiles
     float radiusY = 0.f;        // tiles
     float height = 0.f;         // tiles
     std::optional<float> range; // tiles; absent: around the user
+    bool groundOnly = false;
     float delay = 0.f;          // s
     float grow = 0.f;           // s
     float windup = 0.f;         // s

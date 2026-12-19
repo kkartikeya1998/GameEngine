@@ -121,6 +121,57 @@ TEST_SUITE("Burst")
         CHECK(f.wasHit(hovering));
     }
 
+    TEST_CASE("a groundOnly one hits only who stands on the map's ground: no hoverer, no jumper, nobody on a rock (D178)")
+    {
+        Fixture f;
+        const EntityID standing = f.fighter({440.f, 400.f});
+        const EntityID within = f.fighter({360.f, 400.f});
+        const EntityID hovering = f.fighter({400.f, 420.f});
+        const EntityID jumping = f.fighter({470.f, 400.f});
+        const EntityID raised = f.fighter({330.f, 400.f});
+        f.box({330.f, 400.f}, 20.f, 12.f, 15.f); // lower than the burst is high, so it protects nobody itself
+        f.registry.get<ElevationComponent>(within)->z = BurstSystem::kGroundTolerance;
+        f.registry.get<ElevationComponent>(hovering)->z = 8.f;
+        f.registry.get<ElevationComponent>(jumping)->z = BurstSystem::kGroundTolerance + 0.5f;
+        f.registry.get<ElevationComponent>(raised)->z = 15.f;
+        const EntityID plain = f.fighter({400.f, 380.f});
+        f.registry.remove<ElevationComponent>(plain); // none: on the ground
+        BurstState state = f.burst();
+        state.shape.groundOnly = true;
+        f.start(state);
+        f.step();
+        for (const EntityID id : {standing, within, plain})
+            CHECK(f.wasHit(id));
+        for (const EntityID id : {hovering, jumping, raised})
+            CHECK_FALSE(f.wasHit(id));
+    }
+
+    TEST_CASE("thrown off a rock, a groundOnly one lies on the map's ground and hits who stands there; another stays up")
+    {
+        for (const bool groundOnly : {true, false})
+        {
+            CAPTURE(groundOnly);
+            Fixture f;
+            f.box({400.f, 400.f}, 40.f, 30.f, 30.f);
+            f.registry.get<ElevationComponent>(f.user)->z = 30.f;
+            const EntityID below = f.fighter({560.f, 400.f});
+            f.registry.get<engine::CollisionComponent>(below)->sizeZ = 25.f; // it ends below the user's feet
+            BurstState state = f.burst(200.f);
+            state.aim = Vec2f{550.f, 400.f};
+            state.shape.groundOnly = groundOnly;
+            state.shape.delay = 1.5f * Fixture::kDt;
+            f.start(state);
+            f.step();
+            CHECK(f.wentOff() == Vec2f{550.f, 400.f}); // the rock isn't in its way
+            const float z = groundOnly ? 0.f : 30.f;
+            REQUIRE(f.running().size() == 1);
+            CHECK(f.registry.get<BurstComponent>(f.running()[0])->z == z);
+            CHECK(f.registry.get<BurstStartComponent>(f.registry.collect<BurstStartComponent>()[0])->z == z);
+            f.step(2);
+            CHECK(f.wasHit(below) == groundOnly);
+        }
+    }
+
     TEST_CASE("with a range it goes off at the aim, no farther than the range, the limits and a wall let it")
     {
         struct Case

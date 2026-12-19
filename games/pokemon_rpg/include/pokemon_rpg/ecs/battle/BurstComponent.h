@@ -17,6 +17,7 @@ struct BurstShape
     float height = 0.f;            // it hits up to this far above its bottom
     float delay = 0.f;             // s before it reaches anything
     float grow = 0.f;              // s from nothing to `radii`; 0: at once
+    bool groundOnly = false;       // it hits only who stands on the map's ground (D178)
 };
 
 // A burst being cast (Lava Plume, Whirlpool): the motion of a UsingMove action until
@@ -38,7 +39,7 @@ struct BurstComponent
     BattleSide side = BattleSide::Player; // the attacker's
     engine::AssetHandle<MoveMetadata> move;
     BurstShape shape;
-    float z = 0.f;                     // its bottom: where the attacker's feet were
+    float z = 0.f;                     // its bottom: where the attacker's feet were; 0 if groundOnly
     float age = 0.f;                   // s
     std::vector<engine::EntityID> hit; // each is hit once
 };

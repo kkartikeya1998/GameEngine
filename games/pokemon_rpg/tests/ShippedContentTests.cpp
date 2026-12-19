@@ -70,6 +70,7 @@
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
+#include "pokemon_rpg/ecs/battle/BurstSystem.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
@@ -734,7 +735,7 @@ TEST_SUITE("ShippedContent")
         }
     }
 
-    TEST_CASE("Lava Plume and Whirlpool are bursts and Flamethrower a cone: a jump clears them, a hoverer is hit, and their art fits")
+    TEST_CASE("Lava Plume and Whirlpool are bursts and Flamethrower a cone: a jump clears them, a hoverer is hit by all but Whirlpool, and their art fits")
     {
         Fixture f;
         const auto &flight = f.manifest.flight;
@@ -751,7 +752,6 @@ TEST_SUITE("ShippedContent")
             CHECK(move.type == type);
             CHECK(move.category == MoveCategory::Special);
             CHECK(move.power == power);
-            CHECK(height > flight.battleHeight + flight.bob);
             CHECK(height < f.manifest.jump.height);
             const AnimationSet *cast = f.assets.find<AnimationSet>(move.effects.cast);
             REQUIRE(cast != nullptr);
@@ -768,6 +768,8 @@ TEST_SUITE("ShippedContent")
         const BurstMotion &fire = burstOf("lava_plume");
         checkMove(plume, "fire", 80, fire.height, fire.windup, 8);
         CHECK_FALSE(fire.range.has_value()); // around its user
+        CHECK_FALSE(fire.groundOnly);
+        CHECK(fire.height > flight.battleHeight + flight.bob); // a hoverer is hit
         const auto &nova = f.assets.find<AnimationSet>(plume.effects.burst)->clips.at(MoveEffects::kBurstClip);
         CHECK(fire.delay == doctest::Approx(secondsTo(nova, 2)));             // the ring starts (its impact_ms)
         CHECK(fire.delay + fire.grow == doctest::Approx(secondsTo(nova, 8))); // and is at its widest
@@ -776,6 +778,8 @@ TEST_SUITE("ShippedContent")
         const BurstMotion &water = burstOf("whirlpool");
         checkMove(pool, "water", 35, water.height, water.windup, 6);
         CHECK(water.range.has_value()); // at the aim
+        CHECK(water.groundOnly);        // a hoverer isn't hit, however low it bobs (D178)
+        CHECK((flight.battleHeight - flight.bob) * GameConfig{}.tileSize > BurstSystem::kGroundTolerance);
         const auto &whirl = f.assets.find<AnimationSet>(pool.effects.burst)->clips.at(MoveEffects::kBurstClip);
         CHECK_FALSE(whirl.loop); // though the pack's effect does
         CHECK(water.delay == doctest::Approx(secondsTo(whirl, 5))); // its crest is highest
@@ -784,6 +788,7 @@ TEST_SUITE("ShippedContent")
         const auto *cone = dynamic_cast<const ConeMotion *>(thrower.motion.get());
         REQUIRE(cone != nullptr);
         checkMove(thrower, "fire", 90, cone->height, cone->windup, 8);
+        CHECK(cone->height > flight.battleHeight + flight.bob); // a hoverer is hit
         const auto &breath = f.assets.find<AnimationSet>(thrower.effects.travel)->clips;
         const auto &jet = breath.at(MoveEffects::kTravelClip);
         CHECK(cone->duration == doctest::Approx(secondsTo(jet, jet.frameCount())));

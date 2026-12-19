@@ -79,6 +79,7 @@ MotionRegistry MotionRegistry::withBuiltinMotions()
             m.height = in.required<float>("height");
             if (in.contains("range"))
                 m.range = in.required<float>("range");
+            m.groundOnly = in.optional<bool>("groundOnly", false);
             m.delay = in.optional<float>("delay", 0.f);
             m.grow = in.optional<float>("grow", 0.f);
             m.windup = in.optional<float>("windup", 0.f);

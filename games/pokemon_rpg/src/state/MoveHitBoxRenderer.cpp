@@ -57,14 +57,19 @@ namespace
             submitOutline(renderSystem, footprint, span.top, depth);
     }
 
-    // A shape that isn't a box: dots along its edge, at the bottom and at the top.
+    // A shape that isn't a box: dots along its edge, at the bottom and, if it has one, at the top.
     void submitEdge(RenderSystem &renderSystem, const std::vector<Vec2f> &edge, const ZSpan &span, float depth)
     {
         constexpr float kLine = MoveHitBoxRenderer::kLine;
-        for (const float z : {span.bottom, span.top})
+        const auto submitAt = [&](float z)
+        {
             for (const Vec2f &point : edge)
                 renderSystem.submitRect(RenderLayer::ForegroundEffects, depth, point.x - kLine / 2.f,
                                         point.y - z - kLine / 2.f, kLine, kLine, MoveHitBoxRenderer::kColor);
+        };
+        submitAt(span.bottom);
+        if (span.top != kUnbounded)
+            submitAt(span.top);
     }
 }
 
@@ -91,7 +96,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         const Vec2f radii = BurstSystem::reachOf(burst);
         if (radii.x > 0.f)
             submitEdge(renderSystem, HitShape::ellipseEdge({pos.x, pos.y}, radii, MoveHitBoxRenderer::kDots),
-                       ZSpan{burst.z, burst.z + burst.shape.height}, pos.y);
+                       ZSpan{burst.z, burst.shape.groundOnly ? kUnbounded : burst.z + burst.shape.height}, pos.y);
     });
 
     registry.each<ConeComponent, PositionComponent>(

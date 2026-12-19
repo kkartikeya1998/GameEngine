@@ -10,7 +10,8 @@ namespace pokemon_rpg
 // GameplayRenderer submits it in Debug builds only (ENGINE_DEBUG).
 //   - a wave: its footprint, from its z up to its height;
 //   - a projectile: the cube around its middle (walls stop the middle, not the cube);
-//   - a burst: the ellipse it has grown to, dotted (none in its delay);
+//   - a burst: the ellipse it has grown to, dotted (none in its delay); one
+//     that is groundOnly on the ground only, as it has no top;
 //   - a cone: the triangle it has come out to, dotted;
 //   - a dash, on its way out only: its user's footprint, from its feet up to its reach.
 // The footprint is outlined at the bottom of the span and again at its top, raised
