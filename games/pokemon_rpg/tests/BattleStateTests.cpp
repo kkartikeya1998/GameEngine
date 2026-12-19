@@ -343,6 +343,7 @@ TEST_SUITE("BattleState")
     TEST_CASE("a shake runs out under a dialogue and a menu (D191)")
     {
         Fixture f;
+        f.content.manifest.uiFont = "no_such_font.ttf"; // theirs, as they are drawn here: the placeholder
         f.startBattle();
         f.hit(f.session().player());
         SUBCASE("dialogue")
