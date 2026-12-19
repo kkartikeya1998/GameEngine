@@ -192,7 +192,8 @@ namespace
         // Whether the line at a led team's next Pokemon is drawn now.
         bool lineShown()
         {
-            return std::ranges::find(draw().hudTexts, "Charmander joins in!") != drawn.hudTexts.end();
+            const std::vector<std::string> &texts = draw().hudTexts; // first: drawing replaces them
+            return std::ranges::find(texts, "Charmander joins in!") != texts.end();
         }
 
         // The states from the bottom up.
