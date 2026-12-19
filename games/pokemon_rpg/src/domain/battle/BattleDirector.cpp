@@ -40,6 +40,7 @@
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
+#include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -653,7 +654,8 @@ bool BattleDirector::apply(const MoveHit &hit)
     const int hpLeft = hpOf(registry_, hit.target);
     events_.publish(
         CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, hpLost, hpMax, input.effectiveness, where,
-                         hit.move, bodyMiddle(registry_, hit.target).value_or(where)});
+                         hit.move, bodyMiddle(registry_, hit.target).value_or(where),
+                         drawnHeadHeight(registry_, hit.target)});
     LOG_DEBUG(std::format("BattleDirector: {} hit {} with {} for {} (x{}), {} HP left", hit.attacker.index,
                           hit.target.index, move.name, amount, input.effectiveness, hpLeft));
 

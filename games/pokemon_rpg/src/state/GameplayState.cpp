@@ -71,7 +71,7 @@ void GameplayState::onEnter()
         ctx_.content.startScene);
 
     // Damage numbers, exp and items got: facts shown as popups over the session.
-    popups_.emplace(ctx_.events, *session_, ctx_.engine.assets);
+    popups_.emplace(ctx_.events, *session_, ctx_.engine.assets, ctx_.config.battle.healthBar);
     // The level up of the player: a notice beside the HUD's exp bar.
     levelUp_.emplace(ctx_.events, *session_);
     // A blow to the player shakes the picture, by the share of health it took (D191).

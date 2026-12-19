@@ -87,6 +87,7 @@
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
+#include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/world/Map.h"
@@ -1184,8 +1185,8 @@ TEST_SUITE("ShippedContent")
 
             // As far up as it can walk its health bar is still in view.
             const float highest = field.position.y + box->height - box->offsetY;
-            const float anchor = HealthBarRenderer::anchorHeight(nullptr, f.registry.get<SpriteAssetComponent>(form),
-                                                                 f.registry.get<HealthBarAnchorComponent>(form));
+            const float anchor = headHeight(nullptr, f.registry.get<SpriteAssetComponent>(form),
+                                            f.registry.get<HealthBarAnchorComponent>(form));
             const auto bar = HealthBarRenderer::barRects({place.x, highest}, anchor, 1.f, f.manifest.healthBar);
             CHECK(bar.border.position.y >= viewTop);
         }

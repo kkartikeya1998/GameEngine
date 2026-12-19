@@ -221,6 +221,8 @@ TEST_SUITE("GameplayRenderer")
         CHECK(textLeft(text, 100.25f, 30.f) == 85.f);
         CHECK(textLeft(text, 100.f, 31.f) == std::round(84.5f));
         CHECK(textLeft(text, 100.f, 0.f) == 100.f);
+        text.stretchX = 1.5f; // drawn 60 px wide
+        CHECK(textLeft(text, 100.f, 40.f) == 70.f);
     }
 
     TEST_CASE("a text's shadow is drawn just before it, a pixel down and right, and fades with it (EI04)")
@@ -238,12 +240,15 @@ TEST_SUITE("GameplayRenderer")
         CHECK(fixture.frame.texts[0].outline == engine::TextOutline{});
 
         text.edge = TextEdge::Shadow;
+        text.stretchX = 1.5f;
         fixture.drawWorld(FontHandle{1});
         REQUIRE(fixture.frame.texts.size() == 2);
         const engine::ResolvedText &shadow = fixture.frame.texts[0];
         const engine::ResolvedText &front = fixture.frame.texts[1];
         CHECK(shadow.text == front.text);
         CHECK(shadow.characterSize == 22);
+        CHECK(shadow.stretchX == 1.5f); // as wide as its text
+        CHECK(front.stretchX == 1.5f);
         CHECK(shadow.position == Vec2f{at.x + 1.f, at.y + 1.f});
         CHECK(shadow.color.r < 60); // dark
         CHECK(shadow.color.a == 100);

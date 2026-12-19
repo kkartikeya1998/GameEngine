@@ -99,9 +99,10 @@ namespace
         // Just before the text at the same depth: equal draws keep their order (D36).
         if (text.edge == TextEdge::Shadow)
             renderSystem.submitText(text.layer, pos.y, font, text.text, left + kTextEdgeWidth, pos.y + kTextEdgeWidth,
-                                    text.characterSize, edge, false);
+                                    text.characterSize, edge, false, {}, text.stretchX);
         renderSystem.submitText(text.layer, pos.y, font, text.text, left, pos.y, text.characterSize, text.color, false,
-                                text.edge == TextEdge::Border ? TextOutline{kTextEdgeWidth, edge} : TextOutline{});
+                                text.edge == TextEdge::Border ? TextOutline{kTextEdgeWidth, edge} : TextOutline{},
+                                text.stretchX);
     }
 }
 

@@ -111,11 +111,11 @@ void RenderSystem::submitTile(int gridX, int gridY, const TileDrawInfo &tile)
 void RenderSystem::submitText(RenderLayer layer, float z,
                               FontHandle font, const std::string &text,
                               float x, float y, unsigned int characterSize,
-                              Color color, bool screenSpace, TextOutline outline)
+                              Color color, bool screenSpace, TextOutline outline, float stretchX)
 {
     ENGINE_ASSERT_MSG(font.valid(), "RenderSystem::submitText: invalid font handle");
     ++stats_.submitted;
-    texts_.push_back(ResolvedText{font, text, Vec2f{x, y}, characterSize, color, outline});
+    texts_.push_back(ResolvedText{font, text, Vec2f{x, y}, characterSize, color, outline, stretchX});
     push(SortKey::make(screenSpace ? DrawPass::Screen : DrawPass::World, layer, z, font.id),
          DrawKind::Text, texts_.size() - 1);
 }

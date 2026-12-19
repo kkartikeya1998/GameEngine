@@ -189,6 +189,7 @@ void SFMLRenderer::drawText(const ResolvedText &text)
     sfText.setOutlineThickness(text.outline.thickness);
     sfText.setOutlineColor(toSf(text.outline.color));
     sfText.setPosition(sf::Vector2f{text.position.x, text.position.y});
+    sfText.setScale(sf::Vector2f{text.stretchX, 1.f});
     window_->draw(sfText);
 }
 

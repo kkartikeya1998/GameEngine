@@ -26,6 +26,10 @@ inline constexpr float kPopupRiseSpeed = 30.f;
 /// A popup's character size, in px, unless its Style has another.
 inline constexpr unsigned int kPopupCharacterSize = 16;
 
+/// How much wider than the font a popup is drawn: the UI font is narrow, and hard
+/// to read at these sizes (the owner, effect_improvements EI04).
+inline constexpr float kPopupStretch = 1.4f;
+
 /// How a popup is written.
 struct Style
 {
@@ -35,7 +39,8 @@ struct Style
 
 /// Spawns a popup, centred, the middle of its top `offset` from `ownerPosition` (where `owner` is now; the
 /// popup follows it while it lives, and stays put once it is gone), which
-/// rises and fades for kPopupSeconds, then LifetimeSystem destroys it.
+/// rises and fades for kPopupSeconds, then LifetimeSystem destroys it. It is
+/// drawn over the rest of the world, health bars too (RenderLayer::ScreenOverlay).
 /// Returns the new entity. Takes the position by value: the components it
 /// adds may move the Position pool, so a reference into it would dangle.
 engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
