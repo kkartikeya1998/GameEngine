@@ -1873,22 +1873,31 @@ Opponents have no rule against using it while the player stands on something: on
 
 ## Battle state (plan: docs/16_battle_state/PLAN.md)
 
-### D179: A battle is a screen state of its own, above a gameplay state that goes on updating · **Accepted** (owner, 2026-12-19) · battle_state BS04, BS05, replaces D146 and the *Alternative* of D50
+### D179: A battle is a screen state of its own, above a gameplay state that goes on updating · **Accepted** (owner, 2026-12-19) · battle_state BS05, BS06, replaces D146 and the *Alternative* of D50
 `BattleState` has the battle's controls, menus and HUD. The rest of D50 and D146 stays: the battle is on the map, `BattleDirector` in the session runs its rules and phases,
 and pause, inventory and dialogues freeze all of it. Which battles have a transition doesn't change either: only those with a venue (D152).
 *Alternative* (the session's proposal): `BattleState` runs the session with systems of its own, and everyone else freezes. The owner wants the world to go on.
 
-### D180: `GameplayState` ticks the session, always; the controls come from the state on top · **Proposed** (session, 2026-12-19) · battle_state BS03, BS04
-That answers D146's objection: one ticker, and only the input changes hands (`GameSession::steer`). There is one list of systems: their order inside a fixed step matters, so it can't be split between two states.
-`BattleState` holds a `GameSession &`, the one exception to "overlays get services": the session is `GameplayState`'s, which is below it and so outlives it. *Alternative:* both tick, each its own systems.
+### D180: `GameplayState` ticks the session, always; the controls come from the state on top · **Proposed** (session, 2026-12-19) · battle_state BS04, BS05
+That answers D146's objection: one ticker, and only the input changes hands (`GameSession::steer`). How the systems are divided: D184.
+`BattleState` holds a `GameSession &`, the one exception to "overlays get services": the session is `GameplayState`'s, which is below it and so outlives it. *Alternative:* both tick, each its own systems: their order inside a fixed step would break.
 
-### D181: Who isn't in a battle goes on as always, and doesn't interfere with it · **Accepted** (owner, 2026-12-19: they don't freeze, don't take part, don't interfere); how is **Proposed** (session) · battle_state BS02
-A Pokemon outside the battle and one in it, fighting or in reserve, walk and dash through each other, as projectiles pass it already. Props and NPCs without an elevation (the fox) block as before. In a team's field D142 and D144 hold.
-Items aren't picked up during a battle. *Alternatives:* the others walk out of the battle's circle: new wander behaviour, and the circle goes with the player; they are away, as in a team's field: they would vanish before your eyes.
+### D181: Who isn't in a battle goes on living, but leaves its circle and stays out of it · **Accepted** (owner, 2026-12-19: no freezing, no taking part, no interfering; they leave and stay outside); how is **Proposed** (session) · battle_state BS03
+A battle system, `KeepClear`, turns the wanderers' move intents: out of the circle (D139), and never into it. The circle goes with the player, who is faster than they are, so it can run over one: until it is out, it and the fighters walk and
+dash through each other, as projectiles pass it already. Props and NPCs without an elevation (the fox) block as before. In a team's field D142 and D144 hold.
+*Alternatives:* only walking through each other; an edge as a field has: who is inside couldn't move; away, as in a team's field: they would vanish before your eyes.
 
-### D182: The stack follows the director: `GameplayState` opens and closes `BattleState` · **Proposed** (session, 2026-12-19) · battle_state BS01, BS04
+### D182: The stack follows the director: `GameplayState` opens and closes `BattleState` · **Proposed** (session, 2026-12-19) · battle_state BS01, BS05
 It asks `BattleDirector::isRunning()` before and after its tick, and takes the state off with the new `StateMachine::remove(state)`. Not `pop`: a loss opens its dialogue in the tick that ends the battle, and `pop` would close that one.
 *Alternative:* a port like `IInteractionPresenter`: the domain would know of the screen, and every test of a battle would need a presenter.
 
 ### D183: Branch and commits · **Proposed** (session, 2026-12-19) · all BS steps
 Branch `battle_state` from `move_effects`, which `main` equals. `[BattleState BSNN] <summary>`, one commit per step, never pushed.
+
+### D184: Every system belongs to the world, to exploration or to the battle · **Accepted** (owner, 2026-12-19: each state has only the systems it needs); how is **Proposed** (session) · battle_state BS02
+One list in one order, as the order inside a fixed step matters, but three groups; the battle's run only while one runs, exploration's only while none does. The session switches them by `BattleDirector::isRunning()`, not the states, which may be a frame behind.
+What a battle leaves in the air is ended by one exploration system, `BattleAftermath`. It is for clearer code: the battle's systems had nothing to do outside one, so nothing gets faster that could be noticed.
+*Alternative* (the session's first default): no groups.
+
+### D185: In a battle only what a beaten Pokemon dropped can be picked up · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · battle_state BS03, BS07
+A drop carries a `DroppedComponent`; what lies on the map already waits until the battle is over. Drops are new: nothing in the game drops anything yet. What drops, how often and from whom is open (Q4–Q6 of the plan).

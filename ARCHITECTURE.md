@@ -24,9 +24,9 @@ a Pokemon that leads a team). Where a line is marked *Not implemented*, the code
 | [docs/13_group_battle/](docs/13_group_battle/README.md) | Group battles (finished): a swarm fights the player together, and the HUD shows everyone's HP, and a circle the battle's area (G01–G09) |
 | [docs/14_trainer_battle/](docs/14_trainer_battle/README.md) | Trainer battles: a Pokemon leads a team and fights with it in a closed field on the map, in phases inside the session, open to a separate battlefield later (T01–T08) |
 | [docs/15_move_effects/](docs/15_move_effects/README.md) | Art for the moves: how the PVFX Foundry pack is built, how it fits the animation format, what each kind of effect needs; Surf has its art (step 1) |
-| [docs/16_battle_state/](docs/16_battle_state/README.md) | Battle state (planned, nothing built yet): a battle gets a state of its own above `GameplayState`, which goes on running the world (BS01–BS05) |
+| [docs/16_battle_state/](docs/16_battle_state/README.md) | Battle state (planned, nothing built yet): a battle gets a state of its own above `GameplayState`, which goes on running the world (BS01–BS07) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
-| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D183), open questions for the owner |
+| [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D185), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |
 
 The version of this file before the restructure is in git history at `ec76273`; the one before the refactor

@@ -2,12 +2,12 @@
 
 A battle gets a screen state of its own, `BattleState`, on the stack above `GameplayState`. It doesn't freeze the world: `GameplayState` goes on
 running it below. `BattleState` has the player's controls, the menus and the battle's HUD for as long as the battle lasts. Who isn't in the battle
-goes on living, and can't get in its way.
+goes on living, but leaves the battle's circle and stays out of it.
 
 | Document | Role |
 |---|---|
-| [PLAN.md](PLAN.md) | Why, what is there today, the model, steps BS01–BS05, risks, smoke test |
+| [PLAN.md](PLAN.md) | Why, what is there today, the model, steps BS01–BS07, risks, smoke test |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, next step, discovered issues, session log |
-| [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D183 (shared log); D179 replaces D146 and part of D50 |
+| [DECISIONS.md](../02_refactor/DECISIONS.md) | D179–D185 (shared log); D179 replaces D146 and part of D50 |
 
 Status: planned, nothing built yet (2026-12-19).
