@@ -4,8 +4,6 @@
 #include <memory>
 #include <optional>
 
-#include <vector>
-
 #include "engine/events/EventBus.h"
 #include "engine/events/SubscriptionSet.h"
 #include "engine/input/KeyBindings.h"
@@ -24,9 +22,10 @@ class GameSession;
 
 // ---------------------------------------------------------------------------
 // GameplayState - the bottom of the stack: owns the session, ticks it (nobody
-// else does, D180) and draws it. It has the player's controls and menus while
-// no battle runs; in one BattleState does, which it opens and closes (D182) and
-// which draws the battle's HUD.
+// else does, D180) and draws it. The player's controls and menus are in the state
+// right above it, which it swaps as a battle begins and ends (D182, D199):
+// ExplorationState or BattleState, which also draws the battle's HUD. The debug keys
+// are here, as they need nearly the whole session and work in both.
 // ---------------------------------------------------------------------------
 class GameplayState : public engine::IGameState
 {
@@ -51,19 +50,19 @@ public:
     GameSession *session() { return session_.get(); }
 
 private:
-    // Opens or closes BattleState, so that one is on the stack while a battle runs.
-    void followBattle();
+    // Puts the state in control that fits: BattleState while a battle runs, else ExplorationState.
+    void followMode();
 
     GameContext ctx_;
     std::filesystem::path fontPath_;
     engine::FontHandle font_; // from the ResourceCache in onEnter; invalid if fontPath_ is empty
 
-    engine::KeyBindings<GameplayIntent> exploration_; // GameplayBindings::makeExploration(); not polled in a battle
-    engine::KeyBindings<GameplayIntent> debug_;       // GameplayBindings::makeDebug(); polled only in Debug builds
-    // The BattleState it pushed, on the stack (or queued for it) while not null.
-    // Only followBattle takes it off, and at shutdown the stack, which then exits
-    // this state too; so it never dangles.
-    engine::IGameState *battle_ = nullptr;
+    engine::KeyBindings<GameplayIntent> debug_; // GameplayBindings::makeDebug(); polled only in Debug builds
+    // The state with the player's controls, on the stack right above this one (or
+    // queued for it) from onEnter to onExit. Only followMode takes it off, and at
+    // shutdown the stack, which then exits this state too; so it never dangles.
+    const engine::IGameState *control_ = nullptr;
+    bool battleControls_ = false; // control_ is a BattleState, not an ExplorationState
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
     CameraShake shake_; // of the picture, when the player is hit (D191)
     // Before session_: the session's InteractionDirector holds a reference to it.

@@ -67,7 +67,7 @@ classDiagram
 
 `KeyBindings` binds a key or a `MouseButton`. In a battle keys 1–4 attack (`AttackCommand(slot)`, D55), a right click
 repeats the last used move (`RepeatAttackCommand`), and
-`GameplayState` turns `mousePosition()` into the aim with `windowToWorld(pixel, windowSize(), view)`
+`BattleState` turns `mousePosition()` into the aim with `windowToWorld(pixel, windowSize(), view)`
 ([engine-render](engine-render.md)).
 
 ## 4. Runtime flow
@@ -78,7 +78,7 @@ sequenceDiagram
     participant BE as "SFMLRenderer::pollEvent"
     participant App as "Application::run"
     participant IM as "InputManager"
-    participant GS as "GameplayState::update"
+    participant GS as "ExplorationState::update"
     participant KB as "KeyBindings#lt;GameplayIntent#gt;"
 
     App->>IM: beginFrame() (clears this frame's presses)
@@ -91,7 +91,7 @@ sequenceDiagram
     App->>GS: (through StateMachine::update)
     GS->>KB: poll(input)
     KB->>IM: isKeyDown / wasKeyPressed per binding
-    KB-->>GS: GameplayIntent (move, sprint, jump, interact, openPause, openInventory, cycleDebugMap)
+    KB-->>GS: GameplayIntent (move, sprint, jump, interact, openPause, openInventory)
 ```
 
 - `wasKeyPressed(k)` is true for exactly one frame per press (OS key repeats don't count). `isKeyDown(k)` is true

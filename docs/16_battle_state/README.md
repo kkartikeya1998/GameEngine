@@ -2,7 +2,8 @@
 
 A battle gets a screen state of its own, `BattleState`, on the stack above `GameplayState`. It doesn't freeze the world: `GameplayState` goes on
 running it below. `BattleState` has the player's controls, the menus and the battle's HUD for as long as the battle lasts. Who isn't in the battle
-goes on living, but leaves the battle's circle and stays out of it.
+goes on living, but leaves the battle's circle and stays out of it. Outside a battle `ExplorationState` is in its place
+([state cleanup](../18_state_cleanup/README.md) SC05, D199).
 
 | Document | Role |
 |---|---|
@@ -16,7 +17,7 @@ All in `games/pokemon_rpg/src/state/` unless it says otherwise.
 
 | What | Where |
 |---|---|
-| When the state opens and closes | `GameplayState::followBattle`, by `BattleDirector::isRunning()` |
+| When the state opens and closes | `GameplayState::followMode`, which swaps it with `ExplorationState`, by `BattleDirector::isRunning()` |
 | Keys, aim, menus in a battle | `BattleState::update`; the keys in `GameplayBindings::makeBattle` |
 | What is seen of a battle, and in what order | `BattleHudRenderer`: area, health bars, aim marker, opponents' list, send-out line, fade. Each has a renderer of its own |
 | The world, the fighters, the player's HUD | `GameplayRenderer`, in a battle too |

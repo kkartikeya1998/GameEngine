@@ -441,6 +441,121 @@ TEST_SUITE("StateMachine")
         CHECK(machine.empty());
     }
 
+    TEST_CASE("replace of a given state: the old one exits and is destroyed, then the new one enters in its place (D199)")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto old = makeState("old", log, /*blocksUpdate=*/false);
+        const IGameState *const target = old.get();
+        bool sawNull = false;
+        old->onDestroyHook = [&]
+        {
+            log.push_back("old:destroy");
+            machine.findFirst([&](IGameState *state) { sawNull |= state == nullptr; return false; });
+        };
+        machine.push(makeState("bottom", log, false));
+        machine.push(std::move(old));
+
+        SUBCASE("at the top")
+        {
+            machine.update(FrameTime{});
+            log.clear();
+            machine.replace(target, makeState("new", log, false));
+            CHECK(topName(machine) == "old"); // deferred
+            machine.update(FrameTime{});
+            CHECK(log == Log{"old:update", "bottom:update", "old:exit", "old:destroy", "new:enter"});
+            log.clear();
+            machine.update(FrameTime{});
+            CHECK(log == Log{"new:update", "bottom:update"});
+        }
+        SUBCASE("in the middle: the ones above and below stay and aren't told")
+        {
+            machine.push(makeState("above", log, false));
+            machine.update(FrameTime{});
+            log.clear();
+            machine.replace(target, makeState("new", log, false));
+            machine.update(FrameTime{});
+            CHECK(log == Log{"above:update", "old:update", "bottom:update", "old:exit", "old:destroy", "new:enter"});
+            log.clear();
+            machine.update(FrameTime{});
+            CHECK(log == Log{"above:update", "new:update", "bottom:update"});
+        }
+        SUBCASE("under one that was pushed before it in the same update")
+        {
+            machine.update(FrameTime{});
+            log.clear();
+            machine.push(makeState("above", log, false));
+            machine.replace(target, makeState("new", log, false));
+            machine.update(FrameTime{});
+            CHECK(log == Log{"old:update", "bottom:update", "above:enter", "old:exit", "old:destroy", "new:enter"});
+            log.clear();
+            machine.update(FrameTime{});
+            CHECK(log == Log{"above:update", "new:update", "bottom:update"});
+        }
+        CHECK_FALSE(sawNull);
+    }
+
+    TEST_CASE("replace of a state that isn't in the stack drops the new one, which is never entered")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        const auto stranger = makeState("stranger", log);
+        machine.push(makeState("A", log));
+        machine.update(FrameTime{});
+        log.clear();
+
+        auto dropped = makeState("new", log);
+        dropped->onDestroyHook = [&] { log.push_back("new:destroy"); };
+        const IGameState *which = nullptr;
+        SUBCASE("a stranger") { which = stranger.get(); }
+        SUBCASE("null") {}
+        machine.replace(which, std::move(dropped));
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"A:update", "new:destroy"});
+        CHECK(topName(machine) == "A");
+    }
+
+    TEST_CASE("a state that replaced another can be replaced in the same update")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto first = makeState("first", log);
+        auto second = makeState("second", log);
+        const IGameState *const firstPtr = first.get();
+        const IGameState *const secondPtr = second.get();
+        machine.push(std::move(first));
+        machine.update(FrameTime{});
+        log.clear();
+
+        machine.replace(firstPtr, std::move(second));
+        machine.replace(secondPtr, makeState("third", log));
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"first:update", "first:exit", "second:enter", "second:exit", "third:enter"});
+        CHECK(topName(machine) == "third");
+        machine.pop();
+        machine.update(FrameTime{});
+        CHECK(machine.empty());
+    }
+
+    TEST_CASE("clear drops a queued replace of a given state: the old one exits once, the new one is never entered")
+    {
+        Log log;
+        StateMachine<IGameState> machine;
+        auto old = makeState("old", log);
+        const IGameState *const target = old.get();
+        machine.push(std::move(old));
+        machine.update(FrameTime{});
+
+        machine.replace(target, makeState("new", log));
+        machine.clear();
+        machine.update(FrameTime{});
+
+        CHECK(log == Log{"old:enter", "old:exit"});
+        CHECK(machine.empty());
+    }
+
     TEST_CASE("update runs top-down and stops at the first state that blocks updates below")
     {
         Log log;

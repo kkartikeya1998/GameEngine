@@ -6,6 +6,7 @@
 #include "pokemon_rpg/state/ChoiceState.h"
 #include "pokemon_rpg/state/DialogueState.h"
 #include "pokemon_rpg/state/EvolutionState.h"
+#include "pokemon_rpg/state/ExplorationState.h"
 #include "pokemon_rpg/state/GameplayState.h"
 
 namespace pokemon_rpg
@@ -20,6 +21,12 @@ namespace StateFactory
     std::unique_ptr<IGameState> makeGameplay(GameContext ctx)
     {
         return std::make_unique<GameplayState>(ctx);
+    }
+
+    std::unique_ptr<IGameState> makeExploration(const GameContext &ctx, GameSession &session)
+    {
+        return std::make_unique<ExplorationState>(uiContextOf(ctx), ctx.engine.assets, session, session.playerInput(),
+                                                  session.inventory());
     }
 
     std::unique_ptr<IGameState> makeBattle(const GameContext &ctx, GameSession &session, FontHandle font)

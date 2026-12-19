@@ -29,8 +29,9 @@ struct EvolutionView;
 namespace StateFactory
 {
     std::unique_ptr<engine::IGameState> makeGameplay(GameContext ctx);
-    // `session` is GameplayState's, below the battle's state on the stack; `font` its UI font. Hands the state
-    // only the parts of both that it uses (D197).
+    // `session` is GameplayState's, below the state on the stack; `font` its UI font. Both hand the state
+    // only the parts of `ctx` and `session` that it uses (D197).
+    std::unique_ptr<engine::IGameState> makeExploration(const GameContext &ctx, GameSession &session);
     std::unique_ptr<engine::IGameState> makeBattle(const GameContext &ctx, GameSession &session, engine::FontHandle font);
     std::unique_ptr<engine::IGameState> makePause(UiContext ui);
     std::unique_ptr<engine::IGameState> makeInventory(UiContext ui, const engine::AssetDatabase &assets,

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <format>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "engine/logging/Logger.h"
@@ -42,6 +43,17 @@ public:
     {
         pending_.push_back(
             {Operation::Replace, std::move(state)});
+    }
+
+    // Puts `state` in the place of `which`, wherever that is in the stack: onExit of
+    // the old one, then onEnter of the new one. The states above stay and aren't
+    // told. If `which` isn't there when the operation is applied, `state` is
+    // destroyed without having been entered. `which` is only compared, never
+    // dereferenced.
+    void replace(const State *which, std::unique_ptr<State> state)
+    {
+        pending_.push_back(
+            {Operation::ReplaceAt, std::move(state), which});
     }
 
     // Takes `state` off wherever it is in the stack, with its onExit; nothing
@@ -141,14 +153,15 @@ private:
         Push,
         Pop,
         Replace,
+        ReplaceAt,
         Remove
     };
 
     struct PendingOperation
     {
         Operation operation;
-        std::unique_ptr<State> state;  // Push, Replace
-        const State *target = nullptr; // Remove
+        std::unique_ptr<State> state;  // Push, Replace, ReplaceAt
+        const State *target = nullptr; // ReplaceAt, Remove
     };
 
     void applyPendingOperations()
@@ -198,6 +211,20 @@ private:
             states_.push_back(std::move(op.state));
             states_.back()->onEnter();
             break;
+
+        case Operation::ReplaceAt:
+        {
+            const auto it = std::ranges::find(states_, op.target, &std::unique_ptr<State>::get);
+            if (it == states_.end())
+                break;
+            (*it)->onExit(); // can only queue operations, as onEnter below, so `it` stays valid
+            // The new one is in the stack before the old one is destroyed, so the
+            // old one's destructor finds no null entry in states_.
+            std::unique_ptr<State> replaced = std::exchange(*it, std::move(op.state));
+            replaced.reset();
+            (*it)->onEnter();
+            break;
+        }
 
         case Operation::Remove:
         {

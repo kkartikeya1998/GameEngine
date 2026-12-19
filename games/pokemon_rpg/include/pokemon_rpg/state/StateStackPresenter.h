@@ -13,7 +13,7 @@ struct EvolutionConfig;
 // state stack. showDialogue pushes a DialogueState that calls onDone when it
 // is confirmed or dismissed, showChoice a ChoiceState that calls onChosen when
 // an option is picked. A battle isn't shown through it:
-// GameplayState opens BattleState by itself (D182).
+// GameplayState puts BattleState in control by itself (D182).
 // showEvolution (E09) pushes "What? <Name> is evolving!", then the
 // EvolutionState, then "Congratulations! Your <Name> evolved into <Into>!" or
 // "Huh? <Name> stopped evolving!", and calls onDone(evolved) when that closes.

@@ -451,10 +451,13 @@ bus in `onFrameEnd`, so events are delivered **every frame, even while an overla
 
 ```mermaid
 flowchart TD
-    GPS["GameplayState (state/)<br/>exploration's bindings, overlays, debug keys"]
+    GPS["GameplayState (state/)<br/>hosts and ticks the session, debug keys"]
+    ES["ExplorationState (state/, D199)<br/>exploration's bindings, overlays"]
     BS["BattleState (state/, D179)<br/>a battle's bindings, aim, overlays"]
     BH["BattleHudRenderer (state/, battle_state BS06)<br/>references only"]
-    GPS -->|"opens and closes"| BS
+    GPS -->|"swaps with BS: one is on the stack"| ES
+    GPS -->|"swaps with ES"| BS
+    ES -->|"steers"| GS
     BS -->|"steers"| GS
     BS -->|"value"| BH
     BH -.->|"const GameSession&, per render"| GS
@@ -491,8 +494,8 @@ flowchart TD
 - `GameSession(const SessionDeps&, sceneId, spawn = "default")` enters the scene at one of its named spawns, spawns the
   player and camera, and builds the schedule. If construction throws, nothing is half-built. Scene ids are strings (D44).
 - `GameSession::steer(const ActorIntentComponent&)` takes the frame's controls (the control part of `GameplayIntent`),
-  `tick(const FrameTime&)` runs the scheduler by the last ones; `tick(frameTime, input)` is both. So the controls can come
-  from another state than the one that ticks, which is always `GameplayState` (D180). The session keeps the input in its `PlayerInput` (`SessionContext::intent` is its `pending()`),
+  `tick(const FrameTime&)` runs the scheduler by the last ones; `tick(frameTime, input)` is both. So the controls come
+  from another state (`ExplorationState` or `BattleState`, by `GameSession::playerInput()`) than the one that ticks, which is always `GameplayState` (D180). The session keeps the input in its `PlayerInput` (`SessionContext::intent` is its `pending()`),
   the bridge from frames to fixed steps: held state is replaced each frame, presses are kept until a fixed step (D95).
 - `requestMapChange(sceneId, spawn = "default")` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{sceneId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
@@ -511,7 +514,7 @@ Registered in `buildSessionSchedule` (`session/SessionSchedule.cpp`), the only p
 
 | Stage | Systems (in order) |
 |---|---|
-| Input | — (intent is polled by `GameplayState` and stored in `SessionContext::intent` by `GameSession::tick`) |
+| Input | — (intent is polled by `ExplorationState` or `BattleState` and kept in the session's `PlayerInput`, whose `pending()` is `SessionContext::intent`) |
 | FixedUpdate | `SpatialIndex` (S29) → `PlayerIntent` (actor_state M03a: the session's move, sprint and jump press into the player's `ActorIntentComponent`, D95, D96; M03b: the whole intent, with the attack and interact presses; trainer_battle T01: an empty one in a battle's Intro and Outro; battle_state BS02b: and in its Ending) → `PlayerMovement` (height H03: x, y, then z; M03a: by its intent, the same `MovementSystem::update` as every mover) → `Swarm` (swarm W02: `SwarmSystem::update`, the next leader if one is gone and each swarm's focus, D120, D121; W03: a leaderless swarm's focus goes on every 6–10 s, drawn from the session's `Random`; W05: and whether the swarm walks or flies, D124) → `CreatureAI` (skips combatants, battle B06, and reserves, group_battle G03; height H07: a hop in place; M03a: writes intents, a hop presses `jump`; actor_state M07b: a creature that may walk and fly presses `locomotion` to land or take off, D110) → `BattleAI` (battle B11: `BattleAISystem::update`, the opponent walks into its move's reach and sets its attack intent on cooldown + jitter, D61; M03a: its walk is its intent's `move`; group_battle G03: it first decides whose turn it is, the others linger or circle, the reserves too, D129, D137; trainer_battle T01: only in the battle's `Fighting` phase) → `KeepClear` (battle_state BS03: in a battle without a field, `KeepClearSystem::update` turns the move intents of the wanderers outside it, out of its circle and never in, D181) → `AIMovement` (B11: also a battle AI without `WanderAIComponent`; height H03: z steps for every mover; M03a: by each intent at its `FreeMovementComponent` speed, D97; a hop takes off and lands here; a blocked axis is zeroed, D98; actor_state M06: the tiles from the locomotion profile, D109; M07a: a flyer's z by `VerticalMotion::hover` at `game.json` `flight.height`, and no take-off, D111, D113; M07b: the intent's `locomotion` press through `LocomotionRules::request`, a landing touches down here, D110; M07c: a combatant flyer hovers at `flight.battleHeight`, D114) → `BattleAftermath` (battle_state BS02: never in a battle; ends its waves, projectiles, bursts, cones and cut-short cast effects; since BS02b only one fled from leaves any, D186) → `BattleCommands` (battle B06: `BattleDirector::update`, cooldowns and the end checks; B10: the player's attack press, used once after the end checks; M03b: no copy of the press, `update` uses each combatant's `ActorIntentComponent::attack`, the player's from `PlayerIntent`, the opponent's from `BattleAI`; group_battle G02: an opponent without HP is defeated and the next reserve joins before the end checks; M04: a press refused for `Busy`, `OnCooldown` or `Airborne` is kept in `ActionComponent::kept` and tried each step for `battle.attackBuffer` s, D99; M05b: Hurt runs down with the cooldowns, and a press refused for `Hurt` is kept too, D105) → `MoveMotion` (battle B09: `MoveMotionSystem::update`, dashes advance, re-index, append hits; height H08: the windup, and a hit only within the dash's reach above its feet; actor_state M02: the dash is the `DashState` of an `ActionComponent`'s `UsingMove`, started by `BattleDirector::useMove` through `ActorAction::start` and finished at the origin) → `Wave` (the area moves) → `Projectile` → `Burst` → `Cone` (move_effects: the moves that shoot, go off in a place, or come out of their user) → `CastEffect` (move_effects: `MoveEffectSystem::updateCasts`, the effect on whoever winds up; before the hits, so a cast that is cut short isn't taken for a release, D163) → `BattleResolve` (battle B08: `BattleDirector::resolveHits(ctx.hits)`, damage, faint, the end; actor_state M05a: the end interrupts each side's move, `ActorAction::interrupt(BattleEnded)`, so a dasher is at its origin in this step, D104; M05b: a hit that leaves HP hurts its target for `battle.hurtTime`, interrupting its move, which gives its cooldown back, D101, D106, D107; after `BattleCommands` and `BattleResolve` the session re-indexes the combatants; group_battle G02: and the reserves, and drops the destroyed ones, as an opponent can be beaten and the next one join while the battle goes on) → `Direction` [E] → `VelocityIntegration` [E] (finds nothing to move today, D200) → `DropBounce` (effect_improvements EI08: a dropped item's jump and bounces, D195) → `ItemPickup` (a drop only once it has landed) → `Warp` → `InteractionDetect` (M03b: the player's intent's `interact`) → `TouchDetect` → `ProximityDetect` (battle B05) → `Lifetime` → `ConsumeInputPresses` (presses act in the first fixed step after them, once; M03a: also every `ActorIntentComponent`'s). *S29:* `SpatialIndex` rebuilds the grid first; `PlayerMovement` and `AIMovement` re-index each entity right after moving it (D39). *Height:* no new stage; z is the third axis of `MovementSystem` (D86), and `BattleCommands` refuses a move in the air (`BattleError::Airborne`, D85; actor_state M07c: in an arc only, a hoverer may start one, D114). *A10:* `Warp` asks for a map change when the player walks into a warp (applied at the end of the tick); `TouchDetect` starts a `touch` interactable the player walks into, after the press of the same step (D48) |
 | Update | `InteractionDirector` (timed steps, frame `dt`) |
 | PostUpdate | `EvolutionCheck` (exp_evo E08: `ProgressionService::update`, a pending evolution is shown when no battle (its group, BS02) and no script runs, D69) → `MovementAnimation` (state → clip; an airborne creature drives `jump` by its arc, height H05) → `HealthBar` (battle B07: eases `HealthBarComponent::shown` towards `currentHP / maxHP` at `battle.healthBar.easeRate`, frame `dt`) → `FloatingText` → `MoveEffect` (move_effects: `MoveEffectSystem::update`, a new wave gets its move's art, and one that is over its end) |
@@ -565,18 +568,20 @@ frame `dt`.
 
 ### 5.6 Presentation
 
-- States: `GameplayState` (bottom), `BattleState` above it while a battle runs, overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
+- States: `GameplayState` (bottom), right above it the state in control, `ExplorationState` or while a battle runs `BattleState` (D199), overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
   `EvolutionState` (exp_evo E09), created only through `StateFactory`. An overlay gets a `UiContext` (input, states, resources, the UI font) and the
   services it uses, not the `GameContext` (state_cleanup SC01, D196). Only `GameplayState` has that.
 - `BattleState` (battle_state BS05, D179) has the controls (keys 1–4 attack towards the mouse, `AttackCommand`, D55) and
   the pause and inventory keys in a battle. It doesn't block updates below it, but in a frame in which it opens a menu, and
-  never ticks: it steers, then `GameplayState` ticks in the same update (D180). It can't do more: it has a `const GameSession&`, the session's `PlayerInput&` and the `InventoryService&` for the menu (state_cleanup SC02, D197). `GameplayState::followBattle` pushes and
-  removes it by `BattleDirector::isRunning()`, before and after the tick (D182), so the stack can be a frame behind.
+  never ticks: it steers, then `GameplayState` ticks in the same update (D180). It can't do more: it has a `const GameSession&`, the session's `PlayerInput&` and the `InventoryService&` for the menu (state_cleanup SC02, D197). `GameplayState::followMode` swaps it
+  with `ExplorationState` by `BattleDirector::isRunning()`, before and after the tick (D182), so the stack can be a frame behind. It does so where the old one stands (`StateMachine::replace(which, state)`): a loss
+  has pushed its dialogue in the same tick, which stays on top.
   It draws the battle through its **`BattleHudRenderer`** (BS06), over the world `GameplayState` has drawn: the area (`BattleAreaRenderer`, group_battle G08, D139, D140), the health
   bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), the opponents' list (`OpponentListRenderer`, G07), the line at a team's next Pokemon (`SendOutNotice`, which it owns) and the fade
   (`BattleFadeRenderer`, D152); nothing without a battle. `BattleHudRendererTests` pins the whole frame.
-- `GameplayState` keeps exploration's input (`GameplayBindings`: a keymap each for exploration, a battle and Debug), the
-  overlays it opens outside a battle and the Debug keys (F5 cycles the scenes, F7 levels the player up). Two parts left it in the
+- `ExplorationState` (state_cleanup SC05, D199) is `BattleState`'s counterpart outside a battle: exploration's keys (E, no attacks) and the menus, with the same
+  parts of the session. It draws nothing. The keymaps are in `GameplayBindings`: one each for exploration, a battle and Debug.
+- `GameplayState` keeps the session, the tick, the world's drawing, the shake, the level-up line and the Debug keys (F5 cycles the scenes, F7 levels the player up), which work in both modes. Two parts left it in the
   restructure:
   - **`GameplayRenderer`** (R12) draws the gameplay frame: `render(RenderSystem&, const GameSession&, FontHandle) const`
     submits the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an
@@ -615,8 +620,8 @@ must have at least one producer when it is added (no speculative events).
 2. `GameSession` owns everything that refers to the registry. Nothing outside the session holds `Registry&`.
 3. Overlays receive services owned by the session. They stay valid because the session can't be destroyed while
    an overlay is above `GameplayState` (map changes are deferred to the end of `tick`, which doesn't run while an
-   overlay blocks updates). `BattleState` also reads the session, through a `const GameSession&`; it is
-   `GameplayState`'s, below it on the stack (D180, D197). It keeps no entity id, as the session ticks under it.
+   overlay blocks updates). `ExplorationState` and `BattleState` also read the session, through a `const GameSession&`; it is
+   `GameplayState`'s, below them on the stack (D180, D197). They keep no entity id, as the session ticks under them.
 4. Long-lived references to content use `AssetHandle<T>` (S19). `const T*` from `find` is for transient use.
 5. Entity ids are weak. Code that caches one either subscribes to `MapLoaded` or re-resolves it each frame.
 6. Event subscriptions are kept in a `SubscriptionSet` member (declared last) of the object whose `this` they capture.
@@ -714,6 +719,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | `BattleState` held the whole `GameContext` and a writable `GameSession&`; it and `GameplayState` each had code to open the menus | it reads the session and steers by the session's `PlayerInput` (D197); both open the menus through `PlayerMenus` ✔ (state_cleanup SC02) | SC02 |
 | when a system runs was said twice: by its `SystemGroup`, and by hand in `GameSession::playOutEffects` for a frame under an overlay | `RunsIn`, a set of modes, at each system of the one table; `GameSession::tickUnderOverlay` runs that table (D198) ✔ (state_cleanup SC03) | SC03 |
 | `GameplayState::menuOpen_` remembered whether it had opened a menu, to hold the effects under it | the overlay says it: `IGameState::stillsBelow()`, handed to `updateBlocked(frameTime, stilled)` of every state below (D199) ✔ (state_cleanup SC04) | SC04 |
+| `GameplayState` hosted the world and had the player's controls and menus outside a battle; `followBattle` pushed and removed `BattleState` | `ExplorationState` has them, right above it; `GameplayState::followMode` swaps it with `BattleState` where it stands, by `StateMachine::replace(which, state)` (D199) ✔ (state_cleanup SC05) | SC05 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals

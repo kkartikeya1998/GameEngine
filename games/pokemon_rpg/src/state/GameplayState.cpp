@@ -11,7 +11,6 @@
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
-#include "pokemon_rpg/state/PlayerMenus.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
 #include "engine/logging/Logger.h"
@@ -19,6 +18,7 @@
 namespace pokemon_rpg
 {
 using engine::FrameTime;
+using engine::IGameState;
 using engine::RenderSystem;
 
 namespace
@@ -52,7 +52,6 @@ GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
     : ctx_(ctx),
       fontPath_(std::move(fontPath)),
-      exploration_(GameplayBindings::makeExploration()),
       debug_(GameplayBindings::makeDebug()),
       renderer_(ctx.engine.resources, ctx.engine.assets, ctx.config),
       shake_(ctx.config.cameraShake),
@@ -85,12 +84,18 @@ void GameplayState::onEnter()
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
         font_ = ctx_.engine.resources.font(fontPath_.generic_string());
+
+    // Entered in this same update, so it has the controls from the first frame on.
+    auto exploration = StateFactory::makeExploration(ctx_, *session_);
+    control_ = exploration.get();
+    battleControls_ = false;
+    ctx_.engine.states.push(std::move(exploration));
 }
 
 void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
-    battle_ = nullptr; // it was above this one, so it is gone already
+    control_ = nullptr; // it was above this one, so it is gone already
     subs_.clear();
     levelUp_.reset(); // before the session they hold
     popups_.reset();
@@ -103,18 +108,10 @@ void GameplayState::update(const FrameTime &frameTime)
     if (!session_)
         return;
 
-    const bool steered = battle_ != nullptr; // by BattleState, which is above and so was updated first
-    // A battle that began since the last tick (E, a dialogue's end), or ended
-    // since (a map change). Before a menu is pushed, so that it lands on top.
-    followBattle();
-    if (!steered)
-    {
-        const GameplayIntent intent = exploration_.poll(ctx_.engine.input);
-        if (PlayerMenus::open(intent, uiContextOf(ctx_), ctx_.engine.assets, session_->inventory(),
-                              session_->player()))
-            return;
-        session_->steer(intent.control);
-    }
+    // The state in control is above, so it was updated first and has steered the player.
+    // If a battle began since the last tick (E, a dialogue's end), or ended since (a map
+    // change), it was still the old one, and is replaced at the end of this update.
+    followMode();
 
 #ifdef ENGINE_DEBUG
     const GameplayIntent debug = debug_.poll(ctx_.engine.input);
@@ -132,24 +129,21 @@ void GameplayState::update(const FrameTime &frameTime)
     levelUp_->update(static_cast<float>(frameTime.dt));
     shake_.update(static_cast<float>(frameTime.dt));
     session_->tick(frameTime);
-    followBattle(); // one that the tick began or ended
+    followMode(); // a battle that the tick began or ended
 }
 
-void GameplayState::followBattle()
+void GameplayState::followMode()
 {
     const bool running = session_->battles().isRunning();
-    if (running && !battle_)
-    {
-        auto battle = StateFactory::makeBattle(ctx_, *session_, font_);
-        battle_ = battle.get();
-        ctx_.engine.states.push(std::move(battle));
-    }
-    else if (!running && battle_)
-    {
-        // Not pop: the tick that ended the battle may have pushed a dialogue.
-        ctx_.engine.states.remove(battle_);
-        battle_ = nullptr;
-    }
+    if (running == battleControls_)
+        return;
+    auto next = running ? StateFactory::makeBattle(ctx_, *session_, font_)
+                        : StateFactory::makeExploration(ctx_, *session_);
+    const IGameState *const previous = std::exchange(control_, next.get());
+    battleControls_ = running;
+    // Where the old one stands, not on top: the tick that ended a battle may have
+    // pushed a dialogue, which stays above.
+    ctx_.engine.states.replace(previous, std::move(next));
 }
 
 void GameplayState::updateBlocked(const FrameTime &frameTime, bool stilled)

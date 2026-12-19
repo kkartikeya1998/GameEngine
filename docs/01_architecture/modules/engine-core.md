@@ -16,7 +16,7 @@ with a fixed-step count. `EngineServices` is the bundle of references a state ge
 | `IGame` | What a game supplies: `config`, `registerAssets`, `createInitialState`, `onFrameEnd`, `onShutdown`. |
 | `EngineConfig` | Window size and title, frame cap, `fixedHz`, `maxFixedSteps`, tile size, asset root. |
 | `EngineServices` | Non-owning references: `InputManager`, `const AssetDatabase`, `StateMachine<IGameState>`, `GameClock`, `ResourceCache`. Cheap to copy. |
-| `StateMachine<State>` | A stack of `unique_ptr<State>`. `push`/`pop`/`replace`/`remove` are queued and applied at the end of `update`. `pop` takes off whatever is on top by then; `remove(state)` takes off that state wherever it is, and the ones above stay and aren't told (nothing if it is gone already). |
+| `StateMachine<State>` | A stack of `unique_ptr<State>`. `push`/`pop`/`replace`/`remove` are queued and applied at the end of `update`. `pop` takes off whatever is on top by then; `remove(state)` takes off that state wherever it is, and the ones above stay and aren't told (nothing if it is gone already). `replace(state)` swaps the top; `replace(which, state)` swaps `which` where it stands, wherever that is (D199): if it is gone already, the new one is dropped and never entered. |
 | `IGameState` | `onEnter`, `onExit`, `update(const FrameTime&)`, `render(RenderSystem&, const FrameTime&)`, `updateBlocked(const FrameTime&, bool stilled)` (default nothing; called instead of `update` under a state that blocks it, with that state's `stillsBelow()`), `blocksUpdateBelow` (default true), `stillsBelow` (default false; asked only of the state that blocks: what it freezes shouldn't even play out, D199), `blocksRenderBelow` (default false). |
 | `GameClock` | Clamps the raw delta to 0.25 s, scales it, and takes whole fixed steps out of an accumulator (at most `maxFixedSteps`, extra steps dropped). |
 | `FrameTime` | `dt`, `fixedDt`, `fixedSteps`, `alpha`, `total`, `frame`. |
@@ -137,7 +137,7 @@ sequenceDiagram
     end
     Note over Top: push/pop/replace/remove called here are only queued
     SM->>SM: applyPendingOperations (up to 8 rounds)
-    SM->>Top: onExit (Pop, Replace, or Remove on the state it names)
+    SM->>Top: onExit (Pop, Replace, or Remove and Replace on the state they name)
     SM->>Top: onEnter (Push, Replace)
 ```
 

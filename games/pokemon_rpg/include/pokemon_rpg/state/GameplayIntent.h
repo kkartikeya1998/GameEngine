@@ -6,7 +6,8 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // GameplayIntent — what the player asked for this frame, as filled by
-// the key bindings (D35) of GameplayState, or of BattleState in a battle.
+// the key bindings (D35) of ExplorationState, or of BattleState in a battle; the
+// debug ones by GameplayState's.
 // `control` goes to PlayerInput::steer; the other fields are presentation
 // requests the state acts on itself.
 // ---------------------------------------------------------------------------

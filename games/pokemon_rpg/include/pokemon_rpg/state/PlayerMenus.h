@@ -12,7 +12,7 @@ struct GameplayIntent;
 
 // ---------------------------------------------------------------------------
 // PlayerMenus — the menus the player opens by a key, in a battle and outside one:
-// GameplayState and BattleState both ask here.
+// ExplorationState and BattleState both ask here.
 // ---------------------------------------------------------------------------
 namespace PlayerMenus
 {

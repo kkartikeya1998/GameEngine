@@ -7,7 +7,7 @@ decisions: [docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md), D5
 ## 1. Overview
 
 A battle is real-time and takes place in the world (D50). The player's side of it, the controls and the menus, is a screen
-state of its own, `BattleState`, above a `GameplayState` that goes on updating (D179, [game-state-ui](game-state-ui.md)). An interaction script's `battle` step starts
+state of its own, `BattleState`, above a `GameplayState` that goes on updating (D179, [game-state-ui](game-state-ui.md)). It takes the place of `ExplorationState`, which has them outside a battle (D199). An interaction script's `battle` step starts
 one between the player and the script's target. Everything else keeps running: the player walks freely, and other
 creatures go on wandering, but leave the battle's circle and stay out of it (§5.7). The player attacks with the keys 1–4, one per move slot, or a right click (the last used move again), aimed at the mouse. The opponent
 walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. An opponent

@@ -1895,6 +1895,7 @@ It asks `BattleDirector::isRunning()` before and after its tick, and takes the s
 *Alternative:* a port like `IInteractionPresenter`: the domain would know of the screen, and every test of a battle would need a presenter.
 Settled in BS05: whether `BattleState` has steered this frame is asked before the first `followBattle`, so in the frame it is pushed exploration's keys still count, and in the frame after a map change the battle's.
 `GameplayState::session()` is new, for the tests of the two states.
+Since state_cleanup SC05 (D199) it is `followMode`, which swaps `BattleState` with `ExplorationState` by `StateMachine::replace(which, state)`, in place of a push and a `remove`.
 Settled in BS06: `BattleHudRenderer` draws nothing without a running battle, so neither frame behind shows. The line at the next Pokemon goes with `BattleState`. With the shipped times it is over before that
 (2 s, but 1.5 s of `Ending` and 0.6 s of `Outro` follow the last faint); after a map change it doesn't go on over the new map any more.
 
@@ -1976,9 +1977,9 @@ It holds a `const GameSession &`, a `PlayerInput &` and the `InventoryService &`
 Lifetimes then run in fixed steps under an overlay too.
 *Alternative:* a second scheduler for the overlay: two lists again.
 
-### D199: An overlay says how much it freezes, and the player's controls outside a battle are a state too · **Accepted** (owner, 2026-12-20); how is **Proposed** (session; `ExplorationState` to be confirmed before SC05) · state_cleanup SC04, SC05, amends D180 and D182
+### D199: An overlay says how much it freezes, and the player's controls outside a battle are a state too · **Accepted** (owner, 2026-12-20; `ExplorationState` confirmed before SC05); how is **Proposed** (session) · state_cleanup SC04, SC05, amends D180 and D182
 `IGameState::stillsBelow()`: a menu holds the effects below it, a dialogue lets them play out. `GameplayState` needn't remember who opened what.
-`BattleState` answers true too in the frame it opens a menu: it blocks in that frame, as the menu isn't on the stack yet (SC04).
+`BattleState` answers true too in the frame it opens a menu: it blocks in that frame, as the menu isn't on the stack yet (SC04). So does `ExplorationState` (SC05).
 `ExplorationState` or `BattleState` is right above `GameplayState`, which keeps the session, the tick and the world's drawing. They are swapped where they stand, with a new `StateMachine::replace(which, state)`: a loss pushes its dialogue in the
 tick that ends the battle, and a pushed state would land above it.
 *Alternative:* a plain class for the exploration controls in `GameplayState`: the fallback, without a change of the engine.

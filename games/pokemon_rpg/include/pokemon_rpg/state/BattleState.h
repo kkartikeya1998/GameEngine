@@ -24,9 +24,9 @@ struct GameConfig;
 // goes on updating below it and is the only one to tick the session (D180);
 // this reads the session and steers the player, and can't change anything else (D197).
 //
-// GameplayState opens and closes it by BattleDirector::isRunning() (D182). It
-// may still be there for a frame after a map change ended the battle: steering
-// does no harm then, and nothing is drawn.
+// GameplayState puts it in ExplorationState's place while BattleDirector::isRunning()
+// (D182, D199). It may still be there for a frame after a map change ended the
+// battle: steering does no harm then, and nothing is drawn.
 // ---------------------------------------------------------------------------
 class BattleState : public engine::IGameState
 {

@@ -199,6 +199,7 @@ classDiagram
     class GameClock
     class EventBus
     class GameplayState
+    class ExplorationState
     class BattleState
     class GameSession
     class World
@@ -222,7 +223,9 @@ classDiagram
     PokemonGame "1" *-- "0..1" SessionContent : prefabs, scenes, player
     StateMachine~IGameState~ "1" *-- "0..*" IGameState : unique_ptr stack
     IGameState <|-- GameplayState
+    IGameState <|-- ExplorationState
     IGameState <|-- BattleState
+    ExplorationState --> GameSession : const reference, steers by its PlayerInput outside a battle
     BattleState --> GameSession : const reference, steers by its PlayerInput and draws the HUD in a battle
     IInteractionPresenter <|.. StateStackPresenter
     GameplayState "1" *-- "0..1" GameSession : unique_ptr
@@ -241,7 +244,7 @@ classDiagram
 
 `SessionScheduler` is `SystemScheduler<SessionContext>`. States reach the engine through `EngineServices`
 (references to input, assets, the state stack, the clock and the resource cache) inside `GameContext`, which adds
-the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`. `BattleState` and the overlays
+the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`. `ExplorationState`, `BattleState` and the overlays
 get a `UiContext` (input, the state stack, the resource cache, the UI font) and what else they use (D196, D197).
 
 Declaration order is the ownership argument. `Application` declares `game_` first, then `config_`, `assets_`,
@@ -268,7 +271,7 @@ flowchart TD
     L --> M["createInitialState: SessionContent::load: every prefab, then every scene"]
     M -- "bad prefab or scene" --> X
     M --> N["Push GameplayState (applied at the end of the first StateMachine::update)"]
-    N --> O["GameplayState::onEnter: GameSession enters the start scene"]
+    N --> O["GameplayState::onEnter: GameSession enters the start scene; pushes ExplorationState"]
 ```
 
 `game.json` names the start scene, the player prefab and the UI font. Every other asset has one file and is found by
@@ -286,6 +289,7 @@ sequenceDiagram
     participant Clock as "GameClock"
     participant Input as "InputManager"
     participant SM as "StateMachine"
+    participant CS as "ExplorationState or BattleState"
     participant GS as "GameplayState"
     participant Sess as "GameSession"
     participant Sched as "SessionScheduler"
@@ -296,10 +300,10 @@ sequenceDiagram
     App->>Clock: beginFrame(wall dt) returns FrameTime
     App->>Input: beginFrame, handleEvent per WindowEvent
     App->>SM: update(frameTime)
-    SM->>GS: update (top state first, stops at blocksUpdateBelow)
-    Note over SM,GS: in a battle BattleState updates first and steers the session in GameplayState's place
-    GS->>GS: poll the keymap: a GameplayIntent
-    GS->>Sess: steer(intent.control)
+    SM->>CS: update (top state first, stops at blocksUpdateBelow)
+    CS->>CS: poll the keymap: a GameplayIntent
+    CS->>Sess: PlayerInput: steer(intent.control)
+    SM->>GS: update
     GS->>Sess: tick(frameTime)
     Sess->>Sched: runFrame(ctx)
     Note over Sched: Input, FixedUpdate x fixedSteps, Update, PostUpdate, Presentation
