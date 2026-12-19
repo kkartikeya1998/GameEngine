@@ -69,7 +69,7 @@ its request ignored, as a script is running. The aim needs the camera view of th
 | Projectiles, bursts, cones, an opponent's line of fire | Pass every Pokemon that isn't an enemy: `MovePath::firstObstacle` skips who has an `ElevationComponent` |
 | Damage | Only who has a `CombatantComponent` |
 | Ambushes, warps, touch triggers | Ignored while a script runs, and unarmed by it. They must go on being tracked, or one fires at the battle's end |
-| Items on the ground | **Picked up by walking over them, in a battle too** |
+| Items on the ground | **Picked up by walking over them, in a battle too.** No shipped map has one: the potion and the pokeball come from scripts |
 | Dropped items | There are none: nothing in the code or the content drops anything |
 | In a team's field | Nobody: they are away, and the edge keeps the rest out (D142, D144) |
 
@@ -282,7 +282,7 @@ Every step leaves Debug and Release building without warnings. The owner runs th
 - Content: `drops` in the species file (Q4), checked at load: a known item, a quantity from 1, a chance above 0 and at most 1. FORMAT §4.
 - Who makes them: a service in `domain/` that listens to `OpponentDefeated`, as `ProgressionService` does for exp. The event says the species and whether it was wild, but not where: it needs the position, as the Pokemon is
   gone when the event arrives. The item is spawned from a prefab with its picture, at the place or the nearest free spot, with a `DroppedComponent`.
-- To settle first, with the owner: Q4–Q6. To look at first: `items/pickup` is a template without a sprite, and the shipped pickups get theirs in other prefabs.
+- To settle first, with the owner: Q4–Q6. To look at first: `items/pickup` is a template without a sprite and no prefab extends it, so a potion on the ground needs a prefab and a picture.
 - Tests: each load error; a drop with a fixed seed, at the place; picked up in the battle that goes on; none from a team; ShippedContent.
 - **Behaviour change (intended).** Random draws are added, so a test with a seed may see others.
 
@@ -318,7 +318,7 @@ Run `build-debug\PokemonRPG.exe`:
 
 1. (Every step) Fight a wild Pokemon, the flock and the Politoed's team; win, lose and flee.
 2. (BS03) Fight near a wandering Pokemon: it leaves the circle and stays out. Run after it: you walk through it, and your Tackle goes through it to the opponent. Trees and the fox still stop you.
-   Walk over an item in a battle: it stays until the battle is over.
+   (Items on the map can't be tried in the game, as no map has one: tests cover them.)
 3. (BS05) Lose a battle: the dialogue opens, closes, and you can walk.
 4. (BS05) Pause and open the inventory in a battle, in every phase: all stands still, and goes on after it.
 5. (BS05) Keys 1–4 outside a battle do nothing. F5 in a battle: the new map, no battle, you can walk.
