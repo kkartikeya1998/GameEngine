@@ -39,4 +39,4 @@ A fade for a battle in the open world needs phases it doesn't have: that is a ch
 
 ## Status
 
-BS01, BS02, BS02b, BS03, BS04, BS05 and BS06 done, tested and seen (2026-12-19). BS07, drops, is done; its tests and the game are still to be run.
+Finished (2026-12-19): BS01 to BS07, with BS02b, are done, tested and seen in the game.
