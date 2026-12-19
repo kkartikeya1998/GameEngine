@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "engine/input/InputManager.h"
+#include "engine/render/CameraView.h"
 
 #include "pokemon_rpg/state/GameplayState.h"
 #include "pokemon_rpg/core/ContentManifest.h"
@@ -15,6 +16,7 @@
 
 namespace pokemon_rpg
 {
+using engine::CameraView;
 using engine::FrameTime;
 using engine::InputManager;
 using engine::RenderSystem;
@@ -51,7 +53,9 @@ GameplayState::GameplayState(GameContext ctx,
                              std::filesystem::path fontPath)
     : ctx_(ctx),
       fontPath_(std::move(fontPath)),
-      bindings_(GameplayBindings::makeDefault()),
+      exploration_(GameplayBindings::makeExploration()),
+      battle_(GameplayBindings::makeBattle()),
+      debug_(GameplayBindings::makeDebug()),
       renderer_(ctx.engine.resources, ctx.engine.assets, ctx.engine.input, ctx.config),
       presenter_(ctx)
 {
@@ -96,13 +100,16 @@ void GameplayState::update(const FrameTime &frameTime)
         return;
     menuOpen_ = false; // on top again
 
-    GameplayIntent intent = bindings_.poll(ctx_.engine.input);
-    // An attack press aims at the mouse in the world, through the last frame's
-    // camera view (B10).
+    GameplayIntent intent = exploration_.poll(ctx_.engine.input);
+    // Only the attacks: the rest is in both maps and would count twice.
+    intent.control.attack = battle_.poll(ctx_.engine.input).control.attack;
+    // An attack press aims at the mouse in the world, through the camera view
+    // the last frame was drawn with (B10).
     if (intent.control.attack)
     {
         const InputManager &input = ctx_.engine.input;
-        intent.control.attack->aim = windowToWorld(input.mousePosition(), input.windowSize(), lastView_);
+        intent.control.attack->aim = windowToWorld(input.mousePosition(), input.windowSize(),
+                                                    session_->cameraView().value_or(CameraView{}));
     }
     if (intent.openPause)
     {
@@ -118,20 +125,22 @@ void GameplayState::update(const FrameTime &frameTime)
     }
 
 #ifdef ENGINE_DEBUG
-    if (intent.cycleDebugMap)
+    const GameplayIntent debug = debug_.poll(ctx_.engine.input);
+    if (debug.cycleDebugMap)
         session_->requestMapChange(nextDebugScene(session_->sceneId())); // applied at the end of this tick
-    if (intent.debugLevelUp)
+    if (debug.debugLevelUp)
     {
         ProgressionService &progression = session_->progression();
         (void)progression.grant(session_->player(), progression.toNextLevel(session_->player())); // 0 at level 100
     }
-    if (intent.debugTeachMoves)
+    if (debug.debugTeachMoves)
         session_->teachPlayer(kDebugMoves);
 #endif
 
     levelUp_->update(static_cast<float>(frameTime.dt));
     sentOut_->update(static_cast<float>(frameTime.dt));
-    session_->tick(frameTime, intent.control);
+    session_->steer(intent.control);
+    session_->tick(frameTime);
 }
 
 void GameplayState::updateBlocked(const FrameTime &frameTime)
@@ -147,7 +156,7 @@ void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
 
     const auto levelUp = levelUp_ ? levelUp_->shown() : std::nullopt;
     const auto sentOut = sentOut_ ? sentOut_->shown() : std::nullopt;
-    lastView_ = renderer_.render(renderSystem, *session_, font_, levelUp, sentOut); // for the next update's aim
+    renderer_.render(renderSystem, *session_, font_, levelUp, sentOut);
 }
 
 } // namespace pokemon_rpg

@@ -35,7 +35,7 @@ public:
                      const engine::InputManager &input, const GameConfig &config);
 
     /// Submits one frame of `session`, in this order:
-    /// - the camera view, from the session's camera entity, set on `renderSystem`
+    /// - the camera view, GameSession::cameraView, set on `renderSystem`
     ///   (no camera: the view is left as it is and every tile is submitted);
     /// - the map's tiles in that view plus one tile around it;
     /// - the running battle's area (BattleAreaRenderer): its line and fill on the
@@ -60,7 +60,6 @@ public:
     /// a battle with a venue shows none of them until its stage has entered (D152).
     /// Only reads the session. The texture cache may load the images it names.
     /// @return the camera view used (default-constructed without a camera).
-    ///         GameplayState keeps it to turn the next update's mouse into the aim.
     engine::CameraView render(engine::RenderSystem &renderSystem, const GameSession &session,
                               engine::FontHandle font,
                               std::optional<PlayerHudRenderer::Notice> levelUp = std::nullopt,

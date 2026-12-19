@@ -482,8 +482,9 @@ flowchart TD
 
 - `GameSession(const SessionDeps&, sceneId, spawn = "default")` enters the scene at one of its named spawns, spawns the
   player and camera, and builds the schedule. If construction throws, nothing is half-built. Scene ids are strings (D44).
-- `GameSession::tick(const FrameTime&, const ActorIntentComponent&)` runs the scheduler (the control part of
-  `GameplayIntent`). The session keeps the input in its own `ActorIntentComponent` (`intent_`, `SessionContext::intent`),
+- `GameSession::steer(const ActorIntentComponent&)` takes the frame's controls (the control part of `GameplayIntent`),
+  `tick(const FrameTime&)` runs the scheduler by the last ones; `tick(frameTime, input)` is both. So the controls can come
+  from another state than the one that ticks, which is always `GameplayState` (D180). The session keeps the input in its own `ActorIntentComponent` (`intent_`, `SessionContext::intent`),
   the bridge from frames to fixed steps: held state is replaced each frame, presses are kept until a fixed step (D95).
 - `requestMapChange(sceneId, spawn = "default")` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{sceneId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
@@ -551,7 +552,8 @@ frame `dt`.
 
 - States: `GameplayState` (bottom), overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
   `EvolutionState` (exp_evo E09), created only through `StateFactory`.
-- `GameplayState` keeps input (`GameplayBindings`: keys 1–4 attack towards the mouse, `AttackCommand`, D55), the
+- `GameplayState` keeps input (`GameplayBindings`: one keymap for exploration, one for a battle, polled as one until
+  battle_state BS05, and one for Debug; keys 1–4 attack towards the mouse, `AttackCommand`, D55), the
   overlays it opens and the Debug keys (F5 cycles the scenes, F7 levels the player up). Two parts left it in the
   restructure:
   - **`GameplayRenderer`** (R12) draws the gameplay frame: `render(RenderSystem&, const GameSession&, FontHandle) const`
@@ -559,8 +561,8 @@ frame `dt`.
     evolution, `SpriteFlashComponent` → `SpriteDraw::flash`, a shader in `SFMLRenderer`, D67; a move's effect stretched, turned, mirrored and cut in two by its `EffectPoseComponent`, D160, D165, D167; Debug: collider boxes),
     the health bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), entity text and the player HUD
     (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar) and the opponents' list (`OpponentListRenderer`, G07), and **returns** the camera view. It holds four references from
-    `GameContext` and no state; `GameplayState` keeps the view in `lastView_` to turn the next update's mouse into
-    the aim. `GameplayRendererTests` pins the order that reaches the backend.
+    `GameContext` and no state. The view is `GameSession::cameraView()`, which `GameplayState` also uses to turn the
+    next update's mouse into the aim: it doesn't change between two ticks. `GameplayRendererTests` pins the order that reaches the backend.
   - **`FeedbackPopups`** (R13) subscribes to `CombatantDamaged` (damage numbers, `DamagePopup`), `ExperienceGained`
     ("+N Exp") and `LeveledUp` ("Lv. N!") and turns each into `GameSession::popUp`. It holds the session by
     reference, so `GameplayState` makes it after the session and resets it before.
@@ -682,6 +684,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | a battle was only fighting, and `BattleSetup::area` (G09) only a drawing | `BattlePhase` (`Intro`, `Fighting`, `SendOut`, `Outro`; `Ending` since battle_state BS02b, with or without a venue, D186) and the port `IBattleStage`, which has the world make room and restores it, for a battle with a `BattleSetup::venue` (replaces `area`); without one nothing changes (D146, D147) ✔ in the director (trainer_battle T01); the session's `BattleStage` does its part: a led team made and brought in one by one, bystanders away, both sides placed, all undone in `leave` ✔ (T06a); what is seen of it, the fade, the camera at rest, the line at the next one (`OpponentSentOut`) ✔ (T06b); viridian_forest's Politoed leads the first team ✔ (T08) | T01, T06, T08 |
 | an entity was in the world or destroyed | it can be away: `Presence::leave` keeps its `PositionComponent` in an `AwayComponent`, `comeBack` gives it back at its place or the nearest free spot, its triggers unarmed; id, HP, level, AI and swarm stay (D148) ✔ in `ecs/presence` (trainer_battle T02); the `BattleStage` uses it ✔ (T06a) | T02, T06 |
 | a wandering Pokemon stopped a fighter and its dash, and stayed where the fight was | it leaves the circle and stays out (`KeepClearSystem`), and until then passes through who fights, both ways (`CollisionQuery::isAreaBlocked`, `BattleQuery::inBattle`) (D181); in a battle `ItemPickup` takes only what has a `DroppedComponent` (D185) ✔ (battle_state BS03) | BS03 |
+| `GameSession::tick(frameTime, input)` was the only way in for controls; one keymap (`makeDefault`); `GameplayState::lastView_` | `steer(input)` and `tick(frameTime)` (the old `tick` is both), `makeExploration`/`makeBattle`/`makeDebug`, `GameSession::cameraView()` (D180) ✔ (battle_state BS04) | BS04 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals

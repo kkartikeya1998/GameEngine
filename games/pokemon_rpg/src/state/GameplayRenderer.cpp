@@ -32,13 +32,11 @@
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/CameraComponent.h"
 
 namespace pokemon_rpg
 {
 using engine::AABB;
 using engine::AssetDatabase;
-using engine::CameraComponent;
 using engine::CameraView;
 using engine::CollisionComponent;
 using engine::EntityID;
@@ -91,12 +89,10 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
 {
     const Registry &registry = session.world().registry(); // render only reads
 
-    CameraView view; // no camera: every tile is submitted
-    if (const auto *cam = registry.get<CameraComponent>(session.camera()))
-    {
-        view = CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
-        renderSystem.setCameraView(view);
-    }
+    const std::optional<CameraView> camera = session.cameraView();
+    if (camera)
+        renderSystem.setCameraView(*camera);
+    const CameraView view = camera.value_or(CameraView{}); // no camera: every tile is submitted
 
     const Map &map = session.activeMap();
     const BattleDirector &battles = session.battles();

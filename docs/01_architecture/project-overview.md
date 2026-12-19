@@ -293,8 +293,9 @@ sequenceDiagram
     App->>Input: beginFrame, handleEvent per WindowEvent
     App->>SM: update(frameTime)
     SM->>GS: update (top state first, stops at blocksUpdateBelow)
-    GS->>GS: bindings_.poll(input) returns GameplayIntent
-    GS->>Sess: tick(frameTime, intent.control)
+    GS->>GS: poll the keymaps: a GameplayIntent
+    GS->>Sess: steer(intent.control)
+    GS->>Sess: tick(frameTime)
     Sess->>Sched: runFrame(ctx)
     Note over Sched: Input, FixedUpdate x fixedSteps, Update, PostUpdate, Presentation
     Sess->>Sess: apply a pending map change (publishes MapLoaded)
