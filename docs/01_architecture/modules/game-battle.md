@@ -398,9 +398,10 @@ They go on living, but don't get in its way. This is the open world's; in a team
   `MovePath::isClear` finds a wall or a prop at the move's height (D169). It aims at the player's box centre, or with `aimsAhead` a projectile and a burst with a range at where the player walks to (D170). It stands while it uses any move.
 - A new motion adds its reach in `AIMoves` (without it no opponent uses the move; `ShippedContentTests` checks every species' moves), its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
 - An area move (Surf, the `wave` motion): `WaveState` is the cast, which its user walks through; `WaveSystem` then
-  makes a wave, an entity with a `WaveComponent` and no collider, that goes through everything and appends one `MoveHit`
-  per opposing combatant it passes over. Reserves aren't hit. It ends after its range, at the edge of the field or the
-  map, and when its user fights no more. It leaves a `WaveEndComponent` entity there, for its art. `MoveEffectSystem` gives both the art the move names (`effects.travel`, D160, D163); `WaveRenderer` draws a blue square for one without.
+  makes a wave, an entity with a `WaveComponent` and no collider: a front `width` across its way and `depth` along it, turned with the aim (D194;
+  `WaveSystem::footprintOf`). Its back starts at the middle of its user. It goes through everything and appends one `MoveHit`
+  per opposing combatant when it arrives there, so the nearest is hit first; what it passes over in a step is one longer box, so nobody is skipped. Reserves aren't hit. It ends after its range, at the edge of the field or the
+  map, and when its user fights no more. It leaves a `WaveEndComponent` entity there, for its art. `MoveEffectSystem` gives both the art the move names (`effects.travel`, D160, D163); `WaveRenderer` draws a blue box for one without.
 - A projectile (Ember, the `projectile` motion, D164): `ProjectileState` is the cast (both run by `runCastWindups`); `ProjectileSystem`
   then makes a `ProjectileComponent` entity without a collider, which flies to the first opposing combatant (one `MoveHit`), wall, solid
   prop, edge of the field or map, or its range, swept in short steps. It too is over when its user fights no more. The `ProjectileEndComponent` it leaves, on the middle of

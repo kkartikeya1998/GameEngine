@@ -9,14 +9,12 @@
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
-#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
-using engine::AABB;
 using engine::CollisionComponent;
 using engine::EntityID;
 using engine::FloatRect;
@@ -53,9 +51,8 @@ namespace
             wave.dir = state.dir;
             wave.shape = state.shape;
             wave.z = cast.z;
-            const float ahead = wave.shape.size / 2.f; // so it isn't behind its user
-            released.push_back(
-                {std::move(wave), {cast.centre.x + state.dir.x * ahead, cast.centre.y + state.dir.y * ahead}});
+            const Vec2f middle = cast.centre + state.dir * (wave.shape.depth / 2.f); // so it isn't behind its user
+            released.push_back({std::move(wave), middle});
         });
         return released;
     }
@@ -69,7 +66,7 @@ namespace
     void end(Registry &registry, EntityID id)
     {
         const auto &wave = *registry.get<WaveComponent>(id);
-        const WaveEndComponent end{wave.move, wave.dir, wave.z, wave.shape.size};
+        const WaveEndComponent end{wave.move, wave.dir, wave.z, wave.shape};
         const PositionComponent at = *registry.get<PositionComponent>(id);
         registry.destroy(id);
         const EntityID mark = registry.create();
@@ -84,8 +81,10 @@ namespace
         if (abandoned(registry, wave))
             return false;
         const float step = std::min(wave.shape.speed * dt, wave.shape.range - wave.travelled);
-        const Vec2f delta{wave.dir.x * step, wave.dir.y * step};
-        const AABB from = footprintOf({pos.x, pos.y}, wave.shape);
+        const Vec2f middle{pos.x, pos.y};
+        // What it passes over in this step: its footprint, longer by the step.
+        const HitShape::Quad swept = HitShape::boxTowards(middle - wave.dir * (wave.shape.depth / 2.f), wave.dir,
+                                                          wave.shape.depth + step, wave.shape.width);
         const ZSpan span{wave.z, wave.z + wave.shape.height};
         registry.each<CombatantComponent, PositionComponent, CollisionComponent>(
             [&](EntityID id, const CombatantComponent &combatant, const PositionComponent &at,
@@ -94,21 +93,21 @@ namespace
             if (combatant.side == wave.side || std::ranges::find(wave.hit, id) != wave.hit.end())
                 return;
             const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, zOf(registry, id));
-            if (!target.span.overlaps(span) || MoveMotionSystem::sweepEntry(from, delta, target.footprint) < 0.f)
+            if (!target.span.overlaps(span) || !HitShape::convexOverlaps(swept, target.footprint))
                 return;
             wave.hit.push_back(id);
             hits.push_back(MoveHit{wave.attacker, id, wave.move});
         });
-        pos.x += delta.x;
-        pos.y += delta.y;
+        pos.x += wave.dir.x * step;
+        pos.y += wave.dir.y * step;
         wave.travelled += step;
         return wave.travelled < wave.shape.range && limits.contains({pos.x, pos.y});
     }
 }
 
-AABB footprintOf(Vec2f centre, const WaveShape &shape)
+HitShape::Quad footprintOf(Vec2f centre, Vec2f dir, const WaveShape &shape)
 {
-    return AABB{centre.x - shape.size / 2.f, centre.y - shape.size / 2.f, shape.size, shape.size};
+    return HitShape::boxTowards(centre - dir * (shape.depth / 2.f), dir, shape.depth, shape.width);
 }
 
 void update(Registry &registry, const FloatRect &limits, std::vector<MoveHit> &hits, float dt)

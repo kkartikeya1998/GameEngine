@@ -62,7 +62,7 @@ namespace
             WaveComponent wave;
             wave.move = assets->handle<MoveMetadata>(move);
             wave.dir = dir;
-            wave.shape = WaveShape{200.f, 400.f, 96.f, 16.f};
+            wave.shape = WaveShape{200.f, 400.f, 96.f, 32.f, 16.f};
             wave.z = 12.f;
             registry.add<WaveComponent>(id, wave);
             return id;
@@ -190,13 +190,23 @@ TEST_SUITE("MoveEffect")
         CHECK(f.registry.get<AnimationComponent>(wave)->elapsed == 0.f);
     }
 
+    TEST_CASE("a wave covers whoever is less than half way to its lowest point in front of it, however it is turned (D194)")
+    {
+        Fixture f;
+        const EntityID down = f.wave("splash", {0.f, 1.f}); // 32 deep
+        const EntityID slanting = f.wave("splash", {0.6f, -0.8f});
+        MoveEffectSystem::update(f.registry, *f.assets);
+        CHECK(f.registry.get<SpriteAssetComponent>(down)->sortOffset == 8.f);
+        CHECK(f.registry.get<SpriteAssetComponent>(slanting)->sortOffset == doctest::Approx((57.6f + 25.6f) / 4.f));
+    }
+
     TEST_CASE("where a wave was over its end is played once, standing as the wave did")
     {
         Fixture f;
         const EntityID mark = f.registry.create();
         f.registry.add<PositionComponent>(mark, 70.f, 80.f);
         f.registry.add<WaveEndComponent>(
-            mark, WaveEndComponent{f.assets->handle<MoveMetadata>("splash"), {-1.f, 0.f}, 12.f, 96.f});
+            mark, WaveEndComponent{f.assets->handle<MoveMetadata>("splash"), {-1.f, 0.f}, 12.f, WaveShape{200.f, 400.f, 96.f, 32.f, 16.f}});
         MoveEffectSystem::update(f.registry, *f.assets);
         CHECK(f.registry.collect<WaveEndComponent>().empty());
         REQUIRE(f.sprites().size() == 1);
@@ -212,7 +222,7 @@ TEST_SUITE("MoveEffect")
         Fixture g; // a move without art
         const EntityID plain = g.registry.create();
         g.registry.add<PositionComponent>(plain, 0.f, 0.f);
-        g.registry.add<WaveEndComponent>(plain, WaveEndComponent{g.assets->handle<MoveMetadata>("tackle")});
+        g.registry.add<WaveEndComponent>(plain, WaveEndComponent{g.assets->handle<MoveMetadata>("tackle"), {}, 0.f, {}});
         MoveEffectSystem::update(g.registry, *g.assets);
         CHECK_FALSE(g.registry.alive(plain));
         CHECK(g.sprites().empty());

@@ -15,7 +15,8 @@ struct WaveShape
 {
     float range = 0.f;  // how far it travels
     float speed = 0.f;  // px/s
-    float size = 0.f;   // the side of its square footprint
+    float width = 0.f;  // of its footprint, across its way
+    float depth = 0.f;  // of its footprint, along its way
     float height = 0.f; // it hits up to this far above its bottom
 };
 
@@ -50,7 +51,7 @@ struct WaveEndComponent
     engine::AssetHandle<MoveMetadata> move;
     engine::Vec2f dir{0.f, 1.f};
     float z = 0.f;
-    float size = 0.f; // world px, the wave's
+    WaveShape shape;
 };
 
 } // namespace pokemon_rpg

@@ -52,7 +52,7 @@ struct AIMove
     enum class Kind : std::uint8_t
     {
         Dash,        // the user's box goes `range` far
-        Wave,        // a square of `size` goes `range` far, from in front of the user
+        Wave,        // a front `size` wide and `depth` deep goes `range` far, from the middle of the user
         Projectile,  // a square of `size` goes `range` far, until something stops it
         Cone,        // a jet `range` long, from the edge of the user's box, `size` wide at its end
         BurstAt,     // goes off at the aim, at most `range` away
@@ -63,6 +63,7 @@ struct AIMove
     int weight = 1;       // how often it is drawn, against the others' (D175)
     float range = 0.f;
     float size = 0.f;
+    float depth = 0.f; // a Wave's only
     engine::Vec2f radii{0.f, 0.f};
     // The heights above its user's feet at which a wall or a prop is in its way (not for
     // a Dash and a Wave).

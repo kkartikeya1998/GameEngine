@@ -267,7 +267,9 @@ namespace
         switch (move.kind)
         {
         case AIMove::Kind::Dash: return MoveMotionSystem::sweepEntry(box, way, target) >= 0.f;
-        case AIMove::Kind::Wave: return squareTouches(from + dir * (move.size / 2.f), move.size);
+        case AIMove::Kind::Wave: // all it passes over on its way
+            return HitShape::convexOverlaps(
+                HitShape::boxTowards(from, dir, move.depth + move.range * REACH_FRACTION, move.size), target);
         case AIMove::Kind::Projectile: return squareTouches(from, move.size);
         case AIMove::Kind::Cone: // its axis, from the edge of the user's box
             return squareTouches({from.x + dir.x * box.width / 2.f, from.y + dir.y * box.height / 2.f}, 0.f);

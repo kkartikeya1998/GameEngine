@@ -154,17 +154,23 @@ namespace
 
 TEST_SUITE("MoveHitBoxRenderer")
 {
-    TEST_CASE("a wave's footprint is outlined at its z and at the top of its height, with art or without")
+    TEST_CASE("a wave's footprint is dotted at its z and at the top of its height, turned to its way, with art or without")
     {
         Fixture f;
         const EntityID id = f.at(500.f, 400.f);
         WaveComponent &wave = f.registry.add<WaveComponent>(id);
-        wave.shape = WaveShape{240.f, 600.f, 96.f, 16.f};
+        wave.shape = WaveShape{240.f, 600.f, 96.f, 20.f, 16.f};
         wave.z = 10.f;
-        const std::vector<FloatRect> expected{{{452.f, 342.f}, {96.f, 96.f}}, {{452.f, 326.f}, {96.f, 96.f}}};
-        CHECK(f.boxes() == expected);
+        wave.dir = {1.f, 0.f};
+        CHECK(f.dotted() == FloatRect{{490.f, 326.f}, {20.f, 96.f + 16.f}});
         f.registry.add<SpriteAssetComponent>(id);
-        CHECK(f.boxes() == expected);
+        CHECK(f.dotted() == FloatRect{{490.f, 326.f}, {20.f, 96.f + 16.f}});
+        wave.dir = {0.f, 1.f};
+        CHECK(f.dotted() == FloatRect{{452.f, 364.f}, {96.f, 20.f + 16.f}});
+        wave.dir = {0.6f, 0.8f};
+        const FloatRect slanting = f.dotted();
+        CHECK(slanting.size.x == doctest::Approx(0.6f * 20.f + 0.8f * 96.f));
+        CHECK(slanting.size.y == doctest::Approx(0.8f * 20.f + 0.6f * 96.f + 16.f));
     }
 
     TEST_CASE("a projectile's cube is outlined at its bottom and its top, half its size below and above its z")
@@ -247,12 +253,13 @@ TEST_SUITE("MoveHitBoxRenderer")
         CHECK(drawn.size.y == doctest::Approx(50.f + 16.f));
     }
 
-    TEST_CASE("WaveRenderer draws a square for a wave without art, and nothing for one with it")
+    TEST_CASE("WaveRenderer draws a box for a wave without art, and nothing for one with it")
     {
         Fixture f;
         const EntityID id = f.at(500.f, 400.f);
         WaveComponent &wave = f.registry.add<WaveComponent>(id);
-        wave.shape = WaveShape{240.f, 600.f, 96.f, 16.f};
+        wave.shape = WaveShape{240.f, 600.f, 96.f, 20.f, 16.f};
+        wave.dir = {1.f, 0.f};
         wave.z = 10.f;
         const auto draw = [&]
         {
@@ -263,7 +270,7 @@ TEST_SUITE("MoveHitBoxRenderer")
         };
         draw();
         REQUIRE(f.rects.size() == 1);
-        CHECK(f.rects[0].rect == FloatRect{{452.f, 342.f}, {96.f, 96.f}});
+        CHECK(f.rects[0].rect == FloatRect{{490.f, 342.f}, {20.f, 96.f}});
         f.registry.add<SpriteAssetComponent>(id);
         draw();
         CHECK(f.rects.empty());

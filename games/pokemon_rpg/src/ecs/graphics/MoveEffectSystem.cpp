@@ -44,9 +44,12 @@ using engine::Vec2f;
 
 namespace
 {
-    // Half way to the front of a wave's footprint: it covers whoever stands level
-    // with it, and one who stands clearly in front covers it.
-    float waveSortOffset(float size) { return size / 4.f; }
+    // Half way from the middle of a wave's footprint to its lowest point on the screen: it covers
+    // whoever stands level with it, and one who stands clearly in front covers it.
+    float waveSortOffset(const WaveShape &shape, Vec2f dir)
+    {
+        return (std::abs(dir.x) * shape.width + std::abs(dir.y) * shape.depth) / 4.f;
+    }
 
     // Gives `id`, on its way in direction `dir` at height z, the art of `move`, once.
     void showTravel(Registry &registry, const AssetDatabase &assets, EntityID id, AssetHandle<MoveMetadata> move,
@@ -115,7 +118,7 @@ namespace
                               .clip = MoveEffects::kEndClip,
                               .position = *at,
                               .layer = RenderLayer::Characters,
-                              .sortOffset = waveSortOffset(end.size),
+                              .sortOffset = waveSortOffset(end.shape, end.dir),
                               .pose = poseTowards(end.dir, end.z)});
     }
 
@@ -239,7 +242,7 @@ void MoveEffectSystem::update(Registry &registry, const AssetDatabase &assets)
     for (const EntityID id : registry.collect<WaveComponent>())
     {
         const WaveComponent wave = *registry.get<WaveComponent>(id);
-        showTravel(registry, assets, id, wave.move, wave.dir, wave.z, waveSortOffset(wave.shape.size));
+        showTravel(registry, assets, id, wave.move, wave.dir, wave.z, waveSortOffset(wave.shape, wave.dir));
     }
     for (const EntityID id : registry.collect<ProjectileComponent>())
     {

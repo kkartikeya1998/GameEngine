@@ -36,7 +36,8 @@ MotionRegistry MotionRegistry::withBuiltinMotions()
             WaveMotion m;
             m.range = in.required<float>("range");
             m.speed = in.required<float>("speed");
-            m.size = in.required<float>("size");
+            m.width = in.required<float>("width");
+            m.depth = in.required<float>("depth");
             m.height = in.required<float>("height");
             m.windup = in.optional<float>("windup", 0.f);
             return m;
@@ -45,7 +46,8 @@ MotionRegistry MotionRegistry::withBuiltinMotions()
         {
             check.expect(m.range > 0.f, "range", std::format("must be > 0 (got {})", m.range));
             check.expect(m.speed > 0.f, "speed", std::format("must be > 0 (got {})", m.speed));
-            check.expect(m.size > 0.f, "size", std::format("must be > 0 (got {})", m.size));
+            check.expect(m.width > 0.f, "width", std::format("must be > 0 (got {})", m.width));
+            check.expect(m.depth > 0.f, "depth", std::format("must be > 0 (got {})", m.depth));
             check.expect(m.height > 0.f, "height", std::format("must be > 0 (got {})", m.height));
             check.expect(m.windup >= 0.f, "windup", std::format("must be >= 0 (got {})", m.windup));
         });

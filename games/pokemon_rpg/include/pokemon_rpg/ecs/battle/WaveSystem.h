@@ -1,9 +1,9 @@
 #pragma once
 #include <vector>
 
-#include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
+#include "pokemon_rpg/ecs/battle/HitShape.h"
 
 namespace engine { class Registry; }
 
@@ -15,8 +15,9 @@ struct WaveShape;
 // ---------------------------------------------------------------------------
 // WaveSystem — the moves that hit an area (Surf): runs down the windup of every
 // action whose motion is a WaveState, then finishes the action and creates the
-// wave, just ahead of its user; and moves every WaveComponent.
+// wave, its back at the middle of its user; and moves every WaveComponent.
 //
+// A wave is a front, a box turned to its way (D194): whoever stands nearer is hit earlier.
 // A wave goes through everything: bodies, walls and water. It appends one
 // MoveHit for each opposing combatant its footprint passes over, at the first
 // touch, whose span overlaps [z, z + height]: one that has jumped higher at
@@ -33,8 +34,8 @@ namespace WaveSystem
     // none: for after a battle, when update doesn't run.
     void endAbandoned(engine::Registry &registry);
 
-    // The footprint of a wave whose middle is `centre`.
-    engine::AABB footprintOf(engine::Vec2f centre, const WaveShape &shape);
+    // The footprint of a wave whose middle is `centre` and that goes towards `dir`.
+    HitShape::Quad footprintOf(engine::Vec2f centre, engine::Vec2f dir, const WaveShape &shape);
 }
 
 } // namespace pokemon_rpg

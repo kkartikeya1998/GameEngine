@@ -648,6 +648,9 @@ TEST_SUITE("ShippedContent")
         CHECK(surf->power == 90); // as in the Pokemon games (D161)
         const auto *wave = dynamic_cast<const WaveMotion *>(surf->motion.get());
         REQUIRE(wave != nullptr);
+        // A front, not an area (D194), which reaches 3 tiles.
+        CHECK(wave->depth < wave->width / 4.f);
+        CHECK(wave->range + wave->depth == doctest::Approx(3.f));
         // In a battle a flyer hovers within it, as within Tackle's reach.
         CHECK(f.manifest.flight.battleHeight + f.manifest.flight.bob < wave->height);
         // A jump clears it.

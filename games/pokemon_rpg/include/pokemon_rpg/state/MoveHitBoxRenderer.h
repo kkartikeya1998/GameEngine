@@ -8,7 +8,7 @@ namespace pokemon_rpg
 {
 // A debug drawing: the box every move under way hits with, as its system uses it.
 // GameplayRenderer submits it in Debug builds only (ENGINE_DEBUG).
-//   - a wave: its footprint, from its z up to its height;
+//   - a wave: its footprint, turned to its way and dotted, from its z up to its height;
 //   - a projectile: the cube around its middle (walls stop the middle, not the cube);
 //   - a burst: the ellipse it has grown to, dotted (none in its delay); one
 //     that is groundOnly on the ground only, as it has no top;

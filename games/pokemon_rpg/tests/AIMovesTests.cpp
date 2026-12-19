@@ -57,9 +57,10 @@ namespace
     WaveMotion wave()
     {
         WaveMotion m;
-        m.range = 1.5f;
-        m.speed = 3.f;
-        m.size = 1.5f;
+        m.range = 2.75f;
+        m.speed = 4.5f;
+        m.width = 1.3f;
+        m.depth = 0.25f;
         m.height = 0.15f;
         m.windup = 0.42f;
         return m;
@@ -180,8 +181,10 @@ TEST_SUITE("AIMoves")
 
         const AIMove w = *AIMoves::of(wave(), 0, kTile);
         CHECK(w.kind == AIMove::Kind::Wave);
-        CHECK(w.range == doctest::Approx(96.f));
-        CHECK(w.size == doctest::Approx(96.f));
+        CHECK(w.range == doctest::Approx(176.f));
+        CHECK(w.size == doctest::Approx(83.2f));
+        CHECK(w.depth == doctest::Approx(16.f));
+        CHECK(w.speed == doctest::Approx(288.f));
 
         const AIMove p = *AIMoves::of(projectile(), 0, kTile);
         CHECK(p.kind == AIMove::Kind::Projectile);

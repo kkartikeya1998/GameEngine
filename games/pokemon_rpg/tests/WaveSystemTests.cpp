@@ -1,7 +1,7 @@
 // Tests for WaveSystem (pokemon_rpg/ecs/battle/WaveSystem.h): the cast of an area
 // move and its wave. The caster stands at (200, 200) with a 16 x 16 box (its
-// middle: 200, 192); a wave is 96 px square, 16 px high, and goes 240 px at 600
-// px/s, 10 px a step, starting 48 px ahead.
+// middle: 200, 192); a wave is 96 px wide, 20 deep and 16 high, and goes 240 px at 600
+// px/s, 10 px a step; its back starts at the caster's middle.
 #include <doctest/doctest.h>
 
 #include <algorithm>
@@ -35,7 +35,7 @@ using engine::VelocityComponent;
 namespace
 {
     constexpr float kDt = 1.f / 60.f;
-    constexpr WaveShape kShape{240.f, 600.f, 96.f, 16.f};
+    constexpr WaveShape kShape{240.f, 600.f, 96.f, 20.f, 16.f};
 
     struct Fixture
     {
@@ -62,12 +62,12 @@ namespace
             return id;
         }
 
-        void cast(Vec2f dir, float windup = 0.f)
+        void cast(Vec2f dir, float windup = 0.f, WaveShape shape = kShape)
         {
             WaveState state;
             state.dir = dir;
             state.windup = windup;
-            state.shape = kShape;
+            state.shape = shape;
             REQUIRE(ActorAction::start(*registry.get<ActionComponent>(caster), UsingMove{{}, "attack", state}));
         }
 
@@ -135,6 +135,64 @@ TEST_SUITE("Wave")
         CHECK(f.waves().empty()); // 240 px: 24 steps
     }
 
+    TEST_CASE("it hits when its front arrives, the nearest first (D194)")
+    {
+        Fixture f;
+        const EntityID far = f.fighter(380.f, 200.f, BattleSide::Opponent); // its box begins at 372
+        const EntityID near = f.fighter(300.f, 200.f, BattleSide::Opponent); // at 292
+        f.cast({1.f, 0.f});
+        f.step(7); // its front is at 290
+        CHECK(f.hits.empty());
+        f.step();
+        CHECK(f.isHit(near));
+        f.step(7); // at 370
+        CHECK_FALSE(f.isHit(far));
+        f.step();
+        CHECK(f.isHit(far));
+        CHECK(f.hits.size() == 2);
+    }
+
+    TEST_CASE("at a slant it is turned: it hits across its whole width, and nobody beside it (D194)")
+    {
+        constexpr float d = 0.70710678f;
+        for (const Vec2f dir : {Vec2f{d, d}, Vec2f{-d, d}, Vec2f{-d, -d}, Vec2f{d, -d}})
+        {
+            CAPTURE(dir.x);
+            CAPTURE(dir.y);
+            Fixture f;
+            // The middle of its box that far along the way of the wave, and that far to a side of it.
+            const auto opponentAt = [&](float along, float across)
+            {
+                return f.fighter(200.f + dir.x * along - dir.y * across, 200.f + dir.y * along + dir.x * across,
+                                 BattleSide::Opponent);
+            };
+            const EntityID ahead = opponentAt(200.f, 0.f);
+            const EntityID left = opponentAt(150.f, -50.f);
+            const EntityID right = opponentAt(150.f, 50.f);
+            const EntityID beside = opponentAt(150.f, 62.f); // the strip is 48 to a side, its box 11 that way
+            const EntityID beyond = opponentAt(275.f, 0.f);  // it reaches 260
+            const EntityID behind = opponentAt(-15.f, 0.f);
+            f.cast(dir);
+            f.step(30);
+            for (const EntityID id : {ahead, left, right})
+                CHECK(f.isHit(id));
+            for (const EntityID id : {beside, beyond, behind})
+                CHECK_FALSE(f.isHit(id));
+            CHECK(f.hits.size() == 3);
+        }
+    }
+
+    TEST_CASE("nobody is between two steps of a fast one")
+    {
+        Fixture f;
+        for (int i = 0; i < 6; ++i)
+            f.fighter(240.f + 36.f * static_cast<float>(i), 200.f, BattleSide::Opponent);
+        f.cast({1.f, 0.f}, 0.f, WaveShape{240.f, 6000.f, 96.f, 4.f, 16.f}); // 100 px a step
+        f.step(5);
+        CHECK(f.hits.size() == 6);
+        CHECK(f.waves().empty());
+    }
+
     TEST_CASE("a wave goes as far as its range")
     {
         Fixture f;
@@ -143,33 +201,34 @@ TEST_SUITE("Wave")
         REQUIRE(f.waves().size() == 1);
         const auto *pos = f.registry.get<PositionComponent>(f.waves()[0]);
         CHECK(pos->x == doctest::Approx(200.f));
-        CHECK(pos->y == doctest::Approx(192.f + 48.f + 200.f));
+        CHECK(pos->y == doctest::Approx(192.f + 10.f + 200.f));
         CHECK(f.ends().empty());
         f.step(5);
         CHECK(f.waves().empty());
         REQUIRE(f.ends().size() == 1); // its end, for its art, is where it stopped
         const auto *end = f.registry.get<WaveEndComponent>(f.ends()[0]);
         CHECK(end->dir == Vec2f{0.f, 1.f});
-        CHECK(end->size == kShape.size);
-        CHECK(f.registry.get<PositionComponent>(f.ends()[0])->y == doctest::Approx(192.f + 48.f + 240.f));
+        CHECK(end->shape.width == kShape.width);
+        CHECK(end->shape.depth == kShape.depth);
+        CHECK(f.registry.get<PositionComponent>(f.ends()[0])->y == doctest::Approx(192.f + 10.f + 240.f));
         CHECK_FALSE(f.registry.has<CollisionComponent>(f.ends()[0]));
     }
 
-    TEST_CASE("one that has jumped over the wave isn't hit, unless it comes down in it")
+    TEST_CASE("one that has jumped over the wave isn't hit, unless it comes down in it; behind it it is safe")
     {
-        for (const bool comesDown : {false, true})
+        // Its box is 322 to 338: the wave is under it in steps 11 to 14.
+        for (const int landsAfter : {12, 16})
         {
-            CAPTURE(comesDown);
+            CAPTURE(landsAfter);
             Fixture f;
             const EntityID jumper = f.fighter(330.f, 200.f, BattleSide::Opponent);
             f.registry.add<ElevationComponent>(jumper).z = 16.f; // exactly over it
             f.cast({1.f, 0.f});
-            f.step(8);
+            f.step(landsAfter);
             CHECK(f.hits.empty());
-            if (comesDown)
-                f.registry.get<ElevationComponent>(jumper)->z = 0.f;
+            f.registry.get<ElevationComponent>(jumper)->z = 0.f;
             f.step(30);
-            CHECK(f.hits.size() == (comesDown ? 1u : 0u));
+            CHECK(f.hits.size() == (landsAfter == 12 ? 1u : 0u));
         }
     }
 
@@ -177,8 +236,8 @@ TEST_SUITE("Wave")
     {
         Fixture f;
         f.limits = FloatRect{{0.f, 0.f}, {300.f, 2000.f}};
-        f.cast({1.f, 0.f}); // its middle starts at 248
-        f.step(4);
+        f.cast({1.f, 0.f}); // its middle starts at 210
+        f.step(8);
         CHECK(f.waves().size() == 1);
         f.step(3);
         CHECK(f.waves().empty());
@@ -224,11 +283,12 @@ TEST_SUITE("Wave")
         CHECK(f.ends().empty());
     }
 
-    TEST_CASE("the placeholder square is the footprint, raised by the wave's z")
+    TEST_CASE("the placeholder is the upright box around the footprint, raised by the wave's z")
     {
-        const FloatRect rect = WaveRenderer::rectOf({100.f, 100.f}, kShape, 10.f);
-        CHECK(rect.position == Vec2f{52.f, 42.f});
-        CHECK(rect.size == Vec2f{96.f, 96.f});
+        CHECK(WaveRenderer::rectOf({100.f, 100.f}, {1.f, 0.f}, kShape, 10.f) ==
+              FloatRect{{90.f, 42.f}, {20.f, 96.f}});
+        CHECK(WaveRenderer::rectOf({100.f, 100.f}, {0.f, 1.f}, kShape, 10.f) ==
+              FloatRect{{52.f, 80.f}, {96.f, 20.f}});
     }
 }
 
