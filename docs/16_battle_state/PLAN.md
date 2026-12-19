@@ -1,6 +1,6 @@
 # Battle state plan
 
-Status: **planned** (2026-12-19), no step begun. Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md)
+Status: **in progress**: BS01 done (2026-12-19). Progress: [PROGRESS.md](PROGRESS.md). Decisions: [DECISIONS.md](../02_refactor/DECISIONS.md)
 D179–D185. Branch: `battle_state`. Commits: `[BattleState BSNN] <summary>`. ⚑ marks a public API change. The general step rules (definition of done,
 sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
