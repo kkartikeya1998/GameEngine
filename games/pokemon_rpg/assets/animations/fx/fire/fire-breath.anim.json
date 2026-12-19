@@ -1,5 +1,5 @@
 {
-  "pixelsPerTile": 48,
+  "pixelsPerTile": 64,
   "clips": {
     "travel": {"image": "assets://textures/fx/pvfx/fire/fire-breath/sprite-sheet.png", "frame": [160, 96], "columns": 8, "strips": {"down": 0}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [72, 46]},
     "end": {"image": "assets://textures/fx/pvfx/fire/fire-breath/sprite-sheet.png", "frame": [160, 96], "columns": 8, "strips": {"down": 12}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [72, 46]}

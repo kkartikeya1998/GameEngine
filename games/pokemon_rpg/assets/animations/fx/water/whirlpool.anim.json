@@ -1,5 +1,5 @@
 {
-  "pixelsPerTile": 32,
+  "pixelsPerTile": 64,
   "clips": {
     "burst": {"image": "assets://textures/fx/pvfx/water/whirlpool/sprite-sheet.png", "frame": [72, 48], "columns": 8, "strips": {"down": 8}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": false, "offset": [0, 23]}
   }

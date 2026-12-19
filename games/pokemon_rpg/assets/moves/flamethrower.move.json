@@ -4,6 +4,6 @@
   "category": "special",
   "power": 90,
   "cooldown": 2.5,
-  "motion": { "type": "cone", "range": 2.4, "width": 1.2, "speed": 13.0, "duration": 0.72, "height": 0.375, "windup": 0.48 },
+  "motion": { "type": "cone", "range": 1.8, "width": 0.9, "speed": 10.0, "duration": 0.72, "height": 0.375, "windup": 0.48 },
   "effects": { "cast": "fx/fire/fire-cast", "travel": "fx/fire/fire-breath" }
 }

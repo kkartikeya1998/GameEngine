@@ -1,5 +1,5 @@
 {
-  "pixelsPerTile": 32,
+  "pixelsPerTile": 48,
   "clips": {
     "burst": { "frames": [0, 18] }
   }
