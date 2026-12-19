@@ -43,7 +43,8 @@ struct BattleStarted
 /// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
 /// `move` is the move's display name and `used` the move itself. `position` is
 /// where the target was and `middle` the middle of its body as drawn (bodyMiddle),
-/// as a fainted wild target is gone by the time the event is delivered.
+/// as a fainted wild target is gone by the time the event is delivered. `head` is how
+/// far above `position` its head was drawn, in px (drawnHeadHeight): its bar is over it.
 struct CombatantDamaged
 {
     engine::EntityID attacker;
@@ -57,6 +58,7 @@ struct CombatantDamaged
     engine::Vec2f position{0.f, 0.f};
     engine::AssetHandle<MoveMetadata> used{};
     engine::Vec2f middle{0.f, 0.f};
+    float head = 0.f;
 };
 
 /// BattleDirector::resolveHits: a hit left `entity` with no HP. For an

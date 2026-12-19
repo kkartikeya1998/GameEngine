@@ -25,13 +25,14 @@ Shared state across sessions. **Read this first** in every session, and **update
 ## To be run by the owner: EI04
 
 ```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DamagePopup,FeedbackPopups,GameplayRenderer,BattleHudRenderer,GameSession,Presence,ShippedContent"
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DamagePopup,FeedbackPopups,GameplayRenderer,BattleHudRenderer,BattleDirector,HealthBar*,GameSession,Presence,ShippedContent"
 build-debug\engine\tests\engine_tests.exe -ts="RenderSystem"
 build-debug\PokemonRPG.exe
 ```
 
 In the game, route_1: Water Gun (key 3) at the wild Bulbasaur: a small dull blue number, "Not very effective" below it. F8, then Ember (key 1): a larger gold one, "Super effective!". Its Tackle on you: the white number
-alone. All three with a dark border of 1 px, which fades with them. The exp, a potion picked up and the "+N HP" of one used are centred, with a shadow and no border. The "!" of an alert is centred over the head.
+alone. All three with a dark border of 1 px, which fades with them. Every popup is 1.4 times as wide as the font (`kPopupStretch`). They start just above the health bar, also at the last blow and over a
+hovering bird, and no bar covers a popup. The exp, a potion picked up and the "+N HP" of one used are centred, with a shadow and no border. The "!" of an alert is centred over the head.
 "No effect" can't be seen before EI05.
 
 ## Status
@@ -65,6 +66,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | EI04 | The owner: the damage was behind the health bar until it faded. It started half a tile up, just below the bar, and was sorted by its own height, so behind it. Now it starts above the bar (`CombatantDamaged::head`), and popups have a layer over the bars. To be run and seen again |
+| 2026-12-19 | EI04 | The owner saw the popups: the height is good, but they are too thin, and should be 1.25 to 1.5 times as wide. Every popup is now stretched to 1.4 times its width, the border with it; the "!" isn't. To be run and seen again |
 | 2026-12-19 | EI04 | Done as planned, with the owner's wish of a 1 px border around damage popups, as a decorator of its own. The plan had no change to the engine; the border is one (`TextOutline`), as drawing the text eight times in dark would turn it dark while it fades. The border takes the shadow's place, so the shadow is for the other popups. Settled: 22, 16 and 13 px, 13 for the line; the line where a number alone is, the number 2 px above it; the dull blue is (150, 180, 220). The tests weren't run, nor was the game |
 | 2026-12-19 | EI03 | The owner ran the tests again (all pass) and the game: the feel is perfect, so the numbers stay. The handover for EI04 written from the source |
 | 2026-12-19 | EI03 | The owner ran the tests: all pass but one, "a shake runs out under a dialogue and a menu". The test was wrong, not the game: its manifest names no UI font. Fixed in dfe974f; to be run again |

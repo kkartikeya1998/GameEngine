@@ -30,7 +30,7 @@ engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engin
     const engine::EntityID popup = registry.create();
     registry.add<engine::PositionComponent>(popup, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
     registry.add<TextRenderComponent>(popup, std::move(text), color, style.characterSize,
-                                      engine::RenderLayer::ForegroundEffects, true, style.edge);
+                                      engine::RenderLayer::ScreenOverlay, true, style.edge, kPopupStretch);
     registry.add<LifetimeComponent>(popup, kPopupSeconds);
     registry.add<FloatingTextComponent>(popup, owner, offset, kPopupRiseSpeed, kPopupSeconds).ownerPosition =
         ownerPosition;

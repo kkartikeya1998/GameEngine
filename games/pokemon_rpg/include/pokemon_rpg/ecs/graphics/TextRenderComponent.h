@@ -18,6 +18,7 @@ struct TextRenderComponent {
     engine::RenderLayer layer = engine::RenderLayer::ForegroundEffects;
     bool centred = false;
     TextEdge edge = TextEdge::None; // fades with the text
+    float stretchX = 1.f;           // times its width; its height stays
 };
 
 } // namespace pokemon_rpg

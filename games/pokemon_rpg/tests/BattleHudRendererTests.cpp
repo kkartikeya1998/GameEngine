@@ -149,6 +149,28 @@ TEST_SUITE("BattleHudRenderer")
         CHECK(fixture.frame.hudRects > 0);
     }
 
+    TEST_CASE("a popup is drawn over the bars and the marker, however high it has risen (EI04)")
+    {
+        FrameFixture fixture;
+        fixture.startBattle();
+        Registry &registry = fixture.session->world().registry();
+        for (const EntityID text : registry.collect<TextRenderComponent>())
+            registry.destroy(text);
+        const engine::PositionComponent at = fixture.playerPosition();
+        fixture.session->popUp(fixture.session->player(), {at.x, at.y}, "-12", Color::White,
+                               {16, TextEdge::Border}, 200.f);
+        fixture.drawBoth(FontHandle{1});
+
+        REQUIRE(fixture.frame.texts.size() == 1);
+        const auto &calls = fixture.frame.calls;
+        const auto text = std::ranges::find(calls, "text");
+        REQUIRE(text != calls.end());
+        CHECK(std::find(calls.begin(), text, "bar") != text);
+        CHECK(std::find(calls.begin(), text, "aim") != text);
+        CHECK(std::find(text, calls.end(), "bar") == calls.end());
+        CHECK(std::find(text, calls.end(), "aim") == calls.end());
+    }
+
     TEST_CASE("while the picture shakes the aim marker stays under the mouse, and the bars stay in the world (D191)")
     {
         FrameFixture fixture; // the input has no window size: the mouse is at the middle of the view

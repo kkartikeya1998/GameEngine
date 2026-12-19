@@ -198,9 +198,10 @@ void GameSession::requestMapChange(std::string sceneId, std::string spawn)
 }
 
 void GameSession::popUp(EntityID owner, Vec2f ownerPosition, std::string text, Color color,
-                        FloatingTextSystem::Style style, float lift)
+                        FloatingTextSystem::Style style, std::optional<float> height)
 {
-    FloatingTextSystem::spawn(world_.registry(), owner, ownerPosition, {0.f, -config_.tileSize * 0.5f - lift},
+    FloatingTextSystem::spawn(world_.registry(), owner, ownerPosition,
+                              {0.f, -height.value_or(config_.tileSize * 0.5f)},
                               std::move(text), color, style);
 }
 

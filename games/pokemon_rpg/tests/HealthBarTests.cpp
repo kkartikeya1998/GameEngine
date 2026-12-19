@@ -20,6 +20,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
+#include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 
@@ -172,11 +173,11 @@ TEST_SUITE("HealthBar")
         const SpriteFrameComponent frame("idle", "", IntRect{{0, 0}, {16, 32}}, 16);
         const SpriteAssetComponent asset("creature", RenderLayer::Characters, 2.f);
         const HealthBarAnchorComponent anchor{20.f};
-        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, &anchor) == 40.f); // the offset wins
-        CHECK(HealthBarRenderer::anchorHeight(nullptr, &asset, &anchor) == 40.f);
-        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, nullptr) == 64.f); // the frame: 32 px at scale 2
-        CHECK(HealthBarRenderer::anchorHeight(&frame, nullptr, &anchor) == 0.f); // no scale: at the position
-        CHECK(HealthBarRenderer::anchorHeight(nullptr, nullptr, nullptr) == 0.f);
+        CHECK(headHeight(&frame, &asset, &anchor) == 40.f); // the offset wins
+        CHECK(headHeight(nullptr, &asset, &anchor) == 40.f);
+        CHECK(headHeight(&frame, &asset, nullptr) == 64.f); // the frame: 32 px at scale 2
+        CHECK(headHeight(&frame, nullptr, &anchor) == 0.f); // no scale: at the position
+        CHECK(headHeight(nullptr, nullptr, nullptr) == 0.f);
     }
 
     TEST_CASE("the frame's top follows the frame's offset, which moves where it is drawn; the anchor doesn't")
@@ -184,11 +185,11 @@ TEST_SUITE("HealthBar")
         SpriteFrameComponent frame("attack", "", IntRect{{0, 0}, {16, 32}}, 16);
         frame.offset = Vec2f{3.f, 10.f}; // drawn 10 image px lower
         const SpriteAssetComponent asset("creature", RenderLayer::Characters, 2.f);
-        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, nullptr) == 44.f); // (32 - 10) px at scale 2
+        CHECK(headHeight(&frame, &asset, nullptr) == 44.f); // (32 - 10) px at scale 2
         frame.offset = Vec2f{0.f, -4.f}; // drawn higher
-        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, nullptr) == 72.f);
+        CHECK(headHeight(&frame, &asset, nullptr) == 72.f);
         const HealthBarAnchorComponent anchor{20.f}; // measured from the feet, which the offset keeps in place
-        CHECK(HealthBarRenderer::anchorHeight(&frame, &asset, &anchor) == 40.f);
+        CHECK(headHeight(&frame, &asset, &anchor) == 40.f);
     }
 
     TEST_CASE("a combatant with a healthBar anchor gets its bar above the anchor, not the frame")

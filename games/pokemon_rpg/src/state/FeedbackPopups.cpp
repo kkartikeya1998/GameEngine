@@ -11,6 +11,7 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
+#include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/events/InventoryEvents.h"
@@ -34,25 +35,28 @@ namespace
 {
     // The marker's gap above the head, in px.
     constexpr float kMarkerMargin = 4.f;
-    // Between a damage number and the line below it, in px.
+    // Below a damage number and below its line, in px.
     constexpr float kLineGap = 2.f;
 }
 
-FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const AssetDatabase &assets)
-    : session_(session), assets_(assets)
+FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const AssetDatabase &assets,
+                               const HealthBarConfig &bar)
+    : session_(session), assets_(assets), bar_(bar)
 {
     // Damage numbers and the move's hit effect: a fact from the session's battle, shown by presentation.
     subs_.add(events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
     {
         DamagePopup::HitPopup popup = DamagePopup::of({hit.amount, hit.effectiveness});
-        // The line is where a number alone would be, and the number above it: lower down it would cover the body.
-        const float lift = popup.label.empty() ? 0.f : static_cast<float>(popup.size) + kLineGap;
+        // From the target's health bar upwards: the line, then the number. Heights of a text's top above the position.
+        const float bar = -HealthBarRenderer::barRects({0.f, 0.f}, hit.head, 1.f, bar_).border.position.y;
+        const float line =
+            popup.label.empty() ? bar : bar + kLineGap + static_cast<float>(DamagePopup::kLabelSize);
         if (!popup.number.empty())
             session_.popUp(hit.target, hit.position, std::move(popup.number), popup.color, {popup.size, popup.edge},
-                           lift);
+                           line + kLineGap + static_cast<float>(popup.size));
         if (!popup.label.empty())
             session_.popUp(hit.target, hit.position, std::move(popup.label), popup.color,
-                           {DamagePopup::kLabelSize, popup.edge});
+                           {DamagePopup::kLabelSize, popup.edge}, line);
         session_.showHit(hit.used, hit.middle);
     }));
 
@@ -79,9 +83,9 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
     subs_.add(events.subscribe<Alerted>([this](const Alerted &alert)
     {
         const Registry &registry = session_.world().registry();
-        const float head = HealthBarRenderer::anchorHeight(registry.get<SpriteFrameComponent>(alert.entity),
-                                                           registry.get<SpriteAssetComponent>(alert.entity),
-                                                           registry.get<HealthBarAnchorComponent>(alert.entity));
+        const float head = headHeight(registry.get<SpriteFrameComponent>(alert.entity),
+                                      registry.get<SpriteAssetComponent>(alert.entity),
+                                      registry.get<HealthBarAnchorComponent>(alert.entity));
         constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
         session_.mark(alert.entity, Vec2f{0.f, -(head + kMarkerMargin + size)}, "!",
                       Color{255, 230, 64, 255}, alert.seconds);

@@ -28,6 +28,7 @@ struct ResolvedText
     unsigned int characterSize = 16;
     Color color = Color::White;
     TextOutline outline;
+    float stretchX = 1.f;         // times its width, from its left edge; its outline too
 };
 
 } // namespace engine

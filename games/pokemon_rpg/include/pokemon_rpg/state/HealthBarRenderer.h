@@ -5,12 +5,9 @@
 
 namespace engine { class Registry; }
 namespace engine { class RenderSystem; }
-namespace engine { struct SpriteAssetComponent; }
-namespace engine { struct SpriteFrameComponent; }
 
 namespace pokemon_rpg
 {
-struct HealthBarAnchorComponent;
 struct HealthBarConfig;
 
 // Draws the health bar of every combatant (B07, docs/05_battle/ARCHITECTURE §9):
@@ -33,21 +30,13 @@ namespace HealthBarRenderer
     // mid above config.midAbove, low otherwise.
     engine::Color fillColor(float shown, const HealthBarConfig &config);
 
-    // How far above its position (world px) an entity's bar goes: the anchor's
-    // offset times the sprite's scale if it has a "healthBar" anchor, else the
-    // top of the current frame: its height less its offset's y, times the scale
-    // (sprites are drawn bottom-centred at the position plus the offset), else
-    // 0. Any pointer may be null.
-    float anchorHeight(const engine::SpriteFrameComponent *frame, const engine::SpriteAssetComponent *asset,
-                       const HealthBarAnchorComponent *anchor);
+    // The bar of an entity at `position` whose head is `head` world px above it
+    // (HeadHeight.h): centred on x, the outline's bottom `config.margin` above
+    // the head. `shown` is clamped to 0..1.
+    BarRects barRects(engine::Vec2f position, float head, float shown, const HealthBarConfig &config);
 
-    // The bar of an entity at `position` whose bar anchor is `anchorHeight`
-    // world px above it: centred on x, the outline's bottom `config.margin`
-    // above the anchor. `shown` is clamped to 0..1.
-    BarRects barRects(engine::Vec2f position, float anchorHeight, float shown, const HealthBarConfig &config);
-
-    // Submits every combatant's bar, above its anchorHeight over its position
-    // raised by its elevation's z (where its sprite is drawn, docs/10_height H04).
+    // Submits every combatant's bar, over its head where that is drawn
+    // (drawnHeadHeight: raised by its elevation's z, docs/10_height H04).
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const HealthBarConfig &config);
 }
 
