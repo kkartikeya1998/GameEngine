@@ -1925,3 +1925,29 @@ Species list their `drops`; the members' is one rule for all, `game.json` `teamD
 
 ### D188: An item got is shown as "+1 Potion" over the player · **Accepted** (owner, 2026-12-19) · battle_state BS07
 `FeedbackPopups` on `ItemGranted`, so also for what a script gives. Pale yellow, beside the red and blue of hits and exp.
+
+### D189: A projectile that hits ends on the middle of its target · **Accepted** (owner, 2026-12-19) · effect_improvements EI01, amends D164
+Its impact was drawn where its cube touched the box, which left a gap to the body. The art's pivot goes on the middle of the footprint, at the projectile's height kept within the body. What it hits, and when, stays.
+*Alternative:* also moving the art, so that the burst itself is centred (`"centre"` in `clips.json`): the owner preferred the pivot. It stays possible for a single effect.
+
+### D190: A hit flashes its target white once, worked out from its `Hurt` · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI02
+A pure function of how long it has been hurt; the renderer takes the larger of it and `SpriteFlashComponent` (the evolution's).
+*Alternative:* a system that writes `SpriteFlashComponent`: a second writer beside `EvolutionService`, and a flash could be left over when a battle ends.
+
+### D191: The camera shakes by the share of health the player lost, and only what is drawn moves · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI03
+`GameplayState` owns the shake. `GameSession::cameraView()` stays still, so an attack goes where the mouse points.
+
+### D192: A popup's decorators are functions by value in one list · **Accepted** (owner, 2026-12-19: whatever fits the design); how is **Proposed** (session) · effect_improvements EI04
+Each takes a popup and gives back one with what it knows added. The wording: "Super effective!", "Not very effective", and "No effect" in grey (owner).
+*Alternative:* the classic chain of classes, each owning the one inside: worth it for behaviour wrapped at run time, but a popup is a few values made once.
+
+### D193: A move without effect is a fact of its own, and doesn't hurt · **Accepted** (owner, 2026-12-19: only who flies, not who dodged); how is **Proposed** (session) · effect_improvements EI05, amends D178
+`MoveHadNoEffect` with its reason, for a flyer over a `groundOnly` burst and for a type that does nothing (×0). It interrupts nobody. One who jumped or stands on a rock dodged the move: no event.
+
+### D194: Surf is a thin front that turns with its aim, drawn as two lines of foam · **Accepted** (owner, 2026-12-19); the numbers are **Proposed** (session) · effect_improvements EI06, EI07, amends D160 for waves
+The motion `wave` has `width` and `depth` in place of `size`: 1.3 by 0.25 tiles, 2.75 tiles at 4.5 tiles/s, so it reaches as far as before. Its art lies across its way, so a wave's is turned by 90° more than other art.
+The sheet is made by a script from the pack's `shoreline-foam` (0.10, CC0): two lines, recoloured (owner). A jump over it gets much easier.
+*Alternatives:* the side view of `tidal-wave`, which stands on its side when aimed up or down; the foam as it is, nearly black on grass.
+
+### D195: A dropped item bounces, and can be picked up from its first landing on · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI08, adds to D187
+Only its drawing is raised; its place is fixed from the start. Items of the map and from scripts lie still.
