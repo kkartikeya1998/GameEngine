@@ -111,8 +111,9 @@ public:
     engine::EntityID camera() const { return camera_; }
     // The view of the camera entity; nothing if it has no CameraComponent. Only a
     // tick or entering a scene changes it, so between two ticks it is the view the
-    // last frame was drawn with: GameplayRenderer draws with it, and the aim of an
-    // attack press goes from the mouse through it.
+    // last frame was drawn with: GameplayRenderer draws with it (moved a little while
+    // the picture shakes, D191), and the aim of an attack press goes from the mouse
+    // through it as it is.
     std::optional<engine::CameraView> cameraView() const;
     InventoryService &inventory() { return inventory_; }
     const InteractionDirector &interactions() const { return interactions_; }

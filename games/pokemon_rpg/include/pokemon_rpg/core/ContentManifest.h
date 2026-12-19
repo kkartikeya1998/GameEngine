@@ -85,6 +85,9 @@ struct ContentManifest
     // member of a led team leaves (D187), copied into GameConfig::teamDrops. Optional:
     // without it members leave nothing. SessionContent::load checks the item.
     TeamDropConfig teamDrops{};
+    // "cameraShake": how the picture shakes when the player is hit (D191), the same way
+    // (copied into GameConfig::cameraShake).
+    CameraShakeConfig cameraShake{};
 };
 
 } // namespace pokemon_rpg

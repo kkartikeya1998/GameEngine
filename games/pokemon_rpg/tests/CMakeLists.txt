@@ -33,6 +33,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     MoveHitBoxRendererTests.cpp
     FeedbackPopupsTests.cpp
     LevelUpNoticeTests.cpp
+    CameraShakeTests.cpp
     SendOutNoticeTests.cpp
     EvolutionAnimationTests.cpp
     TextWrapTests.cpp

@@ -32,7 +32,8 @@ public:
                      const GameConfig &config);
 
     /// Submits one frame of `session`, in this order:
-    /// - the camera view, GameSession::cameraView, set on `renderSystem`
+    /// - the camera view, GameSession::cameraView moved by `shake` (CameraShake,
+    ///   world px) but not past the map's edge, set on `renderSystem`
     ///   (no camera: the view is left as it is and every tile is submitted);
     /// - the map's tiles in that view plus one tile around it;
     /// - the shadow of every entity with an elevation (ShadowRenderer), if
@@ -52,7 +53,8 @@ public:
     /// @return the camera view used (default-constructed without a camera).
     engine::CameraView render(engine::RenderSystem &renderSystem, const GameSession &session,
                               engine::FontHandle font,
-                              std::optional<PlayerHudRenderer::Notice> levelUp = std::nullopt) const;
+                              std::optional<PlayerHudRenderer::Notice> levelUp = std::nullopt,
+                              engine::Vec2f shake = {}) const;
 
 private:
     engine::ResourceCache &resources_;     // Application's: textures for the tiles

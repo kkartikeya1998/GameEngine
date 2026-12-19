@@ -17,10 +17,11 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 
 | Type | Role |
 |---|---|
-| `GameplayState` | Owns two `KeyBindings<GameplayIntent>` (`exploration_`, `debug_`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>` and `optional<LevelUpNotice>` (made in `onEnter`, the last two after the session; reset in `onExit`, the session last). Outside a battle it opens Pause and Inventory and steers the session; always it advances the notice by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown())`. `followBattle`, before and after the tick, pushes `BattleState` when `battles().isRunning()` and removes it (`StateMachine::remove`, never `pop`: a loss has just pushed its dialogue) when not (D182). `session()`: for tests. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`). |
-| `BattleState` | The player's side of a battle (battle_state BS05, D179): polls `makeBattle()`, opens Pause and Inventory, sets an attack press's aim to `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10), and steers the session. Never ticks it. `blocksUpdateBelow()` is true only in a frame in which it opened a menu, so the world stops at once. It is made with `GameplayState`'s font and owns a `BattleHudRenderer` and the `SendOutNotice`, which it advances by the frame dt, but not in a frame in which it opened a menu, as the world stands still then; `render` draws the battle's HUD with both (BS06). |
-| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt)` → the `CameraView` it used. Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`), every sprite but a faint's picture in the hidden part of a blink (`FaintEffect::isHidden`, D176; `ShadowRenderer` leaves its shadow out too) (bottom-centred at its position raised by its `ElevationComponent::z`, plus `SpriteFrameComponent::offset` × render scale, the clip's pivot, H02; its depth `spriteDepth(asset, pos)`, or with an elevation `spriteDepth(asset, pos, floor)` = max(that, `floor.depth + kFloorDepthStep`), so it draws in front of the box it is over or stands on, H04; with its `SpriteFlashComponent::white` as `flash`, E07; with an `EffectPoseComponent` raised by its z, stretched, turned and mirrored around that point, D160, D165, and only its rows above or below a line for one half of a ring, D167; Debug: its collider's footprint, at the position, and, when the box has a height, its top: the footprint raised by the top), a wave without art (`WaveRenderer`), in Debug the hit boxes of the moves (`MoveHitBoxRenderer`), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). What a battle adds is `BattleHudRenderer`'s. |
-| `BattleHudRenderer` | Draws what is seen of the running battle beside its world (battle_state BS06): `render(renderSystem, const GameSession&, font, sentOut = nullopt)`, called by `BattleState::render`, so after `GameplayRenderer` in the same frame. Holds only references (`const AssetDatabase&`, `const InputManager&`, `const GameConfig&`), no state. In order: `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through this frame's `cameraView()`), `OpponentListRenderer`, `SendOutNoticeRenderer`, `BattleFadeRenderer`. In the Intro of a battle with a venue the health bars, the aim marker and the list wait until its field is there (trainer_battle T06b, D152). Nothing at all without a battle, as `BattleState` may be a frame behind (D182). |
+| `GameplayState` | Owns two `KeyBindings<GameplayIntent>` (`exploration_`, `debug_`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>` and `optional<LevelUpNotice>` (made in `onEnter`, the last two after the session; reset in `onExit`, the session last), and a `CameraShake`, which it feeds from `CombatantDamaged` and advances by the frame dt, also in `updateBlocked` (D191). Outside a battle it opens Pause and Inventory and steers the session; always it advances the notice by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown(), shake_.offset())`. `followBattle`, before and after the tick, pushes `BattleState` when `battles().isRunning()` and removes it (`StateMachine::remove`, never `pop`: a loss has just pushed its dialogue) when not (D182). `session()`: for tests. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`). |
+| `BattleState` | The player's side of a battle (battle_state BS05, D179): polls `makeBattle()`, opens Pause and Inventory, sets an attack press's aim to `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10) but without its shake (D191), and steers the session. Never ticks it. `blocksUpdateBelow()` is true only in a frame in which it opened a menu, so the world stops at once. It is made with `GameplayState`'s font and owns a `BattleHudRenderer` and the `SendOutNotice`, which it advances by the frame dt, but not in a frame in which it opened a menu, as the world stands still then; `render` draws the battle's HUD with both (BS06). |
+| `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt, shake = {})` → the `CameraView` it used: the session's, moved by `shake` but not past the map's edge (D191). Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`), every sprite but a faint's picture in the hidden part of a blink (`FaintEffect::isHidden`, D176; `ShadowRenderer` leaves its shadow out too) (bottom-centred at its position raised by its `ElevationComponent::z`, plus `SpriteFrameComponent::offset` × render scale, the clip's pivot, H02; its depth `spriteDepth(asset, pos)`, or with an elevation `spriteDepth(asset, pos, floor)` = max(that, `floor.depth + kFloorDepthStep`), so it draws in front of the box it is over or stands on, H04; with its `SpriteFlashComponent::white` as `flash`, E07; with an `EffectPoseComponent` raised by its z, stretched, turned and mirrored around that point, D160, D165, and only its rows above or below a line for one half of a ring, D167; Debug: its collider's footprint, at the position, and, when the box has a height, its top: the footprint raised by the top), a wave without art (`WaveRenderer`), in Debug the hit boxes of the moves (`MoveHitBoxRenderer`), entity text (only with a valid font), `PlayerHudRenderer` (section 5.2). What a battle adds is `BattleHudRenderer`'s. |
+| `BattleHudRenderer` | Draws what is seen of the running battle beside its world (battle_state BS06): `render(renderSystem, const GameSession&, font, sentOut = nullopt)`, called by `BattleState::render`, so after `GameplayRenderer` in the same frame. Holds only references (`const AssetDatabase&`, `const InputManager&`, `const GameConfig&`), no state. In order: `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through `RenderSystem::cameraView()`, the view this frame is drawn with, shaken or not, D191), `OpponentListRenderer`, `SendOutNoticeRenderer`, `BattleFadeRenderer`. In the Intro of a battle with a venue the health bars, the aim marker and the list wait until its field is there (trainer_battle T06b, D152). Nothing at all without a battle, as `BattleState` may be a frame behind (D182). |
+| `CameraShake` | The shake of the picture when the player is hit (D191): `hit(share)`, `update(dt)`, `strength()` and `offset()`, in whole world px. A sine that dies away, by `GameConfig::cameraShake`; a new hit starts it again and never makes it weaker. Knows no session and no events: `GameplayState` feeds it. |
 | `FeedbackPopups` | The popups and markers of gameplay facts (R13). Its constructor `(EventBus&, GameSession&, const AssetDatabase&)` subscribes, in an `engine::SubscriptionSet` (its last member), to `CombatantDamaged` → `session.popUp(target, position, DamagePopup::of(amount, effectiveness))` (B08) and `session.showHit(used, middle)` (the move's hit effect), `ExperienceGained` → "+N Exp", light blue (E05), `ItemGranted` → "+N Potion", pale yellow, picked up or given by a script (battle_state BS07, D188), and `Alerted` → `session.mark` of a yellow "!" (`FloatingTextSystem::kMarkerCharacterSize`) over the entity's head (`HealthBarRenderer::anchorHeight` + 4 px), held, not rising or fading, for the event's seconds; it follows the head up a jump (`FloatingTextComponent::followsHeight`), while the popups follow the owner's ground position. Holds the session by reference; `GameplayState` makes it after the session and destroys it before. Not copyable or movable. |
 | `LevelUpNotice` | The HUD's level-up line. `(EventBus&, const GameSession&)` subscribes to `LeveledUp`; one of the session's player (at delivery) starts the notice again for that level. `update(dt)` (from `GameplayState::update`, so it waits under an overlay); `shown()` → `optional<PlayerHudRenderer::Notice>{level, progress 0..1}` for `kSeconds` (1.5). Another entity's level up shows nothing. Not copyable or movable. |
 | `SendOutNotice` | The line at a led team's next Pokemon (trainer_battle T06b); `BattleState` owns it, so it goes with the battle. `(EventBus&, const AssetDatabase&)` subscribes to `OpponentSentOut`; `update(dt)` from `BattleState::update`, so it waits under an overlay; `shown()` → `optional<SendOutNoticeRenderer::Notice>{names, progress 0..1}` for `kSeconds` (2). Those sent out at once are named together, a later one replaces them. Not copyable or movable. |
@@ -77,6 +78,8 @@ classDiagram
         -renderer_ GameplayRenderer
         -popups_ optional~FeedbackPopups~
         -levelUp_ optional~LevelUpNotice~
+        -shake_ CameraShake
+        -subs_ SubscriptionSet
         -presenter_ StateStackPresenter
         -session_ unique_ptr~GameSession~
     }
@@ -110,13 +113,19 @@ classDiagram
         +shown() optional~Notice~
         -subs_ SubscriptionSet
     }
+    class CameraShake {
+        +hit(float share)
+        +update(float dt)
+        +strength() float
+        +offset() Vec2f
+    }
     class SendOutNotice {
         +update(float dt)
         +shown() optional~Notice~
         -subs_ SubscriptionSet
     }
     class GameplayRenderer {
-        +render(RenderSystem, const GameSession, FontHandle, optional~Notice~) CameraView
+        +render(RenderSystem, const GameSession, FontHandle, optional~Notice~, Vec2f) CameraView
     }
     class BattleHudRenderer {
         +render(RenderSystem, const GameSession, FontHandle, optional~Notice~)
@@ -150,6 +159,7 @@ classDiagram
     FeedbackPopups --> GameSession : reference, popUp, mark
     GameplayState "1" *-- "0..1" LevelUpNotice
     LevelUpNotice --> GameSession : const reference, player()
+    GameplayState "1" *-- "1" CameraShake
     BattleState "1" *-- "1" BattleHudRenderer
     BattleState "1" *-- "1" SendOutNotice
     GameplayRenderer ..> GameSession : reads, per render
@@ -234,7 +244,7 @@ that opened it can't also close it.
 ```mermaid
 flowchart TD
     A["StateMachine::render: states down to the first that blocks render, drawn bottom first"] --> B["GameplayState::render: renderer_.render(renderSystem, *session_, font_)"]
-    B --> C["GameplayRenderer::render: setCameraView(session.cameraView())"]
+    B --> C["GameplayRenderer::render: setCameraView(session.cameraView() moved by the shake)"]
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
     E --> SH["ShadowRenderer::submit: each Elevation + Position, at its floor, GroundDecoration or (on a top) Characters"]

@@ -149,6 +149,26 @@ TEST_SUITE("BattleHudRenderer")
         CHECK(fixture.frame.hudRects > 0);
     }
 
+    TEST_CASE("while the picture shakes the aim marker stays under the mouse, and the bars stay in the world (D191)")
+    {
+        FrameFixture fixture; // the input has no window size: the mouse is at the middle of the view
+        fixture.startBattle();
+        const auto middleOfMarker = [&fixture]
+        {
+            REQUIRE(fixture.frame.aim.has_value());
+            const FloatRect &marker = *fixture.frame.aim;
+            return Vec2f{marker.position.x + marker.size.x / 2.f, marker.position.y + marker.size.y / 2.f};
+        };
+        fixture.drawBoth(FontHandle{});
+        CHECK(middleOfMarker() == Vec2f{fixture.camera.centerX, fixture.camera.centerY});
+        const std::vector<FloatRect> bars = fixture.frame.bars;
+
+        fixture.drawBoth(FontHandle{}, std::nullopt, Vec2f{6.f, -4.f});
+        CHECK(fixture.frame.worldView.centerX == fixture.camera.centerX + 6.f);
+        CHECK(middleOfMarker() == Vec2f{fixture.camera.centerX + 6.f, fixture.camera.centerY - 4.f});
+        CHECK(fixture.frame.bars == bars);
+    }
+
     TEST_CASE("without a battle nothing is drawn, whatever is left of one")
     {
         FrameFixture fixture; // the player is a combatant with a health bar

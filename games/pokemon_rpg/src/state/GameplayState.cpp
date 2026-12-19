@@ -7,6 +7,8 @@
 
 #include "pokemon_rpg/state/GameplayState.h"
 #include "pokemon_rpg/core/ContentManifest.h"
+#include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
 #include "pokemon_rpg/state/StateFactory.h"
@@ -52,6 +54,7 @@ GameplayState::GameplayState(GameContext ctx,
       exploration_(GameplayBindings::makeExploration()),
       debug_(GameplayBindings::makeDebug()),
       renderer_(ctx.engine.resources, ctx.engine.assets, ctx.config),
+      shake_(ctx.config.cameraShake),
       presenter_(ctx)
 {
     LOG_INFO("Creating state");
@@ -71,6 +74,12 @@ void GameplayState::onEnter()
     popups_.emplace(ctx_.events, *session_, ctx_.engine.assets);
     // The level up of the player: a notice beside the HUD's exp bar.
     levelUp_.emplace(ctx_.events, *session_);
+    // A blow to the player shakes the picture, by the share of health it took (D191).
+    subs_.add(ctx_.events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
+    {
+        if (hit.target == session_->player() && hit.hpMax > 0)
+            shake_.hit(static_cast<float>(hit.hpLost) / static_cast<float>(hit.hpMax));
+    }));
 
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
@@ -81,6 +90,7 @@ void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
     battle_ = nullptr; // it was above this one, so it is gone already
+    subs_.clear();
     levelUp_.reset(); // before the session they hold
     popups_.reset();
     session_.reset();
@@ -129,6 +139,7 @@ void GameplayState::update(const FrameTime &frameTime)
 #endif
 
     levelUp_->update(static_cast<float>(frameTime.dt));
+    shake_.update(static_cast<float>(frameTime.dt));
     session_->tick(frameTime);
     followBattle(); // one that the tick began or ended
 }
@@ -152,6 +163,7 @@ void GameplayState::followBattle()
 
 void GameplayState::updateBlocked(const FrameTime &frameTime)
 {
+    shake_.update(static_cast<float>(frameTime.dt));
     if (session_ && !menuOpen_)
         session_->playOutEffects(static_cast<float>(frameTime.dt));
 }
@@ -162,7 +174,7 @@ void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
         return;
 
     const auto levelUp = levelUp_ ? levelUp_->shown() : std::nullopt;
-    renderer_.render(renderSystem, *session_, font_, levelUp);
+    renderer_.render(renderSystem, *session_, font_, levelUp, shake_.offset());
 }
 
 } // namespace pokemon_rpg

@@ -123,6 +123,25 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
+    void readCameraShake(JsonReader &in, CameraShakeConfig &shake)
+    {
+        const engine::Range<float> strength = in.range("strength", shake.strength);
+        if (strength.min >= 0.f)
+            shake.strength = strength;
+        else
+            in.error("strength", "min must be >= 0");
+        const float fullAt = in.optional("fullAt", shake.fullAt);
+        if (fullAt > 0.f && fullAt <= 1.f)
+            shake.fullAt = fullAt;
+        else
+            in.error("fullAt", "must be > 0 and <= 1");
+        const float duration = in.optional("duration", shake.duration);
+        if (duration >= 0.f)
+            shake.duration = duration;
+        else
+            in.error("duration", "must be >= 0");
+    }
+
     // "battle": the attack buffer, Hurt, the blink of a faint, the flash of a hit, how several opponents share the fight, the area's margin, the
     // times of a battle with a venue and the length of an Ending.
     void readBattle(JsonReader &in, BattleTuning &battle)
@@ -410,6 +429,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (evolution.ok())
                 readEvolution(evolution, manifest.evolution);
             evolution.finish();
+        }
+        if (in.contains("cameraShake"))
+        {
+            JsonReader shake = in.child("cameraShake");
+            if (shake.ok())
+                readCameraShake(shake, manifest.cameraShake);
+            shake.finish();
         }
         if (in.contains("battle"))
         {

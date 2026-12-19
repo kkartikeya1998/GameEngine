@@ -42,6 +42,8 @@ public:
     // Call once per real frame, before any state's render() runs.
     void beginFrame();
     void setCameraView(const CameraView &view);
+    // The view set last: what is submitted for the world is drawn with it.
+    const CameraView &cameraView() const { return currentCamera_; }
 
     // Queue a world-space sprite draw. Sorted by (layer, z) at endFrame(). A
     // sprite without a texture handle has its texturePath looked up in the

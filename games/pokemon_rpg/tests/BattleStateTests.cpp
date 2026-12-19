@@ -47,6 +47,7 @@
 
 namespace pokemon_rpg
 {
+using engine::CameraView;
 using engine::CollisionComponent;
 using engine::DirectionComponent;
 using engine::EngineServices;
@@ -63,6 +64,7 @@ using engine::RenderSystem;
 using engine::ResourceCache;
 using engine::StateMachine;
 using engine::Subscription;
+using engine::Vec2f;
 using engine::Vec2i;
 using engine::Vec2u;
 using engine::VelocityComponent;
@@ -189,6 +191,26 @@ namespace
             return drawn;
         }
 
+        // A hit on `target` that took half its health, delivered as at a frame's end.
+        void hit(EntityID target)
+        {
+            CombatantDamaged damaged;
+            damaged.target = target;
+            damaged.used = content.assets.handle<MoveMetadata>("tackle");
+            damaged.hpLost = 10;
+            damaged.hpMax = 20;
+            events.publish(damaged);
+            events.dispatch();
+        }
+
+        // How far the world is drawn now from where the session's camera is.
+        Vec2f shake()
+        {
+            const CameraView view = draw().worldView;
+            const CameraView still = session().cameraView().value();
+            return {view.centerX - still.centerX, view.centerY - still.centerY};
+        }
+
         // Whether the line at a led team's next Pokemon is drawn now.
         bool lineShown()
         {
@@ -297,6 +319,48 @@ TEST_SUITE("BattleState")
         f.frame({Key::Num1});
         REQUIRE(f.dash() != nullptr);
         CHECK(f.dash()->dir.x < -0.9f); // away from the opponent, which is on the right
+    }
+
+    TEST_CASE("a hit on the player shakes what is drawn and not the camera, for a moment; one on another doesn't (D191)")
+    {
+        Fixture f;
+        f.startBattle();
+        const CameraView still = f.session().cameraView().value();
+        f.hit(f.wild);
+        f.frame();
+        CHECK(f.shake() == Vec2f{});
+
+        f.hit(f.session().player());
+        f.frame();
+        CHECK(f.shake() != Vec2f{});
+        CHECK(f.session().cameraView()->centerX == still.centerX); // the aim goes through it
+        CHECK(f.session().cameraView()->centerY == still.centerY);
+        for (int i = 0; i < 20; ++i) // it lasts 0.3 s
+            f.frame();
+        CHECK(f.shake() == Vec2f{});
+    }
+
+    TEST_CASE("a shake runs out under a dialogue and a menu (D191)")
+    {
+        Fixture f;
+        f.startBattle();
+        f.hit(f.session().player());
+        SUBCASE("dialogue")
+        {
+            f.states.push(StateFactory::makeDialogue(f.ctx, "Hey."));
+            f.frame();
+            REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
+        }
+        SUBCASE("pause")
+        {
+            f.frame({Key::Escape});
+            REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Pause"});
+        }
+        CHECK(f.shake() != Vec2f{});
+        for (int i = 0; i < 20; ++i)
+            f.frame();
+        CHECK(f.stack().size() == 3);
+        CHECK(f.shake() == Vec2f{});
     }
 
     TEST_CASE("the state goes as the battle ends, and the player has exploration's keys again")

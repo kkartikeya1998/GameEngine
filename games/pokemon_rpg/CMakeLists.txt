@@ -78,6 +78,7 @@ add_library(pokemon_rpg STATIC
     src/state/BattleHudRenderer.cpp
     src/state/FeedbackPopups.cpp
     src/state/LevelUpNotice.cpp
+    src/state/CameraShake.cpp
     src/state/SendOutNotice.cpp
     src/state/GameplayBindings.cpp
     src/state/MapRenderer.cpp

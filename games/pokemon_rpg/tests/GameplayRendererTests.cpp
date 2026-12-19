@@ -15,6 +15,7 @@
 #include "FrameFixture.h"
 #include "TestAssets.h"
 #include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
@@ -131,6 +132,30 @@ TEST_SUITE("GameplayRenderer")
 #endif
         CHECK(fixture.frame.calls == expected);
         CHECK(fixture.frame.spriteFlash == std::vector<float>{0.5f});
+    }
+
+    TEST_CASE("a shake moves the view, not the session's, and not past the map's edge (D191)")
+    {
+        Fixture fixture; // a map of 1280 x 768 px and a view of 1024 x 576
+        const CameraView still = fixture.camera;
+        const CameraView moved = fixture.drawWorld(FontHandle{}, Vec2f{6.f, -4.f});
+        CHECK(sameView(moved, CameraView{still.centerX + 6.f, still.centerY - 4.f, 1024.f, 576.f}));
+        CHECK(sameView(fixture.frame.worldView, moved));
+        CHECK(sameView(fixture.session->cameraView().value(), still));
+        CHECK(sameView(fixture.drawWorld(FontHandle{}), still));
+
+        Registry &registry = fixture.session->world().registry();
+        auto &camera = *registry.get<engine::CameraComponent>(fixture.session->camera());
+        camera.centerX = 512.f; // in the top left corner
+        camera.centerY = 288.f;
+        CHECK(sameView(fixture.drawWorld(FontHandle{}, Vec2f{-6.f, -4.f}), CameraView{512.f, 288.f, 1024.f, 576.f}));
+        CHECK(sameView(fixture.drawWorld(FontHandle{}, Vec2f{6.f, 4.f}), CameraView{518.f, 292.f, 1024.f, 576.f}));
+        camera.centerX = 1280.f - 512.f; // in the bottom right one
+        camera.centerY = 768.f - 288.f;
+        CHECK(sameView(fixture.drawWorld(FontHandle{}, Vec2f{6.f, 4.f}), CameraView{768.f, 480.f, 1024.f, 576.f}));
+        camera.centerX = 640.f; // a view wider than the map stays in its middle
+        camera.viewWidth = 2000.f;
+        CHECK(sameView(fixture.drawWorld(FontHandle{}, Vec2f{6.f, 0.f}), CameraView{640.f, 480.f, 2000.f, 576.f}));
     }
 
     TEST_CASE("a sprite is drawn at its position plus its frame's offset times its scale")

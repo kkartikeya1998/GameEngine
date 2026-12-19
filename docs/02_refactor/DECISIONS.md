@@ -1936,6 +1936,8 @@ A pure function of how long it has been hurt; the renderer takes the larger of i
 
 ### D191: The camera shakes by the share of health the player lost, and only what is drawn moves · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI03
 `GameplayState` owns the shake. `GameSession::cameraView()` stays still, so an attack goes where the mouse points.
+What a battle draws in the world (the aim marker, the area) takes its view from the new `RenderSystem::cameraView()`, the one this frame is drawn with: so the marker stays under the mouse, and `BattleState` needn't know of the shake.
+A new hit starts the shake again, as strong as itself or as what is left of the one before, whichever is more.
 
 ### D192: A popup's decorators are functions by value in one list · **Accepted** (owner, 2026-12-19: whatever fits the design); how is **Proposed** (session) · effect_improvements EI04
 Each takes a popup and gives back one with what it knows added. The wording: "Super effective!", "Not very effective", and "No effect" in grey (owner).

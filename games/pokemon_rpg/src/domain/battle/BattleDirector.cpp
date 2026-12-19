@@ -648,11 +648,12 @@ bool BattleDirector::apply(const MoveHit &hit)
     Vec2f where{0.f, 0.f};
     if (const auto *pos = registry_.get<PositionComponent>(hit.target))
         where = {pos->x, pos->y};
-    (void)health_.damage(hit.target, amount); // the event reports the move's damage, even past 0 HP
+    const int hpLost = health_.damage(hit.target, amount); // the event reports the move's damage too, even past 0 HP
+    const int hpMax = registry_.get<HealthComponent>(hit.target)->maxHP; // it has HP, checked above
     const int hpLeft = hpOf(registry_, hit.target);
     events_.publish(
-        CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, input.effectiveness, where, hit.move,
-                         bodyMiddle(registry_, hit.target).value_or(where)});
+        CombatantDamaged{hit.attacker, hit.target, move.name, amount, hpLeft, hpLost, hpMax, input.effectiveness, where,
+                         hit.move, bodyMiddle(registry_, hit.target).value_or(where)});
     LOG_DEBUG(std::format("BattleDirector: {} hit {} with {} for {} (x{}), {} HP left", hit.attacker.index,
                           hit.target.index, move.name, amount, input.effectiveness, hpLeft));
 
