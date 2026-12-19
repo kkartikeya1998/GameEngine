@@ -31,6 +31,7 @@
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextPlacement.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/presence/Presence.h"
@@ -514,6 +515,42 @@ TEST_SUITE("GameplayRenderer")
         fixture.session->world().registry().add<ElevationComponent>(fixture.session->player());
         fixture.config.shadow = ShadowConfig{};
         CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"});
+    }
+
+    TEST_CASE("a dropped item is drawn raised while it bounces, over a shadow as wide as its picture, and plain after it (D195)")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        fixture.addBox(); // stands for the item: a picture of 30 x 10 px, 10 px below the player
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent player = fixture.playerPosition();
+        const Vec2f at{player.x, player.y + 10.f};
+        EntityID item;
+        registry.each<SpriteAssetComponent>([&](EntityID id, const SpriteAssetComponent &)
+        {
+            if (id != fixture.session->player())
+                item = id;
+        });
+        const auto foot = [&]
+        {
+            for (const SpriteDraw &sprite : fixture.frame.sprites)
+                if (sprite.textureRect.size.x == 30)
+                    return sprite.bounds().position.y + sprite.bounds().size.y;
+            FAIL("no item drawn");
+            return 0.f;
+        };
+
+        registry.add<DropBounceComponent>(item, DropBounceComponent{0.1f, 16.f});
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"shadow", "player", "box"}); // its depth stays
+        CHECK(foot() == doctest::Approx(at.y - 16.f));
+        CHECK(fixture.shadow().scale == doctest::Approx(1.5f * 0.75f)); // 30 px, 3/4 at half the jump's height
+        const FloatRect shadow = fixture.shadow().bounds();
+        CHECK(shadow.position.x + shadow.size.x / 2.f == doctest::Approx(at.x));
+        CHECK(shadow.position.y + shadow.size.y / 2.f == doctest::Approx(at.y - 6.f)); // 12 px high on the ground
+
+        registry.remove<DropBounceComponent>(item);
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"});
+        CHECK(foot() == doctest::Approx(at.y));
     }
 
     TEST_CASE("only a Debug build draws the box a move hits with, and not with the colliders' debug rects")

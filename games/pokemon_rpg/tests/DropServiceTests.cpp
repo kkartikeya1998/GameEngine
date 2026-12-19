@@ -28,6 +28,7 @@
 #include "pokemon_rpg/ecs/GameComponents.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
@@ -313,6 +314,7 @@ TEST_SUITE("DropService")
         CHECK(items[0].quantity == 2);
         CHECK(items[0].at == Vec2f{300.f, 300.f});
         CHECK(items[0].dropped);
+        CHECK(f.registry.has<DropBounceComponent>(items[0].id)); // it is in its place at once, only its picture bounces
         CHECK(f.spatial.contains(items[0].id));
         CHECK_FALSE(f.registry.get<CollisionComponent>(items[0].id)->solid);
         CHECK(f.nothingDrawn()); // a chance of 1 is no chance
@@ -432,6 +434,7 @@ TEST_SUITE("DropService")
         const std::vector<Lying> items = lying(f.registry);
         REQUIRE(items.size() == 1);
         CHECK(items[0].at == Content::kWild);
+        CHECK_FALSE(f.registry.has<DropBounceComponent>(items[0].id)); // it lies still
         CHECK(f.count("potion") == 0);
     }
 
@@ -482,8 +485,11 @@ TEST_SUITE("DropService")
 
         REQUIRE(f.session.battles().phase() == BattlePhase::SendOut);
         *f.registry.get<PositionComponent>(player) = PositionComponent{items[0].at.x, items[0].at.y};
-        f.frame();
-        f.frame();
+        for (int i = 0; i < 20; ++i) // it lands after 0.4 s
+            f.frame();
+        CHECK(f.count("potion") == 0);
+        for (int i = 0; i < 10; ++i)
+            f.frame();
         CHECK(f.session.battles().isRunning());
         CHECK(f.count("potion") == 2);
         CHECK(lying(f.registry).empty());

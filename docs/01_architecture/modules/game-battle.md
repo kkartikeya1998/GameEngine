@@ -384,6 +384,8 @@ They go on living, but don't get in its way. This is the open world's; in a team
 
 - It lies where the opponent stood, or at the nearest spot within 2 tiles where the player could be on foot (`FreeSpot`): a flyer may be beaten over water. No such spot: no drop, and a line in the log.
   The spot is looked for as the player, so that a team's drop stays inside the field's edge.
+- It jumps up and bounces twice (`DropBounce`, `game.json` `dropBounce`, effect_improvements EI08, D195), and can be picked up from its first landing on, after 0.4 s. Its place is fixed from the
+  start: only its picture is raised, with a shadow on the ground. It goes on under a dialogue.
 - It stays until it is picked up or the map changes; after a team's battle it lies in the field, in the open world. The team comes back after a loss and drops again, as it gives exp again.
 - The event arrives after the tick. If that tick changed the map, the event's player is gone with the old one, and nothing is dropped on the new one.
 - The item is the prefab `prefabs/items/<item>`; that each has one is checked at load (`SessionContent::checkDrops`). "+1 Potion" over the player says it was picked up (`FeedbackPopups`).

@@ -8,10 +8,13 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
@@ -28,6 +31,8 @@ using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::ResolvedSprite;
 using engine::Sheet;
+using engine::SpriteAssetComponent;
+using engine::SpriteFrameComponent;
 using engine::Vec2f;
 
 float ShadowRenderer::shrink(float height, float jumpHeight)
@@ -69,6 +74,15 @@ void ShadowRenderer::submit(RenderSystem &renderSystem, const Registry &registry
         return;
     const IntRect rect = frame->second;
     const Vec2f size{static_cast<float>(rect.size.x), static_cast<float>(rect.size.y)}; // image px
+    const auto draw = [&](const AABB &footprint, const ElevationComponent &elevation)
+    {
+        const Placement shadow = place(footprint, elevation, size.x * sheet->scale, jumpHeight);
+        const float scale = shadow.width / size.x;
+        // Bottom-centred, so the frame's centre is on the footprint's.
+        const ResolvedSprite sprite{sheet->imagePath, rect, sheet->pixelsPerTile, scale, shadow.centre.x,
+                                    shadow.centre.y + size.y * scale / 2.f};
+        renderSystem.submit(shadow.layer, shadow.depth, sprite, RenderAnchor::CenterBottom);
+    };
 
     registry.each<ElevationComponent, PositionComponent>(
         [&](EntityID id, const ElevationComponent &elevation, const PositionComponent &pos)
@@ -80,12 +94,20 @@ void ShadowRenderer::submit(RenderSystem &renderSystem, const Registry &registry
         const AABB footprint = collision ? collision->resolve(pos.x, pos.y)
                                : faint   ? faint->footprint
                                          : AABB{pos.x, pos.y, 0.f, 0.f};
-        const Placement shadow = place(footprint, elevation, size.x * sheet->scale, jumpHeight);
-        const float scale = shadow.width / size.x;
-        // Bottom-centred, so the frame's centre is on the footprint's.
-        const ResolvedSprite sprite{sheet->imagePath, rect, sheet->pixelsPerTile, scale, shadow.centre.x,
-                                    shadow.centre.y + size.y * scale / 2.f};
-        renderSystem.submit(shadow.layer, shadow.depth, sprite, RenderAnchor::CenterBottom);
+        draw(footprint, elevation);
+    });
+
+    // An item that bounces: as wide as its picture, which is narrower than its collider,
+    // and at the picture's foot, so that the item covers most of it when it lands.
+    registry.each<DropBounceComponent, SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
+        [&](EntityID, const DropBounceComponent &bounce, const SpriteAssetComponent &asset,
+            const SpriteFrameComponent &picture, const PositionComponent &pos)
+    {
+        const float width = static_cast<float>(picture.textureRect.size.x) * asset.renderScale;
+        const float height = size.y * width / size.x;
+        ElevationComponent raised; // over the map's ground
+        raised.z = bounce.z;
+        draw(AABB{pos.x - width / 2.f, pos.y - height, width, height}, raised);
     });
 }
 

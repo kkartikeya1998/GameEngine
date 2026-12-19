@@ -1960,6 +1960,8 @@ The script also turns the foam by a quarter, so it points right like all art, an
 
 ### D195: A dropped item bounces, and can be picked up from its first landing on · **Accepted** (owner, 2026-12-19); how is **Proposed** (session) · effect_improvements EI08, adds to D187
 Only its drawing is raised; its place is fixed from the start. Items of the map and from scripts lie still.
+The bounces follow one gravity, so `game.json` `dropBounce` needs only the first arc, how many bounces and the share of the speed a landing keeps: 0.4 tiles in 0.4 s, then 0.14 and 0.05.
+While it bounces it has a shadow as wide as its picture, not as its collider, which is twice that; lying still it has none, like the items of the map.
 
 ### D196: A state is given only what it uses · **Accepted** (owner, 2026-12-20); how is **Proposed** (session) · state_cleanup SC01
 The overlays get a `UiContext` (input, states, resources, the UI font) and their own service, not the whole `GameContext`. `GameplayState` keeps that, as it makes the session.

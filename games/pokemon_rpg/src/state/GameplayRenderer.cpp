@@ -26,6 +26,7 @@
 #include "pokemon_rpg/ecs/graphics/TextPlacement.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 
@@ -152,7 +153,8 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
 #endif
         // Raised by its z, and in front of what it stands on or is over (docs/10_height, *The model* 6).
         const auto *pose = registry.get<EffectPoseComponent>(id); // a move's effect
-        const float z = elevation ? elevation->z : (pose ? pose->z : 0.f);
+        const auto *bounce = registry.get<DropBounceComponent>(id); // an item that was just dropped
+        const float z = elevation ? elevation->z : pose ? pose->z : bounce ? bounce->z : 0.f;
         const float depth = elevation ? spriteDepth(asset, pos, elevation->floor) : spriteDepth(asset, pos);
         // The frame's offset (the clip's pivot, image px) moves the drawing, not the depth.
         ResolvedSprite sprite{frame.texturePath, frame.textureRect, frame.sourceTileSize, asset.renderScale,

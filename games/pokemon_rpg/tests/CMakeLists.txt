@@ -75,6 +75,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     ExperienceTests.cpp
     HealthServiceTests.cpp
     ProgressionServiceTests.cpp
+    DropBounceTests.cpp
     DropServiceTests.cpp
     EvolutionServiceTests.cpp
     EvolutionTimelineTests.cpp

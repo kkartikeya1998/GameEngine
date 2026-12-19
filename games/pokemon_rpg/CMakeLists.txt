@@ -56,6 +56,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/player/PlayerCarryOver.cpp
     src/ecs/collision/CollisionQuery.cpp
     src/ecs/inventory/InventoryRules.cpp
+    src/ecs/interaction/DropBounce.cpp
     src/ecs/interaction/ItemPickup.cpp
     src/ecs/interaction/WarpSystem.cpp
     src/ecs/interaction/InteractionSystem.cpp

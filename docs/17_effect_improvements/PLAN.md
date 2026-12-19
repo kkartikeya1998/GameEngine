@@ -1,6 +1,6 @@
 # Effect improvements plan
 
-Status: **settled**, EI01 to EI04 built (2026-12-19). Progress and the handover for the next step: [PROGRESS.md](PROGRESS.md). Decisions: D189–D195 in
+Status: **built**, EI01 to EI08 (2026-12-20). Progress and the handover for the next step: [PROGRESS.md](PROGRESS.md). Decisions: D189–D195 in
 [DECISIONS.md](../02_refactor/DECISIONS.md). Branch: `effect_improvements`. Commits: `[Effects EINN] <summary>`.
 ⚑ marks a change of a public API or of the content format. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 It builds on the [move effects](../15_move_effects/README.md) and the [battle state](../16_battle_state/README.md).

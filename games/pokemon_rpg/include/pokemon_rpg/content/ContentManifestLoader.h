@@ -22,6 +22,7 @@ namespace pokemon_rpg
 //     "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8,
 //                    "hold": 0.5, "fadeOut": 0.6 },
 //     "cameraShake": { "strength": [2, 10], "fullAt": 0.5, "duration": 0.3 },
+//     "dropBounce": { "height": 0.4, "airTime": 0.4, "bounces": 2, "speedKept": 0.6 },
 //     "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
 //     "shadow": { "sheet": "fx", "frame": "shadow" },
 //     "playerHud": { "margin": [16, 16], "textSize": 22, "gap": 4, "hpBarSize": [160, 6],
@@ -31,7 +32,7 @@ namespace pokemon_rpg
 //                       "barSize": [180, 4], "waitingAlpha": 0.45 },
 //     "battleArea": { "lineWidth": 3, "colors": { "line": [r, g, b, a], "fill": ..., "outside": ... } } }
 // The first three are required; "healthBar", "aimMarker", "experience",
-// "battle", "evolution", "cameraShake", "jump", "playerHud", "opponentList", "battleArea" and each of their keys are
+// "battle", "evolution", "cameraShake", "dropBounce", "jump", "playerHud", "opponentList", "battleArea" and each of their keys are
 // optional (the built-in values of their GameConfig.h structs otherwise). "shadow" is optional (no shadow
 // without it), but given, both its keys are required and non-empty. Nothing
 // else is allowed. The font is resolved with `resolver`; the two ids and the

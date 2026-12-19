@@ -142,6 +142,30 @@ namespace
             in.error("duration", "must be >= 0");
     }
 
+    void readDropBounce(JsonReader &in, DropBounceConfig &bounce)
+    {
+        const float height = in.optional("height", bounce.height);
+        if (height >= 0.f)
+            bounce.height = height;
+        else
+            in.error("height", "must be >= 0");
+        const float airTime = in.optional("airTime", bounce.airTime);
+        if (airTime >= 0.f)
+            bounce.airTime = airTime;
+        else
+            in.error("airTime", "must be >= 0");
+        const int bounces = in.optional("bounces", bounce.bounces);
+        if (bounces >= 0)
+            bounce.bounces = bounces;
+        else
+            in.error("bounces", "must be >= 0");
+        const float speedKept = in.optional("speedKept", bounce.speedKept);
+        if (speedKept > 0.f && speedKept <= 1.f)
+            bounce.speedKept = speedKept;
+        else
+            in.error("speedKept", "must be > 0 and <= 1");
+    }
+
     // "battle": the attack buffer, Hurt, the blink of a faint, the flash of a hit, how several opponents share the fight, the area's margin, the
     // times of a battle with a venue and the length of an Ending.
     void readBattle(JsonReader &in, BattleTuning &battle)
@@ -436,6 +460,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (shake.ok())
                 readCameraShake(shake, manifest.cameraShake);
             shake.finish();
+        }
+        if (in.contains("dropBounce"))
+        {
+            JsonReader bounce = in.child("dropBounce");
+            if (bounce.ok())
+                readDropBounce(bounce, manifest.dropBounce);
+            bounce.finish();
         }
         if (in.contains("battle"))
         {

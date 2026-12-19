@@ -11,6 +11,7 @@
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
@@ -95,6 +96,7 @@ void DropService::drop(const std::string &item, int quantity, Vec2f at, EntityID
     position->y = spot->y;
     spatial_.insert(id, collider->resolve(spot->x, spot->y));
     registry_.add<DroppedComponent>(id);
+    registry_.add<DropBounceComponent>(id);
     LOG_DEBUG(std::format("DropService: {} x{} at ({}, {})", item, quantity, spot->x, spot->y));
 }
 

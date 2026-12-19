@@ -32,7 +32,8 @@ struct OpponentDefeated;
 // or at the nearest spot within kReachTiles where the player could be on foot: in the map,
 // on ground one can walk on (a flyer may be beaten over water), in nothing solid,
 // and inside the edge of a battle's field. Without such a spot there is no drop.
-// It stays until it is picked up or the map changes.
+// It bounces there (DropBounce, D195), can be picked up from its first landing on,
+// and stays until it is or the map changes.
 //
 // The event arrives after the tick, when a map change may have replaced the world
 // the opponent was in. Then the event's player is gone too, and nothing is dropped.

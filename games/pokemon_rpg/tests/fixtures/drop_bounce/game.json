@@ -1,0 +1,6 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "dropBounce": { "height": 0, "bounces": 0 }
+}

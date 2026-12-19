@@ -134,6 +134,19 @@ struct TeamDropConfig
     bool enabled() const { return !item.empty(); }
 };
 
+// How a dropped item jumps up and bounces before it lies still (DropBounce, D195):
+// it rises `height` tiles and lands after `airTime` s, then bounces `bounces` times.
+// A landing leaves it `speedKept` of its speed, so each arc lasts that share of the
+// one before and rises its square. It can be picked up after `airTime`. An `airTime`
+// of 0 turns it off. game.json's "dropBounce" sets these; the values here are what it leaves out.
+struct DropBounceConfig
+{
+    float height = 0.4f;
+    float airTime = 0.4f;
+    int bounces = 2;
+    float speedKept = 0.6f; // above 0, at most 1
+};
+
 // The evolution animation (docs/06_exp_evo ARCHITECTURE §5.4, EvolutionTimeline):
 // the sprite fades to white over `fadeIn` s, then the form alternates for
 // `swaps` intervals, the first `firstInterval` s long and each next one
@@ -255,7 +268,7 @@ struct ShadowConfig
 // are in the prefabs; the look of the health bars, the aim marker and the battle area is in
 // game.json (PokemonGame copies ContentManifest::healthBar, ::aimMarker and ::battleArea
 // into battle, D58, D59, D140), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution), the shake's (::cameraShake)
-// and the jump's (::jump), the shadow's (::shadow), the flight's (::flight) and what a team's members drop (::teamDrops). Built once by PokemonGame, which
+// and the jump's (::jump), the shadow's (::shadow), the flight's (::flight) and what a team's members drop (::teamDrops) and how a drop bounces (::dropBounce). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -279,6 +292,7 @@ struct GameConfig
     BattleConfig battle;
     ExperienceConfig experience;
     TeamDropConfig teamDrops;
+    DropBounceConfig dropBounce;
     PlayerHudConfig playerHud;
     OpponentListConfig opponentList;
     EvolutionConfig evolution;

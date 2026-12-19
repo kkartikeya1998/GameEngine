@@ -54,6 +54,7 @@
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
@@ -1754,6 +1755,33 @@ TEST_SUITE("GameSession")
         REQUIRE_FALSE(session->battles().isRunning());
         CHECK(potions() == 5);
         CHECK_FALSE(registry.alive(lying));
+    }
+
+    TEST_CASE("a dropped item goes on bouncing under an overlay, in its place, and is picked up after it (D195)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID item = spawnAtPlayer(*session);
+        registry.add<WorldItemComponent>(item, "potion", 1);
+        registry.add<CollisionComponent>(item, -8.f, -16.f, 16.f, 16.f, false);
+        registry.add<DroppedComponent>(item);
+        registry.add<DropBounceComponent>(item);
+        const float y = registry.get<PositionComponent>(item)->y;
+
+        session->tick(frame(0.1, 6), ActorIntentComponent{});
+        REQUIRE(registry.alive(item)); // the player stands on it, but it hasn't landed
+        session->tickUnderOverlay(frame(0.1, 6));
+        CHECK(registry.get<DropBounceComponent>(item)->z == doctest::Approx(0.4f * f.config.tileSize).epsilon(0.001));
+        CHECK(registry.get<PositionComponent>(item)->y == y);
+        session->tickUnderOverlay(frame(0.7, 42));
+        REQUIRE(registry.alive(item));
+        CHECK_FALSE(registry.has<DropBounceComponent>(item));
+        CHECK(session->inventory().count(session->player(), "potion") == 0);
+
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        CHECK_FALSE(registry.alive(item));
+        CHECK(session->inventory().count(session->player(), "potion") == 1);
     }
 
     TEST_CASE("a proximity zone entered in a battle doesn't start its script when the battle ends")

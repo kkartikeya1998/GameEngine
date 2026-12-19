@@ -10,7 +10,8 @@
 // optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle"), fixtures/flight/ and
 // fixtures/broken/flight/ (the optional "flight"), fixtures/opponent_list/ and fixtures/broken/opponent_list/ (the
 // optional "opponentList"), fixtures/battle_area/ and fixtures/broken/battle_area/ (the optional "battleArea"),
-// fixtures/team_drops/ and fixtures/broken/team_drops/ (the optional "teamDrops").
+// fixtures/team_drops/ and fixtures/broken/team_drops/ (the optional "teamDrops"), fixtures/drop_bounce/ and
+// fixtures/broken/drop_bounce/ (the optional "dropBounce").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -345,6 +346,37 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "cameraShake.fullAt: must be > 0 and <= 1" +
               "\n  " + at + "cameraShake.duration: must be >= 0" +
               "\n  " + at + "cameraShake.pace: unknown key");
+    }
+
+    TEST_CASE("dropBounce sets the bounce of a drop, 0 allowed, and a key it leaves out keeps its built-in value")
+    {
+        const auto load = [](const char *fixture)
+        { return ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture(fixture))).dropBounce; };
+        const DropBounceConfig builtIn;
+        const DropBounceConfig none = load("content");
+        CHECK(none.height == builtIn.height);
+        CHECK(none.airTime == builtIn.airTime);
+        CHECK(none.bounces == builtIn.bounces);
+        CHECK(none.speedKept == builtIn.speedKept);
+
+        const DropBounceConfig set = load("drop_bounce");
+        CHECK(set.height == 0.f);
+        CHECK(set.airTime == builtIn.airTime);
+        CHECK(set.bounces == 0);
+        CHECK(set.speedKept == builtIn.speedKept);
+    }
+
+    TEST_CASE("a broken dropBounce lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/drop_bounce").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 5 errors:"
+              "\n  " + at + "dropBounce.height: must be >= 0" +
+              "\n  " + at + "dropBounce.airTime: must be >= 0" +
+              "\n  " + at + "dropBounce.bounces: must be >= 0" +
+              "\n  " + at + "dropBounce.speedKept: must be > 0 and <= 1" +
+              "\n  " + at + "dropBounce.spin: unknown key");
     }
 
     TEST_CASE("without a battle section its values are the built-in ones; battle sets them")

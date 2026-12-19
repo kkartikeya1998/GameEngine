@@ -212,16 +212,16 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "KeepClear", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "KeepClear", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "DropBounce", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText", "MoveEffect"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "OneShotAnimation", "Camera"});
-        CHECK(f.scheduler.size() == 35);
+        CHECK(f.scheduler.size() == 36);
     }
 
-    TEST_CASE("the table says in which modes each system runs, and only five do under an overlay (D198)")
+    TEST_CASE("the table says in which modes each system runs, and only six do under an overlay (D198)")
     {
         Fixture f;
         CHECK(f.systems.size() == f.scheduler.size());
@@ -234,14 +234,16 @@ TEST_SUITE("SessionSchedule")
                     "BattleResolve", "HealthBar"});
         CHECK(f.systemsOf(RunsIn::Exploration) == Names{"InteractionDetect", "EvolutionCheck"});
 
-        CHECK(f.systemsOf(RunsIn::World | RunsIn::Overlay) == Names{"Lifetime", "FloatingText", "MoveEffect"});
+        CHECK(f.systemsOf(RunsIn::World | RunsIn::Overlay) ==
+              Names{"DropBounce", "Lifetime", "FloatingText", "MoveEffect"});
         CHECK(f.systemsOf(RunsIn::Exploration | RunsIn::Overlay) == Names{"BattleAftermath"});
         CHECK(f.systemsOf(RunsIn::Overlay) == Names{"OneShotAnimation"});
         Names underOverlay;
         for (const SessionSystem &system : f.systems)
             if (contains(system.runsIn, RunsIn::Overlay))
                 underOverlay.emplace_back(system.name);
-        CHECK(underOverlay == Names{"BattleAftermath", "Lifetime", "FloatingText", "MoveEffect", "OneShotAnimation"});
+        CHECK(underOverlay == Names{"BattleAftermath", "DropBounce", "Lifetime", "FloatingText", "MoveEffect",
+                                    "OneShotAnimation"});
     }
 
     TEST_CASE("without a battle none of the battle's systems run, and in one none of exploration's (D184)")

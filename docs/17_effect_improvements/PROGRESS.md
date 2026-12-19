@@ -2,46 +2,22 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: EI07 to be tested and seen, then EI08, "Dropped items bounce"
+## Next step: EI08 to be tested and seen; then the plan is finished
 
-**For the owner first (EI07):**
+**For the owner (EI08):**
 
 ```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="ShippedContent,SessionContent,MoveEffect,Wave,GameSession"
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DropBounce,DropService,GameSession,SessionSchedule,GameplayRenderer,ContentManifestLoader,ShippedContent"
 build-debug\PokemonRPG.exe
 ```
 
-On route_1, Surf (key 2) in all directions: two lines of blue foam whose white crests cross, the front on the front of the magenta box. To look at: a wave to the side is 1.3 tiles tall on the
-screen but has one depth, so it covers some and is covered by others. If that looks wrong, it is drawn on the ground, below everyone (`showTravel` and `showWaveEnd`, the layer).
+Beat wild Pokemon until a potion drops (25 %), or a team's members, which drop coins in half of the cases. The item jumps up, bounces twice and lies still; standing on it, it is picked up at its
+first landing. Win into a dialogue: it goes on bouncing under it. To look at: its shadow is gone once it lies still; if that can be seen as a jump, dropped items could keep one.
+The numbers are in `game.json` `dropBounce`.
 
-**Goal of EI08.** A dropped item jumps up and bounces twice, and can be picked up from its first landing on. Plan: [EI08](PLAN.md#ei08-dropped-items-bounce--s). Decision: D195. Size S.
+**Open from EI07:** whether its tests were run isn't written down. Seen it was: the owner corrected the foam afterwards (0e11fa0, two flips).
 
-**How it works today (read in the source, 2026-12-19):**
-
-- `DropService::drop` spawns the prefab, puts it on a free spot, in the spatial index, and adds `DroppedComponent`. The item lies there at once.
-- `SessionSchedule`'s item step walks the world items the player overlaps and calls `ItemPickup::pickup`; in a battle only those with a `DroppedComponent` (`onlyDropped`).
-- `GameplayRenderer` raises a sprite by its `ElevationComponent::z`, or else by its `EffectPoseComponent::z`. `ShadowRenderer` draws a shadow for whoever has an `ElevationComponent`.
-- `GameSession::tickUnderOverlay` runs the schedule's systems with `RunsIn::Overlay` under a dialogue, once no battle runs: lifetimes, popups, one-shots (state_cleanup SC03, D198). The bounce has to be aged there too.
-- `cameraShake` is the model for a block of numbers in `game.json`: `ContentManifestLoader`, `ContentManifest`, `GameConfig`, `PokemonGame`.
-
-**What to change, in this order:**
-
-1. `DropBounceComponent { age }` and the pure `DropBounce::heightAt(t, config)`: up 0.4 tiles and down in 0.4 s, then two smaller ones, still after about 0.8 s. `game.json` `dropBounce`.
-2. A system ages it, one line in the schedule with `RunsIn::World | RunsIn::Overlay`, and removes it when it lies still. `DropService` adds it.
-3. The item step leaves an item until its first landing.
-4. The renderer raises it, and its shadow lies below.
-
-**Watch out:**
-
-- It gets no `ElevationComponent`: that marks creatures (D195). So the shadow needs its own way in.
-- Place, depth and collision stay as they are: only the drawing is raised.
-- Tests that drop an item and pick it up at once have to wait for the landing (`DropServiceTests`, `SessionSchedule`, `GameSession`).
-
-**Tests:** the curve ends at 0; no pickup before the landing, one after it; nothing left over once it lies still; it goes on under a dialogue.
-
-**Documents to correct:** FORMAT (`game.json`), `game-ecs.md`, `game-session.md`, `game-state-ui.md`, the skill's recipe for drops if it names the pickup.
-
-**After it:** the plan is finished.
+**After it:** [state cleanup](../18_state_cleanup/PROGRESS.md), SC04.
 
 ## Status
 
@@ -56,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI05 | "No effect" as a fact of the battle ⚑ | done | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
 | EI06 | Surf is a thin front ⚑ | done | b769cab | 2026-12-19 | `WaveShape::width` and `depth`, `HitShape::convexOverlaps`, `convexEdge` and `boxTowards`. The format of `wave` changed. Both builds without warnings |
 | EI07 | Surf's new art | done, tests pending | 68b2f58 | 2026-12-19 | `scripts/make_surf_foam.py`, `water/surf-foam`; `tidal-wave` deleted. No C++ but a test. Both builds without warnings |
-| EI08 | Dropped items bounce | todo | | | |
+| EI08 | Dropped items bounce | done, tests pending | (this commit) | 2026-12-20 | `DropBounce`, `game.json` `dropBounce`. A new suite, `DropBounce`. On the branch `state_cleanup`, as it needs SC03. Both builds without warnings |
 
 ## Working rules
 
@@ -74,6 +50,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-20 | EI08 | Done as planned, after SC03 and on its branch, `state_cleanup`. The component keeps its height beside its age, so the renderers need no numbers. The bounces follow from one number, the share of the speed that a landing keeps. The shadow is as wide as the picture: the collider of an item is twice as wide. The tests weren't run, nor was the game |
 | 2026-12-19 | EI07 | Done, with the owner's wish: the second line is the mirror image of the first, from end to end, so the white crests cross. Not as planned: the script turns the foam by a quarter, so it points right and the game needs no exception for waves. The pack's sheet is in `scripts/art/`, which isn't shipped. Seen in a picture made from the sheet, not in the game; the tests weren't run. The handover for EI08 written from the source |
 | 2026-12-19 | EI06 | The owner ran the tests (all pass) and the game: Surf works well, the numbers stay. A wish for EI07: one of the two lines of foam is the mirror image of the other |
 | 2026-12-19 | EI06 | Done as planned, with the proposed numbers. The wave's back starts at its user's middle, so it reaches 3 tiles as before. `convexOverlaps` and `convexEdge` took the place of the triangle's own functions. The placeholder of a wave without art is an upright box around the footprint, as no rectangle can be drawn turned. Opponents attack with Surf from 2.73 tiles instead of 2.85. The tests weren't run, nor was the game. The handover for EI07 written from the source and the pack |

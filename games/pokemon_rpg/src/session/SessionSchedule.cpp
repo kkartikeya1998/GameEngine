@@ -41,6 +41,7 @@
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
+#include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/ItemPickup.h"
@@ -159,7 +160,8 @@ namespace
     }
 
     // Grants every world item the player's box overlaps; in a battle only what a
-    // beaten Pokemon dropped (D185): the others wait until it is over.
+    // beaten Pokemon dropped (D185): the others wait until it is over. One that was
+    // just dropped waits until it has landed (D195).
     void itemPickups(SessionContext &ctx)
     {
         Registry &registry = ctx.registry;
@@ -177,6 +179,9 @@ namespace
         ctx.spatial.query(playerBox, [&](EntityID id)
         {
             if (!registry.has<WorldItemComponent>(id) || (onlyDropped && !registry.has<DroppedComponent>(id)))
+                return false;
+            if (const auto *bounce = registry.get<DropBounceComponent>(id);
+                bounce && !DropBounce::hasLanded(*bounce, ctx.config.dropBounce))
                 return false;
             const auto itemBox = SessionSpatial::boxOf(registry, id, ctx.map.getTileSize());
             if (itemBox && playerBox.intersects(*itemBox))
@@ -356,6 +361,10 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
     // collision, and FloatingText places the popups.
     s.add(Stage::FixedUpdate, "VelocityIntegration", RunsIn::World, [](SessionContext &ctx, float dt)
           { VelocityIntegrationSystem::update<MovementStateComponent>(ctx.registry, dt); });
+    // Before ItemPickup, so an item can be picked up in the step it lands in. Under an overlay
+    // too, or it would hang in the air.
+    s.add(Stage::FixedUpdate, "DropBounce", RunsIn::World | RunsIn::Overlay, [](SessionContext &ctx, float dt)
+          { DropBounce::update(ctx.registry, ctx.config.dropBounce, ctx.config.tileSize, dt); });
     s.add(Stage::FixedUpdate, "ItemPickup", RunsIn::World, [](SessionContext &ctx, float) { itemPickups(ctx); });
     // After every move of the step, so the player's box is where it ends up.
     // The change itself waits for the end of the tick.

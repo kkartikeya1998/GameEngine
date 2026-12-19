@@ -76,7 +76,7 @@ assets/
 
 `game.json` names the scene the game starts in, the player's prefab and the fonts, which are required, and the look of
 the battle health bars, the aim marker and the player HUD, the battle's attack buffer, the pace of levelling, the
-evolution animation's timing, the jump, the flyers' hover, the shadow and what a team's members drop, which are optional:
+evolution animation's timing, the jump, the flyers' hover, the shadow, what a team's members drop and how a drop bounces, which are optional:
 
 ```json
 {
@@ -91,6 +91,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow and what a
   },
   "experience": { "scale": 1 },
   "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
+  "dropBounce": { "height": 0.4, "airTime": 0.4, "bounces": 2, "speedKept": 0.6 },
   "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "hitFlash": 0.08, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
               "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
@@ -159,6 +160,10 @@ evolution animation's timing, the jump, the flyers' hover, the shadow and what a
 - `teamDrops` (battle_state BS07, D187): what a beaten member of a led `team` may leave on the ground. Its leader drops what its
   species does (§4, `drops`). Without the section members drop nothing; given, `item` (an item with a prefab `prefabs/items/<item>`, §5.2) is required. `perLevel` (an
   integer >= 1, default 1) is how many for each of its levels, `chance` (> 0, at most 1, default 0.5) how often.
+- `dropBounce` (effect_improvements EI08, D195): how the item a beaten Pokemon drops jumps up and bounces; every key optional, with the values above
+  as built-in ones. It rises `height` tiles (>= 0) and lands after `airTime` seconds (>= 0), from when on it can be picked up. Then it bounces `bounces`
+  times (an integer >= 0): a landing leaves it `speedKept` (> 0, at most 1) of its speed, so each bounce lasts that share of the one before and rises the
+  square of it (0.14 and 0.05 tiles; it lies still after 0.78 s). Only its picture moves. An `airTime` of 0 turns it off.
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values
   above as built-in ones. The sprite fades to white over `fadeIn` (>= 0), then the forms alternate for `swaps`
   intervals (an integer >= 1; the last shows the new form), the first `firstInterval` long (> 0) and each next
@@ -441,7 +446,7 @@ map. The player is a Pokemon too: its prefab (`characters/player`, written by ha
 ### 5.2 Items on the ground
 
 What can be dropped (a species' `drops`, `teamDrops` in `game.json`) lies on the ground as the prefab `prefabs/items/<item id>`. It is checked at load: it must be there
-and no template, have a `worldItem` of that item, and a collider with `"solid": false`. The drop sets its own quantity.
+and no template, have a `worldItem` of that item, and a collider with `"solid": false`. The drop sets its own quantity, and bounces (`dropBounce`, §2); one placed in a map lies still.
 
 ```json
 { "extends": "items/pickup", "components": { "sprite": { "sheet": "items", "frame": "potion" }, "worldItem": { "item": "potion" } } }

@@ -85,6 +85,9 @@ struct ContentManifest
     // member of a led team leaves (D187), copied into GameConfig::teamDrops. Optional:
     // without it members leave nothing. SessionContent::load checks the item.
     TeamDropConfig teamDrops{};
+    // "dropBounce": how a dropped item bounces (D195), the same way as the battle's
+    // values (copied into GameConfig::dropBounce).
+    DropBounceConfig dropBounce{};
     // "cameraShake": how the picture shakes when the player is hit (D191), the same way
     // (copied into GameConfig::cameraShake).
     CameraShakeConfig cameraShake{};

@@ -134,7 +134,7 @@ classDiagram
 | Stage | Systems, in order |
 |---|---|
 | Input | (none) |
-| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`; an empty one in a battle's Intro, Ending and Outro, trainer_battle T01, battle_state BS02b) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03, W05) → `CreatureAI` → `BattleAI` (B11; only while `battles.phase()` is `Fighting`, trainer_battle T01) → `KeepClear` (BS03: turns the wanderers' move intents out of the battle's circle; nothing in a field) → `AIMovement` (+ re-index each) → `BattleAftermath` (BS02: ends what a battle left in the air) → `BattleCommands` → `MoveMotion` → `Wave` (the area moves) → `Projectile` → `Burst` → `Cone` → `CastEffect` (the art of windups) → `BattleResolve` → `Direction` → `VelocityIntegration` → `ItemPickup` (in a battle only a `DroppedComponent`'s, BS03, D185) → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
+| FixedUpdate (×`fixedSteps`, `fixedDt`) | `SpatialIndex` (rebuild) → `PlayerIntent` (actor_state M03a, M03b: the session's intent, held input and presses, copied whole into the player's `ActorIntentComponent`; an empty one in a battle's Intro, Ending and Outro, trainer_battle T01, battle_state BS02b) → `PlayerMovement` (+ re-index) → `Swarm` (swarm W02, W03, W05) → `CreatureAI` → `BattleAI` (B11; only while `battles.phase()` is `Fighting`, trainer_battle T01) → `KeepClear` (BS03: turns the wanderers' move intents out of the battle's circle; nothing in a field) → `AIMovement` (+ re-index each) → `BattleAftermath` (BS02: ends what a battle left in the air) → `BattleCommands` → `MoveMotion` → `Wave` (the area moves) → `Projectile` → `Burst` → `Cone` → `CastEffect` (the art of windups) → `BattleResolve` → `Direction` → `VelocityIntegration` → `DropBounce` (a dropped item's jump, D195) → `ItemPickup` (in a battle only a `DroppedComponent`'s, BS03, D185; a drop only once it has landed, D195) → `Warp` → `InteractionDetect` → `TouchDetect` → `ProximityDetect` → `Lifetime` → `ConsumeInputPresses` |
 | Update (frame `dt`) | `InteractionDirector` (timed steps) |
 | PostUpdate (frame `dt`) | `EvolutionCheck` (E08: `progression.update(script running)`) → `MovementAnimation` (H05: with the session's `AnimationSystem` and the jump's arc) → `HealthBar` (B07: bars ease towards the HP) → `FloatingText` → `MoveEffect` (art for new waves, projectiles and bursts, for cones, and for ended ones) |
 | Presentation | `Animation` → `OneShotAnimation` (only under an overlay: the one-shots' clips) → `Camera` (follows the player; while it uses a move, `ActorAction::homeOf`: the dash's origin, D60; in a battle's field that fits the view it rests on the field's middle, trainer_battle T06b, D152) |
@@ -144,7 +144,7 @@ A frame is in one mode: Overlay in `GameSession::tickUnderOverlay`, else Battle 
 
 | Systems | `RunsIn` | Exploration | Battle | Overlay |
 |---|---|---|---|---|
-| `Lifetime`, `FloatingText`, `MoveEffect` | `World \| Overlay` | ✔ | ✔ | ✔ |
+| `DropBounce`, `Lifetime`, `FloatingText`, `MoveEffect` | `World \| Overlay` | ✔ | ✔ | ✔ |
 | `BattleAI`, `KeepClear`, `BattleCommands`, `MoveMotion`, `Wave`, `Projectile`, `Burst`, `Cone`, `CastEffect`, `BattleResolve`, `HealthBar` | `Battle` | | ✔ | |
 | `BattleAftermath` | `Exploration \| Overlay` | ✔ | | ✔ |
 | `InteractionDetect`, `EvolutionCheck` | `Exploration` | ✔ | | |
@@ -174,7 +174,7 @@ flowchart TD
     BC --> MM["MoveMotion: MoveMotionSystem::update: the windup, then dashes out (sweep, contact within the reach → MoveHit, wall or a body out of reach, range) and back; re-index (H08)"]
     MM --> BR["BattleResolve: BattleDirector::resolveHits(hits): damage, faint, Won/Lost; a destroyed opponent leaves the index"]
     BR --> F["Direction, VelocityIntegration (nothing to move today)"]
-    F --> G["ItemPickup: query the player box, gather hits (in a battle only dropped items), then pickup and drop picked items from the index"]
+    F --> G["ItemPickup: query the player box, gather hits (in a battle only dropped items; none that hasn't landed yet), then pickup and drop picked items from the index"]
     G --> W["Warp: player entered a warp and no script runs? requestMapChange (applied after the tick)"]
     W --> H["InteractionDetect (not in a battle): the player's intent asks to interact? press options in reach, nearest first, publish InteractionRequested"]
     H --> T["TouchDetect: player entered a touch option's box? publish InteractionRequested"]
