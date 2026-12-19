@@ -1851,3 +1851,14 @@ Opponents' strong moves (2.2 to 2.5 s) hardly ever come twice in a row now, the 
 `game.json` `battle.slotWeights`, the same for every opponent. Only the moves available at that moment count, so two moves come 57 to 43. Which move is in which slot is the order of `moves`, of the species or the placed creature.
 `creature.slotWeights`, also for a member of a team, replaces them for one Pokemon: one weight per move, each at least 1, else the start stops; to never use a move, leave it out. The distance doesn't change the odds, and a move may come twice in a row.
 Proposed by the session and built so: a move given up after 6 s out of reach (D168) isn't drawn again right then if there is another. *Alternatives:* weights on the move or the species; odds worked out from distance, power or type.
+
+### D176: A beaten opponent is seen hurt, blinks three times and is then gone; the rules don't wait for it · **Accepted** (owner, 2026-12-19) · move_effects step 7b, changes D108
+It leaves the battle in the step of the faint, as before (exp, `Won`, the next one joining), and a picture of it stays: its sprite, facing, height and shadow,
+without a collider or anything a rule looks for (`FaintEffect`). `hurt` for `battle.hurtTime` (0.2 s), then three times hidden and shown, `game.json` `battle.faintBlink`
+(0.12 s) each, 0.92 s in all; that there are three is a constant. One that flew stays in the air. Not the `faint` clip, which some Pokemon lack. Only for one that leaves the world, so not for
+a tame one beaten without a venue, and not for the player. *Alternatives:* the real one stays until it has blinked, so that every rule would have to leave it out; all times as constants, or the number of blinks in the content too.
+
+### D177: The win's dialogue and the Outro's fade wait until the last faint is over · **Accepted** (owner, 2026-12-19) · move_effects step 7b, amends D152
+The facts don't: `BattleEnded` in the open world, the exp everywhere, come at once. Only the script's next step (`won`) begins 0.92 s later, so the player can walk meanwhile and an evolution waits, as for any running script. With a venue the
+Outro begins at once (it is decided, nobody moves) but stays clear for that long. After a loss or a flight nothing waits in the open world: one that still blinks does so under the dialogue. In a team the next one
+comes 1 s after a faint (`battle.sendOut`), so just after the blink, which `ShippedContentTests` checks. *Alternatives:* the dialogue at once, with the blink behind it; a fade that covers the faint.

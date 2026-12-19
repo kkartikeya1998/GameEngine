@@ -164,7 +164,7 @@ void GameSession::playOutEffects(float dt)
     BurstSystem::endAbandoned(registry);
     ConeSystem::endAbandoned(registry);
     MoveEffectSystem::update(registry, ctx_.assets);
-    LifetimeSystem::update(registry, dt); // only effects and popups have a lifetime
+    LifetimeSystem::update(registry, dt); // only effects, popups and the picture of a faint have a lifetime
     FloatingTextSystem::update(registry);
     OneShotEffect::animate(registry, animation_, dt);
 }

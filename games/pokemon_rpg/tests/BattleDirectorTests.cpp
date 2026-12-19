@@ -24,6 +24,8 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/utility/Random.h"
@@ -44,6 +46,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
@@ -93,6 +96,13 @@ namespace
         return ActorAction::motion<DashState>(registry.get<ActionComponent>(id));
     }
     bool dashing(const Registry &registry, EntityID id) { return dashOf(registry, id) != nullptr; }
+
+    // `id` gets a sprite, so it is seen fainting (FaintEffect).
+    void draw(Registry &registry, EntityID id)
+    {
+        registry.add<engine::SpriteAssetComponent>(id, "no_set", engine::RenderLayer::Characters);
+        registry.add<engine::SpriteFrameComponent>(id, "still", "still.png", engine::IntRect{{0, 0}, {16, 16}}, 16);
+    }
 
     // Nothing blocks anywhere.
     struct OpenNavigation final : INavigationQuery
@@ -492,6 +502,52 @@ TEST_SUITE("BattleDirector")
         REQUIRE(f.registry.alive(tame));
         CHECK_FALSE(f.isCombatant(tame));
         CHECK(f.registry.get<HealthComponent>(tame)->currentHP == 0);
+    }
+
+    TEST_CASE("a wild opponent that faints leaves a picture behind, where its dash began, and the rules don't wait for it (D176)")
+    {
+        Fixture f;
+        f.readyToFight();
+        draw(f.registry, f.wild);
+        MovesetComponent &moves = f.registry.add<MovesetComponent>(f.wild);
+        moves.slots[0] = f.assets->handle<MoveMetadata>("tackle");
+        moves.count = 1;
+        f.startWild();
+        REQUIRE(f.director->useMove(f.wild, 0, Vec2f{0.f, 0.f}).ok());
+        for (int i = 0; i < 60 && f.registry.get<PositionComponent>(f.wild)->x == 2 * kTile; ++i)
+            MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kStep);
+        REQUIRE(f.registry.get<PositionComponent>(f.wild)->x != 2 * kTile);
+        CHECK(f.director->faintLeft() == 0.f);
+
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        CHECK_FALSE(f.registry.alive(f.wild));
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
+        CHECK(TestEvents::drain<BattleEnded>(f.events).size() == 1);
+        const std::vector<EntityID> pictures = f.registry.collect<FaintComponent>();
+        REQUIRE(pictures.size() == 1);
+        CHECK(f.registry.get<PositionComponent>(pictures[0])->x == 2 * kTile);
+
+        // It is told after the battle too, until the picture is gone.
+        CHECK(f.director->faintLeft() == FaintEffect::seconds(f.cfg.battle));
+        f.director->update(0.5f);
+        CHECK(f.director->faintLeft() == doctest::Approx(FaintEffect::seconds(f.cfg.battle) - 0.5f));
+        f.events.publish(MapLoaded{});
+        f.events.dispatch();
+        CHECK(f.director->faintLeft() == 0.f);
+    }
+
+    TEST_CASE("one that stays in the world when it is beaten leaves no picture")
+    {
+        Fixture f;
+        f.registry.remove<WildComponent>(f.wild);
+        draw(f.registry, f.wild);
+        f.startWild();
+        f.setHP(f.wild, 0);
+        f.director->update(kStep);
+        CHECK(f.registry.alive(f.wild));
+        CHECK(f.registry.collect<FaintComponent>().empty());
+        CHECK(f.director->faintLeft() == 0.f);
     }
 
     TEST_CASE("the player at 0 HP: Lost, and the player's HP is back to max where they stand")
@@ -2182,6 +2238,42 @@ TEST_SUITE("BattleDirector")
         f.pass(8);
         CHECK(f.stage.calls == Calls{"enter", "takeOut", "bringIn", "takeOut", "leave"}); // nothing more
         CHECK(f.outcomes.size() == 1);
+    }
+
+    TEST_CASE("with a venue the last one is seen fainting before the fade begins; the next one doesn't wait (D177)")
+    {
+        VenueFixture f;
+        f.cfg.battle.hurtTime = 0.25f;
+        f.cfg.battle.faintBlink = 0.125f; // 1 s in all: 8 steps
+        const EntityID second = f.creature(3 * kTile, 0.f, 19);
+        draw(f.registry, f.wild);
+        draw(f.registry, second);
+        REQUIRE(f.director->start(f.venueSetup({f.wild, second}), f.record()).ok());
+        f.pass(4);
+        f.setHP(f.wild, 0);
+        f.pass(1);
+        REQUIRE(f.director->phase() == BattlePhase::SendOut);
+        CHECK(f.registry.collect<FaintComponent>().size() == 1);
+        f.pass(4); // battle.sendOut
+        REQUIRE(f.director->phase() == BattlePhase::Fighting);
+
+        f.setHP(second, 0);
+        f.pass(1);
+        CHECK(f.registry.collect<FaintComponent>().size() == 2); // nothing ends them here
+        CHECK(f.director->phase() == BattlePhase::Outro);
+        CHECK(f.facts.defeated == std::vector<EntityID>{f.wild, second}); // at once
+        f.pass(8);
+        CHECK(f.director->phase() == BattlePhase::Outro);
+        CHECK(f.director->phaseProgress() == 0.f);
+        CHECK(f.director->atVenue());
+        f.pass(1);
+        CHECK(f.director->phaseProgress() == 0.25f);
+        CHECK(f.stage.calls == Calls{"enter", "takeOut", "bringIn", "takeOut"});
+        f.pass(1); // black
+        CHECK(f.stage.calls.back() == "leave");
+        CHECK(f.outcomes.empty());
+        f.pass(2);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
     }
 
     TEST_CASE("OpponentSentOut for each who joins in SendOut, not for those who fight from the start; atVenue from enter to leave")

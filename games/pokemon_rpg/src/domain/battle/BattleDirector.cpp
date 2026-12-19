@@ -35,6 +35,7 @@
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -282,7 +283,7 @@ float BattleDirector::phaseProgress() const
         length = 2.f * config_.battle.fade;
     else if (phase_ == BattlePhase::SendOut)
         length = config_.battle.sendOut;
-    return length > 0.f ? std::min(1.f, phaseTime_ / length) : 0.f;
+    return length > 0.f ? std::clamp(phaseTime_ / length, 0.f, 1.f) : 0.f; // an Outro that waits is below 0
 }
 
 bool BattleDirector::canFillUp() const
@@ -424,6 +425,7 @@ void BattleDirector::updateOutro(float dt)
 
 void BattleDirector::update(float dt)
 {
+    faintLeft_ = std::max(0.f, faintLeft_ - dt); // without a battle too: the last one's
     switch (phase_)
     {
     case BattlePhase::None: return;
@@ -675,7 +677,10 @@ void BattleDirector::conclude(BattleOutcome outcome)
 {
     outcome_ = outcome;
     if (setup_.venue)
+    {
         begin(BattlePhase::Outro);
+        phaseTime_ = -faintLeft_; // the fade waits until the last one beaten is gone (D177)
+    }
     else
         disband();
     if (outcome == BattleOutcome::Lost)
@@ -720,15 +725,20 @@ void BattleDirector::defeat(EntityID opponent)
 {
     std::erase_if(roster_, [opponent](const Opponent &entry) { return entry.id == opponent; });
     release(opponent);
+    const bool wild = registry_.has<WildComponent>(opponent);
+    // After release, which puts a dash back at its origin, and before it is gone. One that
+    // stays in the world needs no picture.
+    if ((setup_.venue || wild) && FaintEffect::spawn(registry_, assets_, opponent, config_.battle) != engine::NullEntity)
+        faintLeft_ = FaintEffect::seconds(config_.battle);
     if (setup_.venue)
-        stage_.takeOut(opponent); // after release, which puts a dash back at its origin
+        stage_.takeOut(opponent);
     OpponentDefeated defeated{player_, opponent};
     if (const auto *creature = registry_.get<CreatureComponent>(opponent))
     {
         defeated.species = creature->species;
         defeated.level = creature->level;
     }
-    defeated.wild = registry_.has<WildComponent>(opponent);
+    defeated.wild = wild;
     defeated.team = setup_.team;
     events_.publish(defeated);
     LOG_DEBUG(std::format("BattleDirector: opponent {} defeated, {} left", opponent.index, roster_.size()));
@@ -738,6 +748,7 @@ void BattleDirector::defeat(EntityID opponent)
 
 void BattleDirector::abort()
 {
+    faintLeft_ = 0.f; // gone with the map, also after a battle
     if (!isRunning())
         return;
     ++serial_;

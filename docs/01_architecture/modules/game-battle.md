@@ -209,6 +209,17 @@ destroyed (`defeat`, group_battle G01, D131). Then `conclude(outcome)`: the comp
 goes back to max (with a venue the Outro comes first, §5.6). Then `finish`: the battle's state is cleared, `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
 
+**The faint (D176, D177).** An opponent that so leaves the world (a wild one, or any with a venue) is still seen for a moment. `defeat` has
+`FaintEffect::spawn` make a picture of it, after `release` (a dash is back at its origin) and before it is away or destroyed: an entity of
+its own with its position, facing, elevation (one that flew stays in the air), sprite and shadow, and nothing that a rule, the index or the HUD looks for.
+It plays `hurt` for `battle.hurtTime`, then it is hidden and shown three times, `battle.faintBlink` (0.12 s) each: 0.92 s in all. The
+blink is worked out from the `LifetimeComponent`'s time left, and both renderers leave a hidden one out. It is a one-shot, so
+`playOutEffects` plays it on under a dialogue, the pause menu and the inventory hold it, and a map change clears it.
+
+The rules don't wait: exp, the next one joining, `Won` and `BattleEnded` come in the step of the faint. `BattleDirector::faintLeft()` says how long the
+last picture is still there, and two things wait for it: the script's `won` list (`enterOnDone` with a delay), so the dialogue opens once it is gone,
+and the fade of an `Outro` (§5.6). One that isn't drawn leaves no picture, and nothing waits. The player's own faint has none.
+
 ### 5.4 Several opponents (group_battle G02)
 
 `setupAgainst(player, target)` (G04, D136) decides who is in. A target that leads a team brings that (§5.6). Else `SwarmQuery::partyOf` gives the target first, the other
@@ -225,7 +236,7 @@ flowchart TD
     S["update, after the cooldowns,<br/>or a hit left someone without HP"] --> G["settle: opponents destroyed by other code<br/>leave, without OpponentDefeated"]
     G --> A{"player gone, or nobody left?"}
     A -->|yes| AB["Aborted"]
-    A -->|no| D["each opponent without HP, a reserve too:<br/>off the roster, released, OpponentDefeated,<br/>a wild one destroyed"]
+    A -->|no| D["each opponent without HP, a reserve too:<br/>off the roster, released, its picture left behind,<br/>OpponentDefeated, a wild one destroyed"]
     D --> W{"nobody left?"}
     W -->|yes| WON["Won"]
     W -->|no| L{"player without HP?"}
@@ -298,7 +309,7 @@ stateDiagram-v2
 | `Intro` | 2 × `battle.fade` (0.3 s) | `enter` between the fades | Everyone has their battle components and stands still |
 | `Fighting` | open | `takeOut` for each one beaten, in that step | As without a venue |
 | `SendOut` | `battle.sendOut` (1 s) | `bringIn` for each that joins, at its end; `takeOut` as in `Fighting` | The player walks. Cooldowns, Hurt, defeats and the end checks go on. A move under way goes on, its hits don't count |
-| `Outro` | 2 × `battle.fade` | `leave` between the fades, after everyone was released | It is decided: moves are interrupted, a lost player's HP is back. Nobody moves |
+| `Outro` | the last faint's 0.92 s, then 2 × `battle.fade` | `leave` between the fades, after everyone was released | It is decided: moves are interrupted, a lost player's HP is back. Nobody moves. While the last one beaten is still seen fainting (`faintLeft()`) `phaseProgress()` stays 0: no fade yet (D177) |
 
 - **Without a venue none of this exists:** the battle is `Fighting` from start to end, the next reserve joins in the step
   of the faint, and the stage is never called.
@@ -386,6 +397,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   the air below the reach lands), `BattleAISystem` leaves it alone, and `useMove` refuses it (`BattleError::Hurt`, kept
   like a press on cooldown: as 0.2 s < the 0.25 s buffer, a press made while hurt fires in the step Hurt ends). A
   target that faints isn't hurt (the end interrupts it). The hits of one step are simultaneous, so a trade hurts both.
+  One of a team, or a wild one, is seen hurt all the same, as a picture (§5.3).
   Hurt runs down in `update` with the cooldowns. Every move can be interrupted in every phase: a policy on the move
   waits for one that needs another (D102). It plays the `hurt` clip (D108). Timelines:
   [actor_state PLAN, *M05 timing*](../../11_actor_state/PLAN.md).

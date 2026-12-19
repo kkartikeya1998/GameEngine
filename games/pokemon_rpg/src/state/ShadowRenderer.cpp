@@ -10,6 +10,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
@@ -72,8 +73,13 @@ void ShadowRenderer::submit(RenderSystem &renderSystem, const Registry &registry
     registry.each<ElevationComponent, PositionComponent>(
         [&](EntityID id, const ElevationComponent &elevation, const PositionComponent &pos)
     {
+        if (FaintEffect::isHidden(registry, id))
+            return;
         const auto *collision = registry.get<CollisionComponent>(id);
-        const AABB footprint = collision ? collision->resolve(pos.x, pos.y) : AABB{pos.x, pos.y, 0.f, 0.f};
+        const auto *faint = registry.get<FaintComponent>(id); // has no collider, but the footprint of who it shows
+        const AABB footprint = collision ? collision->resolve(pos.x, pos.y)
+                               : faint   ? faint->footprint
+                                         : AABB{pos.x, pos.y, 0.f, 0.f};
         const Placement shadow = place(footprint, elevation, size.x * sheet->scale, jumpHeight);
         const float scale = shadow.width / size.x;
         // Bottom-centred, so the frame's centre is on the footprint's.

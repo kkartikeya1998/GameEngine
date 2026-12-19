@@ -123,7 +123,7 @@ namespace
         seconds("fadeOut", evolution.fadeOut, false);
     }
 
-    // "battle": the attack buffer, Hurt, how several opponents share the fight, the area's margin and the
+    // "battle": the attack buffer, Hurt, the blink of a faint, how several opponents share the fight, the area's margin and the
     // times of a battle with a venue.
     void readBattle(JsonReader &in, BattleTuning &battle)
     {
@@ -146,6 +146,7 @@ namespace
         };
         positive("attackBuffer", battle.attackBuffer);
         positive("hurtTime", battle.hurtTime);
+        positive("faintBlink", battle.faintBlink);
         atLeastOne("attackers", battle.attackers);
         const bool circle = positive("circle", battle.circle);
         const bool reserve = positive("reserveCircle", battle.reserveCircle);

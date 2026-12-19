@@ -106,7 +106,8 @@ struct Opponent
 // damage formula (DamageCalc), publishes CombatantDamaged, and when a side
 // has no HP left CombatantFainted. However an opponent lost its HP, it leaves
 // the roster, its defeat is published as OpponentDefeated (D131) and a wild one
-// is destroyed. A target left with HP is hurt
+// is destroyed. One that so leaves the world is still seen for a moment, as a picture
+// that no rule knows of (FaintEffect, D176; faintLeft()). A target left with HP is hurt
 // for GameConfig::battle.hurtTime s (ActorAction::hurt, D101, D106): the move
 // it was using is interrupted (a dash put back at its origin) and gives its
 // cooldown back (D107). update(), once per fixed step, counts the combatants'
@@ -141,8 +142,8 @@ struct Opponent
 //     bringIn, then it joins and OpponentSentOut is published. Who still fights stands still; moves under way
 //     go on, but their hits do nothing;
 //   - takeOut for every opponent that is defeated, in that step;
-//   - Outro, two fades, however the battle ended (but for a map change). It is
-//     decided: moves are interrupted, a Lost player's HP is back. Between the
+//   - Outro, two fades, however the battle ended (but for a map change), once the last one
+//     beaten isn't seen any more (D177). It is decided: moves are interrupted, a Lost player's HP is back. Between the
 //     fades everyone is released, then leave; at its end come BattleEnded and onDone.
 // Defeats and the end checks go on in SendOut, not in Intro and Outro. Without a
 // venue there are no such phases (not phases of 0 s) and the stage is never
@@ -223,8 +224,12 @@ public:
 
     BattlePhase phase() const { return phase_; }
     // How much of the phase is over, 0..1; 0 in None and Fighting, which have no
-    // length. In Intro and Outro the screen is black at 0.5.
+    // length, and in an Outro that waits for a faint. In Intro and Outro the screen is black at 0.5.
     float phaseProgress() const;
+
+    // How long the opponent beaten last is still seen fainting (FaintEffect), in seconds; 0 if
+    // none is. Also after the battle, so what it leads to can wait for it (D177).
+    float faintLeft() const { return faintLeft_; }
 
     // The running battle's opponents in the order they join, without those that
     // left; empty without a battle. Valid until the next start, update,
@@ -269,7 +274,7 @@ private:
     void updateIntro(float dt);
     void updateOutro(float dt);
     // The running battle is decided: a Lost player's HP is back. With a venue the
-    // Outro begins, without one everyone is released and it finishes.
+    // Outro begins, its fade after the last faint, without one everyone is released and it finishes.
     void conclude(BattleOutcome outcome);
     // Publishes the concluded battle's BattleEnded, then calls its onDone.
     void finish();
@@ -277,8 +282,8 @@ private:
     void disband();
     // No battle runs any more.
     void reset();
-    // `opponent` has no HP left: takes it off the roster, releases it, has the
-    // stage take it out (with a venue), publishes OpponentDefeated, then destroys
+    // `opponent` has no HP left: takes it off the roster, releases it, leaves a picture of it
+    // if it is going, has the stage take it out (with a venue), publishes OpponentDefeated, then destroys
     // it if it is wild.
     void defeat(engine::EntityID opponent);
     void abort(); // MapLoaded: ends the battle without onDone
@@ -315,7 +320,8 @@ private:
     enum class Staging : std::uint8_t { None, Due, Entered };
 
     BattlePhase phase_ = BattlePhase::None;
-    float phaseTime_ = 0.f; // since the phase began, s; not counted in Fighting
+    float phaseTime_ = 0.f; // since the phase began, s; not counted in Fighting; below 0 in an Outro that waits
+    float faintLeft_ = 0.f; // see faintLeft()
     Staging staging_ = Staging::None;
     BattleSetup setup_; // the running battle's, its atOnce at least 1
     BattleOutcome outcome_ = BattleOutcome::Aborted; // once concluded

@@ -33,6 +33,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.battle.aimMarker = content_.aimMarker; // so is the aim marker's (D59)
     config_.battle.attackBuffer = content_.battle.attackBuffer; // and how long a refused attack press is kept (D99)
     config_.battle.hurtTime = content_.battle.hurtTime;         // and how long a hit stops its target (D101)
+    config_.battle.faintBlink = content_.battle.faintBlink;     // and how fast a beaten opponent blinks (D176)
     config_.battle.attackers = content_.battle.attackers;       // and how several opponents share the fight (D129)
     config_.battle.circle = content_.battle.circle;
     config_.battle.reserveCircle = content_.battle.reserveCircle;

@@ -73,6 +73,9 @@ struct BattleConfig
     // How long a hit stops its target (ActionComponent's Hurt), in seconds
     // (D101). From game.json "battle".
     float hurtTime = 0.2f;
+    // How long a beaten opponent is hidden, and then shown, at each blink before it is
+    // gone, in seconds (FaintEffect, D176). From game.json "battle".
+    float faintBlink = 0.12f;
     // How the opponents share the fight (BattleAISystem, D129, D137), from
     // game.json "battle". `attackers` have the turn at a time, the other
     // fighting ones keep `circle` tiles from the player and the reserves

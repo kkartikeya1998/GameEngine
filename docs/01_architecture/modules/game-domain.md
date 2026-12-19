@@ -26,7 +26,7 @@ checks that `missing(registry.types())` is empty for the built-ins.
 | `BattleSetup`, `BattleOutcome` | Who fights: the player, the opponents in joining order and how many of them fight `atOnce` (1; D136); how it ended (`Won`, `Lost`, `Fled`, `Aborted`; the enum is in `events/BattleEvents.h`, for `BattleEnded`). |
 | `IBattleStage` | Port (trainer_battle T01, D147): `makeParty`, `enter`, `bringIn`, `takeOut` (T06a), `leave`, `forget`. How the director has the world make room for a battle with a venue; never called without one. Implemented by the session's `BattleStage`. |
 | `IInteractionPresenter` | Port: `showDialogue(text, onDone)`, `showChoice(text, labels, onChosen(index))` (cancel picks the last). A battle is not UI: no port method. |
-| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later, `targetBeaten()` and `onTargetBeaten()`, a callback that remembers the target as beaten, trainer_battle T07) and returns `Done` or `Running`. |
+| `StepHandlers`, `StepContext`, `StepStatus` | Handler per step type. A handler gets a `StepContext` (`actor`, `target`, `inventory`, `battles`, `presenter`, `done()`, `finishAfter(s)`, `enter(list)` to run a branch after the step, `enterOnDone()` for a branch chosen later, at once or some seconds after the choice, `targetBeaten()` and `onTargetBeaten()`, a callback that remembers the target as beaten, trainer_battle T07) and returns `Done` or `Running`. |
 | `InteractionFlags` | What this session remembers by target key; survives map changes, isn't saved. Completed `(targetKey, interactionId)` pairs, which `size()` counts, and the keys of the leaders beaten (`beaten`, `markBeaten`; trainer_battle T07, D154). The director never marks or looks up an empty key. |
 | `InventoryService` | `grant(owner, itemId, n)` → `Result<int, InventoryError>`, publishes `ItemGranted`; `use(owner, itemId)` → `Result<UseOutcome, InventoryError>`, publishes `ItemUsed`; `take(owner, itemId, n)`, all or nothing, publishes nothing; read-only `stacks`, `count`. |
 | `ItemEffectHandlers`, `ItemUseContext` | Handler per effect type; the context gives the user, item id, registry, `HealthService`, bus and tile size, and collects `healed`. |
@@ -39,7 +39,7 @@ checks that `missing(registry.types())` is empty for the built-ins.
 
 Built-in step handlers: `DialogueStep` → `presenter().showDialogue` (Running until the dialogue closes), `WaitStep` →
 `finishAfter(seconds)`, `AlertStep` → `events().publish(Alerted{target, seconds})`, then `finishAfter(seconds)` (no overlay: gameplay goes on), `GrantItemStep` → `inventory().grant` (Done), `TakeItemStep` → `inventory().take` (Done; a
-refusal is a warning), `BattleStep` → `battles().start(battles().setupAgainst(actor, target), …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`, on `Won` against a team after `onTargetBeaten()`'s callback; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
+refusal is a warning), `BattleStep` → `battles().start(battles().setupAgainst(actor, target), …)` (Running until the battle ends, then the `won`, `lost` or `fled` list through `enterOnDone()`, `won` only once the last opponent isn't seen fainting any more (`battles().faintLeft()`, D177), on `Won` against a team after `onTargetBeaten()`'s callback; `Aborted` ends it through `done()` with no list; a refused start is a warning and Done), `AnimationStep` → nothing yet (Done),
 `IfStep` → `enter(then or else)` by its condition, `inventory().count` or `targetBeaten()` (Done), `ChoiceStep` → `presenter().showChoice` with
 `enterOnDone()` (Running until an option is picked, then the option's steps). Built-in effects: `HealEffect` restores HP (through `HealthService`) and
 spawns a "+N HP" popup; `InteractionEffect` publishes `InteractionRequested` with one candidate, the user as actor and target.
@@ -243,7 +243,7 @@ attack press (keys 1–4, B10) from the session's input; `BattleAISystem` sets t
 |---|---|---|
 | an opponent is no longer alive (destroyed by other code) | none | it leaves the roster without `OpponentDefeated` |
 | the player is no longer alive, or that was the last opponent | `Aborted` | onDone is called |
-| an opponent has no HP, a reserve too | none | it leaves the roster and is released, with a venue the stage takes it out, `OpponentDefeated` is published, then a wild one (`WildComponent`) is destroyed; a tame one stays |
+| an opponent has no HP, a reserve too | none | it leaves the roster and is released, a picture of it is left behind if it leaves the world (`FaintEffect`, D176), with a venue the stage takes it out, `OpponentDefeated` is published, then a wild one (`WildComponent`) is destroyed; a tame one stays |
 | that was the last opponent | `Won` | none |
 | the player has no HP | `Lost` | the player's HP is set to max where they stand; the opponents keep their damage |
 | fewer than `atOnce` opponents fight | none | the next reserves join |

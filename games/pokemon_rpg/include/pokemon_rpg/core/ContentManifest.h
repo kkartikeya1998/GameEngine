@@ -17,6 +17,7 @@ struct BattleTuning
 {
     float attackBuffer = BattleConfig{}.attackBuffer;
     float hurtTime = BattleConfig{}.hurtTime;
+    float faintBlink = BattleConfig{}.faintBlink;
     int attackers = BattleConfig{}.attackers;
     float circle = BattleConfig{}.circle;
     float reserveCircle = BattleConfig{}.reserveCircle;
@@ -58,8 +59,9 @@ struct ContentManifest
     // elevation (D87), copied into GameConfig::shadow. Optional: without it
     // there is no shadow. SessionContent::load checks the sheet has the frame.
     ShadowConfig shadow;
-    // "battle": {"attackBuffer", "hurtTime"} (each > 0), how long a refused
-    // attack press is kept (D99) and how long a hit stops its target (D101),
+    // "battle": {"attackBuffer", "hurtTime", "faintBlink"} (each > 0), how long a refused
+    // attack press is kept (D99), how long a hit stops its target (D101) and the pace at
+    // which a beaten one blinks (D176),
     // and {"attackers" (>= 1), "circle", "reserveCircle"} (each > 0),
     // how several opponents share the fight (D129), "rest" ([min, max], 0 < min <= max), how
     // long one rests after its move (D173), "slotWeights" (4, each >= 1), the odds of the

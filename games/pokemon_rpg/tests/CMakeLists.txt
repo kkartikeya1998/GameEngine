@@ -80,6 +80,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     HitShapeTests.cpp
     WaveSystemTests.cpp
     MoveEffectSystemTests.cpp
+    FaintEffectTests.cpp
     DamagePopupTests.cpp
     InteractionDirectorTests.cpp
     InteractionAssetMetadataTests.cpp

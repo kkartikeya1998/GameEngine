@@ -25,6 +25,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -116,9 +117,11 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
     ShadowRenderer::submit(renderSystem, registry, assets_, config_.shadow, config_.jump.height * config_.tileSize);
 
     registry.each<SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
-        [&]([[maybe_unused]] EntityID id, const SpriteAssetComponent &asset, const SpriteFrameComponent &frame,
+        [&](EntityID id, const SpriteAssetComponent &asset, const SpriteFrameComponent &frame,
             const PositionComponent &pos)
     {
+        if (FaintEffect::isHidden(registry, id))
+            return;
         const auto *elevation = registry.get<ElevationComponent>(id);
 #ifdef ENGINE_DEBUG
         if (const auto *collision = registry.get<CollisionComponent>(id))

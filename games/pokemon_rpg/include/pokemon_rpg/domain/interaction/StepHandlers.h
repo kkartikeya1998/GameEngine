@@ -56,9 +56,10 @@ public:
     /// asset database is immutable).
     virtual void enter(const StepList &steps) = 0;
     /// A callback that ends this step and enters the list it is given, as
-    /// enter() then done(): for a branch chosen later (a choice). Guarded like
+    /// enter() then done(): for a branch chosen later (a choice). With `after` > 0
+    /// the step ends that many seconds later, as after finishAfter(). Guarded like
     /// done(): only its first call counts, and none after an abort.
-    using EnterFn = std::function<void(const StepList &steps)>;
+    using EnterFn = std::function<void(const StepList &steps, float after)>;
     virtual EnterFn enterOnDone() = 0;
 
     /// Whether the player has beaten the target in this session (D154). Never
@@ -84,7 +85,8 @@ class StepHandlers : public engine::TypeDispatcher<InteractionStep, StepStatus, 
 public:
     /// Dialogue through the presenter, Alert by publishing Alerted and then
     /// finishAfter, Battle through BattleDirector and then
-    /// entering the outcome's branch (a leader of a team that lost is
+    /// entering the outcome's branch, a win's once the last opponent isn't seen
+    /// fainting any more (a leader of a team that lost is
     /// remembered as beaten first), Wait on finishAfter, GrantItem and
     /// TakeItem through InventoryService, Animation a logged no-op, If by
     /// entering a branch, Choice through the presenter and then entering the
