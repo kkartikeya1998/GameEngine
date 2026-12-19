@@ -33,7 +33,7 @@ void BattleHudRenderer::render(RenderSystem &renderSystem, const GameSession &se
     if (!battles.isRunning())
         return;
     const Registry &registry = session.world().registry(); // render only reads
-    const CameraView view = session.cameraView().value_or(CameraView{});
+    const CameraView view = renderSystem.cameraView(); // as the world is drawn, shaken or not (D191)
 
     // On the ground, its outside over the sprites (D139, D141).
     if (const std::optional<BattleArea> area = battles.area())
@@ -47,7 +47,7 @@ void BattleHudRenderer::render(RenderSystem &renderSystem, const GameSession &se
         // On a layer above the sprites (B07).
         HealthBarRenderer::submit(renderSystem, registry, config_.battle.healthBar);
         // Through this frame's view, so it sits under the mouse even while the
-        // camera moves; update's aim lags by that frame (D59).
+        // camera moves or shakes; update's aim lags by that frame (D59) and never shakes.
         AimMarkerRenderer::submit(renderSystem, registry, session.player(),
                                   windowToWorld(input_.mousePosition(), input_.windowSize(), view),
                                   config_.battle.aimMarker);

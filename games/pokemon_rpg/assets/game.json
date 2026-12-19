@@ -45,6 +45,11 @@
     "hold": 0.5,
     "fadeOut": 0.6
   },
+  "cameraShake": {
+    "strength": [2, 10],
+    "fullAt": 0.5,
+    "duration": 0.3
+  },
   "jump": {
     "height": 0.5,
     "airTime": 0.55,

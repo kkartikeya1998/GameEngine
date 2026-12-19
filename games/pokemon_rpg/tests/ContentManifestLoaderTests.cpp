@@ -319,6 +319,34 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "evolution.flashes: unknown key");
     }
 
+    TEST_CASE("cameraShake sets the shake, 0 allowed, and a key it leaves out keeps its built-in value")
+    {
+        const CameraShakeConfig builtIn;
+        const CameraShakeConfig none =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).cameraShake;
+        CHECK(none.strength == builtIn.strength);
+        CHECK(none.fullAt == builtIn.fullAt);
+        CHECK(none.duration == builtIn.duration);
+
+        const CameraShakeConfig set =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("camera_shake"))).cameraShake;
+        CHECK(set.strength == engine::Range<float>{0.f, 4.f});
+        CHECK(set.fullAt == builtIn.fullAt);
+        CHECK(set.duration == 0.f);
+    }
+
+    TEST_CASE("a broken cameraShake lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/camera_shake").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 4 errors:"
+              "\n  " + at + "cameraShake.strength: min must be >= 0" +
+              "\n  " + at + "cameraShake.fullAt: must be > 0 and <= 1" +
+              "\n  " + at + "cameraShake.duration: must be >= 0" +
+              "\n  " + at + "cameraShake.pace: unknown key");
+    }
+
     TEST_CASE("without a battle section its values are the built-in ones; battle sets them")
     {
         const BattleTuning none = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle;

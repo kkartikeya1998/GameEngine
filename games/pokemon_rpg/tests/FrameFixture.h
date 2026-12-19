@@ -117,22 +117,23 @@ struct FrameFixture
     }
 
     // One frame of the world alone, as GameplayState draws it; the view render returned.
-    engine::CameraView drawWorld(engine::FontHandle font)
+    engine::CameraView drawWorld(engine::FontHandle font, engine::Vec2f shake = {})
     {
         frame = Frame{};
         renderSystem.beginFrame();
-        const engine::CameraView view = renderer.render(renderSystem, *session, font);
+        const engine::CameraView view = renderer.render(renderSystem, *session, font, std::nullopt, shake);
         renderSystem.endFrame();
         return view;
     }
 
     // One frame of the world and the battle's HUD over it, in the order of the
     // stack: GameplayState, then BattleState.
-    void drawBoth(engine::FontHandle font, std::optional<SendOutNoticeRenderer::Notice> sentOut = std::nullopt)
+    void drawBoth(engine::FontHandle font, std::optional<SendOutNoticeRenderer::Notice> sentOut = std::nullopt,
+                  engine::Vec2f shake = {})
     {
         frame = Frame{};
         renderSystem.beginFrame();
-        renderer.render(renderSystem, *session, font);
+        renderer.render(renderSystem, *session, font, std::nullopt, shake);
         hud.render(renderSystem, *session, font, sentOut);
         renderSystem.endFrame();
     }

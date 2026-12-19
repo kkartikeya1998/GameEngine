@@ -150,6 +150,18 @@ struct EvolutionConfig
     float fadeOut = 0.6f;
 };
 
+// The shake of the picture when the player is hit (CameraShake, D191): from
+// `strength.min` world px for a scratch to `strength.max` for a hit that takes
+// `fullAt` of the player's health or more, dying away over `duration` s. A strength
+// or a duration of 0 turns it off. game.json's "cameraShake" sets these; the values
+// here are what it leaves out.
+struct CameraShakeConfig
+{
+    engine::Range<float> strength{2.f, 10.f};
+    float fullAt = 0.5f; // above 0, at most 1
+    float duration = 0.3f;
+};
+
 // The player HUD (E06, PlayerHudRenderer): screen space, bottom left, the
 // player's Pokemon's name and level on one line ("Squirtle  Lv. 5") with an HP
 // bar (D134) and a thin exp bar under it. game.json's "playerHud" sets these;
@@ -242,7 +254,7 @@ struct ShadowConfig
 // resolution, the random seed and the battle's tuning. Speeds and health
 // are in the prefabs; the look of the health bars, the aim marker and the battle area is in
 // game.json (PokemonGame copies ContentManifest::healthBar, ::aimMarker and ::battleArea
-// into battle, D58, D59, D140), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution)
+// into battle, D58, D59, D140), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution), the shake's (::cameraShake)
 // and the jump's (::jump), the shadow's (::shadow), the flight's (::flight) and what a team's members drop (::teamDrops). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
@@ -270,6 +282,7 @@ struct GameConfig
     PlayerHudConfig playerHud;
     OpponentListConfig opponentList;
     EvolutionConfig evolution;
+    CameraShakeConfig cameraShake;
     JumpConfig jump;
     ShadowConfig shadow;
     FlightConfig flight;

@@ -725,6 +725,8 @@ TEST_SUITE("BattleDirector")
             CHECK(e.attacker == f.player);
             CHECK(e.target == f.wild);
             CHECK(e.hpLeft == 0);
+            CHECK(e.amount > 1);
+            CHECK(e.hpLost == 1); // all it had
         }));
         subs.push_back(f.events.subscribe<CombatantFainted>([&](const CombatantFainted &e)
         {
@@ -780,6 +782,8 @@ TEST_SUITE("BattleDirector")
         CHECK(damaged[0].move == "Tackle");
         CHECK(damaged[0].amount == dealt);
         CHECK(damaged[0].hpLeft == f.hp(f.wild));
+        CHECK(damaged[0].hpLost == dealt);
+        CHECK(damaged[0].hpMax == f.registry.get<HealthComponent>(f.wild)->maxHP);
         CHECK(damaged[0].effectiveness == 1.f);
         CHECK(damaged[0].position == Vec2f{2 * kTile, 0.f});
         CHECK(damaged[0].used == f.assets->handle<MoveMetadata>("tackle"));

@@ -43,8 +43,9 @@ public:
     /// - the fade of a battle with a venue, over all of it and the player's HUD.
     /// The health bars, the aim marker and the list wait for the battle's field:
     /// a battle with a venue shows none of them until its stage has entered (D152).
-    /// Only reads the session. The view is GameSession::cameraView, which
-    /// GameplayRenderer sets on the RenderSystem.
+    /// Only reads the session. The view is the RenderSystem's, which GameplayRenderer
+    /// has set for this frame: while the picture shakes (D191) it isn't quite
+    /// GameSession::cameraView.
     void render(engine::RenderSystem &renderSystem, const GameSession &session, engine::FontHandle font,
                 std::optional<SendOutNoticeRenderer::Notice> sentOut = std::nullopt) const;
 

@@ -24,6 +24,7 @@ struct Frame
     std::vector<engine::Vec2f> spritePositions; // of the same sprites, in order
     std::vector<engine::SpriteDraw> sprites;    // the same sprites, whole
     std::vector<engine::FloatRect> bars;        // the world rects that aren't the aim marker, in order
+    std::optional<engine::FloatRect> aim;       // the aim marker
     std::vector<engine::FloatRect> debugRects;  // in order
     std::vector<engine::RingDraw> rings;        // in order
     int hudRects = 0;                           // the screen rects
@@ -82,7 +83,9 @@ public:
             if (x == 0.f && y == 0.f && width == viewportSize().x && height == viewportSize().y)
                 frame_.cover = color;
         }
-        else if (color != kAimColor)
+        else if (color == kAimColor)
+            frame_.aim = engine::FloatRect{{x, y}, {width, height}};
+        else
             frame_.bars.push_back(engine::FloatRect{{x, y}, {width, height}});
     }
     void drawRing(const engine::RingDraw &ring) override

@@ -38,7 +38,8 @@ struct BattleStarted
 };
 
 /// BattleDirector::resolveHits: `attacker`'s move hit `target` for `amount`
-/// HP (0 against an immune target), leaving it `hpLeft`. `effectiveness` is
+/// HP (0 against an immune target), leaving it `hpLeft` of `hpMax`. `hpLost` is
+/// what it really lost: `amount`, but not more than it had. `effectiveness` is
 /// the type multiplier (×2 super effective, ×0.5 not very, ×0 no effect).
 /// `move` is the move's display name and `used` the move itself. `position` is
 /// where the target was and `middle` the middle of its body as drawn (bodyMiddle),
@@ -50,6 +51,8 @@ struct CombatantDamaged
     std::string move;
     int amount = 0;
     int hpLeft = 0;
+    int hpLost = 0;
+    int hpMax = 0;
     float effectiveness = 1.f;
     engine::Vec2f position{0.f, 0.f};
     engine::AssetHandle<MoveMetadata> used{};

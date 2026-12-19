@@ -1,0 +1,6 @@
+{
+  "startScene": "start",
+  "player": "player",
+  "fonts": { "ui": "assets://fonts/ui.otf" },
+  "cameraShake": { "strength": [-1, 4], "fullAt": 0, "duration": -0.1, "pace": 3 }
+}

@@ -44,6 +44,7 @@ using engine::ResolvedSprite;
 using engine::ResourceCache;
 using engine::SpriteAssetComponent;
 using engine::SpriteFrameComponent;
+using engine::Vec2f;
 namespace Culling = engine::Culling;
 
 GameplayRenderer::GameplayRenderer(ResourceCache &resources, const AssetDatabase &assets, const GameConfig &config)
@@ -73,19 +74,32 @@ namespace
         }
         return sprite.textureRect.size.y > 0;
     }
+
+    // `centre` moved by `by`, but not so that a view `view` long shows more of what is
+    // beyond a map `map` long than it does already.
+    float shaken(float centre, float by, float view, float map)
+    {
+        return std::clamp(centre + by, std::min(centre, view / 2.f), std::max(centre, map - view / 2.f));
+    }
 }
 
 CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSession &session, FontHandle font,
-                                    std::optional<PlayerHudRenderer::Notice> levelUp) const
+                                    std::optional<PlayerHudRenderer::Notice> levelUp, Vec2f shake) const
 {
     const Registry &registry = session.world().registry(); // render only reads
 
-    const std::optional<CameraView> camera = session.cameraView();
-    if (camera)
-        renderSystem.setCameraView(*camera);
-    const CameraView view = camera.value_or(CameraView{}); // no camera: every tile is submitted
-
     const Map &map = session.activeMap();
+
+    std::optional<CameraView> camera = session.cameraView();
+    if (camera)
+    {
+        camera->centerX = shaken(camera->centerX, shake.x, camera->viewWidth,
+                                 static_cast<float>(map.getWidth()) * config_.tileSize);
+        camera->centerY = shaken(camera->centerY, shake.y, camera->viewHeight,
+                                 static_cast<float>(map.getHeight()) * config_.tileSize);
+        renderSystem.setCameraView(*camera);
+    }
+    const CameraView view = camera.value_or(CameraView{}); // no camera: every tile is submitted
 
     // Only the tiles in the camera view, plus one tile around it (D36).
     const Culling::TileRange tiles =

@@ -19,7 +19,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `ItemUsed` | `owner`, `itemId` | `InventoryService::use` | no game subscriber today (tests observe it) |
 | `MapLoaded` | `sceneId`, `player`, `camera` | `GameSession` after a requested scene change | `InteractionDirector` (aborts a running script), `BattleDirector` (aborts a running battle) |
 | `BattleStarted` | `player`, `opponents` (in joining order; those beyond `atOnce` wait in reserve; group_battle G02) | `BattleDirector::start` | no game subscriber today (tests observe it) |
-| `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `effectiveness`, `position` (the target's, at the hit), `used` (the move's handle), `middle` (of the target's body as drawn) | `BattleDirector::resolveHits` (B08) | `FeedbackPopups`: the damage popup and the move's hit effect |
+| `CombatantDamaged` | `attacker`, `target`, `move` (display name), `amount`, `hpLeft`, `hpLost` (not more than the target had), `hpMax`, `effectiveness`, `position` (the target's, at the hit), `used` (the move's handle), `middle` (of the target's body as drawn) | `BattleDirector::resolveHits` (B08) | `FeedbackPopups`: the damage popup and the move's hit effect; `GameplayState`: the shake, if the player was hit (D191) |
 | `CombatantFainted` | `entity` | `BattleDirector::resolveHits`, before the `OpponentDefeated` (an opponent) and the `BattleEnded` (the player or the last opponent) of the same hit | no game subscriber today (tests observe it) |
 | `OpponentDefeated` | `player`, `opponent` (dead if it was wild), and what it was: `species`, `level`, `wild`, read before a wild one is destroyed (group_battle G01, D131), and `team`: it fought in a led team, the leader too (trainer_battle T06a), `leader`: it is that leader, and `position`: where it stood, a dash taken back; none if it was in no place (battle_state BS07) | `BattleDirector`, once per opponent without HP, whatever took it, before any `BattleEnded` | `ProgressionService`: exp for a wild opponent (E05) or one of a team (D153). `DropService`: what it leaves on the ground (D187) |
 | `OpponentSentOut` | `player`, `opponent`, `species` | `BattleDirector`, once for each opponent that joins in a `SendOut` (trainer_battle T06b), so only with a venue and not for those who fight from the start | `SendOutNotice`: "Charmander joins in!" |
@@ -84,6 +84,8 @@ classDiagram
         +move string
         +amount int
         +hpLeft int
+        +hpLost int
+        +hpMax int
         +effectiveness float
         +position Vec2f
         +used AssetHandle~MoveMetadata~

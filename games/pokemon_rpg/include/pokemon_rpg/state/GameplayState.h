@@ -7,9 +7,11 @@
 #include <vector>
 
 #include "engine/events/EventBus.h"
+#include "engine/events/SubscriptionSet.h"
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
 #include "pokemon_rpg/core/GameContext.h"
+#include "pokemon_rpg/state/CameraShake.h"
 #include "pokemon_rpg/state/FeedbackPopups.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
 #include "pokemon_rpg/state/GameplayRenderer.h"
@@ -39,7 +41,8 @@ public:
     void onExit() override;
     void update(const engine::FrameTime &frameTime) override;
     // Under an overlay the session doesn't tick: its effects and popups play out
-    // under a dialogue or the evolution, and hold in a menu the player opened.
+    // under a dialogue or the evolution, and hold in a menu the player opened. A shake
+    // runs out under any of them, so the picture never stays off.
     void updateBlocked(const engine::FrameTime &frameTime) override;
     void render(engine::RenderSystem &renderSystem, const engine::FrameTime &frameTime) override;
 
@@ -62,6 +65,7 @@ private:
     // this state too; so it never dangles.
     engine::IGameState *battle_ = nullptr;
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
+    CameraShake shake_; // of the picture, when the player is hit (D191)
     // The pause menu or the inventory, opened here, is open. All holds meanwhile: the inventory
     // covers the player, whose "+N HP" shows once it closes.
     bool menuOpen_ = false;
@@ -74,6 +78,8 @@ private:
     std::optional<FeedbackPopups> popups_;
     // The HUD's level-up notice; made and reset with popups_, for the same reason.
     std::optional<LevelUpNotice> levelUp_;
+    // Between onEnter and onExit; last, so its handlers go before the members they reach.
+    engine::SubscriptionSet subs_;
 };
 
 } // namespace pokemon_rpg
