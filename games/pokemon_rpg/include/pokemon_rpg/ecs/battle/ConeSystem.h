@@ -32,8 +32,8 @@ namespace ConeSystem
     void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
                 std::vector<MoveHit> &hits, float dt);
 
-    // Ends every cone whose user blows no more, as update would: for a world that is
-    // frozen after a battle.
+    // Ends every cone whose user blows no more, as update would: for after a
+    // battle, when update doesn't run.
     void endAbandoned(engine::Registry &registry);
 
     // What it hits in at its age, with its tip at `tip`.

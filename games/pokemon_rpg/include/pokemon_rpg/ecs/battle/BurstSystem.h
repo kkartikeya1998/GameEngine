@@ -38,8 +38,8 @@ namespace BurstSystem
     void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
                 const engine::FloatRect &limits, std::vector<MoveHit> &hits, float dt);
 
-    // Ends every burst whose attacker no longer fights, for a world that is frozen
-    // after a battle.
+    // Ends every burst whose attacker no longer fights, for after a battle,
+    // when update doesn't run.
     void endAbandoned(engine::Registry &registry);
 
     // The radii of the ellipse it hits in at its age; {0, 0} in its delay.

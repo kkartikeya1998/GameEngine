@@ -3,6 +3,8 @@
 #include <format>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "engine/math/Rect.h"
@@ -48,6 +50,7 @@
 #include "pokemon_rpg/ecs/npc/SwarmSystem.h"
 #include "pokemon_rpg/ecs/npc/WanderAIComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
+#include "pokemon_rpg/session/BattleAftermath.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -199,8 +202,8 @@ namespace
 
     // The director uses each combatant's attack intent (the player's, copied
     // by PlayerIntent, and the opponents', from BattleAI) after its cooldowns
-    // and end checks (D59). Outside a battle the director uses nothing: the
-    // press is dropped (ConsumeInputPresses clears it at the end of the step).
+    // and end checks (D59). Outside a battle nobody uses it: the press is
+    // dropped (ConsumeInputPresses clears it at the end of the step).
     void battleCommands(SessionContext &ctx, float dt)
     {
         afterCombatantsStep(ctx, [&] { ctx.battles.update(dt); });
@@ -239,84 +242,132 @@ namespace
         }
         CameraSystem::update(target, mapWorldBounds(ctx.map), *cam);
     }
+
+    // Adds systems to the scheduler, each through the function of its group (D184).
+    class Table
+    {
+    public:
+        explicit Table(SessionScheduler &scheduler) : scheduler_(scheduler) {}
+
+        void world(Stage stage, const char *name, SessionScheduler::Fn fn)
+        {
+            add(stage, name, SystemGroup::World, std::move(fn));
+        }
+        void battle(Stage stage, const char *name, SessionScheduler::Fn fn)
+        {
+            add(stage, name, SystemGroup::Battle, [fn = std::move(fn)](SessionContext &ctx, float dt)
+                {
+                    if (ctx.battles.isRunning())
+                        fn(ctx, dt);
+                });
+        }
+        void exploration(Stage stage, const char *name, SessionScheduler::Fn fn)
+        {
+            add(stage, name, SystemGroup::Exploration, [fn = std::move(fn)](SessionContext &ctx, float dt)
+                {
+                    if (!ctx.battles.isRunning())
+                        fn(ctx, dt);
+                });
+        }
+
+        std::vector<SessionSystem> takeSystems() { return std::move(systems_); }
+
+    private:
+        void add(Stage stage, const char *name, SystemGroup group, SessionScheduler::Fn fn)
+        {
+            scheduler_.add(stage, name, std::move(fn));
+            systems_.push_back({name, group});
+        }
+
+        SessionScheduler &scheduler_; // buildSessionSchedule's, which makes and drops this table
+        std::vector<SessionSystem> systems_;
+    };
 }
 
-void buildSessionSchedule(SessionScheduler &s)
+std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
 {
+    Table s(scheduler);
     // Simulation, once per fixed step with fixedDt.
     // First: collision and detection below query the index; movers re-index themselves.
-    s.add(Stage::FixedUpdate, "SpatialIndex",
+    s.world(Stage::FixedUpdate, "SpatialIndex",
           [](SessionContext &ctx, float) { SessionSpatial::rebuild(ctx.spatial, ctx.registry, ctx.map); });
     // Before every mover: the player moves first (D96), by its intent.
-    s.add(Stage::FixedUpdate, "PlayerIntent", [](SessionContext &ctx, float) { playerIntent(ctx); });
-    s.add(Stage::FixedUpdate, "PlayerMovement", playerMovement);
+    s.world(Stage::FixedUpdate, "PlayerIntent", [](SessionContext &ctx, float) { playerIntent(ctx); });
+    s.world(Stage::FixedUpdate, "PlayerMovement", playerMovement);
     // Before CreatureAI, whose swarm members gather around the focus it sets.
     // The leader's new target (CreatureAI) reaches them in the next step.
-    s.add(Stage::FixedUpdate, "Swarm",
+    s.world(Stage::FixedUpdate, "Swarm",
           [](SessionContext &ctx, float dt) { SwarmSystem::update(ctx.registry, ctx.config, ctx.random, dt); });
-    s.add(Stage::FixedUpdate, "CreatureAI",
+    s.world(Stage::FixedUpdate, "CreatureAI",
           [](SessionContext &ctx, float dt) { CreatureAISystem::update(ctx.registry, ctx.config, ctx.random, dt); });
     // After CreatureAI, which skips combatants and reserves, and before
     // AIMovement, which moves the opponents by the move intents it sets. An
     // attack intent is used by BattleCommands in the same step. Only while
     // the battle is Fighting: in its other phases nobody takes a turn (D146).
-    s.add(Stage::FixedUpdate, "BattleAI",
+    s.battle(Stage::FixedUpdate, "BattleAI",
           [](SessionContext &ctx, float dt)
           {
               if (ctx.battles.phase() == BattlePhase::Fighting)
                   BattleAISystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.player, battleTuningOf(ctx),
                                          ctx.random, dt);
           });
-    s.add(Stage::FixedUpdate, "AIMovement", aiMovement);
+    s.world(Stage::FixedUpdate, "AIMovement", aiMovement);
+    // Where the battle's systems stand: in the step after a battle's last one it
+    // ends what was still in the air, and what is seen of a faint runs down.
+    s.exploration(Stage::FixedUpdate, "BattleAftermath", [](SessionContext &ctx, float dt)
+          {
+              BattleAftermath::endMoves(ctx.registry, ctx.assets);
+              ctx.battles.update(dt); // without a battle: only faintLeft
+          });
     // After every move of the step, so the flee distance is where both end up.
-    s.add(Stage::FixedUpdate, "BattleCommands", battleCommands);
+    s.battle(Stage::FixedUpdate, "BattleCommands", battleCommands);
     // After every ordinary move, so a dash sees where its target ended up,
     // and before Direction, which then faces the dasher along the dash.
-    s.add(Stage::FixedUpdate, "MoveMotion", [](SessionContext &ctx, float dt)
+    s.battle(Stage::FixedUpdate, "MoveMotion", [](SessionContext &ctx, float dt)
           { MoveMotionSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
     // With the dashes, after every ordinary move: waves go no farther than a battle's field, or the map.
-    s.add(Stage::FixedUpdate, "Wave", [](SessionContext &ctx, float dt)
+    s.battle(Stage::FixedUpdate, "Wave", [](SessionContext &ctx, float dt)
           { WaveSystem::update(ctx.registry, moveLimits(ctx), ctx.hits, dt); });
-    s.add(Stage::FixedUpdate, "Projectile", [](SessionContext &ctx, float dt)
+    s.battle(Stage::FixedUpdate, "Projectile", [](SessionContext &ctx, float dt)
           { ProjectileSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
-    s.add(Stage::FixedUpdate, "Burst", [](SessionContext &ctx, float dt)
+    s.battle(Stage::FixedUpdate, "Burst", [](SessionContext &ctx, float dt)
           { BurstSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
     // After every ordinary move too: a jet goes with its user.
-    s.add(Stage::FixedUpdate, "Cone", [](SessionContext &ctx, float dt)
+    s.battle(Stage::FixedUpdate, "Cone", [](SessionContext &ctx, float dt)
           { ConeSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
     // After the windups ran down and before BattleResolve: one cut short in this step
     // is seen as Hurt in the next, so it isn't taken for a move that was let go.
-    s.add(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
+    s.battle(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
           { MoveEffectSystem::updateCasts(ctx.registry, ctx.assets); });
     // Right after the motion: HP changes and the battle can end in the step of the hit (D51).
-    s.add(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
+    s.battle(Stage::FixedUpdate, "BattleResolve", [](SessionContext &ctx, float) { battleResolve(ctx); });
     // After every velocity of the step is set (player and AI), so facing is
     // resolved once per step for everyone, including diagonal wander moves.
-    s.add(Stage::FixedUpdate, "Direction", [](SessionContext &ctx, float) { DirectionSystem::update(ctx.registry); });
+    s.world(Stage::FixedUpdate, "Direction", [](SessionContext &ctx, float) { DirectionSystem::update(ctx.registry); });
     // Drifting entities (popups). Entities with a MovementStateComponent are
     // moved by MovementSystem with collision instead.
-    s.add(Stage::FixedUpdate, "VelocityIntegration", [](SessionContext &ctx, float dt)
+    s.world(Stage::FixedUpdate, "VelocityIntegration", [](SessionContext &ctx, float dt)
           { VelocityIntegrationSystem::update<MovementStateComponent>(ctx.registry, dt); });
-    s.add(Stage::FixedUpdate, "ItemPickup", [](SessionContext &ctx, float) { itemPickups(ctx); });
+    s.world(Stage::FixedUpdate, "ItemPickup", [](SessionContext &ctx, float) { itemPickups(ctx); });
     // After every move of the step, so the player's box is where it ends up.
     // The change itself waits for the end of the tick.
-    s.add(Stage::FixedUpdate, "Warp", [](SessionContext &ctx, float)
+    s.world(Stage::FixedUpdate, "Warp", [](SessionContext &ctx, float)
           { WarpSystem::update(ctx.registry, ctx.player, ctx.interactions.isRunning(), ctx.changeMap); });
-    s.add(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
+    s.exploration(Stage::FixedUpdate, "InteractionDetect", [](SessionContext &ctx, float)
           { InteractionSystem::update(ctx.registry, ctx.spatial, ctx.player, ctx.events); });
     // After the press: of a press and an entry in one step, the press is
     // published first and starts its script.
-    s.add(Stage::FixedUpdate, "TouchDetect",
+    s.world(Stage::FixedUpdate, "TouchDetect",
           [](SessionContext &ctx, float) { InteractionSystem::updateTouch(ctx.registry, ctx.player, ctx.events); });
     // After touch: of entries into both in one step, the touch request is published first.
-    s.add(Stage::FixedUpdate, "ProximityDetect", [](SessionContext &ctx, float)
+    s.world(Stage::FixedUpdate, "ProximityDetect", [](SessionContext &ctx, float)
           { InteractionSystem::updateProximity(ctx.registry, ctx.player, ctx.events); });
-    s.add(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
+    s.world(Stage::FixedUpdate, "Lifetime", [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,
     // however many steps the frame runs (a frame with none keeps it). Every
     // actor's presses last one step too (D95); a refused one lives on only in
     // its acceptor's buffer (the jump buffer).
-    s.add(Stage::FixedUpdate, "ConsumeInputPresses", [](SessionContext &ctx, float)
+    s.world(Stage::FixedUpdate, "ConsumeInputPresses", [](SessionContext &ctx, float)
           {
               ctx.intent.clearPresses();
               ctx.registry.each<ActorIntentComponent>([](EntityID, ActorIntentComponent &intent)
@@ -324,30 +375,31 @@ void buildSessionSchedule(SessionScheduler &s)
           });
 
     // Update: timed interaction steps, once per frame with the frame dt.
-    s.add(Stage::Update, "InteractionDirector",
+    s.world(Stage::Update, "InteractionDirector",
           [](SessionContext &ctx, float dt) { ctx.interactions.update(dt); });
 
     // First after the interaction stages (D69): a script a win continues (the
     // "won" dialogue) is seen as running, and the evolution waits for it.
-    s.add(Stage::PostUpdate, "EvolutionCheck", [](SessionContext &ctx, float)
-          { ctx.progression.update(ctx.battles.isRunning() || ctx.interactions.isRunning()); });
+    s.exploration(Stage::PostUpdate, "EvolutionCheck", [](SessionContext &ctx, float)
+          { ctx.progression.update(ctx.interactions.isRunning()); });
     // The jump clip follows the same arc as MovementSystem's jump.
-    s.add(Stage::PostUpdate, "MovementAnimation", [](SessionContext &ctx, float)
+    s.world(Stage::PostUpdate, "MovementAnimation", [](SessionContext &ctx, float)
           { MovementAnimationSystem::update(ctx.registry, ctx.animation, jumpOf(ctx).arc); });
     // Once per frame with the frame dt: the bars are presentation, eased after
     // the fixed steps changed HP.
-    s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
+    s.battle(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
           { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
-    s.add(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
+    s.world(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
     // After the fixed steps made and ended the moves' waves, projectiles, bursts and cones, before Animation plays their clips.
-    s.add(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
+    s.world(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
           { MoveEffectSystem::update(ctx.registry, ctx.assets); });
 
-    s.add(Stage::Presentation, "Animation", [](SessionContext &ctx, float dt) { ctx.animation.update(ctx.registry, dt); });
-    s.add(Stage::Presentation, "Camera", [](SessionContext &ctx, float) { camera(ctx); });
+    s.world(Stage::Presentation, "Animation", [](SessionContext &ctx, float dt) { ctx.animation.update(ctx.registry, dt); });
+    s.world(Stage::Presentation, "Camera", [](SessionContext &ctx, float) { camera(ctx); });
+    return s.takeSystems();
 }
 
-void logSessionSchedule(const SessionScheduler &scheduler)
+void logSessionSchedule(const SessionScheduler &scheduler, const std::vector<SessionSystem> &systems)
 {
     for (Stage stage : {Stage::Input, Stage::FixedUpdate, Stage::Update, Stage::PostUpdate, Stage::Presentation})
     {
@@ -359,6 +411,20 @@ void logSessionSchedule(const SessionScheduler &scheduler)
             names += name;
         }
         LOG_DEBUG(std::format("Session schedule {}: {}", stageName(stage), names.empty() ? "(none)" : names));
+    }
+    for (const auto &[group, when] : {std::pair{SystemGroup::Battle, "only in a battle"},
+                                      std::pair{SystemGroup::Exploration, "only outside one"}})
+    {
+        std::string names;
+        for (const SessionSystem &system : systems)
+        {
+            if (system.group != group)
+                continue;
+            if (!names.empty())
+                names += ", ";
+            names += system.name;
+        }
+        LOG_DEBUG(std::format("Session schedule, {}: {}", when, names));
     }
 }
 

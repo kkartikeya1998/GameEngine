@@ -18,6 +18,8 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/time/FrameTime.h"
@@ -42,9 +44,13 @@
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
+#include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
+#include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/graphics/CastEffectComponent.h"
+#include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
@@ -81,6 +87,8 @@ namespace
 {
     using Names = std::vector<std::string_view>;
 
+    FrameTime frame(int fixedSteps); // below
+
     struct Fixture
     {
         std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"scripts", "creatures", "evolution"}); // items, moves, seed -> sprout
@@ -113,8 +121,38 @@ namespace
                            config,   random, animation,  grant,     changeMap, hits,        battles, interactions,
                            progression, *assets};
         SessionScheduler scheduler;
+        std::vector<SessionSystem> systems = buildSessionSchedule(scheduler);
 
-        Fixture() { buildSessionSchedule(scheduler); }
+        // The systems of `group`, in order.
+        Names systemsOf(SystemGroup group) const
+        {
+            Names names;
+            for (const SessionSystem &system : systems)
+                if (system.group == group)
+                    names.emplace_back(system.name);
+            return names;
+        }
+
+        // Something to press E at, in the player's reach. Not runnable: the director ignores the request.
+        EntityID signAtPlayer()
+        {
+            const PositionComponent at = *registry.get<PositionComponent>(player);
+            const EntityID sign = registry.create();
+            registry.add<PositionComponent>(sign, at.x - 10.f, at.y);
+            registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f);
+            registry.add<InteractableComponent>(sign, "unknown");
+            return sign;
+        }
+
+        // Runs one step with E pressed; how many requests it published.
+        std::size_t requestsOfPress()
+        {
+            intent.interact = true;
+            step();
+            return TestEvents::drain<InteractionRequested>(events).size();
+        }
+
+        void step() { scheduler.runFrame(ctx, frame(1)); }
 
         // A creature with a 16 x 16 box at (x, y), its bottom centre.
         EntityID creature(float x, float y)
@@ -174,13 +212,83 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "AIMovement", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText", "MoveEffect"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 32);
+        CHECK(f.scheduler.size() == 33);
+    }
+
+    TEST_CASE("every system belongs to the world, to the battle or to exploration (D184)")
+    {
+        Fixture f;
+        CHECK(f.systems.size() == f.scheduler.size());
+        CHECK(f.systemsOf(SystemGroup::World) ==
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "AIMovement", "Direction",
+                    "VelocityIntegration", "ItemPickup", "Warp", "TouchDetect", "ProximityDetect", "Lifetime",
+                    "ConsumeInputPresses", "InteractionDirector", "MovementAnimation", "FloatingText", "MoveEffect",
+                    "Animation", "Camera"});
+        CHECK(f.systemsOf(SystemGroup::Battle) ==
+              Names{"BattleAI", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect",
+                    "BattleResolve", "HealthBar"});
+        CHECK(f.systemsOf(SystemGroup::Exploration) == Names{"BattleAftermath", "InteractionDetect", "EvolutionCheck"});
+    }
+
+    TEST_CASE("without a battle none of the battle's systems run, and in one none of exploration's (D184)")
+    {
+        Fixture f;
+        const EntityID wild = f.readyToFight(false);
+        f.signAtPlayer();
+        const EntityID hurt = f.creature(f.config.tileSize * 3.5f, f.config.tileSize * 3.5f); // a bystander, at full HP
+        f.registry.add<HealthBarComponent>(hurt).shown = 0.5f;
+        const auto shown = [&] { return f.registry.get<HealthBarComponent>(hurt)->shown; };
+        f.hits.push_back(MoveHit{f.player, wild, {}}); // no move: the director would drop it
+
+        CHECK(f.requestsOfPress() == 1); // InteractionDetect
+        CHECK(f.hits.size() == 1);       // no BattleResolve
+        CHECK(shown() == 0.5f);          // no HealthBar
+
+        REQUIRE(f.battles.start({f.player, {wild}}, {}).ok());
+        CHECK(f.requestsOfPress() == 0);
+        CHECK(f.hits.empty());
+        CHECK(shown() > 0.5f);
+        CHECK(f.battles.isRunning());
+    }
+
+    TEST_CASE("a battle that ends in a step leaves the rest of it to exploration; the next one ends what was in the air (D184)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID wild = f.readyToFight(false);
+        f.signAtPlayer();
+        f.registry.add<WildComponent>(wild);
+        f.registry.add<engine::SpriteAssetComponent>(wild, "no_set", engine::RenderLayer::Characters); // it is drawn, so it is seen fainting
+        f.registry.add<engine::SpriteFrameComponent>(wild, "still", "still.png", engine::IntRect{{0, 0}, {16, 16}}, 16);
+        REQUIRE(f.battles.start({f.player, {wild}}, {}).ok());
+        f.step();
+
+        const EntityID wave = f.registry.create();
+        f.registry.add<PositionComponent>(wave, T, T);
+        WaveComponent &added = f.registry.add<WaveComponent>(wave);
+        added.attacker = f.player;
+        added.move = f.assets->handle<MoveMetadata>("tackle"); // it has no art
+        const EntityID cast = f.registry.create();
+        f.registry.add<CastEffectComponent>(cast, CastEffectComponent{f.player});
+
+        f.registry.get<HealthComponent>(wild)->currentHP = 0;
+        CHECK(f.requestsOfPress() == 1); // it ended in BattleCommands, before InteractionDetect
+        REQUIRE_FALSE(f.battles.isRunning());
+        CHECK(f.registry.alive(wave)); // after BattleCommands, where the battle's systems are, nothing ran
+        CHECK(f.registry.alive(cast));
+        const float faint = FaintEffect::seconds(f.config.battle);
+        CHECK(f.battles.faintLeft() == faint);
+
+        f.step(); // BattleAftermath
+        CHECK_FALSE(f.registry.alive(wave));
+        CHECK_FALSE(f.registry.alive(cast));
+        CHECK(f.battles.faintLeft() == doctest::Approx(faint - 1.f / 60.f));
     }
 
     TEST_CASE("every system tolerates a registry with no player or camera")

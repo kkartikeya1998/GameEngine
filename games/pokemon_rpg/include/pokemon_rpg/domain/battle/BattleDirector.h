@@ -199,7 +199,7 @@ public:
     // Fails without side effects.
     [[nodiscard]] engine::Result<void, BattleError> useMove(engine::EntityID user, std::size_t slot, engine::Vec2f aim);
 
-    // One fixed step of the running battle. Intro and Outro only run their time
+    // One fixed step of the running battle; without one only faintLeft() runs down. Intro and Outro only run their time
     // down. Fighting: cooldowns and Hurt, then the defeats and
     // the end checks, then each combatant's attack, the player first: a fresh
     // press (its ActorIntentComponent's) or the one kept from an earlier step, tried with useMove; a press refused

@@ -40,6 +40,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/npc/SwarmQuery.cpp
     src/ecs/npc/SwarmSystem.cpp
     src/ecs/presence/Presence.cpp
+    src/session/BattleAftermath.cpp
     src/session/BattleStage.cpp
     src/session/GameSession.cpp
     src/session/SceneLibrary.cpp
