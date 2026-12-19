@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <filesystem>
 #include <string>
 
@@ -20,6 +21,7 @@ struct BattleTuning
     float circle = BattleConfig{}.circle;
     float reserveCircle = BattleConfig{}.reserveCircle;
     engine::Range<float> rest = BattleConfig{}.rest;
+    std::array<int, 4> slotWeights = BattleConfig{}.slotWeights;
     int aimAheadLevel = BattleConfig{}.aimAheadLevel;
     float areaMargin = BattleConfig{}.areaMargin;
     float fade = BattleConfig{}.fade;
@@ -60,7 +62,8 @@ struct ContentManifest
     // attack press is kept (D99) and how long a hit stops its target (D101),
     // and {"attackers" (>= 1), "circle", "reserveCircle"} (each > 0),
     // how several opponents share the fight (D129), "rest" ([min, max], 0 < min <= max), how
-    // long one rests after its move (D173), "aimAheadLevel" (>= 1), the level
+    // long one rests after its move (D173), "slotWeights" (4, each >= 1), the odds of the
+    // moves by slot (D175), "aimAheadLevel" (>= 1), the level
     // from which on one aims ahead (D170), and "areaMargin" (> 0), the
     // size of the battle area (D139), and {"fade" (>= 0), "sendOut" (> 0)}, the times
     // of a battle with a venue (D152), the same way (copied into GameConfig::battle).

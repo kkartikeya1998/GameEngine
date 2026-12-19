@@ -60,6 +60,7 @@ struct AIMove
     };
     Kind kind = Kind::Dash;
     std::size_t slot = 0; // of the moveset
+    int weight = 1;       // how often it is drawn, against the others' (D175)
     float range = 0.f;
     float size = 0.f;
     engine::Vec2f radii{0.f, 0.f};

@@ -3,6 +3,7 @@
 // from fixtures/scripts/, types, moves and species from fixtures/creatures/.
 #include <doctest/doctest.h>
 
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -311,6 +312,22 @@ TEST_SUITE("GameComponents")
         CHECK(four->slots[3] == tackle);
     }
 
+    TEST_CASE("creature.slotWeights are kept for its slots; without them it has none of its own (D175)")
+    {
+        Fixture f;
+        const auto *own = f.registry.get<MovesetComponent>(f.spawn(
+            R"({"creature": {"species": "bulbasaur", "moves": ["ember", "tackle"], "slotWeights": [20, 80]}})"));
+        REQUIRE(own != nullptr);
+        REQUIRE(own->weights.has_value());
+        CHECK(*own->weights == std::array{20, 80, 0, 0});
+        CHECK_FALSE(f.registry.get<MovesetComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}})"))->weights.has_value());
+
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": ["ember", "tackle"], "slotWeights": [20]}})") ==
+              Errors{"components.creature.slotWeights: needs one per move, 2 (got 1)"});
+        CHECK(f.errors(R"({"creature": {"species": "bulbasaur", "moves": ["ember", "tackle"], "slotWeights": [0, 5]}})") ==
+              Errors{"components.creature.slotWeights: each must be >= 1"});
+    }
+
     TEST_CASE("wild marks a wild creature")
     {
         Fixture f;
@@ -543,7 +560,7 @@ TEST_SUITE("GameComponents")
     {
         Fixture f;
         const ComponentDefs defs = f.parse(leaderOf(R"({"field": "pond", "members": [
-            {"species": "charmander", "level": 5}, {"species": "bulbasaur", "level": 100, "moves": ["ember"]}]})").c_str());
+            {"species": "charmander", "level": 5}, {"species": "bulbasaur", "level": 100, "moves": ["ember"], "slotWeights": [7]}]})").c_str());
         const auto *def = defs.find<TeamDef>();
         REQUIRE(def != nullptr);
         CHECK(def->field == "pond");
@@ -555,6 +572,8 @@ TEST_SUITE("GameComponents")
         CHECK(def->members[1].level == 100);
         REQUIRE(def->members[1].moves.has_value());
         CHECK(*def->members[1].moves == std::vector<std::string>{"ember"});
+        CHECK(def->members[1].slotWeights == std::vector{7});
+        CHECK_FALSE(def->members[0].slotWeights.has_value());
 
         const auto *team = f.registry.get<TeamComponent>(f.spawn(defs));
         REQUIRE(team != nullptr);
@@ -592,12 +611,13 @@ TEST_SUITE("GameComponents")
                      "components.team.members[1].level: expected an integer, got an array of 2"});
         CHECK(f.errors(leaderOf(R"({"field": "pond", "members": [
                   {"species": "missingno", "level": 0}, {"species": "bulbasaur", "level": 101, "moves": []},
-                  {"species": "bulbasaur", "level": 5, "moves": ["tackle", "splash"]}]})").c_str()) ==
+                  {"species": "bulbasaur", "level": 5, "moves": ["tackle", "splash"], "slotWeights": [1]}]})").c_str()) ==
               Errors{"components.team.members[0].species: unknown Species 'missingno'",
                      "components.team.members[0].level: must be from 1 to 100 (got 0)",
                      "components.team.members[1].level: must be from 1 to 100 (got 101)",
                      "components.team.members[1].moves: needs 1 to 4 moves (got 0)",
-                     "components.team.members[2].moves[1]: unknown Move 'splash'"});
+                     "components.team.members[2].moves[1]: unknown Move 'splash'",
+                     "components.team.members[2].slotWeights: needs one per move, 2 (got 1)"});
     }
 
     TEST_CASE("bad values are reported at their key")

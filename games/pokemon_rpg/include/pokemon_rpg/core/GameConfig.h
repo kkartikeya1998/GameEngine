@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -82,6 +83,9 @@ struct BattleConfig
     // How long an opponent rests after its move, in seconds: a random time between the
     // two (D173). From game.json "battle".
     engine::Range<float> rest{1.f, 1.5f};
+    // How often an opponent goes for the move in each slot, against the others it could
+    // use then (D175). From game.json "battle"; a creature's own replace them.
+    std::array<int, 4> slotWeights{40, 30, 20, 10};
     // The level from which on an opponent aims ahead of a walking player (D170). From
     // game.json "battle".
     int aimAheadLevel = 7;

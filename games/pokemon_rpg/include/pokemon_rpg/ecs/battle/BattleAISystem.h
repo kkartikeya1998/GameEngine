@@ -24,11 +24,11 @@ class SpatialIndex;
 //     Tuning::attackers have one at a time (D129), so against a single opponent it always
 //     is, and it goes on in the same step. The turn goes to the one that has waited
 //     longest, a tie to the lower BattleAIComponent::order. It then draws its move, one of
-//     those that aren't on cooldown (D174), all equally likely (D168); a single one isn't drawn;
+//     those that aren't on cooldown (D174), by their weights (D175); a single one isn't drawn;
 //   - AIApproaching: has the turn and goes for that move:
 //       - out of its reach, or with something in its way, it walks towards the player's box
 //         centre (its intent's `move`: AIMovement moves it at its FreeMovementComponent's
-//         speed, D97). After CHOICE_LIMIT s out of reach it draws again;
+//         speed, D97). After CHOICE_LIMIT s out of reach it draws another one;
 //       - in reach it stops (a zero `move`; it never backs off) and sets intent {attack, the
 //         move's slot, the aim}, in every step until the move has begun. BattleDirector uses
 //         the intent in the same step, or refuses it.

@@ -1,5 +1,6 @@
 #include "pokemon_rpg/content/ContentManifestLoader.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <format>
 #include <optional>
@@ -155,6 +156,12 @@ namespace
             battle.rest = rest;
         else
             in.error("rest", "min must be > 0");
+        const std::vector<int> weights = in.numbers<int>("slotWeights", battle.slotWeights.size(), battle.slotWeights.size(),
+                                                         {battle.slotWeights.begin(), battle.slotWeights.end()});
+        if (std::ranges::all_of(weights, [](int weight) { return weight >= 1; }))
+            std::ranges::copy(weights, battle.slotWeights.begin());
+        else
+            in.error("slotWeights", "each must be >= 1");
         atLeastOne("aimAheadLevel", battle.aimAheadLevel);
         positive("areaMargin", battle.areaMargin);
         const float fade = in.optional("fade", battle.fade);

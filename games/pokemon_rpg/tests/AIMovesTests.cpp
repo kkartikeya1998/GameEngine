@@ -12,7 +12,6 @@
 #include <memory>
 #include <numbers>
 #include <optional>
-#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -254,7 +253,7 @@ TEST_SUITE("AIMoves")
         }
     }
 
-    TEST_CASE("it draws its next move after each attack: all of them come, the same ones for the same seed")
+    TEST_CASE("it draws its next move by the weights after each attack, the same ones for the same seed (D175)")
     {
         const auto slotsUsed = [](std::uint32_t seed)
         {
@@ -263,6 +262,9 @@ TEST_SUITE("AIMoves")
             const EntityID wild = f.opponent({440.f, 400.f}, {*AIMoves::of(dash(), 0, kTile),
                                                               *AIMoves::of(projectile(), 1, kTile),
                                                               *AIMoves::of(cone(), 3, kTile)});
+            f.ai(wild).moves[0].weight = 50;
+            f.ai(wild).moves[1].weight = 30;
+            f.ai(wild).moves[2].weight = 20;
             std::vector<std::size_t> slots;
             for (int i = 0; i < 60 * 40; ++i)
             {
@@ -277,10 +279,12 @@ TEST_SUITE("AIMoves")
             return slots;
         };
         const std::vector<std::size_t> slots = slotsUsed(5);
-        REQUIRE(slots.size() > 60);
-        CHECK(std::set<std::size_t>(slots.begin(), slots.end()) == std::set<std::size_t>{0, 1, 3});
-        for (const std::size_t slot : {0, 1, 3})
-            CHECK(std::ranges::count(slots, slot) > static_cast<std::ptrdiff_t>(slots.size() / 6)); // about a third each
+        REQUIRE(slots.size() > 250);
+        const auto share = [&slots](std::size_t slot)
+        { return static_cast<float>(std::ranges::count(slots, slot)) / static_cast<float>(slots.size()); };
+        CHECK(std::abs(share(0) - 0.5f) < 0.1f);
+        CHECK(std::abs(share(1) - 0.3f) < 0.1f);
+        CHECK(std::abs(share(3) - 0.2f) < 0.1f);
         CHECK(slotsUsed(5) == slots);
         CHECK(slotsUsed(6) != slots);
     }
@@ -312,27 +316,30 @@ TEST_SUITE("AIMoves")
         CHECK(attack->slot == std::size_t{3});
     }
 
-    TEST_CASE("it goes for the move it has chosen, though another would reach; after a while out of reach it draws again")
+    TEST_CASE("it goes for the move it has chosen, though another would reach; after a while out of reach it draws another one")
     {
-        Fixture f;
-        const EntityID wild =
-            f.opponent({530.f, 400.f}, {*AIMoves::of(dash(), 0, kTile), *AIMoves::of(projectile(), 1, kTile)});
-        f.ai(wild).state = AIApproaching{0}; // the projectile would reach
-        int steps = 0;
-        std::optional<AttackRequest> attack;
-        while (!attack && steps < 60 * 60) // it isn't moved: the player keeps its distance
+        for (std::uint32_t seed = 1; seed <= 10; ++seed) // it never draws the one it gave up
         {
-            attack = f.think(wild);
-            ++steps;
-            if (static_cast<float>(steps) * Fixture::kDt < BattleAISystem::CHOICE_LIMIT - 0.1f)
+            Fixture f(seed);
+            const EntityID wild =
+                f.opponent({530.f, 400.f}, {*AIMoves::of(dash(), 0, kTile), *AIMoves::of(projectile(), 1, kTile)});
+            f.ai(wild).state = AIApproaching{0}; // the projectile would reach
+            int steps = 0;
+            std::optional<AttackRequest> attack;
+            while (!attack && steps < 60 * 7) // it isn't moved: the player keeps its distance
             {
-                REQUIRE_FALSE(attack.has_value());
-                REQUIRE(std::get<AIApproaching>(f.ai(wild).state).move == 0);
-                REQUIRE(f.intent(wild).move.x < 0.f);
+                attack = f.think(wild);
+                ++steps;
+                if (static_cast<float>(steps) * Fixture::kDt < BattleAISystem::CHOICE_LIMIT - 0.1f)
+                {
+                    REQUIRE_FALSE(attack.has_value());
+                    REQUIRE(std::get<AIApproaching>(f.ai(wild).state).move == 0);
+                    REQUIRE(f.intent(wild).move.x < 0.f);
+                }
             }
+            REQUIRE(attack.has_value());
+            CHECK(attack->slot == 1);
         }
-        REQUIRE(attack.has_value());
-        CHECK(attack->slot == 1);
     }
 
     TEST_CASE("with a wall or a high prop in the way it walks on and keeps its choice; a wave and a dash don't ask")

@@ -1419,7 +1419,22 @@ TEST_SUITE("BattleDirector")
         CHECK(ai->moves[1].slot == 1);
         CHECK(ai->moves[1].range == doctest::Approx(1.5f * kTile));
         CHECK(std::holds_alternative<AIWaiting>(ai->state)); // it draws its move on its first turn
+        CHECK(ai->moves[0].weight == f.cfg.battle.slotWeights[0]); // game.json's (D175)
+        CHECK(ai->moves[1].weight == f.cfg.battle.slotWeights[1]);
         CHECK_FALSE(ai->aimsAhead); // it is level 1
+
+        {
+            Fixture own; // a creature's own odds
+            MovesetComponent &known = own.registry.add<MovesetComponent>(own.wild);
+            known.slots[0] = known.slots[1] = own.assets->handle<MoveMetadata>("tackle");
+            known.count = 2;
+            known.weights = {5, 95, 0, 0};
+            own.startWild();
+            const auto *brain = own.registry.get<BattleAIComponent>(own.wild);
+            REQUIRE(brain->moves.size() == 2);
+            CHECK(brain->moves[0].weight == 5);
+            CHECK(brain->moves[1].weight == 95);
+        }
 
         for (const int level : {6, 7})
         {

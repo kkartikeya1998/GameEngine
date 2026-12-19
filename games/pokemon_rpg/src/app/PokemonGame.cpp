@@ -37,6 +37,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.battle.circle = content_.battle.circle;
     config_.battle.reserveCircle = content_.battle.reserveCircle;
     config_.battle.rest = content_.battle.rest;                 // and how long one rests after its move (D173)
+    config_.battle.slotWeights = content_.battle.slotWeights;   // and how often it goes for the move in each slot (D175)
     config_.battle.aimAheadLevel = content_.battle.aimAheadLevel; // and from what level they aim ahead (D170)
     config_.battle.areaMargin = content_.battle.areaMargin;     // and the battle area's size (D139)
     config_.battle.fade = content_.battle.fade;                 // and the times of a battle with a venue (D152)

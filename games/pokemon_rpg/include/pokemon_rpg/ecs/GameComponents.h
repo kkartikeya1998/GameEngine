@@ -51,13 +51,14 @@ struct WanderDef
 // range at every spawn. Adds CreatureComponent, ExperienceComponent (the
 // start of that level on the species' curve, Experience::at), StatsComponent
 // (from the species' base stats at that level, CreatureStats::at), MovesetComponent
-// (from "moves", or else the species' moves) and, unless the entity also has
+// (from "moves", or else the species' moves, with "slotWeights" if given) and, unless the entity also has
 // "health", a full HealthComponent with the max HP of those stats.
 struct CreatureDef
 {
     std::string species;
     engine::Range<int> level{5, 5};
     std::optional<std::vector<std::string>> moves; // 1–4 move ids replacing the species' moves
+    std::optional<std::vector<int>> slotWeights;   // one per move, each >= 1, replacing game.json's (D175)
 };
 
 // "wild": marks a wild creature. Adds WildComponent.
@@ -180,6 +181,7 @@ struct TeamDef
         std::string species;
         int level = 0; // 1–100
         std::optional<std::vector<std::string>> moves; // 1–4 move ids replacing the species' moves
+        std::optional<std::vector<int>> slotWeights;   // as CreatureDef's
     };
 
     std::string field;

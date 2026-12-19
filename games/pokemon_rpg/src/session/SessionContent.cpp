@@ -92,6 +92,8 @@ namespace
                     creature["level"] = std::vector<int>{member.level, member.level};
                     if (member.moves)
                         creature["moves"] = *member.moves;
+                    if (member.slotWeights)
+                        creature["slotWeights"] = *member.slotWeights;
                     auto defs = prefabs.compile(SessionContent::kTeamMember, overrides, at);
                     if (defs.ok())
                         members.push_back(std::move(defs).value());
