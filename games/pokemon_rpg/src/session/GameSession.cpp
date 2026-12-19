@@ -72,7 +72,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       animation_(deps.assets),
       grantItem_(itemGrant()),
       changeMap_([this](const std::string &sceneId, const std::string &spawn) { requestMapChange(sceneId, spawn); }),
-      ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, intent_, player_, camera_, deps.events, deps.config,
+      ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, input_.pending(), player_, camera_, deps.events, deps.config,
            deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_, deps.assets}
 {
     logSessionSchedule(scheduler_, buildSessionSchedule(scheduler_));
@@ -129,18 +129,6 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
     // the rebuild: applyForm checks the new box against this scene.
     if (evolvedForm)
         evolution_.showForm(player_, false);
-}
-
-void GameSession::steer(const ActorIntentComponent &input)
-{
-    intent_.move = input.move;
-    intent_.sprint = input.sprint;
-    intent_.interact = intent_.interact || input.interact;
-    intent_.jump = intent_.jump || input.jump;
-    // An attack takes the slot and aim of its press; a later press before the
-    // next fixed step replaces them (B10).
-    if (input.attack)
-        intent_.attack = input.attack;
 }
 
 void GameSession::tick(const FrameTime &frameTime)
@@ -255,7 +243,7 @@ void GameSession::applyMapChange(const MapChange &change)
     enterScene(change.sceneId, change.spawn, &carried);
 
     // A press that wasn't consumed yet belonged to the old map.
-    intent_.clearPresses();
+    input_.pending().clearPresses();
 
     events_.publish(MapLoaded{change.sceneId, player_, camera_});
     LOG_DEBUG(std::format("GameSession: scene {} loaded, player {} camera {}", change.sceneId, player_.index,

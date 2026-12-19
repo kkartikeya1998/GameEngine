@@ -16,7 +16,7 @@ objects live in `PokemonGame` ([game-app](game-app.md)).
 | `Random` | `engine::Random` ([engine-support](engine-support.md), R11): `range(lo, hi)`, `chance(in)` (and `uniform`, which the RPG doesn't use). `PokemonGame` owns it and seeds it from `GameConfig::seed`. |
 | `ContentManifest` | `games/pokemon_rpg/assets/game.json`: the start scene's id, the player prefab's id, the resolved path of the UI font `healthBar` (a `HealthBarConfig`) and `aimMarker` (an `AimMarkerConfig`), each with the built-in values where `game.json` leaves a key out. `PokemonGame` copies both into `GameConfig::battle` at construction (D58, D59), its `jump` into `GameConfig::jump` (H03) and its `shadow` into `GameConfig::shadow` (H04). |
 | `TerrainType` | `Ground`, `Wall` or `Water`: used by tilesets (`content`) and map tiles (`world`). |
-| `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random`, `const ContentManifest` and `const SessionContent` (declared here, defined in [game-session](game-session.md)). Passed by value to `GameplayState` and `BattleState`; the overlays get a `UiContext` made from it ([game-state-ui](game-state-ui.md), D196). |
+| `GameContext` | `EngineServices engine` plus references to the game's `EventBus`, `const GameConfig`, `Random`, `const ContentManifest` and `const SessionContent` (declared here, defined in [game-session](game-session.md)). Passed by value to `GameplayState`; `BattleState` and the overlays get a `UiContext` made from it and what else they use ([game-state-ui](game-state-ui.md), D196). |
 
 ## 3. Class relationships
 

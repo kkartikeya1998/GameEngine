@@ -524,6 +524,27 @@ TEST_SUITE("BattleState")
         CHECK(f.stack() == Stack{"Gameplay", "Battle"});
     }
 
+    TEST_CASE("Escape and I in the same frame open the pause menu only, in a battle and outside one")
+    {
+        Fixture f;
+        Stack below{"Gameplay"};
+        SUBCASE("outside") {}
+        SUBCASE("in a battle")
+        {
+            f.startBattle();
+            below.push_back("Battle");
+        }
+        Stack withPause = below;
+        withPause.push_back("Pause");
+
+        f.frame({Key::I, Key::Escape});
+        CHECK(f.stack() == withPause);
+        f.frame();
+        CHECK(f.stack() == withPause);
+        f.frame({Key::Escape});
+        CHECK(f.stack() == below);
+    }
+
     TEST_CASE("a menu opened in the frame the state is pushed lands on top of it")
     {
         Fixture f;

@@ -223,7 +223,7 @@ classDiagram
     StateMachine~IGameState~ "1" *-- "0..*" IGameState : unique_ptr stack
     IGameState <|-- GameplayState
     IGameState <|-- BattleState
-    BattleState --> GameSession : reference, steers it and draws the HUD in a battle
+    BattleState --> GameSession : const reference, steers by its PlayerInput and draws the HUD in a battle
     IInteractionPresenter <|.. StateStackPresenter
     GameplayState "1" *-- "0..1" GameSession : unique_ptr
     GameplayState "1" *-- "1" StateStackPresenter
@@ -241,8 +241,8 @@ classDiagram
 
 `SessionScheduler` is `SystemScheduler<SessionContext>`. States reach the engine through `EngineServices`
 (references to input, assets, the state stack, the clock and the resource cache) inside `GameContext`, which adds
-the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`. Overlays get a `UiContext`
-(input, the state stack, the resource cache, the UI font) and what else they use (D196).
+the game's `EventBus`, `GameConfig`, `Random`, `ContentManifest` and `SessionContent`. `BattleState` and the overlays
+get a `UiContext` (input, the state stack, the resource cache, the UI font) and what else they use (D196, D197).
 
 Declaration order is the ownership argument. `Application` declares `game_` first, then `config_`, `assets_`,
 `resources_`, ..., so the game outlives every subsystem and the asset database outlives every state and session.

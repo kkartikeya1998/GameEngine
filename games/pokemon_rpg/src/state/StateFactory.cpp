@@ -1,4 +1,5 @@
 #include "pokemon_rpg/state/StateFactory.h"
+#include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/BattleState.h"
 #include "pokemon_rpg/state/PauseState.h"
 #include "pokemon_rpg/state/InventoryState.h"
@@ -21,9 +22,10 @@ namespace StateFactory
         return std::make_unique<GameplayState>(ctx);
     }
 
-    std::unique_ptr<IGameState> makeBattle(GameContext ctx, GameSession &session, FontHandle font)
+    std::unique_ptr<IGameState> makeBattle(const GameContext &ctx, GameSession &session, FontHandle font)
     {
-        return std::make_unique<BattleState>(ctx, session, font);
+        return std::make_unique<BattleState>(uiContextOf(ctx), ctx.engine.assets, ctx.events, ctx.config, session,
+                                             session.playerInput(), session.inventory(), font);
     }
 
     std::unique_ptr<IGameState> makePause(UiContext ui)

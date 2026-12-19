@@ -14,7 +14,8 @@ entities at once: `SceneParser`, `SceneLibrary`, `SceneSpawner` and, with the pr
 
 | Type | Role |
 |---|---|
-| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleBounds`, `BattleStage` (the director's `IBattleStage`, trainer_battle T06a), `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `steer(ActorIntentComponent)` takes the frame's controls and `tick(frameTime)` runs the world by the last ones; `tick(frameTime, input)` is both (battle_state BS04, D180) (the session keeps the input in its own `ActorIntentComponent`, `intent_`, the bridge from frames to fixed steps, D95: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it, B10; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `cameraView` (the camera entity's view, for drawing and the aim; only a tick or entering a scene changes it), `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color, style = {}, height = nullopt)`: a popup with its top half a tile, or `height` px, above the owner, centred over it (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04); `showHit(move, at)`: the move's hit effect, once (move_effects); `playOutEffects(dt)`: in a frame without a tick, the moves' effects left from a battle, the picture of one that fainted (D176) and the popups play on and end. Also owns `HealthService`, `EvolutionService`, `ProgressionService` (E04–E08) and `DropService` (battle_state BS07), and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
+| `GameSession` | Owns `World`, `SpatialIndex`, `SessionNavigation`, `InventoryService`, `InteractionFlags`, `BattleBounds`, `BattleStage` (the director's `IBattleStage`, trainer_battle T06a), `BattleDirector`, `InteractionDirector`, `AnimationSystem`, the scheduler and its `SessionContext`. `steer(ActorIntentComponent)` takes the frame's controls and `tick(frameTime)` runs the world by the last ones; `tick(frameTime, input)` is both (battle_state BS04, D180) (the input is kept in its `PlayerInput`, which `playerInput()` hands to a state that only steers, D197; a map change drops unused presses with `clearPresses`), `requestMapChange`, read access (`world() const`, `player`, `camera`, `cameraView` (the camera entity's view, for drawing and the aim; only a tick or entering a scene changes it), `sceneId`, `interactions`, `battles`). `popUp(owner, position, text, color, style = {}, height = nullopt)`: a popup with its top half a tile, or `height` px, above the owner, centred over it (`FeedbackPopups`' damage numbers, B08); `mark(owner, offset, text, color, seconds)`: a marker that follows the owner raised by its z (the alert's "!", H04); `showHit(move, at)`: the move's hit effect, once (move_effects); `playOutEffects(dt)`: in a frame without a tick, the moves' effects left from a battle, the picture of one that fainted (D176) and the popups play on and end. Also owns `HealthService`, `EvolutionService`, `ProgressionService` (E04–E08) and `DropService` (battle_state BS07), and binds the evolution's `FormApplyFn` to `SessionContent::forms` through `PrefabLibrary::apply`, then `FreeSpot::settle` within a tile (a larger or shifted collider that overlaps something moves out of it, E09) and re-indexes the entity. `enterScene` gives a carried creature whose species isn't the player prefab's (an evolved player) its own form (`EvolutionService::showForm(player, false)`), after the spatial rebuild. Only a script's `battle` step starts a battle ([game-battle](game-battle.md)); B07's Debug `startDebugBattle` was removed in B12. |
+| `PlayerInput` | The player's controls until a fixed step has used them, the bridge from frames to fixed steps (D95; a class since state_cleanup SC02). `steer(ActorIntentComponent)`: held input is copied each frame; presses are kept until a fixed step, and an attack press keeps its own slot and aim, a later one replacing it (B10). `pending()` is what the schedule reads and clears, as `SessionContext::intent`. |
 | `SessionDeps` | What the session borrows: `const AssetDatabase&`, `EventBus&`, `const GameConfig&`, `Random&`, `IInteractionPresenter&`, `IEvolutionPresenter&` (E08), `const SessionContent&`. |
 | `SessionContent` | What every session is built from: the `PrefabLibrary`, the `SceneLibrary`, the player's `ComponentDefs`, every species' form (`forms`, by species id) and the members of every placed team (`teams`, by the leader's target key, trainer_battle T05, D157: the template `creatures/trained_base` with their species, level and moves; spawn one, then apply its form). `load(assetRoot, manifest, source, components, assets)` throws one `AssetLoadException` per stage (`checkDrops`: everything that can be dropped has its prefab `items/<item>`, battle_state BS07); the last also checks what `game.json` names: the start scene, the player and the shadow's sheet and frame (`game.json: shadow.sheet: unknown sheet 'x'`, `shadow.frame: sheet 'x' has no frame 'y'`, H04). |
 | `SessionContext` | The references every scheduled system gets: registry, map, navigation, spatial index, intent, player, camera, events, config, random, animation, grant function, map change function (`requestMapChange`, for warps), the hit buffer (`std::vector<MoveHit>&`, the session's `hits_`, D51), battles, interactions, progression (E08). |
@@ -41,8 +42,13 @@ classDiagram
         +requestMapChange(sceneId, spawn)
         +world() World
         +inventory() InventoryService
+        +playerInput() PlayerInput
         -enterScene(sceneId, spawn, PlayerCarryOver_ptr)
         -applyMapChange(MapChange)
+    }
+    class PlayerInput {
+        +steer(ActorIntentComponent)
+        +pending() ActorIntentComponent
     }
     class SessionDeps
     class SessionContext
@@ -82,6 +88,7 @@ classDiagram
     GameSession "1" *-- "1" SessionNavigation
     GameSession "1" *-- "1" BattleBounds
     GameSession "1" *-- "1" InventoryService
+    GameSession "1" *-- "1" PlayerInput
     GameSession "1" *-- "1" InteractionFlags
     GameSession "1" *-- "1" BattleStage
     GameSession "1" *-- "1" BattleDirector
@@ -237,6 +244,7 @@ placed warps are checked. The same goes for a team's members: a component check 
 |---|---|
 | Members and their order | `games/pokemon_rpg/include/pokemon_rpg/session/GameSession.h` |
 | Tick, scene change | `games/pokemon_rpg/src/session/GameSession.cpp` |
+| The player's controls | `games/pokemon_rpg/src/session/PlayerInput.cpp` |
 | The schedule table | `games/pokemon_rpg/src/session/SessionSchedule.cpp` |
 | Index refresh | `games/pokemon_rpg/src/session/SessionSpatial.cpp` |
 | The battle's stage and edge | `games/pokemon_rpg/src/session/BattleStage.cpp`, `games/pokemon_rpg/include/pokemon_rpg/session/BattleBounds.h` |

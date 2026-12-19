@@ -43,7 +43,7 @@ struct SessionContext
     // rebuilt first in each fixed step, and an entity is re-indexed right
     // after it moves (S29, D39).
     SpatialIndex &spatial;
-    // The frame's player input, the bridge from frames to fixed steps (D95):
+    // PlayerInput::pending(), the bridge from frames to fixed steps (D95):
     // the PlayerIntent stage copies it to the player's intent. Held state
     // (move, sprint) is overwritten each frame; presses (jump, attack,
     // interact) are kept until a fixed step has run, then cleared by

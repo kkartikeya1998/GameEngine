@@ -2,36 +2,36 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: SC01 to be tested and seen, then SC02, "`BattleState` can steer, but not run the world"
+## Next step: SC02 to be tested and seen, then SC03, "One table for when a system runs"
 
-**For the owner first (SC01):**
+**For the owner first (SC02):**
 
 ```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="BattleState,StateStackPresenter,PokemonGame"
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="PlayerInput,GameSession,BattleState"
 build-debug\PokemonRPG.exe
 ```
 
-In the game: a dialogue, a choice, Pause and the inventory all show their text, and work as before. F7 until an evolution: its dialogues and the animation.
+In the game: walk, then fight a wild Pokemon. Attack towards the mouse in all directions, and open Pause and the inventory in the battle and outside it.
 
-**Goal of SC02.** `BattleState` can read the session and steer the player, and nothing else. Plan: [SC02](PLAN.md#sc02-battlestate-can-steer-but-not-run-the-world-s). Decision: D197. Size S, no behaviour change.
+**Goal of SC03.** The table in `SessionSchedule.cpp` is the only place that says when a system runs, also under an overlay. Plan: [SC03](PLAN.md#sc03-one-table-for-when-a-system-runs-m). Decision: D198. Size M.
 
 **What to change, in this order,** all in `games/pokemon_rpg/`:
 
-1. `session/PlayerInput.h` and `.cpp`: `steer` is today's `GameSession::steer`, `pending()` the intent. `GameSession::intent_` becomes a `PlayerInput`, before `ctx_`, which refers to it; `GameSession::steer` forwards, and
-   `GameSession::playerInput()` gives it out.
-2. `SessionContext::intent` stays an `ActorIntentComponent &`, now `pending()`, so the schedule and its tests don't change. `applyMapChange` clears the presses through it.
-3. `state/PlayerMenus`: one function for what `GameplayState::update` and `BattleState::update` both do for `openPause` and `openInventory`. It says whether it opened one.
-4. `BattleState`: `const GameSession &`, `PlayerInput &`, `InventoryService &`, the `UiContext`, and the assets, events and config for its HUD and its `SendOutNotice`. Then `StateFactory::makeBattle` and `GameplayState::followBattle`.
+1. `session/SessionSchedule`: `RunsIn` in place of `SystemGroup`, and one `add` in place of the three. The order stays. Build here: nothing differs yet.
+2. `SessionContext`: the flag for the overlay, last and false by default.
+3. `GameSession::tickUnderOverlay(frameTime)` in place of `playOutEffects(dt)`, and the system `OneShotAnimation`. `GameplayState::updateBlocked` passes the `FrameTime` on.
+4. The comment at `VelocityIntegration`.
 
 **Watch out:**
 
-- `GameSession::inventory()` isn't const, so the service is passed beside the session.
-- The player's id changes with a map: ask the session for it when the inventory is opened, don't keep it.
-- A menu opened in a battle stops the world in that same frame (`openedMenu_`).
+- Today's list in `playOutEffects`: `BattleAftermath::endMoves`, `MoveEffectSystem`, `LifetimeSystem`, `FloatingTextSystem`, `OneShotEffect::animate`, in that order, and nothing while a battle runs.
+- The player's presses must outlast the overlay: `ConsumeInputPresses` doesn't run under one.
+- A pending map change isn't applied there. The flag goes back also if a system throws.
+- What differs: lifetimes run in fixed steps under an overlay, no longer by the frame's dt.
 
-**Tests:** `PlayerInput` alone; `BattleStateTests` passes unchanged. **Documents to correct:** `game-state-ui.md`, `game-session.md`, ARCHITECTURE.md §5.6 and §9.
+**Tests and documents to correct:** see the plan.
 
-**After it:** SC03, best before EI08.
+**After it:** EI08 (plan 17) or SC04.
 
 ## Status
 
@@ -39,8 +39,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| SC01 | Overlays get a small context | done, tests pending | 9cfa176 | 2026-12-20 | `UiContext`, `uiContextOf`. One new test, for the font. Both builds without warnings |
-| SC02 | `BattleState` can steer, but not run the world | todo | | | Needs SC01 |
+| SC01 | Overlays get a small context | done | 9cfa176 | 2026-12-20 | `UiContext`, `uiContextOf`. One new test, for the font. The tests pass (owner) |
+| SC02 | `BattleState` can steer, but not run the world | done, tests pending | (this commit) | 2026-12-20 | `PlayerInput`, `PlayerMenus`. Four new tests. Both builds without warnings |
 | SC03 | One table for when a system runs | todo | | | Stands alone; best before EI08 |
 | SC04 | An overlay says how much it freezes ⚑ | todo | | | After SC03 |
 | SC05 | `ExplorationState` ⚑ | todo | | | Needs SC02 and SC04. Ask the owner before starting |
@@ -64,5 +64,6 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-20 | SC02 | As planned. `StateFactory::makeBattle` still takes the context and the session, and is what picks the parts for `BattleState`, so `followBattle` didn't change. `BattleState` keeps getting `GameplayState`'s font. The tests weren't run, nor was the game |
 | 2026-12-20 | SC01 | As planned. `StateStackPresenter` holds a reference to `GameConfig::evolution`, and the animation copies it, as before. The tests weren't run, nor was the game |
 | 2026-12-20 | Planning | Plan written from the source, after the owner's questions about the states and their systems; D196–D200. No code changed, nothing built, no tests run |

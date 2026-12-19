@@ -24,9 +24,9 @@
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
-#include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/session/BattleBounds.h"
 #include "pokemon_rpg/session/BattleStage.h"
+#include "pokemon_rpg/session/PlayerInput.h"
 #include "pokemon_rpg/session/Scene.h"
 #include "pokemon_rpg/session/SessionContext.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
@@ -83,10 +83,10 @@ public:
     GameSession(GameSession &&) = delete;
     GameSession &operator=(GameSession &&) = delete;
 
-    // This frame's controls, for the next tick. Move and sprint replace the last
-    // ones; presses are kept until a fixed step consumes them, and a later attack
-    // replaces an earlier one. Any state on top may steer (D180); nothing runs yet.
-    void steer(const ActorIntentComponent &input);
+    // This frame's controls, for the next tick: PlayerInput::steer.
+    void steer(const ActorIntentComponent &input) { input_.steer(input); }
+    // For a state that steers but must not change the session otherwise (D197).
+    PlayerInput &playerInput() { return input_; }
     // Runs the schedule (SessionSchedule.h) by the last steer: simulation
     // frameTime.fixedSteps times with fixedDt, presentation once. Then applies a
     // pending map change, if any. Without a new steer, what was held stays held.
@@ -207,7 +207,7 @@ private:
     std::string sceneId_;
     engine::EntityID player_{};
     engine::EntityID camera_{};
-    ActorIntentComponent intent_; // the frame bridge (D95): survives a map change's registry.clear()
+    PlayerInput input_; // survives a map change's registry.clear()
     std::optional<MapChange> pendingMapChange_;
     ItemGrantFn grantItem_;       // itemGrant(), bound once for the schedule
     MapChangeFn changeMap_;       // requestMapChange, bound once for the schedule

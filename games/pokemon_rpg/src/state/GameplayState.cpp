@@ -11,6 +11,7 @@
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
+#include "pokemon_rpg/state/PlayerMenus.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
 #include "engine/logging/Logger.h"
@@ -110,19 +111,10 @@ void GameplayState::update(const FrameTime &frameTime)
     if (!steered)
     {
         const GameplayIntent intent = exploration_.poll(ctx_.engine.input);
-        if (intent.openPause)
-        {
-            menuOpen_ = true;
-            ctx_.engine.states.push(StateFactory::makePause(uiContextOf(ctx_)));
+        menuOpen_ = PlayerMenus::open(intent, uiContextOf(ctx_), ctx_.engine.assets, session_->inventory(),
+                                      session_->player());
+        if (menuOpen_)
             return;
-        }
-        if (intent.openInventory)
-        {
-            menuOpen_ = true;
-            ctx_.engine.states.push(StateFactory::makeInventory(uiContextOf(ctx_), ctx_.engine.assets,
-                                                                      session_->inventory(), session_->player()));
-            return;
-        }
         session_->steer(intent.control);
     }
 

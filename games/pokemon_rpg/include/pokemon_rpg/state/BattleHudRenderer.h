@@ -26,8 +26,8 @@ struct GameConfig;
 class BattleHudRenderer
 {
 public:
-    /// Every reference must outlive the renderer. BattleState passes its
-    /// GameContext's: the AssetDatabase and InputManager are Application's, the
+    /// Every reference must outlive the renderer. BattleState passes what
+    /// it was given: the AssetDatabase and InputManager are Application's, the
     /// GameConfig is PokemonGame's, and both outlive every state.
     BattleHudRenderer(const engine::AssetDatabase &assets, const engine::InputManager &input,
                       const GameConfig &config);

@@ -45,6 +45,7 @@ add_library(pokemon_rpg STATIC
     src/session/BattleAftermath.cpp
     src/session/BattleStage.cpp
     src/session/GameSession.cpp
+    src/session/PlayerInput.cpp
     src/session/SceneLibrary.cpp
     src/session/SceneParser.cpp
     src/session/SceneSpawner.cpp
@@ -97,6 +98,7 @@ add_library(pokemon_rpg STATIC
     src/state/EvolutionState.cpp
     src/state/DamagePopup.cpp
     src/state/PauseState.cpp
+    src/state/PlayerMenus.cpp
     src/state/InventoryState.cpp
     src/state/ChoiceState.cpp
     src/state/DialogueState.cpp

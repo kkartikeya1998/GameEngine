@@ -492,7 +492,7 @@ flowchart TD
   player and camera, and builds the schedule. If construction throws, nothing is half-built. Scene ids are strings (D44).
 - `GameSession::steer(const ActorIntentComponent&)` takes the frame's controls (the control part of `GameplayIntent`),
   `tick(const FrameTime&)` runs the scheduler by the last ones; `tick(frameTime, input)` is both. So the controls can come
-  from another state than the one that ticks, which is always `GameplayState` (D180). The session keeps the input in its own `ActorIntentComponent` (`intent_`, `SessionContext::intent`),
+  from another state than the one that ticks, which is always `GameplayState` (D180). The session keeps the input in its `PlayerInput` (`SessionContext::intent` is its `pending()`),
   the bridge from frames to fixed steps: held state is replaced each frame, presses are kept until a fixed step (D95).
 - `requestMapChange(sceneId, spawn = "default")` is deferred to the end of the tick. It reloads, respawns, then publishes
   `MapLoaded{sceneId, player, camera}`. Anything that holds entity ids subscribes and rebinds.
@@ -561,10 +561,10 @@ frame `dt`.
 
 - States: `GameplayState` (bottom), `BattleState` above it while a battle runs, overlays `PauseState`, `InventoryState`, `DialogueState`, `ChoiceState` and
   `EvolutionState` (exp_evo E09), created only through `StateFactory`. An overlay gets a `UiContext` (input, states, resources, the UI font) and the
-  services it uses, not the `GameContext` (state_cleanup SC01, D196).
+  services it uses, not the `GameContext` (state_cleanup SC01, D196). Only `GameplayState` has that.
 - `BattleState` (battle_state BS05, D179) has the controls (keys 1–4 attack towards the mouse, `AttackCommand`, D55) and
   the pause and inventory keys in a battle. It doesn't block updates below it, but in a frame in which it opens a menu, and
-  never ticks: it steers, then `GameplayState` ticks in the same update (D180). `GameplayState::followBattle` pushes and
+  never ticks: it steers, then `GameplayState` ticks in the same update (D180). It can't do more: it has a `const GameSession&`, the session's `PlayerInput&` and the `InventoryService&` for the menu (state_cleanup SC02, D197). `GameplayState::followBattle` pushes and
   removes it by `BattleDirector::isRunning()`, before and after the tick (D182), so the stack can be a frame behind.
   It draws the battle through its **`BattleHudRenderer`** (BS06), over the world `GameplayState` has drawn: the area (`BattleAreaRenderer`, group_battle G08, D139, D140), the health
   bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), the opponents' list (`OpponentListRenderer`, G07), the line at a team's next Pokemon (`SendOutNotice`, which it owns) and the fade
@@ -609,8 +609,8 @@ must have at least one producer when it is added (no speculative events).
 2. `GameSession` owns everything that refers to the registry. Nothing outside the session holds `Registry&`.
 3. Overlays receive services owned by the session. They stay valid because the session can't be destroyed while
    an overlay is above `GameplayState` (map changes are deferred to the end of `tick`, which doesn't run while an
-   overlay blocks updates). `BattleState` is the one exception: it holds the `GameSession&` itself, which is
-   `GameplayState`'s, below it on the stack (D180). It keeps no entity id, as the session ticks under it.
+   overlay blocks updates). `BattleState` also reads the session, through a `const GameSession&`; it is
+   `GameplayState`'s, below it on the stack (D180, D197). It keeps no entity id, as the session ticks under it.
 4. Long-lived references to content use `AssetHandle<T>` (S19). `const T*` from `find` is for transient use.
 5. Entity ids are weak. Code that caches one either subscribes to `MapLoaded` or re-resolves it each frame.
 6. Event subscriptions are kept in a `SubscriptionSet` member (declared last) of the object whose `this` they capture.
@@ -705,6 +705,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | `GameplayState` had the controls, the aim and the menus in a battle too (D50) | `BattleState` above it, opened and closed by `GameplayState::followBattle`; the session still ticks in `GameplayState` (D179, D180, D182) ✔ (battle_state BS05); it also draws the battle's HUD and the fade, by its `BattleHudRenderer`, and owns the `SendOutNotice`, all of which `GameplayRenderer` and `GameplayState` had ✔ (BS06) | BS05, BS06 |
 | nothing dropped anything, and only the inventory showed that an item was got | `DropService` on `OpponentDefeated`, which now says where and whether it was the leader; `FeedbackPopups` shows `ItemGranted` (D187, D188) ✔ (battle_state BS07) | BS07 |
 | every state was given the whole `GameContext`, and each overlay loaded the UI font with its own code | overlays get a `UiContext` and what else they use (D196) ✔ (state_cleanup SC01) | SC01 |
+| `BattleState` held the whole `GameContext` and a writable `GameSession&`; it and `GameplayState` each had code to open the menus | it reads the session and steers by the session's `PlayerInput` (D197); both open the menus through `PlayerMenus` ✔ (state_cleanup SC02) | SC02 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals

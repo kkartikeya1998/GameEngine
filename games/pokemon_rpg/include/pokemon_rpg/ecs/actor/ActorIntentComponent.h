@@ -24,7 +24,7 @@ struct AttackRequest
 // `attack`, `interact`, `locomotion`) last one step: ConsumeInputPresses clears them on every
 // intent, and a refused press lives on only in its acceptor's buffer (the jump
 // buffer, ElevationComponent). Added with every mover ("movement", "wander", D94).
-// The session also keeps one as its frame bridge (GameSession::intent_).
+// The session also keeps one as its frame bridge (in its PlayerInput).
 struct ActorIntentComponent
 {
     engine::Vec2f move{0.f, 0.f}; // a direction; longer than 1 is scaled down to 1
