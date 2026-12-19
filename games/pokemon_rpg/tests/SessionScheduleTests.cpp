@@ -211,13 +211,13 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "KeepClear", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText", "MoveEffect"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "Camera"});
-        CHECK(f.scheduler.size() == 33);
+        CHECK(f.scheduler.size() == 34);
     }
 
     TEST_CASE("every system belongs to the world, to the battle or to exploration (D184)")
@@ -230,7 +230,7 @@ TEST_SUITE("SessionSchedule")
                     "ConsumeInputPresses", "InteractionDirector", "MovementAnimation", "FloatingText", "MoveEffect",
                     "Animation", "Camera"});
         CHECK(f.systemsOf(SystemGroup::Battle) ==
-              Names{"BattleAI", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect",
+              Names{"BattleAI", "KeepClear", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect",
                     "BattleResolve", "HealthBar"});
         CHECK(f.systemsOf(SystemGroup::Exploration) == Names{"BattleAftermath", "InteractionDetect", "EvolutionCheck"});
     }
@@ -254,6 +254,44 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.hits.empty());
         CHECK(shown() > 0.5f);
         CHECK(f.battles.isRunning());
+    }
+
+    TEST_CASE("a wanderer leaves the battle's circle, in its Ending too, but nothing turns it in a venue's field (D181)")
+    {
+        for (const bool venue : {false, true})
+        {
+            CAPTURE(venue);
+            Fixture f;
+            const float T = f.config.tileSize;
+            f.config.battle.fade = 0.25f;
+            f.config.battle.ending = 10.f;
+            const EntityID wild = f.readyToFight(false);
+            const EntityID bystander = f.creature(T * 1.5f, T * 3.f); // beside the two, in the circle
+            f.registry.add<VelocityComponent>(bystander);
+            f.registry.add<DirectionComponent>(bystander);
+            f.registry.add<MovementStateComponent>(bystander);
+            f.registry.add<FreeMovementComponent>(bystander, 60.f, 1.f);
+            f.registry.add<WanderAIComponent>(bystander).stateTimer = 1000.f;
+            const auto x = [&] { return f.registry.get<PositionComponent>(bystander)->x; };
+
+            BattleSetup setup{f.player, {wild}};
+            if (venue)
+                setup.venue = BattleVenue{BattleArea::rectangle({{0.f, 0.f}, {4 * T, 4 * T}}), {}, {}};
+            REQUIRE(f.battles.start(setup, {}).ok());
+            for (int i = 0; i < 40; ++i) // past the Intro's 0.5 s
+                f.step();
+            REQUIRE(f.battles.phase() == BattlePhase::Fighting);
+            REQUIRE(f.battles.atVenue() == venue);
+            const float inFight = x();
+            CHECK((inFight > T * 1.5f) == !venue);
+
+            f.registry.get<HealthComponent>(wild)->currentHP = 0;
+            f.step();
+            REQUIRE(f.battles.phase() == BattlePhase::Ending);
+            const float before = x();
+            f.step();
+            CHECK((x() > before) == !venue);
+        }
     }
 
     TEST_CASE("a battle that ends in a step leaves the rest of it to exploration; the next one ends what was in the air (D184)")

@@ -2,6 +2,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
+#include "pokemon_rpg/ecs/battle/BattleQuery.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -22,6 +23,16 @@ namespace
     {
         const auto* elevation = registry.get<ElevationComponent>(id);
         return elevation ? elevation->z : 0.f;
+    }
+
+    // Whether the two pass through each other (D181): one is in the running battle,
+    // the other a Pokemon (it has an ElevationComponent) that isn't.
+    bool passEachOther(const Registry& registry, EntityID a, EntityID b)
+    {
+        const bool aFights = BattleQuery::inBattle(registry, a);
+        if (aFights == BattleQuery::inBattle(registry, b))
+            return false;
+        return registry.has<ElevationComponent>(aFights ? b : a);
     }
 }
 
@@ -56,7 +67,7 @@ bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Vo
         if (!collision || !position || !collision->solid)
             return false; // destroyed since the rebuild, or a trigger (ground items, warps): never blocks
         const Volume other = volumeOf(*collision, position->x, position->y, elevationOf(registry, id));
-        if (!volume.intersects(other))
+        if (!volume.intersects(other) || passEachOther(registry, self, id))
             return false;
         return !(from && registry.has<ElevationComponent>(id) && from->intersects(other));
     });
