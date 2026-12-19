@@ -3,8 +3,9 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 3b of §8 are done (2026-12-19); the owner has seen them in the game.** Surf gathers water on its user, sends its wave and breaks where it stops;
-Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Next is step 4, a `cone` or a `burst`. The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
+**Status: steps 1 to 4 of §8 are done (2026-12-19). The owner has seen steps 1 to 3b in the game, not yet step 4.** Surf gathers water on its user, sends its wave and breaks where it stops;
+Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
+Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
 
 ## In short
@@ -94,7 +95,7 @@ The script writes the set `fx/water/tidal-wave` from the folder's `clips.json`, 
 
 `python games/pokemon_rpg/scripts/import_fx.py` writes this for every effect folder (`--check` changes nothing and tells whether
 they match). Cutting into clips and cancelling drift are choices per effect, so they are in a `clips.json` beside the sheet:
-each clip has a name, `frames` (first and last) and optionally `centre`: `true` keeps what each frame shows centred on
+each clip has a name, `frames` (first and last), optionally `once` (`true` plays a loop only once) and optionally `centre`: `true` keeps what each frame shows centred on
 the pivot, a frame number moves the whole clip as far as that one frame needs.
 
 ## 4. The shapes, and what each needs
@@ -103,9 +104,9 @@ the pivot, a frame number moves the whole clip as far as that one frame needs.
 |---|---|---|---|
 | **A. Flight and impact** | `<name>-flight` (loop) with `<name>-impact` | fireball, water-bolt, thorn-shot, acid-glob, ice-shard, lightning-bolt | The `projectile` motion (done): straight, ends at the first hit. Rotation |
 | **B. Wave on the ground** | Pivot on the ground, seen from the side | `water/tidal-wave` | The `wave` motion (done). Rotation and mirroring (D160) |
-| **C. Out of the user** | Pivot at the left edge | `fire/flamethrower`, `fire/fire-breath`, `water/water-jet`, `wind/air-burst` | A `cone` or `beam` motion that stays with its user. Rotation |
-| **D. Around the user** | Pivot in the middle, a ring | `explosions/fire-nova`, `ice/frost-nova`, `lightning/static-burst` | A `burst` motion: one circle. No rotation |
-| **E. At a point** | Pivot low, the action comes down or up | `lightning/lightning-strike`, `nature/vine-snare`, `fire/fire-pillar` | A `strike` motion: a delay, then a hit at the aim. No rotation |
+| **C. Out of the user** | Pivot at the left edge | `fire/flamethrower`, `fire/fire-breath`, `water/water-jet`, `wind/air-burst` | The `cone` motion (done): stays with its user and turns with the aim. Rotation |
+| **D. Around the user** | Pivot in the middle, a ring | `explosions/fire-nova`, `ice/frost-nova`, `lightning/static-burst` | The `burst` motion (done): an ellipse on the ground, drawn in two halves. No rotation |
+| **E. At a point** | Pivot low, the action comes down or up | `lightning/lightning-strike`, `nature/vine-snare`, `fire/fire-pillar` | The `burst` motion with a `range` and a `delay` hits at the aim. Its art is drawn as a ring on the ground, so a pillar or a bolt still needs its own drawing. No rotation |
 | **F. On the one hit** | Small, pivot in the middle | `impacts/hit-spark`, `impacts/punch-hit`, `melee/dual-claw-rend` | No motion: a one-shot where a hit lands. Works with `dash` (Tackle) |
 | **G. Before the move** | `<element>-cast` | `fire/fire-cast`, `water/water-cast`, `nature/nature-cast` | No motion: a one-shot on the user during `windup` |
 
@@ -125,7 +126,8 @@ file is set to it by hand, since `impact_ms` is only in `pack.json`: 0.42 for `w
 | ~~Mirroring, rotation around the pivot~~ | Done in step 1: `SpriteDraw::rotation`, `mirrored`, `pivot`; `EffectPoseComponent` | A, B, C |
 | ~~One-shot effects~~ | Done in step 2: `OneShotEffect::spawn`, a sprite that lives as long as its clip | A, B, F, G |
 | ~~A move naming its effects~~ | Done: `effects.cast`, `travel` (with its end) and `hit` | F, G and the end of A and B |
-| Depth | A wave with art sorts by y among the characters, a quarter of its size in front of its middle. It ignores the top its user stands on, so from a box it may be drawn behind that box | D, E |
+| ~~A ring around someone~~ | Done in step 4: two sprites, its back behind them and its front before them (`EffectPart`) | D |
+| Depth | A wave with art sorts by y among the characters, a quarter of its size in front of its middle. It ignores the top its user stands on, so from a box it may be drawn behind that box. A burst ignores it too | D, E |
 
 Limits of the battle system that no art changes:
 
@@ -154,12 +156,14 @@ The family is part of the id because the pack uses names twice (`fireball-impact
 | `cast` | `cast` | The middle of the user's body, following it | From the start of the windup, once. It stays behind when the move is let go, and vanishes if the windup is cut short (D163) |
 | `travel` | `travel` | The wave or the projectile, turned with the aim (D160) | While it is under way |
 | `travel` | `end` (optional) | Where the wave stopped, standing as it did | When it is over, once |
+| `travel` | `travel`, `end` (optional) | A cone: at its user, posed anew as it moves and turns | While it blows; then `end` once, if it had come all the way out |
+| `burst` | `burst` | A burst: where it goes off, on the ground | Once, from the moment it is let go, also if it stops hitting before |
 | `hit` | `hit` | The middle of the target's body | At each hit, once. Not for a projectile |
 | `impact` | `impact` | Where a projectile was over, mirrored with its way but not turned (D164); after a steep shot in two halves (D165) | Once, whatever stopped it |
 
 An unknown set, one without its clip, or a clip that is played once but loops, stops the start. Changing a move's look is one line.
 Effects and popups play on under a dialogue or the evolution screen, which freeze the world, once no battle runs
-(`GameSession::playOutEffects`); a wave still on its way breaks there, and a projectile has its impact. The pause menu and the inventory hold them. `cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
+(`GameSession::playOutEffects`); a wave still on its way breaks there, a projectile has its impact, a cone its end, and a burst hits no more. The pause menu and the inventory hold them. `cast` and `hit` are drawn upright, over all characters and under the health bars (layer `Projectiles`). They work with every motion
 and for every combatant (D162).
 
 ## 7. Choosing an effect for a move
@@ -177,6 +181,9 @@ and for every combatant (D162).
 | Ember | fire | A | `fire/fire-cast` (480 ms) | `projectiles/fireball-flight` | `projectiles/fireball-impact` | The Charmander line (has it) |
 | Water Gun | water | A | `water/water-cast` (420 ms) | `projectiles/water-bolt-flight` | `projectiles/water-bolt-impact` | The Squirtle line (has it) |
 | Seed Bomb | grass | A | `nature/nature-cast` (420 ms) | `projectiles/thorn-shot-flight` | `projectiles/thorn-shot-impact` | The Bulbasaur line (has it) |
+| Lava Plume | fire | D | `fire/fire-cast` (480 ms) | `explosions/fire-nova` (as `burst`, 120 ms) | – | The Charmander line (has it) |
+| Whirlpool | water | D | `water/water-cast` (420 ms) | `water/whirlpool`, frames 8–19 once (as `burst`) | – | The Squirtle line (has it) |
+| Flamethrower | fire | C | `fire/fire-cast` (480 ms) | `fire/fire-breath` | – | The Charmander line (has it) |
 | Acid | poison | A | `nature/nature-cast` (420 ms) | `projectiles/acid-glob-flight` | `nature/acid-spit`, frames 5–19 | The Bulbasaur line (has it) |
 | *(yours)* | | | | | | |
 
@@ -199,7 +206,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 2 (done) | One-shot effects: `hit` and `cast` | The end of the wave, a spark for Tackle, Surf's cast |
 | 3 (done) | The `projectile` motion | Four moves with one motion: fire, water, grass, poison |
 | 3b (done) | Hit boxes as a debug drawing, for every move; an impact that suits steep aims (D165) | Clearer tuning, better impacts |
-| 4 | One more motion, `cone` or `burst` | A fifth or sixth move that plays differently |
+| 4 (done) | The `burst` and `cone` motions (§11) | Lava Plume, Whirlpool and Flamethrower |
 
 Steps 1 and 2 came first because step 3 uses both.
 
@@ -241,7 +248,33 @@ Decided by the owner on 2026-12-19 (D164). `ProjectileSystem` runs them.
 
 **Not used, and why:** `fire/fireball-impact`, `nature/acid-spit` and `nature/leaf-storm` draw start, flight and end in one canvas. Of
 `acid-spit` only the splat is used: `acid-glob-impact` is a splash on the ground, seen from the side. `leaf-storm` suits a cone or a burst
-(step 4). `water/bubble-burst` has no flight. The pack has no poison cast.
+(§11). `water/bubble-burst` has no flight. The pack has no poison cast.
 
-**Trying them:** the player is a Squirtle, so it has only Water Gun (key 3). In a Debug build F8 gives it Ember, Water Gun,
-Seed Bomb and Acid on keys 1 to 4, until the next scene.
+**Trying them:** the player is a Squirtle, so it has only Water Gun (key 3). In a Debug build F8 gave it the four projectile moves;
+since step 4 it gives others (§11).
+
+## 11. Bursts and cones (step 4)
+
+Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the ring are D167.
+
+| | Lava Plume | Whirlpool | Flamethrower |
+|---|---|---|---|
+| Motion | `burst`, around its user | `burst`, at the mouse, at most 2.5 tiles away | `cone` |
+| Hits in | An ellipse, 1.4 tiles to the sides, 0.45 up and down | An ellipse, 1.1 by 0.45 | A triangle, 2.4 tiles long, 1.2 wide at its end |
+| When | 0.12 to 0.48 s after it is let go, as the ring grows | 0.35 s after it, all at once, when the crest is highest | 0.72 s, all the way out after 0.18 s |
+| Height | Feet below 0.3 tiles | Feet below 0.3 tiles | Feet below 0.375 tiles |
+| Cooldown | 2.5 s | 1.5 s | 2.5 s |
+
+- **Both:** each opponent is hit once per use. Hoverers are hit, a jump clears them. A wall, or a solid prop as high as the move, protects whoever is behind it,
+  but the art is still drawn over it.
+- **A burst** (`BurstSystem`) frees its user as soon as it is let go, and a hit on the user doesn't stop it. One at the mouse goes off in front of a wall that is in the way, and inside the field.
+- **A cone** (`ConeSystem`) keeps its user busy while it blows, but the user walks. It goes with the user and turns to the point it was aimed at; if that is nearer than its
+  range, to the point at its range in that direction. A hit on the user ends it. If it had come all the way out it burns off (`end`), else it vanishes.
+- **The art sets the times**, by hand: `delay` and `delay + grow` are when the ring starts and is widest, `duration` is the length of `travel`. `ShippedContentTests` checks them. The art of a burst and the
+  end of a cone are one-shots that outlive the motion.
+- **The art sets the sizes**, by `pixelsPerTile`: 32 for the two bursts, 48 for the cone. The magenta hit box (dots for these) shows whether they agree.
+- **Whirlpool's art is a loop** in the pack, so it appears and vanishes at once; a fade would need new drawing code.
+- **Not used:** `wind/air-burst` draws dust on a level floor, which stands on its side when the art is turned up or down. `fire/flamethrower` loops and has no end.
+
+**Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on keys 1 to 4, until the next scene. Whirlpool takes the place of Water Gun
+(both are on the Squirtle's own keys 3 and 4 without F8), Lava Plume that of Seed Bomb, and Flamethrower that of Acid.
