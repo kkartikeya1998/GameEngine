@@ -1,5 +1,7 @@
 #include "pokemon_rpg/state/GameplayRenderer.h"
 
+#include <algorithm>
+#include <cmath>
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
 #include "engine/input/InputManager.h"
@@ -56,6 +58,30 @@ GameplayRenderer::GameplayRenderer(ResourceCache &resources, const AssetDatabase
                                    const GameConfig &config)
     : resources_(resources), assets_(assets), input_(input), config_(config)
 {
+}
+
+namespace
+{
+    // Leaves of a sprite that stands on its bottom the rows of its pose's part. False if none are left.
+    bool cutToPart(ResolvedSprite &sprite, const EffectPoseComponent &pose)
+    {
+        if (pose.part == EffectPart::Whole)
+            return true;
+        const int rows = sprite.textureRect.size.y;
+        const float lineY = sprite.pivot.y - pose.cut;
+        const int below = std::clamp(static_cast<int>(std::lround((sprite.y - lineY) / sprite.renderScale)), 0, rows);
+        if (pose.part == EffectPart::Below)
+        {
+            sprite.textureRect.position.y += rows - below;
+            sprite.textureRect.size.y = below;
+        }
+        else
+        {
+            sprite.textureRect.size.y = rows - below;
+            sprite.y -= static_cast<float>(below) * sprite.renderScale;
+        }
+        return sprite.textureRect.size.y > 0;
+    }
 }
 
 CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSession &session, FontHandle font,
@@ -121,6 +147,8 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
             sprite.mirrored = pose->mirrored;
             sprite.pivot = {pos.x, pos.y - z};
             sprite.stretchX = pose->stretchX;
+            if (!cutToPart(sprite, *pose))
+                return;
         }
         renderSystem.submit(asset.layer, depth, sprite, RenderAnchor::CenterBottom);
     });

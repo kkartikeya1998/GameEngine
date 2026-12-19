@@ -1,0 +1,7 @@
+{
+  "pixelsPerTile": 48,
+  "clips": {
+    "travel": { "frames": [0, 11] },
+    "end": { "frames": [12, 23] }
+  }
+}

@@ -31,6 +31,7 @@ MoveMetadata MoveMetadata::read(JsonReader &in, const std::string &id, const Mot
         move.effects.travel = effects.optional<std::string>("travel", "");
         move.effects.hit = effects.optional<std::string>("hit", "");
         move.effects.impact = effects.optional<std::string>("impact", "");
+        move.effects.burst = effects.optional<std::string>("burst", "");
         effects.finish();
     }
     return move;
@@ -54,6 +55,15 @@ void MoveMetadata::validate(const MoveMetadata &move, ValidationContext &ctx, co
     }
     else if (!move.effects.impact.empty())
         ctx.errorAt("effects.impact", "only a projectile has one");
+    if (dynamic_cast<const ConeMotion *>(move.motion.get()) && move.effects.travel.empty())
+        ctx.errorAt("effects.travel", "a cone needs one, or it can't be seen");
+    if (dynamic_cast<const BurstMotion *>(move.motion.get()))
+    {
+        if (move.effects.burst.empty())
+            ctx.errorAt("effects.burst", "a burst needs one, or it can't be seen");
+    }
+    else if (!move.effects.burst.empty())
+        ctx.errorAt("effects.burst", "only a burst has one");
     const auto requireSet = [&ctx](const std::string &set, const char *field)
     {
         if (!set.empty())
@@ -63,6 +73,7 @@ void MoveMetadata::validate(const MoveMetadata &move, ValidationContext &ctx, co
     requireSet(move.effects.travel, "effects.travel");
     requireSet(move.effects.hit, "effects.hit");
     requireSet(move.effects.impact, "effects.impact");
+    requireSet(move.effects.burst, "effects.burst");
 }
 
 } // namespace pokemon_rpg

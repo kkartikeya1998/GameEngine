@@ -164,9 +164,12 @@ TEST_SUITE("ActorRules")
         CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
     }
 
-    TEST_CASE("casting a wave or a projectile is busy, but its user walks; it can't jump")
+    TEST_CASE("casting, and blowing a cone, is busy, but its user walks; it can't jump")
     {
-        for (const MotionState &motion : {MotionState{WaveState{}}, MotionState{ProjectileState{}}})
+        ConeState blowing;
+        blowing.blowing = true;
+        for (const MotionState &motion : {MotionState{WaveState{}}, MotionState{ProjectileState{}}, MotionState{BurstState{}},
+                                          MotionState{ConeState{}}, MotionState{blowing}})
         {
             Registry registry;
             const EntityID id = registry.create();

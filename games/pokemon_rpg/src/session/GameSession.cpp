@@ -14,6 +14,8 @@
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
+#include "pokemon_rpg/ecs/battle/BurstSystem.h"
+#include "pokemon_rpg/ecs/battle/ConeSystem.h"
 #include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
@@ -159,6 +161,8 @@ void GameSession::playOutEffects(float dt)
     MoveEffectSystem::updateCasts(registry, ctx_.assets); // nobody winds up now: ends the unreleased ones
     WaveSystem::endAbandoned(registry);
     ProjectileSystem::endAbandoned(registry);
+    BurstSystem::endAbandoned(registry);
+    ConeSystem::endAbandoned(registry);
     MoveEffectSystem::update(registry, ctx_.assets);
     LifetimeSystem::update(registry, dt); // only effects and popups have a lifetime
     FloatingTextSystem::update(registry);

@@ -19,6 +19,8 @@ namespace ActorRules
 
     MotionLocks locksOf(const WaveState &) { return MotionLocks{}; }
     MotionLocks locksOf(const ProjectileState &) { return MotionLocks{}; }
+    MotionLocks locksOf(const BurstState &) { return MotionLocks{}; }
+    MotionLocks locksOf(const ConeState &) { return MotionLocks{}; }
 
     ActorConstraints constraintsOf(const Registry &registry, EntityID id)
     {

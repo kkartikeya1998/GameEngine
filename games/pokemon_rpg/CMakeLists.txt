@@ -26,6 +26,10 @@ add_library(pokemon_rpg STATIC
     src/ecs/battle/BattleAISystem.cpp
     src/ecs/battle/MoveMotionSystem.cpp
     src/ecs/battle/ProjectileSystem.cpp
+    src/ecs/battle/BurstSystem.cpp
+    src/ecs/battle/ConeSystem.cpp
+    src/ecs/battle/HitShape.cpp
+    src/ecs/battle/MovePath.cpp
     src/ecs/battle/WaveSystem.cpp
     src/ecs/animation/FloatingTextSystem.cpp
     src/ecs/animation/MovementAnimationSystem.cpp

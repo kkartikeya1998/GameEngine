@@ -13,10 +13,14 @@ namespace ActorAction
         std::optional<Vec2f> homeOfMotion(const DashState &dash) { return dash.origin; }
         std::optional<Vec2f> homeOfMotion(const WaveState &) { return std::nullopt; }
         std::optional<Vec2f> homeOfMotion(const ProjectileState &) { return std::nullopt; }
+        std::optional<Vec2f> homeOfMotion(const BurstState &) { return std::nullopt; }
+        std::optional<Vec2f> homeOfMotion(const ConeState &) { return std::nullopt; }
 
         bool windingUp(const DashState &dash) { return dash.phase == DashPhase::Windup; }
         bool windingUp(const WaveState &) { return true; } // its action ends when the wave goes
         bool windingUp(const ProjectileState &) { return true; } // the same
+        bool windingUp(const BurstState &) { return true; }
+        bool windingUp(const ConeState &cone) { return !cone.blowing; } // its action goes on while it blows
 
         // Where an interrupted motion leaves its actor, one overload per motion
         // type (D103). The dash snaps to its origin, whatever the reason: where
@@ -25,6 +29,8 @@ namespace ActorAction
         // A cast that is cut short leaves its user where it walked to.
         std::optional<Vec2f> restOf(const WaveState &, InterruptReason) { return std::nullopt; }
         std::optional<Vec2f> restOf(const ProjectileState &, InterruptReason) { return std::nullopt; }
+        std::optional<Vec2f> restOf(const BurstState &, InterruptReason) { return std::nullopt; }
+        std::optional<Vec2f> restOf(const ConeState &, InterruptReason) { return std::nullopt; }
     }
 
     bool start(ActionComponent &action, UsingMove move)

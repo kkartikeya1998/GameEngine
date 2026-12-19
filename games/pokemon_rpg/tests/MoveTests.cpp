@@ -197,6 +197,48 @@ TEST_SUITE("Moves")
         }
     }
 
+    TEST_CASE("a burst reads its radii, height, range, delay and growth, a cone its range, width, speed, duration and height")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});
+        const auto &blast = as<BurstMotion>(assets->find<MoveMetadata>("blast")->motion);
+        CHECK(blast.radius == 1.5f);
+        CHECK(blast.radiusY == 0.5f);
+        CHECK(blast.height == 0.25f);
+        CHECK(blast.range == 2.f);
+        CHECK(blast.delay == 0.1f);
+        CHECK(blast.grow == 0.2f);
+        CHECK(blast.windup == 0.3f);
+        const auto &breath = as<ConeMotion>(assets->find<MoveMetadata>("breath")->motion);
+        CHECK(breath.range == 2.f);
+        CHECK(breath.width == 1.f);
+        CHECK(breath.speed == 10.f);
+        CHECK(breath.duration == 0.5f);
+        CHECK(breath.height == 0.25f);
+        CHECK(breath.windup == 0.f);
+
+        TempFolder folder("burst_moves");
+        folder.write("moves/burst.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "burst", "range": 0, "radius": 0, "radiusY": 0, "height": 0, "delay": -1, "grow": -1, "windup": -1}})");
+        folder.write("moves/cone.move.json", R"({"type": "normal", "category": "special", "power": 40, "cooldown": 1,
+            "motion": {"type": "cone", "range": 1, "width": 0, "speed": 0, "duration": 0, "height": 1},
+            "effects": {"burst": "fx/none"}})");
+        const std::string path = folder.path().string();
+        const std::string error = loadError({"creatures", path.c_str()});
+        CAPTURE(error);
+        for (const char *line :
+             {"motion.radius: must be > 0 (got 0)", "motion.radiusY: must be > 0 (got 0)",
+              "motion.height: must be > 0 (got 0)", "motion.range: must be > 0 (got 0)",
+              "motion.delay: must be >= 0 (got -1)", "motion.grow: must be >= 0 (got -1)",
+              "motion.windup: must be >= 0 (got -1)", "effects.burst: a burst needs one",
+              "motion.width: must be > 0 (got 0)", "motion.speed: must be > 0 (got 0)",
+              "motion.duration: must be > 0 (got 0)", "effects.travel: a cone needs one",
+              "effects.burst: only a burst has one"})
+        {
+            CAPTURE(line);
+            CHECK(error.find(line) != std::string::npos);
+        }
+    }
+
     TEST_CASE("a move's effects are optional; an unknown set or key is an error")
     {
         const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});

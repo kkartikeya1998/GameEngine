@@ -30,7 +30,10 @@ namespace MoveEffectSystem
     // did, and every ProjectileEndComponent one of "impact": over all characters, and
     // mirrored with the way it flew but not turned, as what it shows runs down. After a
     // steep shot that one is thinner, and a second, its mirror image, plays with it on
-    // the other side (D165). The marks are gone if there is no clip. Before the engine's AnimationSystem, which plays them.
+    // the other side (D165). The marks are gone if there is no clip.
+    // A ConeComponent gets "travel" too, posed anew each time, as it turns and goes with
+    // its user; a ConeEndComponent becomes "end". A BurstStartComponent becomes two
+    // one-shots of "burst", the back of the ring and its front (D167). Before the engine's AnimationSystem, which plays them.
     void update(engine::Registry &registry, const engine::AssetDatabase &assets);
 
     // "hit": a one-shot of `move`'s hit effect with its middle at `at` (world px).

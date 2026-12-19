@@ -21,6 +21,8 @@
 #include "engine/resources/ResourceCache.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -124,6 +126,29 @@ namespace
             }
             return found;
         }
+
+        // The box around the middles of the dots drawn now.
+        FloatRect dotted()
+        {
+            rects.clear();
+            renderSystem.beginFrame();
+            MoveHitBoxRenderer::submit(renderSystem, registry);
+            renderSystem.endFrame();
+            if (rects.empty())
+                return {};
+            constexpr float half = MoveHitBoxRenderer::kLine / 2.f;
+            Vec2f low = rects[0].rect.position + Vec2f{half, half};
+            Vec2f high = low;
+            for (const Rect &dot : rects)
+            {
+                CHECK(dot.color == MoveHitBoxRenderer::kColor);
+                CHECK(dot.rect.size == Vec2f{2.f * half, 2.f * half});
+                const Vec2f at = dot.rect.position + Vec2f{half, half};
+                low = {std::min(low.x, at.x), std::min(low.y, at.y)};
+                high = {std::max(high.x, at.x), std::max(high.y, at.y)};
+            }
+            return FloatRect{low, high - low};
+        }
     };
 }
 
@@ -176,6 +201,36 @@ TEST_SUITE("MoveHitBoxRenderer")
 
         running()->phase = DashPhase::Back;
         CHECK(f.boxes().empty());
+    }
+
+    TEST_CASE("a burst is dotted around what it has grown to, at its z and its height; nothing in its delay")
+    {
+        Fixture f;
+        BurstComponent &burst = f.registry.add<BurstComponent>(f.at(500.f, 400.f));
+        burst.shape = BurstShape{{100.f, 40.f}, 16.f, 0.1f, 0.2f};
+        burst.z = 10.f;
+        CHECK(f.dotted() == FloatRect{});
+        burst.age = 0.2f; // half of it
+        const FloatRect drawn = f.dotted();
+        CHECK(drawn.position.x == doctest::Approx(450.f).epsilon(0.002));
+        CHECK(drawn.size.x == doctest::Approx(100.f).epsilon(0.01));
+        CHECK(drawn.position.y == doctest::Approx(400.f - 20.f - 26.f).epsilon(0.002));
+        CHECK(drawn.size.y == doctest::Approx(40.f + 16.f).epsilon(0.02));
+    }
+
+    TEST_CASE("a cone is dotted around the triangle it has come out to, at its user's feet and its height")
+    {
+        Fixture f;
+        ConeComponent &cone = f.registry.add<ConeComponent>(f.at(500.f, 400.f));
+        cone.dir = {1.f, 0.f};
+        cone.shape = ConeShape{200.f, 100.f, 1000.f, 1.f, 16.f};
+        cone.z = 10.f;
+        cone.age = 0.1f; // half of it
+        const FloatRect drawn = f.dotted();
+        CHECK(drawn.position.x == doctest::Approx(500.f));
+        CHECK(drawn.size.x == doctest::Approx(100.f));
+        CHECK(drawn.position.y == doctest::Approx(400.f - 25.f - 26.f));
+        CHECK(drawn.size.y == doctest::Approx(50.f + 16.f));
     }
 
     TEST_CASE("WaveRenderer draws a square for a wave without art, and nothing for one with it")

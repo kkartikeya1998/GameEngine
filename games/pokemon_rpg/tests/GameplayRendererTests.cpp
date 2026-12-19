@@ -662,6 +662,39 @@ TEST_SUITE("GameplayRenderer")
         CHECK(f.frame.sprites[0].stretchX == 1.f);
     }
 
+    TEST_CASE("an effect cut in two by its pose draws the rows above the line and those below it, where the whole would")
+    {
+        Fixture f;
+        Registry &registry = f.session->world().registry();
+        const PositionComponent at = f.playerPosition();
+        const auto add = [&](EffectPart part, float cut)
+        {
+            const EntityID effect = registry.create();
+            registry.add<PositionComponent>(effect, at.x, at.y + 10.f);
+            registry.add<SpriteAssetComponent>(effect, "fx", RenderLayer::Characters, 2.f);
+            registry.add<SpriteFrameComponent>(effect, "fx", "fx.png", IntRect{{30, 20}, {30, 10}}, 30).offset = {0.f, 3.f};
+            registry.add<EffectPoseComponent>(effect, EffectPoseComponent{.z = 8.f, .part = part, .cut = cut});
+        };
+        // The line is 4 px above the position and the sprite's bottom 6 below it: 5 rows of 2 px.
+        add(EffectPart::Above, 4.f);
+        add(EffectPart::Below, 4.f);
+        add(EffectPart::Above, 100.f); // nothing of it is above
+        f.draw(FontHandle{});
+        REQUIRE(f.frame.sprites.size() == 3); // the player's and the two
+        bool above = false;
+        bool below = false;
+        for (std::size_t i = 1; i < 3; ++i)
+        {
+            const SpriteDraw &drawn = f.frame.sprites[i];
+            const bool isAbove = drawn.textureRect.position.y == 20;
+            (isAbove ? above : below) = true;
+            CHECK(drawn.textureRect == IntRect{{30, isAbove ? 20 : 25}, {30, 5}});
+            CHECK(drawn.position == Vec2f{at.x, at.y + 2.f + (isAbove ? -4.f : 6.f)});
+        }
+        CHECK(above);
+        CHECK(below);
+    }
+
     TEST_CASE("a sprite over a box, or on its top, is drawn in front of the box")
     {
         Fixture fixture;

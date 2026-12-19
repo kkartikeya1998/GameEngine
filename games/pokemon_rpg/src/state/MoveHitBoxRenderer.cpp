@@ -1,5 +1,7 @@
 #include "pokemon_rpg/state/MoveHitBoxRenderer.h"
 
+#include <vector>
+
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
@@ -9,7 +11,12 @@
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
+#include "pokemon_rpg/ecs/battle/BurstSystem.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeSystem.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
+#include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
@@ -28,6 +35,7 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::RenderLayer;
 using engine::RenderSystem;
+using engine::Vec2f;
 
 namespace
 {
@@ -48,6 +56,16 @@ namespace
         if (span.top != kUnbounded)
             submitOutline(renderSystem, footprint, span.top, depth);
     }
+
+    // A shape that isn't a box: dots along its edge, at the bottom and at the top.
+    void submitEdge(RenderSystem &renderSystem, const std::vector<Vec2f> &edge, const ZSpan &span, float depth)
+    {
+        constexpr float kLine = MoveHitBoxRenderer::kLine;
+        for (const float z : {span.bottom, span.top})
+            for (const Vec2f &point : edge)
+                renderSystem.submitRect(RenderLayer::ForegroundEffects, depth, point.x - kLine / 2.f,
+                                        point.y - z - kLine / 2.f, kLine, kLine, MoveHitBoxRenderer::kColor);
+    }
 }
 
 void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &registry)
@@ -65,6 +83,23 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         const float half = projectile.shape.size / 2.f;
         submitBox(renderSystem, ProjectileSystem::footprintOf({pos.x, pos.y}, projectile.shape),
                   ZSpan{projectile.z - half, projectile.z + half}, pos.y);
+    });
+
+    registry.each<BurstComponent, PositionComponent>(
+        [&](EntityID, const BurstComponent &burst, const PositionComponent &pos)
+    {
+        const Vec2f radii = BurstSystem::reachOf(burst);
+        if (radii.x > 0.f)
+            submitEdge(renderSystem, HitShape::ellipseEdge({pos.x, pos.y}, radii, MoveHitBoxRenderer::kDots),
+                       ZSpan{burst.z, burst.z + burst.shape.height}, pos.y);
+    });
+
+    registry.each<ConeComponent, PositionComponent>(
+        [&](EntityID, const ConeComponent &cone, const PositionComponent &pos)
+    {
+        submitEdge(renderSystem,
+                   HitShape::triangleEdge(ConeSystem::triangleOf({pos.x, pos.y}, cone), MoveHitBoxRenderer::kDots),
+                   ZSpan{cone.z, cone.z + cone.shape.height}, pos.y);
     });
 
     // A dasher without a collider touches nobody.

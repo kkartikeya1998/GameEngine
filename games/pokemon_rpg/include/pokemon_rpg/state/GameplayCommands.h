@@ -122,7 +122,7 @@ public:
     }
 };
 
-// Debug: give the player the four projectile moves, as it can't play who learns them.
+// Debug: give the player four of the newer moves (GameplayState.cpp), as it can't play who learns them.
 class DebugTeachMovesCommand : public engine::ICommand<GameplayIntent>
 {
 public:

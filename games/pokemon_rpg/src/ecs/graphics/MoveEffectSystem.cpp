@@ -17,12 +17,16 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/CastEffectComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
+#include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
@@ -114,6 +118,77 @@ namespace
                               .sortOffset = waveSortOffset(end.size),
                               .pose = poseTowards(end.dir, end.z)});
     }
+
+    // A jet's tip is at y. One that goes up is just behind its user, which covers where
+    // it starts; any other is in front of it, and of whoever it goes over.
+    float coneSortOffset(const Registry &registry, EntityID user, float y, Vec2f dir, const ConeShape &shape)
+    {
+        float depth = y;
+        if (registry.alive(user))
+        {
+            const auto *pos = registry.get<PositionComponent>(user);
+            const auto *sprite = registry.get<SpriteAssetComponent>(user);
+            const auto *elevation = registry.get<ElevationComponent>(user);
+            if (pos && sprite)
+                depth = elevation ? spriteDepth(*sprite, *pos, elevation->floor) : spriteDepth(*sprite, *pos);
+        }
+        depth += dir.y < 0.f ? -1.f : 1.f + dir.y * shape.range + shape.width / 4.f;
+        return depth - y;
+    }
+
+    // How high a jet is drawn: in the middle of what it hits.
+    float coneZ(float z, const ConeShape &shape) { return z + shape.height / 2.f; }
+
+    // The jet turns and goes with its user, so it is posed anew each time.
+    void showCone(Registry &registry, const AssetDatabase &assets, EntityID id)
+    {
+        const ConeComponent cone = *registry.get<ConeComponent>(id);
+        const auto *pos = registry.get<PositionComponent>(id);
+        if (!pos)
+            return;
+        const float sortOffset = coneSortOffset(registry, cone.attacker, pos->y, cone.dir, cone.shape);
+        const float z = coneZ(cone.z, cone.shape);
+        showTravel(registry, assets, id, cone.move, cone.dir, z, sortOffset);
+        if (auto *sprite = registry.get<SpriteAssetComponent>(id))
+            sprite->sortOffset = sortOffset;
+        if (auto *pose = registry.get<EffectPoseComponent>(id))
+            *pose = poseTowards(cone.dir, z);
+    }
+
+    void showConeEnd(Registry &registry, const AssetDatabase &assets, EntityID id)
+    {
+        const ConeEndComponent end = *registry.get<ConeEndComponent>(id);
+        const std::optional<Vec2f> at = take(registry, id);
+        if (!at || !end.move)
+            return;
+        OneShotEffect::spawn(registry, assets,
+                             {.set = assets.get<MoveMetadata>(end.move).effects.travel,
+                              .clip = MoveEffects::kEndClip,
+                              .position = *at,
+                              .layer = RenderLayer::Characters,
+                              .sortOffset = coneSortOffset(registry, end.user, at->y, end.dir, end.shape),
+                              .pose = poseTowards(end.dir, coneZ(end.z, end.shape))});
+    }
+
+    // The art is a ring on the ground: its back is behind whoever stands in it, its front
+    // before them. The flames of the front stand up over the middle, so the line between
+    // the two is half way to the back.
+    void showBurst(Registry &registry, const AssetDatabase &assets, EntityID id)
+    {
+        const BurstStartComponent start = *registry.get<BurstStartComponent>(id);
+        const std::optional<Vec2f> at = take(registry, id);
+        if (!at || !start.move)
+            return;
+        for (const EffectPart part : {EffectPart::Above, EffectPart::Below})
+            OneShotEffect::spawn(
+                registry, assets,
+                {.set = assets.get<MoveMetadata>(start.move).effects.burst,
+                 .clip = MoveEffects::kBurstClip,
+                 .position = *at,
+                 .layer = RenderLayer::Characters,
+                 .sortOffset = part == EffectPart::Above ? -start.radii.y : start.radii.y,
+                 .pose = EffectPoseComponent{.z = start.z, .part = part, .cut = start.radii.y / 2.f}});
+    }
 }
 
 void MoveEffectSystem::updateCasts(Registry &registry, const AssetDatabase &assets)
@@ -170,6 +245,12 @@ void MoveEffectSystem::update(Registry &registry, const AssetDatabase &assets)
         const ProjectileComponent projectile = *registry.get<ProjectileComponent>(id);
         showTravel(registry, assets, id, projectile.move, projectile.dir, projectile.z, 0.f);
     }
+    for (const EntityID id : registry.collect<ConeComponent>())
+        showCone(registry, assets, id);
+    for (const EntityID id : registry.collect<ConeEndComponent>())
+        showConeEnd(registry, assets, id);
+    for (const EntityID id : registry.collect<BurstStartComponent>())
+        showBurst(registry, assets, id);
     for (const EntityID id : registry.collect<WaveEndComponent>())
         showWaveEnd(registry, assets, id);
     for (const EntityID id : registry.collect<ProjectileEndComponent>())

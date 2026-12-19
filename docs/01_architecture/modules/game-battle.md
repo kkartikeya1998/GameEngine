@@ -334,7 +334,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   after 3 s), and it ignores its
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
 - An opponent whose slot 0 holds no dash has no reach: it stands still and never attacks (D61). Only a
-  dash has one, so opponents use neither Surf nor a projectile; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
+  dash has one, so opponents use no other motion; a new motion adds its reach in `BattleDirector::start`, its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).
 - An area move (Surf, the `wave` motion): `WaveState` is the cast, which its user walks through; `WaveSystem` then
   makes a wave, an entity with a `WaveComponent` and no collider, that goes through everything and appends one `MoveHit`
   per opposing combatant it passes over. Reserves aren't hit. It ends after its range, at the edge of the field or the
@@ -343,6 +343,12 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
   then makes a `ProjectileComponent` entity without a collider, which flies to the first opposing combatant (one `MoveHit`), wall, solid
   prop, edge of the field or map, or its range, swept in short steps. It too is over when its user fights no more. The `ProjectileEndComponent` it leaves becomes
   the one-shot `effects.impact`, which stands in for `effects.hit`.
+- A burst (Lava Plume, Whirlpool; the `burst` motion, D166, D167): `BurstState` is the cast; `BurstSystem` then makes a `BurstComponent` entity in the middle of
+  the user, or at the aim within `range` (`MovePath::reach` stops it at walls and props), which grows to its ellipse and appends one `MoveHit` per opposing combatant. It goes on if
+  its user is hit and is over when its user fights no more. Its art is started by a `BurstStartComponent` entity and doesn't depend on it.
+- A cone (Flamethrower, the `cone` motion, D166): the action goes on while it blows (`ConeState::blowing`), so a hit on the user ends it and no other move starts; the user walks.
+  Its `ConeComponent` entity is put at the edge of its user's footprint and turned to the aim in every step, and leaves a `ConeEndComponent` if it had come all the way out.
+- Both find their targets with `AreaHits::collect`: by `HitShape` against the target's footprint, by height, and only if `MovePath::isClear` finds no wall or prop as high as the move on the way to the target's middle.
 - The dodge (H08, D85): Tackle winds up for 0.35 s (`windup`; the player may walk meanwhile, an opponent stands) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
   blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc
