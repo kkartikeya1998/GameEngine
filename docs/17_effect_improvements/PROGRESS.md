@@ -4,36 +4,55 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: EI05, "No effect" as a fact of the battle ⚑
 
-**First:** the owner's run of EI04 (below). If something failed, that comes before EI05.
+EI01 to EI04 are tested and seen; nothing is open before this.
 
-**Goal.** A move that does nothing says so, and hurts nobody: a flyer over a Whirlpool, and a type that is immune (×0). Plan: [EI05](PLAN.md#ei05-no-effect-as-a-fact-of-the-battle--m-). Decision: D193. Size M. ⚑ A new event, and `MoveHit` changes.
+**Goal.** A move that does nothing says so, and hurts nobody: a flyer over a Whirlpool, and a type that is immune (×0). Plan: [EI05](PLAN.md#ei05-no-effect-as-a-fact-of-the-battle--m-).
+Decision: D193 (only who flies, not who dodged; don't ask again). Size M. ⚑ A new event, and `MoveHit` changes. No change to the content format or the engine.
 
-**Read in the source (2026-12-19):**
+**How it works today (read in the source, 2026-12-19):**
 
-- `BurstSystem`'s `advance` drops whoever is above `kGroundTolerance` in the `covers` it hands to `AreaHits::collect`. `covers` gets only a `Volume`, so it can't tell who flies from who jumped: it needs the id too, or
-  `collect` a third answer. `ConeSystem` uses `collect` as well.
-- `collect` asks for the overlap in height first, then `covers`, then a clear way, and then puts the target in `area.hit`. A flyer told "No effect" belongs in `area.hit` too, so it is told once per burst.
-- Who flies: `LocomotionComponent::mode` holds a `Flying`. With `landing` it is still in the air on its way down.
-- `BattleDirector::apply` is where a ×0 hit becomes a `CombatantDamaged` with 0 and then `hurt(target)`. Both must stop for it.
-- `CombatantDamaged` has two subscribers, `FeedbackPopups` (number and the move's hit effect) and `GameplayState` (the shake). Neither hears of a hit without effect then.
-- `DamagePopup::withImmunity` (EI04) makes "No effect". `FeedbackPopups` can ask `DamagePopup::of({0, 0.f})` for the new event, so the words stay in one place.
+- **The flyer.** `BurstSystem`'s `advance` drops whoever is above `kGroundTolerance` (1 px) in the `covers` it hands to `AreaHits::collect`. `covers` gets only a `Volume`, so it can't tell who flies from who jumped.
+  `ConeSystem` uses `collect` as well.
+- `collect` asks in this order: an opponent not yet in `area.hit`, the overlap in height, `covers`, a clear way. Then it puts the target in `area.hit` and adds a `MoveHit`.
+- Who flies: `LocomotionComponent::mode` holds a `Flying`; with `landing` it is still on its way down.
+- In a battle a flyer hovers at 0.1 tiles, give or take 0.04 (4 to 9 px). Whirlpool is 0.3 tiles high (19 px), so they overlap. But out of a battle it hovers at 0.75 tiles (48 px) and eases down when the battle starts.
+- **The type.** `BattleDirector::apply` makes a ×0 hit a `CombatantDamaged` with 0 and then calls `hurt(target)`, which interrupts its move. No shipped type uses `immune`.
+- `CombatantDamaged` has two subscribers: `FeedbackPopups` (number and the move's hit effect) and `GameplayState` (the shake).
+- `DamagePopup::withImmunity` makes "No effect"; the popup goes above the health bar by the event's `position` and `head` (`drawnHeadHeight`), as the target may be gone by then.
 
-**To decide or to ask:** whether a flyer that is landing counts as flying (proposal: yes, until touchdown); whether a ×0 hit still plays the move's hit effect (proposal: no).
+**What to change, in this order** (the build is green after each):
 
-**After it:** EI06, Surf is a thin front ⚑.
+1. **`MoveHit`** says whether it hit or had no effect, and why: an enum with a default, so the other systems that make one needn't change.
+2. **`BurstSystem`** reports a flyer within the ellipse of a `groundOnly` burst, with a clear way to it, as a `MoveHit` without effect (reason `Flying`), and puts it in `hit`, so it is told once per burst.
+3. **The event** `MoveHadNoEffect { attacker, target, used, reason, position, head }` in `BattleEvents.h`. `BattleDirector::apply` publishes it for such a `MoveHit`, and for ×0 (reason `Type`) in place of `CombatantDamaged`. Neither damages
+   or calls `hurt`. The checks at the top of `apply` (sides, alive, HP) hold for both.
+4. **`FeedbackPopups`** shows it: `DamagePopup::of({0, 0.f})`, so the words and the look stay in one place. Share the placing above the bar with the damage's handler.
 
-## To be run by the owner: EI04
+**To decide while doing it, and to say in the report** (proposals): a flyer that is landing counts as flying until it touches down; a hit without effect doesn't play the move's hit effect; a flyer still higher than
+the burst (the first moment of a battle) is told too, so who flies is asked before the overlap in height.
+
+**Watch out:**
+
+- A flyer in `hit` that lands while the burst still grows isn't hit by it any more. Whirlpool hits at once (`grow` 0), so it can't happen with it.
+- A jumper and one on a rock stay silent: `BurstSystemTests` has the case with a hoverer, a jumper and a raised one. Its fighters have no `LocomotionComponent`, so the hoverer needs one.
+- Every event needs a producer and a row in `game-events.md`. `TestEvents::drain<MoveHadNoEffect>` is how a test reads it.
+- The AI must not change: `AIMovesTests`.
+
+**Tests:** `Burst` (a hoverer is reported once and not hurt; the same one landed is hit; a jumper and one on a rock give nothing), `BattleDirector` (both reasons; no HP lost, no `CombatantDamaged`, its move goes on), `FeedbackPopups`
+("No effect" above the bar), `GameplayState` or `BattleState` (no shake).
+
+**Documents to correct:** `game-events.md`, `game-battle.md`, `game-state-ui.md` (`FeedbackPopups`), `game-ecs.md` if it names `MoveHit`, FORMAT (`groundOnly`, `immune`).
+
+**For the owner to run then:**
 
 ```
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="DamagePopup,FeedbackPopups,GameplayRenderer,BattleHudRenderer,BattleDirector,HealthBar*,GameSession,Presence,ShippedContent"
-build-debug\engine\tests\engine_tests.exe -ts="RenderSystem"
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe -ts="Burst,Cone,BattleDirector,FeedbackPopups,AIMoves,GameSession,SessionSchedule,ShippedContent"
 build-debug\PokemonRPG.exe
 ```
 
-In the game, route_1: Water Gun (key 3) at the wild Bulbasaur: a small dull blue number, "Not very effective" below it. F8, then Ember (key 1): a larger gold one, "Super effective!". Its Tackle on you: the white number
-alone. All three with a dark border of 1 px, which fades with them. Every popup is 1.4 times as wide as the font (`kPopupStretch`). They start just above the health bar, also at the last blow and over a
-hovering bird, and no bar covers a popup. The exp, a potion picked up and the "+N HP" of one used are centred, with a shadow and no border. The "!" of an alert is centred over the head.
-"No effect" can't be seen before EI05.
+In the game, viridian_forest: F8, then Whirlpool (key 2) on the flock: "No effect", and the birds go on. Jump over the Politoed's Whirlpool: no text.
+
+**After it:** EI06, Surf is a thin front ⚑.
 
 ## Status
 
@@ -44,7 +63,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI01 | The splash on the target | done | e6fd67e | 2026-12-19 | `ProjectileSystem`: `Contact::body`, `endOn`. Three new tests. Both builds without warnings |
 | EI02 | One white flash when hurt | done | 071079d | 2026-12-19 | `HitFlash::whiteOf`, `battle.hitFlash`. A new suite, `HitFlash`. Both builds without warnings |
 | EI03 | The camera shakes when the player is hit | done | 5ae6a16, dfe974f | 2026-12-19 | `CameraShake`, `CombatantDamaged::hpLost` and `hpMax`, `RenderSystem::cameraView()`, `game.json` `cameraShake`. A new suite, `CameraShake`. Both builds without warnings |
-| EI04 | Popups with decorators | done, tests pending | 1148599 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`; engine: `TextOutline`. Both builds without warnings |
+| EI04 | Popups with decorators | done | 1148599, 8a1e042 | 2026-12-19 | `DamagePopup::kDecorators`, `withBorder` (the owner's wish), `TextEdge`, `textLeft`, `HeadHeight.h`, `CombatantDamaged::head`; engine: `TextOutline`, `stretchX`. Both builds without warnings |
 | EI05 | "No effect" as a fact of the battle ⚑ | todo | | | Needs EI04. Behaviour change |
 | EI06 | Surf is a thin front ⚑ | todo | | | Behaviour change |
 | EI07 | Surf's new art | todo | | | Needs EI06 |
@@ -66,6 +85,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-19 | EI04 | The owner ran the tests (all pass) and the Debug game: the popups are clear now. The Release game was open while it was linked, so it stayed old; linked again. The handover for EI05 written from the source |
 | 2026-12-19 | EI04 | The owner: the damage was behind the health bar until it faded. It started half a tile up, just below the bar, and was sorted by its own height, so behind it. Now it starts above the bar (`CombatantDamaged::head`), and popups have a layer over the bars. To be run and seen again |
 | 2026-12-19 | EI04 | The owner saw the popups: the height is good, but they are too thin, and should be 1.25 to 1.5 times as wide. Every popup is now stretched to 1.4 times its width, the border with it; the "!" isn't. To be run and seen again |
 | 2026-12-19 | EI04 | Done as planned, with the owner's wish of a 1 px border around damage popups, as a decorator of its own. The plan had no change to the engine; the border is one (`TextOutline`), as drawing the text eight times in dark would turn it dark while it fades. The border takes the shadow's place, so the shadow is for the other popups. Settled: 22, 16 and 13 px, 13 for the line; the line where a number alone is, the number 2 px above it; the dull blue is (150, 180, 220). The tests weren't run, nor was the game |
