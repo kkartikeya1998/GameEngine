@@ -8,14 +8,14 @@ An effect is a folder assets/textures/fx/pvfx/<family>/<effect>/ with three file
 - sprite-sheet.png and manifest.json, unchanged from the pack's effects/<family>/<effect>/strict/grid/;
 - clips.json, written by hand: "pixelsPerTile", optional, how many pixels of the art make a tile (64 by default, the
   Pokemon sprites' size; fewer draws it bigger), and "clips", which clips the set has, by name (a move plays them by
-  name: "travel", "end", "cast" and "hit"). Each has "frames", the first and last frame; with "centre": true every frame
+  name: "travel", "end", "cast", "hit", "impact" and "burst"). Each has "frames", the first and last frame; with "centre": true every frame
   is moved sideways so that what it shows is centred on the pivot, for art that travels inside its own canvas while the
   game moves it too. "centre": <frame> moves every frame as far as that frame needs, so the clip goes on from it: the
-  end of a wave from the crest its "travel" holds.
+  end of a wave from the crest its "travel" holds. "once": true plays frames of an effect that loops only once.
 
 animations/fx/<family>/<effect>.anim.json is written from them. The family is part of the id because the pack uses some
 names twice. Each frame keeps the pack's duration, and the manifest's pivot, the point of the canvas that belongs on the
-position, becomes the clip's "offset". A clip loops if the pack's effect does.
+position, becomes the clip's "offset". A clip loops if the pack's effect does, unless it is played "once".
 
 The generated files belong to this script: an edit to them is lost at the next run (--check reports it).
 """
@@ -58,13 +58,16 @@ def to_centre(frame: dict, pivot_x: int) -> int:
 
 def clip_of(name: str, wanted: dict, manifest: dict, image: str) -> dict:
     """One clip of the set; a ValueError says what is wrong."""
-    unknown = sorted(set(wanted) - {"frames", "centre"})
+    unknown = sorted(set(wanted) - {"frames", "centre", "once"})
     if unknown:
         raise ValueError(f"clips.json: {name}: unknown key {unknown[0]!r}")
     frames = manifest["frames"]
     first, last = wanted["frames"]
     if not 0 <= first <= last < len(frames):
         raise ValueError(f"clips.json: {name}.frames: must lie in 0 to {len(frames) - 1}, first to last")
+    once = wanted.get("once", False)
+    if type(once) is not bool:
+        raise ValueError(f"clips.json: {name}.once: must be true or false")
     width, height = manifest["source_size"]
     pivot_x, pivot_y = manifest["pivot"]
     used = frames[first:last + 1]
@@ -74,7 +77,7 @@ def clip_of(name: str, wanted: dict, manifest: dict, image: str) -> dict:
         "columns": columns_of(manifest),
         "strips": {"down": first},
         "durations": [number(f["duration"]["numerator_ms"] / f["duration"]["denominator"] * 60 / 1000) for f in used],
-        "loop": manifest["loop_mode"] == "loop",
+        "loop": manifest["loop_mode"] == "loop" and not once,
         "offset": [number(width / 2 - pivot_x), height - pivot_y],  # frames are drawn from their bottom centre
     }
     centre = wanted.get("centre", False)

@@ -289,7 +289,13 @@ again. It goes through bodies and walls and hits every opponent it passes over, 
 `height` tiles above where its user stood; all four are required and > 0. `projectile` (Ember) plays
 the clip and frees its user in the same way, then sends a cube of `size` tiles straight towards the aim, up to `range` tiles at `speed` tiles/s, its
 middle `height` tiles above its user's feet (all four required and > 0). It hits the first opponent it touches and is over there,
-or at a wall, a solid prop or the edge of the field or map. An opponent only uses a dash, from slot 1.
+or at a wall, a solid prop or the edge of the field or map. `burst` (Lava Plume, Whirlpool) plays the clip and frees its user in the same way,
+then goes off around it, or with a `range` (optional, > 0) at the aim, at most that many tiles away and not behind a wall. After `delay` seconds it
+grows for `grow` seconds (both optional, ≥ 0) to an ellipse `radius` tiles to the sides and `radiusY` up and down, and hits every opponent it
+reaches, once each. `cone` (Flamethrower) plays the clip for `windup` seconds and for the `duration` seconds it blows, while its user may walk: a
+jet that goes with the user and turns to the aim, its front `range` tiles away after `range` / `speed` seconds and `width` tiles wide there. It too hits each opponent once, and a
+hit on its user ends it. Both hit feet less than `height` tiles above the user's, and a wall, or a solid prop that high, protects whoever is behind it. `radius`, `radiusY`,
+`width`, `duration`, `height`, and a cone's `range` and `speed`, are required and > 0. An opponent only uses a dash, from slot 1.
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 `effects` is the move's art (docs/15_move_effects): each key is optional and names an animation set, which has a clip of the key's name.
@@ -297,7 +303,8 @@ An unknown motion type is an error. New motion types are added in C++ to `Motion
 vanishes if the windup is cut short. `hit` is played once on each target the move hits. `travel` is what a `wave` or a `projectile` shows on its way,
 drawn pointing right and turned with the aim (D160), and the set's clip `end`, if it has one, is played once where the wave is over. A wave
 without it is a blue square; a dash shows none. A projectile needs a `travel`, and has an `impact` instead of a `hit`: played once where it is over,
-whatever stopped it. Only a projectile has one. An unknown set, one without the clip, or a `cast`, `hit`, `end` or `impact` clip that loops, is an error.
+whatever stopped it. Only a projectile has one. A cone needs a `travel`, shown while it blows, with its tip at the user, and its `end` is played where it was over.
+A burst needs a `burst`, a ring on the ground that is played once where it goes off; only a burst has one. An unknown set, one without the clip, or a `cast`, `hit`, `end`, `impact` or `burst` clip that loops, is an error.
 
 ```json
 {

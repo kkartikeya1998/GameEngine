@@ -1,0 +1,9 @@
+{
+  "name": "Whirlpool",
+  "type": "water",
+  "category": "special",
+  "power": 35,
+  "cooldown": 1.5,
+  "motion": { "type": "burst", "range": 2.5, "radius": 1.1, "radiusY": 0.45, "height": 0.3, "delay": 0.35, "windup": 0.42 },
+  "effects": { "cast": "fx/water/water-cast", "burst": "fx/water/whirlpool" }
+}

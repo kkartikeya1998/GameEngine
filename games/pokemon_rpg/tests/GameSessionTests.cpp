@@ -26,6 +26,8 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
@@ -1283,7 +1285,13 @@ TEST_SUITE("GameSession")
             registry.add<OneShotComponent>(shot);
             registry.add<LifetimeComponent>(shot).remainingSeconds = 0.5f;
             session->popUp(session->player(), {100.f, 100.f}, "-12", engine::Color{255, 255, 255, 255});
-            return std::vector<EntityID>{wave, shot, registry.collect<TextRenderComponent>().at(0), projectile};
+            const EntityID burst = registry.create();
+            registry.add<BurstComponent>(burst);
+            const EntityID cone = registry.create();
+            registry.add<PositionComponent>(cone, 10.f, 10.f);
+            registry.add<ConeComponent>(cone);
+            return std::vector<EntityID>{wave, shot, registry.collect<TextRenderComponent>().at(0), projectile, burst,
+                                         cone};
         };
         const float x = playerX(*session);
         const std::vector<EntityID> left = leaveEffects();
@@ -1292,6 +1300,8 @@ TEST_SUITE("GameSession")
         CHECK(registry.collect<WaveEndComponent>().empty());
         CHECK_FALSE(registry.alive(left[3]));
         CHECK(registry.collect<ProjectileEndComponent>().empty());
+        CHECK_FALSE(registry.alive(left[4]));
+        CHECK_FALSE(registry.alive(left[5]));
         CHECK(registry.alive(left[1]));
         session->playOutEffects(0.3f);
         CHECK_FALSE(registry.alive(left[1]));

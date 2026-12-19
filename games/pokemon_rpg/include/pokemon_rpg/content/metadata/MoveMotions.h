@@ -61,6 +61,40 @@ struct ProjectileMotion : MoveMotion
     float windup = 0.f; // s
 };
 
+// "burst": the user winds up for `windup` s (it may walk), then a burst goes off on
+// its own: around the user (Lava Plume), or with a `range` at the aim, at most that
+// many tiles away (Whirlpool). After `delay` s its reach grows for `grow` s (0: at
+// once) to an ellipse on the ground, `radius` tiles to the sides and `radiusY` up and
+// down, as the art is drawn; every opponent it reaches is hit once, up to `height`
+// tiles above the user's feet. Walls and props protect whoever is behind them. A given
+// range > 0, delay, grow and windup >= 0, the rest > 0.
+struct BurstMotion : MoveMotion
+{
+    float radius = 0.f;         // tiles
+    float radiusY = 0.f;        // tiles
+    float height = 0.f;         // tiles
+    std::optional<float> range; // tiles; absent: around the user
+    float delay = 0.f;          // s
+    float grow = 0.f;           // s
+    float windup = 0.f;         // s
+};
+
+// "cone": the user winds up for `windup` s, then a jet comes out of it for `duration`
+// s (Flamethrower). It may walk all the while; the jet goes with it and turns to the
+// aim. Its front goes `range` tiles far at `speed` tiles/s and is `width` tiles wide
+// there. Every opponent in it is hit once, up to `height` tiles above its user's feet.
+// Walls and props protect whoever is behind them; a hit on the user ends it. A given
+// windup >= 0, the rest > 0.
+struct ConeMotion : MoveMotion
+{
+    float range = 0.f;    // tiles
+    float width = 0.f;    // tiles
+    float speed = 0.f;    // tiles/s
+    float duration = 0.f; // s
+    float height = 0.f;   // tiles
+    float windup = 0.f;   // s
+};
+
 // A motion validator's TypeCheck: "motion.<field>: <message>".
 using MotionCheck = TypeCheck;
 
@@ -70,7 +104,7 @@ class MotionRegistry : public TypeRegistry<MoveMotion>
 public:
     MotionRegistry() : TypeRegistry({"motion", "motions"}) {}
 
-    // dash, wave, projectile.
+    // dash, wave, projectile, burst, cone.
     static MotionRegistry withBuiltinMotions();
 };
 

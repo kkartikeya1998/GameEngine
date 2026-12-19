@@ -21,7 +21,9 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
@@ -288,6 +290,84 @@ TEST_SUITE("MoveEffect")
                 CHECK(second->mirrored == !c.mirrored);
                 CHECK(second->stretchX == doctest::Approx(c.other));
             }
+        }
+    }
+
+    TEST_CASE("a burst is two one-shots: the back of the ring behind its middle, its front before it")
+    {
+        Fixture f;
+        const EntityID mark = f.registry.create();
+        f.registry.add<PositionComponent>(mark, 70.f, 80.f);
+        f.registry.add<BurstStartComponent>(
+            mark, BurstStartComponent{f.assets->handle<MoveMetadata>("blast"), {96.f, 32.f}, 12.f});
+        MoveEffectSystem::update(f.registry, *f.assets);
+        MoveEffectSystem::update(f.registry, *f.assets);
+        CHECK(f.registry.collect<BurstStartComponent>().empty());
+        const std::vector<EntityID> halves = f.sprites();
+        REQUIRE(halves.size() == 2);
+        for (const EntityID id : halves)
+        {
+            const auto *pose = f.registry.get<EffectPoseComponent>(id);
+            const bool back = pose->part == EffectPart::Above;
+            CHECK(f.clip(id) == MoveEffects::kBurstClip);
+            CHECK(f.at(id) == Vec2f{70.f, 80.f});
+            CHECK(f.registry.get<SpriteAssetComponent>(id)->layer == RenderLayer::Characters);
+            CHECK(f.registry.get<SpriteAssetComponent>(id)->sortOffset == (back ? -32.f : 32.f));
+            CHECK(pose->z == 12.f);
+            CHECK(pose->cut == 16.f);
+            CHECK(pose->rotation == 0.f);
+            CHECK(f.registry.get<LifetimeComponent>(id)->remainingSeconds == doctest::Approx(0.4f));
+        }
+        CHECK(f.registry.get<EffectPoseComponent>(halves[0])->part !=
+              f.registry.get<EffectPoseComponent>(halves[1])->part);
+    }
+
+    TEST_CASE("a cone's art is posed anew as it turns, behind its user on the way up and in front otherwise; then its end")
+    {
+        Fixture f;
+        const EntityID user = f.fighter();
+        f.registry.add<SpriteAssetComponent>(user, "none", RenderLayer::Characters).sortOffset = -5.f; // its depth: 95
+        const EntityID jet = f.registry.create();
+        f.registry.add<PositionComponent>(jet, 108.f, 90.f);
+        ConeComponent cone;
+        cone.attacker = user;
+        cone.move = f.assets->handle<MoveMetadata>("breath");
+        cone.dir = {-0.6f, 0.8f};
+        cone.shape = ConeShape{100.f, 40.f, 600.f, 0.5f, 16.f};
+        cone.z = 4.f;
+        f.registry.add<ConeComponent>(jet, cone);
+        const auto depth = [&](EntityID id) { return f.at(id).y + f.registry.get<SpriteAssetComponent>(id)->sortOffset; };
+        MoveEffectSystem::update(f.registry, *f.assets);
+        REQUIRE(f.registry.has<SpriteAssetComponent>(jet));
+        CHECK(f.clip(jet) == MoveEffects::kTravelClip);
+        CHECK(f.registry.get<EffectPoseComponent>(jet)->rotation == doctest::Approx(53.13f));
+        CHECK(f.registry.get<EffectPoseComponent>(jet)->mirrored);
+        CHECK(f.registry.get<EffectPoseComponent>(jet)->z == 12.f);
+        CHECK(depth(jet) == doctest::Approx(95.f + 1.f + 80.f + 10.f)); // before whoever it goes over
+
+        f.registry.get<ConeComponent>(jet)->dir = {0.f, -1.f};
+        MoveEffectSystem::update(f.registry, *f.assets);
+        CHECK(f.registry.get<EffectPoseComponent>(jet)->rotation == doctest::Approx(-90.f));
+        CHECK_FALSE(f.registry.get<EffectPoseComponent>(jet)->mirrored);
+        CHECK(depth(jet) == doctest::Approx(94.f));
+
+        f.registry.destroy(jet);
+        for (const bool gone : {false, true})
+        {
+            if (gone)
+                f.registry.destroy(user);
+            const EntityID mark = f.registry.create();
+            f.registry.add<PositionComponent>(mark, 108.f, 90.f);
+            f.registry.add<ConeEndComponent>(mark, ConeEndComponent{user, cone.move, {0.f, -1.f}, cone.shape, 4.f});
+            MoveEffectSystem::update(f.registry, *f.assets);
+            CHECK(f.registry.collect<ConeEndComponent>().empty());
+            const std::vector<EntityID> shown = f.registry.collect<OneShotComponent>();
+            REQUIRE(shown.size() == 1);
+            CHECK(f.clip(shown[0]) == MoveEffects::kEndClip);
+            CHECK(f.registry.get<EffectPoseComponent>(shown[0])->rotation == doctest::Approx(-90.f));
+            CHECK(f.registry.get<EffectPoseComponent>(shown[0])->z == 12.f);
+            CHECK(depth(shown[0]) == doctest::Approx(gone ? 89.f : 94.f));
+            f.registry.destroy(shown[0]);
         }
     }
 

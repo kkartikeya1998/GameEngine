@@ -5,6 +5,8 @@
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
+#include "pokemon_rpg/ecs/battle/BurstComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
@@ -95,6 +97,35 @@ namespace
                                            motion.size * start.tileSize, motion.height * start.tileSize};
         return MotionState{projectile};
     }
+
+    std::optional<MotionState> beginBurst(const BurstMotion &motion, const MoveStart &start, const Registry &registry)
+    {
+        const auto *pos = registry.get<PositionComponent>(start.user);
+        if (!pos)
+            return std::nullopt;
+        BurstState burst;
+        burst.dir = directionOf(start, *pos, registry);
+        burst.aim = start.aim;
+        burst.windup = motion.windup;
+        burst.range = motion.range.value_or(0.f) * start.tileSize;
+        burst.shape = BurstShape{{motion.radius * start.tileSize, motion.radiusY * start.tileSize},
+                                 motion.height * start.tileSize, motion.delay, motion.grow};
+        return MotionState{burst};
+    }
+
+    std::optional<MotionState> beginCone(const ConeMotion &motion, const MoveStart &start, const Registry &registry)
+    {
+        const auto *pos = registry.get<PositionComponent>(start.user);
+        if (!pos)
+            return std::nullopt;
+        ConeState cone;
+        cone.dir = directionOf(start, *pos, registry);
+        cone.aim = start.aim;
+        cone.windup = motion.windup;
+        cone.shape = ConeShape{motion.range * start.tileSize, motion.width * start.tileSize,
+                               motion.speed * start.tileSize, motion.duration, motion.height * start.tileSize};
+        return MotionState{cone};
+    }
 }
 
 std::optional<MotionState> MoveRunner::prepare(const MoveMetadata &move, const MoveStart &start,
@@ -112,6 +143,8 @@ MoveRunner MoveRunner::withBuiltinMotions()
     runner.add<DashMotion>(beginDash);
     runner.add<WaveMotion>(beginWave);
     runner.add<ProjectileMotion>(beginProjectile);
+    runner.add<BurstMotion>(beginBurst);
+    runner.add<ConeMotion>(beginCone);
     return runner;
 }
 

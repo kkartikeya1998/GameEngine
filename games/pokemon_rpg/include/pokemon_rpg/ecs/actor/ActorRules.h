@@ -8,6 +8,8 @@ namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
+struct BurstState;
+struct ConeState;
 struct DashState;
 struct ProjectileState;
 struct WaveState;
@@ -71,6 +73,10 @@ namespace ActorRules
     MotionLocks locksOf(const WaveState &wave);
     // Nor does casting a projectile.
     MotionLocks locksOf(const ProjectileState &projectile);
+    // Nor a burst.
+    MotionLocks locksOf(const BurstState &burst);
+    // Nor a cone: its user walks while it blows too.
+    MotionLocks locksOf(const ConeState &cone);
 }
 
 } // namespace pokemon_rpg

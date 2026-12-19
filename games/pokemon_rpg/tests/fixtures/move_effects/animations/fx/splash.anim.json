@@ -5,6 +5,7 @@
     "end": {"image": "assets://fx/splash.png", "frame": [32, 16], "columns": 4, "strips": {"down": 3}, "durations": [6, 12], "loop": false, "offset": [0, 4]},
     "cast": {"image": "assets://fx/splash.png", "frame": [32, 16], "columns": 4, "strips": {"down": 0}, "durations": [30], "loop": false},
     "impact": {"image": "assets://fx/splash.png", "frame": [32, 16], "columns": 4, "strips": {"down": 1}, "durations": [6, 6, 12], "loop": false, "offset": [0, 4]},
+    "burst": {"image": "assets://fx/splash.png", "frame": [32, 16], "columns": 4, "strips": {"down": 0}, "durations": [6, 6, 6, 6], "loop": false, "offset": [0, 4]},
     "hit": {"image": "assets://fx/splash.png", "frame": [32, 16], "columns": 4, "strips": {"down": 2}, "durations": [15, 15], "loop": false, "offset": [0, 8]}
   }
 }

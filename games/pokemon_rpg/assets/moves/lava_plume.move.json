@@ -1,0 +1,9 @@
+{
+  "name": "Lava Plume",
+  "type": "fire",
+  "category": "special",
+  "power": 80,
+  "cooldown": 2.5,
+  "motion": { "type": "burst", "radius": 1.4, "radiusY": 0.45, "height": 0.3, "delay": 0.12, "grow": 0.36, "windup": 0.48 },
+  "effects": { "cast": "fx/fire/fire-cast", "burst": "fx/explosions/fire-nova" }
+}

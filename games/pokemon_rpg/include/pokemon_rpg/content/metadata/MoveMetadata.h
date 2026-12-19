@@ -19,8 +19,9 @@ inline constexpr std::size_t kMaxMoves = 4;
 // The art of a move (its "effects", docs/15_move_effects): animation set ids, ""
 // where it has none. Each is played by the set's clip of its name. `cast` is on
 // the user during the windup and `hit` on whom the move hits, each played once.
-// `travel` is what a "wave" or a "projectile" shows on its way; a dash shows none.
-// The same set's clip "end", if it has one, is played where a wave is over, and
+// `travel` is what a "wave" or a "projectile" shows on its way and a "cone" while it
+// blows; a dash shows none. The same set's clip "end", if it has one, is played where
+// a wave or a cone is over, `burst` where a "burst" goes off, and
 // `impact` where a projectile is, whatever it met: it stands in for `hit`, which a
 // projectile can't have.
 struct MoveEffects
@@ -30,11 +31,13 @@ struct MoveEffects
     static constexpr const char *kEndClip = "end"; // of `travel`
     static constexpr const char *kHitClip = "hit";
     static constexpr const char *kImpactClip = "impact";
+    static constexpr const char *kBurstClip = "burst";
 
     std::string cast;
     std::string travel;
     std::string hit;
     std::string impact;
+    std::string burst;
 };
 
 // ---------------------------------------------------------------------------
@@ -58,7 +61,8 @@ struct MoveMetadata : public engine::AssetMetadataName
     static MoveMetadata read(engine::JsonReader &in, const std::string &id, const MotionRegistry &motions);
     // The type exists, power is 1–250, cooldown > 0, then the motion's
     // validator (e.g. dash range and speed > 0), the effects fit the motion (a
-    // projectile needs `travel`, only it has `impact`, and it has no `hit`), and their sets exist
+    // projectile or cone needs `travel`, a burst `burst`; only a projectile has `impact`, and no
+    // `hit`; only a burst has `burst`), and their sets exist
     // (their clips: SessionContent::checkMoveEffects).
     static void validate(const MoveMetadata &move, engine::ValidationContext &ctx, const MotionRegistry &motions);
 };

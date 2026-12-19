@@ -74,6 +74,9 @@ add_project_tests(pokemon_rpg_tests SOURCES
     EvolutionTimelineTests.cpp
     MoveMotionSystemTests.cpp
     ProjectileSystemTests.cpp
+    BurstSystemTests.cpp
+    ConeSystemTests.cpp
+    HitShapeTests.cpp
     WaveSystemTests.cpp
     MoveEffectSystemTests.cpp
     DamagePopupTests.cpp

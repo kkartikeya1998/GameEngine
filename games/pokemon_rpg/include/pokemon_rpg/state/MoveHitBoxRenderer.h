@@ -10,6 +10,8 @@ namespace pokemon_rpg
 // GameplayRenderer submits it in Debug builds only (ENGINE_DEBUG).
 //   - a wave: its footprint, from its z up to its height;
 //   - a projectile: the cube around its middle (walls stop the middle, not the cube);
+//   - a burst: the ellipse it has grown to, dotted (none in its delay);
+//   - a cone: the triangle it has come out to, dotted;
 //   - a dash, on its way out only: its user's footprint, from its feet up to its reach.
 // The footprint is outlined at the bottom of the span and again at its top, raised
 // by it; one that has no top shows the bottom only. Not RenderSystem::submitDebugRect:
@@ -18,6 +20,8 @@ namespace MoveHitBoxRenderer
 {
     inline constexpr engine::Color kColor{255, 0, 255, 255};
     inline constexpr float kLine = 2.f; // world px, along the inside of the edge
+
+    inline constexpr float kDots = 4.f; // world px between the dots of an edge that isn't a box's
 
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry);
 }

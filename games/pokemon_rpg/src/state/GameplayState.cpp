@@ -27,7 +27,7 @@ namespace
     constexpr const char *kDebugSceneCycle[] = {"route_1", "viridian_forest"};
 
     // F8 puts these in the player's slots 1-4.
-    constexpr std::string_view kDebugMoves[] = {"ember", "water_gun", "seed_bomb", "acid"};
+    constexpr std::string_view kDebugMoves[] = {"ember", "whirlpool", "lava_plume", "flamethrower"};
 
     std::string nextDebugScene(const std::string &current)
     {

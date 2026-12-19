@@ -1791,3 +1791,19 @@ plays with it on the other side, 0.6 `s` wide, so both are equal straight up and
 Heights stay, and neither copy is turned (D164). One rule for all projectiles, with no key in the move file. *Alternatives:* two copies at 0.75 or full
 width; only for some of the four moves. The hit boxes of all moves are drawn in Debug builds only, in magenta (they were
 Surf's alone, in every build).
+
+### D166: A burst goes off around its user or at the aim, a cone walks with its user, and walls protect from both · **Accepted** (owner, 2026-12-19) · move_effects step 4
+Two motions, three moves. `burst`: Lava Plume (special, 80) around the user, for the Charmander line, though the games' lists don't show it
+learning the move; Whirlpool (special, 35) at the mouse, at most 2.5 tiles away, for the Squirtle line. `cone`: Flamethrower (special, 90), for
+the Charmander line. Its user walks while it blows (0.72 s), and the jet goes with it and turns to the point it was aimed at. Each opponent is hit once
+per use, and a jump clears all three. A wall, or a solid prop as high as the move, protects whoever is behind it, though the art is drawn over it. A hit on the user
+stops a cone, not a burst that has gone off. After the battle neither hits anybody, and the art plays out. *Alternatives:* a cone whose user stands, or that
+follows the mouse; nothing blocks, as for Surf; Gust as the cone (its art draws dust on a level floor, which can't be turned).
+Proposed by the session and built so: an aim nearer than the cone's range is moved out to the range when the jet starts, or a user who walks past it
+would swing the jet around; a cone cut short before it is all the way out just vanishes, as its end shows a full jet.
+
+### D167: A burst hits in an ellipse, and its ring is drawn in two halves · **Proposed** (session, 2026-12-19, shown to the owner before building) · move_effects step 4
+The pack draws rings on a floor in perspective, about three times as wide as high, and our footprints are flat in the same way. So a burst hits in an
+ellipse with the art's two radii (`radius`, `radiusY`), which grows as the ring does. A sprite has one depth, so the ring is two one-shots of the same clip, cut along
+a level line half of `radiusY` above the middle: what is above sorts at the back of the ellipse, what is below at its front, and whoever
+stands inside is between them. *Alternatives:* a circle, which would hit people well above and below the ring; one sprite behind or before everybody.

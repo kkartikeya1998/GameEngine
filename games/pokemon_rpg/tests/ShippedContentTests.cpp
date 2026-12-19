@@ -590,9 +590,10 @@ TEST_SUITE("ShippedContent")
             CAPTURE(id);
             const auto *moveset = f.registry.get<MovesetComponent>(f.spawn(id));
             REQUIRE(moveset != nullptr);
-            REQUIRE(moveset->count == 3);
+            REQUIRE(moveset->count == 4);
             CHECK(moveset->slots[1] == f.assets.handle<MoveMetadata>("surf"));
             CHECK(moveset->slots[2] == f.assets.handle<MoveMetadata>("water_gun"));
+            CHECK(moveset->slots[3] == f.assets.handle<MoveMetadata>("whirlpool"));
         }
     }
 
@@ -647,6 +648,63 @@ TEST_SUITE("ShippedContent")
                 CHECK(box->sizeZ > (bottom + flight.battleHeight + flight.bob) * GameConfig{}.tileSize);
             });
         }
+    }
+
+    TEST_CASE("Lava Plume and Whirlpool are bursts and Flamethrower a cone: a jump clears them, a hoverer is hit, and their art fits")
+    {
+        Fixture f;
+        const auto &flight = f.manifest.flight;
+        const auto secondsTo = [](const AnimationSet::Clip &clip, int frames)
+        {
+            float seconds = 0.f;
+            for (int frame = 0; frame < frames; ++frame)
+                seconds += clip.duration(frame);
+            return seconds;
+        };
+        const auto checkMove = [&](const MoveMetadata &move, const char *type, int power, float height, float windup,
+                                   int releaseFrame)
+        {
+            CHECK(move.type == type);
+            CHECK(move.category == MoveCategory::Special);
+            CHECK(move.power == power);
+            CHECK(height > flight.battleHeight + flight.bob);
+            CHECK(height < f.manifest.jump.height);
+            const AnimationSet *cast = f.assets.find<AnimationSet>(move.effects.cast);
+            REQUIRE(cast != nullptr);
+            CHECK(windup == doctest::Approx(secondsTo(cast->clips.at(MoveEffects::kCastClip), releaseFrame)));
+        };
+        const auto burstOf = [&](const char *id) -> const BurstMotion &
+        {
+            const auto *burst = dynamic_cast<const BurstMotion *>(f.assets.find<MoveMetadata>(id)->motion.get());
+            REQUIRE(burst != nullptr);
+            return *burst;
+        };
+
+        const MoveMetadata &plume = *f.assets.find<MoveMetadata>("lava_plume");
+        const BurstMotion &fire = burstOf("lava_plume");
+        checkMove(plume, "fire", 80, fire.height, fire.windup, 8);
+        CHECK_FALSE(fire.range.has_value()); // around its user
+        const auto &nova = f.assets.find<AnimationSet>(plume.effects.burst)->clips.at(MoveEffects::kBurstClip);
+        CHECK(fire.delay == doctest::Approx(secondsTo(nova, 2)));             // the ring starts (its impact_ms)
+        CHECK(fire.delay + fire.grow == doctest::Approx(secondsTo(nova, 8))); // and is at its widest
+
+        const MoveMetadata &pool = *f.assets.find<MoveMetadata>("whirlpool");
+        const BurstMotion &water = burstOf("whirlpool");
+        checkMove(pool, "water", 35, water.height, water.windup, 6);
+        CHECK(water.range.has_value()); // at the aim
+        const auto &whirl = f.assets.find<AnimationSet>(pool.effects.burst)->clips.at(MoveEffects::kBurstClip);
+        CHECK_FALSE(whirl.loop); // though the pack's effect does
+        CHECK(water.delay == doctest::Approx(secondsTo(whirl, 5))); // its crest is highest
+
+        const MoveMetadata &thrower = *f.assets.find<MoveMetadata>("flamethrower");
+        const auto *cone = dynamic_cast<const ConeMotion *>(thrower.motion.get());
+        REQUIRE(cone != nullptr);
+        checkMove(thrower, "fire", 90, cone->height, cone->windup, 8);
+        const auto &breath = f.assets.find<AnimationSet>(thrower.effects.travel)->clips;
+        const auto &jet = breath.at(MoveEffects::kTravelClip);
+        CHECK(cone->duration == doctest::Approx(secondsTo(jet, jet.frameCount())));
+        CHECK(breath.contains(MoveEffects::kEndClip));
+        CHECK(cone->range / cone->speed < cone->duration); // it comes all the way out
     }
 
     TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")
@@ -1091,9 +1149,9 @@ TEST_SUITE("ShippedContent")
             if (id == "squirtle")
                 moves.push_back("surf");
             if (types[0] == "water")
-                moves.push_back("water_gun");
+                moves.insert(moves.end(), {"water_gun", "whirlpool"});
             else if (types[0] == "fire")
-                moves.push_back("ember");
+                moves.insert(moves.end(), {"ember", "lava_plume", "flamethrower"});
             else
                 moves.insert(moves.end(), {"seed_bomb", "acid"});
             CHECK(species->moves == moves);

@@ -27,7 +27,9 @@
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/BattleAISystem.h"
+#include "pokemon_rpg/ecs/battle/BurstSystem.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
+#include "pokemon_rpg/ecs/battle/ConeSystem.h"
 #include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
@@ -276,6 +278,11 @@ void buildSessionSchedule(SessionScheduler &s)
           { WaveSystem::update(ctx.registry, moveLimits(ctx), ctx.hits, dt); });
     s.add(Stage::FixedUpdate, "Projectile", [](SessionContext &ctx, float dt)
           { ProjectileSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
+    s.add(Stage::FixedUpdate, "Burst", [](SessionContext &ctx, float dt)
+          { BurstSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.hits, dt); });
+    // After every ordinary move too: a jet goes with its user.
+    s.add(Stage::FixedUpdate, "Cone", [](SessionContext &ctx, float dt)
+          { ConeSystem::update(ctx.registry, ctx.navigation, ctx.spatial, ctx.hits, dt); });
     // After the windups ran down and before BattleResolve: one cut short in this step
     // is seen as Hurt in the next, so it isn't taken for a move that was let go.
     s.add(Stage::FixedUpdate, "CastEffect", [](SessionContext &ctx, float)
@@ -331,7 +338,7 @@ void buildSessionSchedule(SessionScheduler &s)
     s.add(Stage::PostUpdate, "HealthBar", [](SessionContext &ctx, float dt)
           { HealthBarSystem::update(ctx.registry, ctx.config.battle.healthBar.easeRate, dt); });
     s.add(Stage::PostUpdate, "FloatingText", [](SessionContext &ctx, float) { FloatingTextSystem::update(ctx.registry); });
-    // After the fixed steps made and ended the waves and projectiles, before Animation plays their clips.
+    // After the fixed steps made and ended the moves' waves, projectiles, bursts and cones, before Animation plays their clips.
     s.add(Stage::PostUpdate, "MoveEffect", [](SessionContext &ctx, float)
           { MoveEffectSystem::update(ctx.registry, ctx.assets); });
 

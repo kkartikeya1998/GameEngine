@@ -1,0 +1,5 @@
+{
+  "type": "normal", "category": "special", "power": 40, "cooldown": 1,
+  "motion": { "type": "burst", "range": 2, "radius": 1.5, "radiusY": 0.5, "height": 0.25, "delay": 0.1, "grow": 0.2, "windup": 0.3 },
+  "effects": { "burst": "fx/splash" }
+}
