@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 6 of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 7b, the faint (§14), is written; its tests haven't run yet and the owner hasn't seen it. Step 7a, Whirlpool against those who aren't on the ground, is still to be decided.** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 6 and 7b of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 7a, Whirlpool only against those on the ground, is decided but not built.** Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -212,7 +212,7 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 6b (done) | A cooldown per move, for the player too (§13) | Another move can follow at once |
 | 6c (done) | Fixed odds per slot, which a placed Pokemon can replace (§13) | The order of the moves says how often each comes |
 | 7a (open) | Whirlpool hits only who stands on the ground | – |
-| 7b (written) | A beaten opponent is seen hurt and blinks before it is gone (§14) | A faint that can be seen |
+| 7b (done) | A beaten opponent is seen hurt and blinks before it is gone (§14) | A faint that can be seen |
 
 Steps 1 and 2 came first because step 3 uses both.
 
