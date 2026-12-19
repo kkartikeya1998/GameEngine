@@ -1881,6 +1881,8 @@ and pause, inventory and dialogues freeze all of it. Which battles have a transi
 ### D180: `GameplayState` ticks the session, always; the controls come from the state on top · **Proposed** (session, 2026-12-19) · battle_state BS04, BS05
 That answers D146's objection: one ticker, and only the input changes hands (`GameSession::steer`). How the systems are divided: D184.
 `BattleState` holds a `GameSession &`, the one exception to "overlays get services": the session is `GameplayState`'s, which is below it and so outlives it. *Alternative:* both tick, each its own systems: their order inside a fixed step would break.
+Settled in BS04: the view for the aim is `GameSession::cameraView()`, which the drawing uses too, so either state can aim without having drawn. It is the view of the last frame: only a tick or
+entering a scene changes it, and a draw follows every update.
 
 ### D181: Who isn't in a battle goes on living, but leaves its circle and stays out of it · **Accepted** (owner, 2026-12-19: no freezing, no taking part, no interfering; they leave and stay outside); how is **Proposed** (session) · battle_state BS03
 A battle system, `KeepClear`, turns the wanderers' move intents: out of the circle (D139), and never into it. The circle goes with the player, who is faster than they are, so it can run over one: until it is out, it and the fighters walk and

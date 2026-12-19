@@ -70,6 +70,7 @@ namespace pokemon_rpg
 using engine::AABB;
 using engine::AssetDatabase;
 using engine::CameraComponent;
+using engine::CameraView;
 using engine::CollisionComponent;
 using engine::Color;
 using engine::DirectionComponent;
@@ -375,6 +376,113 @@ TEST_SUITE("GameSession")
         CHECK(pos->y == kSpawn.y);
         CHECK(cam->centerX == pos->x); // camera runs after movement
         CHECK(cam->centerY == pos->y);
+    }
+
+    TEST_CASE("the last steer counts, and a tick without one goes on by it")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+
+        session->steer(walking(-1.f, 0.f));
+        session->steer(walking(1.f, 0.f));
+        CHECK(playerX(*session) == kSpawn.x); // steering runs nothing
+        session->tick(frame(1.0 / 60.0));
+        const float first = playerX(*session);
+        CHECK(first > kSpawn.x);
+
+        session->tick(frame(1.0 / 60.0)); // still held
+        const float second = playerX(*session);
+        CHECK(second > first);
+
+        session->steer(ActorIntentComponent{});
+        session->tick(frame(1.0 / 60.0));
+        CHECK(playerX(*session) == second);
+    }
+
+    TEST_CASE("a press steered in a frame without a fixed step is kept for the next one, and used once")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        EntityID sign = spawnAtPlayer(*session);
+        registry.add<InteractableComponent>(sign, "giftPotion").targetKey = "start/sign";
+        registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+        int requests = 0;
+        Subscription sub = f.events.subscribe<InteractionRequested>([&](const InteractionRequested &) { ++requests; });
+
+        ActorIntentComponent press;
+        press.interact = true;
+        session->steer(press);
+        session->tick(frame(1.0 / 240.0, 0));
+        f.events.dispatch();
+        CHECK(requests == 0);
+
+        session->steer(ActorIntentComponent{}); // the key is no longer pressed
+        session->tick(frame(1.0 / 60.0));
+        f.events.dispatch();
+        CHECK(requests == 1);
+
+        session->tick(frame(1.0 / 60.0)); // no new steer: a press isn't held
+        f.events.dispatch();
+        CHECK(requests == 1);
+    }
+
+    TEST_CASE("a later attack steered before the next fixed step replaces the earlier one")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const EntityID wild = spawnOpponent(*session);
+        pressInteract(*session, f.events);
+        REQUIRE(session->battles().isRunning());
+        armForBattle(*session, f.loaded.assets, wild);
+        registry.get<PositionComponent>(wild)->x += 96.f; // in Tackle's range (3 tiles)
+        const Vec2f target = boxCentre(registry, wild);
+
+        session->steer(attacking(1, target)); // an empty slot
+        session->steer(attacking(0, target));
+        session->steer(ActorIntentComponent{}); // no attack: the last one stays
+        session->tick(frame(1.0 / 60.0));
+        CHECK(dashing(registry, session->player()));
+    }
+
+    TEST_CASE("cameraView is the camera entity's, after a tick and a map change, and nothing without a camera")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const auto checkView = [&]
+        {
+            const auto *cam = registry.get<CameraComponent>(session->camera());
+            REQUIRE(cam != nullptr);
+            const std::optional<CameraView> view = session->cameraView();
+            REQUIRE(view.has_value());
+            CHECK(view->centerX == cam->centerX);
+            CHECK(view->centerY == cam->centerY);
+            CHECK(view->viewWidth == cam->viewWidth);
+            CHECK(view->viewHeight == cam->viewHeight);
+        };
+        checkView(); // before the first tick
+        CHECK(session->cameraView()->centerX == kSpawn.x);
+
+        session->steer(walking(1.f, 0.f));
+        const float before = session->cameraView()->centerX;
+        CHECK(before == kSpawn.x); // steering doesn't move it
+        session->tick(frame(1.0 / 60.0));
+        checkView();
+        const float after = session->cameraView()->centerX;
+        CHECK(after > before);
+
+        session->playOutEffects(0.5f); // under a dialogue: the view stays
+        CHECK(session->cameraView()->centerX == after);
+
+        session->requestMapChange(kSecond);
+        session->tick(frame(1.0 / 60.0));
+        REQUIRE(session->sceneId() == kSecond);
+        checkView();
+
+        registry.destroy(session->camera());
+        CHECK_FALSE(session->cameraView().has_value());
     }
 
     TEST_CASE("an item under the player is granted during tick and leaves the world")

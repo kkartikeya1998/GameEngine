@@ -6,12 +6,12 @@ namespace pokemon_rpg
 {
 // ---------------------------------------------------------------------------
 // GameplayIntent — what the player asked for this frame, as filled by
-// GameplayState's key bindings (D35). `control` goes to the session tick; the
+// GameplayState's key bindings (D35). `control` goes to GameSession::steer; the
 // other fields are presentation requests GameplayState acts on itself.
 // ---------------------------------------------------------------------------
 struct GameplayIntent
 {
-    ActorIntentComponent control; // the player's input for GameSession::tick
+    ActorIntentComponent control; // the player's input for GameSession::steer
 
     bool openPause = false;
     bool openInventory = false;

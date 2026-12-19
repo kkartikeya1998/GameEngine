@@ -8,7 +8,6 @@
 
 #include "engine/events/EventBus.h"
 #include "engine/input/KeyBindings.h"
-#include "engine/render/CameraView.h"
 #include "engine/state/IGameState.h"
 #include "pokemon_rpg/core/GameContext.h"
 #include "pokemon_rpg/state/FeedbackPopups.h"
@@ -44,14 +43,15 @@ private:
     std::filesystem::path fontPath_;
     engine::FontHandle font_; // from the ResourceCache in onEnter; invalid if fontPath_ is empty
 
-    engine::KeyBindings<GameplayIntent> bindings_; // GameplayBindings::makeDefault()
+    // Polled as one until a battle has a state of its own (battle_state BS05):
+    // what both maps have comes from exploration_, the attacks from battle_.
+    engine::KeyBindings<GameplayIntent> exploration_; // GameplayBindings::makeExploration()
+    engine::KeyBindings<GameplayIntent> battle_;      // GameplayBindings::makeBattle()
+    engine::KeyBindings<GameplayIntent> debug_;       // GameplayBindings::makeDebug(); polled only in Debug builds
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
     // The pause menu or the inventory is open. All holds meanwhile: the inventory
     // covers the player, whose "+N HP" shows once it closes.
     bool menuOpen_ = false;
-    // The camera view renderer_ returned last frame: update turns the mouse
-    // into the world aim with it (one frame of camera lag, ARCHITECTURE §9).
-    engine::CameraView lastView_;
     // Before session_: the session's InteractionDirector holds a reference to it.
     StateStackPresenter presenter_;
     // Created in onEnter, reset in onExit.

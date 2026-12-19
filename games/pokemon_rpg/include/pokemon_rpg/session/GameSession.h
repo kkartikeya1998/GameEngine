@@ -10,6 +10,7 @@
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/events/EventBus.h"
 #include "engine/math/Vec2.h"
+#include "engine/render/CameraView.h"
 #include "engine/render/Color.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
@@ -80,10 +81,16 @@ public:
     GameSession(GameSession &&) = delete;
     GameSession &operator=(GameSession &&) = delete;
 
-    // Stores the frame's input as the player intent (presses are kept until a
-    // fixed step consumes them), then runs the schedule (SessionSchedule.h):
-    // simulation frameTime.fixedSteps times with fixedDt, presentation once.
-    // Then applies a pending map change, if any.
+    // This frame's controls, for the next tick. Move and sprint replace the last
+    // ones; presses are kept until a fixed step consumes them, and a later attack
+    // replaces an earlier one. Any state on top may steer (D180); nothing runs yet.
+    void steer(const ActorIntentComponent &input);
+    // Runs the schedule (SessionSchedule.h) by the last steer: simulation
+    // frameTime.fixedSteps times with fixedDt, presentation once. Then applies a
+    // pending map change, if any. Without a new steer, what was held stays held.
+    // Once a frame, from GameplayState only.
+    void tick(const engine::FrameTime &frameTime);
+    // Both: steer(input), then tick(frameTime).
     void tick(const engine::FrameTime &frameTime, const ActorIntentComponent &input);
 
     // For a frame without a tick, because an overlay (a dialogue, the evolution)
@@ -101,6 +108,11 @@ public:
     const std::string &sceneId() const { return sceneId_; }
     engine::EntityID player() const { return player_; }
     engine::EntityID camera() const { return camera_; }
+    // The view of the camera entity; nothing if it has no CameraComponent. Only a
+    // tick or entering a scene changes it, so between two ticks it is the view the
+    // last frame was drawn with: GameplayRenderer draws with it, and the aim of an
+    // attack press goes from the mouse through it.
+    std::optional<engine::CameraView> cameraView() const;
     InventoryService &inventory() { return inventory_; }
     const InteractionDirector &interactions() const { return interactions_; }
     const BattleDirector &battles() const { return battles_; }

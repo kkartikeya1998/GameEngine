@@ -30,6 +30,7 @@ namespace pokemon_rpg
 {
 using engine::AssetHandle;
 using engine::CameraComponent;
+using engine::CameraView;
 using engine::Color;
 using engine::EngineException;
 using engine::EntityID;
@@ -128,7 +129,7 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
         evolution_.showForm(player_, false);
 }
 
-void GameSession::tick(const FrameTime &frameTime, const ActorIntentComponent &input)
+void GameSession::steer(const ActorIntentComponent &input)
 {
     intent_.move = input.move;
     intent_.sprint = input.sprint;
@@ -138,7 +139,10 @@ void GameSession::tick(const FrameTime &frameTime, const ActorIntentComponent &i
     // next fixed step replaces them (B10).
     if (input.attack)
         intent_.attack = input.attack;
+}
 
+void GameSession::tick(const FrameTime &frameTime)
+{
     scheduler_.runFrame(ctx_, frameTime);
 
     if (pendingMapChange_)
@@ -147,6 +151,20 @@ void GameSession::tick(const FrameTime &frameTime, const ActorIntentComponent &i
         pendingMapChange_.reset(); // before loading: a throwing load must not retry every frame
         applyMapChange(change);
     }
+}
+
+void GameSession::tick(const FrameTime &frameTime, const ActorIntentComponent &input)
+{
+    steer(input);
+    tick(frameTime);
+}
+
+std::optional<CameraView> GameSession::cameraView() const
+{
+    const auto *cam = world_.registry().get<CameraComponent>(camera_);
+    if (!cam)
+        return std::nullopt;
+    return CameraView{cam->centerX, cam->centerY, cam->viewWidth, cam->viewHeight};
 }
 
 void GameSession::playOutEffects(float dt)
