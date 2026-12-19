@@ -3,7 +3,7 @@
 Giving moves real art, from the asset pack **PVFX Foundry 1.4** (Studio Deimos, 453 effects). This document says how the
 pack is built, how it fits this game, and what each kind of effect needs before a move can use it.
 
-**Status: steps 1 to 5 of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 6, the opponents' state machine (§13), is written; its tests haven't run yet and the owner hasn't seen it.** Surf gathers water on its user, sends its wave and breaks where it stops;
+**Status: steps 1 to 6 of §8 are done and seen by the owner in the game, their tests pass (2026-12-19). Step 7b, the faint (§14), is written; its tests haven't run yet and the owner hasn't seen it. Step 7a, Whirlpool against those who aren't on the ground, is still to be decided.** Surf gathers water on its user, sends its wave and breaks where it stops;
 Tackle sparks where it hits. Ember, Water Gun, Seed Bomb and Acid are projectiles (§10). Lava Plume and Whirlpool are bursts and
 Flamethrower is a cone (§11). The facts about the pack come from a script run over the manifests and sheets of all 453 effects, both
 tiers, grid layout.
@@ -208,9 +208,11 @@ Candidates for the types we have. These are suggestions by look; the choice is t
 | 3b (done) | Hit boxes as a debug drawing, for every move; an impact that suits steep aims (D165) | Clearer tuning, better impacts |
 | 4 (done) | The `burst` and `cone` motions (§11) | Lava Plume, Whirlpool and Flamethrower |
 | 5 (done) | Opponents use their other moves (D162, §12): `BattleAISystem` picks a move and knows each motion's reach | Every species fights with its own moves |
-| 6a (written) | The opponents' states, and a rest after each move (§13) | A pause to answer in, against a single opponent too |
-| 6b (written) | A cooldown per move, for the player too (§13) | Another move can follow at once |
-| 6c (written) | Fixed odds per slot, which a placed Pokemon can replace (§13) | The order of the moves says how often each comes |
+| 6a (done) | The opponents' states, and a rest after each move (§13) | A pause to answer in, against a single opponent too |
+| 6b (done) | A cooldown per move, for the player too (§13) | Another move can follow at once |
+| 6c (done) | Fixed odds per slot, which a placed Pokemon can replace (§13) | The order of the moves says how often each comes |
+| 7a (open) | Whirlpool hits only who stands on the ground | – |
+| 7b (written) | A beaten opponent is seen hurt and blinks before it is gone (§14) | A faint that can be seen |
 
 Steps 1 and 2 came first because step 3 uses both.
 
@@ -340,3 +342,20 @@ waiting -- a turn is free: draws a move --> approaching -- the move begins --> a
 
 **Trying it:** the same Pokemon as in §12, and the flock of viridian_forest (Tackle only), whose last bird now rests as well. As the player, let
 Water Gun or Surf follow a Tackle at once.
+
+## 14. The faint (step 7b)
+
+Decided by the owner on 2026-12-19 (D176, D177): a beaten opponent doesn't vanish at once. It plays its `hurt` clip, blinks three times and is then gone.
+
+| From the faint | What is seen |
+|---|---|
+| 0 to 0.2 s (`battle.hurtTime`) | `hurt`, at its place and height and in the direction it faced |
+| to 0.92 s | Three times hidden, then shown, 0.12 s each (`game.json` `battle.faintBlink`), its shadow too |
+
+- **It is only a picture.** The Pokemon itself has left the battle in the step of the faint: it can't be hit, blocks nobody, gives its exp at once and makes room for the next one.
+- **The last wild one:** "The wild Pokemon fainted!" opens when it is gone. The player can walk meanwhile.
+- **A team:** the next one comes 1 s after the faint, so just after the blink. After the last one both sides stand still until it is gone, then the fade begins.
+- **The player's own faint** is as before.
+- How it works: [game-battle](../01_architecture/modules/game-battle.md) §5.3.
+
+**Trying it:** the wild Bulbasaur of route_1 for a single faint; viridian_forest for birds that faint in the air while the others fight on, and for the Politoed's team.
