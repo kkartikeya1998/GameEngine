@@ -39,7 +39,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| SC01 | Overlays get a small context | done, tests pending | (this commit) | 2026-12-20 | `UiContext`, `uiContextOf`. One new test, for the font. Both builds without warnings |
+| SC01 | Overlays get a small context | done, tests pending | 9cfa176 | 2026-12-20 | `UiContext`, `uiContextOf`. One new test, for the font. Both builds without warnings |
 | SC02 | `BattleState` can steer, but not run the world | todo | | | Needs SC01 |
 | SC03 | One table for when a system runs | todo | | | Stands alone; best before EI08 |
 | SC04 | An overlay says how much it freezes ⚑ | todo | | | After SC03 |
