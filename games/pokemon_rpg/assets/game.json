@@ -25,6 +25,7 @@
     "attackBuffer": 0.25,
     "hurtTime": 0.2,
     "faintBlink": 0.12,
+    "hitFlash": 0.08,
     "attackers": 1,
     "circle": 1.5,
     "reserveCircle": 2,

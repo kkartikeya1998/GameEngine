@@ -21,6 +21,8 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
@@ -339,6 +341,35 @@ TEST_SUITE("GameplayRenderer")
         LifetimeSystem::update(registry, 0.12f);
         fixture.drawWorld(FontHandle{});
         CHECK(fixture.frame.sprites.size() == alive.size());
+    }
+
+    TEST_CASE("one who was just hit is drawn white, and with a SpriteFlashComponent too the whiter of the two counts (D190)")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent at = fixture.playerPosition();
+        const EntityID wild = registry.create();
+        registry.add<PositionComponent>(wild, at.x + 60.f, at.y);
+        registry.add<SpriteAssetComponent>(wild, "box", RenderLayer::Characters);
+        registry.add<SpriteFrameComponent>(wild, "box", "box.png", IntRect{{0, 0}, {30, 10}}, 16);
+        registry.add<ActionComponent>(wild);
+        // Of the sprite `width` wide: 30 the wild one's, 16 the player's.
+        const auto flashOf = [&](int width)
+        {
+            fixture.drawWorld(FontHandle{});
+            const auto drawn = std::ranges::find_if(fixture.frame.sprites, [width](const SpriteDraw &sprite)
+                                                    { return sprite.textureRect.size.x == width; });
+            REQUIRE(drawn != fixture.frame.sprites.end());
+            return drawn->flash;
+        };
+        CHECK(flashOf(30) == 0.f);
+        (void)ActorAction::hurt(*registry.get<ActionComponent>(wild), fixture.config.battle.hurtTime);
+        CHECK(flashOf(30) == 1.f);
+        CHECK(flashOf(16) == 0.5f); // the player, as in an evolution and not hit
+        registry.add<SpriteFlashComponent>(wild, 0.25f);
+        CHECK(flashOf(30) == 1.f);
+        ActorAction::recover(*registry.get<ActionComponent>(wild), 0.1f); // past the flash, still hurt
+        CHECK(flashOf(30) == 0.25f);
     }
 
     TEST_CASE("the shadow is drawn at the floor under its entity, as wide as its footprint, half as wide at the jump's height")

@@ -36,6 +36,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/graphics/MoveEffectSystem.cpp
     src/ecs/graphics/OneShotEffect.cpp
     src/ecs/graphics/FaintEffect.cpp
+    src/ecs/graphics/HitFlash.cpp
     src/ecs/npc/CreatureAISystem.cpp
     src/ecs/npc/KeepClearSystem.cpp
     src/ecs/npc/SwarmQuery.cpp
