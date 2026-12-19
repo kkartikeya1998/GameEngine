@@ -34,6 +34,8 @@ namespace
 {
     // The marker's gap above the head, in px.
     constexpr float kMarkerMargin = 4.f;
+    // Between a damage number and the line below it, in px.
+    constexpr float kLineGap = 2.f;
 }
 
 FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const AssetDatabase &assets)
@@ -42,8 +44,15 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
     // Damage numbers and the move's hit effect: a fact from the session's battle, shown by presentation.
     subs_.add(events.subscribe<CombatantDamaged>([this](const CombatantDamaged &hit)
     {
-        DamagePopup::Text popup = DamagePopup::of(hit.amount, hit.effectiveness);
-        session_.popUp(hit.target, hit.position, std::move(popup.text), popup.color);
+        DamagePopup::HitPopup popup = DamagePopup::of({hit.amount, hit.effectiveness});
+        // The line is where a number alone would be, and the number above it: lower down it would cover the body.
+        const float lift = popup.label.empty() ? 0.f : static_cast<float>(popup.size) + kLineGap;
+        if (!popup.number.empty())
+            session_.popUp(hit.target, hit.position, std::move(popup.number), popup.color, {popup.size, popup.edge},
+                           lift);
+        if (!popup.label.empty())
+            session_.popUp(hit.target, hit.position, std::move(popup.label), popup.color,
+                           {DamagePopup::kLabelSize, popup.edge});
         session_.showHit(hit.used, hit.middle);
     }));
 
@@ -66,8 +75,7 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
                        Color{255, 240, 160, 255});
     }));
 
-    // An alert (the "alert" step): "!" over the head, roughly centred (a "!"
-    // is about 0.3 of its character size wide). Its text's top left is the offset.
+    // An alert (the "alert" step): "!" centred over the head. The offset is the middle of its top.
     subs_.add(events.subscribe<Alerted>([this](const Alerted &alert)
     {
         const Registry &registry = session_.world().registry();
@@ -75,7 +83,7 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
                                                            registry.get<SpriteAssetComponent>(alert.entity),
                                                            registry.get<HealthBarAnchorComponent>(alert.entity));
         constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
-        session_.mark(alert.entity, Vec2f{-0.15f * size, -(head + kMarkerMargin + size)}, "!",
+        session_.mark(alert.entity, Vec2f{0.f, -(head + kMarkerMargin + size)}, "!",
                       Color{255, 230, 64, 255}, alert.seconds);
     }));
 }

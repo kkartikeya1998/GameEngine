@@ -197,10 +197,11 @@ void GameSession::requestMapChange(std::string sceneId, std::string spawn)
     pendingMapChange_ = MapChange{std::move(sceneId), std::move(spawn)};
 }
 
-void GameSession::popUp(EntityID owner, Vec2f ownerPosition, std::string text, Color color)
+void GameSession::popUp(EntityID owner, Vec2f ownerPosition, std::string text, Color color,
+                        FloatingTextSystem::Style style, float lift)
 {
-    FloatingTextSystem::spawn(world_.registry(), owner, ownerPosition, {0.f, -config_.tileSize * 0.5f},
-                              std::move(text), color);
+    FloatingTextSystem::spawn(world_.registry(), owner, ownerPosition, {0.f, -config_.tileSize * 0.5f - lift},
+                              std::move(text), color, style);
 }
 
 void GameSession::mark(EntityID owner, Vec2f offset, std::string text, Color color, float seconds)

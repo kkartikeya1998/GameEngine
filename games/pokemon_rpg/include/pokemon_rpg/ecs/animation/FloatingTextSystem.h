@@ -3,6 +3,7 @@
 #include "engine/ecs/EntityID.h"
 #include "engine/math/Vec2.h"
 #include "engine/render/Color.h"
+#include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 
 namespace engine { class Registry; }
 
@@ -22,21 +23,28 @@ namespace FloatingTextSystem {
 inline constexpr float kPopupSeconds = 1.2f;
 /// How fast a popup rises, in px/s.
 inline constexpr float kPopupRiseSpeed = 30.f;
-/// A popup's character size, in px.
+/// A popup's character size, in px, unless its Style has another.
 inline constexpr unsigned int kPopupCharacterSize = 16;
 
-/// Spawns a popup `offset` from `ownerPosition` (where `owner` is now; the
+/// How a popup is written.
+struct Style
+{
+    unsigned int characterSize = kPopupCharacterSize;
+    TextEdge edge = TextEdge::Shadow;
+};
+
+/// Spawns a popup, centred, the middle of its top `offset` from `ownerPosition` (where `owner` is now; the
 /// popup follows it while it lives, and stays put once it is gone), which
 /// rises and fades for kPopupSeconds, then LifetimeSystem destroys it.
 /// Returns the new entity. Takes the position by value: the components it
 /// adds may move the Position pool, so a reference into it would dangle.
 engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
-                      engine::Color color);
+                      engine::Color color, Style style = {});
 
 /// A marker's character size, in px.
 inline constexpr unsigned int kMarkerCharacterSize = 28;
 
-/// Spawns a marker (the "!" of an alert) `offset` from `ownerPosition` raised
+/// Spawns a marker (the "!" of an alert), centred, the middle of its top `offset` from `ownerPosition` raised
 /// by the owner's elevation (its ElevationComponent's z, so it is over the
 /// sprite, docs/10_height H04): it follows `owner` as a popup does, raised the
 /// same way, but doesn't rise or fade, and LifetimeSystem destroys it after

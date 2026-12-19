@@ -25,12 +25,12 @@ namespace
 }
 
 engine::EntityID spawn(engine::Registry &registry, engine::EntityID owner, engine::Vec2f ownerPosition, engine::Vec2f offset, std::string text,
-                      engine::Color color)
+                      engine::Color color, Style style)
 {
     const engine::EntityID popup = registry.create();
     registry.add<engine::PositionComponent>(popup, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
-    registry.add<TextRenderComponent>(popup, std::move(text), color, kPopupCharacterSize,
-                                      engine::RenderLayer::ForegroundEffects);
+    registry.add<TextRenderComponent>(popup, std::move(text), color, style.characterSize,
+                                      engine::RenderLayer::ForegroundEffects, true, style.edge);
     registry.add<LifetimeComponent>(popup, kPopupSeconds);
     registry.add<FloatingTextComponent>(popup, owner, offset, kPopupRiseSpeed, kPopupSeconds).ownerPosition =
         ownerPosition;
@@ -44,7 +44,7 @@ engine::EntityID spawnMarker(engine::Registry &registry, engine::EntityID owner,
     const engine::EntityID marker = registry.create();
     registry.add<engine::PositionComponent>(marker, ownerPosition.x + offset.x, ownerPosition.y + offset.y);
     registry.add<TextRenderComponent>(marker, std::move(text), color, kMarkerCharacterSize,
-                                      engine::RenderLayer::ForegroundEffects);
+                                      engine::RenderLayer::ForegroundEffects, true);
     registry.add<LifetimeComponent>(marker, seconds);
     FloatingTextComponent &floating = registry.add<FloatingTextComponent>(marker, owner, offset, 0.f, seconds);
     floating.ownerPosition = ownerPosition;

@@ -29,6 +29,8 @@
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
+#include "pokemon_rpg/ecs/graphics/TextPlacement.h"
+#include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/presence/Presence.h"
@@ -209,6 +211,65 @@ TEST_SUITE("GameplayRenderer")
         const std::vector<std::string> expected{"tile", "sprite", "screen", "hud"};
 #endif
         CHECK(fixture.frame.calls == expected);
+    }
+
+    TEST_CASE("a centred text starts half its width to the left, on a whole pixel; another at its position (EI04)")
+    {
+        TextRenderComponent text{"-12"};
+        CHECK(textLeft(text, 100.25f, 31.f) == 100.25f);
+        text.centred = true;
+        CHECK(textLeft(text, 100.25f, 30.f) == 85.f);
+        CHECK(textLeft(text, 100.f, 31.f) == std::round(84.5f));
+        CHECK(textLeft(text, 100.f, 0.f) == 100.f);
+    }
+
+    TEST_CASE("a text's shadow is drawn just before it, a pixel down and right, and fades with it (EI04)")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const EntityID id = registry.collect<TextRenderComponent>().at(0);
+        const PositionComponent at = *registry.get<PositionComponent>(id);
+        TextRenderComponent &text = *registry.get<TextRenderComponent>(id);
+        text.color = engine::Color{255, 200, 40, 100};
+        text.characterSize = 22;
+
+        fixture.drawWorld(FontHandle{1});
+        REQUIRE(fixture.frame.texts.size() == 1); // no edge: the text alone
+        CHECK(fixture.frame.texts[0].outline == engine::TextOutline{});
+
+        text.edge = TextEdge::Shadow;
+        fixture.drawWorld(FontHandle{1});
+        REQUIRE(fixture.frame.texts.size() == 2);
+        const engine::ResolvedText &shadow = fixture.frame.texts[0];
+        const engine::ResolvedText &front = fixture.frame.texts[1];
+        CHECK(shadow.text == front.text);
+        CHECK(shadow.characterSize == 22);
+        CHECK(shadow.position == Vec2f{at.x + 1.f, at.y + 1.f});
+        CHECK(shadow.color.r < 60); // dark
+        CHECK(shadow.color.a == 100);
+        CHECK(front.position == Vec2f{at.x, at.y});
+        CHECK(front.color == text.color);
+        CHECK(front.outline == engine::TextOutline{});
+    }
+
+    TEST_CASE("a text's border is 1 px, dark, and fades with it; it needs no shadow (EI04)")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const EntityID id = registry.collect<TextRenderComponent>().at(0);
+        const PositionComponent at = *registry.get<PositionComponent>(id);
+        TextRenderComponent &text = *registry.get<TextRenderComponent>(id);
+        text.color.a = 100;
+        text.edge = TextEdge::Border;
+
+        fixture.drawWorld(FontHandle{1});
+        REQUIRE(fixture.frame.texts.size() == 1);
+        const engine::ResolvedText &drawn = fixture.frame.texts[0];
+        CHECK(drawn.position == Vec2f{at.x, at.y});
+        CHECK(drawn.color == text.color);
+        CHECK(drawn.outline.thickness == 1.f);
+        CHECK(drawn.outline.color.r < 60); // dark
+        CHECK(drawn.outline.color.a == 100);
     }
 
     TEST_CASE("a sprite with an elevation is drawn raised by its z, at its ground depth while over the ground")

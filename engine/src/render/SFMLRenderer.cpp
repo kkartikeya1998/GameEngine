@@ -186,6 +186,8 @@ void SFMLRenderer::drawText(const ResolvedText &text)
     // Built per draw from plain data; the font is owned by the cache.
     sf::Text sfText(resources_.storage().font(text.font), text.text, text.characterSize);
     sfText.setFillColor(toSf(text.color));
+    sfText.setOutlineThickness(text.outline.thickness);
+    sfText.setOutlineColor(toSf(text.outline.color));
     sfText.setPosition(sf::Vector2f{text.position.x, text.position.y});
     window_->draw(sfText);
 }

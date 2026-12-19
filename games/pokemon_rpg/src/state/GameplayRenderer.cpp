@@ -23,6 +23,7 @@
 #include "pokemon_rpg/ecs/graphics/HitFlash.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
+#include "pokemon_rpg/ecs/graphics/TextPlacement.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -34,6 +35,7 @@ using engine::AABB;
 using engine::AssetDatabase;
 using engine::CameraView;
 using engine::CollisionComponent;
+using engine::Color;
 using engine::EntityID;
 using engine::FontHandle;
 using engine::PositionComponent;
@@ -44,6 +46,7 @@ using engine::ResolvedSprite;
 using engine::ResourceCache;
 using engine::SpriteAssetComponent;
 using engine::SpriteFrameComponent;
+using engine::TextOutline;
 using engine::Vec2f;
 namespace Culling = engine::Culling;
 
@@ -80,6 +83,25 @@ namespace
     float shaken(float centre, float by, float view, float map)
     {
         return std::clamp(centre + by, std::min(centre, view / 2.f), std::max(centre, map - view / 2.f));
+    }
+
+    // A text's shadow or border: how far it reaches beyond the letters, in px, and its colour.
+    constexpr float kTextEdgeWidth = 1.f;
+    constexpr Color kTextEdgeColor{20, 20, 30};
+
+    void submitWorldText(RenderSystem &renderSystem, FontHandle font, const TextRenderComponent &text,
+                         const PositionComponent &pos)
+    {
+        const float left = textLeft(
+            text, pos.x, text.centred ? renderSystem.textWidth(font, text.text, text.characterSize) : 0.f);
+        Color edge = kTextEdgeColor;
+        edge.a = text.color.a; // or it would stay when the text has faded
+        // Just before the text at the same depth: equal draws keep their order (D36).
+        if (text.edge == TextEdge::Shadow)
+            renderSystem.submitText(text.layer, pos.y, font, text.text, left + kTextEdgeWidth, pos.y + kTextEdgeWidth,
+                                    text.characterSize, edge, false);
+        renderSystem.submitText(text.layer, pos.y, font, text.text, left, pos.y, text.characterSize, text.color, false,
+                                text.edge == TextEdge::Border ? TextOutline{kTextEdgeWidth, edge} : TextOutline{});
     }
 }
 
@@ -159,7 +181,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         registry.each<TextRenderComponent, PositionComponent>(
             [&](EntityID, const TextRenderComponent &text, const PositionComponent &pos)
         {
-            renderSystem.submitText(text.layer, pos.y, font, text.text, pos.x, pos.y, text.characterSize, text.color, false);
+            submitWorldText(renderSystem, font, text, pos);
         });
 
     // The player HUD (E06): screen space, bottom left; only the bars without a font.

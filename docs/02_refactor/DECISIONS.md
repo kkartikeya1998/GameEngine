@@ -1941,6 +1941,8 @@ A new hit starts the shake again, as strong as itself or as what is left of the 
 
 ### D192: A popup's decorators are functions by value in one list · **Accepted** (owner, 2026-12-19: whatever fits the design); how is **Proposed** (session) · effect_improvements EI04
 Each takes a popup and gives back one with what it knows added. The wording: "Super effective!", "Not very effective", and "No effect" in grey (owner).
+Damage popups have a 1 px border, by a decorator of its own, `withBorder` (owner, 2026-12-19). It takes the place of the shadow, which the other popups have. The engine draws it: `TextOutline` in `ResolvedText`.
+*Alternative for the border:* the text eight times in dark under itself, without a change to the engine: the copies add up, so a fading text would turn dark.
 *Alternative:* the classic chain of classes, each owning the one inside: worth it for behaviour wrapped at run time, but a popup is a few values made once.
 
 ### D193: A move without effect is a fact of its own, and doesn't hurt · **Accepted** (owner, 2026-12-19: only who flies, not who dodged); how is **Proposed** (session) · effect_improvements EI05, amends D178

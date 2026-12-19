@@ -14,8 +14,8 @@ class GameSession;
 
 /// Subscribes to four events for as long as it lives, and turns each into a
 /// popup or a marker above the entity the event names:
-/// - CombatantDamaged: GameSession::popUp of the damage number, text and colour
-///   from DamagePopup::of (B08), and GameSession::showHit of the move's hit
+/// - CombatantDamaged: GameSession::popUp of the damage number and of the line
+///   below it, each if DamagePopup::of has one (B08, EI04), and GameSession::showHit of the move's hit
 ///   effect on the target's body (docs/15_move_effects);
 /// - ExperienceGained: GameSession::popUp of "+N Exp", light blue (E05);
 /// - ItemGranted: GameSession::popUp of "+N <item's name>", pale yellow, over the
