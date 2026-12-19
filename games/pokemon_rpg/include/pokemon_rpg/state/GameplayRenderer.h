@@ -47,7 +47,9 @@ public:
     ///   each one's collider footprint as a debug rect first, and the box's top
     ///   (the footprint raised by it) when it has a height;
     /// - every wave without art, and in Debug builds the boxes the moves hit with;
-    /// - every TextRenderComponent, only if `font` is valid;
+    /// - every TextRenderComponent, only if `font` is valid: centred over its
+    ///   position if it says so (TextPlacement.h), with its shadow just before it
+    ///   or its border, 1 px and as transparent as the text;
     /// - the player HUD, with `levelUp` if given (its text only if `font` is valid).
     /// Only reads the session. The texture cache may load the images it names.
     /// @return the camera view used (default-constructed without a camera).

@@ -21,6 +21,7 @@
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/domain/progression/IEvolutionPresenter.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
+#include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/inventory/ItemGrant.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
@@ -140,10 +141,11 @@ public:
 
     // Shows `text` in `color` as a popup above `owner`, which is at
     // `ownerPosition` (given, because the owner may be gone by the time a
-    // presenter reacts to its event): half a tile up, rising and fading, as
-    // the heal effect's "+N HP" (FloatingTextSystem::spawn). For presentation
-    // (GameplayState's damage numbers); it adds a popup entity, nothing else.
-    void popUp(engine::EntityID owner, engine::Vec2f ownerPosition, std::string text, engine::Color color);
+    // presenter reacts to its event): half a tile and `lift` px up, centred,
+    // rising and fading, as the heal effect's "+N HP" (FloatingTextSystem::spawn).
+    // For presentation (FeedbackPopups); it adds a popup entity, nothing else.
+    void popUp(engine::EntityID owner, engine::Vec2f ownerPosition, std::string text, engine::Color color,
+               FloatingTextSystem::Style style = {}, float lift = 0.f);
 
     // Shows `text` in `color` `offset` from where `owner` is now (raised by
     // its elevation, as its sprite is), following it, without rising or

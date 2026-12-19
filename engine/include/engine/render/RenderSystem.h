@@ -71,8 +71,10 @@ public:
     void submitTile(int gridX, int gridY, const TileDrawInfo &tile);
 
     // Stores the text as data; the font is drawn from the cache at endFrame.
+    // (x, y) is the top left of the text without its outline.
     void submitText(RenderLayer layer, float z, FontHandle font, const std::string &text,
-                    float x, float y, unsigned int characterSize, Color color, bool screenSpace = false);
+                    float x, float y, unsigned int characterSize, Color color, bool screenSpace = false,
+                    TextOutline outline = {});
 
     // Size of screen space in pixels (see IRenderer::viewportSize). UI lays
     // out against this, not against compile-time constants.

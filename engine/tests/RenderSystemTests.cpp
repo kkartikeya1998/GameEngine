@@ -322,9 +322,29 @@ TEST_SUITE("RenderSystem")
         CHECK(drawn.texts[0].position == Vec2f{5.f, 6.f});
         CHECK(drawn.texts[0].characterSize == 20u);
         CHECK(drawn.texts[0].color == Color::Yellow);
+        CHECK(drawn.texts[0].outline == TextOutline{}); // none unless asked for
         REQUIRE(drawn.rectColors.size() == 1);
         CHECK(drawn.rectColors[0] == Color(1, 2, 3, 4));
     }
+
+    TEST_CASE("a text's outline reaches the backend, and leaves the text where it is")
+    {
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+        const FontHandle font = resources.font("no_such_font.ttf");
+
+        renderSystem.beginFrame();
+        renderSystem.submitText(RenderLayer::UI, 0.f, font, "-12", 5.f, 6.f, 20u, Color::White, false,
+                                TextOutline{2.f, Color(1, 2, 3, 4)});
+        renderSystem.endFrame();
+
+        REQUIRE(drawn.texts.size() == 1);
+        CHECK(drawn.texts[0].outline == TextOutline{2.f, Color(1, 2, 3, 4)});
+        CHECK(drawn.texts[0].position == Vec2f{5.f, 6.f});
+    }
+
     TEST_CASE("draws reach the backend sorted: world by layer and z, then debug, then screen")
     {
         FileSystemAssetResolver resolver("");

@@ -27,6 +27,7 @@ struct Frame
     std::optional<engine::FloatRect> aim;       // the aim marker
     std::vector<engine::FloatRect> debugRects;  // in order
     std::vector<engine::RingDraw> rings;        // in order
+    std::vector<engine::ResolvedText> texts;    // the world's texts, whole, in order
     int hudRects = 0;                           // the screen rects
     std::optional<engine::Color> cover;         // the last screen rect that covers the whole screen
     std::vector<std::string> hudTexts;          // the screen texts, in order
@@ -98,6 +99,8 @@ public:
         frame_.add(screen_ ? "hud text" : "text");
         if (screen_)
             frame_.hudTexts.push_back(text.text);
+        else
+            frame_.texts.push_back(text);
     }
     engine::Vec2f viewportSize() const override { return {1024.f, 576.f}; }
     void present() override {}

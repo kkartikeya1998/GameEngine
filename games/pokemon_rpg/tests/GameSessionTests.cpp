@@ -52,6 +52,7 @@
 #include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
@@ -1478,6 +1479,29 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<PositionComponent>(popups[0])->x == at.x);
         CHECK(registry.get<PositionComponent>(popups[0])->y < at.y - f.config.tileSize * 0.5f);
         CHECK(registry.get<TextRenderComponent>(popups[0])->color.a < 255);
+    }
+
+    TEST_CASE("popUp is centred with a shadow, and takes a size, an edge and how much higher it is (EI04)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const float y = 100.f - f.config.tileSize * 0.5f;
+
+        session->popUp(session->player(), {50.f, 100.f}, "+5 Exp", Color::White);
+        session->popUp(session->player(), {50.f, 100.f}, "-24", Color::White, {22, TextEdge::Border}, 24.f);
+        const auto popups = registry.collect<TextRenderComponent>();
+        REQUIRE(popups.size() == 2);
+        const TextRenderComponent &plain = *registry.get<TextRenderComponent>(popups[0]);
+        CHECK(plain.centred);
+        CHECK(plain.characterSize == FloatingTextSystem::kPopupCharacterSize);
+        CHECK(plain.edge == TextEdge::Shadow);
+        CHECK(registry.get<PositionComponent>(popups[0])->y == y);
+        const TextRenderComponent &styled = *registry.get<TextRenderComponent>(popups[1]);
+        CHECK(styled.centred);
+        CHECK(styled.characterSize == 22);
+        CHECK(styled.edge == TextEdge::Border);
+        CHECK(registry.get<PositionComponent>(popups[1])->y == y - 24.f);
     }
 
     TEST_CASE("playOutEffects ends what a battle left without a tick, moves nobody, and does nothing while one runs")

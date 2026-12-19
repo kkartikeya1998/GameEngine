@@ -50,6 +50,8 @@ namespace
         std::string text;
         Color color;
         Vec2f position;
+        unsigned int size;
+        TextEdge edge;
     };
 
     struct Fixture
@@ -78,7 +80,7 @@ namespace
                 [&](EntityID, const FloatingTextComponent &floating, const TextRenderComponent &text,
                     const PositionComponent &pos)
             {
-                out.push_back({floating.owner, text.text, text.color, {pos.x, pos.y}});
+                out.push_back({floating.owner, text.text, text.color, {pos.x, pos.y}, text.characterSize, text.edge});
             });
             return out;
         }
@@ -87,7 +89,7 @@ namespace
 
 TEST_SUITE("FeedbackPopups")
 {
-    TEST_CASE("a hit and an exp gain each pop up half a tile above the position they carry, a level up not at all")
+    TEST_CASE("a hit and an exp gain pop up half a tile above the position they carry, a level up not at all")
     {
         Fixture fixture;
         const EntityID player = fixture.session->player();
@@ -104,16 +106,46 @@ TEST_SUITE("FeedbackPopups")
         fixture.events.dispatch();
 
         const std::vector<Popup> popups = fixture.shown();
-        REQUIRE(popups.size() == 2); // the level is the HUD's (LevelUpNotice)
-        const DamagePopup::Text damage = DamagePopup::of(12, 2.f);
+        REQUIRE(popups.size() == 3); // the level is the HUD's (LevelUpNotice)
+        const DamagePopup::HitPopup damage = DamagePopup::of({12, 2.f});
         CHECK(popups[0].owner == player);
-        CHECK(popups[0].text == damage.text);
+        CHECK(popups[0].text == damage.number);
         CHECK(popups[0].color == damage.color);
-        CHECK(popups[0].position == Vec2f{100.f, 168.f}); // half a tile (32 px) above
+        CHECK(popups[0].size == damage.size);
+        CHECK(popups[0].edge == TextEdge::Border);
+        CHECK(popups[0].position == Vec2f{100.f, 168.f - static_cast<float>(damage.size) - 2.f}); // above its line
         CHECK(popups[1].owner == player);
-        CHECK(popups[1].text == "+30 Exp");
-        CHECK(popups[1].color == Color{120, 200, 255, 255});
-        CHECK(popups[1].position == Vec2f{100.f, 168.f});
+        CHECK(popups[1].text == damage.label);
+        CHECK(popups[1].color == damage.color);
+        CHECK(popups[1].size == DamagePopup::kLabelSize);
+        CHECK(popups[1].edge == TextEdge::Border);
+        CHECK(popups[1].position == Vec2f{100.f, 168.f}); // half a tile (32 px) above
+        CHECK(popups[2].owner == player);
+        CHECK(popups[2].text == "+30 Exp");
+        CHECK(popups[2].color == Color{120, 200, 255, 255});
+        CHECK(popups[2].edge == TextEdge::Shadow); // the border is the damage's
+        CHECK(popups[2].position == Vec2f{100.f, 168.f});
+    }
+
+    TEST_CASE("a plain hit shows only its number and one without effect only its line, both half a tile up (EI04)")
+    {
+        for (const float effectiveness : {1.f, 0.f})
+        {
+            CAPTURE(effectiveness);
+            Fixture fixture;
+            CombatantDamaged hit;
+            hit.target = fixture.session->player();
+            hit.amount = 12;
+            hit.effectiveness = effectiveness;
+            hit.position = {100.f, 200.f};
+            fixture.events.publish(hit);
+            fixture.events.dispatch();
+
+            const std::vector<Popup> popups = fixture.shown();
+            REQUIRE(popups.size() == 1);
+            CHECK(popups[0].text == (effectiveness > 0.f ? "-12" : "No effect"));
+            CHECK(popups[0].position == Vec2f{100.f, 168.f});
+        }
     }
 
     TEST_CASE("an item got pops up its quantity and name above whoever got it (D188)")
@@ -162,7 +194,7 @@ TEST_SUITE("FeedbackPopups")
                                                            registry.get<SpriteAssetComponent>(player),
                                                            registry.get<HealthBarAnchorComponent>(player));
         constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
-        const Vec2f expected{at.x - 0.15f * size, at.y - head - 4.f - size};
+        const Vec2f expected{at.x, at.y - head - 4.f - size};
 
         fixture.events.publish(Alerted{player, 1.f});
         fixture.events.dispatch();
@@ -194,7 +226,7 @@ TEST_SUITE("FeedbackPopups")
                                                            registry.get<SpriteAssetComponent>(player),
                                                            registry.get<HealthBarAnchorComponent>(player));
         constexpr auto size = static_cast<float>(FloatingTextSystem::kMarkerCharacterSize);
-        const Vec2f grounded{at.x - 0.15f * size, at.y - head - 4.f - size};
+        const Vec2f grounded{at.x, at.y - head - 4.f - size};
         ElevationComponent &elevation = registry.add<ElevationComponent>(player);
         elevation.z = 20.f;
 
