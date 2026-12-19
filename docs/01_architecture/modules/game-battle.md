@@ -47,7 +47,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | `CombatantComponent` | Added by the director when someone joins the fight, removed when they leave it. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
 | `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
 | `KeptAttack` | `{slot, aim, left}` in `ActionComponent::kept` (actor_state M04, D99): the side's attack press, written only through `ActorAction` (`keep`, `runDownKept`, `dropKept`). Each step `BattleDirector::update` (after the cooldowns and the end checks) lets a fresh press replace it (with `left` = `battle.attackBuffer`, 0.25 s), then tries it with `useMove`: it fires → dropped; refused `Busy`, `Hurt`, `OnCooldown` or `Airborne` → kept with `dt` less left, dropped when none is left; any other refusal → dropped. At most one is held, so a press never fires twice. The battle's end (`release`) drops it. With Tackle, whose 0.8 s cooldown outlasts its dash by about 0.3 s, a press made during the dash runs out; one made in the last 0.25 s of the cooldown fires when it ends, and one made in the air fires in the landing step. Timelines: [actor_state PLAN, *M04 timing*](../../11_actor_state/PLAN.md). |
-| `BattleAIComponent` | Every opponent's, a reserve's too: `thinkTimer` (jitter left), `chosen` (the move it goes for) and `outOfReach`, and what the director fills in at the start: `moves` (an `AIMove` per move it knows: kind, slot, reach, size, heights and timing in px and s; made by `AIMoves`, D168), `aimsAhead` (its level is at least `battle.aimAheadLevel`, D170) and `order` (its place in the roster). Its part in the turns (§5.5) is `BattleAISystem`'s, and starts afresh when a reserve joins. It walks at its `FreeMovementComponent` speed (D97). |
+| `BattleAIComponent` | Every opponent's, a reserve's too: `state` (an `AIState`, §5.5), and what the director fills in at the start: `moves` (an `AIMove` per move it knows: kind, slot, reach, size, heights and timing in px and s; made by `AIMoves`, D168), `aimsAhead` (its level is at least `battle.aimAheadLevel`, D170) and `order` (its place in the roster). Its state is `BattleAISystem`'s, and starts afresh when a reserve joins. It walks at its `FreeMovementComponent` speed (D97). |
 | `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready`, `UsingMove {move, clip, MotionState motion}` or `Hurt {left}` (M05b, D101), and `kept`, the attack press kept for a moment (`KeptAttack`, M04). Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`, `interrupt`, `hurt`, `recover`; `keep`, `runDownKept`, `dropKept`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. In the windup the user walks as it likes (an opponent's brain stands), and the origin and direction follow; after it the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
 | `MoveHit` | `{attacker, target, move}`: one entry of the session's hit buffer, appended by `MoveMotionSystem`, drained by `resolveHits` in the same step. A value, not an event (D51). |
@@ -194,7 +194,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["CreatureAI: combatants and reserves skipped"] --> B["BattleAI: whose turn it is; on its turn an opponent draws a move, walks into its reach, then sets its attack intent on cooldown + 0–0.5 s; the others linger or circle"]
+    A["CreatureAI: combatants and reserves skipped"] --> B["BattleAI: moves each opponent's state on; on its turn one draws a move, walks into its reach and sets its attack intent; the others rest or circle"]
     B --> C["AIMovement: moves them by their move intents"]
     C --> D["BattleCommands: BattleDirector::update: cooldowns, defeats, end checks (Won, Lost, Fled), then each attack intent (the player's copied by PlayerIntent) → useMove → MoveRunner builds a DashState → ActorAction::start"]
     D --> E["MoveMotion: winds up while it may walk, dashes out (swept; first opposing box within its reach → MoveHit; one above it blocks, no hit) and back"]
@@ -244,28 +244,34 @@ flowchart TD
 - `onDone` runs last, after all battle state is cleared, so it may start the next battle. The hits left over from the step
   don't reach that one.
 
-### 5.5 Taking turns (group_battle G03, D129)
+### 5.5 An opponent's states (D172), and taking turns (group_battle G03, D129)
 
-`BattleAISystem` decides who attacks next; the director doesn't know the turns. While no more opponents fight than
-`battle.attackers` (1), all have the turn: one opponent, or the last one of a group, does what a single one always did.
+`BattleAISystem` runs one state machine per opponent; the director doesn't know it. `AIState` is a `std::variant` in
+`BattleAIComponent`, so each state's data goes with it.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Waiting : joins
-    Waiting --> Attacking : a turn is free and it has waited longest
-    Attacking --> Lingering : its move is over, or a hit cut it short
-    Attacking --> Waiting : 3 s without a move
-    Lingering --> Waiting : battle.linger s are over
+    [*] --> AIWaiting : joins
+    AIWaiting --> AIApproaching : a turn is free and it has waited longest: draws a move
+    AIApproaching --> AIAttacking : the move has begun
+    AIApproaching --> AIApproaching : 6 s out of reach: draws again
+    AIApproaching --> AIWaiting : 3 s without a move, if others wait
+    AIAttacking --> AIResting : the move is over, or a hit cut it short
+    AIResting --> AIWaiting : the rest and the cooldown are over
 ```
 
 | State | What it does |
 |---|---|
-| `Attacking` | Goes for one move (D168): closes in, stops in its reach if the way is clear, attacks once its cooldown and jitter are over |
-| `Lingering` | Stands where its attack ended |
-| `Waiting` | Circles the player at `battle.circle`; a reserve at `battle.reserveCircle`, for as long as it is one |
+| `AIWaiting` | Circles the player at `battle.circle`; a reserve at `battle.reserveCircle`, for as long as it is one |
+| `AIApproaching` | Goes for one move (D168): closes in, stops in its reach if the way is clear, attacks |
+| `AIAttacking` | Uses it, standing |
+| `AIResting` | For a random time of `battle.rest` (D173) it stands, or walks round the player at the distance it is at: the time to answer it |
 
-- The turn passes in the step its state ends, so the next one flies in while the last attacker lingers. A tie goes to the
+- An opponent has the turn while it approaches or attacks, and at most `battle.attackers` (1) have it. A single opponent, or the last one of a
+  group, finds it free whenever its rest is over, so it never circles.
+- The turn is free in the step a rest begins, so the next one flies in while the last attacker rests. A tie goes to the
   earlier one in the roster.
+- Hurt isn't a state: the state goes on meanwhile, and a hit doesn't make a rest longer.
 - A hit on an opponent that hasn't begun its move doesn't end its turn.
 - The circle: within a quarter of its radius an opponent bends onto it, farther off it heads in or out at an angle. If
   `MovementSystem` blocked its way round (a zeroed velocity, D98), it turns round, at most every 0.5 s. Blocked only on
@@ -341,7 +347,7 @@ What is seen of it (T06b, D152), nothing of which happens without a venue:
 - An opponent on its turn walks straight at the player. It doesn't path around walls (in a group it passes the turn on
   after 3 s), and it ignores its
   `TileRestrictionComponent` (only wander targets honour it), so it may leave its grass during a battle.
-- An opponent goes for one move at a time (D168), drawn evenly from its `BattleAIComponent::moves` on its first turn and after each attack; with a single move nothing is drawn. It walks up until that move
+- An opponent goes for one move at a time (D168), drawn evenly from its `BattleAIComponent::moves` when it gets its turn; with a single move nothing is drawn. It walks up until that move
   reaches the player (worked out per `AIMove::Kind` in `BattleAISystem`, with 0.9 of the range), and draws again after 6 s out of reach. It holds a projectile, a burst and a cone back while
   `MovePath::isClear` finds a wall or a prop at the move's height (D169). It aims at the player's box centre, or with `aimsAhead` a projectile and a burst with a range at where the player walks to (D170). It stands while it uses any move.
 - A new motion adds its reach in `AIMoves` (without it no opponent uses the move; `ShippedContentTests` checks every species' moves), its handler to `MoveRunner`, its state to `MotionState` and its `ActorRules::locksOf` and `homeOf` overloads (a missing one doesn't compile).

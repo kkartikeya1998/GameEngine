@@ -1,11 +1,11 @@
 // Tests for BattleAISystem (pokemon_rpg/ecs/battle/BattleAISystem.h), on a bare
-// registry: approaching, attacking in reach only, the cooldown and its
-// jitter, the same choices for the same seed, and doing nothing outside a
+// registry: approaching, attacking in reach only, the rest after a move (D172, D173),
+// the same choices for the same seed, and doing nothing outside a
 // battle or mid-dash. BattleDirector's part (using the intent, the cooldown)
 // is emulated by fightFor; the session tests run the real one. The AI writes
 // intents only (docs/11_actor_state, M03a): its walk is the intent's `move`, a
 // unit vector that AIMovement turns into velocity and gait. Several opponents
-// (group_battle G03): the turns, lingering, circling and the reserves; Group
+// (group_battle G03): the turns, circling and the reserves; Group
 // emulates the rest of the step for them. Everyone here knows one move, a dash; the choice
 // among several and the other motions are in AIMovesTests.
 #include <doctest/doctest.h>
@@ -57,6 +57,7 @@ namespace
     constexpr float kSpeed = 60.f;    // px/s, what AIMovement would move it at
     const Vec2f kEarlier{0.6f, 0.8f}; // an intent left from before the step
     constexpr float kCooldown = 0.8f; // Tackle's
+    constexpr int kMoveSteps = 12;    // how long a move takes here
 
     // 16 x 16 boxes at offset 0: the box of (x, y) is (x - 8, y - 16), its centre (x, y - 8).
     struct Fixture
@@ -68,8 +69,8 @@ namespace
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};
         Random random;
-        // One attacks, the others circle at 90 px, the reserves at 130.
-        BattleAISystem::Tuning tuning{1, 90.f, 130.f, 1.f};
+        // One attacks, the others circle at 90 px, the reserves at 130. Every rest is 1 s.
+        BattleAISystem::Tuning tuning{1, 90.f, 130.f, {1.f, 1.f}};
         int opponents = 0; // made so far: the next one's place in the roster
         EntityID player = combatant(0.f, 0.f, BattleSide::Player);
 
@@ -108,6 +109,13 @@ namespace
         void update() { BattleAISystem::update(registry, navigation, spatial, player, tuning, random, kStep); }
 
         BattleAIComponent &ai(EntityID id) { return *registry.get<BattleAIComponent>(id); }
+        template <typename State>
+        bool is(EntityID id) { return std::holds_alternative<State>(ai(id).state); }
+        ActionComponent &action(EntityID id)
+        {
+            return registry.has<ActionComponent>(id) ? *registry.get<ActionComponent>(id)
+                                                     : registry.add<ActionComponent>(id);
+        }
 
         // AIMovement's job for one step, by hand: nothing blocks.
         void walk(EntityID id)
@@ -129,23 +137,27 @@ namespace
         // Looked up each time: adding another opponent's intent may move this one.
         std::optional<AttackRequest> &attack(EntityID id) { return registry.get<ActorIntentComponent>(id)->attack; }
 
-        // `steps` fixed steps of the AI, then of BattleDirector::update's part
-        // for `id`: the cooldown counts down, and an attack intent is cleared
-        // and starts the cooldown. The times of the attacks, in seconds.
-        std::vector<float> fightFor(EntityID id, int steps)
+        // `steps` fixed steps of the AI, then of BattleDirector::update's part for `id`: the
+        // cooldown counts down, and an attack intent is cleared, starts the cooldown and a
+        // move of kMoveSteps. The times of the attacks, in seconds.
+        std::vector<float> fightFor(EntityID id, int steps, float cooldown = kCooldown)
         {
             std::vector<float> attacks;
+            int moveLeft = 0;
             for (int i = 0; i < steps; ++i)
             {
                 update();
                 CombatantComponent &c = side(id);
                 c.cooldown = std::max(0.f, c.cooldown - kStep);
-                if (attack(id))
-                {
-                    attack(id).reset();
-                    c.cooldown = kCooldown;
-                    attacks.push_back(static_cast<float>(i) * kStep);
-                }
+                if (moveLeft > 0 && --moveLeft == 0)
+                    action(id).state = Ready{};
+                if (!attack(id))
+                    continue;
+                attack(id).reset();
+                action(id).state = UsingMove{{}, "walk", DashState{}};
+                moveLeft = kMoveSteps;
+                c.cooldown = cooldown;
+                attacks.push_back(static_cast<float>(i) * kStep);
             }
             return attacks;
         }
@@ -158,8 +170,6 @@ namespace
     // attack starts a move of kMoveSteps in which they stand.
     struct Group : Fixture
     {
-        static constexpr int kMoveSteps = 12;
-
         std::vector<EntityID> birds;
         std::vector<int> movesLeft;
         std::vector<std::size_t> attacks; // who began a move, in order
@@ -173,7 +183,7 @@ namespace
             }
         }
 
-        ActionComponent &action(std::size_t bird) { return *registry.get<ActionComponent>(birds[bird]); }
+        ActionComponent &action(std::size_t bird) { return Fixture::action(birds[bird]); }
 
         void step()
         {
@@ -205,101 +215,6 @@ namespace
         }
     };
 
-    // What the AI did in one step, for a comparison.
-    struct Seen
-    {
-        Vec2f move;
-        bool attacks = false;
-        Vec2f aim;
-        float thinkTimer = 0.f;
-
-        bool operator==(const Seen &) const = default;
-    };
-
-    // 40 s of one opponent against a player that runs to and fro, with a hit on
-    // the opponent every 200 steps.
-    template <typename Update>
-    std::vector<Seen> duel(std::uint32_t seed, Update update)
-    {
-        Fixture f(seed);
-        const EntityID wild = f.opponent(150.f, 40.f);
-        f.registry.add<ActionComponent>(wild);
-        std::vector<Seen> seen;
-        int moveLeft = 0;
-        for (int i = 0; i < 60 * 40; ++i)
-        {
-            f.registry.get<PositionComponent>(f.player)->x = 120.f * std::sin(static_cast<float>(i) * 0.01f);
-            update(f);
-            const std::optional<AttackRequest> attack = f.attack(wild);
-            seen.push_back(Seen{f.move(wild), attack.has_value(), attack ? attack->aim : Vec2f{},
-                                f.ai(wild).thinkTimer});
-            ActionComponent &action = *f.registry.get<ActionComponent>(wild);
-            CombatantComponent &combatant = f.side(wild);
-            combatant.cooldown = std::max(0.f, combatant.cooldown - kStep);
-            if (std::holds_alternative<UsingMove>(action.state))
-            {
-                if (--moveLeft == 0)
-                    action.state = Ready{};
-            }
-            else if (std::holds_alternative<Ready>(action.state))
-                f.walk(wild);
-            ActorAction::recover(action, kStep);
-            if (attack)
-            {
-                f.attack(wild).reset();
-                action.state = UsingMove{{}, "walk", DashState{}};
-                combatant.cooldown = kCooldown;
-                moveLeft = 24;
-            }
-            if (i % 200 == 199)
-            {
-                if (ActorAction::usingMove(&action))
-                    combatant.cooldown = 0.f; // given back (D107)
-                action.state = Hurt{0.2f};
-            }
-        }
-        return seen;
-    }
-
-    // BattleAISystem::update as it was before G03, kept to compare with.
-    void beforeTurns(Registry &registry, EntityID player, Random &random, float dt)
-    {
-        const auto boxOf = [&registry](EntityID id)
-        {
-            const auto *pos = registry.get<PositionComponent>(id);
-            return registry.get<CollisionComponent>(id)->resolve(pos->x, pos->y);
-        };
-        const auto centreOf = [](const AABB &box)
-        { return Vec2f{box.x + box.width / 2.f, box.y + box.height / 2.f}; };
-        const AABB playerBox = boxOf(player);
-        const Vec2f aim = centreOf(playerBox);
-        registry.each<BattleAIComponent, CombatantComponent>(
-            [&](EntityID id, BattleAIComponent &ai, CombatantComponent &combatant)
-            {
-                if (const ActorConstraints constraints = ActorRules::constraintsOf(registry, id);
-                    constraints.motionDriven || constraints.moveLocked)
-                    return;
-                if (combatant.cooldown <= 0.f)
-                    ai.thinkTimer = std::max(0.f, ai.thinkTimer - dt);
-                ActorIntentComponent &intent = *registry.get<ActorIntentComponent>(id);
-                const AABB box = boxOf(id);
-                const Vec2f from = centreOf(box);
-                const Vec2f toAim{aim.x - from.x, aim.y - from.y};
-                const float away = std::sqrt(toAim.x * toAim.x + toAim.y * toAim.y);
-                const Vec2f dir = away > 1e-4f ? Vec2f{toAim.x / away, toAim.y / away} : Vec2f{0.f, 0.f};
-                const float reach = ai.moves[0].range * BattleAISystem::REACH_FRACTION;
-                if (MoveMotionSystem::sweepEntry(box, {dir.x * reach, dir.y * reach}, playerBox) < 0.f)
-                {
-                    intent.move = dir;
-                    return;
-                }
-                intent.move = {0.f, 0.f};
-                if (combatant.cooldown > 0.f || ai.thinkTimer > 0.f)
-                    return;
-                intent.attack = AttackRequest{0, aim};
-                ai.thinkTimer = static_cast<float>(random.range(0, BattleAISystem::JITTER_MS)) / 1000.f;
-            });
-    }
 }
 
 TEST_SUITE("BattleAISystem")
@@ -370,63 +285,102 @@ TEST_SUITE("BattleAISystem")
         CHECK(gap > kReach * BattleAISystem::REACH_FRACTION - kSpeed * kStep - 0.01f); // stopped as soon as in reach
     }
 
-    TEST_CASE("the opponent waits out its cooldown, then 0 to 0.5 s of jitter, before each attack")
+    TEST_CASE("after each move the opponent rests a random time from the tuning's range, then attacks again")
     {
         Fixture f(7);
+        f.tuning.rest = {1.f, 1.5f};
         const EntityID wild = f.opponent(40.f);
-        f.side(wild).cooldown = 0.5f;
-        f.update();
-        CHECK_FALSE(f.attack(wild).has_value()); // on cooldown
-
-        f.side(wild).cooldown = 0.f;
-        const std::vector<float> attacks = f.fightFor(wild, 60 * 12);
-        REQUIRE(attacks.size() >= 8);
-        CHECK(attacks[0] == 0.f); // the first one at once: no jitter is drawn before it
-        bool varies = false;
+        const std::vector<float> attacks = f.fightFor(wild, 60 * 30);
+        REQUIRE(attacks.size() >= 15);
+        CHECK(attacks[0] == 0.f); // the first one at once: no rest before it
+        const float move = static_cast<float>(kMoveSteps) * kStep;
+        float shortest = 10.f;
+        float longest = 0.f;
         for (std::size_t i = 1; i < attacks.size(); ++i)
         {
-            const float gap = attacks[i] - attacks[i - 1];
-            CHECK(gap >= kCooldown - 1e-4f);
-            CHECK(gap <= kCooldown + 0.5f + 3 * kStep);
-            varies = varies || std::abs(gap - (attacks[1] - attacks[0])) > kStep / 2.f;
+            const float rest = attacks[i] - attacks[i - 1] - move;
+            CHECK(rest >= 1.f - 1e-3f);
+            CHECK(rest <= 1.5f + 3 * kStep);
+            shortest = std::min(shortest, rest);
+            longest = std::max(longest, rest);
         }
-        CHECK(varies); // the jitter isn't the same every time
+        CHECK(longest - shortest > 0.2f);
     }
 
-    TEST_CASE("the jitter doesn't count down during the cooldown")
+    TEST_CASE("it rests on until its cooldown is over")
     {
-        Fixture f(3);
+        Fixture f;
         const EntityID wild = f.opponent(40.f);
-        f.update();
-        REQUIRE(f.attack(wild).has_value());
-        const float jitter = f.registry.get<BattleAIComponent>(wild)->thinkTimer;
-        CHECK(jitter >= 0.f);
-        CHECK(jitter <= 0.5f);
-
-        f.attack(wild).reset();
-        f.side(wild).cooldown = kCooldown;
-        for (int i = 0; i < 30; ++i) // half the cooldown
-            f.update();
-        CHECK(f.registry.get<BattleAIComponent>(wild)->thinkTimer == jitter);
-        CHECK_FALSE(f.attack(wild).has_value());
+        const std::vector<float> attacks = f.fightFor(wild, 60 * 10, 2.5f);
+        REQUIRE(attacks.size() >= 3);
+        for (std::size_t i = 1; i < attacks.size(); ++i)
+        {
+            CHECK(attacks[i] - attacks[i - 1] >= 2.5f - 1e-3f);
+            CHECK(attacks[i] - attacks[i - 1] <= 2.5f + 3 * kStep);
+        }
     }
 
-    TEST_CASE("an attack the director refused is set again after the next jitter")
+    TEST_CASE("a rest is spent standing or walking round the player, either way, at the distance it is at")
+    {
+        int stands = 0;
+        int clockwise = 0;
+        int other = 0;
+        for (std::uint32_t seed = 1; seed <= 60; ++seed)
+        {
+            CAPTURE(seed);
+            Fixture f(seed);
+            const EntityID wild = f.opponent(40.f);
+            f.ai(wild).state = AIAttacking{}; // its move has just ended
+            const float before = std::hypot(56.f, 0.f);
+            f.update();
+            REQUIRE(f.is<AIResting>(wild));
+            const Vec2f first = f.move(wild); // the player is to the left of it, so clockwise is down
+            if (first == Vec2f{0.f, 0.f})
+                ++stands;
+            else
+                ++(first.y > 0.f ? clockwise : other);
+            for (int i = 0; i < 55; ++i)
+            {
+                REQUIRE(f.is<AIResting>(wild));
+                REQUIRE_FALSE(f.attack(wild).has_value());
+                CHECK((length(f.move(wild)) < 0.5f) == (stands > 0 && first == Vec2f{0.f, 0.f}));
+                f.walk(wild);
+                f.update();
+            }
+            CHECK(std::abs(f.distance(wild) - before) < 1.f);
+        }
+        CHECK(stands >= 15);
+        CHECK(clockwise >= 5);
+        CHECK(other >= 5);
+    }
+
+    TEST_CASE("a hit while it rests doesn't make the rest longer")
+    {
+        Fixture f;
+        const EntityID wild = f.opponent(40.f);
+        f.ai(wild).state = AIResting{1.f, 0.f};
+        f.action(wild).state = Hurt{0.2f};
+        for (int i = 0; i < 30; ++i)
+            f.update();
+        f.action(wild).state = Ready{};
+        for (int i = 0; i < 29; ++i)
+            f.update();
+        CHECK(f.is<AIResting>(wild));
+        for (int i = 0; i < 2; ++i)
+            f.update();
+        CHECK(f.attack(wild).has_value());
+    }
+
+    TEST_CASE("an attack the director refused is set again in the next step")
     {
         Fixture f(5);
         const EntityID wild = f.opponent(40.f);
-        f.update();
-        REQUIRE(f.attack(wild).has_value());
-        f.attack(wild).reset(); // refused: no cooldown started
-
-        int steps = 0;
-        while (!f.attack(wild).has_value() && steps < 60)
+        for (int i = 0; i < 3; ++i)
         {
             f.update();
-            ++steps;
+            REQUIRE(f.attack(wild).has_value());
+            f.attack(wild).reset(); // refused: no move has begun
         }
-        CHECK(f.attack(wild).has_value());
-        CHECK(steps <= 31); // 0.5 s at most, and a step for the rounding
     }
 
     TEST_CASE("the same seed gives the same attacks, step for step")
@@ -434,12 +388,14 @@ TEST_SUITE("BattleAISystem")
         auto run = [](std::uint32_t seed)
         {
             Fixture f(seed);
+            f.tuning.rest = {1.f, 1.5f};
             const EntityID wild = f.opponent(40.f);
             return f.fightFor(wild, 60 * 10);
         };
         const std::vector<float> first = run(11);
         CHECK(first.size() >= 6);
         CHECK(run(11) == first);
+        CHECK(run(12) != first);
     }
 
     TEST_CASE("mid-dash the opponent is left alone")
@@ -492,14 +448,27 @@ TEST_SUITE("BattleAISystem")
 
     // --- turns (group_battle G03, D129, D137) ---
 
-    TEST_CASE("one opponent does step for step what it did before there were turns")
+    TEST_CASE("a single opponent never waits for a turn, and goes from each state to the next")
     {
-        const auto now = duel(9, [](Fixture &f) { f.update(); });
-        const auto before =
-            duel(9, [](Fixture &f) { beforeTurns(f.registry, f.player, f.random, kStep); });
-        REQUIRE(now.size() == before.size());
-        CHECK(now == before);
-        CHECK(std::ranges::count_if(now, [](const Seen &seen) { return seen.attacks; }) >= 10); // it did fight
+        Fixture f;
+        const EntityID wild = f.opponent(40.f);
+        std::vector<std::size_t> states; // AIState's indices, each change
+        for (int i = 0; i < 60 * 6; ++i)
+        {
+            (void)f.fightFor(wild, 1);
+            if (f.attack(wild))
+                f.attack(wild).reset();
+            if (states.empty() || states.back() != f.ai(wild).state.index())
+                states.push_back(f.ai(wild).state.index());
+            if (f.is<AIAttacking>(wild))
+                f.action(wild).state = Ready{}; // fightFor ends a move only within one call
+        }
+        REQUIRE(states.size() >= 9);
+        for (std::size_t i = 0; i < states.size(); ++i)
+        {
+            CAPTURE(i);
+            CHECK(states[i] == i % 3 + 1); // approaching, attacking, resting
+        }
     }
 
     TEST_CASE("three opponents attack one at a time, over and over in the order they waited")
@@ -528,79 +497,79 @@ TEST_SUITE("BattleAISystem")
         f.ai(b).order = 1;
         f.ai(c).order = 0;
         f.update();
-        CHECK(f.ai(c).turn == BattleTurn::Attacking);
-        CHECK(f.ai(a).turn == BattleTurn::Waiting);
-        CHECK(f.ai(b).turn == BattleTurn::Waiting);
+        CHECK(f.is<AIApproaching>(c));
+        CHECK(f.is<AIWaiting>(a));
+        CHECK(f.is<AIWaiting>(b));
         CHECK(f.attack(c).has_value());
         CHECK_FALSE(f.attack(a).has_value());
         CHECK_FALSE(f.attack(b).has_value());
 
         f.registry.destroy(c); // beaten: the turn is free at once
-        f.ai(a).turnTime = 2.f;
-        f.ai(b).turnTime = 1.f;
+        f.ai(a).state = AIWaiting{2.f};
+        f.ai(b).state = AIWaiting{1.f};
         f.update();
-        CHECK(f.ai(a).turn == BattleTurn::Attacking);
-        CHECK(f.ai(b).turn == BattleTurn::Waiting);
+        CHECK(f.is<AIApproaching>(a));
+        CHECK(f.is<AIWaiting>(b));
     }
 
-    TEST_CASE("a hit that cuts its move short ends the turn; one before its move doesn't")
+    TEST_CASE("a hit that cuts its move short ends the turn and starts its rest; one before its move doesn't")
     {
         Group g(2);
         g.step();
         REQUIRE(g.usingMoves() == 1);
         g.step(); // it is seen using the move
+        REQUIRE(g.is<AIAttacking>(g.birds[0]));
         g.action(0).state = Hurt{0.2f};
         g.update();
-        CHECK(g.ai(g.birds[0]).turn == BattleTurn::Lingering);
-        CHECK(g.ai(g.birds[1]).turn == BattleTurn::Attacking);
+        CHECK(g.is<AIResting>(g.birds[0]));
+        CHECK(g.is<AIApproaching>(g.birds[1]));
 
         Group h(2);
-        h.side(h.birds[0]).cooldown = 1.f; // on its turn, but no move yet
-        h.update();
-        REQUIRE(h.ai(h.birds[0]).turn == BattleTurn::Attacking);
+        h.update(); // on its turn, but its move hasn't begun
+        REQUIRE(h.is<AIApproaching>(h.birds[0]));
         h.action(0).state = Hurt{0.2f};
         h.update();
         h.action(0).state = Ready{};
         h.update();
-        CHECK(h.ai(h.birds[0]).turn == BattleTurn::Attacking);
+        CHECK(h.is<AIApproaching>(h.birds[0]));
     }
 
-    TEST_CASE("a turn without a move passes on after 3 s, without lingering")
+    TEST_CASE("a turn without a move passes on after 3 s, without a rest")
     {
         Fixture f;
         const EntityID a = f.opponent(300.f);
         const EntityID b = f.opponent(300.f, 60.f);
         f.update();
-        REQUIRE(f.ai(a).turn == BattleTurn::Attacking);
+        REQUIRE(f.is<AIApproaching>(a));
         int steps = 0;
-        while (f.ai(b).turn != BattleTurn::Attacking && steps < 300) // nobody moves them: stuck
+        while (!f.is<AIApproaching>(b) && steps < 300) // nobody moves them: stuck
         {
             f.update();
             ++steps;
         }
         CHECK(steps >= 179);
         CHECK(steps <= 182);
-        CHECK(f.ai(a).turn == BattleTurn::Waiting);
+        CHECK(f.is<AIWaiting>(a));
         CHECK(f.move(a) != Vec2f{0.f, 0.f});
     }
 
-    TEST_CASE("after its attack an opponent stands for the linger time, then circles")
+    TEST_CASE("in a group an opponent rests after its attack, then circles until its turn comes")
     {
         Fixture f;
         const EntityID a = f.opponent(40.f);
         const EntityID b = f.opponent(300.f);
-        f.ai(a).turn = BattleTurn::Lingering;
-        f.ai(b).turn = BattleTurn::Attacking;
+        f.ai(a).state = AIResting{1.f, 0.f};
+        f.ai(b).state = AIApproaching{};
         for (int i = 0; i < 59; ++i) // 1 s is 60 steps
         {
             f.update();
-            REQUIRE(f.ai(a).turn == BattleTurn::Lingering);
+            REQUIRE(f.is<AIResting>(a));
             REQUIRE(f.move(a) == Vec2f{0.f, 0.f});
             REQUIRE_FALSE(f.attack(a).has_value());
         }
         for (int i = 0; i < 3; ++i)
             f.update();
-        CHECK(f.ai(a).turn == BattleTurn::Waiting);
+        CHECK(f.is<AIWaiting>(a));
         CHECK(f.move(a) != Vec2f{0.f, 0.f});
         CHECK_FALSE(f.attack(a).has_value()); // in reach, but not its turn
     }
@@ -622,18 +591,23 @@ TEST_SUITE("BattleAISystem")
         }
     }
 
-    TEST_CASE("the last one left is on its turn at once, also if it was lingering")
+    TEST_CASE("the last one left finishes its rest, then has the turn in the same step")
     {
         Fixture f;
         const EntityID a = f.opponent(40.f);
         const EntityID b = f.opponent(40.f, 20.f);
-        f.ai(a).turn = BattleTurn::Attacking;
-        f.ai(b).turn = BattleTurn::Lingering;
+        f.ai(a).state = AIApproaching{};
+        f.ai(b).state = AIResting{0.5f, 0.f};
         f.update();
-        REQUIRE_FALSE(f.attack(b).has_value());
         f.registry.destroy(a);
-        f.update();
-        CHECK(f.ai(b).turn == BattleTurn::Attacking);
+        for (int i = 0; i < 28; ++i)
+        {
+            f.update();
+            REQUIRE(f.is<AIResting>(b));
+        }
+        for (int i = 0; i < 2; ++i)
+            f.update();
+        CHECK(f.is<AIApproaching>(b));
         CHECK(f.attack(b).has_value());
     }
 
@@ -644,7 +618,7 @@ TEST_SUITE("BattleAISystem")
         const EntityID wild = f.opponent(40.f, 20.f);
         f.update();
         CHECK(f.move(idle) == Vec2f{0.f, 0.f});
-        CHECK(f.ai(idle).turn == BattleTurn::Waiting);
+        CHECK(f.is<AIWaiting>(idle));
         CHECK(f.attack(wild).has_value());
     }
 
@@ -656,11 +630,11 @@ TEST_SUITE("BattleAISystem")
         for (int i = 0; i < 120; ++i)
         {
             f.update();
-            REQUIRE(f.ai(b).turn == BattleTurn::Waiting);
+            REQUIRE(f.is<AIWaiting>(b));
             CHECK(length(f.move(b)) == doctest::Approx(1.f));
             f.walk(b);
         }
-        CHECK(f.ai(a).turn == BattleTurn::Attacking);
+        CHECK(f.is<AIApproaching>(a));
         CHECK(std::abs(f.distance(b) - f.tuning.circle) < 1.f);
         CHECK(f.registry.get<PositionComponent>(b)->y > 40.f); // clockwise: down from the right
     }
@@ -738,7 +712,7 @@ TEST_SUITE("BattleAISystem")
         f.registry.add<ActionComponent>(b);
         f.registry.add<VelocityComponent>(b, 0.f, 60.f);
         f.update();
-        REQUIRE(f.ai(a).turn == BattleTurn::Attacking);
+        REQUIRE(f.is<AIApproaching>(a));
         REQUIRE(f.move(b).y > 0.f);
 
         f.registry.get<ActionComponent>(b)->state = Hurt{0.2f};
@@ -755,7 +729,7 @@ TEST_SUITE("BattleAISystem")
         CHECK(tuning.attackers == 1);
         CHECK(tuning.circle == doctest::Approx(192.f));
         CHECK(tuning.reserveCircle == doctest::Approx(256.f));
-        CHECK(tuning.linger == doctest::Approx(1.f));
+        CHECK(tuning.rest == engine::Range<float>{1.f, 1.5f});
     }
 }
 

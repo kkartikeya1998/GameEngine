@@ -1391,8 +1391,7 @@ TEST_SUITE("BattleDirector")
         CHECK(ai->moves[0].range == doctest::Approx(3 * kTile));
         CHECK(ai->moves[1].slot == 1);
         CHECK(ai->moves[1].range == doctest::Approx(1.5f * kTile));
-        CHECK_FALSE(ai->chosen.has_value());
-        CHECK(ai->thinkTimer == 0.f);
+        CHECK(std::holds_alternative<AIWaiting>(ai->state)); // it draws its move on its first turn
         CHECK_FALSE(ai->aimsAhead); // it is level 1
 
         for (const int level : {6, 7})
@@ -1542,7 +1541,7 @@ TEST_SUITE("BattleDirector")
         auto *circler = f.registry.get<BattleAIComponent>(birds[3]); // as if it had circled for a while
         circler->side = -1.f;
         circler->circling = true;
-        circler->turnTime = 9.f;
+        circler->state = AIWaiting{9.f};
         circler->aimsAhead = true;
         f.setHP(birds[1], 1);
 
@@ -1562,8 +1561,8 @@ TEST_SUITE("BattleDirector")
         CHECK(joined.moves[0].range == doctest::Approx(3 * kTile));
         CHECK(joined.aimsAhead);
         CHECK(joined.order == 3);
-        CHECK(joined.turn == BattleTurn::Waiting); // it waits for its turn from now on
-        CHECK(joined.turnTime == 0.f);
+        REQUIRE(std::holds_alternative<AIWaiting>(joined.state)); // it waits for its turn from now on
+        CHECK(std::get<AIWaiting>(joined.state).time == 0.f);
         CHECK_FALSE(joined.circling);
         CHECK(f.registry.get<CombatantComponent>(birds[3])->cooldown == 0.f);
         CHECK(f.registry.get<VelocityComponent>(birds[3])->vx == 0.f);

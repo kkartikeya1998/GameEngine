@@ -2,20 +2,47 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
+#include <variant>
 #include <vector>
 
 #include "engine/math/Vec2.h"
 
 namespace pokemon_rpg
 {
-// An opponent's part in the turns (D129).
-enum class BattleTurn : std::uint8_t
+// What an opponent is doing in a battle (D172): one alternative per state, each with the
+// data that lasts as long as it does. BattleAISystem changes it.
+//
+//   AIWaiting -> AIApproaching -> AIAttacking -> AIResting -> AIWaiting
+//
+// It has the turn (D129) while it approaches or attacks.
+
+// Waits for a free turn: circles the player. A single opponent gets one in the same step.
+struct AIWaiting
 {
-    Waiting,   // circles the player until its turn comes
-    Attacking, // has the turn: flies in and attacks, as a single opponent does
-    Lingering, // stands where its attack ended, so it can be answered
+    float time = 0.f; // seconds so far: the longest waiting one goes next
 };
+
+// Has drawn a move and walks to where that one reaches.
+struct AIApproaching
+{
+    std::size_t move = 0;   // an index into BattleAIComponent::moves
+    float time = 0.f;       // seconds so far
+    float outOfReach = 0.f; // seconds since the move last reached the player
+};
+
+// Uses its move.
+struct AIAttacking
+{
+};
+
+// After its move, also one cut short by a hit: the player's chance to answer.
+struct AIResting
+{
+    float left = 0.f; // seconds
+    float way = 0.f;  // 0: stands; 1 or -1: walks round the player, as BattleAIComponent::side
+};
+
+using AIState = std::variant<AIWaiting, AIApproaching, AIAttacking, AIResting>;
 
 // How one of an opponent's moves reaches the player, in world px and seconds: all that
 // BattleAISystem knows about a move (D168). Made from the move's motion by AIMoves
@@ -55,25 +82,15 @@ struct BattleAIComponent
 {
     // Its place in the roster: of two that waited equally long the lower goes first.
     int order = 0;
-    // Seconds of jitter (0–0.5 s, D54) still to wait before the next attack.
-    // Drawn when the AI attacks; counts down only once the combatant's
-    // cooldown is over, so the wait between attacks is cooldown + jitter.
-    float thinkTimer = 0.f;
     // The moves it knows, in slot order. Without one it neither approaches nor attacks,
     // nor takes a turn.
     std::vector<AIMove> moves;
     // Whether it aims where a walking player will be, not where they are (D170).
     bool aimsAhead = false;
 
-    // The move it goes for, an index into `moves`; none until it draws the next one.
-    std::optional<std::size_t> chosen;
-    float outOfReach = 0.f; // seconds it has gone for that move without getting into its reach
+    AIState state = AIWaiting{};
 
-    BattleTurn turn = BattleTurn::Waiting;
-    float turnTime = 0.f; // seconds in `turn` so far
-    bool struck = false;  // Attacking: its move has begun
-
-    float side = 1.f;        // which way round it circles: 1 clockwise on the screen, -1 the other way
+    float side = 1.f;        // which way round it circles while it waits: 1 clockwise on the screen, -1 the other way
     float sideRest = 0.f;    // seconds before it may turn round again
     bool circling = false;   // whether it circled in the last step, so a standstill means something is in its way
 };

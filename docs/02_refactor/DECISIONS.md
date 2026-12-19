@@ -1829,3 +1829,15 @@ and the Fearow (6 to 7) only tackles. *Alternatives:* always at the middle; alwa
 Seed Bomb is strong against the player's Squirtle and does 12 to 21 of its 19 HP at levels 3 to 6; every other move of the opponents there does 9 at most. So the two wild Bulbasaurs and the one in the Politoed's team get
 `creature.moves` (`moves` in the team) with Tackle and Acid. The species keeps it. Politoed's water moves do less to a Squirtle than its Tackle, but reach farther. *Alternatives:* moves learnt by level, a feature of its own that would change the player's Pokemon too;
 a longer wait after strong moves, which doesn't make one hit weaker; Surf for Politoed as well.
+
+### D172: One state machine per opponent: waiting, approaching, attacking, resting · **Accepted** (owner, 2026-12-19) · move_effects step 6a, replaces D129's and D168's bookkeeping
+`AIState`, a `std::variant` in `BattleAIComponent` as `ActionState` is (D91), takes the place of `BattleTurn`, `chosen`, `thinkTimer` and `struck`. An opponent has the turn of D129 while it approaches or attacks; against
+a single one a turn is always free, so it needs no case of its own. Drawing a move is the way out of waiting, not a state. Hurt isn't one either: it is the `ActionComponent`'s. A turn given up after 3 s gives up its move too.
+*Alternatives:* two machines, one for the turn and one for the attack, of which most pairs can't happen; flags as before.
+
+### D173: An opponent rests for 1 to 1.5 s after each move · **Accepted** (owner, 2026-12-19) · move_effects step 6a, amends D54, D61, D129
+`game.json` `battle.rest`, one range for all, drawn each time. It takes the place of `battle.linger` and of the jitter after the cooldown. A move that a hit cut short is followed by the same rest, and still gets its cooldown back (D107). Half of
+the rests the opponent stands, else it walks round the player, either way, at the distance it is at: it neither follows nor backs off, so it can be answered. There is no rest before the first attack.
+So a lone opponent, Tackle-only ones included, attacks less often: with Tackle about every 1.75 s instead of 1.05 s. In a rough simulation (one opponent, always in reach) a player who attacks without a pause keeps 86 % of their HP
+instead of 67 %. The flock's attacks don't come more often, as the rest is never shorter than `linger` was.
+*Alternatives:* no rest after a cut move, about as hard as before for one opponent; half a rest after it, in which a player who only attacks cuts every move short; 0.5 to 1 s for all, too short to jump, land and answer.
