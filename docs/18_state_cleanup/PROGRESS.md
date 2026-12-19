@@ -29,7 +29,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | SC02 | `BattleState` can steer, but not run the world | done | e45750e | 2026-12-20 | `PlayerInput`, `PlayerMenus`. Four new tests. The tests pass (owner) |
 | SC03 | One table for when a system runs | done | bba8106 | 2026-12-20 | `RunsIn`, `tickUnderOverlay`, `OneShotAnimation`. Three new tests. The tests pass (owner) |
 | SC04 | An overlay says how much it freezes ⚑ | done | 9aeb935 | 2026-12-20 | `stillsBelow`, `updateBlocked(frameTime, stilled)`. Three new tests, and one extended. The tests pass (owner) |
-| SC05 | `ExplorationState` ⚑ | done, tests pending | (this commit) | 2026-12-20 | `StateMachine::replace(which, state)`, `followMode`. Six new tests, one rewritten, and the fixture of `BattleStateTests` checks after every frame that one state is in control |
+| SC05 | `ExplorationState` ⚑ | done, tests pending | c2dbe63 | 2026-12-20 | `StateMachine::replace(which, state)`, `followMode`. Six new tests, one rewritten, and the fixture of `BattleStateTests` checks after every frame that one state is in control |
 
 ## Working rules
 
