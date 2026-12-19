@@ -32,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | EI05 | "No effect" as a fact of the battle ⚑ | done | d96ba9c | 2026-12-19 | `MoveHadNoEffect`, `NoEffectReason`, `MoveHit::noEffect`, `LocomotionRules::isFlying`. A new test fixture, `immunity`. Both builds without warnings |
 | EI06 | Surf is a thin front ⚑ | done | b769cab | 2026-12-19 | `WaveShape::width` and `depth`, `HitShape::convexOverlaps`, `convexEdge` and `boxTowards`. The format of `wave` changed. Both builds without warnings |
 | EI07 | Surf's new art | done, tests pending | 68b2f58 | 2026-12-19 | `scripts/make_surf_foam.py`, `water/surf-foam`; `tidal-wave` deleted. No C++ but a test. Both builds without warnings |
-| EI08 | Dropped items bounce | done, tests pending | (this commit) | 2026-12-20 | `DropBounce`, `game.json` `dropBounce`. A new suite, `DropBounce`. On the branch `state_cleanup`, as it needs SC03. Both builds without warnings |
+| EI08 | Dropped items bounce | done, tests pending | 4670df9 | 2026-12-20 | `DropBounce`, `game.json` `dropBounce`. A new suite, `DropBounce`. On the branch `state_cleanup`, as it needs SC03. Both builds without warnings |
 
 ## Working rules
 
