@@ -76,6 +76,9 @@ struct BattleConfig
     // How long a beaten opponent is hidden, and then shown, at each blink before it is
     // gone, in seconds (FaintEffect, D176). From game.json "battle".
     float faintBlink = 0.12f;
+    // How long whoever is hit is white, fading to their own colours, in seconds
+    // (HitFlash, D190); 0: no flash. From game.json "battle".
+    float hitFlash = 0.08f;
     // How the opponents share the fight (BattleAISystem, D129, D137), from
     // game.json "battle". `attackers` have the turn at a time, the other
     // fighting ones keep `circle` tiles from the player and the reserves

@@ -238,7 +238,7 @@ flowchart TD
     C --> D["Culling::visibleTiles(view, tileSize, width, height): view plus one tile"]
     D --> E["MapRenderer::submitTiles: each layer in order, submitTile for each visible tile that isn't empty"]
     E --> SH["ShadowRenderer::submit: each Elevation + Position, at its floor, GroundDecoration or (on a top) Characters"]
-    SH --> F["each Sprite + Frame + Position: Debug: submitDebugRect for its footprint, and its top if finite; depth = spriteDepth (y plus the sprite's sort offset; with an elevation at least floor.depth + 1), drawn at the position raised by z plus frame.offset × renderScale, flash = SpriteFlashComponent::white if any, submit(layer, depth, sprite, CenterBottom)"]
+    SH --> F["each Sprite + Frame + Position: Debug: submitDebugRect for its footprint, and its top if finite; depth = spriteDepth (y plus the sprite's sort offset; with an elevation at least floor.depth + 1), drawn at the position raised by z plus frame.offset × renderScale, flash = the larger of HitFlash::whiteOf and SpriteFlashComponent::white, submit(layer, depth, sprite, CenterBottom)"]
     F --> H["each TextRenderComponent + Position: submitText (world space)"]
     H --> HUD["PlayerHudRenderer::submit: name, level, HP bar, exp bar and level-up notice, ScreenOverlay, screen space"]
     HUD --> BR["BattleState::render, while it is on the stack: hud_.render(renderSystem, session_, font_, sentOut_.shown()); nothing without a battle"]

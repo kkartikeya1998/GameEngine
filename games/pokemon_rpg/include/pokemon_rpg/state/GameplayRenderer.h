@@ -41,7 +41,8 @@ public:
     ///   bottom-centred at its position raised by its elevation's z, plus the
     ///   frame's offset times its scale, at its spriteDepth (with an elevation,
     ///   the one that puts it in front of its floor, SpriteDepth.h), white by
-    ///   its SpriteFlashComponent if it has one; in Debug builds (ENGINE_DEBUG)
+    ///   its SpriteFlashComponent or for a moment after a hit (HitFlash),
+    ///   whichever is more; in Debug builds (ENGINE_DEBUG)
     ///   each one's collider footprint as a debug rect first, and the box's top
     ///   (the footprint raised by it) when it has a height;
     /// - every wave without art, and in Debug builds the boxes the moves hit with;
@@ -56,7 +57,7 @@ public:
 private:
     engine::ResourceCache &resources_;     // Application's: textures for the tiles
     const engine::AssetDatabase &assets_;  // Application's: the HUD's species, the shadow's sheet
-    const GameConfig &config_;             // PokemonGame's: tile size, jump height, shadow, bar and HUD looks
+    const GameConfig &config_;             // PokemonGame's: tile size, jump height, hit flash, shadow, bar and HUD looks
 };
 
 } // namespace pokemon_rpg

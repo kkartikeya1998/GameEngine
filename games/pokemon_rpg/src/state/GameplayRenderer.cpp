@@ -20,6 +20,7 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
+#include "pokemon_rpg/ecs/graphics/HitFlash.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
@@ -120,8 +121,9 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         ResolvedSprite sprite{frame.texturePath, frame.textureRect, frame.sourceTileSize, asset.renderScale,
                               pos.x + frame.offset.x * asset.renderScale,
                               pos.y - z + frame.offset.y * asset.renderScale};
+        sprite.flash = HitFlash::whiteOf(registry, id, config_.battle);
         if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
-            sprite.flash = flash->white;
+            sprite.flash = std::max(sprite.flash, flash->white);
         if (pose)
         {
             sprite.rotation = pose->rotation;

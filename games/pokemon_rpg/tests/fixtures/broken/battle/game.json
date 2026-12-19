@@ -2,6 +2,6 @@
   "startScene": "start",
   "player": "player",
   "fonts": { "ui": "assets://fonts/ui.otf" },
-  "battle": { "attackBuffer": 0, "hurtTime": -1, "faintBlink": 0, "attackers": 0, "circle": 0, "reserveCircle": -2,
+  "battle": { "attackBuffer": 0, "hurtTime": -1, "faintBlink": 0, "hitFlash": -0.1, "attackers": 0, "circle": 0, "reserveCircle": -2,
               "rest": [0, 1.5], "slotWeights": [40, 0, 20, 10], "aimAheadLevel": 0, "areaMargin": 0, "fade": -0.1, "sendOut": 0, "ending": -1, "fleeDistance": 6 }
 }

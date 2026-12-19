@@ -91,7 +91,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow and what a
   },
   "experience": { "scale": 1 },
   "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
-  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "hitFlash": 0.08, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
               "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
@@ -132,6 +132,8 @@ evolution animation's timing, the jump, the flyers' hover, the shadow and what a
   `faintBlink` (seconds, > 0, default 0.12; D176) is the pace at which a beaten opponent blinks before it is gone: it plays its `hurt` clip for
   `hurtTime`, then it is hidden and shown three times, each part this long. `hurtTime` and six of these together should be shorter than `sendOut`, or
   the next one appears while the last still blinks.
+  `hitFlash` (seconds, >= 0, default 0.08; D190) is how long whoever is hit is white, fading to their own colours; 0 turns it off. It is over
+  with `hurtTime` at the latest.
   The next three say how several opponents share the fight (group_battle G03, D129, D137); against one they change
   nothing. `attackers` (an integer >= 1, default 1) is how many have the turn to attack at a time. The other fighting
   ones keep `circle` (tiles, > 0, default 1.5) from the player and fly round them; those still waiting to join keep
