@@ -1895,6 +1895,8 @@ It asks `BattleDirector::isRunning()` before and after its tick, and takes the s
 *Alternative:* a port like `IInteractionPresenter`: the domain would know of the screen, and every test of a battle would need a presenter.
 Settled in BS05: whether `BattleState` has steered this frame is asked before the first `followBattle`, so in the frame it is pushed exploration's keys still count, and in the frame after a map change the battle's.
 `GameplayState::session()` is new, for the tests of the two states.
+Settled in BS06: `BattleHudRenderer` draws nothing without a running battle, so neither frame behind shows. The line at the next Pokemon goes with `BattleState`. With the shipped times it is over before that
+(2 s, but 1.5 s of `Ending` and 0.6 s of `Outro` follow the last faint); after a map change it doesn't go on over the new map any more.
 
 ### D183: Branch and commits · **Proposed** (session, 2026-12-19) · all BS steps
 Branch `battle_state` from `move_effects`, which `main` equals. `[BattleState BSNN] <summary>`, one commit per step, never pushed.

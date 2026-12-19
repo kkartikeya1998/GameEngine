@@ -271,7 +271,7 @@ both). The session re-indexes the combatants and reserves after `BattleCommands`
 the player's keys reach `useMove` through the intent (B10), the opponent's through `BattleAISystem` (B11).
 
 While a battle runs, `HealthBarSystem` (PostUpdate) eases each combatant's `HealthBarComponent::shown` and
-`GameplayRenderer` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
+`BattleHudRenderer` draws it (`HealthBarRenderer`, B07); the bars disappear because the end removes `HealthBarComponent`.
 Only a script's `battle` step starts a battle in the game: `wild_battle` (the "Battle" option of `route_1`'s
 Bulbasaur, and a press on `viridian_forest`'s Bulbasaur) and `wild_ambush` (the proximity trigger of both Charmanders,
 E10), and `swarm_battle` and `swarm_ambush` for the flock of `viridian_forest` (a press on the Fearow, the Spearows'

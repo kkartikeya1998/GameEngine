@@ -73,6 +73,7 @@ add_library(pokemon_rpg STATIC
     src/state/GameplayState.cpp
     src/state/BattleState.cpp
     src/state/GameplayRenderer.cpp
+    src/state/BattleHudRenderer.cpp
     src/state/FeedbackPopups.cpp
     src/state/LevelUpNotice.cpp
     src/state/SendOutNotice.cpp

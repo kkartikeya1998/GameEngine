@@ -29,6 +29,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     PlayerHudTests.cpp
     OpponentListTests.cpp
     GameplayRendererTests.cpp
+    BattleHudRendererTests.cpp
     MoveHitBoxRendererTests.cpp
     FeedbackPopupsTests.cpp
     LevelUpNoticeTests.cpp

@@ -119,7 +119,7 @@ flowchart TB
     end
     subgraph GAME["pokemon_rpg (static lib)"]
         APP["app/ — PokemonGame (IGame), LaunchOptions"]
-        PRES["state/ + ui/ — screens, GameplayRenderer, FeedbackPopups, menus, adapters (StateStackPresenter)"]
+        PRES["state/ + ui/ — screens, GameplayRenderer, BattleHudRenderer, FeedbackPopups, menus, adapters (StateStackPresenter)"]
         SESS["session/ — GameSession, schedule, scenes"]
         DOM["domain/ — services, directors, handler tables, ports"]
         ECS["ecs/ — RPG components + pure systems"]
@@ -451,8 +451,11 @@ bus in `onFrameEnd`, so events are delivered **every frame, even while an overla
 flowchart TD
     GPS["GameplayState (state/)<br/>exploration's bindings, overlays, debug keys"]
     BS["BattleState (state/, D179)<br/>a battle's bindings, aim, overlays"]
+    BH["BattleHudRenderer (state/, battle_state BS06)<br/>references only"]
     GPS -->|"opens and closes"| BS
     BS -->|"steers"| GS
+    BS -->|"value"| BH
+    BH -.->|"const GameSession&, per render"| GS
     GR["GameplayRenderer (state/, R12)<br/>references only"]
     FP["FeedbackPopups (state/, R13)<br/>SubscriptionSet"]
     PRES["StateStackPresenter (state/)<br/>implements the ports"]
@@ -559,14 +562,17 @@ frame `dt`.
   the pause and inventory keys in a battle. It doesn't block updates below it, but in a frame in which it opens a menu, and
   never ticks: it steers, then `GameplayState` ticks in the same update (D180). `GameplayState::followBattle` pushes and
   removes it by `BattleDirector::isRunning()`, before and after the tick (D182), so the stack can be a frame behind.
+  It draws the battle through its **`BattleHudRenderer`** (BS06), over the world `GameplayState` has drawn: the area (`BattleAreaRenderer`, group_battle G08, D139, D140), the health
+  bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), the opponents' list (`OpponentListRenderer`, G07), the line at a team's next Pokemon (`SendOutNotice`, which it owns) and the fade
+  (`BattleFadeRenderer`, D152); nothing without a battle. `BattleHudRendererTests` pins the whole frame.
 - `GameplayState` keeps exploration's input (`GameplayBindings`: a keymap each for exploration, a battle and Debug), the
   overlays it opens outside a battle and the Debug keys (F5 cycles the scenes, F7 levels the player up). Two parts left it in the
   restructure:
   - **`GameplayRenderer`** (R12) draws the gameplay frame: `render(RenderSystem&, const GameSession&, FontHandle) const`
-    submits the camera view, the culled tiles (`MapRenderer`), the battle's area (`BattleAreaRenderer`, group_battle G08, D139, D140), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an
+    submits the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an
     evolution, `SpriteFlashComponent` → `SpriteDraw::flash`, a shader in `SFMLRenderer`, D67; a move's effect stretched, turned, mirrored and cut in two by its `EffectPoseComponent`, D160, D165, D167; Debug: collider boxes),
-    the health bars (`HealthBarRenderer`), the aim marker (`AimMarkerRenderer`), entity text and the player HUD
-    (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar) and the opponents' list (`OpponentListRenderer`, G07), and **returns** the camera view. It holds four references from
+    entity text and the player HUD
+    (`PlayerHudRenderer`: name, level, HP bar (group_battle G06, D134), exp bar), and **returns** the camera view. It holds three references from
     `GameContext` and no state. The view is `GameSession::cameraView()`, which `BattleState` also uses to turn the
     next update's mouse into the aim: it doesn't change between two ticks. `GameplayRendererTests` pins the order that reaches the backend.
   - **`FeedbackPopups`** (R13) subscribes to `CombatantDamaged` (damage numbers, `DamagePopup`), `ExperienceGained`
@@ -692,7 +698,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | an entity was in the world or destroyed | it can be away: `Presence::leave` keeps its `PositionComponent` in an `AwayComponent`, `comeBack` gives it back at its place or the nearest free spot, its triggers unarmed; id, HP, level, AI and swarm stay (D148) ✔ in `ecs/presence` (trainer_battle T02); the `BattleStage` uses it ✔ (T06a) | T02, T06 |
 | a wandering Pokemon stopped a fighter and its dash, and stayed where the fight was | it leaves the circle and stays out (`KeepClearSystem`), and until then passes through who fights, both ways (`CollisionQuery::isAreaBlocked`, `BattleQuery::inBattle`) (D181); in a battle `ItemPickup` takes only what has a `DroppedComponent` (D185) ✔ (battle_state BS03) | BS03 |
 | `GameSession::tick(frameTime, input)` was the only way in for controls; one keymap (`makeDefault`); `GameplayState::lastView_` | `steer(input)` and `tick(frameTime)` (the old `tick` is both), `makeExploration`/`makeBattle`/`makeDebug`, `GameSession::cameraView()` (D180) ✔ (battle_state BS04) | BS04 |
-| `GameplayState` had the controls, the aim and the menus in a battle too (D50) | `BattleState` above it, opened and closed by `GameplayState::followBattle`; the session still ticks in `GameplayState` (D179, D180, D182) ✔ (battle_state BS05); the HUD follows in BS06 | BS05, BS06 |
+| `GameplayState` had the controls, the aim and the menus in a battle too (D50) | `BattleState` above it, opened and closed by `GameplayState::followBattle`; the session still ticks in `GameplayState` (D179, D180, D182) ✔ (battle_state BS05); it also draws the battle's HUD and the fade, by its `BattleHudRenderer`, and owns the `SendOutNotice`, all of which `GameplayRenderer` and `GameplayState` had ✔ (BS06) | BS05, BS06 |
 | nothing stopped at a battle's area | `BattleBounds` (area, fighters), asked by `SessionNavigation::isBlocked`: who fights stays inside, everyone else outside (D142, D149) ✔ (trainer_battle T03); the `BattleStage` sets it ✔ (T06a) | T03, T06 |
 
 ## 10. Non-goals

@@ -33,7 +33,7 @@ Listed in layer order: each may include only the layers above it in this table (
 | [game-ecs](modules/game-ecs.md) | `ecs` | Game components, systems and factories |
 | [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers, `HealthService`, `ProgressionService`, `EvolutionService` |
 | [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, loading and changing scenes |
-| [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `GameplayRenderer`, `FeedbackPopups`, `StateFactory`, `StateStackPresenter`, menus |
+| [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `GameplayRenderer`, `BattleHudRenderer`, `FeedbackPopups`, `StateFactory`, `StateStackPresenter`, menus |
 | [game-app](modules/game-app.md) | `app` | `main`, `LaunchOptions`, `PokemonGame` |
 
 Across layers: [game-battle](modules/game-battle.md), the real-time battle from content to screen (types, species,

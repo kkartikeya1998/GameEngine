@@ -51,7 +51,7 @@ GameplayState::GameplayState(GameContext ctx,
       fontPath_(std::move(fontPath)),
       exploration_(GameplayBindings::makeExploration()),
       debug_(GameplayBindings::makeDebug()),
-      renderer_(ctx.engine.resources, ctx.engine.assets, ctx.engine.input, ctx.config),
+      renderer_(ctx.engine.resources, ctx.engine.assets, ctx.config),
       presenter_(ctx)
 {
     LOG_INFO("Creating state");
@@ -71,8 +71,6 @@ void GameplayState::onEnter()
     popups_.emplace(ctx_.events, *session_);
     // The level up of the player: a notice beside the HUD's exp bar.
     levelUp_.emplace(ctx_.events, *session_);
-    // The next Pokemon of a led team: a line at the top.
-    sentOut_.emplace(ctx_.events, ctx_.engine.assets);
 
     // The cache owns the font (loaded once per process); popups submit its handle.
     if (!fontPath_.empty())
@@ -83,7 +81,6 @@ void GameplayState::onExit()
 {
     LOG_INFO("Exiting state");
     battle_ = nullptr; // it was above this one, so it is gone already
-    sentOut_.reset();
     levelUp_.reset(); // before the session they hold
     popups_.reset();
     session_.reset();
@@ -132,7 +129,6 @@ void GameplayState::update(const FrameTime &frameTime)
 #endif
 
     levelUp_->update(static_cast<float>(frameTime.dt));
-    sentOut_->update(static_cast<float>(frameTime.dt));
     session_->tick(frameTime);
     followBattle(); // one that the tick began or ended
 }
@@ -142,7 +138,7 @@ void GameplayState::followBattle()
     const bool running = session_->battles().isRunning();
     if (running && !battle_)
     {
-        auto battle = StateFactory::makeBattle(ctx_, *session_);
+        auto battle = StateFactory::makeBattle(ctx_, *session_, font_);
         battle_ = battle.get();
         ctx_.engine.states.push(std::move(battle));
     }
@@ -166,8 +162,7 @@ void GameplayState::render(RenderSystem &renderSystem, const FrameTime &)
         return;
 
     const auto levelUp = levelUp_ ? levelUp_->shown() : std::nullopt;
-    const auto sentOut = sentOut_ ? sentOut_->shown() : std::nullopt;
-    renderer_.render(renderSystem, *session_, font_, levelUp, sentOut);
+    renderer_.render(renderSystem, *session_, font_, levelUp);
 }
 
 } // namespace pokemon_rpg

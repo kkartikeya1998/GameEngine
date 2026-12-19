@@ -1,14 +1,17 @@
 // Tests for BattleState (pokemon_rpg/state/BattleState.h) and how GameplayState
 // opens and closes it (D179, D180, D182): the stack of a running game without a
-// window, frame by frame as Application drives it, on fixtures/session/. Battles
-// start through a script of fixtures/scripts/, as in the game.
+// window, frame by frame as Application drives it, on fixtures/session/, drawn
+// into a recorder where a test asks for it. Battles start through a script of
+// fixtures/scripts/, as in the game.
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <initializer_list>
 #include <memory>
 #include <string>
 #include <vector>
 
+#include "FrameRecorder.h"
 #include "TestSession.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
@@ -16,6 +19,8 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/input/InputManager.h"
+#include "engine/render/RenderSystem.h"
+#include "engine/resources/ResourceCache.h"
 #include "engine/state/StateMachine.h"
 #include "engine/time/FrameTime.h"
 #include "engine/time/GameClock.h"
@@ -54,6 +59,7 @@ using engine::InputManager;
 using engine::Key;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::RenderSystem;
 using engine::ResourceCache;
 using engine::StateMachine;
 using engine::Subscription;
@@ -71,6 +77,7 @@ namespace
         GameConfig config;
         config.tileSize = TestSession::kTileSize;
         config.battle.ending = 0.f; // a battle ends with the last faint
+        config.battle.aimMarker.color = kAimColor;
         return config;
     }
 
@@ -102,6 +109,8 @@ namespace
         StateMachine<IGameState> states;
         GameContext ctx{EngineServices{input, content.assets, states, clock, resources}, events, config, content.random,
                         content.manifest, content.content};
+        Frame drawn; // by draw()
+        RenderSystem renderSystem{std::make_unique<FrameRecorder>(drawn), resources, TestSession::kTileSize};
         GameplayState *gameplay = nullptr; // on the stack
         EntityID wild;
         EntityID timer;
@@ -111,7 +120,7 @@ namespace
         Fixture()
         {
             input.handleEvent(WindowEvent::Resized{Vec2u{1024u, 576u}});
-            auto state = std::make_unique<GameplayState>(ctx);
+            auto state = std::make_unique<GameplayState>(ctx, "no_such_font.ttf"); // the placeholder font
             gameplay = state.get();
             states.push(std::move(state));
             states.update(FrameTime{}); // enters it
@@ -170,6 +179,20 @@ namespace
             time.fixedSteps = 1;
             states.update(time);
             events.dispatch(); // PokemonGame::onFrameEnd
+        }
+
+        // The stack as it is drawn now.
+        const Frame &draw()
+        {
+            drawn = Frame{};
+            states.render(renderSystem, FrameTime{});
+            return drawn;
+        }
+
+        // Whether the line at a led team's next Pokemon is drawn now.
+        bool lineShown()
+        {
+            return std::ranges::find(draw().hudTexts, "Charmander joins in!") != drawn.hudTexts.end();
         }
 
         // The states from the bottom up.
@@ -456,6 +479,77 @@ TEST_SUITE("BattleState")
         CHECK(f.steps() == 1);
         CHECK(f.fighting());
         CHECK(f.dash() == nullptr); // the press under the dialogue is gone
+    }
+
+    TEST_CASE("the battle's HUD is drawn while its state is there and the battle runs")
+    {
+        Fixture f;
+        const std::vector<std::string> before = f.draw().calls;
+        CHECK(f.drawn.bars.empty());
+
+        f.request("battleThenGift");
+        CHECK(f.draw().calls == before); // a frame behind
+        f.frame();
+        const std::vector<std::string> &calls = f.draw().calls;
+        CHECK(std::ranges::find(calls, "ring") != calls.end());
+        CHECK(std::ranges::find(calls, "aim") != calls.end());
+        CHECK(f.drawn.bars.size() == 6); // outline, background and fill of both
+        CHECK(f.drawn.hudTexts.size() == 2);
+
+        SUBCASE("a battle that ends in the tick")
+        {
+            f.registry().get<PositionComponent>(f.wild)->x += 400.f;
+            f.frame();
+            REQUIRE(f.stack() == Stack{"Gameplay"});
+            CHECK(f.draw().bars.empty());
+        }
+        SUBCASE("one ended by a map change: the state is still there in the first frame of the new map")
+        {
+            f.session().requestMapChange("second");
+            f.frame();
+            REQUIRE(f.stack() == Stack{"Gameplay", "Battle"});
+            CHECK(f.draw().bars.empty());
+            CHECK(f.drawn.rings.empty());
+            CHECK(f.drawn.hudTexts.size() == 1); // the player's own
+        }
+    }
+
+    TEST_CASE("the line at the next Pokemon holds under a menu and a dialogue, and goes after its time")
+    {
+        Fixture f;
+        f.startBattle();
+        CHECK_FALSE(f.lineShown());
+        f.events.publish(OpponentSentOut{f.session().player(), f.wild, f.content.assets.handle<Species>("charmander")});
+        f.events.dispatch();
+        CHECK(f.lineShown());
+        const auto frames = [&f](int count)
+        {
+            for (int i = 0; i < count; ++i)
+                f.frame();
+        };
+        frames(60); // 1 of its 2 s
+
+        SUBCASE("a menu")
+        {
+            f.frame({Key::Escape});
+            REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Pause"});
+            frames(150);
+            f.frame({Key::Escape});
+        }
+        SUBCASE("a dialogue")
+        {
+            f.states.push(StateFactory::makeDialogue(f.ctx, "Hey."));
+            f.frame();
+            REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
+            frames(150);
+            f.frame({Key::Enter});
+        }
+        REQUIRE(f.stack() == Stack{"Gameplay", "Battle"});
+        frames(50);
+        CHECK(f.lineShown());
+        frames(15);
+        CHECK_FALSE(f.lineShown());
+        CHECK(f.fighting());
     }
 
     TEST_CASE("the game can quit in the middle of a battle")

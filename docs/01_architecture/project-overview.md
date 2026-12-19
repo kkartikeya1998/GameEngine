@@ -223,7 +223,7 @@ classDiagram
     StateMachine~IGameState~ "1" *-- "0..*" IGameState : unique_ptr stack
     IGameState <|-- GameplayState
     IGameState <|-- BattleState
-    BattleState --> GameSession : reference, steers it in a battle
+    BattleState --> GameSession : reference, steers it and draws the HUD in a battle
     IInteractionPresenter <|.. StateStackPresenter
     GameplayState "1" *-- "0..1" GameSession : unique_ptr
     GameplayState "1" *-- "1" StateStackPresenter

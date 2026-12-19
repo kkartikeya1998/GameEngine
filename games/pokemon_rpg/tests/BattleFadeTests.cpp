@@ -1,5 +1,5 @@
 // Tests for BattleFadeRenderer's maths (pokemon_rpg/state/BattleFadeRenderer.h,
-// trainer_battle T06b). The fade in a drawn frame: GameplayRendererTests.
+// trainer_battle T06b). The fade in a drawn frame: BattleHudRendererTests.
 #include <doctest/doctest.h>
 
 #include "pokemon_rpg/core/GameConfig.h"
