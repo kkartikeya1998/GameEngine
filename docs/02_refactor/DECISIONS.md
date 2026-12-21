@@ -2016,3 +2016,39 @@ Every signpost of a scenery runs `signs/<scene>`, one interaction for each scene
 ### D207: The new objects of a biome go into the image it has, not into one of their own · **Accepted** (owner, 2026-12-21); how is **Proposed** (session) · sceneries SN11
 `make_scenery_objects.py` draws them and writes them below the owner's art in `<Biome>_Objects.png`, with their frames and prefabs. The owner's part of the image is never touched.
 *Alternative:* an extension pack for each biome (a second image and sheet): the owner prefers one place for all.
+
+### D208: A Pokemon is drawn, and blocks, by its real height · **Accepted** (owner, 2026-12-21: by the actual size); the rule is **Proposed** (session) · wild_pokemon WP02
+The body is `0.5 * height^0.6` tiles, from 0.28 to 1.5; `import_pokemon.py` writes the `sprite.scale` that gives it, from the species' `height` and the body drawn in the `Idle` frames. The picture files stay as they are.
+*Alternatives:* true to scale: an Onix would be 29 times a Spearow; a size for each Pokemon by hand: nothing would keep them consistent.
+
+### D209: Opponents circle at a distance from edge to edge · **Proposed** (session) · wild_pokemon WP01, changes D129
+`battle.circle` is 1.25 tiles between the bodies, each taken as half the diagonal of its box, in place of 1.5 between the middles, and never farther than `reserveCircle`. So a large one is out of every dash's reach too. The reserves' circle and the battle's area (D139) stay.
+*Alternative:* 1.5 made larger for all: small ones would circle too far away, and the reserves out of the view.
+
+### D210: Seven Pokemon live in each biome, in four rarities · **Accepted** (owner, 2026-12-21) · wild_pokemon WP04–WP06
+Common in all three maps, uncommon in two, rare in one, ultra rare one at one spot. Who: [POKEMON.md](../20_wild_pokemon/POKEMON.md); the owner put Muk for Quagsire, Lapras for Piloswine and Dratini for Lapras.
+
+### D211: A biome's rarities are in its blueprint, which checks them · **Proposed** (session) · wild_pokemon WP06
+`make_sceneries.py` stops if the placements don't match. The game has no use for them yet.
+*Alternative:* an asset kind of its own: for a game that shows or rolls rarities.
+
+### D212: Caught and beaten Pokemon come back when the map is entered again · **Proposed** (session) · wild_pokemon WP06
+All, the ultra rare too, as beaten ones do today.
+
+### D213: A throw uses up a Pokeball, and every ball bounces on the ground · **Accepted** (owner, 2026-12-21) · wild_pokemon WP08, WP09
+Ten at the start. The ball bounces whether it hit a Pokemon or not; one that caught nobody lies there and can be picked up again.
+
+### D214: One can throw at Pokemon that walk about and in a battle · **Proposed** (session) · wild_pokemon WP08, WP10
+Not during a dialogue. Only wild ones can be caught.
+
+### D215: A team has six, with the one that is played · **Accepted** (owner, 2026-12-21) · wild_pokemon WP07, WP11
+With a full team no ball is thrown until one is released.
+
+### D216: The player's entity changes its Pokemon; the others are records on it · **Proposed** (session) · wild_pokemon WP07
+So the camera, the inventory, the input and the battle keep the id they know.
+*Alternative:* an entity for each, as in the opponents' teams: every place that holds the player's id would have to follow it.
+
+### D217: The exp goes to who fights when the opponent faints · **Proposed** (session) · wild_pokemon WP12
+
+### D218: After a battle that was won, the fainted stand up with 1 HP · **Accepted** (owner, 2026-12-21) · wild_pokemon WP12
+Nothing can revive yet. The leader leads again. When all have fainted the battle is lost, and all are healed, as the one is today.

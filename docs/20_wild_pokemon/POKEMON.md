@@ -1,0 +1,272 @@
+# The Pokemon
+
+Who lives in which biome, their data and what to download. The plan: [PLAN.md](PLAN.md).
+Stats, heights, types and yields come from PokeAPI (`/pokemon`, `/pokemon-species`, `/evolution-chain`, `/type`), read on 2026-12-21. The owner agreed
+on the Pokemon and their rarities (2026-12-21); the maps, levels, moves and evolution levels are proposals.
+
+## 1. Rarity
+
+| Rarity | Where |
+|---|---|
+| `common` | In all three maps of the biome |
+| `uncommon` | In two of them |
+| `rare` | In one |
+| `ultra rare` | One Pokemon, at one spot of one map |
+
+Each biome has seven: three common, two uncommon, one rare and one ultra rare. The two old maps, `route_1` and `viridian_forest`, stay as they are.
+
+## 2. Who lives where
+
+**Countryside**
+
+| Rarity | Pokemon | Maps | Levels | Types |
+|---|---|---|---|---|
+| common | Sentret | all | 3–6 | normal |
+| common | Oddish | all | 3–6 | grass, poison |
+| common | Starly | all | 3–5 | normal, flying |
+| uncommon | Mareep | village, route_2 | 4–6 | electric |
+| uncommon | Ponyta | route_1, route_2 | 4–6 | fire |
+| rare | Scyther | route_2 | 7–8 | bug, flying |
+| ultra rare | Snorlax | route_1, one spot | 10 | normal |
+
+**Swamp**
+
+| Rarity | Pokemon | Maps | Levels | Types |
+|---|---|---|---|---|
+| common | Wooper | all | 5–8 | water, ground |
+| common | Lotad | all | 5–8 | water, grass |
+| common | Croagunk | all | 6–9 | poison, fighting |
+| uncommon | Muk | village, route_2 | 8–9 | poison |
+| uncommon | Politoed (there already) | route_1, village | 7–9 | water |
+| rare | Toxicroak | route_1 | 9–10 | poison, fighting |
+| ultra rare | Goodra | route_2, one spot | 13 | dragon |
+
+**Frozen**
+
+| Rarity | Pokemon | Maps | Levels | Types |
+|---|---|---|---|---|
+| common | Swinub | all | 6–9 | ice, ground |
+| common | Snorunt | all | 6–9 | ice |
+| common | Spheal | all | 6–9 | ice, water |
+| uncommon | Lapras | route_1, route_2 | 8–10 | water, ice |
+| uncommon | Sneasel | village, route_2 | 7–9 | dark, ice |
+| rare | Dratini | route_2 | 10–11 | dragon |
+| ultra rare | Mamoswine | route_1, one spot | 14 | ice, ground |
+
+**Cave**
+
+| Rarity | Pokemon | Maps | Levels | Types |
+|---|---|---|---|---|
+| common | Zubat | all | 7–9 | poison, flying |
+| common | Geodude | all | 7–10 | rock, ground |
+| common | Aron | all | 7–10 | steel, rock |
+| uncommon | Graveler | route_1, route_2 | 9–11 | rock, ground |
+| uncommon | Lairon | village, route_2 | 9–11 | steel, rock |
+| rare | Aggron | route_2 | 12–13 | steel, rock |
+| ultra rare | Onix | route_1, one spot | 14 | rock, ground |
+
+**Volcano**
+
+| Rarity | Pokemon | Maps | Levels | Types |
+|---|---|---|---|---|
+| common | Slugma | all | 9–12 | fire |
+| common | Numel | all | 9–12 | fire, ground |
+| common | Houndour | all | 9–11 | dark, fire |
+| uncommon | Magmar | route_1, route_2 | 11–13 | fire |
+| uncommon | Houndoom | village, route_2 | 11–13 | dark, fire |
+| rare | Camerupt | route_1 | 12–14 | fire, ground |
+| ultra rare | Charizard (there already) | route_2, one spot | 16 | fire, flying |
+
+Starly and Zubat fly (`s.flyer`); Scyther has no `Hover` animation, so it walks. Aron, Lairon and Aggron share the cave,
+so that the sizes show.
+
+## 3. To download
+
+33 folders, from the PMD sprite collection: <https://sprites.pmdcollab.org>, by number, or the folder
+`https://github.com/PMDCollab/SpriteCollab/tree/master/sprite/<number>`. Each goes unchanged, with **all** its files, into `games/pokemon_rpg/assets/textures/pokemon/<folder>/`.
+
+| Number | Folder | Biome |
+|---|---|---|
+| 0161 | `sentret` | Countryside |
+| 0043 | `oddish` | Countryside |
+| 0396 | `starly` | Countryside |
+| 0179 | `mareep` | Countryside |
+| 0077 | `ponyta` | Countryside |
+| 0123 | `scyther` | Countryside |
+| 0143 | `snorlax` | Countryside |
+| 0194 | `wooper` | Swamp |
+| 0270 | `lotad` | Swamp |
+| 0453 | `croagunk` | Swamp |
+| 0089 | `muk` | Swamp |
+| 0454 | `toxicroak` | Swamp |
+| 0706 | `goodra` | Swamp |
+| 0220 | `swinub` | Frozen |
+| 0361 | `snorunt` | Frozen |
+| 0363 | `spheal` | Frozen |
+| 0131 | `lapras` | Frozen |
+| 0215 | `sneasel` | Frozen |
+| 0147 | `dratini` | Frozen |
+| 0473 | `mamoswine` | Frozen |
+| 0041 | `zubat` | Cave |
+| 0074 | `geodude` | Cave |
+| 0304 | `aron` | Cave |
+| 0075 | `graveler` | Cave |
+| 0305 | `lairon` | Cave |
+| 0306 | `aggron` | Cave |
+| 0095 | `onix` | Cave |
+| 0218 | `slugma` | Volcano |
+| 0322 | `numel` | Volcano |
+| 0228 | `houndour` | Volcano |
+| 0126 | `magmar` | Volcano |
+| 0229 | `houndoom` | Volcano |
+| 0323 | `camerupt` | Volcano |
+
+Checked on 2026-12-21 with copies outside the project: `import_pokemon.py` reads all 33. Each has `Idle`, `Walk`, `Attack`, `Hurt`, `Sleep` and `Hop`. Many have no `Faint`, as seven of ours today: a faint
+then plays `hurt` (D176). One needs a change of the script: Zubat's `Hover` is a copy of `Shoot`, which it doesn't import, so Zubat would fly with its walk (WP04).
+
+## 4. Species data
+
+`height` is in metres. `growth` in the game's names (PokeAPI's `medium` is `mediumFast`).
+
+| Pokemon | Height | HP | Atk | Def | SpA | SpD | Spe | `baseExp` | `growth` | Moves |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sentret | 0.8 | 35 | 46 | 34 | 35 | 45 | 20 | 43 | mediumFast | tackle, bite |
+| Oddish | 0.5 | 45 | 50 | 55 | 75 | 65 | 30 | 64 | mediumSlow | tackle, acid, seed_bomb |
+| Starly | 0.3 | 40 | 55 | 30 | 30 | 30 | 60 | 49 | mediumSlow | tackle, wing_attack |
+| Mareep | 0.6 | 55 | 40 | 40 | 65 | 45 | 35 | 56 | mediumSlow | tackle, thunder_shock |
+| Ponyta | 1.0 | 50 | 85 | 55 | 65 | 65 | 90 | 82 | mediumFast | tackle, ember, flamethrower |
+| Scyther | 1.5 | 70 | 110 | 80 | 55 | 80 | 105 | 100 | mediumFast | tackle, bug_bite, wing_attack |
+| Snorlax | 2.1 | 160 | 110 | 65 | 65 | 110 | 30 | 189 | slow | tackle, bite, bulldoze |
+| Wooper | 0.4 | 55 | 45 | 45 | 25 | 25 | 15 | 42 | mediumFast | tackle, water_gun, bulldoze |
+| Lotad | 0.5 | 40 | 30 | 30 | 40 | 50 | 30 | 44 | mediumSlow | tackle, water_gun, seed_bomb |
+| Croagunk | 0.7 | 48 | 61 | 40 | 61 | 40 | 50 | 60 | mediumFast | tackle, acid, force_palm |
+| Muk | 1.2 | 105 | 105 | 75 | 65 | 100 | 50 | 175 | mediumFast | tackle, acid, bulldoze |
+| Toxicroak | 1.3 | 83 | 106 | 65 | 86 | 65 | 85 | 172 | mediumFast | tackle, acid, force_palm, bite |
+| Goodra | 2.0 | 90 | 100 | 70 | 110 | 150 | 80 | 270 | slow | tackle, dragon_pulse, whirlpool, surf |
+| Swinub | 0.4 | 50 | 50 | 40 | 30 | 30 | 50 | 50 | slow | tackle, ice_shard, bulldoze |
+| Snorunt | 0.7 | 50 | 50 | 50 | 50 | 50 | 50 | 60 | mediumFast | tackle, ice_shard, bite |
+| Spheal | 0.8 | 70 | 40 | 50 | 55 | 50 | 25 | 58 | mediumSlow | tackle, water_gun, ice_shard |
+| Lapras | 2.5 | 130 | 85 | 80 | 85 | 95 | 60 | 187 | slow | tackle, ice_shard, water_gun, surf |
+| Sneasel | 0.9 | 55 | 95 | 55 | 35 | 75 | 115 | 86 | mediumSlow | tackle, bite, ice_shard |
+| Dratini | 1.8 | 41 | 64 | 45 | 50 | 50 | 50 | 60 | slow | tackle, dragon_pulse, whirlpool |
+| Mamoswine | 2.5 | 110 | 130 | 80 | 70 | 60 | 80 | 239 | slow | tackle, ice_shard, bulldoze, rock_throw |
+| Zubat | 0.8 | 40 | 45 | 35 | 30 | 40 | 55 | 49 | mediumFast | tackle, wing_attack, acid |
+| Geodude | 0.4 | 40 | 80 | 100 | 30 | 30 | 20 | 60 | mediumSlow | tackle, rock_throw, bulldoze |
+| Aron | 0.4 | 50 | 70 | 100 | 40 | 40 | 30 | 66 | slow | tackle, metal_claw, rock_throw |
+| Graveler | 1.0 | 55 | 95 | 115 | 45 | 45 | 35 | 137 | mediumSlow | tackle, rock_throw, bulldoze |
+| Lairon | 0.9 | 60 | 90 | 140 | 50 | 50 | 40 | 151 | slow | tackle, metal_claw, rock_throw |
+| Aggron | 2.1 | 70 | 110 | 180 | 60 | 60 | 50 | 239 | slow | tackle, metal_claw, rock_throw, bulldoze |
+| Onix | 8.8 | 35 | 45 | 160 | 30 | 45 | 70 | 77 | mediumFast | tackle, rock_throw, bulldoze |
+| Slugma | 0.7 | 40 | 40 | 40 | 70 | 40 | 20 | 50 | mediumFast | tackle, ember, lava_plume |
+| Numel | 0.7 | 60 | 60 | 40 | 65 | 45 | 35 | 61 | mediumFast | tackle, ember, bulldoze |
+| Houndour | 0.6 | 45 | 60 | 30 | 80 | 50 | 65 | 66 | slow | tackle, ember, bite |
+| Magmar | 1.3 | 65 | 95 | 57 | 100 | 85 | 93 | 173 | mediumFast | tackle, ember, flamethrower, lava_plume |
+| Houndoom | 1.4 | 75 | 90 | 50 | 110 | 80 | 95 | 175 | slow | tackle, bite, flamethrower |
+| Camerupt | 1.9 | 70 | 100 | 70 | 105 | 75 | 40 | 161 | mediumFast | tackle, ember, lava_plume, bulldoze |
+
+Heights of the twelve there are: Bulbasaur 0.7, Ivysaur 1.0, Venusaur 2.0, Charmander 0.6, Charmeleon 1.1, Charizard 1.7, Squirtle 0.5, Wartortle 1.0, Blastoise 1.6, Spearow 0.3, Fearow 1.2, Politoed 1.1.
+
+### Evolutions
+
+Only within the Pokemon we have: Wooper, Swinub, Dratini and others stay as they are until their next stage is there. The starters evolve at 7 and 10 in place of 16 and 36, so the others are lowered too.
+
+| From | Into | Level (proposed) | In the original games |
+|---|---|---|---|
+| Croagunk | Toxicroak | 12 | 37 |
+| Geodude | Graveler | 10 | 25 |
+| Aron | Lairon | 11 | 32 |
+| Lairon | Aggron | 14 | 42 |
+| Numel | Camerupt | 12 | 33 |
+| Houndour | Houndoom | 10 | 24 |
+
+## 5. Types
+
+Nine new ones: `electric`, `bug`, `ground`, `fighting`, `dragon`, `ice`, `dark`, `rock`, `steel`. The six there are get entries against them. All fifteen files as they will be:
+
+| Type | `strong` (x2) | `weak` (x0.5) | `immune` (x0) |
+|---|---|---|---|
+| normal | – | rock, steel | – |
+| fire | bug, steel, grass, ice | rock, fire, water, dragon | – |
+| water | ground, rock, fire | water, grass, dragon | – |
+| grass | ground, rock, water | flying, poison, bug, steel, fire, grass, dragon | – |
+| flying | fighting, bug, grass | rock, steel, electric | – |
+| poison | grass | poison, ground, rock | steel |
+| electric | flying, water | grass, electric, dragon | ground |
+| bug | grass, dark | fighting, flying, poison, steel, fire | – |
+| ground | poison, rock, steel, fire, electric | bug, grass | flying |
+| fighting | normal, rock, steel, ice, dark | flying, poison, bug | – |
+| dragon | dragon | steel | – |
+| ice | flying, ground, grass, dragon | steel, fire, water, ice | – |
+| dark | – | fighting, dark | – |
+| rock | flying, bug, fire, ice | fighting, ground, steel | – |
+| steel | rock, ice | steel, fire, water, electric | – |
+
+## 6. New moves
+
+A type is only half there without a move of it, and `flying` has none today. All use motions that exist, so none needs C++. The art is from the effect pack the game uses already
+([move effects](../15_move_effects/README.md)). Numbers are set in WP03 beside those of the moves there are.
+
+| Move | Type | Category | Motion | Art (candidates) |
+|---|---|---|---|---|
+| `thunder_shock` | electric | special | projectile | `lightning/lightning-cast`, `projectiles/lightning-bolt-flight`, `-impact` |
+| `ice_shard` | ice | physical | projectile | `ice/ice-cast`, `projectiles/ice-shard-flight`, `-impact` |
+| `dragon_pulse` | dragon | special | projectile | `projectiles/arcane-bolt-flight`, `-impact` |
+| `rock_throw` | rock | physical | projectile | `impacts/rock-shatter`; the flying stone is cut from `nature/boulder-toss` or drawn |
+| `bulldoze` | ground | physical | burst around the user, `groundOnly` | `impacts/shockwave-ring` or `ground-slam` |
+| `bug_bite` | bug | physical | dash | `impacts/punch-hit` |
+| `force_palm` | fighting | physical | dash | `melee/palm-strike-burst` |
+| `bite` | dark | physical | dash | `melee/shadow-claw` |
+| `metal_claw` | steel | physical | dash | `impacts/metal-clang` or `melee/dual-claw-rend` |
+| `wing_attack` | flying | physical | dash | `wind/air-burst` |
+
+## 7. Sizes
+
+The rule is in [PLAN.md](PLAN.md#sizes). *Now* and *then* are the size of the body in tiles, *scale* is the `sprite.scale` that the import script would write.
+
+| Pokemon | Height (m) | Now | Then | Scale | Width of the box (tiles) |
+|---|---|---|---|---|---|
+| Spearow | 0.3 | 0.28 | 0.28 | 1.02 | 0.13 |
+| Starly | 0.3 | 0.28 | 0.28 | 1.00 | 0.12 |
+| Aron | 0.4 | 0.28 | 0.29 | 1.04 | 0.23 |
+| Geodude | 0.4 | 0.31 | 0.29 | 0.92 | 0.20 |
+| Swinub | 0.4 | 0.26 | 0.29 | 1.10 | 0.24 |
+| Wooper | 0.4 | 0.29 | 0.29 | 0.99 | 0.22 |
+| Lotad | 0.5 | 0.26 | 0.33 | 1.25 | 0.27 |
+| Oddish | 0.5 | 0.27 | 0.33 | 1.23 | 0.15 |
+| Squirtle | 0.5 | 0.30 | 0.33 | 1.09 | 0.24 |
+| Charmander | 0.6 | 0.31 | 0.37 | 1.19 | 0.26 |
+| Houndour | 0.6 | 0.33 | 0.37 | 1.11 | 0.24 |
+| Mareep | 0.6 | 0.33 | 0.37 | 1.13 | 0.25 |
+| Bulbasaur | 0.7 | 0.30 | 0.40 | 1.33 | 0.29 |
+| Croagunk | 0.7 | 0.30 | 0.40 | 1.33 | 0.29 |
+| Numel | 0.7 | 0.32 | 0.40 | 1.28 | 0.28 |
+| Slugma | 0.7 | 0.31 | 0.40 | 1.31 | 0.29 |
+| Snorunt | 0.7 | 0.32 | 0.40 | 1.27 | 0.28 |
+| Sentret | 0.8 | 0.38 | 0.44 | 1.15 | 0.25 |
+| Spheal | 0.8 | 0.28 | 0.44 | 1.56 | 0.34 |
+| Zubat | 0.8 | 0.34 | 0.44 | 1.29 | 0.16 |
+| Lairon | 0.9 | 0.36 | 0.47 | 1.29 | 0.45 |
+| Sneasel | 0.9 | 0.39 | 0.47 | 1.20 | 0.26 |
+| Graveler | 1.0 | 0.38 | 0.50 | 1.32 | 0.29 |
+| Ivysaur | 1.0 | 0.32 | 0.50 | 1.54 | 0.34 |
+| Ponyta | 1.0 | 0.32 | 0.50 | 1.57 | 0.20 |
+| Wartortle | 1.0 | 0.34 | 0.50 | 1.49 | 0.33 |
+| Charmeleon | 1.1 | 0.33 | 0.53 | 1.61 | 0.35 |
+| Politoed | 1.1 | 0.36 | 0.53 | 1.48 | 0.32 |
+| Fearow | 1.2 | 0.39 | 0.56 | 1.42 | 0.31 |
+| Muk | 1.2 | 0.36 | 0.56 | 1.53 | 0.53 |
+| Magmar | 1.3 | 0.42 | 0.59 | 1.41 | 0.31 |
+| Toxicroak | 1.3 | 0.36 | 0.59 | 1.64 | 0.36 |
+| Houndoom | 1.4 | 0.45 | 0.61 | 1.37 | 0.30 |
+| Scyther | 1.5 | 0.43 | 0.64 | 1.47 | 0.32 |
+| Blastoise | 1.6 | 0.41 | 0.66 | 1.62 | 0.56 |
+| Charizard | 1.7 | 0.43 | 0.69 | 1.59 | 0.55 |
+| Dratini | 1.8 | 0.34 | 0.71 | 2.07 | 0.45 |
+| Camerupt | 1.9 | 0.39 | 0.73 | 1.90 | 0.42 |
+| Goodra | 2.0 | 0.44 | 0.76 | 1.74 | 0.60 |
+| Venusaur | 2.0 | 0.39 | 0.76 | 1.94 | 0.67 |
+| Aggron | 2.1 | 0.48 | 0.78 | 1.63 | 0.56 |
+| Snorlax | 2.1 | 0.41 | 0.78 | 1.91 | 0.66 |
+| Lapras | 2.5 | 0.59 | 0.87 | 1.48 | 0.51 |
+| Mamoswine | 2.5 | 0.48 | 0.87 | 1.81 | 0.62 |
+| Onix | 8.8 | 0.75 | 1.50 | 2.01 | 0.69 |
