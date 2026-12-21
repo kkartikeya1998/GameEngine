@@ -2,23 +2,23 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP08, the throw
+## Next step: WP09, catching outside a battle
 
-On the branch `wild_pokemon`. WP01 to WP06 are done. WP07 is built and waits for the owner's test run and a look at the game (below); then set it to `done`. WP08 is size M.
+On the branch `wild_pokemon`. WP01 to WP07 are done. WP08 is built and waits for the owner's test run and a look at the game (below); then set it to `done`. WP09 is size M.
 
-**What** ([PLAN.md](PLAN.md#throwing-and-catching), D213, D214). P in both keymaps, `throwBall` in the actor's intent, `ThrownBallComponent` and `ThrownBallSystem` (pure): the arc, the spin, the shadow, the hit, the bounce on the ground. The ball falls off everyone it hits,
-for now, and lies there as an item. `capture` in `game.json`; 10 balls at the start.
+**What** ([PLAN.md](PLAN.md#throwing-and-catching), D213 to D215). `CaptureService` takes a wild Pokemon that is hit out of the world and puts it into the team, in that step. The picture: it turns white and goes into the ball, which falls and bounces as any other; "Caught Mareep!".
+A trained one and the fox still let it fall off. In a battle too, until WP10.
 
 **Looked up in the source:**
-- **The press:** `PlayerInput::steer` copies each press by hand, so `throwBall` needs its line there, and one in `ActorIntentComponent::clearPresses`. It carries its aim, as `AttackRequest` does.
-- **The aim:** only `BattleState` turns the mouse into a place in the world (`windowToWorld` with `cameraView()`); `ExplorationState` has none yet.
-- **The keymaps:** what both have in common is `makeShared` in `GameplayBindings.cpp`. P is free.
-- **The bounce:** `DropBounce` starts with a jump up, and its item's place is fixed. A ball comes down from its arc, so it needs the landings only. `ItemPickup` waits for `hasLanded`, and in a battle takes only what has a `DroppedComponent` (D185).
-- **The item on the ground:** `prefabs/items/pokeball` is there. `DropService::drop` finds a free spot for what it drops; a ball can land in a tree or in water.
-- **Using one up:** `InventoryService::take` is all or nothing. The player's prefab has an empty `inventory`, which takes no contents, so the 10 need a place: a key in the component or in `game.json`.
-- **A full team:** `PartyService::isFull`.
+- **The hit:** `ThrownBallSystem::fly` stops at the first body and keeps only how far along that is (`firstBody`). It has to say who it was; the system can't call the service (ecs, domain), so the schedule hands it on, as `hits` does for the moves (D51).
+- **The order:** `ThrownBall` runs before `InteractionDetect` and `ProximityDetect` in the step, so who is caught is gone before a script can start with it (PLAN.md, *Risks*). `ProximityDetect` runs in a battle too.
+- **Who is wild:** `WildComponent`. The leader of a team has a `TeamComponent`.
+- **Into the team:** `CreatureRecord::of(registry, entity)`, then `PartyService::add`, then `destroy`. The record keeps its HP and moves. The team can't fill up while the ball flies: only one is in the air.
+- **The picture:** `FaintEffect::spawn` makes one of who has left (D176), a one-shot that plays on under an overlay. White is `SpriteFlashComponent`; the renderer can stretch what has an `EffectPoseComponent`.
+- **A flock:** `SwarmSystem` gives the lead to the next living member when the leader is gone (D121), so a caught one should be no more than a dead one. A test for it.
+- **The ball:** one that caught somebody mustn't become an item. Today its item components are on it from the throw.
 
-**To say to the owner before it is built:** where the 10 balls of the start are written down, and what becomes of a ball that lands where nobody can walk (proposal: it lies at the nearest free spot, as a drop does).
+**To say to the owner before it is built:** what becomes of a ball that caught somebody after it bounced (proposal: it lies there for a moment and is gone, as it is used up, D213).
 
 ## Status
 
@@ -33,8 +33,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP04 | Countryside and swamp: looked at | done | `c09aea5b` | 2026-12-21 | Seen in the game by the owner. Ponyta's box and shadow were a bird's (D222); the other twelve stay as they are |
 | WP05 | Frozen, cave and volcano: looked at | done | – | 2026-12-21 | Seen in the game by the owner. Nothing needed a change |
 | WP06 | They live in the biomes | done | `dd273d05` | 2026-12-21 | 97 Pokemon in the 15 maps, 5 to 8 in each. The owner saw the maps as pictures and agreed. With the stairs (D223) and the ultra rares' spots (D224) |
-| WP07 | The team as data ⚑ | done, tests pending | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
-| WP08 | The throw | todo | | | |
+| WP07 | The team as data ⚑ | done | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
+| WP08 | The throw | done, tests pending | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
 | WP09 | Catching outside a battle | todo | | | |
 | WP10 | Catching in a battle ⚑ | todo | | | |
 | WP11 | The team screen | todo | | | |
@@ -64,6 +64,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP08 | The throw, without a catch yet. The owner's tests pass for WP07 and the game looks good to them. They answered both open questions: the fox gives the ten balls, and a ball lies at the nearest free spot. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-22 | WP07 | The team without a screen. A record has the five components a creature has; the `creature` component, F9 and later a caught one are made from it. The new leader and the old one change places. Arrivals tried with a script for all 70: nobody gets stuck. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-21 | WP06 | All five biomes in one session, no split. Tables in the blueprints, checked by `sceneries/residents.py`; tried with broken tables on a copy. `s.wild` takes the place of the feet. `preview_scene.py --check` walks with two boxes, measures from box to box and takes a second. The owner's first run failed on two exits at the south edge, by a mistake in the new test: it kept the position on the map, where the game keeps the box. Fixed; Debug and Release build without warnings, the owner's tests pass, and the game looks good to them, with no errors in the log |
 | 2026-12-21 | WP05 | The 20 drawn and measured as in WP04. Nothing changed: what stands out (Onix's head beyond its box, Zubat on the ground while it is hurt) is the pack's art |
