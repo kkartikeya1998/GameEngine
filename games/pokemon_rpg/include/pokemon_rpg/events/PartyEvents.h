@@ -18,10 +18,11 @@ enum class PartyChange : std::uint8_t
     Joined,   // one more waits in the team
     Leads,    // one that waited is the player's Pokemon now, and the one before waits
     Released, // one that waited is gone
+    Moved,    // one that waits has another place among them
 };
 
 /// PartyService: the team of `player` changed. `species` is who joined, leads
-/// now or was released.
+/// now, was released or moved.
 struct PartyChanged
 {
     engine::EntityID player;

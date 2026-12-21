@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <memory>
+
 #include "engine/input/KeyBindings.h"
 #include "engine/state/IGameState.h"
 #include "pokemon_rpg/state/GameplayIntent.h"
@@ -28,9 +31,12 @@ class ExplorationState : public engine::IGameState
 public:
     // `session` is GameplayState's, which is below this one on the stack and so
     // outlives it; `player` and `inventory` (for the inventory menu) are the session's.
-    // Application owns `assets`, which outlives every state.
+    // Application owns `assets`, which outlives every state. `makeTeam` makes the
+    // team's screen for the player there is when it is called, so this state needn't
+    // be able to change the team.
+    using MakeTeamFn = std::function<std::unique_ptr<engine::IGameState>()>;
     ExplorationState(UiContext ui, const engine::AssetDatabase &assets, const GameSession &session,
-                     PlayerInput &player, InventoryService &inventory);
+                     PlayerInput &player, InventoryService &inventory, MakeTeamFn makeTeam);
 
     void onEnter() override;
     void onExit() override;
@@ -50,7 +56,11 @@ private:
     const GameSession &session_;
     PlayerInput &player_;
     InventoryService &inventory_;
+    MakeTeamFn makeTeam_;
     engine::KeyBindings<GameplayIntent> bindings_; // GameplayBindings::makeExploration()
+    // Pushes the menu `intent` asks for, one at most. Returns whether it did.
+    bool openMenu(const GameplayIntent &intent);
+
     bool openedMenu_ = false;
 };
 

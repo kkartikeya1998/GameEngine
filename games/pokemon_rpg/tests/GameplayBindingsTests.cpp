@@ -79,7 +79,7 @@ TEST_CASE("GameplayBindings: exploration and battle share movement, sprint, jump
     }
 }
 
-TEST_CASE("GameplayBindings: exploration has no attack, a battle no interact, and neither a debug key")
+TEST_CASE("GameplayBindings: exploration has no attack, a battle no interact and no team screen, and neither a debug key")
 {
     const KeyBindings<GameplayIntent> exploration = GameplayBindings::makeExploration();
     const KeyBindings<GameplayIntent> battle = GameplayBindings::makeBattle();
@@ -92,6 +92,8 @@ TEST_CASE("GameplayBindings: exploration has no attack, a battle no interact, an
 
     CHECK(pollWith(exploration, {Key::E}).control.interact);
     CHECK_FALSE(pollWith(battle, {Key::E}).control.interact);
+    CHECK(pollWith(exploration, {Key::T}).openTeam);
+    CHECK_FALSE(pollWith(battle, {Key::T}).openTeam);
 
     for (const KeyBindings<GameplayIntent> &bindings : {exploration, battle})
     {

@@ -21,12 +21,13 @@ HudBar HudBar::at(Vec2f topLeft, Vec2f size, float borderWidth, float fraction)
                   FloatRect{inside, {std::clamp(fraction, 0.f, 1.f) * size.x, size.y}}};
 }
 
-void HudBar::submit(RenderSystem &renderSystem, Color borderColor, Color backgroundColor, Color fillColor) const
+void HudBar::submit(RenderSystem &renderSystem, Color borderColor, Color backgroundColor, Color fillColor,
+                    float z) const
 {
     // Same layer and z for every part: they draw in submission order.
-    const auto rect = [&renderSystem](const FloatRect &r, Color color)
+    const auto rect = [&renderSystem, z](const FloatRect &r, Color color)
     {
-        renderSystem.submitRect(RenderLayer::ScreenOverlay, 0.f, r.position.x, r.position.y, r.size.x, r.size.y, color,
+        renderSystem.submitRect(RenderLayer::ScreenOverlay, z, r.position.x, r.position.y, r.size.x, r.size.y, color,
                                 /*screenSpace=*/true);
     };
     if (border.size.x > background.size.x)

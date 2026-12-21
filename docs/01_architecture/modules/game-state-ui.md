@@ -8,7 +8,7 @@ every layer up to `session`, and each other.
 The screens on the engine's state stack and the menu helpers they draw with. `GameplayState` owns the
 `GameSession`, ticks it and has its `GameplayRenderer` draw the world. Right above it is always one state with the player's controls and menus, which turns keys into a `GameplayIntent`:
 `ExplorationState` (D199), or while a battle runs `BattleState`, with the battle's HUD too; the world goes on below (D179). Overlays (`PauseState`,
-`InventoryState`, `DialogueState`) are pushed on top; they get a `UiContext` and the services they use (`InventoryService&`),
+`InventoryState`, `TeamState`, `DialogueState`) are pushed on top; they get a `UiContext` and the services they use (`InventoryService&`),
 never the `GameContext` (D196) nor the `Registry`. States are built only through `StateFactory`. `StateStackPresenter` implements the
 domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutionPresenter` by pushing the dialogues and
 `EvolutionState` around an evolution ([game-progression](game-progression.md)).
@@ -18,7 +18,7 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | Type | Role |
 |---|---|
 | `GameplayState` | The bottom of the stack: hosts the world, and steers nobody. Owns the Debug keys (`debug_`, a `KeyBindings<GameplayIntent>`), a `GameplayRenderer`, `StateStackPresenter`, `unique_ptr<GameSession>`, `optional<FeedbackPopups>` and `optional<LevelUpNotice>` (made in `onEnter`, the last two after the session; reset in `onExit`, the session last), and a `CameraShake`, which it feeds from `CombatantDamaged` and advances by the frame dt, also in `updateBlocked` (D191), which lets the effects and popups play out (`GameSession::tickUnderOverlay`) unless the overlay stills them (D199). Each update advances the notice by the frame dt, ticks the session, and renders by `renderer_.render(renderSystem, session, font_, levelUp_->shown(), shake_.offset())`. `onEnter` pushes `ExplorationState`, entered in the same update. `followMode`, before and after the tick, asks `battles().isRunning()` and, if the state in control (`control_`) doesn't match, replaces it where it stands by the other one (`StateMachine::replace(which, state)`, never a pop or a push: a loss has just pushed its dialogue, which stays on top) (D182, D199). `session()`: for tests. Debug F7 grants the player `ProgressionService::toNextLevel` (E05), F8 teaches it four of the newer moves (`kDebugMoves`) (`GameSession::teachPlayer`), F9 adds a Pokemon to the team at the leader's level (the species with a form, one after the other by id; in a full team in the place of the first who waits), F10 has each of the team lead in turn (`GameSession::changeLeader`; wild_pokemon WP07). |
-| `ExplorationState` | The player's side of the world outside a battle (state_cleanup SC05, D199): polls `makeExploration()`, opens Pause and Inventory (`PlayerMenus`) or else steers by the session's `PlayerInput`, a throw press (P) aimed by `mouseAim` (wild_pokemon WP08). It is given a `UiContext`, the assets, a `const GameSession&` (for the player's id), the `PlayerInput&` and the `InventoryService&`. `blocksUpdateBelow()` and `stillsBelow()` are as `BattleState`'s. It draws nothing: the player's HUD is seen in a battle too, so it is `GameplayRenderer`'s. |
+| `ExplorationState` | The player's side of the world outside a battle (state_cleanup SC05, D199): polls `makeExploration()`, opens Pause and Inventory (`PlayerMenus`) or the team's screen (T, wild_pokemon WP11; not if a battle has just begun) or else steers by the session's `PlayerInput`, a throw press (P) aimed by `mouseAim` (wild_pokemon WP08). It is given a `UiContext`, the assets, a `const GameSession&` (for the player's id), the `PlayerInput&`, the `InventoryService&` and a function that makes the `TeamState`, so it can't change the team itself. `blocksUpdateBelow()` and `stillsBelow()` are as `BattleState`'s. It draws nothing: the player's HUD is seen in a battle too, so it is `GameplayRenderer`'s. |
 | `BattleState` | The player's side of a battle (battle_state BS05, D179): polls `makeBattle()`, opens Pause and Inventory (`PlayerMenus`), sets the aim of an attack press and of a throw press (P) by `mouseAim` (`MouseAim.h`): `windowToWorld(mouse, window size, session.cameraView())`, the view the last frame was drawn with (one frame of camera lag, B10) but without its shake (D191), and steers by the session's `PlayerInput`. It is given a `const GameSession&`, the `PlayerInput&`, the `InventoryService&`, a `UiContext`, the assets, the events and the config, so it can't tick the session or change its world (state_cleanup SC02, D197). `blocksUpdateBelow()` and `stillsBelow()` are true only in a frame in which it opened a menu, so the world and its effects stop at once. It is made with `GameplayState`'s font and owns a `BattleHudRenderer` and the `SendOutNotice`, which it advances by the frame dt, but not in a frame in which it opened a menu, as the world stands still then; `render` draws the battle's HUD with both (BS06). |
 | `GameplayRenderer` | Draws one gameplay frame (R12): `render(renderSystem, const GameSession&, font, levelUp = nullopt, shake = {})` → the `CameraView` it used: the session's, moved by `shake` but not past the map's edge (D191). Holds only references (`ResourceCache&`, `const AssetDatabase&`, `const GameConfig&`, from `GameContext`), no state. In order: the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`), every sprite but a faint's picture in the hidden part of a blink (`FaintEffect::isHidden`, D176; `ShadowRenderer` leaves its shadow out too) (bottom-centred at its position raised by its `ElevationComponent::z` (a dropped item by its `DropBounceComponent::z`, D195; a thrown ball by its `ThrownBallComponent::z`, and turned by its `rotation` around the middle of its picture, wild_pokemon WP08), plus `SpriteFrameComponent::offset` × render scale, the clip's pivot, H02; its depth `spriteDepth(asset, pos)`, or with an elevation `spriteDepth(asset, pos, floor)` = max(that, `floor.depth + kFloorDepthStep`), so it draws in front of the box it is over or stands on, H04; with its `SpriteFlashComponent::white` as `flash`, E07; one that was just caught all red, smaller and nearer to the ball by `CatchEffect::poseOf`, D228; with an `EffectPoseComponent` raised by its z, stretched, turned and mirrored around that point, D160, D165, and only its rows above or below a line for one half of a ring, D167; Debug: its collider's footprint, at the position, and, when the box has a height, its top: the footprint raised by the top), a wave without art (`WaveRenderer`), in Debug the hit boxes of the moves (`MoveHitBoxRenderer`), entity text (only with a valid font; a centred one measured with `RenderSystem::textWidth`; its shadow, just before it at the same depth, or its border, 1 px, dark and as transparent as the text; EI04), `PlayerHudRenderer` (section 5.2). What a battle adds is `BattleHudRenderer`'s. |
 | `BattleHudRenderer` | Draws what is seen of the running battle beside its world (battle_state BS06): `render(renderSystem, const GameSession&, font, sentOut = nullopt)`, called by `BattleState::render`, so after `GameplayRenderer` in the same frame. Holds only references (`const AssetDatabase&`, `const InputManager&`, `const GameConfig&`), no state. In order: `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer` (the mouse through `RenderSystem::cameraView()`, the view this frame is drawn with, shaken or not, D191), `OpponentListRenderer`, `SendOutNoticeRenderer`, `BattleFadeRenderer`. In the Intro of a battle with a venue the health bars, the aim marker and the list wait until its field is there (trainer_battle T06b, D152). Nothing at all without a battle, as `BattleState` may be a frame behind (D182). |
@@ -42,16 +42,18 @@ domain's `IInteractionPresenter` port by pushing dialogue states, and `IEvolutio
 | `SendOutNoticeRenderer` | `submit(renderSystem, font, notice, playerHud)` (trainer_battle T06b): "Charmander joins in!" for each name, top centre in screen space on `ScreenOverlay` (z 0), one under the other, in the size, colour and margins of `playerHud`, fading over the second half. Nothing without a font. Pure parts: `text`, `position(viewport, width, line, config)`, `color`. |
 | `BattleFadeRenderer` | `submit(renderSystem, phase, progress)` (trainer_battle T06b, D152): in a battle's `Intro` and `Outro` one black rect over the screen on `ScreenOverlay`, z 0.5: over the HUD (0), under the panels of a menu (from 1). `opacity(phase, progress)` is the pure part: up to black at 0.4, down again from 0.6. Nothing when clear. |
 | `HudBar` | A bar of the HUD in screen px (group_battle G06): `at(topLeft, size, borderWidth, fraction)` gives its outline, background and fill; `submit(renderSystem, colours)` draws them on `ScreenOverlay`. |
-| `GameplayBindings::makeExploration()`, `makeBattle()`, `makeDebug()` | Both of the first: WASD/arrows move, LShift sprints, Space jumps, P throws a ball (`ThrowBallCommand`, Press, wild_pokemon WP08), Escape pauses, I opens the inventory. Only exploration: E interacts. Only battle: 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), a right click uses the last used one (`RepeatAttackCommand`). Debug, empty in Release: F5 cycles the scenes `route_1` and `viridian_forest` and F7 levels the player up (`DebugLevelUpCommand`), F8 gives it four of the newer moves (`DebugTeachMovesCommand`), F9 adds a Pokemon to the team (`DebugAddPokemonCommand`), F10 has the next one lead (`DebugNextLeaderCommand`). The F6 debug battle (B07) was removed in B12: content starts battles. |
+| `GameplayBindings::makeExploration()`, `makeBattle()`, `makeDebug()` | Both of the first: WASD/arrows move, LShift sprints, Space jumps, P throws a ball (`ThrowBallCommand`, Press, wild_pokemon WP08), Escape pauses, I opens the inventory. Only exploration: E interacts, T opens the team's screen (`OpenTeamCommand`, wild_pokemon WP11). Only battle: 1–4 use move slots 0–3 (`AttackCommand`, Press, B10), a right click uses the last used one (`RepeatAttackCommand`). Debug, empty in Release: F5 cycles the scenes `route_1` and `viridian_forest` and F7 levels the player up (`DebugLevelUpCommand`), F8 gives it four of the newer moves (`DebugTeachMovesCommand`), F9 adds a Pokemon to the team (`DebugAddPokemonCommand`), F10 has the next one lead (`DebugNextLeaderCommand`). The F6 debug battle (B07) was removed in B12: content starts battles. |
 | `MoveCommand`, `SprintCommand`, `JumpCommand`, `InteractCommand`, `AttackCommand(slot)` (sets `attack = AttackRequest{slot, {}}`; `SprintCommand`, `JumpCommand`, `InteractCommand` set `sprint`, `jump`, `interact`), `OpenPauseCommand`, `OpenInventoryCommand`, `CycleDebugMapCommand`, `DebugLevelUpCommand` | `ICommand<GameplayIntent>`: each sets one field. |
 | `PauseState` | Dims the screen and shows Continue / Quit. Escape or Continue pops it; Quit calls `InputManager::requestQuit`. |
 | `InventoryState` | Lists the player's stacks (`InventoryService::stacks`, names from `ItemMetadata`) plus Close. Confirm on an item calls `InventoryService::use` and refreshes the list. Escape or I closes it. |
+| `TeamState` | The player's team (wild_pokemon WP11, D215, D230): a row for each with its picture (`SpeciesPicture`), name, level, HP bar and HP, the leader first. `Mode`: `Team` (Up and Down choose), `Actions` (Make leader, Move, Release, Back; none for the leader), `Moving` (Up and Down move it, Enter leaves it, Escape puts it back), `Releasing` (No or Yes). It is given the `PartyService&` (`leader`, `others`, `move`, `release`) and `GameSession::changeLeader` as a function, whose `LeadError` it shows as a line. Escape and T go one step back, from `Team` out. |
+| `SpeciesPicture` | `of(content, assets, species, feet, maxHeight)`: the first frame of a species' form (`SessionContent::forms`), looking down, as a `ResolvedSprite` for `RenderSystem::submit` in screen space. The feet are where the form's `sortOffset` says. |
 | `DialogueState` | One text box at the bottom of the screen (its text wrapped to the box, `UISystem`). Enter, E or Escape calls `finish()`: pop itself, then run `onDone` once. `text()` (tests). |
 | `ChoiceState` | The question in the dialogue box, the options in a list above its right end. Up/Down move the cursor (wrapping), Enter or E picks, Escape picks the last option. `handle(MenuContext)` is one frame's input; `choose(index)` pops itself, then runs `onChosen` once. |
 | `UiContext` | What every overlay needs (state_cleanup SC01, D196): the input, the state stack, the resource cache and the UI font's path, as references; made from a `GameContext` by `uiContextOf`. `font()` asks the cache, which loads the font at the first call. |
 | `PlayerMenus` | `open(intent, ui, assets, inventory, player)`: pushes the pause menu or else the inventory, if the intent asks for one, and says whether it did. `ExplorationState` and `BattleState` both call it (state_cleanup SC02). |
 | `StateStackPresenter` | `(UiContext, const EvolutionConfig&)`. `showDialogue` → `push(makeDialogue(text, onDone))`; `showChoice` → `push(makeChoice(text, labels, onChosen))`; `showEvolution` (`IEvolutionPresenter`, E08/E09): dialogue "What? <Name> is evolving!" → `EvolutionState` → "Congratulations! Your <Name> evolved into <Into>!" or "Huh? <Name> stopped evolving!", then `onDone(evolved)`; no battle method: `GameplayState` puts `BattleState` in control by itself (D182), and `startBattle` was removed in B06. |
-| `StateFactory` | `makeGameplay(ctx)`; `makeExploration(ctx, session)` and `makeBattle(ctx, session, font)`, which hand their state only the parts of both that it uses; the overlays take a `UiContext`: `makePause(ui)`, `makeInventory(ui, assets, inventory, player)`, `makeDialogue(ui, text, onDone)`, `makeChoice(ui, text, labels, onChosen)`, `makeEvolution(ui, timing, evolution, view, onDone)` (E09). |
+| `StateFactory` | `makeGameplay(ctx)`; `makeExploration(ctx, session)` and `makeBattle(ctx, session, font)`, which hand their state only the parts of both that it uses; the overlays take a `UiContext`: `makePause(ui)`, `makeInventory(ui, assets, inventory, player)`, `makeTeam(ctx, session)`, `makeDialogue(ui, text, onDone)`, `makeChoice(ui, text, labels, onChosen)`, `makeEvolution(ui, timing, evolution, view, onDone)` (E09). |
 | `MenuInput` | `bindDefaults` (Up/Down/Enter/Escape) and `bindBackKey` for `KeyBindings<MenuContext>`. |
 | `MenuContext`, `NavigateUpCommand`, `NavigateDownCommand`, `ConfirmCommand`, `CancelCommand` | Menu intent and the commands that set it. |
 | `Panel<Ctx>`, `MenuOption<Ctx>` | A titled option list with a cursor; each option holds an `ICommand<Ctx>`. |
@@ -105,6 +107,11 @@ classDiagram
         -inventory_ InventoryService
         -panel_ Panel~InventoryActionContext~
     }
+    class TeamState {
+        -party_ PartyService
+        -changeLeader_ function
+        -mode_ Mode
+    }
     class DialogueState {
         -box_ DialogueBoxData
         -onDone_ function
@@ -144,6 +151,7 @@ classDiagram
     }
     class GameSession
     class InventoryService
+    class PartyService
     class PlayerInput
     class PlayerMenus {
         <<namespace>>
@@ -167,6 +175,7 @@ classDiagram
     IGameState <|-- BattleState
     IGameState <|-- PauseState
     IGameState <|-- InventoryState
+    IGameState <|-- TeamState
     IGameState <|-- DialogueState
     IInteractionPresenter <|.. StateStackPresenter
     GameplayState "1" *-- "1" StateStackPresenter
@@ -188,6 +197,9 @@ classDiagram
     ExplorationState ..> PlayerMenus : open
     BattleState ..> PlayerMenus : open
     PlayerMenus ..> StateFactory : makePause, makeInventory
+    ExplorationState ..> StateFactory : makeTeam, by a function
+    TeamState --> PartyService : reference, owned by the session below
+    TeamState --> UiContext : copy
     ExplorationState --> GameSession : const reference, owned by GameplayState below
     ExplorationState --> PlayerInput : reference, steer, owned by the session below
     ExplorationState --> InventoryService : reference, for the inventory menu
@@ -224,10 +236,10 @@ event bus, config, random, content manifest and session content. `GameplayState`
   `PlayerInput&` and the `InventoryService&` (D197). `ExplorationState` holds the same three. The session is `GameplayState`'s, below them on the stack. `GameplayState::control_` points back at the one that is there; only `followMode` takes it off, or
   the stack's `clear`, which then exits `GameplayState` too.
 - `InventoryState` holds `InventoryService&` from the session in the `GameplayState` below it. The overlay is above
-  it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first.
+  it on the stack, so it is popped (or, at shutdown, exited by `clear`, top to bottom) first. `TeamState` holds the `PartyService&` and calls the session's `changeLeader` for the same reason.
 - Fonts are `FontHandle`s from the engine `ResourceCache`, fetched in `onEnter` (gameplay) or asked for at every `render`
   (overlays, `UiContext::font`). The cache loads the font once and owns it.
-- Blocking: every state but `ExplorationState` and `BattleState` keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` calls `GameSession::tickUnderOverlay`, which only lets the effects of moves, the popups and a dropped item's bounce play out, and not under a state whose `stillsBelow()` is true: `PauseState`, `InventoryState`, and the state in control in the frame it opens one of them, D199)
+- Blocking: every state but `ExplorationState` and `BattleState` keeps the default `blocksUpdateBelow() == true` (the session doesn't tick under an overlay; `GameplayState::updateBlocked` calls `GameSession::tickUnderOverlay`, which only lets the effects of moves, the popups and a dropped item's bounce play out, and not under a state whose `stillsBelow()` is true: `PauseState`, `InventoryState`, `TeamState`, and the state in control in the frame it opens one of them, D199)
   and `blocksRenderBelow() == false` (the world stays visible). `DialogueState` states the `false` explicitly.
 
 ## 5. Runtime flow
@@ -298,7 +310,7 @@ everything in `RenderSystem::endFrame` ([engine-render](engine-render.md)).
 `PauseState` and `InventoryState` poll a `KeyBindings<MenuContext>`, call `UISystem::handleDefaultBack` (cancel pops
 the state), then `UISystem::handleNavigation`, which moves the cursor and on confirm executes the selected option's
 command with the state's action context (`PauseActionContext`, `InventoryActionContext`). Item use runs synchronously,
-so `InventoryState` rebuilds its options in the same frame.
+so `InventoryState` rebuilds its options in the same frame. `TeamState` polls the same bindings, but what a confirm does depends on its `Mode`, so its options carry no command.
 
 ## 6. Notes and risks
 
@@ -328,6 +340,6 @@ so `InventoryState` rebuilds its options in the same frame.
 | Player HUD | `games/pokemon_rpg/src/state/PlayerHudRenderer.cpp`, `games/pokemon_rpg/src/state/HudBar.cpp` |
 | The opponents' list | `games/pokemon_rpg/src/state/OpponentListRenderer.cpp` |
 | Key map | `games/pokemon_rpg/src/state/GameplayBindings.cpp` |
-| Overlays | `games/pokemon_rpg/src/state/PauseState.cpp`, `games/pokemon_rpg/src/state/InventoryState.cpp`, `games/pokemon_rpg/src/state/DialogueState.cpp` |
+| Overlays | `games/pokemon_rpg/src/state/PauseState.cpp`, `games/pokemon_rpg/src/state/InventoryState.cpp`, `games/pokemon_rpg/src/state/TeamState.cpp`, `games/pokemon_rpg/src/state/DialogueState.cpp` |
 | Presenter | `games/pokemon_rpg/src/state/StateStackPresenter.cpp` |
 | Menu helpers | `games/pokemon_rpg/include/pokemon_rpg/ui/UISystem.h`, `games/pokemon_rpg/src/ui/UISystem.cpp`, `games/pokemon_rpg/include/pokemon_rpg/ui/UILayoutResolver.h` |

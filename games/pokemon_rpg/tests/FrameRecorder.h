@@ -23,6 +23,7 @@ struct Frame
     std::vector<float> spriteFlash;             // of the CenterBottom sprites (entities), in order
     std::vector<engine::Vec2f> spritePositions; // of the same sprites, in order
     std::vector<engine::SpriteDraw> sprites;    // the same sprites, whole
+    std::vector<engine::SpriteDraw> hudSprites; // the screen's sprites, in order
     std::vector<engine::FloatRect> bars;        // the world rects that aren't the aim marker, in order
     std::optional<engine::FloatRect> aim;       // the aim marker
     std::vector<engine::FloatRect> debugRects;  // in order
@@ -41,7 +42,7 @@ struct Frame
 
 // Names each draw: "tile" (a top-left sprite), "sprite" (a bottom-centred
 // one), "ring", "bar", "aim", "text", "debug", "screen" (the switch to screen
-// space), "hud" (a screen rect) and "hud text".
+// space), "hud" (a screen rect), "hud sprite" and "hud text".
 class FrameRecorder : public engine::IRenderer
 {
 public:
@@ -60,7 +61,12 @@ public:
     }
     void drawSprite(const engine::SpriteDraw &sprite) override
     {
-        if (sprite.anchor == engine::RenderAnchor::TopLeft)
+        if (screen_)
+        {
+            frame_.add("hud sprite");
+            frame_.hudSprites.push_back(sprite);
+        }
+        else if (sprite.anchor == engine::RenderAnchor::TopLeft)
             frame_.add("tile");
         else
         {

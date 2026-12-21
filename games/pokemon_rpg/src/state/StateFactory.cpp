@@ -8,6 +8,7 @@
 #include "pokemon_rpg/state/EvolutionState.h"
 #include "pokemon_rpg/state/ExplorationState.h"
 #include "pokemon_rpg/state/GameplayState.h"
+#include "pokemon_rpg/state/TeamState.h"
 
 namespace pokemon_rpg
 {
@@ -26,7 +27,9 @@ namespace StateFactory
     std::unique_ptr<IGameState> makeExploration(const GameContext &ctx, GameSession &session)
     {
         return std::make_unique<ExplorationState>(uiContextOf(ctx), ctx.engine.assets, session, session.playerInput(),
-                                                  session.inventory());
+                                                  session.inventory(),
+                                                  // The context is only references, to what outlives every state.
+                                                  [ctx, &session] { return makeTeam(ctx, session); });
     }
 
     std::unique_ptr<IGameState> makeBattle(const GameContext &ctx, GameSession &session, FontHandle font)
@@ -44,6 +47,13 @@ namespace StateFactory
                                               EntityID player)
     {
         return std::make_unique<InventoryState>(ui, assets, inventory, player);
+    }
+
+    std::unique_ptr<IGameState> makeTeam(const GameContext &ctx, GameSession &session)
+    {
+        return std::make_unique<TeamState>(uiContextOf(ctx), ctx.engine.assets, ctx.config, ctx.sessionContent,
+                                           session.party(), session.player(),
+                                           [&session](std::size_t index) { return session.changeLeader(index); });
     }
 
     std::unique_ptr<IGameState> makeDialogue(UiContext ui, std::string text, std::function<void()> onDone)

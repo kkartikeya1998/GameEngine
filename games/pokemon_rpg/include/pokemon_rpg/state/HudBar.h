@@ -19,10 +19,10 @@ struct HudBar
     // is `topLeft`. `fraction` is clamped to 0..1.
     static HudBar at(engine::Vec2f topLeft, engine::Vec2f size, float borderWidth, float fraction);
 
-    // Submits it in screen space on RenderLayer::ScreenOverlay, outline first;
+    // Submits it in screen space on RenderLayer::ScreenOverlay at `z`, outline first;
     // no outline when it has no width, no fill when that is empty.
     void submit(engine::RenderSystem &renderSystem, engine::Color borderColor, engine::Color backgroundColor,
-                engine::Color fillColor) const;
+                engine::Color fillColor, float z = 0.f) const;
 };
 
 } // namespace pokemon_rpg

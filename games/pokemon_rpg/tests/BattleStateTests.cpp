@@ -48,6 +48,7 @@
 #include "pokemon_rpg/state/InventoryState.h"
 #include "pokemon_rpg/state/PauseState.h"
 #include "pokemon_rpg/state/StateFactory.h"
+#include "pokemon_rpg/state/TeamState.h"
 
 namespace pokemon_rpg
 {
@@ -101,6 +102,8 @@ namespace
             return "Pause";
         if (dynamic_cast<InventoryState *>(state))
             return "Inventory";
+        if (dynamic_cast<TeamState *>(state))
+            return "Team";
         return "?";
     }
 
@@ -458,6 +461,11 @@ TEST_SUITE("BattleState")
             key = Key::I;
             menu = "Inventory";
         }
+        SUBCASE("team")
+        {
+            key = Key::T;
+            menu = "Team";
+        }
         const Fixture::Effects effects = f.leaveEffects();
         f.checkPlayed(effects, 3, 3);
         const float age = f.registry().get<DropBounceComponent>(effects.item)->age;
@@ -669,6 +677,30 @@ TEST_SUITE("BattleState")
         CHECK(f.stack() == withPause);
         f.frame({Key::Escape});
         CHECK(f.stack() == below);
+    }
+
+    TEST_CASE("T opens the team's screen outside a battle only, not in the frame in which one has just begun either (WP11)")
+    {
+        Fixture f;
+        f.frame({Key::T});
+        CHECK(f.stack() == Stack{"Gameplay", "Exploration", "Team"});
+        f.frame({Key::T});
+        REQUIRE(f.stack() == Stack{"Gameplay", "Exploration"});
+        f.frame();
+
+        f.frame({Key::T, Key::I}); // one menu
+        CHECK(f.stack() == Stack{"Gameplay", "Exploration", "Inventory"});
+        f.frame({Key::I});
+        f.frame();
+
+        f.request("battleThenGift");
+        REQUIRE(f.fighting());
+        f.frame({Key::T}); // still exploration's keys
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+        f.frame();
+        f.frame({Key::T});
+        f.frame();
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
     }
 
     TEST_CASE("a menu opened before a battle that just began has its state: both wait for the menu")

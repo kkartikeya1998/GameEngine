@@ -28,7 +28,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `ExperienceGained` | `entity`, `amount`, `position` (for the popup) | `ProgressionService::grant` (E05) | `FeedbackPopups`: the "+N Exp" popup |
 | `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `LevelUpNotice`: the HUD's "Lv. N!", for the player only (`position` is unused) |
 | `Evolved` | `entity`, `from`, `into` (species handles); species, stats, max HP and form already the new ones | `EvolutionService::commit` (E08) | no game subscriber today (tests observe it) |
-| `PartyChanged` | `player`, `change` (`PartyChange`: `Joined`, `Leads`, `Released`), `species` (of who joined, leads now or was released) | `PartyService` (wild_pokemon WP07) | `LevelUpNotice`: the notice ends when another leads |
+| `PartyChanged` | `player`, `change` (`PartyChange`: `Joined`, `Leads`, `Released`, `Moved`), `species` (of who joined, leads now, was released or moved) | `PartyService` (wild_pokemon WP07) | `LevelUpNotice`: the notice ends when another leads |
 | `ThrowRefused` | `thrower`, `reason` (`ThrowRefusal`: `NoBall`, `TeamFull`) | `CaptureService::throwBall` (wild_pokemon WP08), when a press threw nothing for one of these reasons | `FeedbackPopups`: "No Pokeballs left", "Your team is full" |
 | `PokemonCaught` | `catcher`, `caught` (gone by now), `species`, `position` (where it stood), `head` (how far above it its head was drawn) | `CaptureService::tryCatch` (wild_pokemon WP09), after the `PartyChanged`; in a battle too (WP10), without an `OpponentDefeated` | `FeedbackPopups`: "Caught Mareep!" |
 

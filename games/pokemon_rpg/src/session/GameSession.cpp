@@ -215,9 +215,13 @@ void GameSession::showHit(AssetHandle<MoveMetadata> move, Vec2f at)
     MoveEffectSystem::hit(world_.registry(), ctx_.assets, move, at);
 }
 
-bool GameSession::changeLeader(std::size_t index)
+Result<void, LeadError> GameSession::changeLeader(std::size_t index)
 {
-    return !battles_.isRunning() && !interactions_.isRunning() && party_.lead(player_, index);
+    if (battles_.isRunning())
+        return Result<void, LeadError>::Err(LeadError::InBattle);
+    if (interactions_.isRunning())
+        return Result<void, LeadError>::Err(LeadError::InScript);
+    return party_.lead(player_, index);
 }
 
 void GameSession::teachPlayer(std::span<const std::string_view> moves)

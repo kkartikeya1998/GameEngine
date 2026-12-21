@@ -113,6 +113,15 @@ public:
     }
 };
 
+class OpenTeamCommand : public engine::ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.openTeam = true;
+    }
+};
+
 class CycleDebugMapCommand : public engine::ICommand<GameplayIntent>
 {
 public:

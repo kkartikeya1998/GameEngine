@@ -42,7 +42,7 @@ void RenderSystem::push(std::uint64_t key, DrawKind kind, std::size_t index)
     commands_.push_back(DrawCommand{key, static_cast<std::uint32_t>(index), kind});
 }
 
-void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor)
+void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor, bool screenSpace)
 {
     ++stats_.submitted;
     if (!sprite.texture.valid())
@@ -51,7 +51,7 @@ void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, Ren
     const SpriteDraw draw{sprite.texture, sprite.textureRect, Vec2f{sprite.x, sprite.y}, sprite.renderScale, anchor,
                           std::clamp(sprite.flash, 0.f, 1.f), sprite.rotation, sprite.mirrored, sprite.pivot,
                           sprite.stretchX, sprite.flashColor};
-    if (Culling::hasView(currentCamera_))
+    if (!screenSpace && Culling::hasView(currentCamera_))
     {
         const float margin = static_cast<float>(tileSize_);
         const FloatRect view = Culling::viewRect(currentCamera_);
@@ -64,7 +64,8 @@ void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, Ren
     }
 
     sprites_.push_back(draw);
-    push(SortKey::make(DrawPass::World, layer, z, draw.texture.id), DrawKind::Sprite, sprites_.size() - 1);
+    push(SortKey::make(screenSpace ? DrawPass::Screen : DrawPass::World, layer, z, draw.texture.id), DrawKind::Sprite,
+         sprites_.size() - 1);
 }
 
 void RenderSystem::submitDebugRect(float x, float y, float width, float height)

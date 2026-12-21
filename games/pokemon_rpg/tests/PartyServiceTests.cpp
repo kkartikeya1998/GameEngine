@@ -275,6 +275,52 @@ TEST_SUITE("PartyService")
         CHECK(f.waiting() == Ids{"moth"}); // as it evolved
     }
 
+    TEST_CASE("lead says why it can't be done (WP11)")
+    {
+        Fixture f;
+        const auto why = [&f](std::size_t index)
+        {
+            const auto led = f.party.lead(f.player, index);
+            REQUIRE_FALSE(led.ok());
+            return led.error();
+        };
+        CHECK(why(0) == LeadError::NobodyThere);
+        REQUIRE(f.party.add(f.player, f.record("moth", 3)));
+        f.registry.get<ElevationComponent>(f.player)->mode = Airborne{0.f, 100.f, 0.f};
+        CHECK(why(0) == LeadError::Airborne);
+        f.registry.get<ElevationComponent>(f.player)->mode = Grounded{};
+        f.registry.get<ActionComponent>(f.player)->state = Hurt{0.1f};
+        CHECK(why(0) == LeadError::Hurt);
+        f.registry.get<ActionComponent>(f.player)->state = UsingMove{};
+        CHECK(why(0) == LeadError::UsingMove);
+    }
+
+    TEST_CASE("move gives one that waits another place, and those between move up or down (WP11)")
+    {
+        Fixture f;
+        for (const char *id : {"charmander", "larva", "moth", "bulbasaur"})
+            REQUIRE(f.party.add(f.player, f.record(id, 4)));
+        (void)TestEvents::drain<PartyChanged>(f.events);
+
+        REQUIRE(f.party.move(f.player, 0, 2));
+        CHECK(f.waiting() == Ids{"larva", "moth", "charmander", "bulbasaur"});
+        const auto moved = TestEvents::drain<PartyChanged>(f.events);
+        REQUIRE(moved.size() == 1);
+        CHECK(moved[0].change == PartyChange::Moved);
+        CHECK(moved[0].species == f.species("charmander"));
+        REQUIRE(f.party.move(f.player, 3, 0));
+        CHECK(f.waiting() == Ids{"bulbasaur", "larva", "moth", "charmander"});
+        CHECK(f.leader() == f.species("bulbasaur"));
+        CHECK(f.forms.empty());
+
+        (void)TestEvents::drain<PartyChanged>(f.events);
+        CHECK_FALSE(f.party.move(f.player, 1, 1));
+        CHECK_FALSE(f.party.move(f.player, 0, 4));
+        CHECK_FALSE(f.party.move(f.player, 4, 0));
+        CHECK_FALSE(f.party.move(EntityID{}, 0, 1));
+        CHECK(TestEvents::drain<PartyChanged>(f.events).empty());
+    }
+
     TEST_CASE("release lets one that waits go - the others move up, and there is room again")
     {
         Fixture f;

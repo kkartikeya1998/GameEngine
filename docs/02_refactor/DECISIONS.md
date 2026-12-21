@@ -2113,3 +2113,10 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **Nobody moves until the ball lies still**, as after the last faint (D186), and then the line comes.
 - **Who isn't caught:** any Pokemon of a team, and nobody once the battle is decided, so a ball in the air when the player loses falls off.
 *Alternative:* the exp of a defeat for a catch too, as in the newer games: then catching is always the better choice.
+
+### D230: Who waits first in the team comes in first, and the team's screen opens in a jump too · **Accepted** (owner, 2026-12-22); the rest **Proposed** (session) · wild_pokemon WP11, adds to D215 and D225
+- **The order** is that of the fight: when the leader faints, the first who waits comes in (WP12). Until then it changes nothing else.
+- **T** opens the screen outside a battle, in a jump and while hurt too. "Make leader" then says why it can't be done now; moving and releasing can.
+- **The leader** can't be moved or released: another has to be made the leader first, and the two change places (D225).
+- **Releasing** asks first, with "No" chosen, and is for good.
+*Alternative:* the screen stays shut while the leader can't change: then a key does nothing, and nobody says why.

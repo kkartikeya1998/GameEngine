@@ -772,7 +772,9 @@ TEST_SUITE("GameSession")
             registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
             pressInteract(*session, f.events);
             REQUIRE(session->interactions().isRunning());
-            CHECK_FALSE(session->changeLeader(0));
+            const auto led = session->changeLeader(0);
+            REQUIRE_FALSE(led.ok());
+            CHECK(led.error() == LeadError::InScript);
             CHECK(leads("larva"));
             REQUIRE(f.presenter.finishDialogue());
             session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
@@ -784,7 +786,9 @@ TEST_SUITE("GameSession")
             makeTeam(*session, f.loaded.assets); // after spawnOpponent, which makes the player a bare creature
             pressInteract(*session, f.events);
             REQUIRE(session->battles().isRunning());
-            CHECK_FALSE(session->changeLeader(0));
+            const auto led = session->changeLeader(0);
+            REQUIRE_FALSE(led.ok());
+            CHECK(led.error() == LeadError::InBattle);
             CHECK(leads("larva"));
             registry.get<HealthComponent>(wild)->currentHP = 0;
             session->tick(frame(1.0 / 60.0), ActorIntentComponent{});

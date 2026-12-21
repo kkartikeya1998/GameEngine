@@ -91,6 +91,7 @@
 #include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
+#include "pokemon_rpg/state/SpeciesPicture.h"
 #include "pokemon_rpg/world/Map.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
@@ -2306,6 +2307,29 @@ TEST_SUITE("ShippedContent")
             const std::string label = PlayerHudRenderer::label(species.name, Experience::kMaxLevel);
             CHECK(cache.textWidth(font, label, list.textSize) <= room);
         });
+    }
+
+    TEST_CASE("every Pokemon has a picture for the team's screen that stays in its row, and the longest line fits (WP11)")
+    {
+        Fixture f;
+        CHECK(f.content.forms.size() >= 70);
+        FileSystemAssetResolver resolver(GAME_ASSETS_DIR);
+        ResourceCache cache(resolver);
+        const FontHandle font = cache.font(f.manifest.uiFont.generic_string());
+        // TeamState's line: 408 px wide, two lines of 18 px.
+        const auto measure = [&](const std::string &text) { return cache.textWidth(font, text, 18); };
+        for (const auto &[id, form] : f.content.forms)
+        {
+            CAPTURE(id);
+            const auto picture = SpeciesPicture::of(f.content, f.assets, id, Vec2f{44.f, 58.f}, 54.f);
+            REQUIRE(picture.has_value());
+            CHECK(std::filesystem::exists(picture->texturePath));
+            CHECK(picture->renderScale >= 0.8f);
+            CHECK(picture->y - static_cast<float>(picture->textureRect.size.y) * picture->renderScale >= 3.9f);
+            const std::string &name = f.assets.get(f.assets.handle<Species>(id)).name;
+            CHECK(TextWrap::lines("Release " + name + "? It won't come back.", 408.f, measure).size() <= 2);
+            CHECK(TextWrap::lines(name + " was released. Bye, " + name + "!", 408.f, measure).size() <= 2);
+        }
     }
 
     TEST_CASE("the UI font measures text, and the longest evolution line wraps inside the dialogue box")

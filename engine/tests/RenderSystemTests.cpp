@@ -411,6 +411,30 @@ TEST_SUITE("RenderSystem")
         CHECK(renderSystem.lastFrameStats().submitted == 6);
         CHECK(renderSystem.lastFrameStats().culled == 2);
     }
+
+    TEST_CASE("a screen sprite is drawn after the world in the screen's view, in its layer, and never culled")
+    {
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        Drawn drawn;
+        const auto image = writeImage();
+        RenderSystem renderSystem(std::make_unique<FixedViewportRenderer>(Vec2f{16.f, 16.f}, &drawn), resources, 16);
+        auto sprite = [&](float x) { return ResolvedSprite{image.generic_string(), IntRect{{0, 0}, {8, 8}}, 16, 1.f, x, 0.f}; };
+
+        renderSystem.setCameraView(CameraView{50.f, 50.f, 100.f, 100.f});
+        renderSystem.beginFrame();
+        renderSystem.submit(RenderLayer::UI, 1.f, sprite(5000.f), RenderAnchor::TopLeft, /*screenSpace=*/true);
+        renderSystem.submitRect(RenderLayer::UI, 0.f, 0.f, 0.f, 1.f, 1.f, Color::Red, true);
+        renderSystem.submit(RenderLayer::UI, 9.f, sprite(10.f), RenderAnchor::TopLeft);
+        renderSystem.endFrame();
+
+        REQUIRE(drawn.sprites.size() == 2);
+        CHECK(drawn.sprites[0].position.x == 10.f);
+        CHECK(drawn.sprites[1].position.x == 5000.f);
+        REQUIRE(drawn.calls.size() == 4); // the world's sprite, the view, the rect below, the screen's sprite
+        CHECK(drawn.calls[1] == "view:screen");
+        CHECK(renderSystem.lastFrameStats().culled == 0);
+    }
 }
 
 } // namespace engine

@@ -108,6 +108,8 @@ add_library(pokemon_rpg STATIC
     src/state/PauseState.cpp
     src/state/PlayerMenus.cpp
     src/state/InventoryState.cpp
+    src/state/SpeciesPicture.cpp
+    src/state/TeamState.cpp
     src/state/ChoiceState.cpp
     src/state/DialogueState.cpp
     src/state/StateFactory.cpp

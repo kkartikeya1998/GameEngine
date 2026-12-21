@@ -36,6 +36,8 @@ namespace StateFactory
     std::unique_ptr<engine::IGameState> makePause(UiContext ui);
     std::unique_ptr<engine::IGameState> makeInventory(UiContext ui, const engine::AssetDatabase &assets,
                                                       InventoryService &inventory, engine::EntityID player);
+    // The team of `session`'s player as it is now; `session` is as above.
+    std::unique_ptr<engine::IGameState> makeTeam(const GameContext &ctx, GameSession &session);
     std::unique_ptr<engine::IGameState> makeDialogue(UiContext ui, std::string text, std::function<void()> onDone = {});
     std::unique_ptr<engine::IGameState> makeChoice(UiContext ui, std::string text, std::vector<std::string> labels,
                                            std::function<void(std::size_t)> onChosen);

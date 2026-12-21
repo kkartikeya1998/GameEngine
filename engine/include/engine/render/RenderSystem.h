@@ -48,8 +48,9 @@ public:
     // Queue a world-space sprite draw. Sorted by (layer, z) at endFrame(). A
     // sprite without a texture handle has its texturePath looked up in the
     // cache. Culled (not queued) if it lies outside the camera view + margin.
-    // Its flash is clamped to 0..1.
-    void submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor);
+    // Its flash is clamped to 0..1. With screenSpace=true its position and pivot
+    // are screen pixels, and it is never culled.
+    void submit(RenderLayer layer, float z, ResolvedSprite sprite, RenderAnchor anchor, bool screenSpace = false);
 
     // Queue a debug rect outline (world-space). Drawn after the sorted pass,
     // same as today's debug overlay behavior.

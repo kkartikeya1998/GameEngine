@@ -165,10 +165,10 @@ public:
     // move has one (MoveEffectSystem::hit). For presentation; nothing else changes.
     void showHit(engine::AssetHandle<MoveMetadata> move, engine::Vec2f at);
 
-    // The Pokemon at `index` of those who wait leads (PartyService::lead). Returns
-    // false, changing nothing, while a battle (until wild_pokemon WP12) or a script
-    // runs, or if the service refuses.
-    bool changeLeader(std::size_t index);
+    // The Pokemon at `index` of those who wait leads (PartyService::lead). Not
+    // while a battle (until wild_pokemon WP12) or a script runs, or if the service
+    // refuses: then nothing changes, and the error says why.
+    engine::Result<void, LeadError> changeLeader(std::size_t index);
 
     // The player's Pokemon knows these moves (ids) instead of its own, in slot order:
     // the first four that exist, or no change if none does. For Debug F8.
