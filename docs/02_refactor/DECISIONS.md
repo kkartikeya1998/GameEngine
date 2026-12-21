@@ -2060,7 +2060,7 @@ Nothing can revive yet. The leader leads again. When all have fainted the battle
 Up to 1 the scale is what the height asks for, above it `1 + tanh(s - 1)`: smooth at 1, so what is hardly enlarged stays exact. Dragonair gets 1.91 in place of 2.52, Onix 1.76 in place of 2.01.
 *Alternative:* `2 * tanh(s / 2)` for all: it makes the small ones smaller than they are today, a Spearow by 6 %.
 
-### D221: The ten moves of the wild Pokemon: the games' power, our times and distances, and art that fits from every side · **Proposed** (session) · wild_pokemon WP03
+### D221: The ten moves of the wild Pokemon: the games' power, our times and distances, and art that fits from every side · the art **Accepted** (owner, 2026-12-21, seen in the game); the numbers **Proposed** (session) · wild_pokemon WP03
 Power, type and category are the original games' (D161). Cooldown goes with power beside the moves there were: 1.2 s for a projectile of 40, 1.4 for 50, 2.4 for 85; a dash of 50 takes 1 s and one of 60 1.2, against Tackle's 0.8. All five dashes keep
 Tackle's tell and dodge, and the longest, Wing Attack (1.15 tiles), stays below `battle.circle` (1.25). Bulldoze is wider than Lava Plume but weaker, and misses who flies or jumps. The numbers: [POKEMON.md](../20_wild_pokemon/POKEMON.md#6-new-moves).
 A dash's `hit` is never mirrored, so two effects that point to the right gave way to others: `palm-strike-burst` to `pommel-stun` for Force Palm, `air-burst` to `wind-gust` for Wing Attack. Metal Claw has `x-slash`, for its colour. Rock Throw's stone is cut out of

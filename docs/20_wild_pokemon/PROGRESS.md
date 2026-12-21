@@ -4,12 +4,16 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: WP04 and WP05, the new Pokemon looked at
 
-On the branch `wild_pokemon`. WP03 is built; the owner still has to run its tests and look at the ten moves. Ask for both first. If a move's numbers or art change, change them in [POKEMON.md §6](POKEMON.md#6-new-moves) too.
+On the branch `wild_pokemon`. WP01, WP02, WP03 and WP04a are done and their tests pass; the owner has seen the sizes and the ten moves in the game. Nothing is needed from the owner to begin. Both steps are S and the same work, so they can be done in one session.
 
-**What.** Each of the 33 beside the player: its size, box, clips and how it uses its moves. The data is in since WP04a, so mostly the owner looks, and what they find is fixed. The two steps can be one.
+**What.** Each of the 33 Pokemon of [POKEMON.md §2](POKEMON.md#2-who-lives-where) beside the player: its size, its box, its clips (`idle`, `walk`, `attack`, `hurt`, `jump`, `hover` for Starly and Zubat) and the place of its health bar.
+WP04 is countryside and swamp (13), WP05 frozen, cave and volcano (20). Their data is in since WP04a. What is wrong is fixed; what looks right stays as it is.
 
-- **None is on a map yet.** They can be tried with a copy of the assets outside the project: put another Pokemon in the place of `bulbasaur_1` in the copy's `scenes/route_1.scene.json` and start with `--assets <copy>`.
-- **Moves that need a look** in the hands of an opponent: `bulldoze` (its tell is only the attack animation), `dragon_pulse` (85, as strong as Seed Bomb, which no opponent of the first maps may know, D171).
+- **First without the game:** draw them from their animation sets with their boxes, in a picture outside the project, and look for a box beside the body, a clip that jumps, or feet that aren't on the ground.
+- **Then the owner looks in the game.** None is on a map yet (WP06). They can be shown from a copy of the assets outside the project: change the copy's `scenes/route_1.scene.json` (another Pokemon in place of `bulbasaur_1`, or a
+  row of them) and start with `--assets <copy>`. Without its `creature.moves` a placed Pokemon uses its species' moves. This worked for WP03, as a script that makes the copy, changes it and starts the game.
+- **Never edit what `import_pokemon.py` writes:** a fix goes into the script or into `height` in the species file, then the import again.
+- **A look at two moves** in an opponent's hands, for the balance: `bulldoze` (its tell is only the attack animation) and `dragon_pulse` (power 85, as strong as Seed Bomb, which no opponent of the first maps may know, D171).
 
 ## Status
 
@@ -19,7 +23,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | WP01 | The circle from the edges | done | `0130ba87` | 2026-12-21 | |
 | WP02 | Sizes by height | done | `a83e005a` | 2026-12-21 | All 70 Pokemon. The flock's territory and the Politoed's field in `viridian_forest` moved down, for a Fearow and health bars that stay inside the map |
-| WP03 | Moves | done, tests pending | `cec08394` | 2026-12-21 | Ten moves, 16 effects of the pack and one made from it. In 48 species files, in the order of POKEMON.md §4. No C++ |
+| WP03 | Moves | done | `cec08394` | 2026-12-21 | Ten moves, 16 effects of the pack and one made from it. In 48 species files, in the order of POKEMON.md §4. No C++ |
 | WP04a | The species data and the types | done | `2d746300` | 2026-12-21 | Brought forward by the owner. 58 species: 33 planned, 25 other stages. The last five (Spheal's and Sneasel's lines) followed after the owner had downloaded them |
 | WP04 | Countryside and swamp: looked at | todo | | | After WP02 |
 | WP05 | Frozen, cave and volcano: looked at | todo | | | After WP02 |
@@ -52,7 +56,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-21 | WP03 | The ten moves and who knows them. Every effect was looked at first: three of the planned ones gave way to others, and Rock Throw's stone is cut out of `boulder-toss` (D221). Debug and Release build without warnings; the tests weren't run and the moves not yet seen in the game |
+| 2026-12-21 | WP03 | The ten moves and who knows them. Every effect was looked at first: three of the planned ones gave way to others, and Rock Throw's stone is cut out of `boulder-toss` (D221). Debug and Release build without warnings; the owner's tests pass and the attacks look good to them |
 | 2026-12-21 | WP02 | The owner's tests pass for WP01 and WP04a. Spheal, Sneasel and their stages added. The scale's limit is a tanh (D220). Debug and Release build without warnings; the owner's tests pass and the sizes look good to them. `preview_scene.py --check`: everything can be reached in all 17 maps with the player's new box |
 | 2026-12-21 | WP01, WP04a | The circle is measured between the bodies. Then the owner asked for the species data of the sprites they had downloaded: types, 53 species, the import. Debug and Release build without warnings; the tests weren't run. The shipped tests' rules on sprites, clips, boxes and references were checked with a script |
 | 2026-12-21 | Planning | The owner agreed to the plan, with three swaps (Muk, Lapras, Dratini), and answered D213, D215 and D218. The import script reads Muk and Dratini too. WP01 looked up in the source and made smaller: only the fighters' circle changes |
