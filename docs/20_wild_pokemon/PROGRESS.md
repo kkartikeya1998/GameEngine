@@ -4,7 +4,7 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: WP10, catching in a battle ⚑
 
-On the branch `wild_pokemon`. WP01 to WP08 are done. WP09 is built and waits for the owner's test run and a look at the game (below); then set it to `done`. WP10 is size M.
+On the branch `wild_pokemon`. WP01 to WP09 are done: the owner's tests pass, and catching outside a battle looks good to them. WP10 is size M.
 
 **What** ([PLAN.md](PLAN.md#throwing-and-catching), D213 to D215, D228). A wild opponent that is hit leaves the roster without a defeat: no exp, no drops. Who waits in reserve joins, as after a faint. If it was the last one, the battle ends as `Caught`, with an optional branch `caught` of the
 step `battle` and its line in the wild scripts. A trained one can't be caught.
@@ -35,7 +35,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP06 | They live in the biomes | done | `dd273d05` | 2026-12-21 | 97 Pokemon in the 15 maps, 5 to 8 in each. The owner saw the maps as pictures and agreed. With the stairs (D223) and the ultra rares' spots (D224) |
 | WP07 | The team as data ⚑ | done | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
 | WP08 | The throw | done | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
-| WP09 | Catching outside a battle | done, tests pending | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
+| WP09 | Catching outside a battle | done | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
 | WP10 | Catching in a battle ⚑ | todo | | | |
 | WP11 | The team screen | todo | | | |
 | WP12 | The team fights ⚑ | todo | | | |
@@ -65,7 +65,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the tests and the game weren't run. The tests with a `;` in their name (above) are still open |
+| 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the owner's tests pass and the catch looks good to them. The tests with a `;` in their name (above) are still open |
 | 2026-12-22 | WP08 | The throw, without a catch yet. The owner's tests pass for WP07 and the game looks good to them. They answered both open questions: the fox gives the ten balls, and a ball lies at the nearest free spot. Debug and Release build without warnings; the owner's first `ctest` run failed in one test, on a fixture without its font. Fixed, and the tests that `ctest` leaves out found by it |
 | 2026-12-22 | WP07 | The team without a screen. A record has the five components a creature has; the `creature` component, F9 and later a caught one are made from it. The new leader and the old one change places. Arrivals tried with a script for all 70: nobody gets stuck. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-21 | WP06 | All five biomes in one session, no split. Tables in the blueprints, checked by `sceneries/residents.py`; tried with broken tables on a copy. `s.wild` takes the place of the feet. `preview_scene.py --check` walks with two boxes, measures from box to box and takes a second. The owner's first run failed on two exits at the south edge, by a mistake in the new test: it kept the position on the map, where the game keeps the box. Fixed; Debug and Release build without warnings, the owner's tests pass, and the game looks good to them, with no errors in the log |
