@@ -1466,6 +1466,7 @@ TEST_SUITE("ShippedContent")
             const float artScale = f.assets.find<AnimationSet>(id)->scale;
             return f.registry.get<SpriteAssetComponent>(f.spawn("forms/" + id))->renderScale / artScale;
         };
+        const float squirtleWidth = f.registry.get<CollisionComponent>(f.spawn("forms/squirtle"))->width;
         f.assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
         {
             CAPTURE(id);
@@ -1474,7 +1475,10 @@ TEST_SUITE("ShippedContent")
             CHECK(scale < 2.f);
             const float wild = f.registry.get<SpriteAssetComponent>(f.spawn("pokemon/" + id))->renderScale;
             CHECK(wild == f.registry.get<SpriteAssetComponent>(f.spawn("forms/" + id))->renderScale);
-            CHECK(f.registry.get<CollisionComponent>(f.spawn("forms/" + id))->width < 0.75f * tile); // a path is a tile wide
+            const float width = f.registry.get<CollisionComponent>(f.spawn("forms/" + id))->width;
+            CHECK(width < 0.75f * tile); // a path is a tile wide
+            if (species.height >= 1.f) // Ponyta's folder has a bird's shadow (D222)
+                CHECK(width > squirtleWidth);
 
             if (species.evolution && id != "dragonair") // 4 m long, and Dragonite is 2.2 m tall
                 CHECK(f.assets.find<Species>(species.evolution->into)->height > species.height);

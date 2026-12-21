@@ -319,7 +319,7 @@ As they are since WP02; the rule is in [PLAN.md](PLAN.md#sizes). *Art* is the si
 | Sneasel | 0.9 | 0.39 | 0.47 | 1.20 | 0.26 |
 | Graveler | 1 | 0.38 | 0.49 | 1.31 | 0.29 |
 | Ivysaur | 1 | 0.32 | 0.49 | 1.50 | 0.33 |
-| Ponyta | 1 | 0.32 | 0.48 | 1.51 | 0.19 |
+| Ponyta | 1 | 0.32 | 0.48 | 1.51 | 0.33 |
 | Wartortle | 1 | 0.34 | 0.49 | 1.45 | 0.32 |
 | Charmeleon | 1.1 | 0.33 | 0.51 | 1.54 | 0.34 |
 | Piloswine | 1.1 | 0.36 | 0.52 | 1.43 | 0.49 |

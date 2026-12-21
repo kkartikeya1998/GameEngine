@@ -2066,3 +2066,8 @@ Tackle's tell and dodge, and the longest, Wing Attack (1.15 tiles), stays below 
 A dash's `hit` is never mirrored, so two effects that point to the right gave way to others: `palm-strike-burst` to `pommel-stun` for Force Palm, `air-burst` to `wind-gust` for Wing Attack. Metal Claw has `x-slash`, for its colour. Rock Throw's stone is cut out of
 the pack's `boulder-toss` by a script, and `clips.json` can now move a clip's pivot.
 *Alternative:* mirror `hit` with the dash's direction, in C++: then `palm-strike-burst` would do. Not needed for one move.
+
+### D222: Ponyta's box comes from the medium shadow, not from the small one of its folder · **Proposed** (session) · wild_pokemon WP04, amends D64
+The folder's `ShadowSize` is small, as a Spearow's, so a horse of 1 m had a box 0.19 tiles wide, narrower than a Squirtle's (0.24), and a shadow as narrow. A move could go past where its body is drawn. `SHADOW_SIZES` in `import_pokemon.py`
+names the Pokemon whose folder is overruled: only Ponyta, now 0.33 wide. The other small ones (Oddish, Starly, Spearow, Zubat) are small.
+*Alternative:* the box from the width of the body for all: it would change every Pokemon there is.

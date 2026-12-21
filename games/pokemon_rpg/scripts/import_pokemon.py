@@ -19,8 +19,8 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
   animation, collider, healthBar). The player's prefab extends one, and an evolution swaps them (D64).
   Where it stands, blocks and shows its health bar is read from the art:
     - feet: the shadow's centre (the white pixel of Idle-Shadow.png) gives sprite.sortOffset;
-    - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size,
-      its width and depth; the height, size's third number, is from the feet to the highest pixel (below), at least MIN_HEIGHT;
+    - collider: the shadow of the folder's ShadowSize (green, red or blue ring; SHADOW_SIZES where the folder's is too
+      small) gives collider.offset and .size, its width and depth; the height, size's third number, is from the feet to the highest pixel (below), at least MIN_HEIGHT;
     - health bar: the highest opaque pixel of any Idle frame gives healthBar.offset.
     - scale: the species' height in metres and the size of the body as it is drawn give sprite.scale (body_of, scale_of),
       which scales the picture and all of this.
@@ -65,6 +65,7 @@ MAX_SCALE = 2             # approached, never reached
 STUB_HEIGHT = 1.0  # metres, of a species that is still to be filled in
 MIN_HEIGHT = 18  # px of the picture as it is drawn, 0.28 tiles: a lower body would let a flyer's projectile pass over it
 SHADOW_COLOURS = {0: (0, 255, 0), 1: (255, 0, 0), 2: (0, 0, 255)}  # ShadowSize: small, medium, large
+SHADOW_SIZES = {"ponyta": 1}  # in place of the folder's: a horse on a bird's shadow (D222)
 
 
 class Problems:
@@ -354,6 +355,7 @@ def outputs(folder: Path, problems: Problems) -> list:
         shadow_size = int(root.findtext("ShadowSize", "1"))
     except ValueError:
         shadow_size = 1
+    shadow_size = SHADOW_SIZES.get(pokemon_id, shadow_size)
     metres = height_of(pokemon_id, problems)
     if metres is None:
         return []

@@ -430,8 +430,8 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
      An animation that is a copy (`CopyOf`) plays the other one's sheets, whether that is a clip here or not (Zubat's `Hover` is its `Shoot`);
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
-     pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring)
-     with the height from that centre to the highest opaque pixel, at least 18 px as it is drawn so that a flyer's projectile doesn't pass over it,
+     pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring;
+     Ponyta's is set in the script's `SHADOW_SIZES`, D222) with the height from that centre to the highest opaque pixel, at least 18 px as it is drawn so that a flyer's projectile doesn't pass over it,
      its health bar offset the highest opaque pixel of any `Idle` frame, all from the bottom centre of the first
      `Idle` frame facing down. Its `sprite.scale` makes the drawn body as large as the species' `height` asks for: `0.5 · height^0.6` tiles, from 0.28 to
      1.5; a scale above 1 bends towards 2 (`1 + tanh(scale − 1)`), which it never reaches (D208, D220). The player's prefab extends one, and an evolution swaps them;
