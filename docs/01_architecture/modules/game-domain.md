@@ -262,7 +262,7 @@ once and last, so it may start another battle. `MapLoaded` ends a battle as `Abo
 never calls `onDone`: the script that started it is aborted by the same event.
 
 `withdraw(opponent)` (wild_pokemon WP10, D229), for a caught one: off the roster and released, without `OpponentDefeated`, and the caller destroys it. `CaptureService` calls it
-after `BattleResolve`, also under an overlay, so it decides nothing itself: the next `update` lets a reserve join or ends the battle. `canWithdraw` holds while the battle is `Fighting`, without a venue
+after `BattleResolve`, and still has to destroy the caught one, so it decides nothing itself: the next `update` lets a reserve join or ends the battle. `canWithdraw` holds while the battle is `Fighting`, without a venue
 or a team, for an opponent with HP.
 
 With a venue the phases and the stage come around this: [game-battle](game-battle.md) §5.6.

@@ -414,18 +414,23 @@ TEST_SUITE("CaptureService")
         CHECK(f.presenter.dialogues.empty());
     }
 
-    TEST_CASE("one is caught in a battle under an overlay too, and the battle ends after it")
+    TEST_CASE("an overlay holds a battle and the ball thrown in it, which catches once it is closed")
     {
         Fixture f("capture_battle_overlay");
         const EntityID wild = f.wild();
         f.fight(wild);
         f.throwAtWild();
-        for (int i = 0; i < 300 && !f.thrown().empty(); ++i)
+        for (int i = 0; i < 120; ++i)
             f.session.tickUnderOverlay(Fixture::time());
+        CHECK(f.registry.alive(wild));
+        CHECK(f.team() == 1);
+        REQUIRE(f.thrown().size() == 1);
+
+        f.untilHit();
         CHECK_FALSE(f.registry.alive(wild));
         CHECK(f.team() == 2);
-        CHECK(f.session.battles().isRunning());
         CHECK(f.presenter.dialogues.empty());
+        f.untilStill();
         f.frame();
         CHECK_FALSE(f.session.battles().isRunning());
         CHECK(f.presenter.dialogues.size() == 1);

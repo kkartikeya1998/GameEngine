@@ -236,8 +236,8 @@ public:
     // `opponent`, for which canWithdraw holds, leaves the battle undefeated: off the roster
     // and released, which puts a dash back at its origin, but not destroyed. No
     // OpponentDefeated, so no exp and no drops. What follows from it, the next reserve
-    // joining or the end (Caught), comes with the next update, also if an overlay holds
-    // that back: nothing here calls onDone.
+    // joining or the end (Caught), comes with the next update: nothing here calls onDone,
+    // so the caller can finish with `opponent` first.
     void withdraw(engine::EntityID opponent);
 
     // The name of the Pokemon that was withdrawn last, in this battle or, once it is
