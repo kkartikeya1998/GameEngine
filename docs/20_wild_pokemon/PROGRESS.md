@@ -2,19 +2,17 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP11, the team screen
+## Next step: the owner's tests for WP11, then WP12, the team fights
 
-On the branch `wild_pokemon`. WP01 to WP10 are done: the owner's tests pass, and catching in a battle works in the game. WP11 is size M.
+On the branch `wild_pokemon`. WP01 to WP10 are done. WP11 is built and committed; the owner hasn't run its tests or seen the screen in the game yet. WP12 is size M and ⚑.
 
-**What** ([PLAN.md](PLAN.md#part-4-the-team), D215, D225). On T, like the inventory: picture, name, level and HP of each in the team. Make one the leader, change the order, release one (asked first). Closed in a battle.
+**What** ([PLAN.md](PLAN.md#part-4-the-team), D217, D218, D230). When the player's Pokemon faints and another can fight, the first who waits comes in: a pause (`SendOut`), "Go, Mareep!", the opponents wait. Lost only when nobody is left. Exp and evolution go to the right one. The HUD shows how many are left.
 
-**Looked up in the source:**
-- **The model:** `InventoryState` (a `Panel`, a `UiContext`, the service, the player's id; `stillsBelow`), opened by `OpenInventoryCommand` on I. `GameplayBindings.cpp` has the keys: I is in the keymap both modes share, so T belongs in that of the exploration only.
-- **The leader:** through `GameSession::changeLeader`, not `PartyService::lead`: it refuses during a battle or a script. `lead` also refuses in a jump, in a move and while hurt, so the screen must say so or not open then.
-- **Missing:** `PartyService` has `add`, `lead` and `release`, but nothing that changes the order of those who wait.
-- **Releasing:** the leader can't be released (`release` counts only those who wait).
-
-**To ask the owner before it is built:** what "change the order" is for, since only the leader matters until WP12 (proposal: who waits first comes in first when the leader faints, so the order is that of the fight); and whether the screen opens in a jump or while hurt (proposal: it opens, and "make leader" says why it can't be done now).
+**Known already:**
+- **The order** of `PartyService::others` is the order they come in (D230). One with 0 HP is passed over.
+- **The leader** can't change in a battle: `GameSession::changeLeader` returns `LeadError::InBattle`, and `PartyService::lead` refuses while hurt or in a move, which a fainted one may be.
+- **After the battle** the leader from before it leads again (D218), and `lead` swaps places, so the order from before has to come back too.
+- **"Make leader" on one with 0 HP:** none can wait with 0 HP before WP12. WP12 decides whether the screen allows it.
 
 ## Status
 
@@ -33,7 +31,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP08 | The throw | done | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
 | WP09 | Catching outside a battle | done | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
 | WP10 | Catching in a battle ⚑ | done | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
-| WP11 | The team screen | todo | | | |
+| WP11 | The team screen | done, tests pending | `718533f7` | 2026-12-22 | `TeamState`, `SpeciesPicture`, `PartyService::move`, `LeadError` (D230) |
 | WP12 | The team fights ⚑ | todo | | | |
 | WP13 | The whole way | todo | | | |
 
@@ -61,6 +59,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP11 | T opens the team's screen. Both open questions went as proposed (D230). The engine drew sprites in the world only, so `RenderSystem::submit` can draw on the screen now. The layout was looked at in a picture made by a script with the game's font and art, not in the game. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong. The owner's tests pass now, and the game works |
 | 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the owner's tests pass and the catch looks good to them. The tests with a `;` in their name (above) are still open |
 | 2026-12-22 | WP08 | The throw, without a catch yet. The owner's tests pass for WP07 and the game looks good to them. They answered both open questions: the fox gives the ten balls, and a ball lies at the nearest free spot. Debug and Release build without warnings; the owner's first `ctest` run failed in one test, on a fixture without its font. Fixed, and the tests that `ctest` leaves out found by it |
