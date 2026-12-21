@@ -117,7 +117,7 @@ namespace
         ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
         PartyService party{registry, progression, *assets, events, [](EntityID, const std::string &) {}};
         TestSession content; // for its prefabs: nothing is thrown here
-        CaptureService capture{registry, inventory, party, content.content.prefabs, events, config};
+        CaptureService capture{registry, inventory, party, battles, content.content.prefabs, events, config};
         std::vector<MoveHit> hits;
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};

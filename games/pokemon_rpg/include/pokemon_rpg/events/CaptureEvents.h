@@ -30,6 +30,7 @@ struct ThrowRefused
 
 /// CaptureService::tryCatch: `caught`, a wild Pokemon, is in the team of `catcher` now and
 /// out of the world, so its entity is gone when this is delivered. After the PartyChanged.
+/// One caught in a battle is no OpponentDefeated: no exp and no drops.
 struct PokemonCaught
 {
     engine::EntityID catcher;

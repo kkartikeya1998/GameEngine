@@ -12,7 +12,7 @@ one between the player and the script's target. Everything else keeps running: t
 creatures go on wandering, but leave the battle's circle and stay out of it (§5.7). The player attacks with the keys 1–4, one per move slot, or a right click (the last used move again), aimed at the mouse. The opponent
 walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. An opponent
 without HP leaves the battle; a wild one is removed. The battle ends `Won` (no opponent is left), `Lost` (the player has
-no HP; it goes back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent) or
+no HP; it goes back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent), `Caught` (the last opponent went into a ball, wild_pokemon WP10) or
 `Aborted` (the player or the last opponent is gone, or the map changed).
 
 A battle can have several opponents: some fight, the others wait in reserve and join as the fighting ones leave
@@ -25,7 +25,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 
 | Layer | Pieces |
 |---|---|
-| content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled` lists) |
+| content | Asset kinds `TypeInfo` (`types/`), `Species` (`species/`), `MoveMetadata` (`moves/`) with its `MoveMotion` (`DashMotion`, from `MotionRegistry`); the `battle` step (`BattleStep`: `won`, `lost`, `fled`, `caught` lists) |
 | ecs | `CreatureComponent`, `StatsComponent` (`CreatureStats::at`), `MovesetComponent`, `WildComponent`, `HealthBarAnchorComponent` from content; at runtime `CombatantComponent` (side, a cooldown per slot, D174), `BattleAIComponent`, `HealthBarComponent`, `ReserveComponent` (G02); the user's `ActionComponent` (`UsingMove` with its `DashState`, actor_state M02) while a move runs; `MoveHit`; `BattleQuery::inBattle` (battle_state BS03). Systems `BattleAISystem`, `MoveMotionSystem`, `HealthBarSystem` |
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the port `IBattleStage` (trainer_battle T01); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `MoveHadNoEffect` (effect_improvements EI05), `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `BattleEnded` (`BattleOutcome`) |
@@ -207,10 +207,10 @@ flowchart TD
 
 The defeats come first: for each opponent without HP `OpponentDefeated` is published, with what it was, and a wild one is
 destroyed (`defeat`, group_battle G01, D131). Then `conclude(outcome)`: a `Lost` player's HP
-goes back to max, and after `Won` and `Lost` the `Ending` begins (battle_state BS02b, D186). It lasts `battle.ending` (1.5 s), or longer, until no wave, projectile, burst, cone, end of one or
-one-shot art (a faint's picture too) is left (`effectsLeft`). It is decided: moves are interrupted, a cast not let go vanishes, what flies hits nobody, no AI takes a turn and
+goes back to max, and after `Won`, `Lost` and `Caught` the `Ending` begins (battle_state BS02b, D186). It lasts `battle.ending` (1.5 s), or longer, until no wave, projectile, burst, cone, end of one or
+one-shot art (a faint's picture too) is left, and a ball with somebody in it lies still (`effectsLeft`). It is decided: moves are interrupted, a cast not let go vanishes, what flies hits nobody, no AI takes a turn and
 `PlayerIntent` gives the player an empty intent, so nobody moves; everyone is still in the battle. `Fled` and `Aborted` have no Ending: the player runs on, and `BattleAftermath` ends what is in the air.
-Then `close`: with a venue the Outro comes (§5.6), without one the components are removed at once. Then `finish`: the battle's state is cleared, `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost` or `fled` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
+Then `close`: with a venue the Outro comes (§5.6), without one the components are removed at once. Then `finish`: the battle's state is cleared, `BattleEnded` is published, and `onDone(outcome)` runs once and last. The `BattleStep` handler enters the step's `won`, `lost`, `fled` or `caught` list; `Aborted` ends the step with no list. Both shipped scripts are `repeatable`, so a
 fled or lost battle can be fought again; a won one can't, because the wild opponent is gone.
 
 **The faint (D176, D177).** An opponent that so leaves the world (a wild one, or any with a venue) is still seen for a moment. `defeat` has
@@ -239,7 +239,8 @@ are in reserve and circle farther out (§5.5).
 flowchart TD
     S["update, after the cooldowns,<br/>or a hit left someone without HP"] --> G["settle: opponents destroyed by other code<br/>leave, without OpponentDefeated"]
     G --> A{"player gone, or nobody left?"}
-    A -->|yes| AB["Aborted"]
+    A -->|"yes, the last one was caught"| C["Caught"]
+    A -->|"yes, else"| AB["Aborted"]
     A -->|no| D["each opponent without HP, a reserve too:<br/>off the roster, released, its picture left behind,<br/>OpponentDefeated, a wild one destroyed"]
     D --> W{"nobody left?"}
     W -->|yes| WON["Won"]
@@ -248,9 +249,10 @@ flowchart TD
     L -->|no| F["the next reserves join<br/>while there is room"]
 ```
 
-- `settle` is the only place that decides `Won`, `Lost` and `Aborted`, for a hit and for HP changed by other code. `Won`
+- `settle` is the only place that decides `Won`, `Lost`, `Caught` and `Aborted`, for a hit and for HP changed by other code. `Won`
   is checked before `Lost`: if the player and the last opponent are out of HP in one step, the player wins. If others
   are left it is `Lost`, and the beaten one still counts as defeated (D130).
+- Who is caught (`withdraw`, wild_pokemon WP10, D229) is off the roster at the hit, a reserve too, and the next `settle` does the rest. Only the last one to leave counts: one caught and the last one beaten is `Won`.
 - `Fled` is checked in `update` after the reserves joined, against the fighting opponents only. The survivors keep their
   HP, after `Lost` too.
 - One that joins gets what an opponent gets at the start (its AI with its reach, cooldowns 0) and is stopped. It acts from

@@ -215,7 +215,7 @@ private:
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
     PartyService party_;               // after world_ and progression_: holds references to them
     DropService drops_;                // after world_, spatial_ and navigation_: holds references to them
-    CaptureService capture_;           // after world_, inventory_ and party_: holds references to them
+    CaptureService capture_;           // after world_, inventory_, battles_ and party_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     engine::AnimationSystem animation_;
     std::string sceneId_;

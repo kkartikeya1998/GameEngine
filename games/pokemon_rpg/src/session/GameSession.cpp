@@ -77,7 +77,7 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
              [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       drops_(world_.registry(), spatial_, navigation_, deps.content.prefabs, deps.assets, deps.events, deps.random,
              deps.config),
-      capture_(world_.registry(), inventory_, party_, deps.content.prefabs, deps.events, deps.config),
+      capture_(world_.registry(), inventory_, party_, battles_, deps.content.prefabs, deps.events, deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, battles_, deps.presenter,
                     interactionFlags_),
       animation_(deps.assets),

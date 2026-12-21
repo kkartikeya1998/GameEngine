@@ -41,7 +41,8 @@ StepRegistry StepRegistry::withBuiltinSteps()
         [](JsonReader &in, const TypeRegistry<InteractionStep> &registry)
         {
             BattleStep s;
-            for (auto [key, list] : {std::pair{"won", &s.won}, std::pair{"lost", &s.lost}, std::pair{"fled", &s.fled}})
+            for (auto [key, list] : {std::pair{"won", &s.won}, std::pair{"lost", &s.lost}, std::pair{"fled", &s.fled},
+                                     std::pair{"caught", &s.caught}})
                 if (in.contains(key))
                     *list = registry.parseList(in, key);
             return s;
@@ -52,6 +53,7 @@ StepRegistry StepRegistry::withBuiltinSteps()
             registry.validateList(s.won, check.at("won"));
             registry.validateList(s.lost, check.at("lost"));
             registry.validateList(s.fled, check.at("fled"));
+            registry.validateList(s.caught, check.at("caught"));
         });
     steps.add<WaitStep>(
         "wait",

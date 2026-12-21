@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -26,6 +27,10 @@ struct InteractionStep
 // immutable.
 using StepList = std::vector<std::shared_ptr<const InteractionStep>>;
 
+// What "{caught}" stands for in a dialogue's text: the name of the Pokemon caught last in the
+// battle before it (BattleDirector::caughtName). Without one the text stays as it is.
+inline constexpr std::string_view kCaughtPlaceholder = "{caught}";
+
 // "dialogue": shows `text` and waits until the player closes it.
 struct DialogueStep : InteractionStep
 {
@@ -43,7 +48,7 @@ struct AnimationStep : InteractionStep
 
 // "battle": starts a battle between the actor and the interaction's target
 // and waits until it ends (BattleDirector). Then it runs the steps of the
-// outcome: `won`, `lost` or `fled` (each optional, may be empty), and the
+// outcome: `won`, `lost`, `fled` or `caught` (each optional, may be empty), and the
 // script goes on after the battle. A battle that can't start (the target is
 // not a creature, or has no HP) is skipped, and so is a battle that ends
 // because a side stopped existing.
@@ -52,6 +57,7 @@ struct BattleStep : InteractionStep
     StepList won;
     StepList lost;
     StepList fled;
+    StepList caught; // the last opponent went into a ball
 };
 
 // "wait": waits `seconds` of gameplay time.

@@ -6,9 +6,11 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
+#include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
 #include "engine/events/EventBus.h"
 #include "engine/events/SubscriptionSet.h"
@@ -60,7 +62,7 @@ enum class BattlePhase : std::uint8_t
     Intro,    // the fade into the venue: out, IBattleStage::enter at black, in
     Fighting, // the only phase with attacks, hits and AI turns
     SendOut,  // an opponent fainted: the next one is in the field in battle.sendOut s; the player may walk
-    Ending,   // won or lost: nobody moves until what is in the air and the last faint are over (D186)
+    Ending,   // won, lost or caught: nobody moves until what is in the air and the last faint or catch are over (D186)
     Outro,    // it is decided: the fade back, IBattleStage::leave at black
 };
 
@@ -118,6 +120,7 @@ struct Opponent
 //     goes back to max, the opponents keep their damage);
 //   - the player is farther than GameConfig::battle.fleeDistance tiles from
 //     every fighting opponent (reserves don't count): Fled;
+//   - no opponent is left, and the last one was caught (withdraw): Caught;
 //   - the player stopped existing, or the last opponent did: Aborted (another
 //     opponent destroyed by other code just leaves the roster, undefeated);
 // and, if it goes on, uses each combatant's ActorIntentComponent::attack, the
@@ -127,8 +130,8 @@ struct Opponent
 // again each step for battle.attackBuffer s (D99); leaving the battle drops it.
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
-// A battle won or lost has an Ending (D186), of battle.ending s or until nothing of its
-// moves and faints is seen any more, whichever is longer: it is decided, so every move is
+// A battle won, lost or ended by a catch has an Ending (D186), of battle.ending s or until nothing of its
+// moves, faints and catches is seen any more, whichever is longer: it is decided, so every move is
 // interrupted, nobody walks, attacks or is hit, and a Lost player's HP is back, but everyone
 // is in the battle still. What is on its way flies on, and hits nobody. Fled and Aborted have none: they
 // end in that step.
@@ -226,6 +229,21 @@ public:
     // hurt: they are simultaneous (D106).
     void resolveHits(std::vector<MoveHit> &hits);
 
+    // Whether `opponent` can leave the running battle by being caught (D229): it fights
+    // or waits in reserve, has HP left, and the battle is Fighting and not against a team.
+    bool canWithdraw(engine::EntityID opponent) const;
+
+    // `opponent`, for which canWithdraw holds, leaves the battle undefeated: off the roster
+    // and released, which puts a dash back at its origin, but not destroyed. No
+    // OpponentDefeated, so no exp and no drops. What follows from it, the next reserve
+    // joining or the end (Caught), comes with the next update, also if an overlay holds
+    // that back: nothing here calls onDone.
+    void withdraw(engine::EntityID opponent);
+
+    // The name of the Pokemon that was withdrawn last, in this battle or, once it is
+    // over, in the last one; empty if none was. onDone may ask for it.
+    std::string caughtName() const;
+
     // From start to BattleEnded, so in every phase but None.
     bool isRunning() const { return phase_ != BattlePhase::None; }
 
@@ -264,7 +282,7 @@ private:
     void reportNoEffect(const MoveHit &hit, NoEffectReason reason);
     // Brings the roster up to date: drops the opponents that stopped existing,
     // defeats those without HP (reserves too), concludes the battle if it is
-    // Aborted, Won or Lost, else lets reserves join (with a venue: SendOut).
+    // Aborted, Caught, Won or Lost, else lets reserves join (with a venue: SendOut).
     // False if it was concluded (onDone may have started the next one by then).
     bool settle();
     // Whether a reserve waits and fewer than BattleSetup::atOnce fight.
@@ -283,9 +301,9 @@ private:
     void updateIntro(float dt);
     void updateEnding(float dt);
     void updateOutro(float dt);
-    // Whether something of the battle's moves and faints is still under way or seen.
+    // Whether something of the battle's moves, faints and catches is still under way or seen.
     bool effectsLeft() const;
-    // The running battle is decided: a Lost player's HP is back. Won and Lost: the
+    // The running battle is decided: a Lost player's HP is back. Won, Lost and Caught: the
     // Ending begins, if it has a length or something to wait for, else it closes at once.
     void conclude(BattleOutcome outcome);
     // After the Ending: with a venue the Outro begins, without one everyone is released and it finishes.
@@ -340,6 +358,8 @@ private:
     BattleOutcome outcome_ = BattleOutcome::Aborted; // once concluded
     engine::EntityID player_{};
     std::vector<Opponent> roster_; // the running battle's, in joining order
+    engine::AssetHandle<Species> caught_; // who was withdrawn last (caughtName); kept until the next start
+    bool lastCaught_ = false;             // withdraw emptied the roster: the next settle ends it as Caught
     DoneFn onDone_;      // the running battle's, guarded (see the class comment)
     unsigned serial_ = 0; // incremented per start and per abort; stale callbacks compare it
 

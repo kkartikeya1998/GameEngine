@@ -60,6 +60,7 @@ TEST_SUITE("StepRegistry")
         CHECK(as<BattleStep>(steps[1]).won.empty()); // every outcome list is optional
         CHECK(as<BattleStep>(steps[1]).lost.empty());
         CHECK(as<BattleStep>(steps[1]).fled.empty());
+        CHECK(as<BattleStep>(steps[1]).caught.empty());
         CHECK(as<WaitStep>(steps[2]).seconds == 0.5f);
         CHECK(as<AnimationStep>(steps[3]).animationId == "jump");
         CHECK(as<AnimationStep>(steps[3]).targetEntity == "self");
@@ -78,14 +79,15 @@ TEST_SUITE("StepRegistry")
         CHECK(as<AlertStep>(steps[1]).seconds == 0.25f);
     }
 
-    TEST_CASE("battle reads its won, lost and fled lists, and trainer is an unknown key")
+    TEST_CASE("battle reads its won, lost, fled and caught lists, and trainer is an unknown key")
     {
         Errors errors;
         const auto steps = parse(R"({"steps": [
             {"type": "battle",
              "won": [{"type": "dialogue", "text": "Won."}, {"type": "grant_item", "item": "potion"}],
              "lost": [{"type": "dialogue", "text": "Lost."}],
-             "fled": []},
+             "fled": [],
+             "caught": [{"type": "dialogue", "text": "Caught."}]},
             {"type": "battle", "trainer": "oak", "won": [{"type": "dance"}]}
         ]})",
                                  errors);
@@ -98,6 +100,8 @@ TEST_SUITE("StepRegistry")
         REQUIRE(battle.lost.size() == 1);
         CHECK(as<DialogueStep>(battle.lost[0]).text == "Lost.");
         CHECK(battle.fled.empty());
+        REQUIRE(battle.caught.size() == 1);
+        CHECK(as<DialogueStep>(battle.caught[0]).text == "Caught.");
     }
 
     TEST_CASE("an unknown type is one error, and the old key names are unknown keys")

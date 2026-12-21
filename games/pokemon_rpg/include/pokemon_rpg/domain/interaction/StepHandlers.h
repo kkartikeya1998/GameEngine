@@ -82,7 +82,7 @@ protected:
 class StepHandlers : public engine::TypeDispatcher<InteractionStep, StepStatus, StepContext &>
 {
 public:
-    /// Dialogue through the presenter, Alert by publishing Alerted and then
+    /// Dialogue through the presenter (with the name of who was caught, kCaughtPlaceholder), Alert by publishing Alerted and then
     /// finishAfter, Battle through BattleDirector and then
     /// entering the outcome's branch (a leader of a team that lost is
     /// remembered as beaten first), Wait on finishAfter, GrantItem and

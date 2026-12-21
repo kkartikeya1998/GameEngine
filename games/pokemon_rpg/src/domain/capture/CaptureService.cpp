@@ -11,6 +11,7 @@
 #include "engine/events/EventBus.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
 #include "pokemon_rpg/domain/items/DropService.h"
 #include "pokemon_rpg/domain/party/PartyService.h"
@@ -44,8 +45,10 @@ namespace
 }
 
 CaptureService::CaptureService(Registry &registry, InventoryService &inventory, PartyService &party,
-                               const PrefabLibrary &prefabs, EventBus &events, const GameConfig &config)
-    : registry_(registry), inventory_(inventory), party_(party), prefabs_(prefabs), events_(events), config_(config)
+                               BattleDirector &battles, const PrefabLibrary &prefabs, EventBus &events,
+                               const GameConfig &config)
+    : registry_(registry), inventory_(inventory), party_(party), battles_(battles), prefabs_(prefabs), events_(events),
+      config_(config)
 {
 }
 
@@ -93,7 +96,10 @@ bool CaptureService::tryCatch(EntityID ball, EntityID target)
     const auto *ballAt = registry_.get<PositionComponent>(ball);
     const auto *targetAt = registry_.get<PositionComponent>(target);
     if (!thrown || !ballAt || !targetAt || !registry_.has<WildComponent>(target) ||
-        registry_.has<TeamComponent>(target) || BattleQuery::inBattle(registry_, target))
+        registry_.has<TeamComponent>(target))
+        return false;
+    const bool fights = BattleQuery::inBattle(registry_, target);
+    if (fights && !battles_.canWithdraw(target))
         return false;
     const std::optional<CreatureRecord> record = CreatureRecord::of(registry_, target);
     if (!record || !keeps(*record) || !party_.add(thrown->thrower, *record))
@@ -108,6 +114,8 @@ bool CaptureService::tryCatch(EntityID ball, EntityID target)
     registry_.remove<WorldItemComponent>(ball);
     registry_.remove<DroppedComponent>(ball);
     CatchEffect::spawn(registry_, target, Vec2f{ballAt->x, ballAt->y - thrown->z - half}, seconds);
+    if (fights)
+        battles_.withdraw(target); // after the picture: it puts a dash back, and the ball hit it here
     registry_.destroy(target);
     return true;
 }

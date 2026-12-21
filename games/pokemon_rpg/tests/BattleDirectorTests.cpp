@@ -60,6 +60,7 @@
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -2809,6 +2810,125 @@ TEST_SUITE("BattleDirector")
             f.pass(1);
             CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
         }
+    }
+
+    TEST_CASE("the last one is withdrawn: Caught with the next update, and nobody was defeated (D229)")
+    {
+        Fixture f;
+        GroupFacts facts(f.events);
+        const std::vector<EntityID> birds = f.flock(1);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        CHECK(f.director->caughtName().empty());
+        REQUIRE(f.director->canWithdraw(f.wild));
+        f.director->withdraw(f.wild);
+        CHECK(f.registry.alive(f.wild)); // the caller's to destroy
+        CHECK_FALSE(f.involved(f.wild));
+        CHECK_FALSE(f.director->canWithdraw(f.wild));
+        CHECK(f.director->isRunning());
+        CHECK(f.outcomes.empty());
+
+        f.director->update(kStep);
+        f.events.dispatch();
+        CHECK_FALSE(f.director->isRunning());
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Caught});
+        CHECK(facts.ended == std::vector<BattleOutcome>{BattleOutcome::Caught});
+        CHECK(facts.defeated.empty());
+        CHECK(facts.fainted.empty());
+        CHECK_FALSE(f.isCombatant(f.player));
+        CHECK(f.director->caughtName() == f.assets->find<Species>("charmander")->name);
+    }
+
+    TEST_CASE("the next reserve joins for one that is withdrawn, a reserve just leaves, and the last faint still wins")
+    {
+        Fixture f;
+        const std::vector<EntityID> birds = f.flock(3);
+        REQUIRE(f.startGroup(birds, 1).ok());
+        REQUIRE(f.waits(birds[1]));
+        REQUIRE(f.director->canWithdraw(birds[1]));
+        f.director->withdraw(birds[1]);
+        CHECK_FALSE(f.involved(birds[1]));
+        f.director->update(kStep);
+        CHECK(f.rosterIds() == std::vector<EntityID>{birds[0], birds[2]});
+        CHECK(f.fights(birds[0]));
+        CHECK(f.waits(birds[2]));
+
+        f.director->withdraw(birds[0]);
+        f.director->update(kStep);
+        CHECK(f.rosterIds() == std::vector<EntityID>{birds[2]});
+        CHECK(f.fights(birds[2]));
+
+        f.setHP(birds[2], 0);
+        f.director->update(kStep);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
+    }
+
+    TEST_CASE("one that dashes is put back at its origin when it is withdrawn (D104)")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.registry.add<MovesetComponent>(f.wild) = MovesetComponent{*f.registry.get<MovesetComponent>(f.player)};
+        f.startWild();
+        REQUIRE(f.director->useMove(f.wild, 0, {0.f, 0.f}).ok());
+        const float x = f.registry.get<PositionComponent>(f.wild)->x;
+        for (int i = 0; i < 120 && f.registry.get<PositionComponent>(f.wild)->x == x; ++i)
+            f.step();
+        REQUIRE(f.registry.get<PositionComponent>(f.wild)->x < x);
+        f.director->withdraw(f.wild);
+        CHECK(f.registry.get<PositionComponent>(f.wild)->x == x);
+        CHECK_FALSE(dashing(f.registry, f.wild));
+    }
+
+    TEST_CASE("who can't be withdrawn: a stranger, the player, one without HP, and anybody of a team or a decided battle")
+    {
+        Fixture f;
+        CHECK_FALSE(f.director->canWithdraw(f.wild)); // no battle
+        const EntityID stranger = f.creature(kTile, 0.f, 10);
+        BattleSetup setup{f.player, {f.wild}};
+        SUBCASE("a stranger, the player")
+        {
+            REQUIRE(f.director->start(setup, f.record()).ok());
+            CHECK(f.director->canWithdraw(f.wild));
+            CHECK_FALSE(f.director->canWithdraw(stranger));
+            CHECK_FALSE(f.director->canWithdraw(f.player));
+        }
+        SUBCASE("no HP left")
+        {
+            REQUIRE(f.director->start(setup, f.record()).ok());
+            f.setHP(f.wild, 0);
+            CHECK_FALSE(f.director->canWithdraw(f.wild));
+        }
+        SUBCASE("a team")
+        {
+            setup.team = true;
+            REQUIRE(f.director->start(setup, f.record()).ok());
+            CHECK_FALSE(f.director->canWithdraw(f.wild));
+        }
+        SUBCASE("lost already")
+        {
+            f.cfg.battle.ending = 0.5f;
+            REQUIRE(f.director->start(setup, f.record()).ok());
+            f.setHP(f.player, 0);
+            f.director->update(kStep);
+            REQUIRE(f.director->isDecided());
+            CHECK_FALSE(f.director->canWithdraw(f.wild));
+        }
+    }
+
+    TEST_CASE("the Ending of a catch lasts until its ball lies still, and one that missed holds nothing up (D229)")
+    {
+        VenueFixture f; // its steps of 1/8 s; no venue
+        f.cfg.battle.ending = 0.25f;
+        REQUIRE(f.director->start({f.player, {f.wild}}, f.record()).ok());
+        const EntityID ball = f.registry.create();
+        f.registry.add<ThrownBallComponent>(ball).caught = true;
+        f.registry.add<ThrownBallComponent>(f.registry.create());
+        f.director->withdraw(f.wild);
+        f.registry.destroy(f.wild);
+        f.pass(9);
+        CHECK(f.director->phase() == BattlePhase::Ending);
+        f.registry.remove<ThrownBallComponent>(ball);
+        f.pass(1);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Caught});
     }
 
     TEST_CASE("a battle fled from, or whose side is gone, has no Ending (D186)")

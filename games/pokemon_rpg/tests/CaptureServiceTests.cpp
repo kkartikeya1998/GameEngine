@@ -1,10 +1,11 @@
 // Tests for CaptureService (pokemon_rpg/domain/capture/CaptureService.h, wild_pokemon
-// WP08, WP09) in a GameSession: what a throw uses up, when there is none and what the
+// WP08-WP10) in a GameSession: what a throw uses up, when there is none and what the
 // player is told, how the ball becomes an item again, and who is caught. The prefabs and scenes are
 // written to a temp folder, beside the assets of TestSession (item "ball").
 #include <doctest/doctest.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "TempFolder.h"
@@ -21,7 +22,9 @@
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureRecord.h"
+#include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
@@ -31,6 +34,7 @@
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/npc/SwarmComponent.h"
+#include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/CaptureEvents.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
@@ -166,6 +170,13 @@ namespace
                 frame();
             REQUIRE(thrown().size() == 1);
             REQUIRE(registry.get<ThrownBallComponent>(thrown().front())->phase == BallPhase::Falling);
+        }
+        // A battle with `opponent`, by a script.
+        void fight(EntityID opponent)
+        {
+            events.publish(InteractionRequested::one(session.player(), opponent, "battleThenGift"));
+            events.dispatch();
+            REQUIRE(session.battles().isRunning());
         }
         std::size_t team() { return session.party().size(session.player()); }
 
@@ -309,24 +320,23 @@ TEST_SUITE("CaptureService")
         CHECK(f.balls() == 1);
     }
 
-    TEST_CASE("in a battle it falls off the opponent, who fights on, and can be picked up (D185)")
+    TEST_CASE("in a battle it falls off an opponent that isn't wild, who fights on, and can be picked up (D185)")
     {
         Fixture f("capture_battle");
-        const EntityID wild = f.wild();
-        f.events.publish(InteractionRequested::one(f.session.player(), wild, "battleThenGift"));
-        f.events.dispatch();
-        REQUIRE(f.session.battles().isRunning());
-        const int health = f.registry.get<HealthComponent>(wild)->currentHP;
+        const EntityID opponent = f.wild();
+        f.registry.remove<WildComponent>(opponent);
+        f.fight(opponent);
+        const int health = f.registry.get<HealthComponent>(opponent)->currentHP;
 
-        const PositionComponent target = *f.registry.get<PositionComponent>(wild);
-        f.throwAt({target.x, target.y - 20.f});
+        f.throwAtWild();
         REQUIRE(f.thrown().size() == 1);
         const EntityID ball = f.thrown().front();
         f.untilStill();
         CHECK(f.session.battles().isRunning());
-        CHECK(f.registry.alive(wild));
-        CHECK(f.registry.get<HealthComponent>(wild)->currentHP == health);
+        CHECK(f.registry.alive(opponent));
+        CHECK(f.registry.get<HealthComponent>(opponent)->currentHP == health);
         CHECK(f.balls() == 2);
+        CHECK(f.team() == 1);
 
         // Put at the player's feet, as if it had walked there.
         REQUIRE(f.registry.alive(ball));
@@ -336,6 +346,89 @@ TEST_SUITE("CaptureService")
         CHECK(f.session.battles().isRunning());
         CHECK_FALSE(f.registry.alive(ball));
         CHECK(f.balls() == 3);
+    }
+
+    TEST_CASE("the last opponent is caught: the battle ends once the ball lies still, without exp, and names it (WP10)")
+    {
+        Fixture f("capture_battle_catch");
+        const EntityID wild = f.wild();
+        f.fight(wild);
+        (void)TestEvents::drain<OpponentDefeated>(f.events);
+        f.throwAtWild();
+        f.untilHit();
+        CHECK_FALSE(f.registry.alive(wild));
+        CHECK(f.team() == 2);
+        CHECK(f.session.battles().isRunning());
+        f.frame();
+        CHECK(f.session.battles().phase() == BattlePhase::Ending);
+        CHECK(f.presenter.dialogues.empty());
+
+        f.untilStill();
+        f.frame();
+        CHECK_FALSE(f.session.battles().isRunning());
+        const std::string name = f.loaded.assets.find<Species>("bulbasaur")->name;
+        CHECK(f.presenter.dialogues == std::vector<std::string>{name + " is caught!"});
+        CHECK(TestEvents::drain<OpponentDefeated>(f.events).empty());
+        CHECK(f.balls() == 2);
+    }
+
+    TEST_CASE("a flock goes on without the one that is caught, whether it fought or waited in reserve (WP10)")
+    {
+        Fixture f("capture_battle_flock");
+        const EntityID first = f.wild();
+        const Vec2f player = f.playerAt();
+        const auto spawned = f.content.prefabs.spawn(f.registry, "wild", {player.x, player.y + 150.f});
+        REQUIRE(spawned.ok());
+        const EntityID second = spawned.value();
+        const EntityID swarm = f.registry.create();
+        f.registry.add<PositionComponent>(swarm, player.x, player.y);
+        SwarmComponent &flock = f.registry.add<SwarmComponent>(swarm);
+        flock.leader = second;
+        flock.members = {first};
+        flock.fightAtOnce = 1;
+        f.registry.add<SwarmMemberComponent>(first).swarm = swarm;
+        f.registry.add<SwarmMemberComponent>(second).swarm = swarm;
+        f.fight(first);
+        REQUIRE(f.registry.has<ReserveComponent>(second));
+
+        EntityID caught = first;
+        EntityID left = second;
+        SUBCASE("it fought") {}
+        SUBCASE("it waited") { std::swap(caught, left); }
+        // Both held where they are: they walk, and could get in the way.
+        const PositionComponent at = *f.registry.get<PositionComponent>(caught);
+        const PositionComponent other = *f.registry.get<PositionComponent>(left);
+        f.throwAt({at.x, at.y - 20.f});
+        for (int i = 0; i < 60 && f.registry.alive(caught); ++i)
+        {
+            *f.registry.get<PositionComponent>(caught) = at;
+            *f.registry.get<PositionComponent>(left) = other;
+            f.frame();
+        }
+        CHECK_FALSE(f.registry.alive(caught));
+        CHECK(f.team() == 2);
+        f.frame();
+        CHECK(f.session.battles().phase() == BattlePhase::Fighting);
+        CHECK(f.registry.has<CombatantComponent>(left)); // it fights on, or joined
+        CHECK_FALSE(f.registry.has<ReserveComponent>(left));
+        CHECK(f.presenter.dialogues.empty());
+    }
+
+    TEST_CASE("one is caught in a battle under an overlay too, and the battle ends after it")
+    {
+        Fixture f("capture_battle_overlay");
+        const EntityID wild = f.wild();
+        f.fight(wild);
+        f.throwAtWild();
+        for (int i = 0; i < 300 && !f.thrown().empty(); ++i)
+            f.session.tickUnderOverlay(Fixture::time());
+        CHECK_FALSE(f.registry.alive(wild));
+        CHECK(f.team() == 2);
+        CHECK(f.session.battles().isRunning());
+        CHECK(f.presenter.dialogues.empty());
+        f.frame();
+        CHECK_FALSE(f.session.battles().isRunning());
+        CHECK(f.presenter.dialogues.size() == 1);
     }
 
     TEST_CASE("a wild Pokemon that is hit is in the team as it is and out of the world in that step (WP09)")

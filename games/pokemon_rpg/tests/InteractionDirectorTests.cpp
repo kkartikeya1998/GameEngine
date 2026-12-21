@@ -222,6 +222,22 @@ TEST_SUITE("InteractionDirector")
         CHECK_FALSE(f.director->isRunning());
     }
 
+    TEST_CASE("Caught runs the caught list, and then the script goes on (WP10)")
+    {
+        Fixture f; // creatures without a species, so without a name: the text stays as it is
+        f.makeCreatures();
+        f.request("battleThenGift");
+        REQUIRE(f.battles.canWithdraw(f.npc));
+        f.battles.withdraw(f.npc);
+        f.registry.destroy(f.npc);
+        CHECK(f.presenter.dialogues.empty());
+        f.battles.update(1.f / 60.f);
+        CHECK(f.presenter.dialogues == std::vector<std::string>{"{caught} is caught!"});
+        REQUIRE(f.presenter.finishDialogue());
+        CHECK(f.potions() == 1);
+        CHECK_FALSE(f.director->isRunning());
+    }
+
     TEST_CASE("a battle step whose target can't battle is skipped, and the script goes on")
     {
         Fixture f; // the npc is no creature

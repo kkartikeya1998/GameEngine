@@ -4,6 +4,7 @@
     { "type": "battle",
       "won":  [ { "type": "dialogue", "text": "The wild Pokemon fainted!" } ],
       "lost": [ { "type": "dialogue", "text": "You ran back to safety..." } ],
-      "fled": [ { "type": "dialogue", "text": "Got away safely!" } ] }
+      "fled": [ { "type": "dialogue", "text": "Got away safely!" } ],
+      "caught": [ { "type": "dialogue", "text": "Gotcha! {caught} has joined your team." } ] }
   ]
 }

@@ -2104,5 +2104,12 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **Red, not white** as first planned: a silhouette in one red for `capture.flash` (0.5 s). Meanwhile it shrinks into the ball, slowly at first, so that it is seen in its size. The ball waits in the air, then falls and bounces as any other.
 - **The ball** lies there for half a second more and is gone. It is no item from the catch on, so nobody picks it up.
 - **Decided at the hit:** the Pokemon is in the team and out of the world in that step, with the HP and moves it has. A map change or a dialogue can't lose it. A script that was about to start a battle with it ends without one.
-- **Who isn't caught:** one without `wild`, the leader of a team, and who is in a battle (until WP10). One that walks about beside a battle can be. If the team is full by the time the ball hits, it falls off.
+- **Who isn't caught:** one without `wild`, the leader of a team, and who is in a battle (until WP10, D229). One that walks about beside a battle can be. If the team is full by the time the ball hits, it falls off.
 *Alternative:* the whole picture tinted instead of one red: the shape stands out less on red Pokemon, and the flash shader has the silhouette already.
+
+### D229: A wild Pokemon can be caught in a battle, also one that waits in reserve · the line and the reserve **Accepted** (owner, 2026-12-22); the rest **Proposed** (session) · wild_pokemon WP10, adds to D54, D186 and D214
+- **It leaves without a defeat:** no exp and no drops. Who waits in reserve joins, as after a faint.
+- **The end:** if it was the last one the battle ends as `Caught`, and the script says "Gotcha! Mareep has joined your team.": the name is `{caught}` in the text. If others were caught and the last one faints, the battle is won.
+- **Nobody moves until the ball lies still**, as after the last faint (D186), and then the line comes.
+- **Who isn't caught:** any Pokemon of a team, and nobody once the battle is decided, so a ball in the air when the player loses falls off.
+*Alternative:* the exp of a defeat for a catch too, as in the newer games: then catching is always the better choice.

@@ -13,6 +13,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/logging/Logger.h"
+#include "engine/utility/Assert.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/content/metadata/TypeInfo.h"
@@ -38,6 +39,7 @@
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/HeadHeight.h"
@@ -73,6 +75,7 @@ namespace
         case BattleOutcome::Won: return "won";
         case BattleOutcome::Lost: return "lost";
         case BattleOutcome::Fled: return "fled";
+        case BattleOutcome::Caught: return "caught";
         case BattleOutcome::Aborted: return "aborted";
         }
         return "?";
@@ -235,6 +238,8 @@ Result<void, BattleError> BattleDirector::start(const BattleSetup &setup, DoneFn
     player_ = setup.player;
     for (EntityID id : setup.opponents)
         roster_.push_back(Opponent{id}); // empty until here: disband cleared the last battle's
+    caught_ = {};
+    lastCaught_ = false;
     ++serial_;
     onDone_ = token_.guard([this, serial = serial_, fn = std::move(onDone)](BattleOutcome outcome)
     {
@@ -443,8 +448,12 @@ bool BattleDirector::effectsLeft() const
 {
     // The moves on their way, their ends until MoveEffectSystem has made art of them, and that art
     // (the picture of a faint too). Each of them ends by itself.
-    return hasAny<WaveComponent, ProjectileComponent, BurstComponent, ConeComponent, WaveEndComponent,
-                  ProjectileEndComponent, ConeEndComponent, OneShotComponent>(registry_);
+    if (hasAny<WaveComponent, ProjectileComponent, BurstComponent, ConeComponent, WaveEndComponent,
+               ProjectileEndComponent, ConeEndComponent, OneShotComponent>(registry_))
+        return true;
+    // A ball with somebody in it, until it lies still. One that missed is nothing of the battle's.
+    const auto balls = registry_.collect<ThrownBallComponent>();
+    return std::ranges::any_of(balls, [this](EntityID id) { return registry_.get<ThrownBallComponent>(id)->caught; });
 }
 
 void BattleDirector::updateOutro(float dt)
@@ -521,7 +530,7 @@ bool BattleDirector::settle()
     std::erase_if(roster_, [this](const Opponent &opponent) { return !registry_.alive(opponent.id); });
     if (!registry_.alive(player_) || roster_.empty())
     {
-        conclude(BattleOutcome::Aborted);
+        conclude(lastCaught_ && registry_.alive(player_) ? BattleOutcome::Caught : BattleOutcome::Aborted);
         return false;
     }
 
@@ -735,8 +744,9 @@ void BattleDirector::conclude(BattleOutcome outcome)
     if (outcome == BattleOutcome::Lost)
         health_.restore(player_); // at once, so no map change can carry 0 HP over
     // Who flees runs on, and one that is gone leaves nothing to see.
-    const bool fainted = outcome == BattleOutcome::Won || outcome == BattleOutcome::Lost;
-    if (fainted && (config_.battle.ending > 0.f || effectsLeft()))
+    const bool seen =
+        outcome == BattleOutcome::Won || outcome == BattleOutcome::Lost || outcome == BattleOutcome::Caught;
+    if (seen && (config_.battle.ending > 0.f || effectsLeft()))
         begin(BattlePhase::Ending);
     else
         close();
@@ -811,6 +821,28 @@ void BattleDirector::defeat(EntityID opponent)
     LOG_DEBUG(std::format("BattleDirector: opponent {} defeated, {} left", opponent.index, roster_.size()));
     if (defeated.wild)
         registry_.destroy(opponent);
+}
+
+bool BattleDirector::canWithdraw(EntityID opponent) const
+{
+    return phase_ == BattlePhase::Fighting && !setup_.team && !setup_.venue && hpOf(registry_, opponent) > 0 &&
+           std::ranges::find(roster_, opponent, &Opponent::id) != roster_.end();
+}
+
+void BattleDirector::withdraw(EntityID opponent)
+{
+    ENGINE_ASSERT_MSG(canWithdraw(opponent), "BattleDirector::withdraw: not an opponent that can leave");
+    std::erase_if(roster_, [opponent](const Opponent &entry) { return entry.id == opponent; });
+    release(opponent);
+    if (const auto *creature = registry_.get<CreatureComponent>(opponent))
+        caught_ = creature->species;
+    lastCaught_ = roster_.empty();
+    LOG_DEBUG(std::format("BattleDirector: opponent {} caught, {} left", opponent.index, roster_.size()));
+}
+
+std::string BattleDirector::caughtName() const
+{
+    return caught_.valid() ? assets_.get(caught_).name : std::string();
 }
 
 void BattleDirector::abort()

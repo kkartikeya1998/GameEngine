@@ -3,7 +3,8 @@
     { "type": "battle",
       "won":  [ { "type": "dialogue", "text": "You won!" } ],
       "lost": [ { "type": "dialogue", "text": "You lost..." } ],
-      "fled": [] },
+      "fled": [],
+      "caught": [ { "type": "dialogue", "text": "{caught} is caught!" } ] },
     { "type": "grant_item", "item": "potion", "quantity": 1 }
   ]
 }

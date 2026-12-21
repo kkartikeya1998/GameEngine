@@ -18,13 +18,28 @@ namespace pokemon_rpg
 {
 using engine::Result;
 
+namespace
+{
+    // `text` with the name of who was caught last in place of each kCaughtPlaceholder.
+    std::string withCaughtName(std::string text, const BattleDirector &battles)
+    {
+        const std::string name = battles.caughtName();
+        if (name.empty())
+            return text;
+        for (std::size_t at = text.find(kCaughtPlaceholder); at != std::string::npos;
+             at = text.find(kCaughtPlaceholder, at + name.size()))
+            text.replace(at, kCaughtPlaceholder.size(), name);
+        return text;
+    }
+}
+
 StepHandlers StepHandlers::withBuiltinSteps()
 {
     StepHandlers handlers;
     handlers.add<DialogueStep>(
         [](const DialogueStep &step, StepContext &ctx)
         {
-            ctx.presenter().showDialogue(step.text, ctx.done());
+            ctx.presenter().showDialogue(withCaughtName(step.text, ctx.battles()), ctx.done());
             return StepStatus::Running;
         });
     handlers.add<BattleStep>(
@@ -47,6 +62,7 @@ StepHandlers StepHandlers::withBuiltinSteps()
                     return;
                 case BattleOutcome::Lost: enter(step.lost); return;
                 case BattleOutcome::Fled: enter(step.fled); return;
+                case BattleOutcome::Caught: enter(step.caught); return;
                 case BattleOutcome::Aborted: break; // a side stopped existing: no branch
                 }
                 done();

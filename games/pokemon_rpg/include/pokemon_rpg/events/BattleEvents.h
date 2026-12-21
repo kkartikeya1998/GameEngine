@@ -24,9 +24,10 @@ struct Species;      // content/metadata/Species.h
 /// How a battle ended (BattleDirector, D54, D130). Won: no opponent is left,
 /// the last one had no HP; Lost: the player has none, and an opponent is left;
 /// Fled: the player went beyond the flee distance of every fighting opponent;
+/// Caught: no opponent is left, and the last one went into a ball (D229);
 /// Aborted: a map load ended it, or the player or the last opponent stopped
 /// existing.
-enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Aborted };
+enum class BattleOutcome : std::uint8_t { Won, Lost, Fled, Caught, Aborted };
 
 /// BattleDirector::start: a battle between `player` and `opponents` began.
 /// They are in the order they join: the first ones fight already, the others

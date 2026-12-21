@@ -461,6 +461,10 @@ TEST_SUITE("ShippedContent")
                 REQUIRE(list->size() == 1);
                 CHECK((*list)[0]->type == "dialogue");
             }
+            REQUIRE(battle->caught.size() == 1); // the owner's words (D229)
+            const auto *line = dynamic_cast<const DialogueStep *>(battle->caught[0].get());
+            REQUIRE(line != nullptr);
+            CHECK(line->text == "Gotcha! {caught} has joined your team.");
         };
 
         const auto *battle = f.assets.find<InteractionAssetMetadata>("wild_battle");
@@ -510,6 +514,7 @@ TEST_SUITE("ShippedContent")
             CHECK(lineOf(battle->won) == "The flock is beaten!");
             CHECK(lineOf(battle->lost) == "You ran back to safety...");
             CHECK(lineOf(battle->fled) == "You got away from the flock!");
+            CHECK(lineOf(battle->caught) == "Gotcha! {caught} has joined your team.");
         }
     }
 

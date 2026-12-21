@@ -741,12 +741,12 @@ Step types:
 
 | Type | Keys | State |
 |---|---|---|
-| `dialogue` | `text` | works |
+| `dialogue` | `text`; `{caught}` in it is the name of the Pokemon caught last in the battle before it ([§8.6](#86-battles)) | works |
 | `grant_item` | `item`, `quantity` | works |
 | `take_item` | `item`, `quantity` | works ([§8.4](#84-add-a-new-step-type-in-c)) |
 | `wait` | `seconds` | works |
 | `alert` | `seconds` (optional, 1) | works: a "!" over the target for `seconds`, then the next step; gameplay isn't paused |
-| `battle` | `won`, `lost`, `fled` (each optional) | works ([§8.6](#86-battles)) |
+| `battle` | `won`, `lost`, `fled`, `caught` (each optional) | works ([§8.6](#86-battles)) |
 | `animation` | `animation`, `target` | stub: logs and continues |
 | `choice`, `if` | [§8.5](#85-branches) | works |
 
@@ -970,7 +970,8 @@ target), and waits until it ends (battle B06, D50, D54):
 { "type": "battle",
   "won":  [ { "type": "dialogue", "text": "The wild Bulbasaur fainted!" } ],
   "lost": [ { "type": "dialogue", "text": "You ran back to safety..." } ],
-  "fled": [] }
+  "fled": [],
+  "caught": [ { "type": "dialogue", "text": "Gotcha! {caught} has joined your team." } ] }
 ```
 
 - Both sides must be creatures (`creature`) with HP left. A target that isn't one (a sign, an item's script) can't be
@@ -981,9 +982,10 @@ target), and waits until it ends (battle B06, D50, D54):
   by their distance to the player, then the leader, `atOnce` of them at a time; those without HP are left out (D127,
   D128). The next joins as one faints. A script that isn't `repeatable` is done only for the member that started it.
 - It ends as `won` (no opponent has HP left: a `wild` opponent is removed as it faints), `lost` (the player has none:
-  their HP comes back to max where they stand) or `fled` (the player is more than 6 tiles from every fighting
-  opponent). Then the list of that outcome runs, and the script goes on after the `battle`. Each list is optional and
+  their HP comes back to max where they stand), `fled` (the player is more than 6 tiles from every fighting
+  opponent) or `caught` (the last opponent left went into a Pokeball, wild_pokemon D229). Then the list of that outcome runs, and the script goes on after the `battle`. Each list is optional and
   may be empty; an error inside one names its place: `steps[1].won[0].text`.
+- `{caught}` in a dialogue's text is the name of the Pokemon caught last in that battle. Without a catch it stays as it is, so use it only in `caught`.
 - A battle also ends, with no list, if a side stops existing; a map change ends it and the whole script.
 - A script that isn't `repeatable` counts as done whichever way the battle ended, so a battle the player may flee and
   try again should be `"repeatable": true`.
