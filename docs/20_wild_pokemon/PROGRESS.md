@@ -2,20 +2,14 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP03, ten moves
+## Next step: WP04 and WP05, the new Pokemon looked at
 
-On the branch `wild_pokemon`. WP01, WP02 and WP04a are done, their tests pass, and the owner has seen the sizes in the game. Nothing is needed from the owner. Size M; it can be split after the projectiles.
+On the branch `wild_pokemon`. WP03 is built; the owner still has to run its tests and look at the ten moves. Ask for both first. If a move's numbers or art change, change them in [POKEMON.md §6](POKEMON.md#6-new-moves) too.
 
-**What.** The ten moves of [POKEMON.md §6](POKEMON.md#6-new-moves), without C++: each a file in `assets/moves/`, with its art from the PVFX pack. Then they go into the species files, in the order of the *Moves* column of §4.
+**What.** Each of the 33 beside the player: its size, box, clips and how it uses its moves. The data is in since WP04a, so mostly the owner looks, and what they find is fixed. The two steps can be one.
 
-- **The art** isn't in the repository yet. The owner's copy of the pack is the folder `pvfx-foundry-thirteen-spritesheets` in their Downloads. How an effect gets into the game:
-  [docs/15_move_effects](../15_move_effects/README.md) §3, §6, §7 (copy `strict/grid`, write `clips.json`, run `import_fx.py`), §10 for projectiles, §11 for bursts.
-- **Four projectiles** (`thunder_shock`, `ice_shard`, `dragon_pulse`, `rock_throw`), like `ember`; the windup is when its cast lets go. **Five dashes** (`bug_bite`, `force_palm`, `bite`, `metal_claw`,
-  `wing_attack`), like `tackle`. **One burst around the user** (`bulldoze`, `groundOnly`), like `lava_plume`, and `groundOnly` as `whirlpool` has it.
-- **A dash's range must stay below `battle.circle`** (1.25 tiles), or those who wait can reach the player; `ShippedContentTests` checks it.
-- **Bodies are larger now.** `bulldoze`'s radii must reach past the widest that knows it (Snorlax, Mamoswine); "opponents can use every move..." checks it. The count of Lava Plume's users there (7) counts every burst
-  around the user, so it changes.
-- **The shipped test on the starters** and the one on Spearow and Fearow name their moves. They don't get new ones.
+- **None is on a map yet.** They can be tried with a copy of the assets outside the project: put another Pokemon in the place of `bulbasaur_1` in the copy's `scenes/route_1.scene.json` and start with `--assets <copy>`.
+- **Moves that need a look** in the hands of an opponent: `bulldoze` (its tell is only the attack animation), `dragon_pulse` (85, as strong as Seed Bomb, which no opponent of the first maps may know, D171).
 
 ## Status
 
@@ -25,7 +19,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|---|---|---|
 | WP01 | The circle from the edges | done | `0130ba87` | 2026-12-21 | |
 | WP02 | Sizes by height | done | `a83e005a` | 2026-12-21 | All 70 Pokemon. The flock's territory and the Politoed's field in `viridian_forest` moved down, for a Fearow and health bars that stay inside the map |
-| WP03 | Moves | todo | | | The types came with WP04a. The new moves go into the species files, in the order of POKEMON.md §4 |
+| WP03 | Moves | done, tests pending | `cec08394` | 2026-12-21 | Ten moves, 16 effects of the pack and one made from it. In 48 species files, in the order of POKEMON.md §4. No C++ |
 | WP04a | The species data and the types | done | `2d746300` | 2026-12-21 | Brought forward by the owner. 58 species: 33 planned, 25 other stages. The last five (Spheal's and Sneasel's lines) followed after the owner had downloaded them |
 | WP04 | Countryside and swamp: looked at | todo | | | After WP02 |
 | WP05 | Frozen, cave and volcano: looked at | todo | | | After WP02 |
@@ -58,6 +52,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-21 | WP03 | The ten moves and who knows them. Every effect was looked at first: three of the planned ones gave way to others, and Rock Throw's stone is cut out of `boulder-toss` (D221). Debug and Release build without warnings; the tests weren't run and the moves not yet seen in the game |
 | 2026-12-21 | WP02 | The owner's tests pass for WP01 and WP04a. Spheal, Sneasel and their stages added. The scale's limit is a tanh (D220). Debug and Release build without warnings; the owner's tests pass and the sizes look good to them. `preview_scene.py --check`: everything can be reached in all 17 maps with the player's new box |
 | 2026-12-21 | WP01, WP04a | The circle is measured between the bodies. Then the owner asked for the species data of the sprites they had downloaded: types, 53 species, the import. Debug and Release build without warnings; the tests weren't run. The shipped tests' rules on sprites, clips, boxes and references were checked with a script |
 | 2026-12-21 | Planning | The owner agreed to the plan, with three swaps (Muk, Lapras, Dratini), and answered D213, D215 and D218. The import script reads Muk and Dratini too. WP01 looked up in the source and made smaller: only the fighters' circle changes |
