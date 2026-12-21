@@ -79,12 +79,13 @@ struct BattleConfig
     // How long whoever is hit is white, fading to their own colours, in seconds
     // (HitFlash, D190); 0: no flash. From game.json "battle".
     float hitFlash = 0.08f;
-    // How the opponents share the fight (BattleAISystem, D129, D137), from
-    // game.json "battle". `attackers` have the turn at a time, the other
-    // fighting ones keep `circle` tiles from the player and the reserves
-    // `reserveCircle` (more than `circle`), centre to centre.
+    // How the opponents share the fight (BattleAISystem, D129, D137, D209), from
+    // game.json "battle". `attackers` have the turn at a time. The other fighting
+    // ones keep `circle` tiles between their body and the player's, and the reserves
+    // `reserveCircle` (more than `circle`) from centre to centre; no fighting one
+    // circles farther out than that.
     int attackers = 1;
-    float circle = 1.5f;
+    float circle = 1.25f;
     float reserveCircle = 2.f;
     // How long an opponent rests after its move, in seconds: a random time between the
     // two (D173). From game.json "battle".

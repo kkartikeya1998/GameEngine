@@ -57,7 +57,11 @@ namespace
     constexpr float kSpeed = 60.f;    // px/s, what AIMovement would move it at
     const Vec2f kEarlier{0.6f, 0.8f}; // an intent left from before the step
     constexpr float kCooldown = 0.8f; // Tackle's
+    constexpr float kCircle = 90.f;   // px between the middles of two 16 x 16 boxes, one of which circles
     constexpr int kMoveSteps = 12;    // how long a move takes here
+
+    // How far a square box reaches from its middle: half its diagonal.
+    float radiusOf(float side) { return std::hypot(side, side) / 2.f; }
 
     // 16 x 16 boxes at offset 0: the box of (x, y) is (x - 8, y - 16), its centre (x, y - 8).
     struct Fixture
@@ -70,7 +74,7 @@ namespace
         SessionNavigation navigation{map, registry, spatial};
         Random random;
         // One attacks, the others circle at 90 px, the reserves at 130. Every rest is 1 s.
-        BattleAISystem::Tuning tuning{1, 90.f, 130.f, {1.f, 1.f}};
+        BattleAISystem::Tuning tuning{1, kCircle - 2.f * radiusOf(16.f), 130.f, {1.f, 1.f}};
         int opponents = 0; // made so far: the next one's place in the roster
         EntityID player = combatant(0.f, 0.f, BattleSide::Player);
 
@@ -95,6 +99,15 @@ namespace
             ai.order = opponents++;
             registry.add<BattleAIComponent>(id, ai);
             return id;
+        }
+
+        // Gives it a square box of `side` px, with its middle where it was.
+        void resize(EntityID id, float side)
+        {
+            auto *box = registry.get<CollisionComponent>(id);
+            box->offsetY += (side - box->height) / 2.f;
+            box->width = side;
+            box->height = side;
         }
 
         // The same, waiting in reserve (D137).
@@ -635,8 +648,39 @@ TEST_SUITE("BattleAISystem")
             f.walk(b);
         }
         CHECK(f.is<AIApproaching>(a));
-        CHECK(std::abs(f.distance(b) - f.tuning.circle) < 1.f);
+        CHECK(std::abs(f.distance(b) - kCircle) < 1.f);
         CHECK(f.registry.get<PositionComponent>(b)->y > 40.f); // clockwise: down from the right
+    }
+
+    // D209: the circle is measured between the bodies.
+    TEST_CASE("a large opponent circles farther out than a small one, by the difference of their radii, and none beyond the reserves")
+    {
+        // The distance of the middles at which an opponent with a box of `side` px circles a player with one of `playerSide`.
+        const auto circledAt = [](float side, float playerSide)
+        {
+            Fixture f;
+            f.resize(f.player, playerSide);
+            const EntityID turn = f.opponent(300.f, 200.f); // has the turn, and isn't moved
+            const EntityID waiting = f.opponent(84.f);
+            f.resize(waiting, side);
+            for (int i = 0; i < 60 * 10; ++i)
+            {
+                f.ai(turn).state = AIApproaching{}; // it doesn't lose it either
+                f.update();
+                REQUIRE(f.is<AIWaiting>(waiting));
+                f.walk(waiting);
+            }
+            return f.distance(waiting);
+        };
+
+        const float small = circledAt(16.f, 16.f);
+        CHECK(std::abs(small - kCircle) < 1.f);
+        CHECK(std::abs(circledAt(40.f, 16.f) - small - (radiusOf(40.f) - radiusOf(16.f))) < 1.f);
+        CHECK(std::abs(circledAt(16.f, 40.f) - small - (radiusOf(40.f) - radiusOf(16.f))) < 1.f); // the player's counts as much
+
+        const float reserves = Fixture{}.tuning.reserveCircle;
+        REQUIRE(Fixture{}.tuning.circle + 2.f * radiusOf(64.f) > reserves);
+        CHECK(std::abs(circledAt(64.f, 64.f) - reserves) < 1.f);
     }
 
     TEST_CASE("a reserve reaches its circle from inside, on it and outside, stays on it and never attacks")
@@ -727,7 +771,7 @@ TEST_SUITE("BattleAISystem")
     {
         const BattleAISystem::Tuning tuning = BattleAISystem::tuningOf(BattleConfig{}, 128.f);
         CHECK(tuning.attackers == 1);
-        CHECK(tuning.circle == doctest::Approx(192.f));
+        CHECK(tuning.circle == doctest::Approx(160.f));
         CHECK(tuning.reserveCircle == doctest::Approx(256.f));
         CHECK(tuning.rest == engine::Range<float>{1.f, 1.5f});
     }

@@ -15,12 +15,14 @@ class INavigationQuery;
 class SpatialIndex;
 
 // ---------------------------------------------------------------------------
-// BattleAISystem — the opponents' side of a battle (B11, D54, D61, D129, D168, D172). Each
+// BattleAISystem — the opponents' side of a battle (B11, D54, D61, D129, D168, D172, D209). Each
 // step, while `player` is a combatant, it moves every opponent's AIState on, then steers
 // them (an entity with BattleAIComponent that is a combatant or in reserve).
 //
 // The states:
-//   - AIWaiting: circles at Tuning::circle until a turn is free. At most
+//   - AIWaiting: circles, with Tuning::circle between its body and the player's (each half
+//     the diagonal of its box, D209), but no farther out than the reserves, until a turn is
+//     free: so a large one is out of a dash's reach too. At most
 //     Tuning::attackers have one at a time (D129), so against a single opponent it always
 //     is, and it goes on in the same step. The turn goes to the one that has waited
 //     longest, a tie to the lower BattleAIComponent::order. It then draws its move, one of
@@ -53,8 +55,8 @@ class SpatialIndex;
 // Mid-dash (ActorRules: motion-driven) or hurt it is left alone, and while it uses any
 // other move, when it could walk, it stands. Its state goes on meanwhile.
 //
-// A reserve (D137) circles at Tuning::reserveCircle and never attacks. A circle
-// is round the player's box centre, from box centre to box centre. One whose way
+// A reserve (D137) circles at Tuning::reserveCircle, from box centre to box centre, and
+// never attacks. Every circle is round the player's box centre. One whose way
 // round is blocked (MovementSystem zeroed the velocity of the blocked axis, D98)
 // turns round, at most every SIDE_REST s; blocked on its way in or out only, it
 // slides on round the obstacle.
@@ -83,8 +85,8 @@ namespace BattleAISystem
     struct Tuning
     {
         std::size_t attackers = 1;
-        float circle = 0.f;
-        float reserveCircle = 0.f;
+        float circle = 0.f;        // between the two bodies
+        float reserveCircle = 0.f; // between the two middles; more than `circle`
         engine::Range<float> rest; // seconds
     };
     Tuning tuningOf(const BattleConfig &config, float tileSize);

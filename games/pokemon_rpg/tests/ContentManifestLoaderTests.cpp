@@ -388,7 +388,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(none.faintBlink == doctest::Approx(0.12f));
         CHECK(none.hitFlash == doctest::Approx(0.08f));
         CHECK(none.attackers == 1);
-        CHECK(none.circle == doctest::Approx(1.5f));
+        CHECK(none.circle == doctest::Approx(1.25f));
         CHECK(none.reserveCircle == doctest::Approx(2.f));
         CHECK(none.rest == engine::Range<float>{1.f, 1.5f});
         CHECK(none.slotWeights == std::array{40, 30, 20, 10});
@@ -403,7 +403,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(set.faintBlink == doctest::Approx(0.2f));
         CHECK(set.hitFlash == 0.f); // allowed: no flash
         CHECK(set.attackers == 2);
-        CHECK(set.circle == doctest::Approx(1.25f));
+        CHECK(set.circle == doctest::Approx(1.75f));
         CHECK(set.reserveCircle == doctest::Approx(2.5f));
         CHECK(set.rest == engine::Range<float>{0.5f, 0.75f});
         CHECK(set.slotWeights == std::array{1, 2, 3, 4});

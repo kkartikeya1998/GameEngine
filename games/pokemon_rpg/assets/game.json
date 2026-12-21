@@ -28,7 +28,7 @@
     "faintBlink": 0.12,
     "hitFlash": 0.08,
     "attackers": 1,
-    "circle": 1.5,
+    "circle": 1.25,
     "reserveCircle": 2,
     "rest": [1, 1.5],
     "slotWeights": [40, 30, 20, 10],

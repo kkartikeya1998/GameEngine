@@ -277,7 +277,7 @@ stateDiagram-v2
 
 | State | What it does |
 |---|---|
-| `AIWaiting` | Circles the player at `battle.circle`; a reserve at `battle.reserveCircle`, for as long as it is one |
+| `AIWaiting` | Circles the player with `battle.circle` between the two bodies; a reserve at `battle.reserveCircle`, for as long as it is one |
 | `AIApproaching` | Goes for one move (D168): closes in, stops in its reach if the way is clear, attacks |
 | `AIAttacking` | Uses it, standing |
 | `AIResting` | For a random time of `battle.rest` (D173) it stands, or walks round the player at the distance it is at: the time to answer it |
@@ -289,6 +289,8 @@ stateDiagram-v2
 - `isAvailable` in `BattleAISystem.cpp` says which moves it can draw: those off cooldown (D174). A new rule against a move goes there.
 - Hurt isn't a state: the state goes on meanwhile, and a hit doesn't make a rest longer.
 - A hit on an opponent that hasn't begun its move doesn't end its turn.
+- How far out: `battle.circle` plus the radius of both bodies (half the diagonal of the box), at most `battle.reserveCircle` (D209). So a large one
+  is out of a dash's reach too. A reserve's distance is from box centre to box centre.
 - The circle: within a quarter of its radius an opponent bends onto it, farther off it heads in or out at an angle. If
   `MovementSystem` blocked its way round (a zeroed velocity, D98), it turns round, at most every 0.5 s. Blocked only on
   the way in, it slides on round the obstacle.

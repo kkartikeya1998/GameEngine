@@ -518,7 +518,8 @@ TEST_SUITE("ShippedContent")
         });
         REQUIRE(longest > 0.f); // Tackle
 
-        // The circle is measured between the boxes' centres; no closer than this are the boxes of any two creatures.
+        // The circle is the room between two bodies (D209), so alone it must be longer than a dash. The two largest must
+        // still have it all inside the reserves' circle, which is where BattleAISystem stops them.
         float halfDiagonal = 0.f; // world px, of the largest form
         for (const auto &[id, components] : f.content.forms)
         {
@@ -526,7 +527,8 @@ TEST_SUITE("ShippedContent")
             REQUIRE(box != nullptr);
             halfDiagonal = std::max(halfDiagonal, std::hypot(box->width, box->height) / 2.f);
         }
-        CHECK((battle.circle * game.tileSize) - (2.f * halfDiagonal) > longest * game.tileSize);
+        CHECK(battle.circle > longest);
+        CHECK((battle.circle * game.tileSize) + (2.f * halfDiagonal) < battle.reserveCircle * game.tileSize);
 
         CHECK(battle.reserveCircle > battle.circle);
         CHECK(battle.reserveCircle * game.tileSize < game.cameraViewHeight() / 2.f);

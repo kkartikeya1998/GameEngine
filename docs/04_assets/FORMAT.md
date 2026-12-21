@@ -92,7 +92,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
   "experience": { "scale": 1 },
   "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
   "dropBounce": { "height": 0.4, "airTime": 0.4, "bounces": 2, "speedKept": 0.6 },
-  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "hitFlash": 0.08, "attackers": 1, "circle": 1.5, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
+  "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "hitFlash": 0.08, "attackers": 1, "circle": 1.25, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
               "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
@@ -139,8 +139,9 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
   with `hurtTime` at the latest.
   The next three say how several opponents share the fight (group_battle G03, D129, D137); against one they change
   nothing. `attackers` (an integer >= 1, default 1) is how many have the turn to attack at a time. The other fighting
-  ones keep `circle` (tiles, > 0, default 1.5) from the player and fly round them; those still waiting to join keep
-  `reserveCircle` (tiles, more than `circle`, default 2). Both are measured from box centre to box centre.
+  ones keep `circle` (tiles, > 0, default 1.25; D209) between their body and the player's and fly round them; those still
+  waiting to join keep `reserveCircle` (tiles, more than `circle`, default 2), measured from box centre to box centre. A
+  body reaches half the diagonal of its box from its centre, so a large one circles farther out, but never beyond `reserveCircle`.
   `rest` (`[min, max]` in seconds, min > 0, default `[1, 1.5]`; D173) is how long every opponent rests after its move, a random time
   between the two, so it can be answered.
   `slotWeights` (4 integers >= 1, default `[40, 30, 20, 10]`; D175) is how often an opponent goes for the move in slot 1, 2, 3 and 4, against the others

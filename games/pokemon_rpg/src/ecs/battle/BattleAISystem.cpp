@@ -64,6 +64,9 @@ namespace
 
     Vec2f centreOf(const AABB &box) { return {box.x + box.width / 2.f, box.y + box.height / 2.f}; }
 
+    // How far a body reaches from its middle, whichever way it is met: half its box's diagonal.
+    float radiusOf(const AABB &box) { return std::hypot(box.width, box.height) / 2.f; }
+
     float dot(Vec2f a, Vec2f b) { return a.x * b.x + a.y * b.y; }
 
     // Asks to move along `dir` (a unit vector, or zero to stand): AIMovement
@@ -342,6 +345,13 @@ namespace
                 ai.state = AIApproaching{*next}; // ends `state`
     }
 
+    // How far a waiting opponent's middle stays from the player's: Tuning::circle between
+    // the two bodies, but no farther out than the reserves (D209).
+    float waitingRadius(const Scene &scene, const AABB &box)
+    {
+        return std::min(scene.tuning.circle + radiusOf(box) + radiusOf(scene.playerBox), scene.tuning.reserveCircle);
+    }
+
     void steer(const Scene &scene, const Member &member)
     {
         Registry &registry = scene.registry;
@@ -362,7 +372,7 @@ namespace
         ai.circling = circled;
         if (auto *waiting = std::get_if<AIWaiting>(&ai.state); waiting && box && !ai.moves.empty())
         {
-            circle(registry, id, ai, ai.side, centre, scene.tuning.circle, scene.dt);
+            circle(registry, id, ai, ai.side, centre, waitingRadius(scene, *box), scene.dt);
             return;
         }
         if (auto *resting = std::get_if<AIResting>(&ai.state); resting && resting->way != 0.f)
