@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "minecart" },
+    "collider": { "size": [40, 12] }
+  }
+}

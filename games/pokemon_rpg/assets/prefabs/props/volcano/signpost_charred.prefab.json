@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "signpost_charred", "sortOffset": -2 },
+    "collider": { "offset": [0, -2], "size": [6, 4] }
+  }
+}

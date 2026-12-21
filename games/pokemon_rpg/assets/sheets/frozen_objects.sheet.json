@@ -1,0 +1,27 @@
+{
+  "image": "assets://textures/tiles/Frozen_Objects.png",
+  "pixelsPerTile": 40,
+  "frames": {
+    "cabin_winter": [4, 4, 92, 104],
+    "pine_snow_large": [100, 4, 60, 92],
+    "pine_snow_small": [164, 4, 40, 64],
+    "statue_frozen": [208, 4, 40, 70],
+    "bridge_snow_h": [4, 112, 92, 46],
+    "bridge_snow_v": [100, 112, 46, 92],
+    "well_frozen": [150, 112, 38, 46],
+    "ice_crystal_large": [192, 112, 40, 50],
+    "ice_crystal_small": [236, 112, 24, 30],
+    "snowman": [264, 112, 30, 42],
+    "lantern_post": [298, 112, 22, 50],
+    "snowbank": [4, 208, 48, 22],
+    "snow_mound": [56, 208, 24, 14],
+    "bush_frost": [84, 208, 34, 26],
+    "rock_frozen_large": [122, 208, 36, 30],
+    "rock_frozen_medium": [162, 208, 26, 22],
+    "rock_frozen_small": [192, 208, 18, 15],
+    "stump_snow": [214, 208, 26, 24],
+    "log_snow": [244, 208, 32, 16],
+    "fence_ice": [280, 208, 40, 24],
+    "signpost_snow": [4, 242, 28, 34]
+  }
+}

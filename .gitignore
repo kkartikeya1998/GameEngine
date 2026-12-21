@@ -77,7 +77,8 @@ Testing/
 
 # agent files
 .claude/
+__pycache__/
 
-# Copyrighted Pokemon assets: kept on the local copy only
+# Copyrighted Pokémon assets
 /games/pokemon_rpg/assets/textures/pokemon/
 /games/pokemon_rpg/assets/moves/

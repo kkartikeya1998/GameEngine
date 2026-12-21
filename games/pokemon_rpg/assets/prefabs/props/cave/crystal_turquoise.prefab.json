@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "crystal_turquoise" },
+    "collider": { "size": [18, 8] }
+  }
+}

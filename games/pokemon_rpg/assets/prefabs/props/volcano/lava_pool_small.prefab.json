@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "lava_pool_small", "layer": "terrain" },
+    "collider": { "offset": [0, -8], "size": [38, 22] }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "mushrooms_glow", "sortOffset": -2 }
+  }
+}

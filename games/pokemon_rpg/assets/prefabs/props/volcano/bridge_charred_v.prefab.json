@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "bridge_charred_v", "layer": "terrain" }
+  }
+}

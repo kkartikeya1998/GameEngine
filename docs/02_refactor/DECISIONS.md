@@ -1988,3 +1988,19 @@ tick that ends the battle, and a pushed state would land above it.
 `VelocityIntegration` finds nothing to move in the RPG: whoever has a velocity has a `MovementStateComponent` too. No shipped map has a `touch` trigger, which `TouchDetect` looks for. `WaveRenderer` draws a wave without art, and Surf has some.
 They cost next to nothing, and content or code to come may use them.
 *Alternative* (the session's proposal): remove the first and the last, and merge `TouchDetect` with `ProximityDetect`.
+
+### D201: The biomes' art keeps its 40 px a tile, and each biome has its folder of props · **Proposed** (session) · sceneries SN01
+`pixelsPerTile` is 40, so a tile is drawn 3.2 times as large; the older art is scaled down from 256 px. 12 names are there twice, so `props/<biome>/<name>`.
+*Alternative:* the art at 128 px a tile, enlarged beforehand: the same picture, only larger files.
+
+### D202: A blueprint paints the Tiled map, which stays the source of the scene · **Proposed** (session) · sceneries SN02, adds to D49
+Fifteen scenes, changed after feedback, are quicker and more alike as text: the edges of paths and water, the trees and the walls follow from it. A scenery is edited in its blueprint for as long as it has one.
+Tiles that the art lacks are composed from it by a script, `make_junction_tiles.py`.
+*Alternative:* painting each map by hand in Tiled: possible at any time, by taking it out of the blueprint.
+
+### D203: Water and lava block whoever walks, ice doesn't, only its hole · **Proposed** (session) · sceneries SN01
+Lava is `water` for the engine: flyers cross it. The frozen lake is drawn as solid ice, so it can be walked on. To change that is a matter of `frozen.tileset.json`.
+
+### D204: Under a bridge lies the same picture from a tileset without terrain · **Proposed** (session) · sceneries SN01
+The strongest terrain of all layers counts, so nothing laid over water makes it walkable. `<biome>_crossing` is the same image with nothing in `tiles`, used for the cells under a bridge.
+*Alternatives:* a `bridge` terrain in the engine that beats water: C++ for what content can say; copies of the water tiles in the image.

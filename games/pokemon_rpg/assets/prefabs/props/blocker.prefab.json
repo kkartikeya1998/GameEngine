@@ -1,0 +1,5 @@
+{
+  "components": {
+    "collider": { "size": [1, 1], "unit": "tiles" }
+  }
+}

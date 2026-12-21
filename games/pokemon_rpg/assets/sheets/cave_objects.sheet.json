@@ -1,0 +1,26 @@
+{
+  "image": "assets://textures/tiles/Cave_Objects.png",
+  "pixelsPerTile": 40,
+  "frames": {
+    "rock_formation_large": [4, 4, 64, 52],
+    "mine_support": [72, 4, 56, 64],
+    "rock_formation_medium": [132, 4, 40, 34],
+    "stalagmite_large": [176, 4, 34, 48],
+    "stalagmite_small": [214, 4, 18, 28],
+    "stalactites": [236, 4, 56, 36],
+    "minecart": [4, 72, 46, 36],
+    "pond_small": [54, 72, 52, 32],
+    "crystal_blue_small": [110, 72, 30, 31],
+    "crystal_purple": [144, 72, 34, 42],
+    "crystal_turquoise": [182, 72, 30, 36],
+    "crate": [216, 72, 26, 28],
+    "barrel": [246, 72, 20, 24],
+    "lantern": [270, 72, 32, 32],
+    "torch_standing": [4, 118, 34, 46],
+    "torch_wall": [42, 118, 34, 46],
+    "mushrooms_small": [80, 118, 22, 18],
+    "mushroom_glow": [106, 118, 30, 27],
+    "cave_plant": [140, 118, 30, 30],
+    "rock_cave_small": [174, 118, 18, 15]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "vines_hanging", "sortOffset": 40 }
+  }
+}

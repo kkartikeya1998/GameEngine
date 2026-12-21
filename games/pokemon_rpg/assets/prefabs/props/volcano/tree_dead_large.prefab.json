@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "tree_dead_large" },
+    "collider": { "size": [12, 6] }
+  }
+}

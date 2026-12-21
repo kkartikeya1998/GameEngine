@@ -1,0 +1,31 @@
+{
+  "image": "assets://textures/tiles/Volcano_Objects.png",
+  "pixelsPerTile": 40,
+  "frames": {
+    "ruin_arch": [4, 4, 58, 66],
+    "ruin_wall": [66, 4, 66, 50],
+    "pillar_basalt": [136, 4, 40, 62],
+    "pillar_ruined": [180, 4, 30, 62],
+    "rock_spire": [214, 4, 46, 60],
+    "tree_dead_large": [264, 4, 60, 76],
+    "tree_dead_small": [4, 84, 36, 48],
+    "bridge_charred_h": [44, 84, 92, 46],
+    "bridge_charred_v": [140, 84, 46, 92],
+    "lava_pool_small": [190, 84, 60, 44],
+    "vent_large": [254, 84, 40, 34],
+    "vent_small": [298, 84, 28, 26],
+    "crystal_lava_large": [4, 180, 38, 48],
+    "crystal_lava_small": [46, 180, 26, 30],
+    "obsidian_large": [76, 180, 40, 44],
+    "obsidian_small": [120, 180, 26, 30],
+    "bush_scorched_large": [150, 180, 46, 42],
+    "bush_scorched_small": [200, 180, 30, 32],
+    "rock_volcanic_large": [234, 180, 34, 28],
+    "rock_volcanic_medium": [272, 180, 24, 20],
+    "rock_volcanic_small": [300, 180, 16, 13],
+    "rock_magma": [320, 180, 34, 30],
+    "stump_burnt": [4, 232, 26, 24],
+    "fence_charred": [34, 232, 40, 24],
+    "signpost_charred": [78, 232, 28, 34]
+  }
+}

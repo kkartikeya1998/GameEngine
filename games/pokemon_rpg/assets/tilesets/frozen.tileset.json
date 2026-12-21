@@ -1,0 +1,12 @@
+{
+  "image": "assets://textures/tiles/Frozen_Tiles.png",
+  "pixelsPerTile": 40,
+  "columns": 9,
+  "count": 108,
+  "tiles": {
+    "54": { "terrain": "wall" },
+    "55": { "terrain": "wall" },
+    "56": { "terrain": "wall" },
+    "66": { "terrain": "water" }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "watchtower_stone", "sortOffset": -5 },
+    "collider": { "offset": [0, -5], "size": [32, 14] }
+  }
+}

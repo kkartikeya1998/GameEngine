@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "fence", "sortOffset": -3 },
+    "collider": { "offset": [0, -3], "size": [40, 6] }
+  }
+}

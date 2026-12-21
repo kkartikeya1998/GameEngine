@@ -1,0 +1,15 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "name": "volcano",
+ "tilewidth": 40,
+ "tileheight": 40,
+ "tilecount": 108,
+ "columns": 9,
+ "margin": 0,
+ "spacing": 0,
+ "image": "../../assets/textures/tiles/Volcano_Tiles.png",
+ "imagewidth": 360,
+ "imageheight": 480
+}

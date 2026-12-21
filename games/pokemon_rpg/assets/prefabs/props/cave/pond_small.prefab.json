@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "pond_small", "layer": "terrain" },
+    "collider": { "offset": [0, -2], "size": [46, 22] }
+  }
+}

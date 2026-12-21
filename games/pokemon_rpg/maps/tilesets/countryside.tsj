@@ -1,0 +1,15 @@
+{
+ "type": "tileset",
+ "version": "1.10",
+ "tiledversion": "1.11.0",
+ "name": "countryside",
+ "tilewidth": 40,
+ "tileheight": 40,
+ "tilecount": 90,
+ "columns": 9,
+ "margin": 0,
+ "spacing": 0,
+ "image": "../../assets/textures/tiles/Countryside_Tiles.png",
+ "imagewidth": 360,
+ "imageheight": 400
+}

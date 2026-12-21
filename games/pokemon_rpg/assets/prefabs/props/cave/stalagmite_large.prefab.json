@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "stalagmite_large" },
+    "collider": { "size": [24, 8] }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "barrel" },
+    "collider": { "size": [14, 6] }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "reeds_cattails", "sortOffset": -1 }
+  }
+}

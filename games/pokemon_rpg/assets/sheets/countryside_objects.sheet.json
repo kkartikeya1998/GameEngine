@@ -1,0 +1,31 @@
+{
+  "image": "assets://textures/tiles/Countryside_Objects.png",
+  "pixelsPerTile": 40,
+  "frames": {
+    "house_small": [4, 4, 90, 100],
+    "windmill": [98, 4, 100, 130],
+    "watchtower_stone": [202, 4, 54, 100],
+    "tree_large": [4, 138, 78, 76],
+    "tree_round": [86, 138, 52, 60],
+    "bridge_wood_h": [142, 138, 92, 46],
+    "bridge_wood_v": [238, 138, 46, 92],
+    "tent": [4, 234, 48, 42],
+    "well": [56, 234, 38, 46],
+    "bushes_large": [98, 234, 44, 28],
+    "bushes_medium": [146, 234, 32, 24],
+    "bushes_small": [182, 234, 22, 20],
+    "campfire": [208, 234, 30, 26],
+    "chest": [242, 234, 28, 24],
+    "log_seat": [274, 234, 32, 16],
+    "rock_large": [4, 284, 34, 28],
+    "rock_medium": [42, 284, 24, 20],
+    "rock_small": [70, 284, 16, 13],
+    "stump": [90, 284, 26, 24],
+    "barrel": [120, 284, 20, 24],
+    "fence": [144, 284, 40, 24],
+    "signpost": [188, 284, 28, 34],
+    "red_banner": [220, 284, 26, 48],
+    "blue_banner": [250, 284, 26, 48],
+    "flag_red": [280, 284, 20, 34]
+  }
+}

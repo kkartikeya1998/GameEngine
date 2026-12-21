@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "fence_ice" },
+    "collider": { "size": [40, 6] }
+  }
+}

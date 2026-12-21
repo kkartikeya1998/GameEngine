@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "rock_cave_small", "sortOffset": -1 }
+  }
+}

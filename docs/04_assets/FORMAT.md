@@ -239,6 +239,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
 
 **Tileset**: a uniform grid, numbered from 0, row by row. `tiles` lists only the tiles that aren't plain walkable ground;
 it is required, but may be empty. Each entry has a `terrain`: `ground`, `wall` or `water`.
+Walls and water block walkers by the whole tile; flyers cross water.
 
 ```json
 {
@@ -250,8 +251,8 @@ it is required, but may be empty. Each entry has a `terrain`: `ground`, `wall` o
 }
 ```
 
-For example, `"tiles": { "12": { "terrain": "wall" } }` makes tile 12 solid in every scene. No shipped tile has
-collision today, so the migrated file has no entries.
+For example, `"tiles": { "12": { "terrain": "wall" } }` makes tile 12 solid in every scene. `summer` has
+no entries; the biomes have walls (cliffs) and water ([their tiles](../19_sceneries/TILES.md)).
 
 **Animation set**: named clips, in one format for both kinds of sheet used today.
 
@@ -507,7 +508,8 @@ writes nothing if there is one.
 | A point in any other object layer | An entity, in layer and object order: class → `prefab`, name → `id` (optional), position → `at` |
 | A custom property of such a point | An override: `warp.scene` = `"route_1"` is `"components": {"warp": {"scene": "route_1"}}` |
 
-- The map's tiles are 256 px, the size of the tile images, so a position in tiles is its pixel position divided by 256.
+- The map's tiles are as large as those of its tilesets: 256 px for `summer`, 40 px for the biomes ([sceneries](../19_sceneries/README.md)). A position in tiles is
+  its pixel position divided by that.
 - Property values: `int`, `float` and `bool` as they are, and `string` as text, except that a string starting with `[`
   or `{`, or exactly `null`, is read as JSON: `creature.level` = `[3, 5]`, `inventory` = `{}`, `collider` = `null`.
 - Errors: flipped or rotated tiles, infinite or non-orthogonal maps, image and group layers, offset layers, a layer
@@ -518,7 +520,8 @@ writes nothing if there is one.
   area outside the map or too small is reported by the game's loader.
 - The importer doesn't know prefabs or components: a wrong prefab id or key is reported by the game's loader at start
   (and by `ShippedContentTests`).
-- Entities are dots in Tiled, not pictures.
+- Entities are dots in Tiled, not pictures. `games/pokemon_rpg/scripts/preview_scene.py <scene> --out <png>` draws a scene.
+- `props/blocker` is a wall without a picture; `collider.size` is its size in tiles.
 
 ## 7. Components
 

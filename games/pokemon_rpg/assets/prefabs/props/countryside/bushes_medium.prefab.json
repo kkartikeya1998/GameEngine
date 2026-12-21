@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "bushes_medium", "sortOffset": -2 }
+  }
+}

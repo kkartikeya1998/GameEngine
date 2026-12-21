@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "ice_crystal_large" },
+    "collider": { "size": [26, 10] }
+  }
+}

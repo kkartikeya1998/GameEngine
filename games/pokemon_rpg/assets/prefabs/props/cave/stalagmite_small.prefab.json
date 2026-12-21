@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "stalagmite_small", "sortOffset": -1 },
+    "collider": { "offset": [0, -1], "size": [8, 4] }
+  }
+}

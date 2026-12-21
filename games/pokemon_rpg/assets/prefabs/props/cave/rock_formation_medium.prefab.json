@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "rock_formation_medium" },
+    "collider": { "size": [30, 12] }
+  }
+}

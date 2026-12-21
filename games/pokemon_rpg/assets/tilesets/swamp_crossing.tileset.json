@@ -1,0 +1,7 @@
+{
+  "image": "assets://textures/tiles/Swamp_Tiles.png",
+  "pixelsPerTile": 40,
+  "columns": 9,
+  "count": 108,
+  "tiles": {}
+}
