@@ -13,9 +13,9 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| SN01 | The assets in their places | done, tests pending | 669a56c3 | 2026-12-21 | Every file of `temp/` was compared with its copy before it was deleted |
-| SN02 | The tools and one scene | done, tests pending | ecfbf64a | 2026-12-21 | `swamp/route_1`, 30 x 18 tiles. Two new tests, three widened to every scene |
-| SN03 | Feedback | todo | | | |
+| SN01 | The assets in their places | done | 669a56c3 | 2026-12-21 | Every file of `temp/` was compared with its copy before it was deleted |
+| SN02 | The tools and one scene | done | ecfbf64a | 2026-12-21 | `swamp/route_1`, 30 x 18 tiles. Two new tests, three widened to every scene |
+| SN03 | Feedback | done, tests pending | a9de832c | 2026-12-21 | Plants in groups; walls follow what is drawn. One new test |
 | SN04 | Countryside | todo | | | |
 | SN05 | Swamp | todo | | | |
 | SN06 | Frozen | todo | | | |
@@ -44,4 +44,5 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-21 | SN03 | The owner's tests pass, and the scene is right but for two things. Both are corrected; the rest of the look is agreed, so SN04 follows |
 | 2026-12-21 | SN01, SN02 | Plan written. The assets checked, corrected and moved; the first scene painted and looked at in the preview. Both builds are clean. The tests weren't run, nor was the game |
