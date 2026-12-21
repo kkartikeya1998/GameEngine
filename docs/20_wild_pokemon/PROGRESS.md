@@ -2,23 +2,23 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP09, catching outside a battle
+## Next step: WP10, catching in a battle ⚑
 
-On the branch `wild_pokemon`. WP01 to WP07 are done. WP08 is built and waits for the owner's test run and a look at the game (below); then set it to `done`. WP09 is size M.
+On the branch `wild_pokemon`. WP01 to WP08 are done. WP09 is built and waits for the owner's test run and a look at the game (below); then set it to `done`. WP10 is size M.
 
-**What** ([PLAN.md](PLAN.md#throwing-and-catching), D213 to D215). `CaptureService` takes a wild Pokemon that is hit out of the world and puts it into the team, in that step. The picture: it turns white and goes into the ball, which falls and bounces as any other; "Caught Mareep!".
-A trained one and the fox still let it fall off. In a battle too, until WP10.
+**What** ([PLAN.md](PLAN.md#throwing-and-catching), D213 to D215, D228). A wild opponent that is hit leaves the roster without a defeat: no exp, no drops. Who waits in reserve joins, as after a faint. If it was the last one, the battle ends as `Caught`, with an optional branch `caught` of the
+step `battle` and its line in the wild scripts. A trained one can't be caught.
 
 **Looked up in the source:**
-- **The hit:** `ThrownBallSystem::fly` stops at the first body and keeps only how far along that is (`firstBody`). It has to say who it was; the system can't call the service (ecs, domain), so the schedule hands it on, as `hits` does for the moves (D51).
-- **The order:** `ThrownBall` runs before `InteractionDetect` and `ProximityDetect` in the step, so who is caught is gone before a script can start with it (PLAN.md, *Risks*). `ProximityDetect` runs in a battle too.
-- **Who is wild:** `WildComponent`. The leader of a team has a `TeamComponent`.
-- **Into the team:** `CreatureRecord::of(registry, entity)`, then `PartyService::add`, then `destroy`. The record keeps its HP and moves. The team can't fill up while the ball flies: only one is in the air.
-- **The picture:** `FaintEffect::spawn` makes one of who has left (D176), a one-shot that plays on under an overlay. White is `SpriteFlashComponent`; the renderer can stretch what has an `EffectPoseComponent`.
-- **A flock:** `SwarmSystem` gives the lead to the next living member when the leader is gone (D121), so a caught one should be no more than a dead one. A test for it.
-- **The ball:** one that caught somebody mustn't become an item. Today its item components are on it from the throw.
+- **What stops it today:** `CaptureService::tryCatch` refuses whoever is in a battle (`BattleQuery::inBattle`). It knows no `BattleDirector`.
+- **Leaving the roster:** `BattleDirector::defeat` erases the entry, calls `release` (which puts a dash back), makes the picture, publishes `OpponentDefeated` and destroys a wild one. `withdraw(opponent)` needs the first two.
+- **The end:** `settle` decides it. An empty roster without a defeat is `Aborted` there, and with one `Won`; it needs to know that the last one was withdrawn. It also calls `fillUp`, so the next reserve joins by itself.
+- **`Aborted` today** is also what happens to an opponent that other code destroys (D130). `Caught` is not that.
+- **The outcome:** `BattleOutcome` in `BattleEvents.h`, its name in `BattleDirector.cpp`, the switch in `StepHandlers.cpp`, the lists `won`, `lost`, `fled` in `StepRegistry.cpp` (read and validated). `conclude` waits for the picture of a faint only after `Won` and `Lost` (D186).
+- **The order:** `ThrownBall` runs after `BattleResolve` and `Direction` in the step, so a hit by a move in the same step comes first.
+- **The scripts:** `wild_battle`, `wild_ambush`, `swarm_battle`, `swarm_ambush`.
 
-**To say to the owner before it is built:** what becomes of a ball that caught somebody after it bounced (proposal: it lies there for a moment and is gone, as it is used up, D213).
+**To say to the owner before it is built:** what a battle that ended with a catch says (proposal: "Gotcha! It is in your team now."), and whether one that waits in reserve can be caught (proposal: yes, as one that fights).
 
 ## Status
 
@@ -34,8 +34,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP05 | Frozen, cave and volcano: looked at | done | – | 2026-12-21 | Seen in the game by the owner. Nothing needed a change |
 | WP06 | They live in the biomes | done | `dd273d05` | 2026-12-21 | 97 Pokemon in the 15 maps, 5 to 8 in each. The owner saw the maps as pictures and agreed. With the stairs (D223) and the ultra rares' spots (D224) |
 | WP07 | The team as data ⚑ | done | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
-| WP08 | The throw | done, tests pending | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
-| WP09 | Catching outside a battle | todo | | | |
+| WP08 | The throw | done | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
+| WP09 | Catching outside a battle | done, tests pending | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
 | WP10 | Catching in a battle ⚑ | todo | | | |
 | WP11 | The team screen | todo | | | |
 | WP12 | The team fights ⚑ | todo | | | |
@@ -65,6 +65,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the tests and the game weren't run. The tests with a `;` in their name (above) are still open |
 | 2026-12-22 | WP08 | The throw, without a catch yet. The owner's tests pass for WP07 and the game looks good to them. They answered both open questions: the fox gives the ten balls, and a ball lies at the nearest free spot. Debug and Release build without warnings; the owner's first `ctest` run failed in one test, on a fixture without its font. Fixed, and the tests that `ctest` leaves out found by it |
 | 2026-12-22 | WP07 | The team without a screen. A record has the five components a creature has; the `creature` component, F9 and later a caught one are made from it. The new leader and the old one change places. Arrivals tried with a script for all 70: nobody gets stuck. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-21 | WP06 | All five biomes in one session, no split. Tables in the blueprints, checked by `sceneries/residents.py`; tried with broken tables on a copy. `s.wild` takes the place of the feet. `preview_scene.py --check` walks with two boxes, measures from box to box and takes a second. The owner's first run failed on two exits at the south edge, by a mistake in the new test: it kept the position on the map, where the game keeps the box. Fixed; Debug and Release build without warnings, the owner's tests pass, and the game looks good to them, with no errors in the log |
