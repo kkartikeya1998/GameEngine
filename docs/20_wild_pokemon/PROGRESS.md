@@ -4,7 +4,7 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: WP11, the team screen
 
-On the branch `wild_pokemon`. WP01 to WP09 are done. WP10 is built and its tests are pending: the owner runs them, with the 85 tests that `ctest` left out before. WP11 is size M.
+On the branch `wild_pokemon`. WP01 to WP10 are done: the owner's tests pass, and catching in a battle works in the game. WP11 is size M.
 
 **What** ([PLAN.md](PLAN.md#part-4-the-team), D215, D225). On T, like the inventory: picture, name, level and HP of each in the team. Make one the leader, change the order, release one (asked first). Closed in a battle.
 
@@ -13,6 +13,8 @@ On the branch `wild_pokemon`. WP01 to WP09 are done. WP10 is built and its tests
 - **The leader:** through `GameSession::changeLeader`, not `PartyService::lead`: it refuses during a battle or a script. `lead` also refuses in a jump, in a move and while hurt, so the screen must say so or not open then.
 - **Missing:** `PartyService` has `add`, `lead` and `release`, but nothing that changes the order of those who wait.
 - **Releasing:** the leader can't be released (`release` counts only those who wait).
+
+**To ask the owner before it is built:** what "change the order" is for, since only the leader matters until WP12 (proposal: who waits first comes in first when the leader faints, so the order is that of the fight); and whether the screen opens in a jump or while hurt (proposal: it opens, and "make leader" says why it can't be done now).
 
 ## Status
 
@@ -30,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP07 | The team as data ⚑ | done | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
 | WP08 | The throw | done | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
 | WP09 | Catching outside a battle | done | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
-| WP10 | Catching in a battle ⚑ | done, tests pending | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
+| WP10 | Catching in a battle ⚑ | done | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
 | WP11 | The team screen | todo | | | |
 | WP12 | The team fights ⚑ | todo | | | |
 | WP13 | The whole way | todo | | | |
@@ -59,7 +61,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong |
+| 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong. The owner's tests pass now, and the game works |
 | 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the owner's tests pass and the catch looks good to them. The tests with a `;` in their name (above) are still open |
 | 2026-12-22 | WP08 | The throw, without a catch yet. The owner's tests pass for WP07 and the game looks good to them. They answered both open questions: the fox gives the ten balls, and a ball lies at the nearest free spot. Debug and Release build without warnings; the owner's first `ctest` run failed in one test, on a fixture without its font. Fixed, and the tests that `ctest` leaves out found by it |
 | 2026-12-22 | WP07 | The team without a screen. A record has the five components a creature has; the `creature` component, F9 and later a caught one are made from it. The new leader and the old one change places. Arrivals tried with a script for all 70: nobody gets stuck. Debug and Release build without warnings; the tests and the game weren't run |
