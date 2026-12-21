@@ -12,7 +12,8 @@
 // fixtures/broken/flight/ (the optional "flight"), fixtures/opponent_list/ and fixtures/broken/opponent_list/ (the
 // optional "opponentList"), fixtures/battle_area/ and fixtures/broken/battle_area/ (the optional "battleArea"),
 // fixtures/team_drops/ and fixtures/broken/team_drops/ (the optional "teamDrops"), fixtures/drop_bounce/ and
-// fixtures/broken/drop_bounce/ (the optional "dropBounce").
+// fixtures/broken/drop_bounce/ (the optional "dropBounce"), fixtures/capture/ and fixtures/broken/capture/ (the
+// optional "capture").
 #include <doctest/doctest.h>
 
 #include <filesystem>
@@ -378,6 +379,35 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "dropBounce.bounces: must be >= 0" +
               "\n  " + at + "dropBounce.speedKept: must be > 0 and <= 1" +
               "\n  " + at + "dropBounce.spin: unknown key");
+    }
+
+    TEST_CASE("without a capture section nothing can be thrown; what it leaves out keeps its built-in value")
+    {
+        const auto load = [](const char *fixture)
+        { return ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture(fixture))).capture; };
+        CHECK_FALSE(load("content").enabled());
+
+        const CaptureConfig builtIn;
+        const CaptureConfig set = load("capture");
+        CHECK(set.item == "ball");
+        CHECK(set.range == 3.f);
+        CHECK(set.speed == builtIn.speed);
+        CHECK(set.arc == 0.f);
+        CHECK(set.spin == builtIn.spin);
+    }
+
+    TEST_CASE("a broken capture section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/capture").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 6 errors:"
+              "\n  " + at + "capture.item: must not be empty" +
+              "\n  " + at + "capture.range: must be > 0" +
+              "\n  " + at + "capture.speed: must be > 0" +
+              "\n  " + at + "capture.arc: must be >= 0" +
+              "\n  " + at + "capture.spin: must be >= 0" +
+              "\n  " + at + "capture.chance: unknown key");
     }
 
     TEST_CASE("without a battle section its values are the built-in ones; battle sets them")

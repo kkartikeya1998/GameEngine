@@ -315,6 +315,19 @@ TEST_SUITE("SessionContent")
             "Drops: 1 content error:\n  game.json: teamDrops.item: prefabs/items/ball can't be dropped: "));
     }
 
+    TEST_CASE("the load stops at a thrown item that doesn't exist or can't lie on the ground")
+    {
+        TempFolder root("session_content_capture");
+        root.write("prefabs/player.prefab.json", R"({"components": {}})");
+        root.write("scenes/start.scene.json", kScene);
+        ContentManifest manifest{"start", "player", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}};
+        manifest.capture.item = "gold";
+        CHECK(loadError(root, manifest) == "Capture: 1 content error:\n  game.json: capture.item: unknown item 'gold'");
+        manifest.capture.item = "ball";
+        CHECK(loadError(root, manifest) == "Capture: 1 content error:\n  game.json: capture.item: 'ball' has no prefab "
+                                           "prefabs/items/ball to lie on the ground");
+    }
+
     TEST_CASE("an evolution chain that comes back, and an evolution without a form on either end, are errors")
     {
         const TestSession f;

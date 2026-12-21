@@ -18,8 +18,8 @@ struct ShadowConfig;
 // and smaller the higher it is above that floor. World pass: on the map's
 // ground on RenderLayer::GroundDecoration, under every character; on a top on
 // RenderLayer::Characters, between the box and the entity (SpriteDepth.h).
-// An item that was just dropped has one too while it bounces (DropBounceComponent,
-// D195), on the ground and as wide as its picture.
+// An item that was just dropped, or thrown, has one too until it lies still
+// (DropBounceComponent, D195; ThrownBallComponent), on the ground and as wide as its picture.
 // The placement is a pure function so it can be tested without a renderer.
 namespace ShadowRenderer
 {

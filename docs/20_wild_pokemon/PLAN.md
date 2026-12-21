@@ -64,6 +64,7 @@ P -> aim -> flight (arc) -> hits a wild one -> it turns white and shrinks into t
 ```
 
 - **The arc** is a parabola from the thrower's middle to the aim: higher the farther it goes. The aim is the mouse, as for attacks, at most 4 tiles away.
+- **One ball at a time**, and one that comes down where nobody can walk lies at the nearest free spot (D227).
 - **It hits** the first wild Pokemon whose box, with its height, the ball touches. Trained ones, and the fox, are not wild: the ball falls off them, and bounces on the ground.
 - **Decided at the hit.** The Pokemon leaves the world and is in the team in that step; the rest is a picture (as a faint is, D176), so a map change or a dialogue can't lose it.
 - **A ball that reaches the ground always bounces**, whether it hit a Pokemon or not (owner). It is the same bounce in every case.
@@ -88,7 +89,7 @@ In [DECISIONS.md](../02_refactor/DECISIONS.md) too. **Bold**: answered by the ow
 | **D210** | The four rarities and who lives where | As in [POKEMON.md](POKEMON.md#2-who-lives-where), with the owner's three swaps | WP04 |
 | D211 | Where is a rarity written down? | In each blueprint's table of its biome; `make_sceneries.py` stops if the placements don't match. The game doesn't need it yet | WP06 |
 | D212 | Do caught or beaten ones come back? | Yes, all, when the map is entered again, as today; the ultra rare too | WP06 |
-| **D213** | Does a throw use up a Pokeball? | Yes, one from the inventory; one that misses can be picked up again. 10 at the start. Every ball bounces on the ground, hit or miss | WP08, WP09 |
+| **D213** | Does a throw use up a Pokeball? | Yes, one from the inventory; one that misses can be picked up again. 10 at the start, from the fox in `viridian_forest` (D226). Every ball bounces on the ground, hit or miss | WP08, WP09 |
 | D214 | Where can one throw? | Everywhere: at Pokemon that walk about and in a battle. Not during a dialogue | WP08, WP10 |
 | **D215** | How large is a team? | Six with the one you play. With a full team no ball is thrown, and a line says why; the team screen can release one | WP07, WP11 |
 | D216 | The player's entity changes its Pokemon, or an entity for each? | It changes (above) | WP07 |

@@ -2036,7 +2036,7 @@ The table `WILD` has each species' rarity, levels and maps. `make_sceneries.py` 
 All, the ultra rare too, as beaten ones do today.
 
 ### D213: A throw uses up a Pokeball, and every ball bounces on the ground · **Accepted** (owner, 2026-12-21) · wild_pokemon WP08, WP09
-Ten at the start. The ball bounces whether it hit a Pokemon or not; one that caught nobody lies there and can be picked up again.
+Ten at the start (from the fox, D226). The ball bounces whether it hit a Pokemon or not; one that caught nobody lies there and can be picked up again.
 
 ### D214: One can throw at Pokemon that walk about and in a battle · **Proposed** (session) · wild_pokemon WP08, WP10
 Not during a dialogue. Only wild ones can be caught.
@@ -2085,3 +2085,16 @@ By `wander.allowedTiles`, the nine tiles around its place. A wanderer goes up to
 The old leader waits where the new one waited, so the others keep their order, and leading again with the same place undoes it. The battle's part ends with WP12, where the team fights. An evolution belongs to
 its Pokemon: one that waits is asked for again when that Pokemon leads again, also if it was cancelled.
 *Alternative:* the old leader goes to the end: then the order changes with every change, and after a battle the old one would have to be looked for.
+
+### D226: The first ten Pokeballs are a gift of the fox in `viridian_forest` · **Accepted** (owner, 2026-12-22); how it is given **Proposed** (session) · wild_pokemon WP08, amends D213
+The script `gifts/first_pokeballs`, once. It starts by itself when the player first comes within 0.75 tiles of the fox, as an ambush does. The fox has a "Talk" too, for the same script: a proximity that is met during a battle or another script is lost until one leaves and
+comes back. Once given, "Talk" is gone and the trade is left. The fox in `countryside/village` only trades, as before.
+*Alternative:* a list of items in the player's prefab or in `game.json`: then nobody tells the player that there are balls, or which key throws one.
+
+### D227: How a ball flies and where it lies · that it lies at the nearest free spot **Accepted** (owner, 2026-12-22); the rest **Proposed** (session) · wild_pokemon WP08, adds to D213 and D214
+- **The aim** is the mouse, at most 4 tiles away. On a Pokemon's picture it means that Pokemon, the foremost of several, at the middle of its body: so one hits who flies, and a click on the head doesn't go over it.
+- **What stops it:** the body of any Pokemon but the thrower, at its height; walls and solid things as high as it flies; in a battle with a field, the edge of the field. It flies over what is lower, and over water.
+- **Where it lies:** the nearest place the player can walk to, within two tiles, as a drop (D187). From the middle of a lake that is too far, so it is looked for on the way back to where it was thrown. No ball is lost.
+- **When:** also in a jump, and in a battle, but not while the player uses a move or is hurt. A press that comes too early isn't kept, as an attack's is (D99). One ball is in the air at a time; it can be picked up once it lies still.
+- **Without a ball**, or with a full team (D215), nothing is thrown and a line over the player says why.
+*Alternatives:* several balls at once: with every throw a catch, a few quick presses would empty a flock. The ball gone where it can't be reached: the owner chose the free spot.

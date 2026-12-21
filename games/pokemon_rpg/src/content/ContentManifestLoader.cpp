@@ -318,6 +318,28 @@ namespace
             in.error("chance", "must be > 0 and <= 1");
     }
 
+    // The item is required; that it exists is checked later.
+    void readCapture(JsonReader &in, CaptureConfig &capture, const std::vector<std::string> &errors)
+    {
+        const std::size_t before = errors.size();
+        const auto item = in.required<std::string>("item");
+        if (errors.size() == before && item.empty()) // else missing or not a string: already reported
+            in.error("item", "must not be empty");
+        capture.item = item;
+        const auto number = [&in](std::string_view key, float &value, bool zeroAllowed)
+        {
+            const float given = in.optional(key, value);
+            if (zeroAllowed ? given >= 0.f : given > 0.f)
+                value = given;
+            else
+                in.error(key, zeroAllowed ? "must be >= 0" : "must be > 0");
+        };
+        number("range", capture.range, false);
+        number("speed", capture.speed, false);
+        number("arc", capture.arc, true);
+        number("spin", capture.spin, true);
+    }
+
     // [width, height], each > 0, into the two values; they stay if it is absent or wrong.
     void readSize(JsonReader &in, std::string_view key, float &width, float &height)
     {
@@ -546,6 +568,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (drops.ok())
                 readTeamDrops(drops, manifest.teamDrops, errors);
             drops.finish();
+        }
+        if (in.contains("capture"))
+        {
+            JsonReader capture = in.child("capture");
+            if (capture.ok())
+                readCapture(capture, manifest.capture, errors);
+            capture.finish();
         }
         in.finish();
     }

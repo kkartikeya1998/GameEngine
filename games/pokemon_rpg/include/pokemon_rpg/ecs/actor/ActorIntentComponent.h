@@ -21,7 +21,7 @@ struct AttackRequest
 // stage; a brain (CreatureAISystem, BattleAISystem) writes its creature's.
 // MovementSystem moves by it, BattleDirector uses its attack, InteractionSystem
 // its interact. `move` is held until a writer changes it; the presses (`jump`,
-// `attack`, `interact`, `locomotion`) last one step: ConsumeInputPresses clears them on every
+// `attack`, `throwBall`, `interact`, `locomotion`) last one step: ConsumeInputPresses clears them on every
 // intent, and a refused press lives on only in its acceptor's buffer (the jump
 // buffer, ElevationComponent). Added with every mover ("movement", "wander", D94).
 // The session also keeps one as its frame bridge (in its PlayerInput).
@@ -31,6 +31,7 @@ struct ActorIntentComponent
     bool sprint = false;
     bool jump = false;                   // a press
     std::optional<AttackRequest> attack; // a press
+    std::optional<engine::Vec2f> throwBall; // a press: throw a ball at this point (world px; CaptureService)
     bool interact = false;               // a press
     // A press: become this kind (take off, land; D110), taken by
     // MovementSystem through LocomotionRules::request.
@@ -40,6 +41,7 @@ struct ActorIntentComponent
     {
         jump = false;
         attack.reset();
+        throwBall.reset();
         interact = false;
         locomotion.reset();
     }

@@ -31,7 +31,7 @@ Listed in layer order: each may include only the layers above it in this table (
 | [game-content](modules/game-content.md) | `content` | Game asset sections, interaction steps, item effects, the `game.json` loader |
 | [game-world](modules/game-world.md) | `world` | `World`, `Map`, `SpatialIndex` |
 | [game-ecs](modules/game-ecs.md) | `ecs` | Game components, systems and factories |
-| [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers, `HealthService`, `ProgressionService`, `EvolutionService`, `PartyService` |
+| [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers, `HealthService`, `ProgressionService`, `EvolutionService`, `PartyService`, `CaptureService` |
 | [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, loading and changing scenes |
 | [game-state-ui](modules/game-state-ui.md) | `state`, `ui` | Game states, `GameplayRenderer`, `BattleHudRenderer`, `FeedbackPopups`, `StateFactory`, `StateStackPresenter`, menus |
 | [game-app](modules/game-app.md) | `app` | `main`, `LaunchOptions`, `PokemonGame` |

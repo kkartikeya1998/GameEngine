@@ -31,6 +31,7 @@
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/graphics/TextPlacement.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -551,6 +552,30 @@ TEST_SUITE("GameplayRenderer")
         registry.remove<DropBounceComponent>(item);
         CHECK(fixture.drawnOrder() == std::vector<std::string>{"player", "box"});
         CHECK(foot() == doctest::Approx(at.y));
+    }
+
+    TEST_CASE("a thrown ball is drawn raised and turned around its middle, over a shadow on the ground (WP08)")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent player = fixture.playerPosition();
+        const EntityID ball = registry.create();
+        registry.add<PositionComponent>(ball, player.x, player.y + 10.f);
+        registry.add<SpriteAssetComponent>(ball, "ball", RenderLayer::Characters);
+        registry.add<SpriteFrameComponent>(ball, "ball", "ball.png", IntRect{{0, 0}, {30, 10}}, 16);
+        ThrownBallComponent &thrown = registry.add<ThrownBallComponent>(ball);
+        thrown.z = 40.f;
+        thrown.rotation = 90.f;
+
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"shadow", "player", "box"}); // by its place on the ground
+        const SpriteDraw &drawn = fixture.frame.sprites.back();
+        CHECK(drawn.position == Vec2f{player.x, player.y + 10.f - 40.f});
+        CHECK(drawn.rotation == 90.f);
+        CHECK(drawn.pivot == Vec2f{player.x, player.y + 10.f - 40.f - 5.f});
+        const FloatRect shadow = fixture.shadow().bounds();
+        CHECK(shadow.position.x + shadow.size.x / 2.f == doctest::Approx(player.x));
+        CHECK(shadow.position.y > player.y - 10.f);
     }
 
     TEST_CASE("only a Debug build draws the box a move hits with, and not with the colliders' debug rects")

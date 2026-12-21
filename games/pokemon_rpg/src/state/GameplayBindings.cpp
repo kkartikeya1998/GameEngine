@@ -34,6 +34,7 @@ namespace
         bindings.bind(Key::Right, right);
         bindings.bind(Key::LShift, std::make_shared<SprintCommand>());
         bindings.bind(Key::Space, std::make_shared<JumpCommand>(), TriggerMode::Press);
+        bindings.bind(Key::P, std::make_shared<ThrowBallCommand>(), TriggerMode::Press);
         bindings.bind(Key::Escape, std::make_shared<OpenPauseCommand>(), TriggerMode::Press);
         bindings.bind(Key::I, std::make_shared<OpenInventoryCommand>(), TriggerMode::Press);
         return bindings;

@@ -13,6 +13,7 @@ namespace engine { class IMetadataSource; }
 
 namespace pokemon_rpg
 {
+struct CaptureConfig;
 struct ContentManifest;
 struct TeamDropConfig;
 
@@ -42,7 +43,7 @@ struct SessionContent
     // Loads prefabs/ and scenes/ under `assetRoot` and resolves what `manifest`
     // names. Throws AssetLoadException listing every problem of one stage:
     // first the prefabs, then the evolution chains (checkEvolutions), the moves'
-    // effects (checkMoveEffects), what is dropped (checkDrops), then the forms, then the scenes (with their warps and teams) and the manifest (its
+    // effects (checkMoveEffects), what is dropped (checkDrops), what is thrown (checkCapture), then the forms, then the scenes (with their warps and teams) and the manifest (its
     // start scene, player and shadow frame), because a scene can't be checked against a broken
     // prefab. `components` and `assets` (finalized) must outlive the result.
     static SessionContent load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
@@ -59,6 +60,10 @@ struct SessionContent
     // that can be placed, a worldItem of that item, in nobody's way. One error per drop.
     static std::vector<std::string> checkDrops(const engine::AssetDatabase &assets, const engine::PrefabLibrary &prefabs,
                                                const TeamDropConfig &teamDrops, const std::filesystem::path &assetRoot);
+
+    // What is thrown (`capture`), if anything, is an item with a prefab as for one that is dropped.
+    static std::vector<std::string> checkCapture(const engine::AssetDatabase &assets, const engine::PrefabLibrary &prefabs,
+                                                 const CaptureConfig &capture);
 
     // What a species' own check can't see, because it needs every species and
     // the prefabs: an evolution chain that comes back to where it started, and

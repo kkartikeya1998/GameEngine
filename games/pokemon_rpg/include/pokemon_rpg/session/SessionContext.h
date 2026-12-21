@@ -14,6 +14,7 @@ namespace engine { class Random; }
 namespace pokemon_rpg
 {
 class BattleDirector;
+class CaptureService;
 class INavigationQuery;
 class InteractionDirector;
 class ProgressionService;
@@ -28,7 +29,7 @@ struct MoveHit;
 // GameSession builds one from its own members and its SessionDeps and keeps
 // it as a member, so every reference here points at something that outlives
 // the context: the session's members (registry, map, navigation, spatial index, intent, ids, animation,
-// grant, map change, hits, battles, interactions, progression) or PokemonGame's (events, config, random, see SessionDeps).
+// grant, map change, hits, battles, interactions, progression, capture) or PokemonGame's (events, config, random, see SessionDeps).
 // ---------------------------------------------------------------------------
 struct SessionContext
 {
@@ -66,6 +67,7 @@ struct SessionContext
     BattleDirector &battles;
     InteractionDirector &interactions;
     ProgressionService &progression;
+    CaptureService &capture;
     // PokemonGame's (SessionDeps), immutable: what systems look up by id or handle.
     const engine::AssetDatabase &assets;
     // Set by GameSession::tickUnderOverlay for the frame it runs: only the systems

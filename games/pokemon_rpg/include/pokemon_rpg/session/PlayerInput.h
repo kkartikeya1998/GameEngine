@@ -14,8 +14,8 @@ class PlayerInput
 {
 public:
     // This frame's controls. Move and sprint replace the last ones; presses are
-    // kept until pending() is cleared of them, and a later attack replaces an
-    // earlier one. Nothing runs yet.
+    // kept until pending() is cleared of them, and a later attack or throw
+    // replaces an earlier one. Nothing runs yet.
     void steer(const ActorIntentComponent &input);
 
     // What the next fixed step will do. For the session: its schedule copies it to

@@ -21,6 +21,7 @@
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
+#include "pokemon_rpg/domain/capture/CaptureService.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -39,6 +40,8 @@
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallSystem.h"
 #include "pokemon_rpg/ecs/graphics/MoveEffectSystem.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
@@ -160,8 +163,8 @@ namespace
     }
 
     // Grants every world item the player's box overlaps; in a battle only what a
-    // beaten Pokemon dropped (D185): the others wait until it is over. One that was
-    // just dropped waits until it has landed (D195).
+    // beaten Pokemon dropped or what was thrown (D185): the others wait until it is over. One
+    // that was just dropped waits until it has landed (D195), a thrown one until it lies still.
     void itemPickups(SessionContext &ctx)
     {
         Registry &registry = ctx.registry;
@@ -179,6 +182,8 @@ namespace
         ctx.spatial.query(playerBox, [&](EntityID id)
         {
             if (!registry.has<WorldItemComponent>(id) || (onlyDropped && !registry.has<DroppedComponent>(id)))
+                return false;
+            if (registry.has<ThrownBallComponent>(id))
                 return false;
             if (const auto *bounce = registry.get<DropBounceComponent>(id);
                 bounce && !DropBounce::hasLanded(*bounce, ctx.config.dropBounce))
@@ -232,6 +237,14 @@ namespace
     void battleResolve(SessionContext &ctx)
     {
         afterCombatantsStep(ctx, [&] { ctx.battles.resolveHits(ctx.hits); });
+    }
+
+    // The player's throw press. It isn't kept: one that can't be done now is gone.
+    void throwBall(SessionContext &ctx)
+    {
+        const auto *intent = ctx.registry.get<ActorIntentComponent>(ctx.player);
+        if (intent && intent->throwBall)
+            (void)ctx.capture.throwBall(ctx.player, *intent->throwBall); // what the player should know is an event
     }
 
     // Follows the player, but not its dash: while it uses a move the camera
@@ -361,6 +374,13 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
     // collision, and FloatingText places the popups.
     s.add(Stage::FixedUpdate, "VelocityIntegration", RunsIn::World, [](SessionContext &ctx, float dt)
           { VelocityIntegrationSystem::update<MovementStateComponent>(ctx.registry, dt); });
+    // After every mover and Direction, so a throw starts, and hits, where everyone ended up, and
+    // turns who throws. Before the detection of scripts below.
+    s.add(Stage::FixedUpdate, "ThrowBall", RunsIn::World, [](SessionContext &ctx, float) { throwBall(ctx); });
+    // Under an overlay too, or it would hang in the air.
+    s.add(Stage::FixedUpdate, "ThrownBall", RunsIn::World | RunsIn::Overlay, [](SessionContext &ctx, float dt)
+          { ThrownBallSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.config.dropBounce,
+                                     ctx.config.tileSize, dt); });
     // Before ItemPickup, so an item can be picked up in the step it lands in. Under an overlay
     // too, or it would hang in the air.
     s.add(Stage::FixedUpdate, "DropBounce", RunsIn::World | RunsIn::Overlay, [](SessionContext &ctx, float dt)

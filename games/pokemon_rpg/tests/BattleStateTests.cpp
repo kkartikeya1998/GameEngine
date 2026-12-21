@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -374,6 +375,28 @@ TEST_SUITE("BattleState")
         f.frame({Key::Num1});
         REQUIRE(f.dash() != nullptr);
         CHECK(f.dash()->dir.x < -0.9f); // away from the opponent, which is on the right
+    }
+
+    TEST_CASE("a throw aims at the mouse in the world, in a battle and outside one (WP08)")
+    {
+        for (const bool battle : {false, true})
+        {
+            CAPTURE(battle);
+            Fixture f;
+            if (battle)
+                f.startBattle();
+            f.input.handleEvent(WindowEvent::MouseMoved{Vec2i{0, 288}}); // the left edge, at half the height
+            const CameraView view = f.session().cameraView().value();
+            f.input.beginFrame();
+            f.input.handleEvent(WindowEvent::KeyPressed{Key::P});
+            FrameTime time; // no fixed step, so the press isn't used up
+            time.dt = time.fixedDt = 1.0 / 60.0;
+            f.states.update(time);
+            const std::optional<Vec2f> aim = f.session().playerInput().pending().throwBall;
+            REQUIRE(aim.has_value());
+            CHECK(aim->x == doctest::Approx(view.centerX - view.viewWidth / 2.f));
+            CHECK(aim->y == doctest::Approx(view.centerY));
+        }
     }
 
     TEST_CASE("a hit on the player shakes what is drawn and not the camera, for a moment; one on another doesn't (D191)")

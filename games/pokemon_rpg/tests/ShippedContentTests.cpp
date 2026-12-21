@@ -2244,21 +2244,38 @@ TEST_SUITE("ShippedContent")
         f.checkCollider(warp, {0.f, 0.f, 128.f, 128.f, false});
     }
 
-    TEST_CASE("the fox in viridian_forest trades, as often as the player likes")
+    TEST_CASE("the fox in viridian_forest gives 10 Pokeballs once, to who comes near or asks, and trades as often as one likes")
     {
         const Fixture f;
         Registry world;
         SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
-        std::vector<std::string> traders;
+        int found = 0;
         world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
         {
-            REQUIRE(interactable.options.size() == 1);
-            if (interactable.options[0].interactionId != "trades/potion_for_pokeball")
-                return; // the Charmander's ambush
-            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Press);
-            traders.push_back(interactable.targetKey);
+            if (interactable.targetKey != "viridian_forest/trader_fox")
+                return;
+            ++found;
+            REQUIRE(interactable.options.size() == 3);
+            CHECK(interactable.options[0].trigger == InteractableComponent::Trigger::Proximity);
+            CHECK(interactable.options[0].interactionId == "gifts/first_pokeballs");
+            CHECK(interactable.options[1].trigger == InteractableComponent::Trigger::Press);
+            CHECK(interactable.options[1].interactionId == "gifts/first_pokeballs"); // the same, so once in all
+            CHECK(interactable.options[2].trigger == InteractableComponent::Trigger::Press);
+            CHECK(interactable.options[2].interactionId == "trades/potion_for_pokeball");
         });
-        CHECK(traders == std::vector<std::string>{"viridian_forest/trader_fox"});
+        CHECK(found == 1);
+
+        const auto *gift = f.assets.find<InteractionAssetMetadata>("gifts/first_pokeballs");
+        REQUIRE(gift != nullptr);
+        CHECK_FALSE(gift->repeatable);
+        int balls = 0;
+        for (const auto &step : gift->steps)
+            if (const auto *grant = dynamic_cast<const GrantItemStep *>(step.get()))
+            {
+                CHECK(grant->itemId == f.manifest.capture.item);
+                balls += grant->quantity;
+            }
+        CHECK(balls == 10); // D226
 
         const auto *trade = f.assets.find<InteractionAssetMetadata>("trades/potion_for_pokeball");
         REQUIRE(trade != nullptr);

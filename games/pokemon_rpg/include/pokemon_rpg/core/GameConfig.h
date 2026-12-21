@@ -148,6 +148,23 @@ struct DropBounceConfig
     float speedKept = 0.6f; // above 0, at most 1
 };
 
+// The ball the player throws (wild_pokemon WP08, CaptureService, ThrownBallSystem): one
+// `item` of the inventory a throw. It flies `range` tiles at most, at `speed` tiles/s
+// along the ground, in an arc whose top is `arc` times the way above the straight
+// line, and turns `spin` times a second. It bounces as a drop does (DropBounceConfig).
+// game.json's "capture" sets these; SessionContent::load checks the item. Left
+// empty, nothing can be thrown.
+struct CaptureConfig
+{
+    std::string item;
+    float range = 4.f; // above 0
+    float speed = 7.f; // above 0
+    float arc = 0.25f;
+    float spin = 2.f;
+
+    bool enabled() const { return !item.empty(); }
+};
+
 // The evolution animation (docs/06_exp_evo ARCHITECTURE §5.4, EvolutionTimeline):
 // the sprite fades to white over `fadeIn` s, then the form alternates for
 // `swaps` intervals, the first `firstInterval` s long and each next one
@@ -280,7 +297,7 @@ struct ShadowConfig
 // are in the prefabs; the look of the health bars, the aim marker and the battle area is in
 // game.json (PokemonGame copies ContentManifest::healthBar, ::aimMarker and ::battleArea
 // into battle, D58, D59, D140), and so are the player HUD's (::playerHud), the opponents' list's (::opponentList), the evolution animation's (::evolution), the shake's (::cameraShake)
-// and the jump's (::jump), the shadow's (::shadow), the flight's (::flight) and what a team's members drop (::teamDrops) and how a drop bounces (::dropBounce). Built once by PokemonGame, which
+// and the jump's (::jump), the shadow's (::shadow), the flight's (::flight) and what a team's members drop (::teamDrops) and how a drop bounces (::dropBounce) and the ball one throws (::capture). Built once by PokemonGame, which
 // derives EngineConfig from it, and handed to everything else as
 // `const GameConfig&` (GameContext::config) or as explicit arguments to
 // free-function systems.
@@ -305,6 +322,7 @@ struct GameConfig
     ExperienceConfig experience;
     TeamDropConfig teamDrops;
     DropBounceConfig dropBounce;
+    CaptureConfig capture;
     PlayerHudConfig playerHud;
     OpponentListConfig opponentList;
     EvolutionConfig evolution;

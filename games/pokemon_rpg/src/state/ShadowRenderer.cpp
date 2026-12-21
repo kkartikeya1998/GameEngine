@@ -12,6 +12,7 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
@@ -97,18 +98,25 @@ void ShadowRenderer::submit(RenderSystem &renderSystem, const Registry &registry
         draw(footprint, elevation);
     });
 
-    // An item that bounces: as wide as its picture, which is narrower than its collider,
+    // An item in the air: as wide as its picture, which is narrower than its collider,
     // and at the picture's foot, so that the item covers most of it when it lands.
-    registry.each<DropBounceComponent, SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
-        [&](EntityID, const DropBounceComponent &bounce, const SpriteAssetComponent &asset,
-            const SpriteFrameComponent &picture, const PositionComponent &pos)
+    const auto drawItem = [&](float z, const SpriteAssetComponent &asset, const SpriteFrameComponent &picture,
+                              const PositionComponent &pos)
     {
         const float width = static_cast<float>(picture.textureRect.size.x) * asset.renderScale;
         const float height = size.y * width / size.x;
         ElevationComponent raised; // over the map's ground
-        raised.z = bounce.z;
+        raised.z = z;
         draw(AABB{pos.x - width / 2.f, pos.y - height, width, height}, raised);
-    });
+    };
+    registry.each<DropBounceComponent, SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
+        [&](EntityID, const DropBounceComponent &bounce, const SpriteAssetComponent &asset,
+            const SpriteFrameComponent &picture, const PositionComponent &pos)
+    { drawItem(bounce.z, asset, picture, pos); });
+    registry.each<ThrownBallComponent, SpriteAssetComponent, SpriteFrameComponent, PositionComponent>(
+        [&](EntityID, const ThrownBallComponent &ball, const SpriteAssetComponent &asset,
+            const SpriteFrameComponent &picture, const PositionComponent &pos)
+    { drawItem(ball.z, asset, picture, pos); });
 }
 
 } // namespace pokemon_rpg

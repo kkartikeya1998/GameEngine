@@ -82,6 +82,12 @@ namespace
         return "";
     }
 
+    // The same for an `item` that game.json names, which may not even exist.
+    std::string groundItemProblem(const AssetDatabase &assets, const PrefabLibrary &prefabs, const std::string &item)
+    {
+        return assets.find<ItemMetadata>(item) ? dropProblem(prefabs, item) : std::format("unknown item '{}'", item);
+    }
+
     using Forms = std::map<std::string, ComponentDefs, std::less<>>;
     using Teams = std::map<std::string, std::vector<ComponentDefs>, std::less<>>;
 
@@ -217,13 +223,22 @@ std::vector<std::string> SessionContent::checkDrops(const AssetDatabase &assets,
     });
     if (teamDrops.enabled())
     {
-        const std::string problem = assets.find<ItemMetadata>(teamDrops.item)
-                                        ? dropProblem(prefabs, teamDrops.item)
-                                        : std::format("unknown item '{}'", teamDrops.item);
+        const std::string problem = groundItemProblem(assets, prefabs, teamDrops.item);
         if (!problem.empty())
             errors.push_back(std::format("{}: teamDrops.item: {}", ContentManifest::kFile, problem));
     }
     return errors;
+}
+
+std::vector<std::string> SessionContent::checkCapture(const AssetDatabase &assets, const PrefabLibrary &prefabs,
+                                                      const CaptureConfig &capture)
+{
+    if (!capture.enabled())
+        return {};
+    const std::string problem = groundItemProblem(assets, prefabs, capture.item);
+    if (problem.empty())
+        return {};
+    return {std::format("{}: capture.item: {}", ContentManifest::kFile, problem)};
 }
 
 SessionContent SessionContent::load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
@@ -243,6 +258,9 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     errors = checkDrops(assets, prefabs.value(), manifest.teamDrops, assetRoot);
     if (!errors.empty())
         fail("Drops", errors);
+    errors = checkCapture(assets, prefabs.value(), manifest.capture);
+    if (!errors.empty())
+        fail("Capture", errors);
 
     Forms forms;
     assets.repository<Species>().forEach([&](const std::string &id, const Species &)

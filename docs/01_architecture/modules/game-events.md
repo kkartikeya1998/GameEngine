@@ -2,7 +2,7 @@
 
 Folder: `games/pokemon_rpg/include/pokemon_rpg/events` (header-only). Layer `events`: may include `core` (and engine headers).
 One header per area (R07): `BattleEvents.h`, `ProgressionEvents.h`, `InteractionEvents.h`, `InventoryEvents.h`,
-`WorldEvents.h`. A file includes the header of every event it names, and no other.
+`PartyEvents.h`, `CaptureEvents.h`, `WorldEvents.h`. A file includes the header of every event it names, and no other.
 
 ## 1. Overview
 
@@ -29,6 +29,7 @@ a fact with one producer. Handlers must not repeat the change the event reports;
 | `LeveledUp` | `entity`, `level`, `position`; one per level, after `ExperienceGained`, stats and max HP already raised | `ProgressionService::grant` (E05) | `LevelUpNotice`: the HUD's "Lv. N!", for the player only (`position` is unused) |
 | `Evolved` | `entity`, `from`, `into` (species handles); species, stats, max HP and form already the new ones | `EvolutionService::commit` (E08) | no game subscriber today (tests observe it) |
 | `PartyChanged` | `player`, `change` (`PartyChange`: `Joined`, `Leads`, `Released`), `species` (of who joined, leads now or was released) | `PartyService` (wild_pokemon WP07) | `LevelUpNotice`: the notice ends when another leads |
+| `ThrowRefused` | `thrower`, `reason` (`ThrowRefusal`: `NoBall`, `TeamFull`) | `CaptureService::throwBall` (wild_pokemon WP08), when a press threw nothing for one of these reasons | `FeedbackPopups`: "No Pokeballs left", "Your team is full" |
 
 `targetKey` names the placement (`"<scene id>/<entity id>"`) so a one-shot interaction stays completed when the scene
 is entered again; it is empty for item-started interactions.
@@ -173,6 +174,6 @@ director ignores it because its actor is no longer alive.
 
 | Topic | File |
 |---|---|
-| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `NoEffectReason`, `MoveHadNoEffect`, `CombatantFainted`, `OpponentDefeated`, `OpponentSentOut`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `PartyEvents.h` (`PartyChange`, `PartyChanged`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`, `Alerted`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
-| Producers | `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/domain/progression/EvolutionService.cpp`, `games/pokemon_rpg/src/domain/party/PartyService.cpp` |
+| Event structs | `games/pokemon_rpg/include/pokemon_rpg/events/BattleEvents.h` (`BattleOutcome`, `BattleStarted`, `CombatantDamaged`, `NoEffectReason`, `MoveHadNoEffect`, `CombatantFainted`, `OpponentDefeated`, `OpponentSentOut`, `BattleEnded`), `ProgressionEvents.h` (`ExperienceGained`, `LeveledUp`, `Evolved`), `PartyEvents.h` (`PartyChange`, `PartyChanged`), `CaptureEvents.h` (`ThrowRefusal`, `ThrowRefused`), `InteractionEvents.h` (`InteractionCandidate`, `InteractionRequested`, `Alerted`), `InventoryEvents.h` (`ItemGranted`, `ItemUsed`), `WorldEvents.h` (`MapLoaded`) |
+| Producers | `games/pokemon_rpg/src/ecs/interaction/InteractionSystem.cpp`, `games/pokemon_rpg/src/domain/inventory/InventoryService.cpp`, `games/pokemon_rpg/src/domain/items/ItemEffectHandlers.cpp`, `games/pokemon_rpg/src/session/GameSession.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/domain/progression/EvolutionService.cpp`, `games/pokemon_rpg/src/domain/party/PartyService.cpp`, `games/pokemon_rpg/src/domain/capture/CaptureService.cpp` |
 | Subscribers | `games/pokemon_rpg/src/domain/interaction/InteractionDirector.cpp`, `games/pokemon_rpg/src/domain/battle/BattleDirector.cpp`, `games/pokemon_rpg/src/domain/progression/ProgressionService.cpp`, `games/pokemon_rpg/src/state/FeedbackPopups.cpp`, `games/pokemon_rpg/src/state/LevelUpNotice.cpp` |

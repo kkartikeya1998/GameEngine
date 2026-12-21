@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "type": "dialogue", "text": "Hello there! You want to catch Pokemon with empty hands? Here, take these." },
+    { "type": "grant_item", "item": "pokeball", "quantity": 10 },
+    { "type": "dialogue", "text": "You got 10 Pokeballs! Press P to throw one at the mouse." }
+  ]
+}

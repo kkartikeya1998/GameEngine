@@ -9,7 +9,7 @@ namespace GameplayBindings
 {
     // The default keymaps. Rebinding = bind() on the result. Exploration and
     // battle share the same keys for: WASD/arrows move, LShift sprints, Space
-    // jumps, Escape pauses, I opens the inventory.
+    // jumps, P throws a ball at the mouse, Escape pauses, I opens the inventory.
 
     // Outside a battle: the shared keys, and E interacts. No attacks.
     engine::KeyBindings<GameplayIntent> makeExploration();

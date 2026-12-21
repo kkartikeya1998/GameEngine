@@ -4,6 +4,7 @@
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/session/PlayerInput.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
+#include "pokemon_rpg/state/MouseAim.h"
 #include "pokemon_rpg/state/PlayerMenus.h"
 
 namespace pokemon_rpg
@@ -36,12 +37,15 @@ void ExplorationState::onExit()
 void ExplorationState::update(const FrameTime &)
 {
     LOG_TRACE("Updating state");
-    const GameplayIntent intent = bindings_.poll(ui_.input);
+    GameplayIntent intent = bindings_.poll(ui_.input);
 
     // The player's id is asked for each time: a map change gives it a new one.
     openedMenu_ = PlayerMenus::open(intent, ui_, assets_, inventory_, session_.player());
-    if (!openedMenu_)
-        player_.steer(intent.control);
+    if (openedMenu_)
+        return;
+    if (intent.control.throwBall)
+        intent.control.throwBall = mouseAim(ui_.input, session_);
+    player_.steer(intent.control);
 }
 
 } // namespace pokemon_rpg

@@ -27,7 +27,16 @@
       "id": "trader_fox",
       "prefab": "characters/fox",
       "at": [8.5, 5.5],
-      "components": { "interactable": { "interaction": "trades/potion_for_pokeball" } }
+      "components": {
+        "interactable": {
+          "name": "Fox",
+          "options": [
+            { "interaction": "gifts/first_pokeballs", "trigger": "proximity", "radius": 0.75 },
+            { "label": "Talk", "interaction": "gifts/first_pokeballs" },
+            { "label": "Trade", "interaction": "trades/potion_for_pokeball" }
+          ]
+        }
+      }
     },
     {
       "id": "charmander_1",

@@ -1,0 +1,315 @@
+// Tests for CaptureService (pokemon_rpg/domain/capture/CaptureService.h, wild_pokemon
+// WP08) in a GameSession: what a throw uses up, when there is none and what the
+// player is told, and how the ball becomes an item again. The prefabs and scenes are
+// written to a temp folder, beside the assets of TestSession (item "ball").
+#include <doctest/doctest.h>
+
+#include <string>
+#include <vector>
+
+#include "TempFolder.h"
+#include "TestEvents.h"
+#include "TestPresenter.h"
+#include "TestSession.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/DirectionComponent.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/events/EventBus.h"
+#include "engine/time/FrameTime.h"
+#include "pokemon_rpg/content/metadata/Species.h"
+#include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
+#include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/events/CaptureEvents.h"
+#include "pokemon_rpg/events/InteractionEvents.h"
+#include "pokemon_rpg/session/GameSession.h"
+
+namespace pokemon_rpg
+{
+using engine::Direction;
+using engine::DirectionComponent;
+using engine::EntityID;
+using engine::EventBus;
+using engine::FrameTime;
+using engine::PositionComponent;
+using engine::Registry;
+using engine::TempFolder;
+using engine::Vec2f;
+
+namespace
+{
+    std::string scene(const std::string &entities)
+    {
+        std::string rows;
+        for (int y = 0; y < 12; ++y)
+        {
+            rows += y == 0 ? "[" : ", [";
+            for (int x = 0; x < 20; ++x)
+                rows += x == 0 ? "0" : ", 0";
+            rows += "]";
+        }
+        return R"({"name": "S", "size": [20, 12], "spawns": {"default": [7, 6]},
+                   "layers": [{"name": "ground", "tileset": "grass", "tiles": [)" + rows + "]}], \"entities\": [" +
+               entities + "]}";
+    }
+
+    // The player stands at (448, 384) with three balls; a wild Pokemon two tiles to its right.
+    struct Fixture
+    {
+        TempFolder root;
+        TestSession loaded;
+        ContentManifest manifest = loaded.manifest;
+        SessionContent content;
+        EventBus events;
+        GameConfig config = tuned();
+        TestPresenter presenter;
+        GameSession session;
+        Registry &registry = session.world().registry();
+
+        explicit Fixture(const std::string &name)
+            : root(name), content(load()),
+              session(SessionDeps{loaded.assets, events, config, loaded.random, presenter, presenter, content}, "start")
+        {
+            REQUIRE(session.inventory().grant(session.player(), "ball", 3).ok());
+            events.dispatch();
+        }
+
+        static GameConfig tuned()
+        {
+            GameConfig config;
+            config.tileSize = TestSession::kTileSize;
+            config.battle.ending = 0.f;
+            config.capture.item = "ball";
+            return config;
+        }
+
+        SessionContent load()
+        {
+            const std::string body = R"("collider": {"size": [0.25, 0.25, 0.5], "unit": "tiles"},
+                "movement": {"speed": 128}, "creature": {"species": "bulbasaur", "level": [5, 5]})";
+            root.write("prefabs/items/ball.prefab.json", R"({"components": {
+                "collider": {"size": [0.5, 0.5], "unit": "tiles", "solid": false}, "worldItem": {"item": "ball"}}})");
+            root.write("prefabs/player.prefab.json",
+                       "{\"components\": {" + body + R"(, "playerControl": {}, "inventory": {}}})");
+            root.write("prefabs/wild.prefab.json", "{\"components\": {" + body + ", \"wild\": {}}}");
+            root.write("scenes/start.scene.json", scene(R"({"prefab": "wild", "at": [9, 6]})"));
+            root.write("scenes/second.scene.json", scene(""));
+            manifest.capture.item = "ball";
+            return loaded.loadFrom(root.path(), manifest);
+        }
+
+        int balls() { return session.inventory().count(session.player(), "ball"); }
+
+        Vec2f playerAt() const
+        {
+            const auto &at = *session.world().registry().get<PositionComponent>(session.player());
+            return {at.x, at.y};
+        }
+
+        // The balls in the world that are on their way, or lie still.
+        std::vector<EntityID> thrown() { return registry.collect<ThrownBallComponent>(); }
+        std::vector<EntityID> lying()
+        {
+            std::vector<EntityID> out;
+            for (const EntityID id : registry.collect<WorldItemComponent>())
+                if (!registry.has<ThrownBallComponent>(id))
+                    out.push_back(id);
+            return out;
+        }
+
+        static FrameTime time()
+        {
+            FrameTime frame;
+            frame.dt = frame.fixedDt = 1.0 / 60.0;
+            frame.fixedSteps = 1;
+            return frame;
+        }
+        void frame(const ActorIntentComponent &input = {}) { session.tick(time(), input); }
+        void throwAt(Vec2f aim)
+        {
+            ActorIntentComponent input;
+            input.throwBall = aim;
+            frame(input);
+        }
+        void untilStill()
+        {
+            for (int i = 0; i < 300 && !thrown().empty(); ++i)
+                frame();
+            REQUIRE(thrown().empty());
+        }
+
+        std::vector<ThrowRefusal> refusals()
+        {
+            std::vector<ThrowRefusal> out;
+            for (const ThrowRefused &refused : TestEvents::drain<ThrowRefused>(events))
+            {
+                CHECK(refused.thrower == session.player());
+                out.push_back(refused.reason);
+            }
+            return out;
+        }
+
+        EntityID wild()
+        {
+            for (const EntityID id : registry.collect<CreatureComponent>())
+                if (id != session.player())
+                    return id;
+            FAIL("no wild Pokemon");
+            return {};
+        }
+    };
+}
+
+TEST_SUITE("CaptureService")
+{
+    TEST_CASE("a throw takes a ball from the inventory; it lies at the aim, and is an item again once it does")
+    {
+        Fixture f("capture_throw");
+        const Vec2f from = f.playerAt();
+        const Vec2f aim{from.x, from.y + 160.f};
+        f.throwAt(aim);
+        CHECK(f.balls() == 2);
+        REQUIRE(f.thrown().size() == 1);
+        CHECK(f.lying().empty());
+        CHECK(f.registry.get<DirectionComponent>(f.session.player())->facing == Direction::DOWN);
+
+        f.untilStill();
+        REQUIRE(f.lying().size() == 1);
+        const EntityID ball = f.lying().front();
+        CHECK(f.registry.get<PositionComponent>(ball)->x == doctest::Approx(aim.x));
+        CHECK(f.registry.get<PositionComponent>(ball)->y == doctest::Approx(aim.y));
+        CHECK(f.registry.get<WorldItemComponent>(ball)->itemId == "ball");
+        CHECK(f.registry.get<WorldItemComponent>(ball)->quantity == 1);
+        CHECK(f.refusals().empty());
+
+        ActorIntentComponent down;
+        down.move = {0.f, 1.f};
+        for (int i = 0; i < 120 && f.registry.alive(ball); ++i)
+            f.frame(down);
+        CHECK_FALSE(f.registry.alive(ball));
+        CHECK(f.balls() == 3);
+    }
+
+    TEST_CASE("one that falls at the player's feet is picked up only when it lies still")
+    {
+        Fixture f("capture_feet");
+        f.throwAt(f.playerAt());
+        for (int i = 0; i < 10; ++i)
+            f.frame();
+        REQUIRE(f.thrown().size() == 1); // it bounces in the player's box
+        CHECK(f.balls() == 2);
+        f.untilStill();
+        f.frame();
+        CHECK(f.balls() == 3);
+        CHECK(f.lying().empty());
+    }
+
+    TEST_CASE("without a ball, or with a full team, there is no throw, and the player is told why (D215)")
+    {
+        Fixture f("capture_refused");
+        const EntityID player = f.session.player();
+        const Vec2f aim = f.playerAt() + Vec2f{0.f, 100.f};
+        const auto one = [&]
+        { return CreatureRecord::make(f.loaded.assets, f.loaded.assets.handle<Species>("bulbasaur"), 5); };
+        while (!f.session.party().isFull(player))
+            REQUIRE(f.session.party().add(player, one()));
+        f.throwAt(aim);
+        CHECK(f.refusals() == std::vector<ThrowRefusal>{ThrowRefusal::TeamFull});
+        CHECK(f.balls() == 3);
+        CHECK(f.thrown().empty());
+
+        REQUIRE(f.session.party().release(player, 0));
+        REQUIRE(f.session.inventory().take(player, "ball", 3).ok());
+        f.throwAt(aim);
+        CHECK(f.refusals() == std::vector<ThrowRefusal>{ThrowRefusal::NoBall});
+        CHECK(f.thrown().empty());
+    }
+
+    TEST_CASE("one ball at a time, and none while hurt; in a jump one can throw")
+    {
+        Fixture f("capture_when");
+        const EntityID player = f.session.player();
+        const Vec2f aim = f.playerAt() + Vec2f{0.f, 100.f};
+        (void)ActorAction::hurt(*f.registry.get<ActionComponent>(player), 10.f);
+        f.throwAt(aim);
+        CHECK(f.thrown().empty());
+        CHECK(f.refusals().empty()); // nothing to tell
+        ActorAction::finish(*f.registry.get<ActionComponent>(player));
+
+        ActorIntentComponent jump;
+        jump.jump = true;
+        f.frame(jump);
+        REQUIRE(f.registry.get<ElevationComponent>(player)->airborne());
+        f.throwAt(aim);
+        CHECK(f.thrown().size() == 1);
+        f.throwAt(aim);
+        CHECK(f.thrown().size() == 1);
+        CHECK(f.balls() == 2);
+        f.untilStill();
+        f.throwAt(aim);
+        CHECK(f.thrown().size() == 1);
+        CHECK(f.balls() == 1);
+    }
+
+    TEST_CASE("without \"capture\" in game.json a press does nothing")
+    {
+        Fixture f("capture_off");
+        f.config.capture.item.clear();
+        f.throwAt(f.playerAt());
+        CHECK(f.thrown().empty());
+        CHECK(f.refusals().empty());
+        CHECK(f.balls() == 3);
+    }
+
+    TEST_CASE("a ball goes on under an overlay, and a map change leaves it behind")
+    {
+        Fixture f("capture_overlay");
+        f.throwAt(f.playerAt() + Vec2f{0.f, 160.f});
+        REQUIRE(f.thrown().size() == 1);
+        for (int i = 0; i < 300 && !f.thrown().empty(); ++i)
+            f.session.tickUnderOverlay(Fixture::time());
+        CHECK(f.lying().size() == 1);
+
+        f.throwAt(f.playerAt() + Vec2f{100.f, 160.f});
+        f.session.requestMapChange("second");
+        f.frame();
+        CHECK(f.thrown().empty());
+        CHECK(f.lying().empty());
+        CHECK(f.balls() == 1);
+    }
+
+    TEST_CASE("in a battle it falls off the opponent, who fights on, and can be picked up (D185)")
+    {
+        Fixture f("capture_battle");
+        const EntityID wild = f.wild();
+        f.events.publish(InteractionRequested::one(f.session.player(), wild, "battleThenGift"));
+        f.events.dispatch();
+        REQUIRE(f.session.battles().isRunning());
+        const int health = f.registry.get<HealthComponent>(wild)->currentHP;
+
+        const PositionComponent target = *f.registry.get<PositionComponent>(wild);
+        f.throwAt({target.x, target.y - 20.f});
+        REQUIRE(f.thrown().size() == 1);
+        const EntityID ball = f.thrown().front();
+        f.untilStill();
+        CHECK(f.session.battles().isRunning());
+        CHECK(f.registry.alive(wild));
+        CHECK(f.registry.get<HealthComponent>(wild)->currentHP == health);
+        CHECK(f.balls() == 2);
+
+        // Put at the player's feet, as if it had walked there.
+        REQUIRE(f.registry.alive(ball));
+        const Vec2f at = f.playerAt();
+        *f.registry.get<PositionComponent>(ball) = PositionComponent{at.x, at.y};
+        f.frame();
+        CHECK(f.session.battles().isRunning());
+        CHECK_FALSE(f.registry.alive(ball));
+        CHECK(f.balls() == 3);
+    }
+}
+
+} // namespace pokemon_rpg

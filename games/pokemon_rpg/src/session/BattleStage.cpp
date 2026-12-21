@@ -1,7 +1,6 @@
 #include "pokemon_rpg/session/BattleStage.h"
 
 #include <algorithm>
-#include <cmath>
 #include <format>
 #include <string>
 
@@ -31,7 +30,6 @@ namespace pokemon_rpg
 {
 using engine::AABB;
 using engine::ComponentDefs;
-using engine::Direction;
 using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -49,15 +47,6 @@ namespace
     {
         const T *component = registry.get<T>(id);
         return component ? std::optional<T>(*component) : std::nullopt;
-    }
-
-    // The way `by` points, as DirectionSystem turns a velocity.
-    Direction directionOf(Vec2f by)
-    {
-        float degrees = std::atan2(by.y, by.x) * (180.f / 3.14159265f);
-        if (degrees < 0.f)
-            degrees += 360.f;
-        return engine::DirectionSystem::kOctant[static_cast<std::size_t>((degrees + 22.5f) / 45.f) % 8];
     }
 }
 
@@ -196,7 +185,7 @@ void BattleStage::face(EntityID id, const std::vector<EntityID> &others)
         }
     }
     if (nearestSquared > 0.f)
-        direction->facing = directionOf(nearest);
+        direction->facing = engine::DirectionSystem::facingOf(nearest.x, nearest.y);
 }
 
 void BattleStage::leave()

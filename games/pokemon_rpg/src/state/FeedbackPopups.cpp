@@ -13,6 +13,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/CaptureEvents.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/events/InventoryEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
@@ -74,6 +75,15 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
         session_.popUp(granted.owner, {position->x, position->y},
                        std::format("+{} {}", granted.quantity, item ? item->name : granted.itemId),
                        Color{255, 240, 160, 255});
+    }));
+
+    // Why no ball was thrown.
+    subs_.add(events.subscribe<ThrowRefused>([this](const ThrowRefused &refused)
+    {
+        if (const auto *position = session_.world().registry().get<PositionComponent>(refused.thrower))
+            session_.popUp(refused.thrower, {position->x, position->y},
+                           refused.reason == ThrowRefusal::TeamFull ? "Your team is full" : "No Pokeballs left",
+                           Color{255, 255, 255, 255});
     }));
 
     // An alert (the "alert" step): "!" centred over the head. The offset is the middle of its top.

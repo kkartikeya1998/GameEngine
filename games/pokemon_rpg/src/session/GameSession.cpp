@@ -77,13 +77,14 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
              [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       drops_(world_.registry(), spatial_, navigation_, deps.content.prefabs, deps.assets, deps.events, deps.random,
              deps.config),
+      capture_(world_.registry(), inventory_, party_, deps.content.prefabs, deps.events, deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, battles_, deps.presenter,
                     interactionFlags_),
       animation_(deps.assets),
       grantItem_(itemGrant()),
       changeMap_([this](const std::string &sceneId, const std::string &spawn) { requestMapChange(sceneId, spawn); }),
       ctx_{world_.registry(), world_.getActiveMap(), navigation_, spatial_, input_.pending(), player_, camera_, deps.events, deps.config,
-           deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_, deps.assets}
+           deps.random, animation_, grantItem_, changeMap_, hits_, battles_, interactions_, progression_, capture_, deps.assets}
 {
     logSessionSchedule(scheduler_, buildSessionSchedule(scheduler_));
     enterScene(sceneId, spawn, nullptr);

@@ -13,6 +13,7 @@
 #include "TestBattleStage.h"
 #include "TestEvents.h"
 #include "TestPresenter.h"
+#include "TestSession.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CameraComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
@@ -24,10 +25,12 @@
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
+#include "pokemon_rpg/domain/capture/CaptureService.h"
 #include "pokemon_rpg/domain/interaction/InteractionDirector.h"
 #include "pokemon_rpg/domain/interaction/InteractionFlags.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
+#include "pokemon_rpg/domain/party/PartyService.h"
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/content/metadata/Species.h"
@@ -112,12 +115,15 @@ namespace
         InteractionDirector interactions{registry, *assets, events, inventory, battles, presenter, flags};
         EvolutionService evolution{registry, health, *assets, events, [](EntityID, const std::string &) {}};
         ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
+        PartyService party{registry, progression, *assets, events, [](EntityID, const std::string &) {}};
+        TestSession content; // for its prefabs: nothing is thrown here
+        CaptureService capture{registry, inventory, party, content.content.prefabs, events, config};
         std::vector<MoveHit> hits;
         SpatialIndex spatial;
         SessionNavigation navigation{map, registry, spatial};
         SessionContext ctx{registry, map,    navigation, spatial,   intent,    player, camera,      events,
                            config,   random, animation,  grant,     changeMap, hits,        battles, interactions,
-                           progression, *assets};
+                           progression, capture, *assets};
         SessionScheduler scheduler;
         std::vector<SessionSystem> systems = buildSessionSchedule(scheduler);
 
@@ -212,22 +218,22 @@ TEST_SUITE("SessionSchedule")
         Fixture f;
         CHECK(f.scheduler.order(Stage::Input).empty());
         CHECK(f.scheduler.order(Stage::FixedUpdate) ==
-              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "KeepClear", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "DropBounce", "ItemPickup",
+              Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "BattleAI", "KeepClear", "AIMovement", "BattleAftermath", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect", "BattleResolve", "Direction", "VelocityIntegration", "ThrowBall", "ThrownBall", "DropBounce", "ItemPickup",
                     "Warp", "InteractionDetect", "TouchDetect", "ProximityDetect", "Lifetime", "ConsumeInputPresses"});
         CHECK(f.scheduler.order(Stage::Update) == Names{"InteractionDirector"});
         CHECK(f.scheduler.order(Stage::PostUpdate) ==
               Names{"EvolutionCheck", "MovementAnimation", "HealthBar", "FloatingText", "MoveEffect"});
         CHECK(f.scheduler.order(Stage::Presentation) == Names{"Animation", "OneShotAnimation", "Camera"});
-        CHECK(f.scheduler.size() == 36);
+        CHECK(f.scheduler.size() == 38);
     }
 
-    TEST_CASE("the table says in which modes each system runs, and only six do under an overlay (D198)")
+    TEST_CASE("the table says in which modes each system runs, and only seven do under an overlay (D198)")
     {
         Fixture f;
         CHECK(f.systems.size() == f.scheduler.size());
         CHECK(f.systemsOf(RunsIn::World) ==
               Names{"SpatialIndex", "PlayerIntent", "PlayerMovement", "Swarm", "CreatureAI", "AIMovement", "Direction",
-                    "VelocityIntegration", "ItemPickup", "Warp", "TouchDetect", "ProximityDetect",
+                    "VelocityIntegration", "ThrowBall", "ItemPickup", "Warp", "TouchDetect", "ProximityDetect",
                     "ConsumeInputPresses", "InteractionDirector", "MovementAnimation", "Animation", "Camera"});
         CHECK(f.systemsOf(RunsIn::Battle) ==
               Names{"BattleAI", "KeepClear", "BattleCommands", "MoveMotion", "Wave", "Projectile", "Burst", "Cone", "CastEffect",
@@ -235,14 +241,14 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.systemsOf(RunsIn::Exploration) == Names{"InteractionDetect", "EvolutionCheck"});
 
         CHECK(f.systemsOf(RunsIn::World | RunsIn::Overlay) ==
-              Names{"DropBounce", "Lifetime", "FloatingText", "MoveEffect"});
+              Names{"ThrownBall", "DropBounce", "Lifetime", "FloatingText", "MoveEffect"});
         CHECK(f.systemsOf(RunsIn::Exploration | RunsIn::Overlay) == Names{"BattleAftermath"});
         CHECK(f.systemsOf(RunsIn::Overlay) == Names{"OneShotAnimation"});
         Names underOverlay;
         for (const SessionSystem &system : f.systems)
             if (contains(system.runsIn, RunsIn::Overlay))
                 underOverlay.emplace_back(system.name);
-        CHECK(underOverlay == Names{"BattleAftermath", "DropBounce", "Lifetime", "FloatingText", "MoveEffect",
+        CHECK(underOverlay == Names{"BattleAftermath", "ThrownBall", "DropBounce", "Lifetime", "FloatingText", "MoveEffect",
                                     "OneShotAnimation"});
     }
 

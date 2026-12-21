@@ -18,6 +18,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
+#include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/HitFlash.h"
@@ -154,7 +155,8 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         // Raised by its z, and in front of what it stands on or is over (docs/10_height, *The model* 6).
         const auto *pose = registry.get<EffectPoseComponent>(id); // a move's effect
         const auto *bounce = registry.get<DropBounceComponent>(id); // an item that was just dropped
-        const float z = elevation ? elevation->z : pose ? pose->z : bounce ? bounce->z : 0.f;
+        const auto *ball = registry.get<ThrownBallComponent>(id);
+        const float z = elevation ? elevation->z : pose ? pose->z : bounce ? bounce->z : ball ? ball->z : 0.f;
         const float depth = elevation ? spriteDepth(asset, pos, elevation->floor) : spriteDepth(asset, pos);
         // The frame's offset (the clip's pivot, image px) moves the drawing, not the depth.
         ResolvedSprite sprite{frame.texturePath, frame.textureRect, frame.sourceTileSize, asset.renderScale,
@@ -163,6 +165,12 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         sprite.flash = HitFlash::whiteOf(registry, id, config_.battle);
         if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
             sprite.flash = std::max(sprite.flash, flash->white);
+        if (ball) // turned around the picture's middle
+        {
+            sprite.rotation = ball->rotation;
+            sprite.pivot = {sprite.x,
+                            sprite.y - static_cast<float>(frame.textureRect.size.y) * asset.renderScale / 2.f};
+        }
         if (pose)
         {
             sprite.rotation = pose->rotation;

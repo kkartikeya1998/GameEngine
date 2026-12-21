@@ -13,6 +13,8 @@ void PlayerInput::steer(const ActorIntentComponent &input)
     // next fixed step replaces them (B10).
     if (input.attack)
         pending_.attack = input.attack;
+    if (input.throwBall) // as an attack
+        pending_.throwBall = input.throwBall;
 }
 
 } // namespace pokemon_rpg

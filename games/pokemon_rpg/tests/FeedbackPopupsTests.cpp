@@ -26,6 +26,7 @@
 #include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/events/BattleEvents.h"
+#include "pokemon_rpg/events/CaptureEvents.h"
 #include "pokemon_rpg/events/InventoryEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
@@ -268,6 +269,20 @@ TEST_SUITE("FeedbackPopups")
         REQUIRE(shown.size() == 2);
         CHECK(shown[0].position == grounded - Vec2f{0.f, 8.f});
         CHECK(shown[1].position == popup); // no time has passed: it hasn't risen yet
+    }
+
+    TEST_CASE("a throw that was refused says why, over who would have thrown")
+    {
+        Fixture fixture;
+        const EntityID player = fixture.session->player();
+        fixture.events.publish(ThrowRefused{player, ThrowRefusal::NoBall});
+        fixture.events.publish(ThrowRefused{player, ThrowRefusal::TeamFull});
+        fixture.events.dispatch();
+        const std::vector<Popup> shown = fixture.shown();
+        REQUIRE(shown.size() == 2);
+        CHECK(shown[0].owner == player);
+        CHECK(shown[0].text == "No Pokeballs left");
+        CHECK(shown[1].text == "Your team is full");
     }
 
     TEST_CASE("popups appear when the bus dispatches, and no longer once FeedbackPopups is gone")

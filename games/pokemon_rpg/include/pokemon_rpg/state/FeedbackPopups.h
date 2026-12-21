@@ -16,7 +16,7 @@ namespace DamagePopup { struct HitFacts; }
 /// @file FeedbackPopups.h
 /// The popups and markers that show gameplay facts over the world (R13): GameplayState owns one per session.
 
-/// Subscribes to five events for as long as it lives, and turns each into a
+/// Subscribes to six events for as long as it lives, and turns each into a
 /// popup or a marker above the entity the event names:
 /// - CombatantDamaged: GameSession::popUp of the damage number and of the line
 ///   below it, each if DamagePopup::of has one (B08, EI04), just above the
@@ -26,6 +26,7 @@ namespace DamagePopup { struct HitFacts; }
 /// - ExperienceGained: GameSession::popUp of "+N Exp", light blue (E05);
 /// - ItemGranted: GameSession::popUp of "+N <item's name>", pale yellow, over the
 ///   owner: picked up or given by a script (D188). Nothing if the owner is in no place;
+/// - ThrowRefused: "No Pokeballs left" or "Your team is full", white, over who would have thrown;
 /// - Alerted: GameSession::mark of a yellow "!" over the entity's head (its
 ///   health bar's anchor, headHeight), held for the
 ///   event's seconds; it follows the head up a jump.

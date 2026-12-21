@@ -246,9 +246,14 @@
      "visible": true,
      "properties": [
       {
-       "name": "interactable.interaction",
+       "name": "interactable.name",
        "type": "string",
-       "value": "trades/potion_for_pokeball"
+       "value": "Fox"
+      },
+      {
+       "name": "interactable.options",
+       "type": "string",
+       "value": "[{\"interaction\": \"gifts/first_pokeballs\", \"trigger\": \"proximity\", \"radius\": 0.75}, {\"label\": \"Talk\", \"interaction\": \"gifts/first_pokeballs\"}, {\"label\": \"Trade\", \"interaction\": \"trades/potion_for_pokeball\"}]"
       }
      ]
     },

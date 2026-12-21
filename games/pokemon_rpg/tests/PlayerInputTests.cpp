@@ -34,6 +34,7 @@ TEST_SUITE("PlayerInput")
         pressed.jump = true;
         pressed.interact = true;
         pressed.attack = AttackRequest{2, Vec2f{3.f, 4.f}};
+        pressed.throwBall = Vec2f{5.f, 6.f};
         input.steer(pressed);
 
         ActorIntentComponent walking; // the keys are up again
@@ -43,11 +44,14 @@ TEST_SUITE("PlayerInput")
         CHECK(input.pending().interact);
         REQUIRE(input.pending().attack.has_value());
         CHECK(input.pending().attack->slot == 2);
+        REQUIRE(input.pending().throwBall.has_value());
+        CHECK(*input.pending().throwBall == Vec2f{5.f, 6.f});
 
         input.pending().clearPresses(); // as ConsumeInputPresses
         CHECK_FALSE(input.pending().jump);
         CHECK_FALSE(input.pending().interact);
         CHECK_FALSE(input.pending().attack.has_value());
+        CHECK_FALSE(input.pending().throwBall.has_value());
         CHECK(input.pending().move == Vec2f{1.f, 0.f});
     }
 

@@ -62,7 +62,7 @@ TEST_CASE("GameplayBindings: movement, sprint, jump and interact fill the contro
     CHECK(arrows.control.move == Vec2f{-1.f, 1.f});
 }
 
-TEST_CASE("GameplayBindings: exploration and battle share movement, sprint, jump and the menus")
+TEST_CASE("GameplayBindings: exploration and battle share movement, sprint, jump, the throw and the menus")
 {
     for (const KeyBindings<GameplayIntent> &bindings :
          {GameplayBindings::makeExploration(), GameplayBindings::makeBattle()})
@@ -74,6 +74,8 @@ TEST_CASE("GameplayBindings: exploration and battle share movement, sprint, jump
         CHECK(pollWith(bindings, {Key::Down, Key::Left}).control.move == Vec2f{-1.f, 1.f});
         CHECK(pollWith(bindings, {Key::Escape}).openPause);
         CHECK(pollWith(bindings, {Key::I}).openInventory);
+        CHECK(pollWith(bindings, {Key::P}).control.throwBall.has_value());
+        CHECK_FALSE(intent.control.throwBall.has_value());
     }
 }
 

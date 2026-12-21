@@ -2,22 +2,20 @@
 
 #include "engine/input/InputManager.h"
 #include "engine/logging/Logger.h"
-#include "engine/render/CameraView.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/session/PlayerInput.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
+#include "pokemon_rpg/state/MouseAim.h"
 #include "pokemon_rpg/state/PlayerMenus.h"
 
 namespace pokemon_rpg
 {
 using engine::AssetDatabase;
-using engine::CameraView;
 using engine::EventBus;
 using engine::FontHandle;
 using engine::FrameTime;
 using engine::InputManager;
 using engine::RenderSystem;
-using engine::windowToWorld;
 
 BattleState::BattleState(UiContext ui, const AssetDatabase &assets, EventBus &events, const GameConfig &config,
                          const GameSession &session, PlayerInput &player, InventoryService &inventory, FontHandle font)
@@ -55,11 +53,10 @@ void BattleState::update(const FrameTime &frameTime)
     if (openedMenu_)
         return; // the world doesn't run this frame, so the line holds too
 
-    // An attack press aims at the mouse in the world, through the camera view
-    // the last frame was drawn with (B10).
     if (intent.control.attack)
-        intent.control.attack->aim =
-            windowToWorld(input.mousePosition(), input.windowSize(), session_.cameraView().value_or(CameraView{}));
+        intent.control.attack->aim = mouseAim(input, session_);
+    if (intent.control.throwBall)
+        intent.control.throwBall = mouseAim(input, session_);
     player_.steer(intent.control);
     sentOut_.update(static_cast<float>(frameTime.dt));
 }

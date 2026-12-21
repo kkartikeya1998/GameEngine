@@ -84,6 +84,17 @@ public:
     }
 };
 
+// Throws a ball (CaptureService). The aim is filled by the state in control from the
+// mouse, as an attack's is.
+class ThrowBallCommand : public engine::ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.control.throwBall = engine::Vec2f{};
+    }
+};
+
 class OpenPauseCommand : public engine::ICommand<GameplayIntent>
 {
 public:
