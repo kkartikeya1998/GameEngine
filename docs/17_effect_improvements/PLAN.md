@@ -55,7 +55,7 @@ Each is playable by itself. The order is from the cheapest and most visible to t
 
 ### EI01: The splash on the target · S
 
-![The impact now, with its pivot on the middle, and with its art on the middle](img/impacts.png)
+*(Picture removed from the repository: it showed Pokemon sprites.)*
 
 - The owner chose the middle column: the pivot on the middle of the target.
 - When a projectile hits somebody, it ends at the middle of the target's footprint instead of where it touched it, and its z is kept within the target's body (for one who hovers or jumps). That
@@ -141,7 +141,7 @@ Also in this step, since every popup gains from it:
 
 ### EI07: Surf's new art · S (needs EI06)
 
-![Surf's art in five directions: now, shoreline foam, two lines of it, and recoloured](img/surf.png)
+*(Picture removed from the repository: it showed Pokemon sprites.)*
 
 **The owner's idea, the shoreline foam, suits it better than the art there is:** the foam is a line on the ground seen from above, so it can be turned any way. Three things follow from the art:
 

@@ -3,8 +3,6 @@
 A creature-collecting 2D RPG in C++20, built on its own small engine over SFML 3.1. The player walks a tile map,
 meets wandering creatures, picks up and uses items, and talks to objects that run scripted interactions.
 
-<img src="./docs/09_pokemon_rpg/design/GameDemoItemPickupAndConsume.gif">
-
 ## Build
 
 Requirements: CMake 3.20 or later, a C++20 compiler and Ninja. SFML 3.1.0 and doctest are fetched by CMake at
@@ -67,3 +65,8 @@ differs from its map. What a map may contain is in the [format, §6.1](docs/04_a
 - [docs/02_refactor/](docs/02_refactor/): the architecture refactor's plan, progress log and decisions.
 - [docs/04_assets/](docs/04_assets/PLAN.md): the plan for the asset format, and the [format](docs/04_assets/FORMAT.md) itself.
 - [docs/09_pokemon_rpg/design/](docs/09_pokemon_rpg/design/): early design notes.
+
+## Credits
+
+An unofficial, non-commercial fan project. Credits, licences and the disclaimer:
+[games/pokemon_rpg/assets/credits/CREDITS.md](games/pokemon_rpg/assets/credits/CREDITS.md).
