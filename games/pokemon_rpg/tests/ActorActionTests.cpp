@@ -95,7 +95,7 @@ TEST_SUITE("ActorAction")
 
     // --- the kept attack press (M04, D99) ---
 
-    TEST_CASE("nothing is kept at first; keep holds one press and a newer one replaces it")
+    TEST_CASE("nothing is kept at first - keep holds one press and a newer one replaces it")
     {
         ActionComponent action;
         CHECK_FALSE(action.kept.has_value());
@@ -108,7 +108,7 @@ TEST_SUITE("ActorAction")
         CHECK(action.kept->aim == Vec2f{3.f, 4.f});
     }
 
-    TEST_CASE("runDownKept takes dt off and drops the press when no time is left; dropKept forgets it")
+    TEST_CASE("runDownKept takes dt off and drops the press when no time is left - dropKept forgets it")
     {
         ActionComponent action;
         ActorAction::keep(action, KeptAttack{1, {}, 0.25f});
@@ -196,7 +196,7 @@ TEST_SUITE("ActorAction")
         CHECK(std::get<Hurt>(action.state).left == doctest::Approx(0.2f));
     }
 
-    TEST_CASE("recover runs Hurt down and ends it Ready; it does nothing to Ready or a move")
+    TEST_CASE("recover runs Hurt down and ends it Ready - it does nothing to Ready or a move")
     {
         ActionComponent action;
         (void)ActorAction::hurt(action, 0.2f);

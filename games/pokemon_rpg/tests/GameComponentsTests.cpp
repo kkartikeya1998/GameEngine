@@ -237,7 +237,7 @@ TEST_SUITE("GameComponents")
         CHECK(experience->exp == 343);
     }
 
-    TEST_CASE("creature adds an elevation, grounded at z 0; nothing else does")
+    TEST_CASE("creature adds an elevation, grounded at z 0 - nothing else does")
     {
         Fixture f;
         const EntityID creature = f.spawn(R"({"creature": {"species": "bulbasaur"}})");
@@ -251,7 +251,7 @@ TEST_SUITE("GameComponents")
         CHECK_FALSE(f.registry.has<ElevationComponent>(f.spawn(R"({"movement": {"speed": 100}})")));
     }
 
-    TEST_CASE("creature adds a Ready action (D94); nothing else does")
+    TEST_CASE("creature adds a Ready action (D94) - nothing else does")
     {
         Fixture f;
         const auto *action = f.registry.get<ActionComponent>(f.spawn(R"({"creature": {"species": "bulbasaur"}})"));
@@ -336,7 +336,7 @@ TEST_SUITE("GameComponents")
         CHECK(four->slots[3] == tackle);
     }
 
-    TEST_CASE("creature.slotWeights are kept for its slots; without them it has none of its own (D175)")
+    TEST_CASE("creature.slotWeights are kept for its slots - without them it has none of its own (D175)")
     {
         Fixture f;
         const auto *own = f.registry.get<MovesetComponent>(f.spawn(
@@ -545,7 +545,7 @@ TEST_SUITE("GameComponents")
         CHECK(loose->spacing == doctest::Approx(0.5f * tile));
     }
 
-    TEST_CASE("swarm.battle says how many fight at a time; without it they fight one by one (D132)")
+    TEST_CASE("swarm.battle says how many fight at a time - without it they fight one by one (D132)")
     {
         Fixture f;
         const auto *alone = f.registry.get<SwarmComponent>(f.spawn(R"({"swarm": {"members": ["a", "b"], "roam": [1, 1]}})"));

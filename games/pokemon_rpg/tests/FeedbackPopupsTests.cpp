@@ -236,7 +236,7 @@ TEST_SUITE("FeedbackPopups")
         CHECK(fixture.shown().empty());
     }
 
-    TEST_CASE("an alert's \"!\" follows its entity up and down a jump; a popup stays on the ground")
+    TEST_CASE("an alert's \"!\" follows its entity up and down a jump - a popup stays on the ground")
     {
         Fixture fixture;
         const EntityID player = fixture.session->player();

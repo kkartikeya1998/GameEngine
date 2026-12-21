@@ -135,7 +135,7 @@ TEST_SUITE("EvolutionService")
         CHECK(TestEvents::drain<Evolved>(f.events).empty());
     }
 
-    TEST_CASE("setWhite and showForm drive the look; cancel puts the old form back and removes the flash")
+    TEST_CASE("setWhite and showForm drive the look - cancel puts the old form back and removes the flash")
     {
         Fixture f;
         const EntityID larva = f.creature("larva", 8);

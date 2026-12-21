@@ -107,7 +107,7 @@ TEST_SUITE("Species")
         CHECK_FALSE(assets->find<Species>("bloom")->evolution.has_value());
     }
 
-    TEST_CASE("a species reads its drops, the quantity 1 if left out; without the key it has none")
+    TEST_CASE("a species reads its drops, the quantity 1 if left out - without the key it has none")
     {
         TempFolder root("species_drops");
         root.write("species/dropper.species.json", R"({"types": ["grass"], "height": 1, "base": {"hp": 1, "attack": 1, "defense": 1,

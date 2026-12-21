@@ -171,7 +171,7 @@ TEST_SUITE("MovementSystem")
         CHECK(registry.get<MovementStateComponent>(id)->current == MovementState::Walking);
     }
 
-    TEST_CASE("a move longer than 1 is scaled down to 1; sprint multiplies the speed and sprints")
+    TEST_CASE("a move longer than 1 is scaled down to 1 - sprint multiplies the speed and sprints")
     {
         Registry registry;
         FakeNavigation nav;
@@ -476,7 +476,7 @@ TEST_SUITE("MovementSystem")
         CHECK(w.elevation().jumpBuffer == 0.f); // used up by the take-off
     }
 
-    TEST_CASE("a flyer rises to its hover height and holds it; a jump press does nothing (D111, D113)")
+    TEST_CASE("a flyer rises to its hover height and holds it - a jump press does nothing (D111, D113)")
     {
         JumpWorld w;
         w.fly();
@@ -514,7 +514,7 @@ TEST_SUITE("MovementSystem")
         CHECK(w.x() <= 132.f);
     }
 
-    TEST_CASE("a land request brings a flyer down; at touchdown it is on foot and grounded (D110)")
+    TEST_CASE("a land request brings a flyer down - at touchdown it is on foot and grounded (D110)")
     {
         JumpWorld w;
         w.registry.add<LocomotionComponent>(w.player, Flying{}, LocomotionKinds{LocomotionKind::Flying});

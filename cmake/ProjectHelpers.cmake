@@ -16,7 +16,9 @@
 #       A doctest executable: the sources plus the shared entry point
 #       (cmake/doctest_main.cpp), doctest::doctest and LIBS linked, the two
 #       helpers above, and every TEST_CASE registered with CTest under
-#       "<target>: <case>". Needs doctest.cmake included first.
+#       "<target>: <case>". Needs doctest.cmake included first. A case with a
+#       ";" in its name fails the build: CTest would never run it
+#       (tools/check_test_names.cmake).
 #
 #   copy_assets_next_to(<exe> <source dir> TARGET <name> [DEST <folder>]
 #                       [CLEAN] [EXTRA_FILES <files...> EXTRA_DEST <subfolder>])
@@ -52,6 +54,12 @@ function(add_project_tests target)
     target_link_libraries(${target} PRIVATE ${ARG_LIBS} doctest::doctest)
     project_warnings(${target})
     project_static_runtime(${target})
+    # Before the discovery, which is a command after the link too.
+    add_custom_command(TARGET ${target} POST_BUILD
+        COMMAND ${CMAKE_COMMAND} "-DTEST_EXECUTABLE=$<TARGET_FILE:${target}>"
+                -P ${PROJECT_HELPERS_DIR}/../tools/check_test_names.cmake
+        VERBATIM
+    )
     doctest_discover_tests(${target} TEST_PREFIX "${target}: ")
 endfunction()
 

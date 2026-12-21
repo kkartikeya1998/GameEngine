@@ -38,7 +38,7 @@ TEST_SUITE("LocomotionRules")
         CHECK(std::string(profile.clips.run) == "hover");
     }
 
-    TEST_CASE("a kind names a mode and back; a set of kinds")
+    TEST_CASE("a kind names a mode and back - a set of kinds")
     {
         CHECK(kindOf(OnFoot{}) == LocomotionKind::OnFoot);
         CHECK(kindOf(Flying{}) == LocomotionKind::Flying);
@@ -80,7 +80,7 @@ TEST_SUITE("LocomotionRules")
               LocomotionKind::OnFoot);
     }
 
-    TEST_CASE("request: a kind outside modes is refused; a take-off only from the ground (D110)")
+    TEST_CASE("request: a kind outside modes is refused - a take-off only from the ground (D110)")
     {
         LocomotionComponent walker; // on foot, may only walk
         CHECK_FALSE(LocomotionRules::request(walker, LocomotionKind::Flying, true));
@@ -97,7 +97,7 @@ TEST_SUITE("LocomotionRules")
         CHECK(LocomotionRules::isFlying(&bird));
     }
 
-    TEST_CASE("request on foot lands a flyer, which is on foot only at touchDown; flying again calls it off")
+    TEST_CASE("request on foot lands a flyer, which is on foot only at touchDown - flying again calls it off")
     {
         LocomotionComponent bird{Flying{}, LocomotionKinds{LocomotionKind::Flying}};
         bird.modes.add(LocomotionKind::OnFoot);

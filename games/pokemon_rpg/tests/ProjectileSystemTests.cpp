@@ -182,7 +182,7 @@ TEST_SUITE("Projectile")
         CHECK(f.hits.empty());
     }
 
-    TEST_CASE("one that has jumped over it isn't hit and doesn't stop it; a hoverer is hit")
+    TEST_CASE("one that has jumped over it isn't hit and doesn't stop it - a hoverer is hit")
     {
         for (const bool over : {true, false})
         {

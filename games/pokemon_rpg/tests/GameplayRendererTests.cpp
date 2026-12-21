@@ -217,7 +217,7 @@ TEST_SUITE("GameplayRenderer")
         CHECK(fixture.frame.calls == expected);
     }
 
-    TEST_CASE("a centred text starts half its width to the left, on a whole pixel; another at its position (EI04)")
+    TEST_CASE("a centred text starts half its width to the left, on a whole pixel - another at its position (EI04)")
     {
         TextRenderComponent text{"-12"};
         CHECK(textLeft(text, 100.25f, 31.f) == 100.25f);
@@ -261,7 +261,7 @@ TEST_SUITE("GameplayRenderer")
         CHECK(front.outline == engine::TextOutline{});
     }
 
-    TEST_CASE("a text's border is 1 px, dark, and fades with it; it needs no shadow (EI04)")
+    TEST_CASE("a text's border is 1 px, dark, and fades with it - it needs no shadow (EI04)")
     {
         Fixture fixture;
         Registry &registry = fixture.session->world().registry();

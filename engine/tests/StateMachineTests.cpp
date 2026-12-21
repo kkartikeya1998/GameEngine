@@ -305,7 +305,7 @@ TEST_SUITE("StateMachine")
         CHECK(topName(machine) == "A");
     }
 
-    TEST_CASE("remove takes a state out of the middle; the ones above and below stay and aren't told")
+    TEST_CASE("remove takes a state out of the middle - the ones above and below stay and aren't told")
     {
         Log log;
         StateMachine<IGameState> machine;

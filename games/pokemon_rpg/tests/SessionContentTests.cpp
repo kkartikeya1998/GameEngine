@@ -180,7 +180,7 @@ TEST_SUITE("SessionContent")
         CHECK_FALSE(content.forms.contains("charmander"));
     }
 
-    TEST_CASE("a team's members are kept by the leader's target key; one spawned with its form is a whole Pokemon (D157)")
+    TEST_CASE("a team's members are kept by the leader's target key - one spawned with its form is a whole Pokemon (D157)")
     {
         TempFolder root("session_content_team");
         writeTeam(root);

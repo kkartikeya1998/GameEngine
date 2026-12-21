@@ -175,7 +175,7 @@ TEST_SUITE("Presence")
         CHECK(f.blocked(205.f, 300.f));
     }
 
-    TEST_CASE("nothing of one who is away is pressed or entered; back, its triggers wait until the player has been away")
+    TEST_CASE("nothing of one who is away is pressed or entered - back, its triggers wait until the player has been away")
     {
         Fixture f;
         EventBus events;
@@ -326,7 +326,7 @@ TEST_SUITE("Presence")
         CHECK(state().focus == Vec2f{350.f, 300.f}); // it leads on
     }
 
-    TEST_CASE("the \"!\" over one who leaves goes with it; its popup finishes where it was, as over a fainted one")
+    TEST_CASE("the \"!\" over one who leaves goes with it - its popup finishes where it was, as over a fainted one")
     {
         Fixture f;
         const EntityID id = f.creature(200.f, 300.f);

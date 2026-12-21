@@ -180,7 +180,7 @@ TEST_SUITE("InteractionDirector")
         CHECK(f.potions() == 2);
     }
 
-    TEST_CASE("the battle step fights the target; Won runs the won list, then the script goes on")
+    TEST_CASE("the battle step fights the target - Won runs the won list, then the script goes on")
     {
         Fixture f;
         f.makeCreatures();

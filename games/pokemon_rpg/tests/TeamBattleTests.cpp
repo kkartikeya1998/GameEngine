@@ -342,7 +342,7 @@ TEST_SUITE("TeamBattle")
         CHECK(f.presenter.dialogues == std::vector<std::string>{"You won!"});
     }
 
-    TEST_CASE("nobody leaves the field while the battle runs; afterwards the player walks into it")
+    TEST_CASE("nobody leaves the field while the battle runs - afterwards the player walks into it")
     {
         Fixture f("team_battle_edge");
         const EntityID player = f.session.player();
@@ -463,7 +463,7 @@ TEST_SUITE("TeamBattle")
         CHECK(f.beaten.size() == 6);
     }
 
-    TEST_CASE("lost, the leader fights again with all of its team; beaten it only talks, after a map change too")
+    TEST_CASE("lost, the leader fights again with all of its team - beaten it only talks, after a map change too")
     {
         using Lines = std::vector<std::string>;
         Fixture f("team_battle_beaten");

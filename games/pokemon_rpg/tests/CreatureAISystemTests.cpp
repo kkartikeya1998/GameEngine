@@ -270,7 +270,7 @@ TEST_SUITE("CreatureAISystem")
         }
     }
 
-    TEST_CASE("Moving asks to move towards the target; AIMovement walks it there at its speed")
+    TEST_CASE("Moving asks to move towards the target - AIMovement walks it there at its speed")
     {
         Random random{1}; // unused by this path
         Registry registry;

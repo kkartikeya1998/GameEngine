@@ -214,7 +214,7 @@ TEST_SUITE("Wave")
         CHECK_FALSE(f.registry.has<CollisionComponent>(f.ends()[0]));
     }
 
-    TEST_CASE("one that has jumped over the wave isn't hit, unless it comes down in it; behind it it is safe")
+    TEST_CASE("one that has jumped over the wave isn't hit, unless it comes down in it - behind it it is safe")
     {
         // Its box is 322 to 338: the wave is under it in steps 11 to 14.
         for (const int landsAfter : {12, 16})

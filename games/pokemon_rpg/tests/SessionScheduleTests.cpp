@@ -338,7 +338,7 @@ TEST_SUITE("SessionSchedule")
         }
     }
 
-    TEST_CASE("a battle that ends in a step leaves the rest of it to exploration; the next one ends what was in the air (D184)")
+    TEST_CASE("a battle that ends in a step leaves the rest of it to exploration - the next one ends what was in the air (D184)")
     {
         Fixture f;
         const float T = f.config.tileSize;
@@ -443,7 +443,7 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.registry.get<CameraComponent>(f.camera)->centerY == startY);
     }
 
-    TEST_CASE("in a field that fits the view the camera rests on its middle, in the map; in a larger one it follows the player (D152)")
+    TEST_CASE("in a field that fits the view the camera rests on its middle, in the map - in a larger one it follows the player (D152)")
     {
         Fixture f;
         const float T = f.config.tileSize;
@@ -543,7 +543,7 @@ TEST_SUITE("SessionSchedule")
         CHECK_FALSE(f.registry.get<ActionComponent>(f.player)->kept.has_value());
     }
 
-    TEST_CASE("PlayerIntent copies the session's move, sprint and jump press to the player; every press lasts one step")
+    TEST_CASE("PlayerIntent copies the session's move, sprint and jump press to the player - every press lasts one step")
     {
         Fixture f;
         const float T = f.config.tileSize;
@@ -574,7 +574,7 @@ TEST_SUITE("SessionSchedule")
         CHECK_FALSE(f.intent.jump);
     }
 
-    TEST_CASE("PlayerIntent copies the interact and attack presses to the player; ConsumeInputPresses clears every intent's")
+    TEST_CASE("PlayerIntent copies the interact and attack presses to the player - ConsumeInputPresses clears every intent's")
     {
         Fixture f;
         const float T = f.config.tileSize;

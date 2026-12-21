@@ -47,7 +47,7 @@ TEST_SUITE("VerticalMotion")
         CHECK(jump.recovery == config.recovery);
     }
 
-    TEST_CASE("progress is 0 at the take-off, 0.5 at the apex and 1 back at its height; a fall starts at 0.5")
+    TEST_CASE("progress is 0 at the take-off, 0.5 at the apex and 1 back at its height - a fall starts at 0.5")
     {
         const VerticalMotion::Arc &arc = kJump.arc; // lands at kAirTime
         CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, 0.f}, arc) == 0.f);
@@ -140,7 +140,7 @@ TEST_SUITE("VerticalMotion")
         CHECK(elevation.z == 16.f);
     }
 
-    TEST_CASE("no take-off in the air or in recovery; a press there is kept, and waits out the recovery")
+    TEST_CASE("no take-off in the air or in recovery - a press there is kept, and waits out the recovery")
     {
         ElevationComponent elevation = jumped();
         VerticalMotion::step(elevation, kJump, Floor{}, kAirTime - 0.0625f);
@@ -203,7 +203,7 @@ TEST_SUITE("VerticalMotion")
         CHECK(hover.bobPeriod == 1.2f);
     }
 
-    TEST_CASE("a hover from the ground eases up to its height and holds it; no jump meanwhile")
+    TEST_CASE("a hover from the ground eases up to its height and holds it - no jump meanwhile")
     {
         ElevationComponent elevation;
         elevation.recovery = 0.1f;

@@ -108,7 +108,7 @@ TEST_SUITE("Burst")
         CHECK(f.running().empty());
     }
 
-    TEST_CASE("one that has jumped over it isn't hit; a hoverer is")
+    TEST_CASE("one that has jumped over it isn't hit - a hoverer is")
     {
         Fixture f;
         const EntityID over = f.fighter({440.f, 400.f});
@@ -121,7 +121,7 @@ TEST_SUITE("Burst")
         CHECK(f.wasHit(hovering));
     }
 
-    TEST_CASE("a groundOnly one hits only who stands on the map's ground; one who jumped or stands on a rock gets nothing (D178)")
+    TEST_CASE("a groundOnly one hits only who stands on the map's ground - one who jumped or stands on a rock gets nothing (D178)")
     {
         Fixture f;
         const EntityID standing = f.fighter({440.f, 400.f});
@@ -178,7 +178,7 @@ TEST_SUITE("Burst")
         CHECK(f.hits.size() == 4);
     }
 
-    TEST_CASE("a wall between a groundOnly one and a flyer: nothing; another burst hits a flyer at its height")
+    TEST_CASE("a wall between a groundOnly one and a flyer: nothing - another burst hits a flyer at its height")
     {
         Fixture f;
         f.box({440.f, 400.f}, 10.f, 30.f, kUnbounded);
@@ -200,7 +200,7 @@ TEST_SUITE("Burst")
         CHECK(g.hits.size() == 1);
     }
 
-    TEST_CASE("thrown off a rock, a groundOnly one lies on the map's ground and hits who stands there; another stays up")
+    TEST_CASE("thrown off a rock, a groundOnly one lies on the map's ground and hits who stands there - another stays up")
     {
         for (const bool groundOnly : {true, false})
         {
@@ -260,7 +260,7 @@ TEST_SUITE("Burst")
         CHECK(wall.wentOff().x == doctest::Approx(490.f).epsilon(0.001));
     }
 
-    TEST_CASE("a prop as high as it protects whoever is behind it; a lower one, or one beside the way, doesn't")
+    TEST_CASE("a prop as high as it protects whoever is behind it - a lower one, or one beside the way, doesn't")
     {
         for (const float height : {10.f, 20.f, kUnbounded})
         {
@@ -276,7 +276,7 @@ TEST_SUITE("Burst")
         }
     }
 
-    TEST_CASE("a cast cut short lets nothing go off; a hit on its user later doesn't stop the burst")
+    TEST_CASE("a cast cut short lets nothing go off - a hit on its user later doesn't stop the burst")
     {
         Fixture f;
         BurstState state = f.burst();
@@ -299,7 +299,7 @@ TEST_SUITE("Burst")
         CHECK(g.hits.size() == 1);
     }
 
-    TEST_CASE("it hits nobody once its user fights no more; endAbandoned ends only such ones")
+    TEST_CASE("it hits nobody once its user fights no more - endAbandoned ends only such ones")
     {
         for (const bool frozen : {false, true})
         {

@@ -308,7 +308,7 @@ TEST_SUITE("CollisionQuery")
         CHECK(CollisionQuery::isAreaBlocked(registry, index, fartherIn, NullEntity, &inside));
     }
 
-    TEST_CASE("who is in the battle and a Pokemon outside it pass through each other; every other pair blocks (D181)")
+    TEST_CASE("who is in the battle and a Pokemon outside it pass through each other - every other pair blocks (D181)")
     {
         enum class Kind { Fighter, Reserve, Outsider, Plain }; // Plain: a prop, or an NPC like the fox
         const auto blocks = [](Kind self, Kind other)

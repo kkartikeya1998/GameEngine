@@ -209,7 +209,7 @@ TEST_SUITE("MoveHitBoxRenderer")
         CHECK(f.boxes().empty());
     }
 
-    TEST_CASE("a burst is dotted around what it has grown to, at its z and its height; nothing in its delay")
+    TEST_CASE("a burst is dotted around what it has grown to, at its z and its height - nothing in its delay")
     {
         Fixture f;
         BurstComponent &burst = f.registry.add<BurstComponent>(f.at(500.f, 400.f));

@@ -141,7 +141,7 @@ TEST_SUITE("KeepClearSystem")
         CHECK(f.distance(edge) > kRadius);
     }
 
-    TEST_CASE("one that walks at the circle goes along its edge and never in; after the battle it crosses it")
+    TEST_CASE("one that walks at the circle goes along its edge and never in - after the battle it crosses it")
     {
         Fixture f;
         const EntityID id = f.wanderer({-130.f, 0.f});

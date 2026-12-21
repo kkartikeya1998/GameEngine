@@ -118,7 +118,7 @@ TEST_SUITE("AnimationSet")
         CHECK(clips.at("b").durations == clips.at("walk").durations);
     }
 
-    TEST_CASE("offset moves every frame and frameOffsets each one; without them a frame is drawn at 0")
+    TEST_CASE("offset moves every frame and frameOffsets each one - without them a frame is drawn at 0")
     {
         Fixture f("offsets");
         REQUIRE(f.load(R"({"attack": {"image": "assets://hero.png", "frame": [10, 20], "layout": "rows8",

@@ -180,7 +180,7 @@ TEST_SUITE("HealthBar")
         CHECK(headHeight(nullptr, nullptr, nullptr) == 0.f);
     }
 
-    TEST_CASE("the frame's top follows the frame's offset, which moves where it is drawn; the anchor doesn't")
+    TEST_CASE("the frame's top follows the frame's offset, which moves where it is drawn - the anchor doesn't")
     {
         SpriteFrameComponent frame("attack", "", IntRect{{0, 0}, {16, 32}}, 16);
         frame.offset = Vec2f{3.f, 10.f}; // drawn 10 image px lower

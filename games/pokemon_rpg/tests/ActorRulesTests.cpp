@@ -89,7 +89,7 @@ TEST_SUITE("ActorRules")
         CHECK_FALSE(constraints.canStartAction());
     }
 
-    TEST_CASE("hurt wins over airborne; a dash and Ready are not move-locked")
+    TEST_CASE("hurt wins over airborne - a dash and Ready are not move-locked")
     {
         Registry registry;
         const EntityID id = registry.create();
@@ -164,7 +164,7 @@ TEST_SUITE("ActorRules")
         CHECK(ActorRules::constraintsOf(registry, id).canStartAction());
     }
 
-    TEST_CASE("casting, and blowing a cone, is busy, but its user walks; it can't jump")
+    TEST_CASE("casting, and blowing a cone, is busy, but its user walks - it can't jump")
     {
         ConeState blowing;
         blowing.blowing = true;

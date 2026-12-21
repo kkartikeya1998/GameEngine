@@ -142,7 +142,7 @@ TEST_SUITE("CreatureRecord")
 
 TEST_SUITE("PartyService")
 {
-    TEST_CASE("a player alone is a team of one; others join behind each other, up to six with the leader")
+    TEST_CASE("a player alone is a team of one - others join behind each other, up to six with the leader")
     {
         Fixture f;
         CHECK(f.party.size(f.player) == 1);
@@ -275,7 +275,7 @@ TEST_SUITE("PartyService")
         CHECK(f.waiting() == Ids{"moth"}); // as it evolved
     }
 
-    TEST_CASE("release lets one that waits go; the others move up, and there is room again")
+    TEST_CASE("release lets one that waits go - the others move up, and there is room again")
     {
         Fixture f;
         for (const char *id : {"charmander", "larva", "moth", "larva", "larva"})

@@ -127,7 +127,7 @@ TEST_SUITE("Cone")
         CHECK(f.registry.get<ConeComponent>(f.jets()[0])->dir.x == doctest::Approx(1.f));
     }
 
-    TEST_CASE("one that has jumped over it isn't hit; a hoverer is")
+    TEST_CASE("one that has jumped over it isn't hit - a hoverer is")
     {
         Fixture f;
         const EntityID over = f.fighter({450.f, 400.f});
@@ -160,7 +160,7 @@ TEST_SUITE("Cone")
         CHECK(low.wasHit(target));
     }
 
-    TEST_CASE("a hit on its user, or the battle's end, ends it; it leaves its end only if it had come all the way out")
+    TEST_CASE("a hit on its user, or the battle's end, ends it - it leaves its end only if it had come all the way out")
     {
         for (const bool out : {true, false})
             for (const bool hit : {true, false})

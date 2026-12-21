@@ -1198,7 +1198,7 @@ TEST_SUITE("ShippedContent")
 
     // Swarm W04: four Spearow led by a Fearow in the east; all of them fly, and land and take off again.
     // Group battle G05: they fight together, three at a time.
-    TEST_CASE("the swarm of viridian_forest flies and fights together, led by the Fearow, which battles; the Spearow ambush")
+    TEST_CASE("the swarm of viridian_forest flies and fights together, led by the Fearow, which battles - the Spearow ambush")
     {
         Fixture f;
         Registry world;
@@ -1708,7 +1708,7 @@ TEST_SUITE("ShippedContent")
         CHECK(std::filesystem::exists(sheet->imagePath));
     }
 
-    TEST_CASE("the player jumps over the low fence and the low rocks; walking, it can't, nor jump the old fence or rock_01")
+    TEST_CASE("the player jumps over the low fence and the low rocks - walking, it can't, nor jump the old fence or rock_01")
     {
         const Fixture f;
         for (const char *obstacle : {"props/wooden_fence_low", "props/rock_02", "props/rock_03", "props/rock_04",

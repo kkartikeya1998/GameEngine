@@ -351,7 +351,7 @@ TEST_SUITE("MoveMotion")
         CHECK(f.at() == kOrigin);
     }
 
-    TEST_CASE("a target whose feet are just at the reach is missed; just below, hit")
+    TEST_CASE("a target whose feet are just at the reach is missed - just below, hit")
     {
         for (const float z : {16.f, 15.f})
         {

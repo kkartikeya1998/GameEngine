@@ -399,7 +399,7 @@ TEST_SUITE("BattleState")
         }
     }
 
-    TEST_CASE("a hit on the player shakes what is drawn and not the camera, for a moment; one on another doesn't (D191)")
+    TEST_CASE("a hit on the player shakes what is drawn and not the camera, for a moment - one on another doesn't (D191)")
     {
         Fixture f;
         f.startBattle();

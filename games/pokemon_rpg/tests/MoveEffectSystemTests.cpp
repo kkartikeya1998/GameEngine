@@ -228,7 +228,7 @@ TEST_SUITE("MoveEffect")
         CHECK(g.sprites().empty());
     }
 
-    TEST_CASE("a projectile shows its move's art turned with its way; its impact is upright, over all, and only once")
+    TEST_CASE("a projectile shows its move's art turned with its way - its impact is upright, over all, and only once")
     {
         Fixture f;
         const EntityID flying = f.registry.create();
@@ -332,7 +332,7 @@ TEST_SUITE("MoveEffect")
               f.registry.get<EffectPoseComponent>(halves[1])->part);
     }
 
-    TEST_CASE("a cone's art is posed anew as it turns, behind its user on the way up and in front otherwise; then its end")
+    TEST_CASE("a cone's art is posed anew as it turns, behind its user on the way up and in front otherwise - then its end")
     {
         Fixture f;
         const EntityID user = f.fighter();
@@ -481,7 +481,7 @@ TEST_SUITE("MoveEffect")
         CHECK(g.sprites().empty());
     }
 
-    TEST_CASE("a hit plays the move's hit effect where it is told; a move without one, and no move, play nothing")
+    TEST_CASE("a hit plays the move's hit effect where it is told - a move without one, and no move, play nothing")
     {
         Fixture f;
         MoveEffectSystem::hit(f.registry, *f.assets, f.assets->handle<MoveMetadata>("splash"), {30.f, 40.f});
@@ -493,7 +493,7 @@ TEST_SUITE("MoveEffect")
         CHECK(f.sprites().size() == 1);
     }
 
-    TEST_CASE("the middle of a body is raised by its z and half its height; one without a height stays on the ground")
+    TEST_CASE("the middle of a body is raised by its z and half its height - one without a height stays on the ground")
     {
         Fixture f;
         const EntityID id = f.fighter();

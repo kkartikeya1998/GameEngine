@@ -1836,7 +1836,7 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<PositionComponent>(bystander)->x > other);
     }
 
-    TEST_CASE("in a battle only what was dropped is picked up; what lies on the map is, once it is over (D185)")
+    TEST_CASE("in a battle only what was dropped is picked up - what lies on the map is, once it is over (D185)")
     {
         Fixture f;
         auto session = f.makeSession();

@@ -137,7 +137,7 @@ TEST_SUITE("MovementAnimationSystem")
         CHECK(f.clip(e).currentFrame == 2);
     }
 
-    TEST_CASE("standing in the landing recovery shows the last frame; walking or the recovery's end play as usual")
+    TEST_CASE("standing in the landing recovery shows the last frame - walking or the recovery's end play as usual")
     {
         Fixture f;
         const EntityID e = f.spawn("hopper");

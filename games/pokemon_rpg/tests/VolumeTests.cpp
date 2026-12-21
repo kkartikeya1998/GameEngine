@@ -11,7 +11,7 @@ using engine::AABB;
 
 TEST_SUITE("Volume")
 {
-    TEST_CASE("spans overlap when each starts below the other's top; touching ones don't")
+    TEST_CASE("spans overlap when each starts below the other's top - touching ones don't")
     {
         CHECK(ZSpan{0.f, 16.f}.overlaps(ZSpan{8.f, 24.f}));
         CHECK(ZSpan{8.f, 24.f}.overlaps(ZSpan{0.f, 16.f}));

@@ -211,7 +211,7 @@ TEST_SUITE("BattleStage")
         CHECK(f.awayCount() == 0);
     }
 
-    TEST_CASE("enter: both sides at their places, facing each other, inside the edge; who waits is away")
+    TEST_CASE("enter: both sides at their places, facing each other, inside the edge - who waits is away")
     {
         Fixture f("battle_stage_enter");
         const std::vector<EntityID> party = f.stage.makeParty(f.leader);
@@ -267,7 +267,7 @@ TEST_SUITE("BattleStage")
         CHECK(f.away(party[2]));
     }
 
-    TEST_CASE("takeOut: gone at once and nobody's obstacle, but not destroyed; twice is once")
+    TEST_CASE("takeOut: gone at once and nobody's obstacle, but not destroyed - twice is once")
     {
         Fixture f("battle_stage_take_out");
         f.stage.enter(f.setup({f.leader}));
@@ -353,7 +353,7 @@ TEST_SUITE("BattleStage")
         CHECK(f.awayCount() == 0);
     }
 
-    TEST_CASE("makeParty while a battle runs keeps what must come back; that battle's leave takes both teams")
+    TEST_CASE("makeParty while a battle runs keeps what must come back - that battle's leave takes both teams")
     {
         Fixture f("battle_stage_party_twice");
         const EntityID bystander = f.creature({700.f, 300.f});

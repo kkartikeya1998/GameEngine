@@ -147,7 +147,7 @@ TEST_SUITE("Moves")
         CHECK(as<DashMotion>(noTell).windup == 0.f);
     }
 
-    TEST_CASE("a wave reads its range, speed, width, depth and height in tiles; the windup is optional")
+    TEST_CASE("a wave reads its range, speed, width, depth and height in tiles - the windup is optional")
     {
         const MotionRegistry motions = MotionRegistry::withBuiltinMotions();
         Errors errors;
@@ -168,7 +168,7 @@ TEST_SUITE("Moves")
         CHECK(wave.windup == 0.f);
     }
 
-    TEST_CASE("a projectile reads its range, speed, size and height in tiles, all > 0; the windup is optional")
+    TEST_CASE("a projectile reads its range, speed, size and height in tiles, all > 0 - the windup is optional")
     {
         const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});
         const auto &spit = as<ProjectileMotion>(assets->find<MoveMetadata>("spit")->motion);
@@ -249,7 +249,7 @@ TEST_SUITE("Moves")
         }
     }
 
-    TEST_CASE("a move's effects are optional; an unknown set or key is an error")
+    TEST_CASE("a move's effects are optional - an unknown set or key is an error")
     {
         const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});
         CHECK(assets->find<MoveMetadata>("splash")->effects.travel == "fx/splash");

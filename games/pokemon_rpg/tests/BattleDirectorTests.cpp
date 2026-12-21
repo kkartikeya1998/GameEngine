@@ -590,7 +590,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
     }
 
-    TEST_CASE("the player farther than the flee distance (6 tiles): Fled; at the distance the battle goes on")
+    TEST_CASE("the player farther than the flee distance (6 tiles): Fled - at the distance the battle goes on")
     {
         Fixture f;
         f.startWild(); // the wild one stands at (2, 0) tiles
@@ -845,7 +845,7 @@ TEST_SUITE("BattleDirector")
         CHECK(TestEvents::drain<CombatantDamaged>(f.events).empty());
     }
 
-    TEST_CASE("without a battle hits are dropped; after the hit that ends one, the rest of the step's hits are too")
+    TEST_CASE("without a battle hits are dropped - after the hit that ends one, the rest of the step's hits are too")
     {
         Fixture f;
         const StatsComponent stats{10, 10, 10, 10, 10};
@@ -974,7 +974,7 @@ TEST_SUITE("BattleDirector")
         CHECK(dash->phase == DashPhase::Out);
     }
 
-    TEST_CASE("a dash with a reach and a windup starts in Windup, its reach in world px; the runner adds nothing")
+    TEST_CASE("a dash with a reach and a windup starts in Windup, its reach in world px - the runner adds nothing")
     {
         auto motion = std::make_shared<DashMotion>();
         motion->range = 1.f;
@@ -1692,7 +1692,7 @@ TEST_SUITE("BattleDirector")
         CHECK(started[0].opponents == birds);
     }
 
-    TEST_CASE("with room for everyone all fight; one at a time is the default, and 0 counts as 1")
+    TEST_CASE("with room for everyone all fight - one at a time is the default, and 0 counts as 1")
     {
         for (const auto &[atOnce, fighting] : std::vector<std::pair<std::size_t, int>>{{9, 3}, {2, 2}, {1, 1}, {0, 1}})
         {
@@ -1855,7 +1855,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost, BattleOutcome::Won});
     }
 
-    TEST_CASE("Fled when every fighting opponent is beyond the flee distance; a near reserve doesn't count")
+    TEST_CASE("Fled when every fighting opponent is beyond the flee distance - a near reserve doesn't count")
     {
         Fixture f;
         const std::vector<EntityID> birds = f.flock(3);
@@ -1887,7 +1887,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.fights(birds[1]));
     }
 
-    TEST_CASE("an opponent destroyed by other code is replaced and not reported; the last one aborts the battle")
+    TEST_CASE("an opponent destroyed by other code is replaced and not reported - the last one aborts the battle")
     {
         Fixture f;
         const std::vector<EntityID> birds = f.flock(4);
@@ -2070,7 +2070,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.rosterIds() == birds);
     }
 
-    TEST_CASE("onDone may start the next battle with the survivors; the rest of the step's hits don't reach it")
+    TEST_CASE("onDone may start the next battle with the survivors - the rest of the step's hits don't reach it")
     {
         Fixture f;
         const std::vector<EntityID> birds = f.flock(3);
@@ -2312,7 +2312,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes.size() == 1);
     }
 
-    TEST_CASE("with a venue the last one is seen fainting before the fade begins; the next one doesn't wait (D177, D186)")
+    TEST_CASE("with a venue the last one is seen fainting before the fade begins - the next one doesn't wait (D177, D186)")
     {
         VenueFixture f;
         const EntityID second = f.creature(3 * kTile, 0.f, 19);
@@ -2349,7 +2349,7 @@ TEST_SUITE("BattleDirector")
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Won});
     }
 
-    TEST_CASE("OpponentSentOut for each who joins in SendOut, not for those who fight from the start; atVenue from enter to leave")
+    TEST_CASE("OpponentSentOut for each who joins in SendOut, not for those who fight from the start - atVenue from enter to leave")
     {
         VenueFixture f;
         std::vector<OpponentSentOut> sent;

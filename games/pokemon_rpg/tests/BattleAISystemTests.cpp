@@ -525,7 +525,7 @@ TEST_SUITE("BattleAISystem")
         CHECK(f.is<AIWaiting>(b));
     }
 
-    TEST_CASE("a hit that cuts its move short ends the turn and starts its rest; one before its move doesn't")
+    TEST_CASE("a hit that cuts its move short ends the turn and starts its rest - one before its move doesn't")
     {
         Group g(2);
         g.step();

@@ -412,7 +412,7 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "capture.chance: unknown key");
     }
 
-    TEST_CASE("without a battle section its values are the built-in ones; battle sets them")
+    TEST_CASE("without a battle section its values are the built-in ones - battle sets them")
     {
         const BattleTuning none = ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("content"))).battle;
         CHECK(none.attackBuffer == doctest::Approx(0.25f));
@@ -579,7 +579,7 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "shadow.size: unknown key");
     }
 
-    TEST_CASE("without a teamDrops section members drop nothing; what it leaves out keeps its built-in value")
+    TEST_CASE("without a teamDrops section members drop nothing - what it leaves out keeps its built-in value")
     {
         const auto load = [](const char *fixture)
         { return ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture(fixture))).teamDrops; };

@@ -334,7 +334,7 @@ TEST_SUITE("AIMoves")
         CHECK(attack->slot == std::size_t{3});
     }
 
-    TEST_CASE("it goes for the move it has chosen, though another would reach; after a while out of reach it draws another one")
+    TEST_CASE("it goes for the move it has chosen, though another would reach - after a while out of reach it draws another one")
     {
         for (std::uint32_t seed = 1; seed <= 10; ++seed) // it never draws the one it gave up
         {
@@ -360,7 +360,7 @@ TEST_SUITE("AIMoves")
         }
     }
 
-    TEST_CASE("with a wall or a high prop in the way it walks on and keeps its choice; a wave and a dash don't ask")
+    TEST_CASE("with a wall or a high prop in the way it walks on and keeps its choice - a wave and a dash don't ask")
     {
         for (const bool ranged : {true, false})
         {
@@ -404,7 +404,7 @@ TEST_SUITE("AIMoves")
         CHECK(f.intent(wild).move == Vec2f{0.f, 0.f});
     }
 
-    TEST_CASE("a walking player steps out of the way of an aim at them; one aimed ahead hits, unless they turn (D170)")
+    TEST_CASE("a walking player steps out of the way of an aim at them - one aimed ahead hits, unless they turn (D170)")
     {
         const std::vector<std::shared_ptr<MoveMotion>> motions{std::make_shared<ProjectileMotion>(projectile()),
                                                                std::make_shared<BurstMotion>(burstAt())};
