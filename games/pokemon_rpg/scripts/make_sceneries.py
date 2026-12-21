@@ -9,10 +9,10 @@ blueprint for as long as it has one. To go on by hand in Tiled, delete its funct
 import argparse
 import sys
 
-from sceneries import swamp
+from sceneries import cave, countryside, frozen, swamp, volcano
 from sceneries.painter import MAPS
 
-BLUEPRINTS = {**swamp.SCENES}
+BLUEPRINTS = {**countryside.SCENES, **swamp.SCENES, **frozen.SCENES, **cave.SCENES, **volcano.SCENES}
 
 
 def main() -> int:

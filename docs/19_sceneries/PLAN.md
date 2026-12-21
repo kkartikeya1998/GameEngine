@@ -1,6 +1,6 @@
 # Sceneries plan
 
-Status: **active** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D205 in [DECISIONS.md](../02_refactor/DECISIONS.md).
+Status: **done, tests pending** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D205 in [DECISIONS.md](../02_refactor/DECISIONS.md).
 Branch: `sceneries`, from `state_cleanup`. Commits: `[Sceneries SNNN] <summary>`. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -40,7 +40,7 @@ The art was: the grid, the frames and the numbering of the tiles hold. The data 
 | SN08 | Volcano: `route_1`, `village` (among the ruins), `route_2` | M |
 | SN09 | The whole way walked and corrected; documents | S |
 
-## The way through (proposed)
+## The way through
 
 ```
 old route_1 ── countryside/route_1 ── countryside/village ── countryside/route_2 ─┬─ swamp/route_1 ── swamp/village ── swamp/route_2
@@ -55,4 +55,5 @@ From the owner's feedback on `swamp/route_1` (2026-12-21), for every scenery:
 
 - How much stands there, the paths (one tile wide), the sizes and the size of the map (30 x 18) are right.
 - **What grows, grows together**: most mushrooms in one part of the scene, close to each other; a single one here and there. The same for other plants (`Scenery.group`).
+- **An item or a wild Pokemon can be seen**: not behind a tree. `preview_scene.py --check` finds the hidden ones.
 - **Nothing blocks where nothing is drawn** (D205).

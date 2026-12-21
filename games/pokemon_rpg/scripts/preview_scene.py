@@ -7,7 +7,7 @@
 It reads the scene file, not the Tiled map, so it shows any scene. The rules it copies from the game: tiles, then
 sprites by layer and depth (y + sortOffset), each bottom centred; a wall or water tile blocks as a whole, a solid
 collider by its box. The check walks the player's box in steps of 1/8 tile from the default spawn and reports every spawn,
-warp, item and wild Pokemon it can't reach (a flyer is left out). It doesn't jump.
+warp, item and wild Pokemon it can't reach (a flyer is left out), and items and Pokemon that are hidden. It doesn't jump.
 """
 import argparse
 import json
@@ -56,6 +56,10 @@ class Art:
         if reference not in self.images:
             self.images[reference] = Image.open(ASSETS / reference.removeprefix("assets://")).convert("RGBA")
         return self.images[reference]
+
+    @staticmethod
+    def scaled(picture: Image.Image, scale: float) -> Image.Image:
+        return picture.resize((round(picture.width * scale), round(picture.height * scale)), Image.NEAREST)
 
     def of(self, components: dict):
         """The picture of an entity, its px per tile and its offset, or None."""
@@ -165,7 +169,38 @@ class Preview:
                     found.append(f"'{name}' starts inside something")
         return found
 
+    def hidden(self) -> list:
+        """Items and Pokemon of which less than half shows from behind what is drawn in front of them."""
+        sprites, found = self.sprites(TILE // 2), []
+        for i, (_, _, _, picture, left, top, (entity, components)) in enumerate(sprites):
+            if "worldItem" not in components and "creature" not in components:
+                continue
+            seen = picture.getchannel("A").point(lambda a: 255 if a > 127 else 0)
+            total = seen.histogram()[255]
+            for _, _, _, other, x, y, _ in sprites[i + 1:]:
+                if x < left + picture.width and x + other.width > left and y < top + picture.height and y + other.height > top:
+                    seen.paste(0, (x - left, y - top), other.getchannel("A").point(lambda a: 255 if a > 127 else 0))
+            if seen.histogram()[255] < total / 2:
+                found.append(f"'{entity.get('id', entity['prefab'])}' is hidden behind something")
+        return found
+
     # ---- the picture ----
+
+    def sprites(self, tile: int, more: list = ()) -> list:
+        """What is drawn, from the back to the front: layer, depth, order, picture, left, top, its entity."""
+        sprites = []
+        for entity, components in self.entities + list(more):
+            art = self.art.of(components)
+            if not art:
+                continue
+            sprite, (picture, per_tile, offset) = components.get("sprite", {}), art
+            scale = tile / per_tile * sprite.get("scale", 1)
+            x, y = entity["at"][0] * tile, entity["at"][1] * tile
+            picture = self.art.scaled(picture, scale)
+            sprites.append((LAYERS.index(sprite.get("layer", "characters")), y + sprite.get("sortOffset", 0) * scale,
+                            len(sprites), picture, round(x + offset[0] * scale - picture.width / 2),
+                            round(y + offset[1] * scale - picture.height), (entity, components)))
+        return sorted(sprites, key=lambda s: s[:3])
 
     def draw(self, boxes: bool, view: bool) -> Image.Image:
         out = Image.new("RGBA", (self.width * TILE, self.height * TILE), (0, 0, 0, 255))
@@ -182,21 +217,8 @@ class Preview:
                         cache[t] = image.crop((left, top, left + size, top + size)).resize((TILE, TILE), Image.NEAREST)
                     out.alpha_composite(cache[t], (x * TILE, y * TILE))
 
-        sprites = []
         player = {"at": self.scene["spawns"]["default"]}
-        for entity, components in self.entities + [(player, prefab("characters/player"))]:
-            art = self.art.of(components)
-            if not art:
-                continue
-            sprite, (picture, per_tile, offset) = components.get("sprite", {}), art
-            scale = TILE / per_tile * sprite.get("scale", 1)
-            x, y = entity["at"][0] * TILE, entity["at"][1] * TILE
-            depth = y + sprite.get("sortOffset", 0) * scale
-            sprites.append((LAYERS.index(sprite.get("layer", "characters")), depth, len(sprites), picture, scale,
-                            x + offset[0] * scale, y + offset[1] * scale))
-        for _, _, _, picture, scale, x, y in sorted(sprites, key=lambda s: s[:3]):
-            picture = picture.resize((round(picture.width * scale), round(picture.height * scale)), Image.NEAREST)
-            left, top = round(x - picture.width / 2), round(y - picture.height)
+        for _, _, _, picture, left, top, _ in self.sprites(TILE, [(player, prefab("characters/player"))]):
             cut = (max(-left, 0), max(-top, 0))
             if cut[0] < picture.width and cut[1] < picture.height:
                 out.alpha_composite(picture.crop((*cut, picture.width, picture.height)), (left + cut[0], top + cut[1]))
@@ -235,7 +257,7 @@ def main() -> int:
     failed = False
     for scene_id in ids:
         preview = Preview(scene_id)
-        problems = preview.problems()
+        problems = preview.problems() + preview.hidden()
         failed |= bool(problems)
         for problem in problems:
             print(f"{scene_id}: {problem}", file=sys.stderr)

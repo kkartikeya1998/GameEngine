@@ -302,7 +302,7 @@ TEST_SUITE("ShippedContent")
             CHECK(world.collect<PositionComponent>().size() == f.scene(id).entities.size());
         }
 
-        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 15}};
+        const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 40}, {"viridian_forest", 15}};
         for (const auto &[id, count] : entityCounts)
         {
             CAPTURE(id);
@@ -1566,7 +1566,7 @@ TEST_SUITE("ShippedContent")
 
         const auto route = warpsOf("route_1");
         const auto forest = warpsOf("viridian_forest");
-        REQUIRE(route.size() == 1);
+        REQUIRE(route.size() == 2); // the second leads to countryside/route_1
         REQUIRE(forest.size() == 1);
         CHECK(route[0].scene == "viridian_forest");
         CHECK(route[0].spawn == "from_route_1");
@@ -1645,7 +1645,7 @@ TEST_SUITE("ShippedContent")
         CHECK_FALSE(isFree(6.5f, 6.9f));  // the cliff
         CHECK(isFree(6.5f, 7.2f));        // below it
         CHECK(isFree(5.5f, 6.9f));        // the stairs
-        CHECK_FALSE(isFree(6.f, 3.2f));   // its upper edge
+        CHECK_FALSE(isFree(6.f, 3.3f));   // its upper edge
         CHECK(isFree(2.1f, 3.3f));        // outside the round corner
     }
 

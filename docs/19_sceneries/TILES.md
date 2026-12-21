@@ -93,7 +93,7 @@ Who paints a platform by hand in Tiled does the same.
 | 70 |  | rock_crystal_bits | frozen_reeds | puddles_small | ground_lava_cracks |
 | 71 |  | rock_gravel_b | snow_grass_c | bog_sprouts_b | ground_lava_cracks_b |
 
-## Made (72–99)
+## Made (72–99, and 108–143 in the cave)
 
 `games/pokemon_rpg/scripts/make_junction_tiles.py` composes them from the drawn ones and writes them into the same image. Run it again after a change to the art.
 
@@ -104,6 +104,9 @@ Who paints a platform by hand in Tiled does the same.
 | 86–89 | The middle with three: all but nw, ne, sw, se |
 | 90–97 | As 72–79, for water |
 | 98, 99 | The middle of water with two: nw+se, ne+sw |
+| 108–143 | The cave only: solid rock, one tile for every way it can go on to its neighbours (`rock_tiles` in the script). It blocks as a wall; its four round outer corners are ground, with `props/blocker` entities along the drawn edge |
+
+In the cave the two kinds of path look different: a path one tile wide is flagstone, an area is bare earth. So in its blueprints `#` is always one tile wide, and `D` is the earth.
 
 ## Walking over water
 

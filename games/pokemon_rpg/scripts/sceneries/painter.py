@@ -3,6 +3,7 @@
     .  ground            #  path               ~  water (or lava, ice): at least 2 tiles wide
     T  forest: trees, and nobody can walk in   =  water that can be walked over: put a bridge on it
     P  a raised platform, a rectangle          S  its stairs, in its bottom row
+    R  solid rock (cave): at least 2 wide      D  bare earth (cave, whose paths are stone): at least 2 wide
 
 The tiles' edges, the trees, the walls along a platform and beside a bridge follow from the rows. Positions are in tiles,
 as in the scene file, and a thing's position is its bottom centre. Tile numbers: docs/19_sceneries/TILES.md.
@@ -12,6 +13,8 @@ import json
 import math
 import random
 from pathlib import Path
+
+import make_junction_tiles as junctions
 
 MAPS = Path(__file__).resolve().parents[2] / "maps"
 SIZE = 40       # px per tile of the art, and so of the map
@@ -47,6 +50,13 @@ CORNER_TOP = ((1, 28, 6, 40), (4, 18, 9, 30), (8, 13, 13, 22), (12, 8, 17, 15), 
 CORNER_CLIFF = ((1, 0, 6, 12), (4, 8, 9, 24), (9, 13, 15, 29), (15, 18, 21, 33), (21, 23, 40, 37))
 STAIRS = (12, 28)       # px from left to right that are open in the cliff
 
+# The round outer corners of solid rock: what of the tile is rock, for its top left and bottom left one.
+ROCK_CORNER = {"rb": ((1, 28, 40, 40), (5, 18, 40, 28), (8, 13, 40, 18), (12, 8, 40, 13), (17, 5, 40, 8)),
+               "tr": ((1, 0, 40, 10), (5, 10, 40, 22), (9, 22, 40, 28), (15, 28, 40, 33), (21, 33, 40, 37))}
+ROCK_TILES = junctions.rock_tiles()
+MIRROR = {"bl": "rb", "tl": "tr"}
+SIDE_LETTERS = {N: "t", E: "r", S: "b", W: "l"}
+
 # What a tree of a forest blocks around its foot (tiles): to each side, and behind it. Then the same for something low.
 TREE_FOOT = (0.55, 0.7)
 LOW_FOOT = (0.4, 0.3)
@@ -64,6 +74,7 @@ class Scenery:
         self.random = random.Random(seed)
         self.spawns, self.areas, self.entities = [], [], []
         self.taken = []         # (x, y, radius) scatter keeps away from
+        self.painted = {}       # (x, y) -> ground tile, from field()
         self.ground_variants = {}
         self.path_variants = {}
         self.water_variants = {}
@@ -79,6 +90,11 @@ class Scenery:
         self.entities.append((id, full, x, y, {k.replace("__", "."): v for k, v in overrides.items()}))
         self.taken.append((x, y, room))
 
+    def put_all(self, *things: tuple, room: float = 0.8):
+        """Several, each (prefab, x, y)."""
+        for prefab, x, y in things:
+            self.put(prefab, x, y, room=room)
+
     def spawn(self, name: str, x: float, y: float):
         self.spawns.append((name, x, y))
         self.taken.append((x, y, 1.0))
@@ -86,12 +102,53 @@ class Scenery:
     def warp(self, id: str, x: float, y: float, width: float, height: float, scene: str, spawn: str = "default"):
         self.put("triggers/warp", x, y, id, collider__size=[width, height], warp__scene=scene, warp__spawn=spawn)
 
+    def exit(self, side: str, line: int, scene: str, default: bool = False):
+        """A way to another scene at the edge of the map, on row or column `line`, and the place where one arrives from
+        there. The other scene has an exit back, so the names fit."""
+        w, h = self.width, self.height
+        x, y, width, height, sx, sy = {
+            "west": (0.2, line + 1, 0.4, 1, 1.5, line + 0.7), "east": (w - 0.2, line + 1, 0.4, 1, w - 1.5, line + 0.7),
+            "north": (line + 0.5, 0.4, 1, 0.4, line + 0.5, 1.7),
+            "south": (line + 0.5, h, 1, 0.4, line + 0.5, h - 1.1)}[side]
+        self.warp("to_" + scene.replace("/", "_"), x, y, width, height, scene, "from_" + self.id.replace("/", "_"))
+        self.spawn("from_" + scene.replace("/", "_"), sx, sy)
+        if default:
+            self.spawns.insert(0, ("default", sx, sy))
+
+    def deck(self, prefab: str, x: float, y: float, length: int, down: bool = False):
+        """A bridge over `length` tiles from (x, y) on, to the right or down, of as many pieces of 2.3 tiles as it takes."""
+        pieces = max(1, math.ceil((length + 0.2) / 2.35))
+        for i in range(pieces):
+            at = (length + 0.4 - 2.3) * (i / (pieces - 1) if pieces > 1 else 0.5) - 0.2
+            if down:
+                self.put(prefab, x + 0.5, round(y + at + 2.3, 3))
+            else:
+                self.put(prefab, round(x + at + 1.15, 3), y + (0.88 if "walkway" in prefab else 1.1))
+
+    def gate(self, prefab: str, x: float, y: float, posts: tuple):
+        """A gate one walks through: only its posts block, each (left, right) in px from the middle of its foot."""
+        self.put(prefab, x, y, room=1.0, collider=None)
+        for left, right in posts:
+            self.block(x + left / SIZE, y - 0.25, (right - left) / SIZE, 0.2)
+
+    def field(self, tiles: dict, x: float, y: float, across: float, down: float):
+        """A patch of ground tiles (tile -> weight), such as flowers: an ellipse with a ragged edge."""
+        for cy in range(self.height):
+            for cx in range(self.width):
+                far = math.hypot((cx + 0.5 - x) / across, (cy + 0.5 - y) / down)
+                if self.at(cx, cy) == "." and far + self.random.uniform(-0.15, 0.25) < 1:
+                    self.painted[cx, cy] = self.pick(tiles)
+
     def wild(self, id: str, species: str, x: float, y: float, levels: tuple, ambush: float = 0, **overrides):
         """A wild Pokemon: a battle on E, or with `ambush` when the player comes that close (tiles)."""
         how = {"interactable__interaction": "wild_ambush", "interactable__trigger": "proximity",
                "interactable__radius": ambush} if ambush else {"interactable__name": species.capitalize(),
                                                                "interactable__interaction": "wild_battle"}
         self.put(f"pokemon/{species}", x, y, id, creature__level=list(levels), **how, **overrides)
+
+    def flyer(self, id: str, species: str, x: float, y: float, levels: tuple, ambush: float = 0):
+        """A wild Pokemon that flies, and lands now and then."""
+        self.wild(id, species, x, y, levels, ambush, locomotion__mode="flying", locomotion__modes=["flying", "onFoot"])
 
     def block(self, x: float, y: float, width: float, height: float):
         """An invisible wall: its top left corner and size."""
@@ -195,6 +252,10 @@ class Scenery:
             raise ValueError(f"{self.id}: no tile for the water at ({x}, {y}): it must be at least 2 tiles wide")
         return tile
 
+    def rock_key(self, x: int, y: int) -> tuple:
+        mask, corners = self.sides(x, y, "R")
+        return "".join(letter for side, letter in SIDE_LETTERS.items() if mask & side), corners
+
     def platform_tile(self, x: int, y: int) -> int:
         if self.at(x, y) == "S":
             return 48
@@ -205,14 +266,26 @@ class Scenery:
     def tile(self, x: int, y: int) -> int:
         kind = self.at(x, y)
         if kind == "#":
+            if self.biome == "cave":    # stone slabs, always one tile wide
+                return NARROW[self.sides(x, y, "#")[0]]
             tile = self.area_tile(x, y, "#=", False)
             return self.pick(self.path_variants) if tile == 19 and self.path_variants else tile
         if kind in "~=":
             tile = self.area_tile(x, y, "~=", True)
             return self.pick(self.water_variants) if tile == 59 and kind == "~" and self.water_variants else tile
+        if kind == "D":
+            tile = self.area_tile(x, y, "D", False)
+            return self.pick(self.path_variants) if tile == 19 and self.path_variants else tile
+        if kind == "R":
+            key = self.rock_key(x, y)
+            if key not in ROCK_TILES:
+                raise ValueError(f"{self.id}: the rock at ({x}, {y}) is less than 2 tiles wide")
+            return ROCK_TILES[key]
         if kind in "PS":
             return self.platform_tile(x, y)
         if kind in ".T":
+            if (x, y) in self.painted:
+                return self.painted[x, y]
             return self.pick(self.ground_variants) if self.ground_variants else 0
         raise ValueError(f"{self.id}: '{kind}' at ({x}, {y}) is no kind of ground")
 
@@ -248,6 +321,14 @@ class Scenery:
                     self.edge(x, bottom, (start, EDGE_CLIFF[1], end, EDGE_CLIFF[3]))
                 if stair is not None:
                     start = stair * SIZE + STAIRS[1]
+        for y in range(self.height):
+            for x in range(self.width):
+                if self.at(x, y) == "R" and len(self.rock_key(x, y)[0]) == 2:
+                    sides = self.rock_key(x, y)[0]
+                    for box in ROCK_CORNER[MIRROR.get(sides, sides)]:
+                        self.edge(x, y, box, mirrored=sides in MIRROR)
+        if not self.crossing():
+            return      # one can walk on what is beside the bridge
         thin = 0.12
         for y in range(self.height):
             for x in range(self.width):
@@ -264,14 +345,18 @@ class Scenery:
 
     # ---- the file ----
 
+    def crossing(self) -> bool:
+        """Whether this biome's water blocks, so that what lies under a bridge needs the tileset without terrain."""
+        return (MAPS / "tilesets" / f"{self.biome}_crossing.tsj").exists()
+
     def tmj(self) -> dict:
-        self.walls()
         ground, over = [], []
         for y in range(self.height):
             for x in range(self.width):
-                tile, crossing = self.tile(x, y) + 1, self.at(x, y) == "="
+                tile, crossing = self.tile(x, y) + 1, self.at(x, y) == "=" and self.crossing()
                 ground.append(0 if crossing else tile)
                 over.append(tile if crossing else 0)
+        self.walls()
         depth = "../" * (self.id.count("/")) + "tilesets/"
         sources = [self.biome] + ([f"{self.biome}_crossing"] if any(over) else [])
         tilesets, first = [], 1
@@ -347,5 +432,7 @@ def rectangles(cells: set) -> list:
 
 def prop(name: str, value) -> dict:
     kind = {bool: "bool", int: "int", float: "float"}.get(type(value), "string")
+    if value is None:
+        value = "null"      # takes the component away
     return {"name": name, "type": kind, "value": value if kind != "string" or isinstance(value, str)
             else json.dumps(value)}

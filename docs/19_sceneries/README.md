@@ -31,3 +31,16 @@ python games/pokemon_rpg/scripts/preview_scene.py --check                       
 | Sheet of the props | `sheets/<biome>_objects` |
 | Props | `props/<biome>/<name>`; the folder is needed, as 12 names (`barrel`, `well`, `tent`...) are in two biomes or among the older props |
 | Scenes | `<biome>/route_1`, `<biome>/route_2`, `<biome>/village` |
+
+## The sceneries
+
+| Biome | `route_1` | `village` | `route_2` | Wild (dummies), levels |
+|---|---|---|---|---|
+| Countryside | Clover Road | Milldale | Crossroads: the ways to the frozen land, the swamp and the cave | Bulbasaur, Charmander, Spearow, 3–6 |
+| Swamp | Murkwater Trail: a bridge over the river | Lilypad Landing, around a lake | Sunken Path; ends there | Bulbasaur, Squirtle, Politoed, Ivysaur, 5–9 |
+| Frozen | Frostpine Trail | Hearthsnow | Mirror Lake: one walks over the ice; ends there | Squirtle, Wartortle, Politoed, Spearow, 6–9 |
+| Cave | Echo Tunnel | Lantern Camp, of miners | Crystal Hollow: the way to the volcano | Charmander, Charmeleon, Politoed, 7–10 |
+| Volcano | Cinder Pass | Ashen Ruins | Heart of Fire: an island in the lava; ends there | Charmander, Charmeleon, Charizard, Fearow, 9–14 |
+
+The old `route_1` leads to `countryside/route_1` at the right end of its path. Debug F5 goes through all scenes. A biome's Pokemon are the `s.wild` and `s.flyer`
+lines of its blueprint.

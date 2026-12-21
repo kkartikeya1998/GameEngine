@@ -16,7 +16,11 @@
       ]
     }
   ],
-  "spawns": { "default": [1.5625, 6.25], "from_viridian_forest": [1.0, 5.75] },
+  "spawns": {
+    "default": [1.5625, 6.25],
+    "from_viridian_forest": [1.0, 5.75],
+    "from_countryside_route_1": [9.59765625, 4.59765625]
+  },
   "entities": [
     { "id": "campfire_1", "prefab": "props/campfire", "at": [1.5625, 0.5859375] },
     { "id": "tree_medium_1", "prefab": "props/tree_medium", "at": [0.5078125, 1.875] },
@@ -90,6 +94,15 @@
       "components": {
         "creature": { "level": [3, 4] },
         "interactable": { "interaction": "wild_ambush", "trigger": "proximity", "radius": 1.5 }
+      }
+    },
+    {
+      "id": "to_countryside_route_1",
+      "prefab": "triggers/warp",
+      "at": [10.75, 5.0],
+      "components": {
+        "collider": { "size": [0.5, 1] },
+        "warp": { "scene": "countryside/route_1", "spawn": "from_route_1" }
       }
     }
   ]

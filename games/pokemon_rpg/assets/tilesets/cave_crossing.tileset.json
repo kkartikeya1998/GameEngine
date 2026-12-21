@@ -2,6 +2,6 @@
   "image": "assets://textures/tiles/Cave_Tiles.png",
   "pixelsPerTile": 40,
   "columns": 9,
-  "count": 108,
+  "count": 144,
   "tiles": {}
 }

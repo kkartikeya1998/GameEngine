@@ -11,7 +11,7 @@
  "tilewidth": 256,
  "tileheight": 256,
  "nextlayerid": 4,
- "nextobjectid": 42,
+ "nextobjectid": 44,
  "properties": [
   {
    "name": "name",
@@ -145,6 +145,18 @@
      "point": true,
      "x": 256,
      "y": 1472,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 42,
+     "name": "from_countryside_route_1",
+     "type": "",
+     "point": true,
+     "x": 2457,
+     "y": 1177,
      "width": 0,
      "height": 0,
      "rotation": 0,
@@ -695,6 +707,35 @@
        "name": "interactable.radius",
        "type": "float",
        "value": 1.5
+      }
+     ]
+    },
+    {
+     "id": 43,
+     "name": "to_countryside_route_1",
+     "type": "triggers/warp",
+     "point": true,
+     "x": 2752,
+     "y": 1280,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "collider.size",
+       "type": "string",
+       "value": "[0.5, 1]"
+      },
+      {
+       "name": "warp.scene",
+       "type": "string",
+       "value": "countryside/route_1"
+      },
+      {
+       "name": "warp.spawn",
+       "type": "string",
+       "value": "from_route_1"
       }
      ]
     }

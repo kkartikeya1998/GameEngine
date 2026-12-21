@@ -5,11 +5,11 @@
  "name": "cave",
  "tilewidth": 40,
  "tileheight": 40,
- "tilecount": 108,
+ "tilecount": 144,
  "columns": 9,
  "margin": 0,
  "spacing": 0,
  "image": "../../assets/textures/tiles/Cave_Tiles.png",
  "imagewidth": 360,
- "imageheight": 480
+ "imageheight": 640
 }
