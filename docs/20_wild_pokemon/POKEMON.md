@@ -2,7 +2,7 @@
 
 Who lives in which biome, their data and what to download. The plan: [PLAN.md](PLAN.md).
 Stats, heights, types and yields come from PokeAPI (`/pokemon`, `/pokemon-species`, `/evolution-chain`, `/type`), read on 2026-12-21. The owner agreed
-on the Pokemon and their rarities (2026-12-21); the maps, levels, moves and evolution levels are proposals.
+on the Pokemon and their rarities, and saw the maps with their places and levels (2026-12-21, WP06); the moves and evolution levels are proposals.
 
 ## 1. Rarity
 

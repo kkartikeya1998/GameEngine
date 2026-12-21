@@ -950,53 +950,82 @@
     { "prefab": "props/volcano/bush_ember", "at": [9.817, 4.471] },
     { "prefab": "props/volcano/bush_ember", "at": [9.175, 3.6159999999999997] },
     {
-      "id": "charmander_1",
-      "prefab": "pokemon/charmander",
-      "at": [6.4, 12.0],
+      "id": "slugma_1",
+      "prefab": "pokemon/slugma",
+      "at": [6.6, 12.064],
       "components": {
         "creature": { "level": [10, 12] },
-        "interactable": { "interaction": "wild_battle", "name": "Charmander" }
+        "interactable": { "interaction": "wild_battle", "name": "Slugma" }
       }
     },
     {
-      "id": "charmeleon_1",
-      "prefab": "pokemon/charmeleon",
-      "at": [24.6, 13.6],
+      "id": "numel_1",
+      "prefab": "pokemon/numel",
+      "at": [24.2, 13.858],
       "components": {
-        "creature": { "level": [9, 11] },
+        "creature": { "level": [10, 12] },
+        "interactable": { "interaction": "wild_battle", "name": "Numel" }
+      }
+    },
+    {
+      "id": "houndour_1",
+      "prefab": "pokemon/houndour",
+      "at": [8.4, 6.192],
+      "components": {
+        "creature": { "level": [10, 11] },
+        "interactable": { "interaction": "wild_battle", "name": "Houndour" }
+      }
+    },
+    {
+      "id": "houndour_2",
+      "prefab": "pokemon/houndour",
+      "at": [25.8, 6.292],
+      "components": {
+        "creature": { "level": [10, 11] },
+        "interactable": { "interaction": "wild_battle", "name": "Houndour" }
+      }
+    },
+    {
+      "id": "houndoom_1",
+      "prefab": "pokemon/houndoom",
+      "at": [23.4, 5.127000000000001],
+      "components": {
+        "creature": { "level": [12, 13] },
         "interactable": { "interaction": "wild_ambush", "radius": 1.5, "trigger": "proximity" }
+      }
+    },
+    {
+      "id": "magmar_1",
+      "prefab": "pokemon/magmar",
+      "at": [26.4, 8.769],
+      "components": {
+        "creature": { "level": [11, 13] },
+        "interactable": { "interaction": "wild_battle", "name": "Magmar" }
       }
     },
     {
       "id": "charizard_1",
       "prefab": "pokemon/charizard",
-      "at": [16.6, 10.4],
+      "at": [16.6, 10.383],
       "components": {
-        "creature": { "level": [12, 14] },
-        "interactable": { "interaction": "wild_battle", "name": "Charizard" }
+        "creature": { "level": [16, 16] },
+        "interactable": { "interaction": "wild_battle", "name": "Charizard" },
+        "wander": {
+          "allowedTiles": [[15, 9], [16, 9], [17, 9], [15, 10], [16, 10], [17, 10], [15, 11], [16, 11], [17, 11]]
+        }
       }
     },
-    {
-      "id": "fearow_1",
-      "prefab": "pokemon/fearow",
-      "at": [20.6, 5.4],
-      "components": {
-        "creature": { "level": [10, 12] },
-        "interactable": { "interaction": "wild_battle", "name": "Fearow" },
-        "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
-      }
-    },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [7.92, 11.356] },
+    { "prefab": "props/volcano/bush_scorched_small", "at": [8.379000000000001, 12.09] },
+    { "prefab": "props/volcano/rock_volcanic_medium", "at": [7.2459999999999996, 10.513] },
+    { "prefab": "props/volcano/rock_volcanic_medium", "at": [2.468, 13.771] },
     { "prefab": "props/volcano/rock_magma", "at": [28.012999999999998, 7.272] },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [2.545, 13.328] },
+    { "prefab": "props/volcano/bush_scorched_small", "at": [5.481, 10.905] },
     { "prefab": "props/volcano/grass_ash", "at": [11.368, 4.108] },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [2.847, 8.415000000000001] },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [27.304000000000002, 8.696] },
-    { "prefab": "props/volcano/bush_scorched_small", "at": [23.652, 4.6770000000000005] },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [26.522000000000002, 14.466999999999999] },
     { "prefab": "props/volcano/rock_volcanic_medium", "at": [20.281, 14.359] },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [4.35, 4.9670000000000005] },
-    { "prefab": "props/volcano/rock_magma", "at": [26.279000000000003, 6.566] },
+    { "prefab": "props/volcano/bush_scorched_small", "at": [14.125, 14.587] },
     { "prefab": "props/blocker", "at": [17.06, 4.0], "components": { "collider": { "size": [0.12, 1] } } },
     { "prefab": "props/blocker", "at": [17.94, 4.0], "components": { "collider": { "size": [0.12, 1] } } },
     { "prefab": "props/blocker", "at": [17.06, 5.0], "components": { "collider": { "size": [0.12, 1] } } },

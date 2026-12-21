@@ -6,24 +6,24 @@
       "name": "ground",
       "tileset": "frozen",
       "tiles": [
-        [2, 5, 2, 2, 2, 0, 2, 3, 0, 1, 1, 2, 0, 0, 39, 2, 1, 0, 0, 0, 5, 0, 58, 60, 4, 0, 3, 0, 2, 2],
-        [1, 0, 1, 0, 71, 1, 2, 1, 1, 5, 5, 4, 40, 71, 0, 0, 0, 4, 0, 3, 0, 0, 58, 60, 1, 5, 0, 0, 2, 0],
-        [2, 1, 2, 1, 0, 0, 4, 0, 0, 2, 40, 1, 1, 1, 1, 39, 2, 2, 1, 1, 1, 3, 58, 60, 5, 3, 0, 39, 1, 1],
-        [1, 0, 36, 37, 37, 37, 38, 1, 40, 0, 71, 1, 0, 2, 0, 1, 2, 1, 2, 0, 2, 2, 58, 60, 2, 1, 0, 0, 1, 1],
-        [4, 0, 45, 46, 46, 46, 47, 0, 1, 2, 2, 2, 0, 0, 2, 0, 3, 2, 33, 24, 24, 24, 58, 60, 24, 24, 24, 24, 24, 24],
-        [5, 1, 45, 46, 46, 46, 47, 1, 2, 0, 4, 2, 2, 0, 0, 0, 1, 1, 25, 39, 1, 2, 58, 60, 1, 1, 0, 2, 1, 0],
-        [2, 0, 54, 55, 48, 55, 56, 5, 33, 24, 24, 24, 24, 24, 24, 24, 24, 24, 35, 2, 4, 1, 58, 60, 0, 1, 0, 2, 0, 2],
-        [3, 2, 1, 2, 15, 1, 71, 5, 25, 1, 3, 0, 39, 2, 0, 2, 1, 2, 0, 1, 39, 2, 58, 60, 1, 2, 0, 0, 1, 1],
-        [1, 2, 0, 0, 25, 3, 2, 2, 25, 0, 2, 0, 0, 0, 71, 1, 1, 0, 1, 49, 50, 50, 52, 53, 51, 3, 1, 1, 0, 0],
-        [0, 4, 4, 1, 32, 24, 24, 24, 43, 2, 1, 2, 0, 1, 2, 1, 71, 1, 49, 52, 59, 59, 64, 59, 53, 51, 1, 2, 5, 0],
-        [2, 0, 2, 39, 2, 0, 0, 1, 25, 5, 1, 0, 2, 2, 71, 2, 2, 49, 52, 64, 59, 59, 63, 59, 64, 53, 51, 4, 0, 0],
-        [4, 2, 3, 5, 0, 0, 0, 0, 25, 1, 39, 0, 1, 1, 40, 2, 1, 67, 61, 59, 59, 59, 65, 59, 59, 62, 69, 0, 0, 2],
-        [1, 2, 2, 0, 2, 2, 71, 1, 32, 24, 24, 24, 24, 24, 34, 0, 0, 2, 67, 61, 63, 59, 63, 64, 62, 69, 1, 0, 39, 0],
-        [71, 1, 1, 1, 0, 1, 0, 1, 0, 2, 1, 39, 3, 2, 25, 3, 1, 3, 2, 67, 68, 68, 68, 68, 69, 4, 5, 2, 5, 0],
-        [39, 1, 1, 0, 1, 2, 1, 0, 1, 0, 71, 0, 2, 2, 25, 71, 2, 2, 2, 5, 4, 1, 71, 2, 1, 0, 2, 2, 1, 1],
-        [1, 5, 0, 0, 1, 2, 0, 1, 0, 0, 2, 0, 0, 1, 25, 3, 2, 1, 1, 3, 2, 2, 1, 0, 39, 0, 2, 2, 1, 1],
-        [0, 1, 0, 2, 1, 0, 1, 1, 0, 40, 1, 0, 0, 0, 25, 1, 0, 1, 39, 0, 2, 1, 0, 1, 0, 1, 0, 0, 1, 1],
-        [0, 0, 0, 71, 71, 1, 0, 1, 5, 0, 71, 1, 0, 0, 25, 0, 1, 0, 1, 2, 1, 0, 0, 5, 0, 1, 2, 71, 1, 2]
+        [0, 2, 2, 71, 2, 2, 2, 5, 4, 1, 71, 2, 1, 0, 2, 2, 1, 1, 1, 5, 0, 0, 58, 60, 1, 2, 0, 1, 0, 0],
+        [2, 0, 0, 1, 3, 2, 1, 1, 3, 2, 2, 1, 0, 39, 0, 2, 2, 1, 1, 0, 1, 0, 58, 60, 2, 1, 0, 1, 1, 0],
+        [40, 1, 0, 0, 0, 1, 0, 1, 39, 0, 2, 1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 58, 60, 0, 71, 71, 1, 0, 1],
+        [5, 0, 36, 37, 37, 37, 38, 71, 1, 0, 0, 0, 1, 0, 1, 2, 1, 0, 0, 5, 0, 1, 58, 60, 2, 71, 1, 2, 2, 3],
+        [1, 0, 45, 46, 46, 46, 47, 2, 2, 0, 2, 1, 1, 1, 1, 1, 71, 1, 33, 24, 24, 24, 58, 60, 24, 24, 24, 24, 24, 24],
+        [1, 0, 45, 46, 46, 46, 47, 0, 3, 1, 2, 39, 2, 40, 5, 0, 2, 0, 25, 2, 5, 2, 58, 60, 5, 2, 2, 0, 0, 0],
+        [0, 2, 54, 55, 48, 55, 56, 0, 33, 24, 24, 24, 24, 24, 24, 24, 24, 24, 35, 2, 0, 4, 58, 60, 71, 0, 2, 2, 1, 0],
+        [1, 2, 1, 0, 15, 2, 0, 0, 25, 1, 1, 1, 0, 39, 0, 0, 2, 1, 5, 4, 1, 2, 58, 60, 1, 2, 71, 2, 1, 39],
+        [0, 2, 40, 0, 25, 2, 0, 1, 25, 40, 0, 0, 0, 0, 0, 40, 2, 1, 3, 49, 50, 50, 52, 53, 51, 2, 71, 1, 1, 5],
+        [1, 39, 1, 1, 32, 24, 24, 24, 43, 1, 0, 1, 2, 4, 2, 0, 2, 2, 49, 52, 59, 59, 59, 59, 53, 51, 0, 4, 5, 0],
+        [2, 1, 1, 1, 5, 0, 40, 39, 25, 1, 71, 3, 2, 1, 2, 2, 3, 49, 52, 59, 59, 59, 59, 63, 59, 53, 51, 0, 3, 2],
+        [2, 2, 1, 2, 0, 1, 3, 1, 25, 5, 4, 1, 1, 0, 1, 0, 4, 67, 61, 59, 59, 59, 59, 59, 59, 62, 69, 1, 0, 1],
+        [1, 1, 1, 2, 71, 1, 2, 1, 32, 24, 24, 24, 24, 24, 34, 2, 1, 3, 67, 61, 65, 63, 63, 59, 62, 69, 2, 2, 0, 2],
+        [3, 39, 1, 0, 0, 0, 1, 71, 1, 1, 0, 2, 1, 0, 25, 3, 2, 2, 2, 67, 68, 68, 68, 68, 69, 0, 2, 2, 2, 1],
+        [1, 0, 1, 1, 2, 1, 2, 2, 71, 0, 2, 2, 3, 0, 25, 0, 2, 2, 1, 3, 1, 0, 1, 0, 2, 71, 2, 2, 0, 40],
+        [5, 4, 2, 0, 1, 1, 2, 0, 5, 1, 2, 5, 0, 0, 25, 2, 0, 0, 0, 2, 4, 1, 1, 2, 1, 1, 1, 0, 2, 2],
+        [0, 0, 2, 1, 5, 2, 2, 0, 2, 1, 2, 0, 71, 40, 25, 71, 1, 0, 1, 2, 2, 0, 0, 71, 1, 0, 2, 2, 5, 0],
+        [2, 0, 2, 2, 0, 0, 1, 2, 71, 0, 0, 2, 1, 2, 25, 4, 2, 1, 1, 2, 2, 2, 1, 2, 0, 3, 1, 1, 0, 4]
       ]
     }
   ],
@@ -322,43 +322,78 @@
     { "prefab": "props/frozen/snowdrops", "at": [10.409, 9.512] },
     { "prefab": "props/frozen/snowdrops", "at": [9.715, 8.751999999999999] },
     {
-      "id": "squirtle_1",
-      "prefab": "pokemon/squirtle",
-      "at": [20.6, 10.6],
+      "id": "lapras_1",
+      "prefab": "pokemon/lapras",
+      "at": [20.2, 11.85],
       "components": {
-        "creature": { "level": [6, 8] },
-        "interactable": { "interaction": "wild_battle", "name": "Squirtle" }
+        "creature": { "level": [8, 9] },
+        "interactable": { "interaction": "wild_battle", "name": "Lapras" }
       }
     },
     {
-      "id": "squirtle_2",
-      "prefab": "pokemon/squirtle",
-      "at": [24.0, 11.6],
+      "id": "spheal_1",
+      "prefab": "pokemon/spheal",
+      "at": [24.6, 10.612],
+      "components": {
+        "creature": { "level": [6, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Spheal" }
+      }
+    },
+    {
+      "id": "swinub_1",
+      "prefab": "pokemon/swinub",
+      "at": [10.0, 11.486],
+      "components": {
+        "creature": { "level": [6, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Swinub" }
+      }
+    },
+    {
+      "id": "swinub_2",
+      "prefab": "pokemon/swinub",
+      "at": [6.8, 13.786000000000001],
+      "components": {
+        "creature": { "level": [6, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Swinub" }
+      }
+    },
+    {
+      "id": "snorunt_1",
+      "prefab": "pokemon/snorunt",
+      "at": [16.8, 8.456],
+      "components": {
+        "creature": { "level": [6, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Snorunt" }
+      }
+    },
+    {
+      "id": "snorunt_2",
+      "prefab": "pokemon/snorunt",
+      "at": [25.2, 6.856],
       "components": {
         "creature": { "level": [6, 8] },
         "interactable": { "interaction": "wild_ambush", "radius": 1.5, "trigger": "proximity" }
       }
     },
     {
-      "id": "politoed_1",
-      "prefab": "pokemon/politoed",
-      "at": [11.0, 13.4],
+      "id": "mamoswine_1",
+      "prefab": "pokemon/mamoswine",
+      "at": [16.2, 4.2170000000000005],
       "components": {
-        "creature": { "level": [6, 8] },
-        "interactable": { "interaction": "wild_battle", "name": "Politoed" }
+        "creature": { "level": [14, 14] },
+        "interactable": { "interaction": "wild_battle", "name": "Mamoswine" },
+        "wander": { "allowedTiles": [[15, 3], [16, 3], [17, 3], [15, 4], [16, 4], [17, 4], [15, 5], [16, 5], [17, 5]] }
       }
     },
     { "prefab": "props/frozen/rock_frozen_small", "at": [3.308, 7.685] },
     { "prefab": "props/frozen/rock_frozen_small", "at": [7.654999999999999, 5.706] },
     { "prefab": "props/frozen/log_snow_vertical", "at": [14.401, 11.535] },
-    { "prefab": "props/frozen/snow_mound", "at": [25.651999999999997, 6.148] },
-    { "prefab": "props/frozen/bush_frost", "at": [17.468, 8.618] },
     { "prefab": "props/frozen/log_snow_vertical", "at": [8.537, 3.653] },
-    { "prefab": "props/frozen/grass_frozen", "at": [15.875, 3.084] },
-    { "prefab": "props/frozen/log_snow", "at": [15.991999999999999, 7.561] },
+    { "prefab": "props/frozen/log_snow_vertical", "at": [11.662, 13.782] },
+    { "prefab": "props/frozen/stump_snow", "at": [20.784, 14.255] },
+    { "prefab": "props/frozen/rock_frozen_small", "at": [18.557, 8.714] },
+    { "prefab": "props/frozen/rock_frozen_small", "at": [26.125999999999998, 5.512] },
     { "prefab": "props/frozen/bush_frost", "at": [13.783000000000001, 3.418] },
-    { "prefab": "props/frozen/grass_frozen", "at": [27.405, 5.836] },
-    { "prefab": "props/frozen/rock_frozen_medium", "at": [15.428999999999998, 14.64] },
     { "prefab": "props/frozen/rock_frozen_small", "at": [18.734, 13.440000000000001] },
     { "prefab": "props/frozen/bush_frost", "at": [7.68, 10.892] },
     { "prefab": "props/frozen/rock_frozen_medium", "at": [20.183, 3.2670000000000003] },
@@ -366,6 +401,8 @@
     { "prefab": "props/frozen/rock_frozen_small", "at": [7.563, 7.366] },
     { "prefab": "props/frozen/rock_frozen_small", "at": [23.494, 14.39] },
     { "prefab": "props/frozen/bush_frost", "at": [5.7299999999999995, 7.348000000000001] },
+    { "prefab": "props/frozen/snow_mound", "at": [25.268, 8.698] },
+    { "prefab": "props/frozen/grass_frozen", "at": [10.334999999999999, 3.2950000000000004] },
     { "prefab": "props/blocker", "at": [2.0875, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [6.9125, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [2.1625, 3.75], "components": { "collider": { "size": [0.125, 0.3] } } },
@@ -391,7 +428,7 @@
     { "prefab": "props/blocker", "at": [4.5, 3.2], "components": { "collider": { "size": [3.0, 0.125] } } },
     { "prefab": "props/blocker", "at": [2.0875, 6.0], "components": { "collider": { "size": [0.125, 2.0] } } },
     { "prefab": "props/blocker", "at": [6.9125, 6.0], "components": { "collider": { "size": [0.125, 2.0] } } },
-    { "prefab": "props/blocker", "at": [3.65, 6.925], "components": { "collider": { "size": [1.3, 0.35] } } },
-    { "prefab": "props/blocker", "at": [5.35, 6.925], "components": { "collider": { "size": [1.3, 0.35] } } }
+    { "prefab": "props/blocker", "at": [3.5625, 6.925], "components": { "collider": { "size": [1.125, 0.35] } } },
+    { "prefab": "props/blocker", "at": [5.4375, 6.925], "components": { "collider": { "size": [1.125, 0.35] } } }
   ]
 }

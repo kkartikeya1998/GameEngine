@@ -6,28 +6,31 @@
 It writes maps/<id>.tmj, and what the signposts say in assets/interactions/signs/<id>.interaction.json; run
 import_tiled.py after it. Every run overwrites the map, so a scenery is edited in its
 blueprint for as long as it has one. To go on by hand in Tiled, delete its function from the blueprint first.
+
+It paints nothing if the wild Pokemon of a biome aren't those of its table (WILD in the blueprint, sceneries/residents.py).
 """
 import argparse
 import json
 import sys
 
-from sceneries import cave, countryside, frozen, swamp, volcano
+from sceneries import cave, countryside, frozen, residents, swamp, volcano
 from sceneries.painter import MAPS
 
-BLUEPRINTS = {**countryside.SCENES, **swamp.SCENES, **frozen.SCENES, **cave.SCENES, **volcano.SCENES}
+BIOMES = {"countryside": countryside, "swamp": swamp, "frozen": frozen, "cave": cave, "volcano": volcano}
+BLUEPRINTS = {scene_id: make for biome in BIOMES.values() for scene_id, make in biome.SCENES.items()}
 
 
 SIGNS = MAPS.parent / "assets" / "interactions" / "signs"
 
 
-def names() -> dict:
+def names(sceneries: dict) -> dict:
     """The name of every scene by its id: of its map, or of its blueprint if it has one."""
     found = {}
     for path in MAPS.rglob("*.tmj"):
         properties = json.loads(path.read_text(encoding="utf-8")).get("properties", [])
         found[path.relative_to(MAPS).with_suffix("").as_posix()] = next(
             (p["value"] for p in properties if p["name"] == "name"), "")
-    return found | {scene_id: make().name for scene_id, make in BLUEPRINTS.items()}
+    return found | {scene_id: scenery.name for scene_id, scenery in sceneries.items()}
 
 
 def write(path, text: str):
@@ -44,9 +47,14 @@ def main() -> int:
         print(f"no blueprint for {', '.join(unknown)}; there are {', '.join(BLUEPRINTS)}", file=sys.stderr)
         return 1
     try:
-        known = names()
+        sceneries = {scene_id: make() for scene_id, make in BLUEPRINTS.items()}
+        wrong = [problem for name, biome in BIOMES.items()
+                 for problem in residents.problems(name, biome.WILD, [sceneries[scene_id] for scene_id in biome.SCENES])]
+        if wrong:
+            raise ValueError("\n".join(wrong))
+        known = names(sceneries)
         for scene_id in args.ids or BLUEPRINTS:
-            scenery = BLUEPRINTS[scene_id]()
+            scenery = sceneries[scene_id]
             write(SIGNS / f"{scene_id}.interaction.json", scenery.sign(known))
             write(MAPS / f"{scene_id}.tmj", scenery.text())
             print(f"wrote maps/{scene_id}.tmj")

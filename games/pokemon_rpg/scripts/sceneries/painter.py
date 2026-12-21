@@ -17,6 +17,7 @@ from pathlib import Path
 import make_junction_tiles as junctions
 
 MAPS = Path(__file__).resolve().parents[2] / "maps"
+ASSETS = MAPS.parent / "assets"
 SIZE = 40       # px per tile of the art, and so of the map
 COLUMNS = 9
 
@@ -48,7 +49,9 @@ EDGE_SIDE = (1, 0, 6, 40)
 EDGE_CLIFF = (0, 23, 40, 37)
 CORNER_TOP = ((1, 28, 6, 40), (4, 18, 9, 30), (8, 13, 13, 22), (12, 8, 17, 15), (16, 5, 22, 11), (21, 3, 40, 8))
 CORNER_CLIFF = ((1, 0, 6, 12), (4, 8, 9, 24), (9, 13, 15, 29), (15, 18, 21, 33), (21, 23, 40, 37))
-STAIRS = (12, 28)       # px from left to right that are open in the cliff
+# px from left to right that are open in the cliff: 0.75 tiles, for the widest Pokemon (0.66). The steps are drawn from 12 to
+# 28, so a large one is drawn over the cliff beside them.
+STAIRS = (5, 35)
 
 # The round outer corners of solid rock: what of the tile is rock, for its top left and bottom left one.
 ROCK_CORNER = {"rb": ((1, 28, 40, 40), (5, 18, 40, 28), (8, 13, 40, 18), (12, 8, 40, 13), (17, 5, 40, 8)),
@@ -63,6 +66,16 @@ LOW_FOOT = (0.4, 0.3)
 FINE = 4                # a forest's wall is made of quarters of a tile
 
 
+def feet(species: str) -> float:
+    """How far the feet of a Pokemon, the front edge of its box, are above its position, in tiles."""
+    path = ASSETS / "prefabs" / "forms" / f"{species}.prefab.json"
+    if not path.exists():
+        raise ValueError(f"there is no Pokemon '{species}': {path.relative_to(MAPS.parent).as_posix()} is missing")
+    form = json.loads(path.read_text(encoding="utf-8"))["components"]
+    clips = json.loads((ASSETS / "animations" / f"{form['animation']['set']}.anim.json").read_text(encoding="utf-8"))
+    return -form["collider"]["offset"][1] * form["sprite"].get("scale", 1) / clips["pixelsPerTile"]
+
+
 class Scenery:
     def __init__(self, scene_id: str, name: str, biome: str, rows: list, seed: int = 1):
         self.id, self.name, self.biome = scene_id, name, biome
@@ -73,6 +86,7 @@ class Scenery:
                 raise ValueError(f"{scene_id}: row {y} has {len(row)} tiles, not {self.width}")
         self.random = random.Random(seed)
         self.spawns, self.areas, self.entities = [], [], []
+        self.wilds = []         # (species, levels), from wild(): what residents.py checks
         self.exits = {}         # side -> scene, from exit(): what the signposts say
         self.taken = []         # (x, y, radius) scatter keeps away from
         self.painted = {}       # (x, y) -> ground tile, from field()
@@ -157,12 +171,20 @@ class Scenery:
                 if self.at(cx, cy) == "." and far + self.random.uniform(-0.15, 0.25) < 1:
                     self.painted[cx, cy] = self.pick(tiles)
 
-    def wild(self, id: str, species: str, x: float, y: float, levels: tuple, ambush: float = 0, **overrides):
-        """A wild Pokemon: a battle on E, or with `ambush` when the player comes that close (tiles)."""
+    def wild(self, id: str, species: str, x: float, y: float, levels: tuple, ambush: float = 0, room: float = 0.8,
+             home: int = 0, **overrides):
+        """A wild Pokemon with its feet at (x, y): a battle on E, or with `ambush` when the player comes that close
+        (tiles). It wanders wherever it likes, or with `home` stays that many tiles around its place."""
+        self.wilds.append((species, tuple(levels)))
         how = {"interactable__interaction": "wild_ambush", "interactable__trigger": "proximity",
                "interactable__radius": ambush} if ambush else {"interactable__name": species.capitalize(),
                                                                "interactable__interaction": "wild_battle"}
-        self.put(f"pokemon/{species}", x, y, id, creature__level=list(levels), **how, **overrides)
+        at = round(y + feet(species), 3)        # its position is below its feet
+        if home:
+            how["wander__allowedTiles"] = [[int(x) + dx, int(at) + dy] for dy in range(-home, home + 1)
+                                           for dx in range(-home, home + 1)]
+        self.put(f"pokemon/{species}", x, at, id, room=room, creature__level=list(levels), **how, **overrides)
+        self.taken[-1] = (x, y, room)
 
     def flyer(self, id: str, species: str, x: float, y: float, levels: tuple, ambush: float = 0):
         """A wild Pokemon that flies, and lands now and then."""

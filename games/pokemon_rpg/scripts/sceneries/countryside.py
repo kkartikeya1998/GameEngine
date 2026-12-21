@@ -1,5 +1,17 @@
 """The countryside's sceneries. What the characters of a blueprint mean: painter.py."""
 from .painter import Scenery
+from .residents import EVERYWHERE
+
+# Who lives here: rarity, levels, maps.
+WILD = {
+    "sentret": ("common", (3, 6), EVERYWHERE),
+    "oddish": ("common", (3, 6), EVERYWHERE),
+    "starly": ("common", (3, 5), EVERYWHERE),
+    "mareep": ("uncommon", (4, 6), ("village", "route_2")),
+    "ponyta": ("uncommon", (4, 6), ("route_1", "route_2")),
+    "scyther": ("rare", (7, 8), ("route_2",)),
+    "snorlax": ("ultra rare", (10, 10), ("route_1",)),
+}
 
 # The forest is green, with one other colour in each scene.
 TREES = {"tree_large": 10, "tree_round": 10, "tree_poplar": 3, "tree_birch": 3, "tree_round_branch": 1, "tree_round_branches": 1}
@@ -71,9 +83,14 @@ def route_1() -> Scenery:
     s.group(MEADOW, 10.6, 9.6, 6, 1.3, gap=0.6)
     s.group(MEADOW, 26.0, 3.6, 5, 1.2, gap=0.6)
     s.group(SHADE, 8.9, 14.1, 4, 0.8)
-    s.wild("bulbasaur_1", "bulbasaur", 9.4, 8.4, (3, 5))
-    s.wild("charmander_1", "charmander", 16.6, 13.8, (3, 5), ambush=1.5)
-    s.flyer("spearow_1", "spearow", 24.6, 4.6, (3, 4))
+    s.wild("sentret_1", "sentret", 10.0, 8.6, (3, 4))
+    s.wild("sentret_2", "sentret", 7.8, 5.0, (3, 5))
+    s.wild("oddish_1", "oddish", 9.4, 12.7, (3, 4))
+    s.wild("oddish_2", "oddish", 25.6, 4.7, (3, 5))
+    s.flyer("starly_1", "starly", 23.6, 3.6, (3, 4))
+    s.wild("ponyta_1", "ponyta", 16.8, 13.7, (4, 5), ambush=1.5)
+    # In the meadow no path leads to.
+    s.wild("snorlax_1", "snorlax", 4.2, 4.6, (10, 10), room=1.6, home=1)
     s.scatter(SINGLE, 20, room=1.0)
     return s
 
@@ -130,7 +147,11 @@ def village() -> Scenery:
     s.group({"tulips": 3, "flowers_white": 2}, 15.0, 3.6, 5, 1.1, gap=0.6)
     s.put("characters/fox", 13.2, 9.0, "trader", interactable__interaction="trades/potion_for_pokeball")
     s.put("items/potion", 27.2, 12.9, "potion_1")
-    s.flyer("spearow_1", "spearow", 15.0, 4.6, (3, 5))
+    s.wild("mareep_1", "mareep", 9.4, 3.9, (4, 5))      # their pasture, behind the fences
+    s.wild("mareep_2", "mareep", 20.4, 3.9, (4, 6))
+    s.wild("sentret_1", "sentret", 23.8, 4.8, (3, 5))
+    s.wild("oddish_1", "oddish", 15.0, 4.8, (3, 5))
+    s.flyer("starly_1", "starly", 27.0, 11.4, (3, 5))
     s.scatter(SINGLE, 9, room=1.0)
     return s
 
@@ -187,10 +208,13 @@ def route_2() -> Scenery:
     s.group(AUTUMN, 11.8, 3.2, 4, 1.0, gap=0.7)
     s.group(MEADOW, 21.6, 3.8, 5, 1.2, gap=0.6)
     s.group(MEADOW, 5.4, 11.8, 5, 1.1, gap=0.6)
-    s.wild("charmander_1", "charmander", 10.4, 9.4, (4, 6))
-    s.wild("bulbasaur_1", "bulbasaur", 17.6, 11.0, (4, 6), ambush=1.5)
-    s.flyer("spearow_1", "spearow", 21.6, 4.4, (4, 5))
-    s.flyer("spearow_2", "spearow", 6.0, 12.6, (4, 5))
+    s.wild("sentret_1", "sentret", 10.6, 10.0, (4, 6))
+    s.wild("sentret_2", "sentret", 26.8, 6.8, (5, 6))
+    s.wild("oddish_1", "oddish", 5.6, 12.6, (4, 6))
+    s.flyer("starly_1", "starly", 22.6, 3.8, (4, 5))
+    s.wild("mareep_1", "mareep", 21.0, 5.8, (5, 6))
+    s.wild("ponyta_1", "ponyta", 13.0, 4.8, (5, 6), ambush=1.5)
+    s.wild("scyther_1", "scyther", 17.4, 10.8, (7, 8), ambush=1.5)      # at the old stones
     s.scatter(SINGLE, 18, room=1.0)
     return s
 

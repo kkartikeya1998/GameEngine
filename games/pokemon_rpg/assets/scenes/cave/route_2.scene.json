@@ -610,45 +610,92 @@
     { "prefab": "props/cave/stalagmite_left_large", "at": [21.363999999999997, 7.635] },
     { "prefab": "props/cave/rock_cave_small", "at": [23.446, 8.074] },
     {
-      "id": "charmander_1",
-      "prefab": "pokemon/charmander",
-      "at": [8.4, 10.4],
-      "components": {
-        "creature": { "level": [8, 10] },
-        "interactable": { "interaction": "wild_battle", "name": "Charmander" }
-      }
-    },
-    {
-      "id": "charmeleon_1",
-      "prefab": "pokemon/charmeleon",
-      "at": [12.6, 6.2],
+      "id": "zubat_1",
+      "prefab": "pokemon/zubat",
+      "at": [8.6, 7.44],
       "components": {
         "creature": { "level": [8, 9] },
-        "interactable": { "interaction": "wild_battle", "name": "Charmeleon" }
+        "interactable": { "interaction": "wild_battle", "name": "Zubat" },
+        "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
       }
     },
     {
-      "id": "politoed_1",
-      "prefab": "pokemon/politoed",
-      "at": [20.0, 9.0],
+      "id": "zubat_2",
+      "prefab": "pokemon/zubat",
+      "at": [15.6, 12.34],
+      "components": {
+        "creature": { "level": [8, 9] },
+        "interactable": { "interaction": "wild_battle", "name": "Zubat" },
+        "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
+      }
+    },
+    {
+      "id": "geodude_1",
+      "prefab": "pokemon/geodude",
+      "at": [25.0, 6.872],
       "components": {
         "creature": { "level": [8, 10] },
+        "interactable": { "interaction": "wild_battle", "name": "Geodude" }
+      }
+    },
+    {
+      "id": "aron_1",
+      "prefab": "pokemon/aron",
+      "at": [8.2, 10.546],
+      "components": {
+        "creature": { "level": [8, 10] },
+        "interactable": { "interaction": "wild_battle", "name": "Aron" }
+      }
+    },
+    {
+      "id": "aron_2",
+      "prefab": "pokemon/aron",
+      "at": [12.6, 7.145999999999999],
+      "components": {
+        "creature": { "level": [8, 10] },
+        "interactable": { "interaction": "wild_battle", "name": "Aron" }
+      }
+    },
+    {
+      "id": "graveler_1",
+      "prefab": "pokemon/graveler",
+      "at": [3.6, 10.948],
+      "components": {
+        "creature": { "level": [10, 11] },
+        "interactable": { "interaction": "wild_battle", "name": "Graveler" }
+      }
+    },
+    {
+      "id": "lairon_1",
+      "prefab": "pokemon/lairon",
+      "at": [20.2, 9.442],
+      "components": {
+        "creature": { "level": [10, 11] },
         "interactable": { "interaction": "wild_ambush", "radius": 1.5, "trigger": "proximity" }
+      }
+    },
+    {
+      "id": "aggron_1",
+      "prefab": "pokemon/aggron",
+      "at": [16.4, 14.89],
+      "components": {
+        "creature": { "level": [12, 13] },
+        "interactable": { "interaction": "wild_battle", "name": "Aggron" }
       }
     },
     { "prefab": "props/cave/rock_cave_small", "at": [6.639, 5.3340000000000005] },
     { "prefab": "props/cave/rock_cave_small", "at": [22.381999999999998, 4.715] },
     { "prefab": "props/cave/rock_cave_small", "at": [0.387, 7.308] },
     { "prefab": "props/cave/rock_formation_medium", "at": [2.143, 10.375] },
-    { "prefab": "props/cave/stalagmite_small", "at": [3.6990000000000003, 10.317] },
+    { "prefab": "props/cave/stalagmite_left_small", "at": [5.894, 10.873999999999999] },
     { "prefab": "props/cave/rock_cave_small", "at": [23.497, 10.546] },
     { "prefab": "props/cave/rock_cave_small", "at": [19.267, 11.596] },
     { "prefab": "props/cave/rock_cave_small", "at": [29.529000000000003, 4.281000000000001] },
-    { "prefab": "props/cave/rock_cave_small", "at": [16.333000000000002, 13.264] },
+    { "prefab": "props/cave/rock_cave_small", "at": [23.341, 13.433000000000002] },
     { "prefab": "props/cave/rock_cave_small", "at": [11.725, 11.473] },
     { "prefab": "props/cave/mushrooms_small", "at": [6.452, 9.481] },
     { "prefab": "props/cave/stalagmite_right_small", "at": [20.168, 6.43] },
-    { "prefab": "props/cave/rock_cave_small", "at": [17.993000000000002, 13.709] },
+    { "prefab": "props/cave/rock_cave_small", "at": [17.393, 13.472999999999999] },
     { "prefab": "props/cave/rock_cave_small", "at": [24.490000000000002, 4.507] },
     { "prefab": "props/blocker", "at": [5.4875, 5.25], "components": { "collider": { "size": [0.975, 0.25] } } },
     { "prefab": "props/blocker", "at": [5.4375, 5.55], "components": { "collider": { "size": [0.875, 0.3] } } },

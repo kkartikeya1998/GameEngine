@@ -1,5 +1,17 @@
 """The swamp's sceneries. What the characters of a blueprint mean: painter.py."""
 from .painter import Scenery
+from .residents import EVERYWHERE
+
+# Who lives here: rarity, levels, maps.
+WILD = {
+    "wooper": ("common", (5, 8), EVERYWHERE),
+    "lotad": ("common", (5, 8), EVERYWHERE),
+    "croagunk": ("common", (6, 9), EVERYWHERE),
+    "muk": ("uncommon", (8, 9), ("village", "route_2")),
+    "politoed": ("uncommon", (7, 9), ("route_1", "village")),
+    "toxicroak": ("rare", (9, 10), ("route_1",)),
+    "goodra": ("ultra rare", (13, 13), ("route_2",)),
+}
 
 # Each scene adds a tree of its own: trees with branches, willows, leaning dead ones.
 TREES = {"tree_swamp_large": 10, "tree_swamp_small": 8, "tree_dead_roots": 2}
@@ -84,10 +96,13 @@ def route_1() -> Scenery:
         s.put(name, x, y, room=1.2)
 
     s.put("log_mossy_vertical_long", 11.4, 10.5)
-    s.wild("politoed_1", "politoed", 8.0, 8.2, (6, 7))
-    s.wild("bulbasaur_1", "bulbasaur", 26.6, 8.2, (6, 7), ambush=1.5)
-    s.wild("bulbasaur_2", "bulbasaur", 5.2, 13.6, (5, 7))
-    s.wild("squirtle_1", "squirtle", 24.4, 13.6, (7, 8))
+    s.wild("lotad_1", "lotad", 12.1, 9.4, (5, 7))
+    s.wild("lotad_2", "lotad", 20.0, 3.8, (5, 7))
+    s.wild("wooper_1", "wooper", 5.2, 13.8, (5, 7))
+    s.wild("wooper_2", "wooper", 16.8, 14.3, (5, 7))
+    s.wild("croagunk_1", "croagunk", 7.6, 7.8, (6, 8))
+    s.wild("politoed_1", "politoed", 26.6, 8.4, (7, 8))
+    s.wild("toxicroak_1", "toxicroak", 24.4, 13.6, (9, 10), ambush=1.5)     # among the mushrooms
     # What grows together: the mushroom ground in the south east, a few glowing ones by the water, light plants, reeds.
     s.group({**MUSHROOMS, "mushrooms_leaning": 5}, 26.4, 12.0, 17, 1.7, gap=0.42)
     s.group({"mushrooms_glow": 1}, 16.6, 9.8, 5, 0.9, gap=0.42)
@@ -154,7 +169,11 @@ def village() -> Scenery:
     s.group({"iris": 1}, 18.8, 3.5, 6, 1.1, gap=0.6)
     s.group({"iris": 1}, 7.0, 11.9, 3, 0.8, gap=0.6)
     s.group(MUSHROOMS, 24.6, 3.4, 9, 1.4, gap=0.42)
-    s.wild("politoed_1", "politoed", 21.4, 14.3, (6, 8))
+    s.wild("politoed_1", "politoed", 21.4, 14.3, (7, 8))
+    s.wild("muk_1", "muk", 4.4, 11.6, (8, 9))
+    s.wild("wooper_1", "wooper", 11.4, 3.5, (6, 8))
+    s.wild("lotad_1", "lotad", 22.6, 5.6, (6, 8))
+    s.wild("croagunk_1", "croagunk", 25.0, 11.8, (7, 8))
     s.scatter(SINGLE, 12, room=1.0)
     return s
 
@@ -206,10 +225,14 @@ def route_2() -> Scenery:
     s.group({**REEDS, "reeds_red": 5}, 14.4, 2.9, 5, 1.1)
     s.group(REEDS, 21.0, 15.0, 5, 1.2)
     s.group(REEDS, 24.8, 9.6, 5, 1.2)
-    s.wild("bulbasaur_1", "bulbasaur", 8.2, 9.2, (7, 9))
-    s.wild("politoed_1", "politoed", 14.0, 9.0, (8, 9), ambush=1.5)
-    s.wild("ivysaur_1", "ivysaur", 24.0, 8.4, (8, 9))
-    s.wild("squirtle_1", "squirtle", 18.8, 12.8, (7, 9))
+    s.wild("wooper_1", "wooper", 8.4, 9.4, (6, 8))
+    s.wild("wooper_2", "wooper", 16.4, 3.4, (7, 8))
+    s.wild("lotad_1", "lotad", 14.2, 8.9, (6, 8))
+    s.wild("croagunk_1", "croagunk", 18.9, 12.8, (7, 9), ambush=1.5)
+    s.wild("croagunk_2", "croagunk", 2.8, 6.6, (7, 9))
+    s.wild("muk_1", "muk", 6.6, 13.9, (8, 9))
+    # On the shore of the hermit's pool.
+    s.wild("goodra_1", "goodra", 21.6, 9.3, (13, 13), room=1.6, home=1)
     s.scatter(SINGLE, 20, room=1.0)
     return s
 

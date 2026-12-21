@@ -965,20 +965,56 @@
     {
       "id": "politoed_1",
       "prefab": "pokemon/politoed",
-      "at": [21.4, 14.3],
+      "at": [21.4, 14.866],
       "components": {
-        "creature": { "level": [6, 8] },
+        "creature": { "level": [7, 8] },
         "interactable": { "interaction": "wild_battle", "name": "Politoed" }
       }
     },
+    {
+      "id": "muk_1",
+      "prefab": "pokemon/muk",
+      "at": [4.4, 11.879000000000001],
+      "components": {
+        "creature": { "level": [8, 9] },
+        "interactable": { "interaction": "wild_battle", "name": "Muk" }
+      }
+    },
+    {
+      "id": "wooper_1",
+      "prefab": "pokemon/wooper",
+      "at": [11.4, 3.6390000000000002],
+      "components": {
+        "creature": { "level": [6, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Wooper" }
+      }
+    },
+    {
+      "id": "lotad_1",
+      "prefab": "pokemon/lotad",
+      "at": [22.6, 5.6979999999999995],
+      "components": {
+        "creature": { "level": [6, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Lotad" }
+      }
+    },
+    {
+      "id": "croagunk_1",
+      "prefab": "pokemon/croagunk",
+      "at": [25.0, 12.151],
+      "components": {
+        "creature": { "level": [7, 8] },
+        "interactable": { "interaction": "wild_battle", "name": "Croagunk" }
+      }
+    },
     { "prefab": "props/swamp/rock_mossy_small", "at": [28.162, 6.122999999999999] },
-    { "prefab": "props/swamp/rock_mossy_medium", "at": [4.654999999999999, 11.576] },
-    { "prefab": "props/swamp/rock_mossy_medium", "at": [25.477, 11.469] },
-    { "prefab": "props/swamp/rock_mossy_small", "at": [2.1870000000000003, 7.813] },
+    { "prefab": "props/swamp/stump_mossy", "at": [26.395999999999997, 15.443000000000001] },
+    { "prefab": "props/swamp/rock_mossy_medium", "at": [2.899, 6.845000000000001] },
+    { "prefab": "props/swamp/mushrooms_small", "at": [2.756, 3.412] },
     { "prefab": "props/swamp/fern_swamp", "at": [23.692, 7.925] },
-    { "prefab": "props/swamp/rock_mossy_small", "at": [10.48, 3.3590000000000004] },
-    { "prefab": "props/swamp/rock_mossy_small", "at": [23.34, 6.309] },
-    { "prefab": "props/swamp/rock_mossy_small", "at": [5.734, 6.564] },
+    { "prefab": "props/swamp/rock_mossy_small", "at": [3.2990000000000004, 10.367] },
+    { "prefab": "props/swamp/stump_mossy", "at": [5.014, 6.266] },
+    { "prefab": "props/swamp/mossy_stone_left_small", "at": [25.983999999999998, 10.431999999999999] },
     { "prefab": "props/swamp/mushrooms_glow", "at": [19.517, 14.029] },
     { "prefab": "props/swamp/rock_mossy_medium", "at": [3.621, 15.263] },
     { "prefab": "props/blocker", "at": [15.059999999999999, 5.0], "components": { "collider": { "size": [0.12, 1] } } },

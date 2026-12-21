@@ -215,14 +215,45 @@ namespace
         return box->offsetZ + box->sizeZ;
     }
 
-    // A scene as the player finds it on foot: its map, and the boxes of what stands still and blocks.
+    // The box of a Pokemon, as its form has it.
+    CollisionComponent boxOfForm(const Fixture &f, const std::string &species)
+    {
+        Registry registry;
+        const auto form = f.content.prefabs.spawn(registry, "forms/" + species, Vec2f{0.f, 0.f});
+        REQUIRE(form.ok());
+        return *registry.get<CollisionComponent>(form.value());
+    }
+
+    // The widest Pokemon there is: whoever the player may become fits where it does.
+    std::string widestSpecies(const Fixture &f)
+    {
+        std::string widest;
+        float width = 0.f;
+        for (const engine::AssetFile &file :
+             engine::findAssetFiles(std::filesystem::path(GAME_ASSETS_DIR) / "prefabs" / "forms", ".prefab.json"))
+            if (const float its = boxOfForm(f, file.id).width; its > width)
+            {
+                widest = file.id;
+                width = its;
+            }
+        REQUIRE_FALSE(widest.empty());
+        return widest;
+    }
+
+    // A scene as the player finds it on foot: its map, and the boxes of what stands still and blocks. The player has
+    // its own box, or that of the Pokemon `as`.
     struct Standing
     {
-        Standing(const Fixture &f, const std::string &sceneId) : scene(f.scene(sceneId))
+        Standing(const Fixture &f, const std::string &sceneId, const std::string &as = "") : scene(f.scene(sceneId))
         {
-            Registry players;
-            const auto player = f.content.prefabs.spawn(players, f.content.player, Vec2f{0.f, 0.f});
-            box = *players.get<CollisionComponent>(player);
+            if (as.empty())
+            {
+                Registry players;
+                const auto player = f.content.prefabs.spawn(players, f.content.player, Vec2f{0.f, 0.f});
+                box = *players.get<CollisionComponent>(player);
+            }
+            else
+                box = boxOfForm(f, as);
             SceneSpawner::spawnEntities(scene, world, f.content.prefabs);
             for (const EntityID id : world.collect<CollisionComponent>())
                 if (world.get<CollisionComponent>(id)->solid && !world.has<WanderAIComponent>(id))
@@ -235,6 +266,43 @@ namespace
         {
             return scene.map.inBounds(at) && scene.map.isWalkable(at) &&
                    std::ranges::none_of(solids, [&](const AABB &solid) { return solid.intersects(at); });
+        }
+
+        // Which of the boxes the player touches on its way everywhere it can walk to from the default spawn, in steps
+        // of 1/8 tile and without jumping.
+        std::vector<bool> reached(const std::vector<AABB> &goals) const
+        {
+            const float step = GameConfig{}.tileSize / 8.f;
+            const int columns = static_cast<int>(scene.map.getWidth() * scene.map.getTileSize() / step) + 1;
+            const int rows = static_cast<int>(scene.map.getHeight() * scene.map.getTileSize() / step) + 1;
+            std::vector<bool> seen(static_cast<std::size_t>(columns * rows));
+            std::vector<bool> touched(goals.size());
+            std::vector<std::pair<int, int>> open;
+            const auto visit = [&](int x, int y)
+            {
+                if (x < 0 || y < 0 || x >= columns || y >= rows || seen[static_cast<std::size_t>(y * columns + x)])
+                    return;
+                const AABB at = playerAt(static_cast<float>(x) * step, static_cast<float>(y) * step);
+                if (!isFree(at))
+                    return;
+                seen[static_cast<std::size_t>(y * columns + x)] = true;
+                for (std::size_t i = 0; i < goals.size(); ++i)
+                    if (goals[i].intersects(at))
+                        touched[i] = true;
+                open.emplace_back(x, y);
+            };
+            const SpawnPoint start = scene.spawns.at(Scene::kDefaultSpawn);
+            visit(static_cast<int>(std::lround(start.x / step)), static_cast<int>(std::lround(start.y / step)));
+            while (!open.empty())
+            {
+                const auto [x, y] = open.back();
+                open.pop_back();
+                visit(x + 1, y);
+                visit(x - 1, y);
+                visit(x, y + 1);
+                visit(x, y - 1);
+            }
+            return touched;
         }
 
         const Scene &scene; // the fixture's content, which outlives the test's use of it
@@ -1774,59 +1842,64 @@ TEST_SUITE("ShippedContent")
         CHECK_FALSE(playerBoxAt("route_1", "default").intersects(route[0].box)); // the start
     }
 
-    // Walks the player's box over the scene in steps of 1/8 tile, without jumping, past what stands still.
     TEST_CASE("in every scene the player can walk from the default spawn to every other spawn and every warp")
     {
         const Fixture f;
-        const float step = GameConfig{}.tileSize / 8.f;
         for (const std::string &sceneId : f.sceneIds())
         {
             CAPTURE(sceneId);
             const Standing standing{f, sceneId};
-            const Scene &scene = standing.scene;
             std::vector<AABB> goals;
             for (const EntityID id : standing.world.collect<WarpComponent>())
                 goals.push_back(*TriggerContacts::boxOf(standing.world, id));
-            for (const auto &[name, spawn] : scene.spawns)
+            for (const auto &[name, spawn] : standing.scene.spawns)
             {
                 CAPTURE(name);
                 const AABB at = standing.playerAt(spawn.x, spawn.y);
                 CHECK(standing.isFree(at));
                 goals.push_back(at);
             }
-
-            const int columns = static_cast<int>(scene.map.getWidth() * scene.map.getTileSize() / step) + 1;
-            const int rows = static_cast<int>(scene.map.getHeight() * scene.map.getTileSize() / step) + 1;
-            std::vector<bool> seen(static_cast<std::size_t>(columns * rows));
-            std::vector<bool> reached(goals.size());
-            std::vector<std::pair<int, int>> open;
-            const auto visit = [&](int x, int y)
-            {
-                if (x < 0 || y < 0 || x >= columns || y >= rows || seen[static_cast<std::size_t>(y * columns + x)])
-                    return;
-                const AABB at = standing.playerAt(static_cast<float>(x) * step, static_cast<float>(y) * step);
-                if (!standing.isFree(at))
-                    return;
-                seen[static_cast<std::size_t>(y * columns + x)] = true;
-                for (std::size_t i = 0; i < goals.size(); ++i)
-                    if (goals[i].intersects(at))
-                        reached[i] = true;
-                open.emplace_back(x, y);
-            };
-            const SpawnPoint start = scene.spawns.at(Scene::kDefaultSpawn);
-            visit(static_cast<int>(std::lround(start.x / step)), static_cast<int>(std::lround(start.y / step)));
-            while (!open.empty())
-            {
-                const auto [x, y] = open.back();
-                open.pop_back();
-                visit(x + 1, y);
-                visit(x - 1, y);
-                visit(x, y + 1);
-                visit(x, y - 1);
-            }
+            const std::vector<bool> reached = standing.reached(goals);
             for (std::size_t i = 0; i < goals.size(); ++i)
                 CHECK_MESSAGE(reached[i], "can't reach what is at (" << goals[i].x << ", " << goals[i].y << ")");
         }
+    }
+
+    // wild_pokemon WP06: the stairs of the platforms were 0.4 tiles wide, too narrow from about a Lairon up.
+    TEST_CASE("in every scenery the widest Pokemon can walk to every spawn, warp, item and wild Pokemon")
+    {
+        const Fixture f;
+        const std::string widest = widestSpecies(f);
+        CAPTURE(widest);
+        CHECK(boxOfForm(f, widest).width > boxOfForm(f, "blastoise").width);
+        int items = 0;
+        for (const std::string &sceneId : f.sceneIds())
+        {
+            if (sceneId.find('/') == std::string::npos)
+                continue; // not a scenery
+            CAPTURE(sceneId);
+            const Standing standing{f, sceneId, widest};
+            std::vector<AABB> goals;
+            for (const auto &[name, spawn] : standing.scene.spawns)
+            {
+                CAPTURE(name);
+                const AABB at = standing.playerAt(spawn.x, spawn.y);
+                CHECK(standing.isFree(at));
+                goals.push_back(at);
+            }
+            const auto add = [&](EntityID id) { goals.push_back(*TriggerContacts::boxOf(standing.world, id)); };
+            std::ranges::for_each(standing.world.collect<WarpComponent>(), add);
+            const auto lying = standing.world.collect<WorldItemComponent>();
+            items += static_cast<int>(lying.size());
+            std::ranges::for_each(lying, add);
+            for (const EntityID id : standing.world.collect<WildComponent>())
+                if (kindOf(standing.world.get<LocomotionComponent>(id)->mode) != LocomotionKind::Flying)
+                    add(id);
+            const std::vector<bool> reached = standing.reached(goals);
+            for (std::size_t i = 0; i < goals.size(); ++i)
+                CHECK_MESSAGE(reached[i], "can't reach what is at (" << goals[i].x << ", " << goals[i].y << ")");
+        }
+        CHECK(items > 0);
     }
 
     // SN03: the cliff's tiles blocked as a whole, also the grass on the platform above the drawn cliff.
@@ -1843,6 +1916,17 @@ TEST_SUITE("ShippedContent")
         CHECK(isFree(5.5f, 6.9f));        // the stairs
         CHECK_FALSE(isFree(6.f, 3.3f));   // its upper edge
         CHECK(isFree(2.1f, 3.3f));        // outside the round corner
+
+        // The stairs are open for 0.75 tiles, wide enough for every Pokemon, but not for one that stands beside them.
+        for (const std::string &species : {std::string("blastoise"), widestSpecies(f)})
+        {
+            CAPTURE(species);
+            const Standing large{f, "swamp/route_1", species};
+            const float feet = -large.box.offsetY / tile;
+            for (const float y : {6.5f, 6.75f, 7.f, 7.25f})
+                CHECK(large.isFree(large.playerAt(5.5f * tile, (y + feet) * tile)));
+            CHECK_FALSE(large.isFree(large.playerAt(5.8f * tile, (6.9f + feet) * tile)));
+        }
     }
 
     TEST_CASE("no warp of any scene leads onto another warp")
@@ -1928,7 +2012,7 @@ TEST_SUITE("ShippedContent")
     }
 
     // A creature placed inside a solid prop can never walk out of it (found with the forest Charmander in E01).
-    TEST_CASE("no wild Pokemon starts inside another solid collider")
+    TEST_CASE("no wild Pokemon starts inside another solid collider, or in water, lava or rock")
     {
         const Fixture f;
         int wilds = 0;
@@ -1938,11 +2022,15 @@ TEST_SUITE("ShippedContent")
             Registry world;
             SceneSpawner::spawnEntities(f.scene(sceneId), world, f.content.prefabs);
             const auto solids = world.collect<CollisionComponent>();
+            const Map &map = f.scene(sceneId).map;
             for (const EntityID wild : world.collect<WildComponent>())
             {
                 ++wilds;
                 const auto box = TriggerContacts::boxOf(world, wild);
                 REQUIRE(box.has_value());
+                CHECK(map.inBounds(*box));
+                if (kindOf(world.get<LocomotionComponent>(wild)->mode) != LocomotionKind::Flying)
+                    CHECK(map.isWalkable(*box)); // not in water, lava or rock
                 for (const EntityID other : solids)
                 {
                     if (other == wild || !world.get<CollisionComponent>(other)->solid)
@@ -1983,6 +2071,84 @@ TEST_SUITE("ShippedContent")
                     found.emplace_back(entity.id, creature->species, creature->level.min, creature->level.max);
             }
             CHECK(found == wilds);
+        }
+    }
+
+    // wild_pokemon D210, D211: who lives where, as in docs/20_wild_pokemon/POKEMON.md section 2. The blueprints of the
+    // maps have the same tables, and make_sceneries.py checks them.
+    TEST_CASE("seven Pokemon live in each biome: three in all its maps, two in two, two in one, of which one at one spot")
+    {
+        struct Resident
+        {
+            std::string species;
+            int low, high; // levels
+            std::vector<std::string> maps;
+        };
+        const std::vector<std::string> all{"route_1", "route_2", "village"};
+        const std::vector<std::string> routes{"route_1", "route_2"};
+        const std::vector<std::string> later{"route_2", "village"};
+        // Of each biome: three common, two uncommon, the rare one and the ultra rare one.
+        const std::vector<std::pair<std::string, std::vector<Resident>>> biomes{
+            {"countryside",
+             {{"sentret", 3, 6, all}, {"oddish", 3, 6, all}, {"starly", 3, 5, all}, {"mareep", 4, 6, later},
+              {"ponyta", 4, 6, routes}, {"scyther", 7, 8, {"route_2"}}, {"snorlax", 10, 10, {"route_1"}}}},
+            {"swamp",
+             {{"wooper", 5, 8, all}, {"lotad", 5, 8, all}, {"croagunk", 6, 9, all}, {"muk", 8, 9, later},
+              {"politoed", 7, 9, {"route_1", "village"}}, {"toxicroak", 9, 10, {"route_1"}}, {"goodra", 13, 13, {"route_2"}}}},
+            {"frozen",
+             {{"swinub", 6, 9, all}, {"snorunt", 6, 9, all}, {"spheal", 6, 9, all}, {"lapras", 8, 10, routes},
+              {"sneasel", 7, 9, later}, {"dratini", 10, 11, {"route_2"}}, {"mamoswine", 14, 14, {"route_1"}}}},
+            {"cave",
+             {{"zubat", 7, 9, all}, {"geodude", 7, 10, all}, {"aron", 7, 10, all}, {"graveler", 9, 11, routes},
+              {"lairon", 9, 11, later}, {"aggron", 12, 13, {"route_2"}}, {"onix", 14, 14, {"route_1"}}}},
+            {"volcano",
+             {{"slugma", 9, 12, all}, {"numel", 9, 12, all}, {"houndour", 9, 11, all}, {"magmar", 11, 13, routes},
+              {"houndoom", 11, 13, later}, {"camerupt", 12, 14, {"route_1"}}, {"charizard", 16, 16, {"route_2"}}}}};
+
+        const Fixture f;
+        for (const auto &[biome, residents] : biomes)
+        {
+            CAPTURE(biome);
+            REQUIRE(residents.size() == 7);
+            std::map<std::string, std::vector<std::string>> homes; // species -> its maps, one for each placement
+            for (const std::string &map : all)
+            {
+                CAPTURE(map);
+                int wilds = 0;
+                for (const Scene::Entity &entity : f.scene(biome + "/" + map).entities)
+                {
+                    const auto *creature = entity.components.find<CreatureDef>();
+                    if (!entity.components.find<WildDef>() || !creature)
+                        continue;
+                    ++wilds;
+                    CAPTURE(creature->species);
+                    homes[creature->species].push_back(map);
+                    const auto resident = std::ranges::find(residents, creature->species, &Resident::species);
+                    REQUIRE(resident != residents.end());
+                    CHECK(creature->level.min >= resident->low);
+                    CHECK(creature->level.max <= resident->high);
+
+                    // Who has a hovering clip flies, and lands now and then.
+                    const auto *locomotion = entity.components.find<LocomotionDef>();
+                    const bool flies = creature->species == "starly" || creature->species == "zubat";
+                    CHECK((locomotion && locomotion->mode == LocomotionKind::Flying) == flies);
+                    // The ultra rare one stays at its spot.
+                    if (resident == residents.end() - 1)
+                        CHECK(entity.components.find<WanderDef>()->allowedTiles.size() == 9);
+                }
+                CHECK(wilds >= 4);
+                CHECK(wilds <= 9);
+            }
+            CHECK(homes.size() == residents.size());
+            for (const Resident &resident : residents)
+            {
+                CAPTURE(resident.species);
+                std::vector<std::string> maps = homes[resident.species];
+                if (&resident == &residents.back())
+                    CHECK(maps.size() == 1); // one Pokemon
+                maps.erase(std::unique(maps.begin(), maps.end()), maps.end());
+                CHECK(maps == resident.maps);
+            }
         }
     }
 

@@ -1,5 +1,17 @@
 """The volcano's sceneries. What the characters of a blueprint mean: painter.py. Its water is lava."""
 from .painter import Scenery
+from .residents import EVERYWHERE
+
+# Who lives here: rarity, levels, maps.
+WILD = {
+    "slugma": ("common", (9, 12), EVERYWHERE),
+    "numel": ("common", (9, 12), EVERYWHERE),
+    "houndour": ("common", (9, 11), EVERYWHERE),
+    "magmar": ("uncommon", (11, 13), ("route_1", "route_2")),
+    "houndoom": ("uncommon", (11, 13), ("village", "route_2")),
+    "camerupt": ("rare", (12, 14), ("route_1",)),
+    "charizard": ("ultra rare", (16, 16), ("route_2",)),
+}
 
 TREES = {"rock_spire": 4, "rock_spire_left": 2, "rock_spire_right": 2, "pillar_basalt": 4, "basalt_left": 1, "basalt_right": 1,
          "rock_volcanic_large": 3, "tree_dead_large": 4, "tree_dead_left": 1, "tree_dead_right": 1}
@@ -70,9 +82,13 @@ def route_1() -> Scenery:
     s.group(VENTS, 12.0, 14.1, 4, 1.1, gap=0.95)
     s.group({**SCRUB, "fern_scorched": 6}, 10.0, 10.4, 5, 1.1, gap=0.75)
     s.group(OBSIDIAN, 17.6, 3.4, 4, 1.1, gap=0.9)
-    s.wild("charmander_1", "charmander", 9.6, 13.4, (9, 11))
-    s.wild("charmander_2", "charmander", 19.8, 9.8, (9, 11), ambush=1.5)
-    s.wild("charmeleon_1", "charmeleon", 25.6, 9.0, (9, 10))
+    s.wild("slugma_1", "slugma", 10.6, 7.6, (9, 11))
+    s.wild("slugma_2", "slugma", 19.6, 9.8, (9, 11), ambush=1.5)
+    s.wild("numel_1", "numel", 7.6, 13.6, (9, 11))
+    s.wild("houndour_1", "houndour", 24.2, 9.2, (9, 10))        # two of a pack
+    s.wild("houndour_2", "houndour", 26.8, 9.0, (9, 11))
+    s.wild("magmar_1", "magmar", 18.9, 6.9, (11, 12))
+    s.wild("camerupt_1", "camerupt", 22.8, 13.8, (12, 14))
     s.scatter(SINGLE, 18, room=1.0)
     return s
 
@@ -127,7 +143,11 @@ def village() -> Scenery:
     s.group(OBSIDIAN, 2.9, 3.6, 3, 0.8, gap=0.75)
     s.group({"fire_flowers": 1}, 26.4, 3.7, 4, 1.0, gap=0.75)
     s.group({"mushrooms_ember": 1}, 21.0, 3.2, 4, 0.9, gap=0.6)
-    s.wild("charmander_1", "charmander", 22.4, 14.8, (9, 11))
+    s.wild("slugma_1", "slugma", 7.7, 12.0, (9, 11))
+    s.wild("slugma_2", "slugma", 22.4, 14.7, (9, 11))
+    s.wild("numel_1", "numel", 21.8, 11.6, (9, 11))
+    s.wild("houndour_1", "houndour", 6.6, 3.7, (9, 11))
+    s.wild("houndoom_1", "houndoom", 9.2, 3.5, (11, 12))
     s.scatter(SINGLE, 8, room=1.0)
     return s
 
@@ -173,10 +193,14 @@ def route_2() -> Scenery:
     s.group(OBSIDIAN, 26.8, 11.0, 4, 1.1, gap=0.9)
     s.group(VENTS, 5.0, 14.0, 4, 1.1, gap=0.95)
     s.group({**SCRUB, "bush_ember": 5}, 8.6, 4.0, 5, 1.1, gap=0.75)
-    s.wild("charmander_1", "charmander", 6.4, 12.0, (10, 12))
-    s.wild("charmeleon_1", "charmeleon", 24.6, 13.6, (9, 11), ambush=1.5)
-    s.wild("charizard_1", "charizard", 16.6, 10.4, (12, 14))
-    s.flyer("fearow_1", "fearow", 20.6, 5.4, (10, 12))
+    s.wild("slugma_1", "slugma", 6.6, 11.8, (10, 12))
+    s.wild("numel_1", "numel", 24.2, 13.6, (10, 12))
+    s.wild("houndour_1", "houndour", 8.4, 5.9, (10, 11))
+    s.wild("houndour_2", "houndour", 25.8, 6.0, (10, 11))
+    s.wild("houndoom_1", "houndoom", 23.4, 4.6, (12, 13), ambush=1.5)
+    s.wild("magmar_1", "magmar", 26.4, 8.4, (11, 13))
+    # On the island in the middle of the fire.
+    s.wild("charizard_1", "charizard", 16.6, 10.0, (16, 16), room=1.2, home=1)
     s.scatter(SINGLE, 16, room=1.0)
     return s
 

@@ -1,5 +1,17 @@
 """The frozen land's sceneries. What the characters of a blueprint mean: painter.py. Its water is ice: one walks on it."""
 from .painter import Scenery
+from .residents import EVERYWHERE
+
+# Who lives here: rarity, levels, maps.
+WILD = {
+    "swinub": ("common", (6, 9), EVERYWHERE),
+    "snorunt": ("common", (6, 9), EVERYWHERE),
+    "spheal": ("common", (6, 9), EVERYWHERE),
+    "lapras": ("uncommon", (8, 10), ("route_1", "route_2")),
+    "sneasel": ("uncommon", (7, 9), ("village", "route_2")),
+    "dratini": ("rare", (10, 11), ("route_2",)),
+    "mamoswine": ("ultra rare", (14, 14), ("route_1",)),
+}
 
 # The routes add trees of their own: slim ones, and blue and bare ones.
 TREES = {"pine_snow_large": 10, "pine_snow_small": 8, "pine_heavy_snow": 4}
@@ -62,9 +74,14 @@ def route_1() -> Scenery:
     s.group({"bush_frost": 1}, 19.6, 6.4, 4, 1.0, gap=0.75)
     s.group({"snowdrops": 1}, 8.2, 14.0, 5, 1.0, gap=0.6)
     s.group({"snowdrops": 1}, 10.4, 9.0, 4, 0.9, gap=0.6)
-    s.wild("squirtle_1", "squirtle", 20.6, 10.6, (6, 8))
-    s.wild("squirtle_2", "squirtle", 24.0, 11.6, (6, 8), ambush=1.5)
-    s.wild("politoed_1", "politoed", 11.0, 13.4, (6, 8))
+    s.wild("lapras_1", "lapras", 20.2, 11.4, (8, 9))
+    s.wild("spheal_1", "spheal", 24.6, 10.4, (6, 8))
+    s.wild("swinub_1", "swinub", 10.0, 11.4, (6, 8))
+    s.wild("swinub_2", "swinub", 6.8, 13.7, (6, 8))
+    s.wild("snorunt_1", "snorunt", 16.8, 8.2, (6, 8))
+    s.wild("snorunt_2", "snorunt", 25.2, 6.6, (6, 8), ambush=1.5)
+    # In the clearing above the way.
+    s.wild("mamoswine_1", "mamoswine", 16.2, 3.8, (14, 14), room=1.6, home=1)
     s.scatter(SINGLE, 18, room=1.0)
     return s
 
@@ -117,7 +134,11 @@ def village() -> Scenery:
     s.group({"bush_holly": 1}, 5.0, 4.0, 4, 1.0, gap=0.75)
     s.group(CRYSTALS, 20.6, 4.0, 5, 1.2, gap=0.9)
     s.put("items/potion", 16.6, 3.2, "potion_1")
-    s.wild("squirtle_1", "squirtle", 25.4, 13.2, (6, 8))
+    s.wild("spheal_1", "spheal", 25.6, 13.2, (6, 8))
+    s.wild("swinub_1", "swinub", 8.4, 3.7, (6, 8))
+    s.wild("swinub_2", "swinub", 9.4, 11.4, (6, 7))
+    s.wild("snorunt_1", "snorunt", 23.9, 4.2, (6, 8))
+    s.wild("sneasel_1", "sneasel", 14.4, 5.9, (7, 8))
     s.scatter(SINGLE, 9, room=1.0)
     return s
 
@@ -165,10 +186,14 @@ def route_2() -> Scenery:
     s.group(DRIFTS, 5.0, 11.8, 5, 1.2, gap=0.7)
     s.group({"ice_flower": 1}, 14.6, 14.5, 5, 1.2, gap=0.7)
     s.group({"ice_flower": 1}, 24.0, 8.0, 3, 0.8, gap=0.7)
-    s.wild("squirtle_1", "squirtle", 12.0, 7.6, (7, 9))
-    s.wild("politoed_1", "politoed", 16.4, 11.4, (7, 9), ambush=1.5)
-    s.wild("wartortle_1", "wartortle", 24.4, 11.0, (8, 9))
-    s.flyer("spearow_1", "spearow", 15.0, 6.0, (7, 9))
+    s.wild("lapras_1", "lapras", 14.4, 6.6, (8, 10))
+    s.wild("dratini_1", "dratini", 17.6, 11.4, (10, 11))
+    s.wild("spheal_1", "spheal", 10.6, 7.6, (7, 9))
+    s.wild("spheal_2", "spheal", 10.4, 11.2, (7, 9), ambush=1.5)
+    s.wild("swinub_1", "swinub", 5.4, 6.6, (7, 9))
+    s.wild("swinub_2", "swinub", 7.4, 13.4, (7, 9))
+    s.wild("snorunt_1", "snorunt", 16.4, 3.3, (7, 9))
+    s.wild("sneasel_1", "sneasel", 24.4, 11.0, (8, 9), ambush=1.5)
     s.scatter(SINGLE, 16, room=1.0)
     return s
 

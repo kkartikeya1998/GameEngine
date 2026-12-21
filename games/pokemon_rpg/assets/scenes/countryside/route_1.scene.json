@@ -6,24 +6,24 @@
       "name": "ground",
       "tileset": "countryside",
       "tiles": [
-        [30, 2, 40, 2, 1, 2, 1, 0, 1, 2, 0, 1, 1, 2, 1, 1, 1, 1, 2, 0, 0, 0, 1, 2, 1, 2, 39, 2, 0, 0],
-        [1, 0, 1, 0, 1, 2, 0, 0, 2, 0, 30, 2, 2, 1, 1, 0, 0, 39, 0, 0, 30, 1, 1, 30, 2, 0, 0, 2, 2, 0],
-        [0, 1, 0, 2, 2, 0, 1, 1, 0, 1, 2, 1, 2, 0, 40, 2, 1, 0, 1, 0, 1, 0, 0, 0, 4, 4, 0, 0, 1, 0],
-        [1, 39, 2, 4, 3, 39, 0, 2, 0, 39, 1, 2, 2, 0, 0, 36, 37, 37, 37, 37, 38, 2, 2, 3, 5, 3, 5, 5, 1, 0],
-        [0, 2, 4, 3, 3, 2, 1, 2, 2, 0, 2, 40, 2, 2, 1, 45, 46, 46, 46, 46, 47, 1, 0, 5, 4, 5, 5, 2, 2, 1],
-        [0, 0, 1, 5, 30, 1, 2, 0, 0, 0, 0, 2, 1, 0, 2, 45, 46, 46, 46, 46, 47, 1, 2, 2, 2, 3, 1, 1, 1, 40],
-        [39, 1, 1, 0, 2, 1, 33, 24, 24, 24, 24, 24, 24, 34, 1, 54, 55, 48, 55, 55, 56, 0, 1, 2, 0, 0, 1, 1, 0, 0],
-        [1, 2, 1, 0, 0, 0, 25, 2, 0, 4, 40, 0, 0, 25, 0, 1, 1, 15, 2, 2, 1, 33, 24, 24, 24, 24, 24, 24, 24, 24],
-        [0, 30, 0, 0, 0, 1, 25, 2, 4, 4, 4, 5, 4, 25, 0, 0, 0, 25, 1, 2, 0, 25, 0, 2, 2, 0, 40, 2, 2, 0],
-        [40, 1, 2, 40, 2, 0, 25, 5, 4, 3, 3, 5, 3, 25, 0, 0, 0, 25, 2, 1, 1, 25, 1, 1, 1, 2, 1, 2, 2, 2],
-        [24, 24, 24, 24, 24, 24, 35, 3, 2, 5, 5, 0, 1, 25, 2, 1, 1, 25, 0, 2, 1, 25, 1, 2, 0, 0, 1, 1, 0, 1],
-        [2, 2, 36, 37, 37, 37, 37, 38, 30, 2, 0, 1, 1, 32, 24, 24, 24, 44, 24, 24, 24, 35, 0, 2, 0, 2, 2, 0, 1, 1],
-        [0, 0, 45, 46, 46, 46, 46, 47, 1, 0, 0, 2, 2, 1, 0, 2, 0, 0, 2, 30, 0, 1, 2, 1, 1, 0, 0, 30, 2, 0],
-        [2, 0, 54, 55, 55, 48, 55, 56, 2, 1, 2, 1, 0, 1, 2, 0, 0, 0, 2, 40, 1, 2, 2, 0, 1, 2, 1, 1, 2, 0],
-        [1, 1, 1, 2, 0, 1, 1, 0, 2, 40, 1, 1, 1, 1, 1, 0, 39, 1, 0, 2, 0, 1, 1, 2, 0, 0, 40, 0, 1, 1],
-        [40, 1, 0, 0, 1, 0, 30, 1, 2, 0, 2, 30, 0, 40, 0, 2, 39, 1, 30, 1, 1, 30, 1, 0, 0, 1, 1, 0, 2, 0],
-        [30, 1, 0, 1, 2, 30, 1, 0, 1, 0, 1, 0, 0, 30, 2, 0, 2, 0, 2, 2, 2, 1, 1, 2, 0, 0, 0, 30, 0, 0],
-        [1, 0, 1, 2, 0, 1, 30, 2, 2, 0, 40, 1, 0, 40, 0, 40, 0, 0, 1, 1, 1, 2, 0, 2, 0, 39, 2, 2, 0, 30]
+        [1, 0, 0, 30, 2, 0, 2, 0, 2, 2, 2, 1, 1, 2, 0, 0, 0, 30, 0, 0, 1, 0, 1, 2, 0, 1, 30, 2, 2, 0],
+        [40, 1, 0, 40, 0, 40, 0, 0, 1, 1, 1, 2, 0, 2, 0, 39, 2, 2, 0, 30, 0, 0, 1, 2, 0, 1, 1, 0, 0, 1],
+        [2, 2, 0, 2, 2, 2, 0, 0, 40, 2, 0, 2, 1, 2, 1, 2, 1, 1, 0, 2, 2, 0, 0, 0, 4, 4, 2, 1, 0, 2],
+        [1, 0, 2, 4, 3, 1, 2, 2, 2, 2, 1, 2, 1, 2, 0, 36, 37, 37, 37, 37, 38, 2, 0, 3, 5, 3, 5, 5, 2, 0],
+        [1, 2, 4, 3, 3, 2, 2, 1, 0, 40, 0, 2, 1, 1, 1, 45, 46, 46, 46, 46, 47, 1, 2, 5, 4, 5, 5, 1, 0, 1],
+        [0, 2, 0, 5, 1, 1, 1, 30, 2, 0, 1, 2, 1, 2, 1, 45, 46, 46, 46, 46, 47, 1, 1, 30, 1, 3, 2, 0, 0, 0],
+        [30, 0, 0, 1, 2, 2, 33, 24, 24, 24, 24, 24, 24, 34, 0, 54, 55, 48, 55, 55, 56, 1, 2, 0, 0, 2, 0, 0, 0, 2],
+        [1, 1, 1, 30, 0, 0, 25, 1, 2, 4, 0, 1, 1, 25, 0, 0, 0, 15, 30, 0, 0, 33, 24, 24, 24, 24, 24, 24, 24, 24],
+        [2, 0, 1, 1, 40, 1, 25, 1, 4, 4, 4, 5, 4, 25, 0, 1, 2, 25, 2, 2, 1, 25, 39, 1, 1, 39, 2, 1, 2, 2],
+        [0, 1, 2, 1, 1, 1, 25, 5, 4, 3, 3, 5, 3, 25, 0, 0, 40, 25, 0, 2, 0, 25, 0, 1, 0, 39, 40, 0, 0, 30],
+        [24, 24, 24, 24, 24, 24, 35, 3, 2, 5, 5, 1, 0, 25, 0, 2, 2, 25, 1, 0, 0, 25, 1, 1, 2, 1, 1, 0, 2, 39],
+        [0, 2, 36, 37, 37, 37, 37, 38, 2, 0, 0, 2, 0, 32, 24, 24, 24, 44, 24, 24, 24, 35, 0, 0, 2, 1, 0, 0, 1, 1],
+        [0, 2, 45, 46, 46, 46, 46, 47, 2, 0, 0, 0, 0, 1, 0, 2, 2, 0, 0, 1, 1, 0, 1, 0, 0, 2, 2, 1, 0, 2],
+        [1, 2, 54, 55, 55, 48, 55, 56, 2, 0, 2, 1, 1, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 2, 30, 2, 0, 39, 2, 2],
+        [30, 0, 1, 30, 0, 0, 0, 1, 0, 39, 0, 1, 2, 1, 2, 2, 2, 40, 2, 1, 1, 1, 0, 0, 1, 1, 1, 0, 40, 0],
+        [1, 1, 1, 2, 39, 1, 39, 1, 1, 1, 40, 0, 0, 2, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 0, 30, 2, 1, 1],
+        [0, 0, 1, 39, 0, 1, 2, 0, 1, 0, 2, 2, 2, 2, 0, 2, 1, 0, 0, 1, 1, 1, 39, 0, 2, 0, 2, 1, 1, 1],
+        [0, 0, 1, 0, 2, 2, 2, 2, 0, 0, 0, 2, 1, 40, 0, 1, 2, 2, 1, 1, 1, 0, 30, 30, 1, 0, 2, 1, 2, 1]
       ]
     }
   ],
@@ -321,53 +321,90 @@
     { "prefab": "props/countryside/fern", "at": [9.595, 14.375] },
     { "prefab": "props/countryside/fern", "at": [8.852, 14.127] },
     {
-      "id": "bulbasaur_1",
-      "prefab": "pokemon/bulbasaur",
-      "at": [9.4, 8.4],
+      "id": "sentret_1",
+      "prefab": "pokemon/sentret",
+      "at": [10.0, 9.117],
       "components": {
-        "creature": { "level": [3, 5] },
-        "interactable": { "interaction": "wild_battle", "name": "Bulbasaur" }
+        "creature": { "level": [3, 4] },
+        "interactable": { "interaction": "wild_battle", "name": "Sentret" }
       }
     },
     {
-      "id": "charmander_1",
-      "prefab": "pokemon/charmander",
-      "at": [16.6, 13.8],
+      "id": "sentret_2",
+      "prefab": "pokemon/sentret",
+      "at": [7.8, 5.517],
       "components": {
         "creature": { "level": [3, 5] },
+        "interactable": { "interaction": "wild_battle", "name": "Sentret" }
+      }
+    },
+    {
+      "id": "oddish_1",
+      "prefab": "pokemon/oddish",
+      "at": [9.4, 12.969],
+      "components": {
+        "creature": { "level": [3, 4] },
+        "interactable": { "interaction": "wild_battle", "name": "Oddish" }
+      }
+    },
+    {
+      "id": "oddish_2",
+      "prefab": "pokemon/oddish",
+      "at": [25.6, 4.968999999999999],
+      "components": {
+        "creature": { "level": [3, 5] },
+        "interactable": { "interaction": "wild_battle", "name": "Oddish" }
+      }
+    },
+    {
+      "id": "starly_1",
+      "prefab": "pokemon/starly",
+      "at": [23.6, 3.819],
+      "components": {
+        "creature": { "level": [3, 4] },
+        "interactable": { "interaction": "wild_battle", "name": "Starly" },
+        "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
+      }
+    },
+    {
+      "id": "ponyta_1",
+      "prefab": "pokemon/ponyta",
+      "at": [16.8, 14.007],
+      "components": {
+        "creature": { "level": [4, 5] },
         "interactable": { "interaction": "wild_ambush", "radius": 1.5, "trigger": "proximity" }
       }
     },
     {
-      "id": "spearow_1",
-      "prefab": "pokemon/spearow",
-      "at": [24.6, 4.6],
+      "id": "snorlax_1",
+      "prefab": "pokemon/snorlax",
+      "at": [4.2, 5.245],
       "components": {
-        "creature": { "level": [3, 4] },
-        "interactable": { "interaction": "wild_battle", "name": "Spearow" },
-        "locomotion": { "mode": "flying", "modes": ["flying", "onFoot"] }
+        "creature": { "level": [10, 10] },
+        "interactable": { "interaction": "wild_battle", "name": "Snorlax" },
+        "wander": { "allowedTiles": [[3, 4], [4, 4], [5, 4], [3, 5], [4, 5], [5, 5], [3, 6], [4, 6], [5, 6]] }
       }
     },
     { "prefab": "props/countryside/rock_small", "at": [15.316999999999998, 12.293000000000001] },
-    { "prefab": "props/countryside/stump", "at": [4.678, 6.301] },
-    { "prefab": "props/countryside/stump", "at": [8.601, 5.483] },
     { "prefab": "props/countryside/bushes_small", "at": [13.619, 5.269] },
-    { "prefab": "props/countryside/fern", "at": [4.021, 4.261] },
-    { "prefab": "props/countryside/rock_small", "at": [22.812, 4.691] },
     { "prefab": "props/countryside/rock_small", "at": [24.586000000000002, 8.311] },
     { "prefab": "props/countryside/bushes_small", "at": [14.690000000000001, 7.927] },
     { "prefab": "props/countryside/bushes_small", "at": [27.005000000000003, 14.228] },
     { "prefab": "props/countryside/rock_small", "at": [16.349, 10.790000000000001] },
-    { "prefab": "props/countryside/rock_small", "at": [9.411, 11.412] },
+    { "prefab": "props/countryside/fern", "at": [21.201, 13.818999999999999] },
     { "prefab": "props/countryside/rock_medium", "at": [3.084, 6.751] },
     { "prefab": "props/countryside/rock_small", "at": [2.37, 4.952] },
     { "prefab": "props/countryside/rock_small", "at": [13.706, 3.21] },
-    { "prefab": "props/countryside/rock_small", "at": [22.195, 14.659] },
-    { "prefab": "props/countryside/rock_small", "at": [19.884999999999998, 7.558] },
-    { "prefab": "props/countryside/rock_medium", "at": [4.954, 9.873999999999999] },
-    { "prefab": "props/countryside/rock_medium", "at": [24.253999999999998, 6.640000000000001] },
+    { "prefab": "props/countryside/grass_tall", "at": [12.190999999999999, 3.7439999999999998] },
+    { "prefab": "props/countryside/rock_medium", "at": [22.402, 10.019] },
+    { "prefab": "props/countryside/fern", "at": [19.441, 7.917] },
+    { "prefab": "props/countryside/rock_small", "at": [5.5729999999999995, 5.801] },
     { "prefab": "props/countryside/bushes_small", "at": [11.397, 13.030000000000001] },
-    { "prefab": "props/countryside/rock_small", "at": [6.824, 5.589] },
+    { "prefab": "props/countryside/stump", "at": [24.023, 6.7780000000000005] },
+    { "prefab": "props/countryside/rock_small", "at": [21.823, 5.023] },
+    { "prefab": "props/countryside/stump", "at": [8.326, 8.281] },
+    { "prefab": "props/countryside/rock_small", "at": [4.703, 9.834999999999999] },
+    { "prefab": "props/countryside/rock_small", "at": [7.7, 9.709] },
     { "prefab": "props/blocker", "at": [15.0875, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [20.9125, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [15.1625, 3.75], "components": { "collider": { "size": [0.125, 0.3] } } },
@@ -393,8 +430,8 @@
     { "prefab": "props/blocker", "at": [18.0, 3.2], "components": { "collider": { "size": [4.0, 0.125] } } },
     { "prefab": "props/blocker", "at": [15.0875, 6.0], "components": { "collider": { "size": [0.125, 2.0] } } },
     { "prefab": "props/blocker", "at": [20.9125, 6.0], "components": { "collider": { "size": [0.125, 2.0] } } },
-    { "prefab": "props/blocker", "at": [16.65, 6.925], "components": { "collider": { "size": [1.3, 0.35] } } },
-    { "prefab": "props/blocker", "at": [18.85, 6.925], "components": { "collider": { "size": [2.3, 0.35] } } },
+    { "prefab": "props/blocker", "at": [16.5625, 6.925], "components": { "collider": { "size": [1.125, 0.35] } } },
+    { "prefab": "props/blocker", "at": [18.9375, 6.925], "components": { "collider": { "size": [2.125, 0.35] } } },
     { "prefab": "props/blocker", "at": [2.0875, 12.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [7.9125, 12.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [2.1625, 11.75], "components": { "collider": { "size": [0.125, 0.3] } } },
@@ -420,7 +457,7 @@
     { "prefab": "props/blocker", "at": [5.0, 11.2], "components": { "collider": { "size": [4.0, 0.125] } } },
     { "prefab": "props/blocker", "at": [2.0875, 13.0], "components": { "collider": { "size": [0.125, 1.0] } } },
     { "prefab": "props/blocker", "at": [7.9125, 13.0], "components": { "collider": { "size": [0.125, 1.0] } } },
-    { "prefab": "props/blocker", "at": [4.15, 13.925], "components": { "collider": { "size": [2.3, 0.35] } } },
-    { "prefab": "props/blocker", "at": [6.35, 13.925], "components": { "collider": { "size": [1.3, 0.35] } } }
+    { "prefab": "props/blocker", "at": [4.0625, 13.925], "components": { "collider": { "size": [2.125, 0.35] } } },
+    { "prefab": "props/blocker", "at": [6.4375, 13.925], "components": { "collider": { "size": [1.125, 0.35] } } }
   ]
 }

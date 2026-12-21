@@ -17,7 +17,7 @@ characters mean is at the top of `painter.py`.
 python games/pokemon_rpg/scripts/make_sceneries.py swamp/route_1                       # blueprint -> maps/swamp/route_1.tmj
 python games/pokemon_rpg/scripts/import_tiled.py                                       # map -> scene
 python games/pokemon_rpg/scripts/preview_scene.py swamp/route_1 --out preview.png      # a picture, without the game
-python games/pokemon_rpg/scripts/preview_scene.py --check                              # can the player walk everywhere?
+python games/pokemon_rpg/scripts/preview_scene.py --check                              # can the player, and the widest Pokemon, walk everywhere?
 ```
 
 `--boxes` shows what blocks, `--view` how much the camera shows. The painter overwrites the map. To go on by hand in Tiled, take the scenery out of the blueprint first.
@@ -44,13 +44,14 @@ for each, its colours and sizes in it, and what blocks (`Art.blocks`, which wall
 
 ## The sceneries
 
-| Biome | `route_1` | `village` | `route_2` | Wild (dummies), levels |
+| Biome | `route_1` | `village` | `route_2` | Wild, the ultra rare one last |
 |---|---|---|---|---|
-| Countryside | Clover Road | Milldale | Crossroads: the ways to the frozen land, the swamp and the cave | Bulbasaur, Charmander, Spearow, 3–6 |
-| Swamp | Murkwater Trail: a bridge over the river | Lilypad Landing, around a lake | Sunken Path; ends there | Bulbasaur, Squirtle, Politoed, Ivysaur, 5–9 |
-| Frozen | Frostpine Trail | Hearthsnow | Mirror Lake: one walks over the ice; ends there | Squirtle, Wartortle, Politoed, Spearow, 6–9 |
-| Cave | Echo Tunnel | Lantern Camp, of miners | Crystal Hollow: the way to the volcano | Charmander, Charmeleon, Politoed, 7–10 |
-| Volcano | Cinder Pass | Ashen Ruins | Heart of Fire: an island in the lava; ends there | Charmander, Charmeleon, Charizard, Fearow, 9–14 |
+| Countryside | Clover Road | Milldale | Crossroads: the ways to the frozen land, the swamp and the cave | Sentret, Oddish, Starly, Mareep, Ponyta, Scyther, Snorlax, 3–10 |
+| Swamp | Murkwater Trail: a bridge over the river | Lilypad Landing, around a lake | Sunken Path; ends there | Wooper, Lotad, Croagunk, Muk, Politoed, Toxicroak, Goodra, 5–13 |
+| Frozen | Frostpine Trail | Hearthsnow | Mirror Lake: one walks over the ice; ends there | Swinub, Snorunt, Spheal, Lapras, Sneasel, Dratini, Mamoswine, 6–14 |
+| Cave | Echo Tunnel | Lantern Camp, of miners | Crystal Hollow: the way to the volcano | Zubat, Geodude, Aron, Graveler, Lairon, Aggron, Onix, 7–14 |
+| Volcano | Cinder Pass | Ashen Ruins | Heart of Fire: an island in the lava; ends there | Slugma, Numel, Houndour, Magmar, Houndoom, Camerupt, Charizard, 9–16 |
 
 The old `route_1` leads to `countryside/route_1` at the right end of its path. Debug F5 goes through all scenes. A biome's Pokemon are the `s.wild` and `s.flyer`
-lines of its blueprint.
+lines of its blueprint: the place is that of the feet. Its table `WILD` says how rare each is, at which levels and on which maps, and `make_sceneries.py`
+paints nothing while the lines differ from it (`sceneries/residents.py`, D211). `home=1` keeps one within a tile of its place, as every ultra rare.

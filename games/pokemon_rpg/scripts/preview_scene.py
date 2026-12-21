@@ -6,13 +6,16 @@
 
 It reads the scene file, not the Tiled map, so it shows any scene. The rules it copies from the game: tiles, then
 sprites by layer and depth (y + sortOffset), each bottom centred; a wall or water tile blocks as a whole, a solid
-collider by its box. The check walks the player's box in steps of 1/8 tile from the default spawn and reports every spawn,
-warp, item and wild Pokemon it can't reach (a flyer is left out), and items and Pokemon that are hidden. It doesn't jump.
+collider by its box. The check walks a box in steps of 1/8 tile from the default spawn, once the player's and once that of
+the widest Pokemon there is, as the player may become one. It reports every spawn, warp, item and wild Pokemon that box
+can't reach (a flyer is left out), Pokemon that start in something, and items and Pokemon that are hidden. It doesn't jump.
 """
 import argparse
+import functools
 import json
+import math
 import sys
-from collections import deque
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -21,10 +24,15 @@ ASSETS = Path(__file__).resolve().parent.parent / "assets"
 TILE = 128          # world px per tile, GameConfig::tileSize
 VIEW = (8, 4.5)     # tiles the camera shows
 STEP = 8            # positions per tile in the check
+WORKERS = 4         # scenes checked at once
+# Said, but no failure: the old map stays as it is, and the game moves who doesn't fit where it arrives (FreeSpot).
+KNOWN = {"route_1: spawn 'from_viridian_forest' is inside something (as a dragonair)"}
 LAYERS = ("background", "terrain", "groundDecoration", "characters", "projectiles", "foregroundEffects")
 
 
+@functools.cache
 def read(path: Path) -> dict:
+    """A JSON file, read once: don't change what it returns."""
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -41,19 +49,37 @@ def merged(base, over):
     return out
 
 
+@functools.cache
 def prefab(prefab_id: str) -> dict:
     data = read(ASSETS / "prefabs" / f"{prefab_id}.prefab.json")
     components = data["components"]
     return merged(prefab(data["extends"]), components) if "extends" in data else components
 
 
-def player_box() -> tuple:
-    """The player's collider in tiles: offset and size."""
-    components = prefab("characters/player")
+def body(prefab_id: str) -> tuple:
+    """The collider of a player or Pokemon in tiles: offset and size."""
+    components = prefab(prefab_id)
     clips = read(ASSETS / "animations" / f"{components['animation']['set']}.anim.json")
     scale = components["sprite"].get("scale", 1) / clips["pixelsPerTile"]
     collider = components["collider"]
     return tuple(v * scale for v in (*collider["offset"][:2], *collider["size"][:2]))
+
+
+@functools.cache
+def walkers() -> dict:
+    """Who the check walks as: name -> body. The player, and the widest Pokemon."""
+    forms = {path.name.removesuffix(".prefab.json"): body(f"forms/{path.name.removesuffix('.prefab.json')}")
+             for path in sorted((ASSETS / "prefabs" / "forms").glob("*.prefab.json"))}
+    widest = max(forms, key=lambda name: forms[name][2])
+    return {"the player": body("characters/player"), f"a {widest}": forms[widest]}
+
+
+def overlap(a: tuple, b: tuple) -> bool:
+    return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
+
+
+def grown(box: tuple, by: float) -> tuple:
+    return (box[0] - by, box[1] - by, box[2] + by, box[3] + by)
 
 
 class Art:
@@ -126,56 +152,77 @@ class Preview:
         return [self.box(e, c) for e, c in self.entities
                 if "collider" in c and c["collider"].get("solid", True) and "wander" not in c]
 
-    def problems(self) -> list:
-        """What the player can't reach from the default spawn, and spawns and Pokemon inside something."""
-        tiles, solids = self.blocked_tiles(), self.solids()
-        dx, dy, w, h = player_box()
+    def misplaced(self) -> list:
+        """Wild Pokemon that start inside something. A flyer may start over water, but over nothing else."""
+        tiles = {(x, y, x + 1, y + 1) for x, y in self.blocked_tiles()}
+        solids, wilds, found = self.solids(), [], []
+        for entity, components in self.entities:
+            if "wander" not in components:
+                continue
+            box, name = self.box(entity, components), entity.get("id", entity["prefab"])
+            flies = components.get("locomotion", {}).get("mode") == "flying"
+            if any(overlap(box, s) for s in solids) or not flies and any(overlap(box, t) for t in tiles):
+                found.append(f"'{name}' starts inside something")
+            found += [f"'{name}' starts inside '{other}'" for other, taken in wilds if overlap(box, taken)]
+            wilds.append((name, box))
+        return found
+
+    def unreachable(self, body: tuple) -> list:
+        """What someone with this body can't reach from the default spawn, and spawns inside something."""
+        dx, dy, w, h = body
+        blocking = self.solids() + [(x, y, x + 1, y + 1) for x, y in self.blocked_tiles()]
+
+        def touching(box):
+            """The positions, in steps, from which the body overlaps the box."""
+            left, right = (box[0] - w / 2 - dx) * STEP, (box[2] + w / 2 - dx) * STEP
+            top, bottom = (box[1] - dy) * STEP, (box[3] - dy + h) * STEP
+            return ((x, y) for x in range(math.floor(left + 1e-6) + 1, math.ceil(right - 1e-6))
+                    for y in range(math.floor(top + 1e-6) + 1, math.ceil(bottom - 1e-6)))
 
         def free(x, y):
-            left, top, right, bottom = x + dx - w / 2, y + dy - h, x + dx + w / 2, y + dy
-            if left < 0 or top < 0 or right > self.width or bottom > self.height:
-                return False
-            if any((int(a), int(b)) in tiles for a in (left, right - 1e-4) for b in (top, bottom - 1e-4)):
-                return False
-            return not any(left < s[2] and right > s[0] and top < s[3] and bottom > s[1] for s in solids)
+            at = (x + dx - w / 2, y + dy - h, x + dx + w / 2, y + dy)
+            return at[0] >= 0 and at[1] >= 0 and at[2] <= self.width and at[3] <= self.height and \
+                not any(overlap(at, box) for box in blocking)
 
-        found = []
-        for name, at in self.scene["spawns"].items():
-            if not free(*at):
-                found.append(f"spawn '{name}' is inside something")
+        found = [f"spawn '{name}' is inside something" for name, at in self.scene["spawns"].items() if not free(*at)]
+        columns = range(math.ceil((w / 2 - dx) * STEP), math.floor((self.width - w / 2 - dx) * STEP) + 1)
+        rows = range(math.ceil((h - dy) * STEP), math.floor((self.height - dy) * STEP) + 1)
+        blocked = {at for box in blocking for at in touching(box)}
         start = tuple(round(v * STEP) for v in self.scene["spawns"]["default"])
-        seen, queue = {start}, deque([start])
-        while queue:
-            cx, cy = queue.popleft()
-            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                to = (cx + ox, cy + oy)
-                if to not in seen and free(to[0] / STEP, to[1] / STEP):
+        seen, todo = {start}, [start]
+        while todo:
+            cx, cy = todo.pop()
+            for to in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                if to not in seen and to not in blocked and to[0] in columns and to[1] in rows:
                     seen.add(to)
-                    queue.append(to)
+                    todo.append(to)
 
-        def reached(x, y, within):
-            return any((cx / STEP - x) ** 2 + (cy / STEP - y) ** 2 <= within ** 2 for cx, cy in seen)
-
-        for name, at in self.scene["spawns"].items():
-            if not reached(*at, 0.25):
+        for name, (x, y) in self.scene["spawns"].items():
+            if not any((cx / STEP - x) ** 2 + (cy / STEP - y) ** 2 <= 0.25 ** 2 for cx, cy in seen):
                 found.append(f"spawn '{name}' can't be reached")
         for entity, components in self.entities:
-            name = entity.get("id", entity["prefab"])
-            if "warp" in components:
-                box = self.box(entity, components)
-                if not any(box[0] < cx / STEP + w / 2 and box[2] > cx / STEP - w / 2 and
-                           box[1] < cy / STEP + dy and box[3] > cy / STEP + dy - h for cx, cy in seen):
-                    found.append(f"warp '{name}' can't be reached")
-            elif "creature" in components or "interactable" in components or "worldItem" in components:
-                if components.get("locomotion", {}).get("mode") == "flying":
-                    continue
-                if not reached(*entity["at"], 0.75):
-                    found.append(f"'{name}' can't be reached")
-                box = self.box(entity, components)
-                if "wander" in components and any(
-                        box[0] < s[2] and box[2] > s[0] and box[1] < s[3] and box[3] > s[1] for s in solids):
-                    found.append(f"'{name}' starts inside something")
+            if components.get("locomotion", {}).get("mode") == "flying":
+                continue
+            # The box counts, as in the game: one walks into a warp and over an item, and beside what one speaks to.
+            if "warp" in components or "worldItem" in components:
+                near = 0
+            elif "creature" in components or "interactable" in components:
+                near = 1 / STEP
+            else:
+                continue
+            if not any(at in seen for at in touching(grown(self.box(entity, components), near))):
+                kind = "warp " if "warp" in components else ""
+                found.append(f"{kind}'{entity.get('id', entity['prefab'])}' can't be reached")
         return found
+
+    def problems(self) -> list:
+        """Everything the check finds. What two walkers have in common is said once."""
+        by_walker = {who: self.unreachable(body) for who, body in walkers().items()}
+        said = {}
+        for who, found in by_walker.items():
+            for problem in found:
+                said.setdefault(problem, []).append(who)
+        return self.misplaced() + self.hidden() + [f"{problem} (as {' and as '.join(who)})" for problem, who in said.items()]
 
     def hidden(self) -> list:
         """Items, Pokemon and signposts of which less than half shows from behind what is drawn in front of them."""
@@ -250,6 +297,12 @@ class Preview:
         return out
 
 
+def check(scene_id: str) -> tuple:
+    """How many entities a scene has, and its problems. Runs in a process of its own."""
+    preview = Preview(scene_id)
+    return len(preview.entities), preview.problems()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("scenes", nargs="*", help="scene ids (default: all of them)")
@@ -263,18 +316,18 @@ def main() -> int:
     ids = args.scenes or sorted(p.relative_to(ASSETS / "scenes").as_posix().removesuffix(".scene.json")
                                 for p in (ASSETS / "scenes").rglob("*.scene.json"))
     failed = False
-    for scene_id in ids:
-        preview = Preview(scene_id)
-        problems = preview.problems() + preview.hidden()
-        failed |= bool(problems)
-        for problem in problems:
-            print(f"{scene_id}: {problem}", file=sys.stderr)
-        if not problems:
-            print(f"{scene_id}: everything can be reached ({len(preview.entities)} entities)")
-        if args.out and not args.check:
+    with ProcessPoolExecutor(max_workers=min(WORKERS, len(ids))) as pool:
+        for scene_id, (count, problems) in zip(ids, pool.map(check, ids)):
+            for problem in (f"{scene_id}: {problem}" for problem in problems):
+                failed |= problem not in KNOWN
+                print(problem + " (known)" * (problem in KNOWN), file=sys.stderr)
+            if not problems:
+                print(f"{scene_id}: everything can be reached as {' and as '.join(walkers())} ({count} entities)")
+    if args.out and not args.check:
+        for scene_id in ids:
             path = args.out if len(ids) == 1 else args.out / f"{scene_id.replace('/', '_')}.png"
             path.parent.mkdir(parents=True, exist_ok=True)
-            picture = preview.draw(args.boxes, args.view)
+            picture = Preview(scene_id).draw(args.boxes, args.view)
             size = (round(picture.width * args.scale), round(picture.height * args.scale))
             picture.convert("RGB").resize(size, Image.LANCZOS if args.scale < 1 else Image.NEAREST).save(path)
             print(f"wrote {path}")

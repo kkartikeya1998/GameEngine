@@ -6,24 +6,24 @@
       "name": "ground",
       "tileset": "volcano",
       "tiles": [
-        [1, 0, 39, 0, 2, 2, 1, 1, 0, 1, 0, 1, 58, 59, 60, 0, 1, 1, 0, 40, 0, 0, 0, 0, 1, 0, 1, 39, 0, 2],
-        [1, 0, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 58, 66, 60, 40, 0, 0, 1, 5, 0, 40, 1, 0, 0, 0, 1, 0, 1, 2],
-        [1, 0, 0, 4, 0, 1, 2, 40, 1, 2, 2, 2, 58, 59, 60, 0, 1, 2, 0, 2, 1, 1, 1, 1, 1, 40, 1, 1, 0, 0],
-        [2, 1, 2, 36, 37, 37, 37, 37, 38, 39, 5, 39, 58, 63, 60, 40, 4, 0, 2, 0, 36, 37, 37, 37, 37, 38, 2, 5, 2, 4],
-        [2, 2, 0, 45, 46, 46, 46, 46, 47, 5, 5, 39, 58, 59, 60, 0, 0, 2, 0, 2, 45, 46, 46, 46, 46, 47, 0, 3, 40, 0],
-        [2, 2, 1, 45, 46, 46, 46, 46, 47, 5, 71, 5, 58, 59, 60, 1, 2, 1, 0, 1, 54, 55, 48, 55, 55, 56, 0, 0, 1, 1],
-        [1, 0, 39, 54, 55, 48, 55, 55, 56, 70, 5, 0, 58, 59, 60, 2, 1, 4, 3, 1, 2, 1, 15, 2, 40, 2, 1, 39, 0, 2],
-        [40, 0, 2, 0, 1, 15, 39, 0, 0, 0, 39, 0, 58, 59, 53, 50, 50, 51, 40, 2, 1, 2, 41, 24, 24, 24, 24, 24, 24, 24],
-        [2, 40, 1, 1, 5, 25, 1, 39, 1, 1, 1, 0, 58, 59, 63, 65, 59, 60, 5, 5, 71, 0, 25, 2, 2, 2, 0, 0, 1, 0],
-        [24, 24, 24, 24, 24, 44, 34, 3, 4, 0, 2, 1, 67, 68, 68, 61, 59, 60, 39, 39, 5, 1, 25, 4, 0, 39, 39, 1, 40, 2],
-        [2, 1, 2, 2, 2, 0, 25, 1, 0, 0, 2, 2, 0, 2, 2, 58, 63, 60, 39, 70, 71, 5, 25, 2, 0, 2, 0, 1, 2, 1],
-        [4, 2, 1, 1, 0, 1, 25, 0, 3, 0, 0, 0, 1, 1, 2, 58, 59, 60, 70, 71, 39, 0, 25, 1, 1, 1, 1, 1, 40, 1],
-        [2, 1, 2, 1, 2, 40, 32, 24, 24, 24, 24, 24, 24, 24, 24, -1, -1, -1, 24, 24, 24, 24, 35, 2, 2, 0, 2, 2, 0, 2],
-        [2, 39, 1, 0, 0, 0, 1, 40, 1, 1, 0, 2, 1, 0, 2, 58, 63, 60, 2, 2, 0, 2, 2, 2, 1, 1, 0, 1, 1, 1],
-        [1, 2, 1, 40, 0, 2, 2, 2, 0, 0, 2, 2, 1, 2, 1, 58, 59, 60, 1, 0, 2, 40, 2, 2, 0, 39, 4, 3, 2, 0],
-        [1, 1, 2, 0, 4, 1, 2, 4, 0, 0, 2, 0, 0, 0, 2, 58, 65, 60, 1, 1, 2, 0, 1, 1, 0, 2, 1, 0, 0, 2],
-        [1, 4, 2, 2, 0, 2, 1, 2, 0, 40, 40, 40, 1, 0, 1, 58, 63, 60, 2, 0, 0, 40, 1, 0, 2, 2, 39, 0, 2, 0],
-        [2, 1, 0, 0, 1, 2, 40, 0, 0, 2, 1, 2, 3, 2, 1, 58, 59, 60, 2, 2, 2, 1, 2, 0, 2, 1, 1, 0, 3, 1]
+        [2, 2, 2, 0, 2, 2, 2, 1, 1, 0, 1, 1, 58, 59, 60, 1, 2, 1, 40, 0, 2, 2, 2, 0, 0, 2, 2, 1, 2, 1],
+        [0, 1, 0, 2, 40, 2, 2, 0, 39, 4, 3, 2, 58, 59, 60, 1, 1, 2, 0, 4, 1, 2, 4, 0, 0, 2, 0, 0, 0, 2],
+        [3, 1, 1, 2, 0, 1, 1, 0, 2, 1, 0, 0, 58, 63, 60, 1, 4, 2, 2, 0, 2, 1, 2, 0, 40, 40, 40, 1, 0, 1],
+        [2, 2, 0, 36, 37, 37, 37, 37, 38, 39, 5, 0, 58, 66, 60, 1, 0, 2, 2, 39, 36, 37, 37, 37, 37, 38, 0, 2, 0, 2],
+        [1, 0, 0, 45, 46, 46, 46, 46, 47, 5, 5, 39, 58, 59, 60, 2, 40, 0, 0, 2, 45, 46, 46, 46, 46, 47, 1, 2, 3, 2],
+        [1, 1, 2, 45, 46, 46, 46, 46, 47, 5, 71, 5, 58, 59, 60, 2, 1, 2, 0, 2, 54, 55, 48, 55, 55, 56, 1, 1, 0, 3],
+        [1, 2, 1, 54, 55, 48, 55, 55, 56, 70, 5, 0, 58, 59, 60, 1, 0, 2, 0, 4, 39, 0, 15, 40, 39, 1, 1, 2, 0, 2],
+        [0, 2, 0, 1, 2, 15, 1, 1, 0, 0, 39, 0, 58, 59, 53, 50, 50, 51, 0, 0, 0, 1, 41, 24, 24, 24, 24, 24, 24, 24],
+        [0, 2, 0, 2, 1, 25, 2, 2, 1, 2, 0, 3, 58, 63, 65, 59, 59, 60, 5, 5, 71, 2, 25, 0, 4, 1, 4, 0, 0, 2],
+        [24, 24, 24, 24, 24, 44, 34, 0, 2, 1, 1, 0, 67, 68, 68, 61, 59, 60, 39, 39, 5, 4, 25, 2, 0, 0, 0, 0, 0, 1],
+        [1, 39, 0, 1, 2, 2, 25, 1, 2, 0, 0, 4, 0, 1, 39, 58, 65, 60, 39, 70, 71, 5, 25, 0, 40, 1, 0, 2, 1, 40],
+        [0, 3, 1, 0, 0, 2, 25, 39, 2, 2, 1, 0, 1, 0, 0, 58, 59, 60, 70, 71, 39, 39, 25, 39, 0, 40, 0, 2, 0, 2],
+        [40, 2, 2, 2, 3, 1, 32, 24, 24, 24, 24, 24, 24, 24, 24, -1, -1, -1, 24, 24, 24, 24, 35, 5, 2, 2, 0, 2, 40, 0],
+        [1, 2, 2, 2, 1, 1, 2, 40, 0, 0, 4, 0, 0, 1, 0, 58, 65, 60, 0, 0, 1, 1, 2, 4, 0, 39, 0, 1, 0, 0],
+        [0, 2, 1, 1, 5, 1, 0, 0, 1, 0, 2, 1, 2, 1, 0, 58, 66, 60, 2, 2, 0, 2, 1, 2, 0, 2, 40, 2, 2, 0],
+        [2, 2, 0, 5, 0, 0, 1, 5, 2, 0, 1, 5, 39, 1, 1, 58, 59, 60, 2, 5, 1, 2, 1, 2, 2, 2, 0, 40, 0, 0],
+        [0, 2, 1, 40, 0, 0, 0, 0, 2, 1, 1, 0, 0, 2, 0, 58, 59, 60, 39, 1, 1, 2, 0, 0, 3, 0, 0, 1, 0, 0],
+        [4, 2, 1, 40, 2, 2, 1, 2, 1, 1, 0, 0, 2, 2, 3, 58, 59, 60, 2, 2, 0, 1, 0, 2, 2, 0, 2, 2, 0, 40]
       ]
     },
     {
@@ -928,30 +928,66 @@
     { "prefab": "props/volcano/obsidian_right_small", "at": [15.993, 3.9590000000000005] },
     { "prefab": "props/volcano/obsidian_right_large", "at": [17.262999999999998, 4.078] },
     {
-      "id": "charmander_1",
-      "prefab": "pokemon/charmander",
-      "at": [9.6, 13.4],
+      "id": "slugma_1",
+      "prefab": "pokemon/slugma",
+      "at": [10.6, 7.864],
       "components": {
         "creature": { "level": [9, 11] },
-        "interactable": { "interaction": "wild_battle", "name": "Charmander" }
+        "interactable": { "interaction": "wild_battle", "name": "Slugma" }
       }
     },
     {
-      "id": "charmander_2",
-      "prefab": "pokemon/charmander",
-      "at": [19.8, 9.8],
+      "id": "slugma_2",
+      "prefab": "pokemon/slugma",
+      "at": [19.6, 10.064],
       "components": {
         "creature": { "level": [9, 11] },
         "interactable": { "interaction": "wild_ambush", "radius": 1.5, "trigger": "proximity" }
       }
     },
     {
-      "id": "charmeleon_1",
-      "prefab": "pokemon/charmeleon",
-      "at": [25.6, 9.0],
+      "id": "numel_1",
+      "prefab": "pokemon/numel",
+      "at": [7.6, 13.858],
+      "components": {
+        "creature": { "level": [9, 11] },
+        "interactable": { "interaction": "wild_battle", "name": "Numel" }
+      }
+    },
+    {
+      "id": "houndour_1",
+      "prefab": "pokemon/houndour",
+      "at": [24.2, 9.492],
       "components": {
         "creature": { "level": [9, 10] },
-        "interactable": { "interaction": "wild_battle", "name": "Charmeleon" }
+        "interactable": { "interaction": "wild_battle", "name": "Houndour" }
+      }
+    },
+    {
+      "id": "houndour_2",
+      "prefab": "pokemon/houndour",
+      "at": [26.8, 9.292],
+      "components": {
+        "creature": { "level": [9, 11] },
+        "interactable": { "interaction": "wild_battle", "name": "Houndour" }
+      }
+    },
+    {
+      "id": "magmar_1",
+      "prefab": "pokemon/magmar",
+      "at": [18.9, 7.269],
+      "components": {
+        "creature": { "level": [11, 12] },
+        "interactable": { "interaction": "wild_battle", "name": "Magmar" }
+      }
+    },
+    {
+      "id": "camerupt_1",
+      "prefab": "pokemon/camerupt",
+      "at": [22.8, 14.257],
+      "components": {
+        "creature": { "level": [12, 14] },
+        "interactable": { "interaction": "wild_battle", "name": "Camerupt" }
       }
     },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [7.563, 7.366] },
@@ -960,18 +996,18 @@
     { "prefab": "props/volcano/rock_magma", "at": [18.321, 8.498999999999999] },
     { "prefab": "props/volcano/grass_ash", "at": [7.329000000000001, 10.052] },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [1.763, 5.470000000000001] },
-    { "prefab": "props/volcano/grass_ash", "at": [26.861, 9.851] },
-    { "prefab": "props/volcano/rock_volcanic_medium", "at": [10.927, 8.317] },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [22.791, 13.493] },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [21.080000000000002, 9.125] },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [10.945, 6.14] },
+    { "prefab": "props/volcano/grass_ash", "at": [21.372999999999998, 9.784] },
+    { "prefab": "props/volcano/rock_volcanic_small", "at": [9.552, 6.434] },
+    { "prefab": "props/volcano/rock_magma", "at": [15.341, 6.516] },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [14.083000000000002, 10.328] },
-    { "prefab": "props/volcano/rock_volcanic_medium", "at": [16.791999999999998, 6.606999999999999] },
-    { "prefab": "props/volcano/rock_volcanic_small", "at": [27.604000000000003, 12.163] },
-    { "prefab": "props/volcano/rock_volcanic_medium", "at": [19.195, 7.128] },
-    { "prefab": "props/volcano/grass_ash", "at": [27.479000000000003, 4.925] },
+    { "prefab": "props/volcano/rock_magma", "at": [3.207, 7.7989999999999995] },
+    { "prefab": "props/volcano/rock_volcanic_small", "at": [20.196, 7.705] },
     { "prefab": "props/volcano/rock_volcanic_small", "at": [18.403, 14.362] },
-    { "prefab": "props/volcano/rock_magma", "at": [24.104, 9.919] },
+    { "prefab": "props/volcano/bush_scorched_small", "at": [27.464, 5.016] },
+    { "prefab": "props/volcano/rock_volcanic_small", "at": [11.26, 3.7439999999999998] },
+    { "prefab": "props/volcano/rock_volcanic_small", "at": [19.442, 11.315000000000001] },
+    { "prefab": "props/volcano/rock_volcanic_medium", "at": [19.643, 4.976] },
+    { "prefab": "props/volcano/rock_magma", "at": [10.741, 5.484] },
     { "prefab": "props/blocker", "at": [3.0875, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [8.9125, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [3.1625, 3.75], "components": { "collider": { "size": [0.125, 0.3] } } },
@@ -997,8 +1033,8 @@
     { "prefab": "props/blocker", "at": [6.0, 3.2], "components": { "collider": { "size": [4.0, 0.125] } } },
     { "prefab": "props/blocker", "at": [3.0875, 6.0], "components": { "collider": { "size": [0.125, 2.0] } } },
     { "prefab": "props/blocker", "at": [8.9125, 6.0], "components": { "collider": { "size": [0.125, 2.0] } } },
-    { "prefab": "props/blocker", "at": [4.65, 6.925], "components": { "collider": { "size": [1.3, 0.35] } } },
-    { "prefab": "props/blocker", "at": [6.85, 6.925], "components": { "collider": { "size": [2.3, 0.35] } } },
+    { "prefab": "props/blocker", "at": [4.5625, 6.925], "components": { "collider": { "size": [1.125, 0.35] } } },
+    { "prefab": "props/blocker", "at": [6.9375, 6.925], "components": { "collider": { "size": [2.125, 0.35] } } },
     { "prefab": "props/blocker", "at": [20.0875, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [25.9125, 4.0], "components": { "collider": { "size": [0.125, 0.3] } } },
     { "prefab": "props/blocker", "at": [20.1625, 3.75], "components": { "collider": { "size": [0.125, 0.3] } } },
@@ -1024,8 +1060,8 @@
     { "prefab": "props/blocker", "at": [23.0, 3.2], "components": { "collider": { "size": [4.0, 0.125] } } },
     { "prefab": "props/blocker", "at": [20.0875, 5.0], "components": { "collider": { "size": [0.125, 1.0] } } },
     { "prefab": "props/blocker", "at": [25.9125, 5.0], "components": { "collider": { "size": [0.125, 1.0] } } },
-    { "prefab": "props/blocker", "at": [21.65, 5.925], "components": { "collider": { "size": [1.3, 0.35] } } },
-    { "prefab": "props/blocker", "at": [23.85, 5.925], "components": { "collider": { "size": [2.3, 0.35] } } },
+    { "prefab": "props/blocker", "at": [21.5625, 5.925], "components": { "collider": { "size": [1.125, 0.35] } } },
+    { "prefab": "props/blocker", "at": [23.9375, 5.925], "components": { "collider": { "size": [2.125, 0.35] } } },
     {
       "prefab": "props/blocker",
       "at": [15.5, 12.120000000000001],

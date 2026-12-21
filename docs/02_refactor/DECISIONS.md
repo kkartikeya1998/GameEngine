@@ -2028,8 +2028,8 @@ The body is `0.5 * height^0.6` tiles, from 0.28 to 1.5; `import_pokemon.py` writ
 ### D210: Seven Pokemon live in each biome, in four rarities · **Accepted** (owner, 2026-12-21) · wild_pokemon WP04–WP06
 Common in all three maps, uncommon in two, rare in one, ultra rare one at one spot. Who: [POKEMON.md](../20_wild_pokemon/POKEMON.md); the owner put Muk for Quagsire, Lapras for Piloswine and Dratini for Lapras.
 
-### D211: A biome's rarities are in its blueprint, which checks them · **Proposed** (session) · wild_pokemon WP06
-`make_sceneries.py` stops if the placements don't match. The game has no use for them yet.
+### D211: A biome's rarities are in its blueprint, which checks them · **Accepted** (owner, 2026-12-21) · wild_pokemon WP06
+The table `WILD` has each species' rarity, levels and maps. `make_sceneries.py` stops, and paints nothing, if the placements don't match. The game has no use for them yet.
 *Alternative:* an asset kind of its own: for a game that shows or rolls rarities.
 
 ### D212: Caught and beaten Pokemon come back when the map is entered again · **Proposed** (session) · wild_pokemon WP06
@@ -2071,3 +2071,12 @@ the pack's `boulder-toss` by a script, and `clips.json` can now move a clip's pi
 The folder's `ShadowSize` is small, as a Spearow's, so a horse of 1 m had a box 0.19 tiles wide, narrower than a Squirtle's (0.24), and a shadow as narrow. A move could go past where its body is drawn. `SHADOW_SIZES` in `import_pokemon.py`
 names the Pokemon whose folder is overruled: only Ponyta, now 0.33 wide. The other small ones (Oddish, Starly, Spearow, Zubat) are small.
 *Alternative:* the box from the width of the body for all: it would change every Pokemon there is.
+
+### D223: The stairs of a platform are open for 0.75 tiles · **Accepted** (owner, 2026-12-21) · wild_pokemon WP06, changes the 0.4 of SN03
+Wider than the widest Pokemon (Dragonair, 0.66), as the player may become one: from about a Lairon up (0.44) nobody fitted, and 13 items on eight maps couldn't be reached. The steps are still drawn 0.4 wide, so a large one is drawn over the cliff beside them.
+`preview_scene.py --check` walks every map with the player's box and with the widest one.
+*Alternative:* wider steps in the art of five biomes.
+
+### D224: An ultra rare Pokemon stays within a tile of its spot · **Accepted** (owner, 2026-12-21) · wild_pokemon WP06, adds to D210
+By `wander.allowedTiles`, the nine tiles around its place. A wanderer goes up to two tiles at a time from wherever it is, so it would leave its spot within minutes. The others wander as before.
+*Alternative:* it wanders too, and "one spot" is only where it starts.
