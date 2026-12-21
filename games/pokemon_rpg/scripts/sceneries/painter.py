@@ -38,6 +38,20 @@ EDGE_CORNER = {key: (72 + i, 90 + i) for i, key in enumerate(_EDGE)}
 MANY_CORNERS = {corners: 80 + i for i, corners in enumerate(_PAIRS + _TRIPLES)}
 WATER_CORNERS = {("nw", "se"): 98, ("ne", "sw"): 99}
 
+# Where a platform's edge is drawn: boxes (left, top, right, bottom) in px of a tile, for its left side; the right side is
+# the mirror image. The corners are round, so theirs are steps. The biomes differ by 3 px at most.
+EDGE_TOP = (0, 3, 40, 8)
+EDGE_SIDE = (1, 0, 6, 40)
+EDGE_CLIFF = (0, 23, 40, 37)
+CORNER_TOP = ((1, 28, 6, 40), (4, 18, 9, 30), (8, 13, 13, 22), (12, 8, 17, 15), (16, 5, 22, 11), (21, 3, 40, 8))
+CORNER_CLIFF = ((1, 0, 6, 12), (4, 8, 9, 24), (9, 13, 15, 29), (15, 18, 21, 33), (21, 23, 40, 37))
+STAIRS = (12, 28)       # px from left to right that are open in the cliff
+
+# What a tree of a forest blocks around its foot (tiles): to each side, and behind it. Then the same for something low.
+TREE_FOOT = (0.55, 0.7)
+LOW_FOOT = (0.4, 0.3)
+FINE = 4                # a forest's wall is made of quarters of a tile
+
 
 class Scenery:
     def __init__(self, scene_id: str, name: str, biome: str, rows: list, seed: int = 1):
@@ -81,11 +95,13 @@ class Scenery:
 
     def block(self, x: float, y: float, width: float, height: float):
         """An invisible wall: its top left corner and size."""
-        self.entities.append(("", "props/blocker", x + width / 2, y + height, {"collider.size": [width, height]}))
+        self.entities.append(("", "props/blocker", round(x + width / 2, 4), round(y + height, 4),
+                              {"collider.size": [round(width, 4), round(height, 4)]}))
 
     def forest(self, trees: dict, low: dict, across: float = 1.3, down: float = 0.85):
-        """Trees (prefab -> weight) on every T, and a wall around them. Where a crown would hide a path, something
+        """Trees (prefab -> weight) on every T, and a wall that follows them. Where a crown would hide a path, something
         `low` instead."""
+        feet = []
         row, y = 0, 0.9
         while y < self.height + 0.5:
             x = 0.35 + (across / 2 if row % 2 else 0)
@@ -98,11 +114,39 @@ class Scenery:
                     if hides:
                         py = int(py) + 0.97     # low enough down to stay off the path itself
                     self.put(self.pick(low if hides else trees), round(px, 3), round(py, 3), room=1.0)
+                    feet.append((px, py, *(LOW_FOOT if hides else TREE_FOOT)))
                 x += across
             y += down
             row += 1
-        for x, y, w, h in self.rectangles("T"):
-            self.block(x, y, w, h)
+
+        def blocked(cx, cy):
+            """The quarter (cx, cy) is at a tree's foot, or more than a tile inside the forest."""
+            if self.at(cx // FINE, cy // FINE) != "T":
+                return False
+            x, y = (cx + 0.5) / FINE, (cy + 0.5) / FINE
+            if any(abs(x - fx) <= side and fy - behind <= y <= fy for fx, fy, side, behind in feet):
+                return True
+            return all(self.at(int(math.floor(x + dx)), int(math.floor(y + dy))) in ("T", "")
+                       for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        cells = {(x, y) for y in range(self.height * FINE) for x in range(self.width * FINE) if blocked(x, y)}
+        # A slit of one quarter between two trees is no way in.
+        cells |= {(x + 1, y) for x, y in cells if (x + 2, y) in cells and self.at((x + 1) // FINE, y // FINE) == "T"}
+        for x, y, w, h in rectangles(cells):
+            self.block(x / FINE, y / FINE, w / FINE, h / FINE)
+
+    def group(self, things: dict, x: float, y: float, count: int, spread: float, gap: float = 0.5, on: str = "."):
+        """`count` things (prefab -> weight) close together around a place: denser in the middle, `gap` tiles apart."""
+        placed = []
+        for _ in range(count * 80):
+            if len(placed) == count:
+                break
+            at = (round(self.random.gauss(x, spread / 2), 3), round(self.random.gauss(y, spread / 2.6), 3))
+            around = {self.at(int(at[0] + dx), int(at[1] + dy)) for dx in (-0.3, 0.3) for dy in (-0.25, 0)}
+            if around <= set(on) and all(math.dist(at, p) >= gap for p in placed) and \
+                    all(math.dist(at, t[:2]) >= t[2] / 2 for t in self.taken):
+                placed.append(at)
+        for px, py in placed:
+            self.put(self.pick(things), px, py, room=1.0)
 
     def scatter(self, things: dict, count: int, on: str = ".", room: float = 0.7, edge: float = 0.25):
         """`count` things (prefab -> weight) at random places on tiles of the kinds `on`, `edge` tiles inside them."""
@@ -118,22 +162,6 @@ class Scenery:
 
     def pick(self, weights: dict) -> str:
         return self.random.choices(list(weights), list(weights.values()))[0]
-
-    def rectangles(self, kind: str) -> list:
-        """The tiles of a kind as few rectangles (x, y, width, height)."""
-        left = {(x, y) for y in range(self.height) for x in range(self.width) if self.at(x, y) == kind}
-        found = []
-        while left:
-            x, y = min(left, key=lambda c: (c[1], c[0]))
-            w = 1
-            while (x + w, y) in left:
-                w += 1
-            h = 1
-            while all((x + i, y + h) in left for i in range(w)):
-                h += 1
-            left -= {(x + i, y + j) for i in range(w) for j in range(h)}
-            found.append((x, y, w, h))
-        return found
 
     # ---- the tiles ----
 
@@ -188,43 +216,51 @@ class Scenery:
             return self.pick(self.ground_variants) if self.ground_variants else 0
         raise ValueError(f"{self.id}: '{kind}' at ({x}, {y}) is no kind of ground")
 
+    def edge(self, x: int, y: int, box: tuple, mirrored: bool = False):
+        """A wall in tile (x, y), its box in px of the tile."""
+        left, top, right, bottom = box
+        if mirrored:
+            left, right = SIZE - right, SIZE - left
+        self.block(x + left / SIZE, y + top / SIZE, (right - left) / SIZE, (bottom - top) / SIZE)
+
     def walls(self):
-        """What the tiles can't say, since a tile blocks as a whole: the thin edges of a platform (its cliff, the
-        bottom row, is a wall in the tileset) and the water beside a bridge."""
+        """The edges that are drawn inside a tile, which could only block as a whole: a platform's, with the cliff and
+        the gap of its stairs, and the water beside a bridge."""
+        for x, y, w, h in rectangles({(x, y) for y in range(self.height) for x in range(self.width)
+                                      if self.at(x, y) in ("P", "S")}):
+            if w < 3 or h < 2:
+                raise ValueError(f"{self.id}: the platform at ({x}, {y}) is {w}x{h} tiles; it needs 3x2")
+            right, bottom = x + w - 1, y + h - 1
+            for box in CORNER_TOP:
+                self.edge(x, y, box)
+                self.edge(right, y, box, mirrored=True)
+            for box in CORNER_CLIFF:
+                self.edge(x, bottom, box)
+                self.edge(right, bottom, box, mirrored=True)
+            self.edge(x + 1, y, (0, EDGE_TOP[1], (w - 2) * SIZE, EDGE_TOP[3]))
+            if h > 2:
+                for at, mirrored in ((x, False), (right, True)):
+                    self.edge(at, y + 1, (*EDGE_SIDE[:3], (h - 2) * SIZE), mirrored)
+            start = SIZE        # px from the platform's left side: the straight cliff, up to each stair
+            for stair in [i for i in range(w) if self.at(x + i, bottom) == "S"] + [None]:
+                end = (w - 1) * SIZE if stair is None else stair * SIZE + STAIRS[0]
+                if end > start:
+                    self.edge(x, bottom, (start, EDGE_CLIFF[1], end, EDGE_CLIFF[3]))
+                if stair is not None:
+                    start = stair * SIZE + STAIRS[1]
         thin = 0.12
         for y in range(self.height):
             for x in range(self.width):
-                kind = self.at(x, y)
-                if kind in ("P", "S"):
-                    if self.at(x, y - 1) not in ("P", "S"):
-                        self.block(x, y + 0.05, 1, thin)
-                    if kind == "S":
-                        self.block(x, y + 0.6, 0.3, 0.35)
-                        self.block(x + 0.7, y + 0.6, 0.3, 0.35)
-                elif kind == "=":
-                    if self.at(x, y - 1) == "~":
-                        self.block(x, y, 1, thin)
-                    if self.at(x, y + 1) == "~":
-                        self.block(x, y + 1 - thin, 1, thin)
-                    if self.at(x - 1, y) == "~":
-                        self.block(x, y, thin, 1)
-                    if self.at(x + 1, y) == "~":
-                        self.block(x + 1 - thin, y, thin, 1)
-        platforms = {}
-        for x in range(self.width):
-            for y in range(self.height):
-                if self.at(x, y) == "P":
-                    for side, dx in (("left", -1), ("right", 1)):
-                        if self.at(x + dx, y) not in ("P", "S"):
-                            platforms.setdefault((x, side), []).append(y)
-        for (x, side), ys in platforms.items():
-            run = [ys[0]]
-            for y in ys[1:] + [None]:
-                if y != run[-1] + 1 if y is not None else True:
-                    self.block(x + 0.08 if side == "left" else x + 1 - 0.08 - thin, run[0], thin, len(run))
-                    run = []
-                if y is not None:
-                    run.append(y)
+                if self.at(x, y) != "=":
+                    continue
+                if self.at(x, y - 1) == "~":
+                    self.block(x, y, 1, thin)
+                if self.at(x, y + 1) == "~":
+                    self.block(x, y + 1 - thin, 1, thin)
+                if self.at(x - 1, y) == "~":
+                    self.block(x, y, thin, 1)
+                if self.at(x + 1, y) == "~":
+                    self.block(x + 1 - thin, y, thin, 1)
 
     # ---- the file ----
 
@@ -291,6 +327,22 @@ class Scenery:
             head = json.dumps(layer)[:-1]
             layers.append(f'  {head}, "{key}": [\n   ' + ",\n   ".join(lines) + "\n  ]}")
         return json.dumps(data, indent=1)[:-2] + ',\n "layers": [\n' + ",\n".join(layers) + "\n ]\n}\n"
+
+
+def rectangles(cells: set) -> list:
+    """Cells as few rectangles (x, y, width, height)."""
+    left, found = set(cells), []
+    while left:
+        x, y = min(left, key=lambda c: (c[1], c[0]))
+        w = 1
+        while (x + w, y) in left:
+            w += 1
+        h = 1
+        while all((x + i, y + h) in left for i in range(w)):
+            h += 1
+        left -= {(x + i, y + j) for i in range(w) for j in range(h)}
+        found.append((x, y, w, h))
+    return found
 
 
 def prop(name: str, value) -> dict:

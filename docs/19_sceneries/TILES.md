@@ -11,11 +11,12 @@ can be painted in any of them. In a Tiled map 1 is added (0 is empty there).
 | 14–17, 23–26, 32–35, 41–44 | A path one tile wide. The letters in a name are the sides it goes on to | No |
 | 9–11, 18–20, 27–29 | An area of path: edges and corners. 12, 13, 21, 22: its inner corners | No |
 | 6–8, 31 | Variants of the area's middle, 19 | No |
-| 36–38, 45–47, 54–56, 48 | A raised platform and its stairs. The cliff is 54–56 | The cliff, as a wall |
+| 36–38, 45–47, 54–56, 48 | A raised platform and its stairs. The cliff is 54–56 | No: its edges are `props/blocker` entities (D205) |
 | 49–51, 58–60, 67–69 | Water, a frozen lake or lava, at least two tiles wide. 52, 53, 61, 62: its inner corners | As water, but the ice doesn't (D203) |
 | 63–66 | Variants of its middle, 59 | The same; of the ice only the hole, 66 |
 
-A whole tile blocks, not its picture. The thin edges of a platform are `props/blocker` entities.
+A tile only blocks as a whole, not its picture. The edges of a platform are drawn inside their tiles, so the painter puts `props/blocker` entities along them.
+Who paints a platform by hand in Tiled does the same.
 
 | Tile | Countryside | Cave | Frozen | Swamp | Volcano |
 |---|---|---|---|---|---|

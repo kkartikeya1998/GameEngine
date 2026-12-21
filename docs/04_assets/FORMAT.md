@@ -252,7 +252,7 @@ Walls and water block walkers by the whole tile; flyers cross water.
 ```
 
 For example, `"tiles": { "12": { "terrain": "wall" } }` makes tile 12 solid in every scene. `summer` has
-no entries; the biomes have walls (cliffs) and water ([their tiles](../19_sceneries/TILES.md)).
+no entries; the biomes have water ([their tiles](../19_sceneries/TILES.md)).
 
 **Animation set**: named clips, in one format for both kinds of sheet used today.
 

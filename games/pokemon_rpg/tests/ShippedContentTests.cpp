@@ -215,6 +215,34 @@ namespace
         return box->offsetZ + box->sizeZ;
     }
 
+    // A scene as the player finds it on foot: its map, and the boxes of what stands still and blocks.
+    struct Standing
+    {
+        Standing(const Fixture &f, const std::string &sceneId) : scene(f.scene(sceneId))
+        {
+            Registry players;
+            const auto player = f.content.prefabs.spawn(players, f.content.player, Vec2f{0.f, 0.f});
+            box = *players.get<CollisionComponent>(player);
+            SceneSpawner::spawnEntities(scene, world, f.content.prefabs);
+            for (const EntityID id : world.collect<CollisionComponent>())
+                if (world.get<CollisionComponent>(id)->solid && !world.has<WanderAIComponent>(id))
+                    solids.push_back(*TriggerContacts::boxOf(world, id));
+        }
+
+        AABB playerAt(float x, float y) const { return box.resolve(x, y); }
+
+        bool isFree(const AABB &at) const
+        {
+            return scene.map.inBounds(at) && scene.map.isWalkable(at) &&
+                   std::ranges::none_of(solids, [&](const AABB &solid) { return solid.intersects(at); });
+        }
+
+        const Scene &scene; // the fixture's content, which outlives the test's use of it
+        CollisionComponent box;
+        Registry world;
+        std::vector<AABB> solids;
+    };
+
     // The shipped player walks north into the solid box of `obstacle` (centred on it, from a tile below), on an
     // open map, and once it is stuck against it jumps if `jump`, still walking. True if after 2 s it is past the
     // box (its own box wholly north of it) and back on the ground.
@@ -1553,37 +1581,21 @@ TEST_SUITE("ShippedContent")
     // Walks the player's box over the scene in steps of 1/8 tile, without jumping, past what stands still.
     TEST_CASE("in every scene the player can walk from the default spawn to every other spawn and every warp")
     {
-        Fixture f;
+        const Fixture f;
         const float step = GameConfig{}.tileSize / 8.f;
-        const EntityID player = f.content.prefabs.spawn(f.registry, f.content.player, Vec2f{0.f, 0.f});
-        const CollisionComponent box = *f.registry.get<CollisionComponent>(player);
-
         for (const std::string &sceneId : f.sceneIds())
         {
             CAPTURE(sceneId);
-            const Scene &scene = f.scene(sceneId);
-            Registry world;
-            SceneSpawner::spawnEntities(scene, world, f.content.prefabs);
-            std::vector<AABB> solids;
+            const Standing standing{f, sceneId};
+            const Scene &scene = standing.scene;
             std::vector<AABB> goals;
-            for (const EntityID id : world.collect<CollisionComponent>())
-            {
-                const AABB at = *TriggerContacts::boxOf(world, id);
-                if (world.has<WarpComponent>(id))
-                    goals.push_back(at);
-                else if (world.get<CollisionComponent>(id)->solid && !world.has<WanderAIComponent>(id))
-                    solids.push_back(at);
-            }
-            const auto isFree = [&](const AABB &at)
-            {
-                return scene.map.inBounds(at) && scene.map.isWalkable(at) &&
-                       std::ranges::none_of(solids, [&](const AABB &solid) { return solid.intersects(at); });
-            };
+            for (const EntityID id : standing.world.collect<WarpComponent>())
+                goals.push_back(*TriggerContacts::boxOf(standing.world, id));
             for (const auto &[name, spawn] : scene.spawns)
             {
                 CAPTURE(name);
-                const AABB at = box.resolve(spawn.x, spawn.y);
-                CHECK(isFree(at));
+                const AABB at = standing.playerAt(spawn.x, spawn.y);
+                CHECK(standing.isFree(at));
                 goals.push_back(at);
             }
 
@@ -1596,8 +1608,8 @@ TEST_SUITE("ShippedContent")
             {
                 if (x < 0 || y < 0 || x >= columns || y >= rows || seen[static_cast<std::size_t>(y * columns + x)])
                     return;
-                const AABB at = box.resolve(static_cast<float>(x) * step, static_cast<float>(y) * step);
-                if (!isFree(at))
+                const AABB at = standing.playerAt(static_cast<float>(x) * step, static_cast<float>(y) * step);
+                if (!standing.isFree(at))
                     return;
                 seen[static_cast<std::size_t>(y * columns + x)] = true;
                 for (std::size_t i = 0; i < goals.size(); ++i)
@@ -1619,6 +1631,22 @@ TEST_SUITE("ShippedContent")
             for (std::size_t i = 0; i < goals.size(); ++i)
                 CHECK_MESSAGE(reached[i], "can't reach what is at (" << goals[i].x << ", " << goals[i].y << ")");
         }
+    }
+
+    // SN03: the cliff's tiles blocked as a whole, also the grass on the platform above the drawn cliff.
+    TEST_CASE("a platform blocks where its edge is drawn, and not on the grass beside it")
+    {
+        const Fixture f;
+        const Standing standing{f, "swamp/route_1"};
+        const float tile = GameConfig{}.tileSize;
+        const auto isFree = [&](float x, float y) { return standing.isFree(standing.playerAt(x * tile, y * tile)); };
+        // The west platform is 7 x 4 tiles from (2, 3), its stairs in the middle of its fourth column.
+        CHECK(isFree(6.5f, 6.6f));        // on it, above the cliff
+        CHECK_FALSE(isFree(6.5f, 6.9f));  // the cliff
+        CHECK(isFree(6.5f, 7.2f));        // below it
+        CHECK(isFree(5.5f, 6.9f));        // the stairs
+        CHECK_FALSE(isFree(6.f, 3.2f));   // its upper edge
+        CHECK(isFree(2.1f, 3.3f));        // outside the round corner
     }
 
     TEST_CASE("no warp of any scene leads onto another warp")

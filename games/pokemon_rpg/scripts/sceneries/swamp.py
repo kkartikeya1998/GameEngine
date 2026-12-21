@@ -3,8 +3,11 @@ from .painter import Scenery
 
 TREES = {"tree_swamp_large": 5, "tree_swamp_small": 4, "tree_dead_roots": 1}
 LOW = {"stump_mossy": 2, "rock_mossy_large": 3, "reeds_cattails": 3, "mushroom_large": 2}   # where a crown would hide a path
-UNDERGROWTH = {"mushrooms_small": 3, "mushrooms_glow": 2, "glow_plant": 2, "rock_mossy_small": 4,
-               "rock_mossy_medium": 2, "stump_mossy": 1, "reeds": 2}
+MUSHROOMS = {"mushrooms_small": 5, "mushrooms_glow": 4, "mushroom_large": 1}
+REEDS = {"reeds": 3, "reeds_cattails": 2}
+# What stands alone, here and there.
+SINGLE = {"rock_mossy_small": 8, "rock_mossy_medium": 4, "stump_mossy": 2, "mushrooms_small": 1, "mushrooms_glow": 1,
+          "glow_plant": 1}
 
 
 def ground(scene: Scenery):
@@ -81,7 +84,15 @@ def route_1() -> Scenery:
     s.wild("bulbasaur_1", "bulbasaur", 26.6, 8.2, (3, 5), ambush=1.5)
     s.wild("bulbasaur_2", "bulbasaur", 5.0, 14.6, (3, 4))
     s.wild("squirtle_1", "squirtle", 24.4, 13.6, (4, 5))
-    s.scatter(UNDERGROWTH, 60)
+    # What grows together: the mushroom ground in the south east, a few glowing ones by the water, light plants, reeds.
+    s.group(MUSHROOMS, 26.8, 11.3, 17, 1.7, gap=0.42)
+    s.group({"mushrooms_glow": 1}, 16.6, 9.8, 5, 0.9, gap=0.42)
+    s.group({"glow_plant": 1}, 2.6, 10.0, 4, 1.0, gap=0.6)
+    s.group({"glow_plant": 1}, 22.4, 2.9, 5, 1.6, gap=0.6)
+    s.group(REEDS, 10.6, 2.9, 5, 1.2)
+    s.group(REEDS, 19.4, 6.4, 5, 1.2)
+    s.group(REEDS, 11.2, 13.6, 6, 1.4)
+    s.scatter(SINGLE, 24, room=1.0)
     return s
 
 

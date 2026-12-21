@@ -1,6 +1,6 @@
 # Sceneries plan
 
-Status: **active** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D204 in [DECISIONS.md](../02_refactor/DECISIONS.md).
+Status: **active** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D205 in [DECISIONS.md](../02_refactor/DECISIONS.md).
 Branch: `sceneries`, from `state_cleanup`. Commits: `[Sceneries SNNN] <summary>`. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -21,7 +21,7 @@ The art was: the grid, the frames and the numbering of the tiles hold. The data 
 | Sheets: frames were `{x, y, w, h}`, and `pixelsPerTile` was missing: the game wouldn't start | `[x, y, w, h]`, 40 |
 | Images were named in `textures/objects/`, which the project doesn't have | `textures/tiles/`, with the others |
 | Twelve prop names are there twice, e.g. `barrel` in two biomes | `props/<biome>/<name>` |
-| No tile blocked: one could walk through cliffs, water and lava | Terrain in the tilesets |
+| No tile blocked: one could walk through cliffs, water and lava | Terrain in the tilesets for water and lava, walls along the edges for cliffs (D205) |
 | `sortOffset` copied from the older art, which is six times as large: bushes were always behind the player, and a player at the upper end of `walkway_v` or `bridge_charred_v` was hidden under it | From the foot of the art; what lies flat is in the layer `terrain` |
 | Colliders at the lower edge of the frame, up to 11 px below the foot of the art | At the foot. Houses, ponds, the tent and the campfire have a better size |
 | No tile where a wide path meets a narrow one | 28 junction tiles, made from the drawn ones |
@@ -51,4 +51,8 @@ old route_1 ── countryside/route_1 ── countryside/village ── country
 
 ## Agreed look
 
-Nothing yet (SN03).
+From the owner's feedback on `swamp/route_1` (2026-12-21), for every scenery:
+
+- How much stands there, the paths (one tile wide), the sizes and the size of the map (30 x 18) are right.
+- **What grows, grows together**: most mushrooms in one part of the scene, close to each other; a single one here and there. The same for other plants (`Scenery.group`).
+- **Nothing blocks where nothing is drawn** (D205).

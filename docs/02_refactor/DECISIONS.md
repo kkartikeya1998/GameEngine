@@ -2004,3 +2004,7 @@ Lava is `water` for the engine: flyers cross it. The frozen lake is drawn as sol
 ### D204: Under a bridge lies the same picture from a tileset without terrain · **Proposed** (session) · sceneries SN01
 The strongest terrain of all layers counts, so nothing laid over water makes it walkable. `<biome>_crossing` is the same image with nothing in `tiles`, used for the cells under a bridge.
 *Alternatives:* a `bridge` terrain in the engine that beats water: C++ for what content can say; copies of the water tiles in the image.
+
+### D205: Edges drawn inside a tile are walls of their own, not terrain · **Accepted** (owner, 2026-12-21: nothing invisible may block); how is **Proposed** (session) · sceneries SN03
+A tile blocks as a whole, so the cliff's tiles also stopped the player on the grass above it. The cliffs are `ground` now, and the painter puts `props/blocker` boxes along the drawn edge, with steps at the round corners. A forest's wall follows the feet of its trees.
+*Alternative:* a collision shape for each tile in the tileset and the engine: better for maps painted by hand, but C++ for what boxes can say.
