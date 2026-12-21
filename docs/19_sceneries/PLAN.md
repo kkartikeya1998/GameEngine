@@ -1,6 +1,6 @@
 # Sceneries plan
 
-Status: **done, tests pending** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D205 in [DECISIONS.md](../02_refactor/DECISIONS.md).
+Status: **done, tests pending** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D207 in [DECISIONS.md](../02_refactor/DECISIONS.md).
 Branch: `sceneries`, from `state_cleanup`. Commits: `[Sceneries SNNN] <summary>`. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -40,6 +40,8 @@ The art was: the grid, the frames and the numbering of the tiles hold. The data 
 | SN08 | Volcano: `route_1`, `village` (among the ruins), `route_2` | M |
 | SN09 | The whole way walked and corrected; documents | S |
 | SN10 | Signposts that say where one is and what lies which way (owner) | S |
+| SN11 | More objects for each biome (owner): slanting crystals and stones, houses, logs along the vertical axis, flora. Drawn, approved, then in the sheets and as prefabs | M |
+| SN12 | The new objects in the sceneries, through the blueprints | M |
 
 ## The way through
 

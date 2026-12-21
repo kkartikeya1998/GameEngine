@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "house_ochre_tall", "sortOffset": -7 },
+    "collider": { "offset": [0, -7], "size": [52, 22] }
+  }
+}

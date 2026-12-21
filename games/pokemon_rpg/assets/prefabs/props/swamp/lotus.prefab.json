@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "lotus", "layer": "terrain" }
+  }
+}

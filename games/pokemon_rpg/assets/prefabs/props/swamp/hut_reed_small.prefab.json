@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "hut_reed_small", "sortOffset": -7 },
+    "collider": { "offset": [0, -7], "size": [46, 22] }
+  }
+}

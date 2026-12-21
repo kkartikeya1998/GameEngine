@@ -25,6 +25,13 @@ python games/pokemon_rpg/scripts/preview_scene.py --check                       
 A signpost (`s.put("signpost...")`) can be read: the scene's name, then what lies which way. The painter writes that into
 `assets/interactions/signs/<scene>.interaction.json` from the names and `s.exit` (D206). After renaming a scene, paint them all, as its neighbours name it too.
 
+## Make or change an object
+
+The first 112 objects are the owner's art. The later ones (SN11) are drawn by `games/pokemon_rpg/scripts/make_scenery_objects.py` from `scenery_objects/<biome>.py`: a function
+for each, its colours and sizes in it, and what blocks (`Art.blocks`, which walls, trunks and logs set by themselves). It writes the lower part of
+`<Biome>_Objects.png`, the frames and the prefabs again each time, so don't edit those by hand. The upper part of the image stays as it is.
+[new_objects/](new_objects/) shows them all beside some of the first ones: `make_scenery_objects.py --boards docs/19_sceneries/new_objects`.
+
 ## Names
 
 | What | Where |

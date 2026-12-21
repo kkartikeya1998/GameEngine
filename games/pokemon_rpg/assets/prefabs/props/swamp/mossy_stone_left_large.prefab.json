@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "mossy_stone_left_large", "sortOffset": -5 },
+    "collider": { "offset": [0, -5], "size": [28, 9] }
+  }
+}

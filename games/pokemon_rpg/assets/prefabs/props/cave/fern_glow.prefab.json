@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "fern_glow", "sortOffset": -7 }
+  }
+}

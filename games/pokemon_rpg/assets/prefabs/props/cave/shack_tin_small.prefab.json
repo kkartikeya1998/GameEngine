@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "shack_tin_small", "sortOffset": -6 },
+    "collider": { "offset": [0, -6], "size": [42, 22] }
+  }
+}

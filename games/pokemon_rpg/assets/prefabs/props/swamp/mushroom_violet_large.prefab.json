@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "mushroom_violet_large", "sortOffset": -4 },
+    "collider": { "offset": [0, -4], "size": [30, 8] }
+  }
+}

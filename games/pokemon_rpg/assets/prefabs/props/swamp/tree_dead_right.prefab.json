@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "tree_dead_right", "sortOffset": -3 },
+    "collider": { "offset": [0, -3], "size": [18, 7] }
+  }
+}

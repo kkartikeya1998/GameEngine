@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "mushrooms_pink_left", "sortOffset": -3 }
+  }
+}

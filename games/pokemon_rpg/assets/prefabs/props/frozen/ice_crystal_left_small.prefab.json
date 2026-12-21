@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "ice_crystal_left_small", "sortOffset": -2 },
+    "collider": { "offset": [0, -2], "size": [13, 8] }
+  }
+}

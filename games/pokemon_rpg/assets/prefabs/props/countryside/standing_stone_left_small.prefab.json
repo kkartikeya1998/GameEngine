@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "standing_stone_left_small", "sortOffset": -3 },
+    "collider": { "offset": [0, -3], "size": [12, 6] }
+  }
+}

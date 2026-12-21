@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "cabin_green_gable", "sortOffset": -8 },
+    "collider": { "offset": [0, -8], "size": [58, 22] }
+  }
+}

@@ -2012,3 +2012,7 @@ A tile blocks as a whole, so the cliff's tiles also stopped the player on the gr
 ### D206: A signpost says the scene's name and what lies which way, written by the painter · **Accepted** (owner, 2026-12-21: what it says); how is **Proposed** (session) · sceneries SN10
 Every signpost of a scenery runs `signs/<scene>`, one interaction for each scene, which `make_sceneries.py` writes from the names and the exits. So it can't differ from the way the exits lead. With four exits it has two pages, as the box holds four lines.
 *Alternative:* a text for each signpost by hand: they could say different things, but 34 of them to keep right when an exit moves.
+
+### D207: The new objects of a biome go into the image it has, not into one of their own · **Accepted** (owner, 2026-12-21); how is **Proposed** (session) · sceneries SN11
+`make_scenery_objects.py` draws them and writes them below the owner's art in `<Biome>_Objects.png`, with their frames and prefabs. The owner's part of the image is never touched.
+*Alternative:* an extension pack for each biome (a second image and sheet): the owner prefers one place for all.

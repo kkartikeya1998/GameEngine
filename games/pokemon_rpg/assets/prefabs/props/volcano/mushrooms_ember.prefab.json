@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "mushrooms_ember", "sortOffset": -5 }
+  }
+}

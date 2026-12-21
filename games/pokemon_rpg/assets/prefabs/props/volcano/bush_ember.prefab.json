@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "bush_ember", "sortOffset": -12 },
+    "collider": { "offset": [0, -12], "size": [24, 8] }
+  }
+}

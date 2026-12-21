@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "tree_poplar", "sortOffset": -3 },
+    "collider": { "offset": [0, -3], "size": [8, 6] }
+  }
+}

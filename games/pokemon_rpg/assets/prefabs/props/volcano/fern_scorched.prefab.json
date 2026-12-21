@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "fern_scorched", "sortOffset": -3 }
+  }
+}

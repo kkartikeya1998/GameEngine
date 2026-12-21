@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "igloo", "sortOffset": -7 },
+    "collider": { "offset": [0, -7], "size": [62, 22] }
+  }
+}

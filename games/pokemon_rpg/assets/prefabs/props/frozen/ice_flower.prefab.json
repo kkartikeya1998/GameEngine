@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "ice_flower", "sortOffset": -3 }
+  }
+}

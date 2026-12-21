@@ -1,0 +1,6 @@
+{
+  "components": {
+    "sprite": { "sheet": "volcano_objects", "frame": "crystal_lava_left_large", "sortOffset": -4 },
+    "collider": { "offset": [0, -4], "size": [27, 8] }
+  }
+}

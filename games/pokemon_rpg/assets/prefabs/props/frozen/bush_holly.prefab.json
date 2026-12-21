@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "frozen_objects", "frame": "bush_holly", "sortOffset": -4 }
+  }
+}

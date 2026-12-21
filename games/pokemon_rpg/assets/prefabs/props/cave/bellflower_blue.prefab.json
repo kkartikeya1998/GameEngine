@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "cave_objects", "frame": "bellflower_blue", "sortOffset": -3 }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "countryside_objects", "frame": "tulips", "sortOffset": -3 }
+  }
+}

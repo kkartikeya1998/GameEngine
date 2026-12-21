@@ -1,0 +1,5 @@
+{
+  "components": {
+    "sprite": { "sheet": "swamp_objects", "frame": "log_floating_vertical", "layer": "terrain" }
+  }
+}
