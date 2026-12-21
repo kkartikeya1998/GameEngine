@@ -1,6 +1,6 @@
 // Tests for CaptureService (pokemon_rpg/domain/capture/CaptureService.h, wild_pokemon
-// WP08) in a GameSession: what a throw uses up, when there is none and what the
-// player is told, and how the ball becomes an item again. The prefabs and scenes are
+// WP08, WP09) in a GameSession: what a throw uses up, when there is none and what the
+// player is told, how the ball becomes an item again, and who is caught. The prefabs and scenes are
 // written to a temp folder, beside the assets of TestSession (item "ball").
 #include <doctest/doctest.h>
 
@@ -14,16 +14,23 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
+#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/time/FrameTime.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CreatureRecord.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
+#include "pokemon_rpg/ecs/graphics/CatchEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
+#include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/npc/SwarmComponent.h"
 #include "pokemon_rpg/events/CaptureEvents.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
@@ -37,6 +44,8 @@ using engine::EventBus;
 using engine::FrameTime;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpriteAssetComponent;
+using engine::SpriteFrameComponent;
 using engine::TempFolder;
 using engine::Vec2f;
 
@@ -142,6 +151,24 @@ namespace
             REQUIRE(thrown().empty());
         }
 
+        // At the wild Pokemon's body.
+        void throwAtWild()
+        {
+            const PositionComponent at = *registry.get<PositionComponent>(wild());
+            throwAt({at.x, at.y - 20.f});
+        }
+        // Until the ball in the air has hit something or landed.
+        void untilHit()
+        {
+            for (int i = 0; i < 120 && !thrown().empty() &&
+                            registry.get<ThrownBallComponent>(thrown().front())->phase == BallPhase::Flying;
+                 ++i)
+                frame();
+            REQUIRE(thrown().size() == 1);
+            REQUIRE(registry.get<ThrownBallComponent>(thrown().front())->phase == BallPhase::Falling);
+        }
+        std::size_t team() { return session.party().size(session.player()); }
+
         std::vector<ThrowRefusal> refusals()
         {
             std::vector<ThrowRefusal> out;
@@ -166,7 +193,7 @@ namespace
 
 TEST_SUITE("CaptureService")
 {
-    TEST_CASE("a throw takes a ball from the inventory; it lies at the aim, and is an item again once it does")
+    TEST_CASE("a throw takes a ball from the inventory, which lies at the aim and is an item again once it does")
     {
         Fixture f("capture_throw");
         const Vec2f from = f.playerAt();
@@ -229,7 +256,7 @@ TEST_SUITE("CaptureService")
         CHECK(f.thrown().empty());
     }
 
-    TEST_CASE("one ball at a time, and none while hurt; in a jump one can throw")
+    TEST_CASE("one ball at a time, and none while hurt, but in a jump one can throw")
     {
         Fixture f("capture_when");
         const EntityID player = f.session.player();
@@ -309,6 +336,157 @@ TEST_SUITE("CaptureService")
         CHECK(f.session.battles().isRunning());
         CHECK_FALSE(f.registry.alive(ball));
         CHECK(f.balls() == 3);
+    }
+
+    TEST_CASE("a wild Pokemon that is hit is in the team as it is and out of the world in that step (WP09)")
+    {
+        Fixture f("capture_catch");
+        const EntityID wild = f.wild();
+        f.registry.get<HealthComponent>(wild)->currentHP = 3;
+        f.registry.add<SpriteAssetComponent>(wild, "wild", engine::RenderLayer::Characters);
+        f.registry.add<SpriteFrameComponent>(wild, "wild", "wild.png", engine::IntRect{{0, 0}, {16, 24}}, 16);
+        const PositionComponent stood = *f.registry.get<PositionComponent>(wild);
+        f.throwAtWild();
+        f.untilHit();
+
+        CHECK_FALSE(f.registry.alive(wild));
+        REQUIRE(f.team() == 2);
+        const CreatureRecord &caught = f.session.party().others(f.session.player()).front();
+        CHECK(caught.creature.species == f.loaded.assets.handle<Species>("bulbasaur"));
+        CHECK(caught.creature.level == 5);
+        CHECK(caught.health.currentHP == 3);
+        CHECK(caught.moves.count == 1);
+
+        const std::vector<PokemonCaught> facts = TestEvents::drain<PokemonCaught>(f.events);
+        REQUIRE(facts.size() == 1);
+        CHECK(facts[0].catcher == f.session.player());
+        CHECK(facts[0].caught == wild);
+        CHECK(facts[0].species == caught.creature.species);
+        CHECK(facts[0].position == Vec2f{stood.x, stood.y});
+        CHECK(facts[0].head == 24.f);
+
+        // Half a second it is seen going into the ball, which waits for it.
+        const EntityID ball = f.thrown().front();
+        const float z = f.registry.get<ThrownBallComponent>(ball)->z;
+        REQUIRE(f.registry.collect<CaughtComponent>().size() == 1);
+        for (int i = 0; i < 25; ++i)
+            f.frame();
+        CHECK(f.registry.collect<CaughtComponent>().size() == 1);
+        CHECK(f.registry.get<ThrownBallComponent>(ball)->z == z);
+        for (int i = 0; i < 10; ++i)
+            f.frame();
+        CHECK(f.registry.collect<CaughtComponent>().empty());
+
+        // The ball is used up: no item, and gone soon after it lies still.
+        f.untilStill();
+        CHECK(f.lying().empty());
+        CHECK(f.registry.alive(ball));
+        for (int i = 0; i < 40; ++i)
+            f.frame();
+        CHECK_FALSE(f.registry.alive(ball));
+        CHECK(f.balls() == 2);
+        CHECK(f.team() == 2);
+    }
+
+    TEST_CASE("the ball falls off one that isn't wild and off the leader of a team")
+    {
+        Fixture f("capture_trained");
+        const EntityID wild = f.wild();
+        SUBCASE("not wild") { f.registry.remove<WildComponent>(wild); }
+        SUBCASE("it leads a team") { f.registry.add<TeamComponent>(wild); }
+        f.throwAtWild();
+        f.untilHit();
+        CHECK(f.registry.alive(wild));
+        CHECK(f.team() == 1);
+        CHECK(TestEvents::drain<PokemonCaught>(f.events).empty());
+        f.untilStill();
+        CHECK(f.lying().size() == 1);
+    }
+
+    TEST_CASE("nobody is caught if the team is full by the time the ball hits")
+    {
+        Fixture f("capture_full");
+        const EntityID wild = f.wild();
+        f.throwAtWild();
+        while (!f.session.party().isFull(f.session.player()))
+            REQUIRE(f.session.party().add(
+                f.session.player(),
+                CreatureRecord::make(f.loaded.assets, f.loaded.assets.handle<Species>("bulbasaur"), 5)));
+        f.untilHit();
+        CHECK(f.registry.alive(wild));
+        f.untilStill();
+        CHECK(f.lying().size() == 1);
+    }
+
+    TEST_CASE("one is caught under an overlay too")
+    {
+        Fixture f("capture_catch_overlay");
+        const EntityID wild = f.wild();
+        f.throwAtWild();
+        for (int i = 0; i < 60; ++i)
+            f.session.tickUnderOverlay(Fixture::time());
+        CHECK_FALSE(f.registry.alive(wild));
+        CHECK(f.team() == 2);
+    }
+
+    TEST_CASE("no script starts with a Pokemon in the step in which it is caught")
+    {
+        Fixture f("capture_script_step");
+        const EntityID wild = f.wild();
+        const Vec2f player = f.playerAt();
+        *f.registry.get<PositionComponent>(wild) = PositionComponent{player.x + 22.f, player.y}; // in reach
+        f.registry.add<InteractableComponent>(wild, "no_such_script");
+        ActorIntentComponent press;
+        press.interact = true;
+        press.throwBall = Vec2f{player.x + 22.f, player.y - 4.f};
+        int requests = 0;
+        for (int i = 0; i < 30 && f.registry.alive(wild); ++i)
+        {
+            f.frame(press);
+            const std::size_t asked = TestEvents::drain<InteractionRequested>(f.events).size();
+            CHECK(asked == (f.registry.alive(wild) ? 1u : 0u));
+            requests += static_cast<int>(asked);
+        }
+        CHECK_FALSE(f.registry.alive(wild));
+        CHECK(requests > 0);
+    }
+
+    TEST_CASE("a script that waits to start a battle with one that is caught ends without the battle")
+    {
+        Fixture f("capture_script_waits");
+        const EntityID wild = f.wild();
+        f.throwAtWild();
+        for (int i = 0; i < 11; ++i)
+            f.frame();
+        REQUIRE(f.registry.alive(wild)); // the ball needs about 15 steps
+        f.events.publish(InteractionRequested::one(f.session.player(), wild, "waitThenBattle")); // after 0.1 s
+        f.events.dispatch();
+        REQUIRE(f.session.interactions().isRunning());
+        for (int i = 0; i < 20; ++i)
+            f.frame();
+        CHECK_FALSE(f.registry.alive(wild));
+        CHECK_FALSE(f.session.battles().isRunning());
+        CHECK_FALSE(f.session.interactions().isRunning());
+        CHECK(f.team() == 2);
+    }
+
+    TEST_CASE("a swarm whose leader is caught has the next one lead (D121)")
+    {
+        Fixture f("capture_swarm");
+        const EntityID wild = f.wild();
+        const EntityID other = f.registry.create();
+        f.registry.add<PositionComponent>(other, 900.f, 600.f);
+        const EntityID swarm = f.registry.create();
+        f.registry.add<PositionComponent>(swarm, 900.f, 600.f);
+        SwarmComponent &flock = f.registry.add<SwarmComponent>(swarm);
+        flock.leader = wild;
+        flock.members = {other};
+        f.throwAtWild();
+        f.untilHit();
+        REQUIRE_FALSE(f.registry.alive(wild));
+        f.frame();
+        CHECK(f.registry.get<SwarmComponent>(swarm)->leader == other);
+        CHECK(f.registry.get<SwarmComponent>(swarm)->members.empty());
     }
 }
 

@@ -247,6 +247,17 @@ namespace
             (void)ctx.capture.throwBall(ctx.player, *intent->throwBall); // what the player should know is an event
     }
 
+    // The balls in the air. Who is caught is out of the world at once, so no later system
+    // of the step sees them: no script starts with them.
+    void thrownBalls(SessionContext &ctx, float dt)
+    {
+        for (const ThrownBallSystem::Hit &hit :
+             ThrownBallSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx),
+                                      ctx.config.dropBounce, ctx.config.tileSize, dt))
+            if (ctx.capture.tryCatch(hit.ball, hit.target))
+                ctx.spatial.remove(hit.target);
+    }
+
     // Follows the player, but not its dash: while it uses a move the camera
     // stays where the motion brings it back to (ActorAction::homeOf: the dash's origin, D60).
     // In a battle's field that fits the view it rests on the field's middle (D152);
@@ -378,9 +389,7 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
     // turns who throws. Before the detection of scripts below.
     s.add(Stage::FixedUpdate, "ThrowBall", RunsIn::World, [](SessionContext &ctx, float) { throwBall(ctx); });
     // Under an overlay too, or it would hang in the air.
-    s.add(Stage::FixedUpdate, "ThrownBall", RunsIn::World | RunsIn::Overlay, [](SessionContext &ctx, float dt)
-          { ThrownBallSystem::update(ctx.registry, ctx.navigation, ctx.spatial, moveLimits(ctx), ctx.config.dropBounce,
-                                     ctx.config.tileSize, dt); });
+    s.add(Stage::FixedUpdate, "ThrownBall", RunsIn::World | RunsIn::Overlay, thrownBalls);
     // Before ItemPickup, so an item can be picked up in the step it lands in. Under an overlay
     // too, or it would hang in the air.
     s.add(Stage::FixedUpdate, "DropBounce", RunsIn::World | RunsIn::Overlay, [](SessionContext &ctx, float dt)
@@ -399,7 +408,7 @@ std::vector<SessionSystem> buildSessionSchedule(SessionScheduler &scheduler)
     // After touch: of entries into both in one step, the touch request is published first.
     s.add(Stage::FixedUpdate, "ProximityDetect", RunsIn::World, [](SessionContext &ctx, float)
           { InteractionSystem::updateProximity(ctx.registry, ctx.player, ctx.events); });
-    // Only effects, popups and the picture of a faint have a lifetime, so they end under an overlay too.
+    // Only effects, popups, the pictures of who fainted or was caught, and their ball have a lifetime, so they end under an overlay too.
     s.add(Stage::FixedUpdate, "Lifetime", RunsIn::World | RunsIn::Overlay,
           [](SessionContext &ctx, float dt) { LifetimeSystem::update(ctx.registry, dt); });
     // Last: a press acts in the first fixed step after it, and only once,

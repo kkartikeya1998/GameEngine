@@ -1,4 +1,6 @@
 #pragma once
+#include <vector>
+
 #include "engine/ecs/EntityID.h"
 #include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
@@ -23,10 +25,22 @@ struct DropBounceConfig;
 //     it bounces as a dropped item does after its first landing (DropBounce).
 //     Meanwhile it rolls to where it will lie: there, or if the player can't walk
 //     there the nearest place where they can (FreeSpot, as DropService's drops).
-// When it lies still its ThrownBallComponent is gone. Pure: no events, no statics.
+// When it lies still its ThrownBallComponent is gone; a ball with somebody in it lies
+// there for kCaughtRest more. Pure: no events, no statics. Whether a Pokemon that is
+// hit is caught is CaptureService's to say.
 // ---------------------------------------------------------------------------
 namespace ThrownBallSystem
 {
+    // A ball that was stopped by a Pokemon in this step.
+    struct Hit
+    {
+        engine::EntityID ball;
+        engine::EntityID target;
+    };
+
+    // How long a ball with a caught Pokemon in it is seen once it lies still, in seconds.
+    inline constexpr float kCaughtRest = 0.5f;
+
     // The side of the cube the ball is, in tiles.
     inline constexpr float kSizeTiles = 0.2f;
 
@@ -37,8 +51,10 @@ namespace ThrownBallSystem
                                const CaptureConfig &config, float tileSize);
 
     // Moves every thrown ball (with a PositionComponent) on by `dt`. None flies out of `limits`.
-    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
-                const engine::FloatRect &limits, const DropBounceConfig &bounce, float tileSize, float dt);
+    // Who was hit: each ball falls off them, unless the caller holds it (`hold`).
+    [[nodiscard]] std::vector<Hit> update(engine::Registry &registry, const INavigationQuery &navigation,
+                                          const SpatialIndex &spatial, const engine::FloatRect &limits,
+                                          const DropBounceConfig &bounce, float tileSize, float dt);
 }
 
 } // namespace pokemon_rpg

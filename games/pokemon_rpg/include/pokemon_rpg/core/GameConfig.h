@@ -152,6 +152,8 @@ struct DropBounceConfig
 // `item` of the inventory a throw. It flies `range` tiles at most, at `speed` tiles/s
 // along the ground, in an arc whose top is `arc` times the way above the straight
 // line, and turns `spin` times a second. It bounces as a drop does (DropBounceConfig).
+// Who is caught is red for `flash` s while it goes into the ball, which waits in the air
+// (CatchEffect, D228); 0: gone at once.
 // game.json's "capture" sets these; SessionContent::load checks the item. Left
 // empty, nothing can be thrown.
 struct CaptureConfig
@@ -161,6 +163,7 @@ struct CaptureConfig
     float speed = 7.f; // above 0
     float arc = 0.25f;
     float spin = 2.f;
+    float flash = 0.5f;
 
     bool enabled() const { return !item.empty(); }
 };

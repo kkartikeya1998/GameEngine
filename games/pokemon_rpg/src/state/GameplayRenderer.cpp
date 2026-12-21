@@ -19,6 +19,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
+#include "pokemon_rpg/ecs/graphics/CatchEffect.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/HitFlash.h"
@@ -165,6 +166,14 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
         sprite.flash = HitFlash::whiteOf(registry, id, config_.battle);
         if (const auto *flash = registry.get<SpriteFlashComponent>(id)) // E07: white during an evolution
             sprite.flash = std::max(sprite.flash, flash->white);
+        if (const auto caught = CatchEffect::poseOf(registry, id)) // red, into the ball
+        {
+            sprite.flash = 1.f;
+            sprite.flashColor = CatchEffect::kColor;
+            sprite.renderScale *= caught->scale;
+            sprite.x = pos.x + caught->shift.x + frame.offset.x * sprite.renderScale;
+            sprite.y = pos.y - z + caught->shift.y + frame.offset.y * sprite.renderScale;
+        }
         if (ball) // turned around the picture's middle
         {
             sprite.rotation = ball->rotation;

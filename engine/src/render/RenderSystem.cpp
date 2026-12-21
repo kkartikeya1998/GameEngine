@@ -50,7 +50,7 @@ void RenderSystem::submit(RenderLayer layer, float z, ResolvedSprite sprite, Ren
 
     const SpriteDraw draw{sprite.texture, sprite.textureRect, Vec2f{sprite.x, sprite.y}, sprite.renderScale, anchor,
                           std::clamp(sprite.flash, 0.f, 1.f), sprite.rotation, sprite.mirrored, sprite.pivot,
-                          sprite.stretchX};
+                          sprite.stretchX, sprite.flashColor};
     if (Culling::hasView(currentCamera_))
     {
         const float margin = static_cast<float>(tileSize_);

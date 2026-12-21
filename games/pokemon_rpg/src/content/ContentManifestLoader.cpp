@@ -338,6 +338,7 @@ namespace
         number("speed", capture.speed, false);
         number("arc", capture.arc, true);
         number("spin", capture.spin, true);
+        number("flash", capture.flash, true);
     }
 
     // [width, height], each > 0, into the two values; they stay if it is absent or wrong.

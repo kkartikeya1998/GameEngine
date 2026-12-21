@@ -13,6 +13,7 @@
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
+#include "pokemon_rpg/ecs/graphics/CatchEffect.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
@@ -91,10 +92,20 @@ void ShadowRenderer::submit(RenderSystem &renderSystem, const Registry &registry
         if (FaintEffect::isHidden(registry, id))
             return;
         const auto *collision = registry.get<CollisionComponent>(id);
-        const auto *faint = registry.get<FaintComponent>(id); // has no collider, but the footprint of who it shows
-        const AABB footprint = collision ? collision->resolve(pos.x, pos.y)
-                               : faint   ? faint->footprint
-                                         : AABB{pos.x, pos.y, 0.f, 0.f};
+        // A picture has no collider, but the footprint of who it shows.
+        const auto *faint = registry.get<FaintComponent>(id);
+        const auto *caught = registry.get<CaughtComponent>(id);
+        AABB footprint = collision ? collision->resolve(pos.x, pos.y)
+                         : faint   ? faint->footprint
+                         : caught  ? caught->footprint
+                                   : AABB{pos.x, pos.y, 0.f, 0.f};
+        if (const auto pose = CatchEffect::poseOf(registry, id)) // it shrinks where it was
+        {
+            footprint.x += footprint.width * (1.f - pose->scale) / 2.f;
+            footprint.y += footprint.height * (1.f - pose->scale) / 2.f;
+            footprint.width *= pose->scale;
+            footprint.height *= pose->scale;
+        }
         draw(footprint, elevation);
     });
 

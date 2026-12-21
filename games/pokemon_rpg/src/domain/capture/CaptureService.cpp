@@ -1,5 +1,6 @@
 #include "pokemon_rpg/domain/capture/CaptureService.h"
 
+#include <optional>
 #include <string>
 
 #include "engine/ecs/PrefabLibrary.h"
@@ -14,9 +15,16 @@
 #include "pokemon_rpg/domain/items/DropService.h"
 #include "pokemon_rpg/domain/party/PartyService.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
+#include "pokemon_rpg/ecs/battle/BattleQuery.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
+#include "pokemon_rpg/ecs/battle/TeamComponent.h"
+#include "pokemon_rpg/ecs/battle/WildComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallSystem.h"
+#include "pokemon_rpg/ecs/graphics/CatchEffect.h"
+#include "pokemon_rpg/ecs/graphics/HeadHeight.h"
 #include "pokemon_rpg/ecs/interaction/DroppedComponent.h"
+#include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/events/CaptureEvents.h"
 
 namespace pokemon_rpg
@@ -29,7 +37,13 @@ using engine::PrefabLibrary;
 using engine::Registry;
 using engine::Vec2f;
 
-CaptureService::CaptureService(Registry &registry, InventoryService &inventory, const PartyService &party,
+namespace
+{
+    // Whether the ball keeps who it hit: always. A capture rate goes here.
+    bool keeps(const CreatureRecord &) { return true; }
+}
+
+CaptureService::CaptureService(Registry &registry, InventoryService &inventory, PartyService &party,
                                const PrefabLibrary &prefabs, EventBus &events, const GameConfig &config)
     : registry_(registry), inventory_(inventory), party_(party), prefabs_(prefabs), events_(events), config_(config)
 {
@@ -70,6 +84,31 @@ bool CaptureService::throwBall(EntityID thrower, Vec2f aim)
 
     if (auto *direction = registry_.get<DirectionComponent>(thrower); direction && ball.to != ball.from)
         direction->facing = engine::DirectionSystem::facingOf(ball.to.x - ball.from.x, ball.to.y - ball.from.y);
+    return true;
+}
+
+bool CaptureService::tryCatch(EntityID ball, EntityID target)
+{
+    auto *thrown = registry_.get<ThrownBallComponent>(ball);
+    const auto *ballAt = registry_.get<PositionComponent>(ball);
+    const auto *targetAt = registry_.get<PositionComponent>(target);
+    if (!thrown || !ballAt || !targetAt || !registry_.has<WildComponent>(target) ||
+        registry_.has<TeamComponent>(target) || BattleQuery::inBattle(registry_, target))
+        return false;
+    const std::optional<CreatureRecord> record = CreatureRecord::of(registry_, target);
+    if (!record || !keeps(*record) || !party_.add(thrown->thrower, *record))
+        return false;
+
+    const float seconds = config_.capture.flash;
+    const float half = ThrownBallSystem::kSizeTiles * config_.tileSize / 2.f;
+    events_.publish(PokemonCaught{thrown->thrower, target, record->creature.species, Vec2f{targetAt->x, targetAt->y},
+                                  drawnHeadHeight(registry_, target)});
+    thrown->hold = seconds;
+    thrown->caught = true;
+    registry_.remove<WorldItemComponent>(ball);
+    registry_.remove<DroppedComponent>(ball);
+    CatchEffect::spawn(registry_, target, Vec2f{ballAt->x, ballAt->y - thrown->z - half}, seconds);
+    registry_.destroy(target);
     return true;
 }
 

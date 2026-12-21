@@ -381,7 +381,7 @@ TEST_SUITE("ContentManifestLoader")
               "\n  " + at + "dropBounce.spin: unknown key");
     }
 
-    TEST_CASE("without a capture section nothing can be thrown; what it leaves out keeps its built-in value")
+    TEST_CASE("without a capture section nothing can be thrown, and what one leaves out keeps its built-in value")
     {
         const auto load = [](const char *fixture)
         { return ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture(fixture))).capture; };
@@ -394,6 +394,7 @@ TEST_SUITE("ContentManifestLoader")
         CHECK(set.speed == builtIn.speed);
         CHECK(set.arc == 0.f);
         CHECK(set.spin == builtIn.spin);
+        CHECK(set.flash == builtIn.flash);
     }
 
     TEST_CASE("a broken capture section lists every problem")
@@ -401,12 +402,13 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/capture").lexically_normal();
         const std::string at = (root / "game.json").generic_string() + ": ";
         CHECK(loadError(root) ==
-              "ContentManifest: 6 errors:"
+              "ContentManifest: 7 errors:"
               "\n  " + at + "capture.item: must not be empty" +
               "\n  " + at + "capture.range: must be > 0" +
               "\n  " + at + "capture.speed: must be > 0" +
               "\n  " + at + "capture.arc: must be >= 0" +
               "\n  " + at + "capture.spin: must be >= 0" +
+              "\n  " + at + "capture.flash: must be >= 0" +
               "\n  " + at + "capture.chance: unknown key");
     }
 

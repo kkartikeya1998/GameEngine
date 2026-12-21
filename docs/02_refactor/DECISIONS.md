@@ -1129,6 +1129,7 @@ Progression is the third writer of `HealthComponent` (after item heals and battl
 plan set for a service. Spawn and carry-over still create it.
 
 ### D67: The white flash is a generic engine sprite property drawn with a shader · **Proposed** · E07, E09
+*Since wild_pokemon WP09 the colour is a property too, `flashColor`, white by default (D228).*
 `SpriteDraw::flash` (0–1) mixes the texel colour towards white, alpha kept, in one fragment shader built into
 `SFMLRenderer`. Without shader support the sprite is drawn plain (one WARN).
 *Alternatives:* a CPU-made white silhouette texture per texture drawn over the sprite with alpha (rejected: a second
@@ -2098,3 +2099,10 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **When:** also in a jump, and in a battle, but not while the player uses a move or is hurt. A press that comes too early isn't kept, as an attack's is (D99). One ball is in the air at a time; it can be picked up once it lies still.
 - **Without a ball**, or with a full team (D215), nothing is thrown and a line over the player says why.
 *Alternatives:* several balls at once: with every throw a catch, a few quick presses would empty a flock. The ball gone where it can't be reached: the owner chose the free spot.
+
+### D228: Who is caught is red for half a second and goes into the ball, which is used up · the red and its time **Accepted** (owner, 2026-12-22); the rest **Proposed** (session) · wild_pokemon WP09, adds to D213
+- **Red, not white** as first planned: a silhouette in one red for `capture.flash` (0.5 s). Meanwhile it shrinks into the ball, slowly at first, so that it is seen in its size. The ball waits in the air, then falls and bounces as any other.
+- **The ball** lies there for half a second more and is gone. It is no item from the catch on, so nobody picks it up.
+- **Decided at the hit:** the Pokemon is in the team and out of the world in that step, with the HP and moves it has. A map change or a dialogue can't lose it. A script that was about to start a battle with it ends without one.
+- **Who isn't caught:** one without `wild`, the leader of a team, and who is in a battle (until WP10). One that walks about beside a battle can be. If the team is full by the time the ball hits, it falls off.
+*Alternative:* the whole picture tinted instead of one red: the shape stands out less on red Pokemon, and the flash shader has the silhouette already.

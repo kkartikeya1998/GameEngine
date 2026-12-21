@@ -88,7 +88,7 @@ struct ContentManifest
     // "dropBounce": how a dropped item bounces (D195), the same way as the battle's
     // values (copied into GameConfig::dropBounce).
     DropBounceConfig dropBounce{};
-    // "capture": {"item", "range", "speed" (each > 0), "arc", "spin" (each >= 0)}, the ball
+    // "capture": {"item", "range", "speed" (each > 0), "arc", "spin", "flash" (each >= 0)}, the ball
     // the player throws (D213, D227), copied into GameConfig::capture. Optional:
     // without it nothing can be thrown. SessionContent::load checks the item.
     CaptureConfig capture{};

@@ -154,7 +154,7 @@ TEST_SUITE("RenderSystem")
         CHECK(resources.fileLoads() == 1); // looked up twice, read once
     }
 
-    TEST_CASE("a sprite's flash reaches the backend, 0 by default and clamped to 0..1")
+    TEST_CASE("a sprite's flash reaches the backend with its colour, 0 and white by default and clamped to 0..1")
     {
         FileSystemAssetResolver resolver("");
         ResourceCache resources(resolver);
@@ -166,6 +166,7 @@ TEST_SUITE("RenderSystem")
         {
             ResolvedSprite resolved{image.generic_string(), IntRect{{0, 0}, {1, 1}}, 16, 1.f, x, 0.f};
             resolved.flash = flash;
+            resolved.flashColor = Color::Red;
             return resolved;
         };
         renderSystem.beginFrame();
@@ -179,7 +180,9 @@ TEST_SUITE("RenderSystem")
 
         REQUIRE(drawn.sprites.size() == 4); // in z order
         CHECK(drawn.sprites[0].flash == 0.f);
+        CHECK(drawn.sprites[0].flashColor == Color::White);
         CHECK(drawn.sprites[1].flash == 0.25f);
+        CHECK(drawn.sprites[1].flashColor == Color::Red);
         CHECK(drawn.sprites[2].flash == 1.f);
         CHECK(drawn.sprites[3].flash == 0.f);
     }

@@ -21,6 +21,7 @@
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
+#include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextComponent.h"
 #include "pokemon_rpg/ecs/graphics/HeadHeight.h"
@@ -283,6 +284,24 @@ TEST_SUITE("FeedbackPopups")
         CHECK(shown[0].owner == player);
         CHECK(shown[0].text == "No Pokeballs left");
         CHECK(shown[1].text == "Your team is full");
+    }
+
+    TEST_CASE("a catch says who it was, over where its head was")
+    {
+        Fixture fixture;
+        Registry &registry = fixture.session->world().registry();
+        const EntityID gone = registry.create();
+        registry.destroy(gone);
+        fixture.events.publish(PokemonCaught{fixture.session->player(), gone,
+                                             fixture.loaded.assets.handle<Species>("bulbasaur"),
+                                             Vec2f{100.f, 200.f}, 30.f});
+        fixture.events.dispatch();
+        std::vector<Popup> shown = fixture.shown();
+        REQUIRE(shown.size() == 1);
+        CHECK(shown[0].text == "Caught Bulbasaur!");
+        CHECK(shown[0].position == Vec2f{100.f, 200.f - 30.f - 2.f - 16.f}); // the text is 16 px high
+        FloatingTextSystem::update(registry); // nobody to follow
+        CHECK(fixture.shown().size() == 1);
     }
 
     TEST_CASE("popups appear when the bus dispatches, and no longer once FeedbackPopups is gone")

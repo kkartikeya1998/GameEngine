@@ -19,15 +19,16 @@ namespace
     sf::IntRect toSf(const IntRect &r) { return sf::IntRect{{r.position.x, r.position.y}, {r.size.x, r.size.y}}; }
 
     // The sprite flash (D67): the texel times the vertex colour, its rgb mixed
-    // towards white by `flash`, alpha kept.
+    // towards `flashColor` by `flash`, alpha kept.
     constexpr const char *kFlashFragmentShader = R"(
 uniform sampler2D texture;
 uniform float flash;
+uniform vec3 flashColor;
 
 void main()
 {
     vec4 color = texture2D(texture, gl_TexCoord[0].xy) * gl_Color;
-    gl_FragColor = vec4(mix(color.rgb, vec3(1.0), flash), color.a);
+    gl_FragColor = vec4(mix(color.rgb, flashColor, flash), color.a);
 }
 )";
 }
@@ -124,6 +125,10 @@ void SFMLRenderer::drawSprite(const SpriteDraw &sprite)
     if (sprite.flash > 0.f && flashShader_)
     {
         flashShader_->setUniform("flash", sprite.flash);
+        const Color &color = sprite.flashColor;
+        flashShader_->setUniform("flashColor", sf::Glsl::Vec3(static_cast<float>(color.r) / 255.f,
+                                                              static_cast<float>(color.g) / 255.f,
+                                                              static_cast<float>(color.b) / 255.f));
         states.shader = flashShader_.get();
     }
     window_->draw(sfSprite, states);

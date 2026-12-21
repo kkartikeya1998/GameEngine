@@ -25,6 +25,7 @@
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
+#include "pokemon_rpg/ecs/graphics/CatchEffect.h"
 #include "pokemon_rpg/ecs/graphics/EffectPoseComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
@@ -33,6 +34,7 @@
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/presence/Presence.h"
@@ -576,6 +578,35 @@ TEST_SUITE("GameplayRenderer")
         const FloatRect shadow = fixture.shadow().bounds();
         CHECK(shadow.position.x + shadow.size.x / 2.f == doctest::Approx(player.x));
         CHECK(shadow.position.y > player.y - 10.f);
+    }
+
+    TEST_CASE("a caught Pokemon is drawn red and smaller on its way into the ball, with its shadow (D228)")
+    {
+        Fixture fixture;
+        fixture.config.shadow = ShadowConfig{"fx", "shadow"};
+        Registry &registry = fixture.session->world().registry();
+        const PositionComponent player = fixture.playerPosition();
+        const Vec2f at{player.x, player.y + 10.f};
+        const EntityID picture = registry.create();
+        registry.add<PositionComponent>(picture, at.x, at.y);
+        registry.add<SpriteAssetComponent>(picture, "wild", RenderLayer::Characters);
+        registry.add<SpriteFrameComponent>(picture, "wild", "wild.png", IntRect{{0, 0}, {30, 10}}, 16);
+        registry.add<ElevationComponent>(picture);
+        registry.add<CaughtComponent>(picture, Vec2f{at.x + 40.f, at.y - 20.f}, 0.5f,
+                                      engine::AABB{at.x - 8.f, at.y - 16.f, 16.f, 16.f});
+        registry.add<LifetimeComponent>(picture).remainingSeconds = 0.25f; // a quarter of the way
+
+        CHECK(fixture.drawnOrder() == std::vector<std::string>{"shadow", "player", "box"});
+        const SpriteDraw &drawn = fixture.frame.sprites.back();
+        CHECK(drawn.flash == 1.f);
+        CHECK(drawn.flashColor == CatchEffect::kColor);
+        CHECK(drawn.scale == doctest::Approx(0.75f));
+        CHECK(drawn.position.x == doctest::Approx(at.x + 10.f));
+        CHECK(drawn.position.y == doctest::Approx(at.y - 5.f));
+        const FloatRect shadow = fixture.shadow().bounds();
+        CHECK(shadow.size.x == doctest::Approx(12.f)); // of 16
+        CHECK(shadow.position.x + shadow.size.x / 2.f == doctest::Approx(at.x));
+        CHECK(fixture.frame.sprites[1].flashColor == engine::Color::White); // the player's is as before
     }
 
     TEST_CASE("only a Debug build draws the box a move hits with, and not with the colliders' debug rects")

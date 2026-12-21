@@ -13,6 +13,7 @@
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/world/Volume.h"
@@ -56,7 +57,7 @@ namespace
                                         elevation ? elevation->z : 0.f);
     }
 
-    // Calls fn(body) for every Pokemon (it has an elevation) but the thrower.
+    // Calls fn(id, body) for every Pokemon (it has an elevation) but the thrower.
     template <typename Fn>
     void eachBody(const Registry &registry, EntityID thrower, Fn fn)
     {
@@ -64,7 +65,7 @@ namespace
             [&](EntityID id, const ElevationComponent &, const PositionComponent &pos, const CollisionComponent &)
         {
             if (id != thrower)
-                fn(bodyOf(registry, id, pos));
+                fn(id, bodyOf(registry, id, pos));
         });
     }
 
@@ -72,7 +73,7 @@ namespace
     std::optional<Volume> aimedAt(const Registry &registry, EntityID thrower, Vec2f aim, float margin)
     {
         std::optional<Volume> best;
-        eachBody(registry, thrower, [&](const Volume &body)
+        eachBody(registry, thrower, [&](EntityID, const Volume &body)
         {
             const AABB &box = body.footprint;
             const float front = box.y + box.height;
@@ -86,19 +87,26 @@ namespace
         return best;
     }
 
-    // The fraction of the way from `from` by `delta` at which the ball touches the first Pokemon.
-    std::optional<float> firstBody(const Registry &registry, EntityID thrower, const ZSpan &span, float size,
+    // Who the ball touches, at which fraction of the way.
+    struct Touch
+    {
+        EntityID id;
+        float t = 0.f;
+    };
+
+    // The first Pokemon it touches on the way from `from` by `delta`.
+    std::optional<Touch> firstBody(const Registry &registry, EntityID thrower, const ZSpan &span, float size,
                                    Vec2f from, Vec2f delta)
     {
         const AABB ball{from.x - size / 2.f, from.y - size / 2.f, size, size};
-        std::optional<float> best;
-        eachBody(registry, thrower, [&](const Volume &body)
+        std::optional<Touch> best;
+        eachBody(registry, thrower, [&](EntityID id, const Volume &body)
         {
             if (!body.span.overlaps(span))
                 return;
             const float t = MoveMotionSystem::sweepEntry(ball, delta, body.footprint);
-            if (t >= 0.f && (!best || t < *best))
-                best = t;
+            if (t >= 0.f && (!best || t < best->t))
+                best = Touch{id, t};
         });
         return best;
     }
@@ -147,7 +155,8 @@ namespace
         ball.fromRotation = std::fmod(ball.rotation, 360.f);
     }
 
-    void fly(const Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+    // Who it hit, if a Pokemon stopped it.
+    std::optional<EntityID> fly(const Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
              const FloatRect &limits, EntityID id, ThrownBallComponent &ball, PositionComponent &pos,
              const DropBounceConfig &bounce, float tileSize, float dt)
     {
@@ -171,9 +180,14 @@ namespace
             const float z1 = arcHeight(ball, t1);
             const ZSpan span{std::min(z0, z1), std::max(z0, z1) + size};
 
-            std::optional<float> stop = firstBody(registry, ball.thrower, span, size, from, to - from);
-            if (const auto obstacle = MovePath::firstObstacle(registry, navigation, spatial, span, from, to - from))
-                stop = std::min(stop.value_or(1.f), *obstacle);
+            std::optional<Touch> touch = firstBody(registry, ball.thrower, span, size, from, to - from);
+            std::optional<float> stop = touch ? std::optional(touch->t) : std::nullopt;
+            if (const auto obstacle = MovePath::firstObstacle(registry, navigation, spatial, span, from, to - from);
+                obstacle && (!stop || *obstacle < *stop))
+            {
+                stop = obstacle;
+                touch.reset();
+            }
             if (!stop && !limits.contains(to))
                 stop = 0.f;
 
@@ -183,17 +197,23 @@ namespace
             if (stop)
             {
                 beginFall(registry, navigation, id, ball, at, bounce, tileSize);
-                return;
+                return touch ? std::optional(touch->id) : std::nullopt;
             }
         }
         if (after >= 1.f)
             beginFall(registry, navigation, id, ball, {pos.x, pos.y}, bounce, tileSize);
+        return std::nullopt;
     }
 
     // False once it lies still.
     bool fall(ThrownBallComponent &ball, PositionComponent &pos, const DropBounceConfig &bounce, float tileSize,
               float dt)
     {
+        if (ball.hold > 0.f)
+        {
+            ball.hold -= dt;
+            return true;
+        }
         ball.age += dt;
         const bool still = ball.age >= ball.seconds;
         const float t = still ? 1.f : ball.age / ball.seconds;
@@ -237,18 +257,28 @@ ThrownBallComponent launch(const Registry &registry, EntityID thrower, Vec2f aim
     return ball;
 }
 
-void update(Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
-            const FloatRect &limits, const DropBounceConfig &bounce, float tileSize, float dt)
+std::vector<Hit> update(Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+                        const FloatRect &limits, const DropBounceConfig &bounce, float tileSize, float dt)
 {
+    std::vector<Hit> hits;
     for (const EntityID id : registry.collect<ThrownBallComponent, PositionComponent>()) // a copy: some lose theirs
     {
         ThrownBallComponent &ball = *registry.get<ThrownBallComponent>(id);
         PositionComponent &pos = *registry.get<PositionComponent>(id);
         if (ball.phase == BallPhase::Flying)
-            fly(registry, navigation, spatial, limits, id, ball, pos, bounce, tileSize, dt);
+        {
+            if (const auto target = fly(registry, navigation, spatial, limits, id, ball, pos, bounce, tileSize, dt))
+                hits.push_back({id, *target});
+        }
         else if (!fall(ball, pos, bounce, tileSize, dt))
+        {
+            const bool caught = ball.caught;
             registry.remove<ThrownBallComponent>(id);
+            if (caught)
+                registry.add<LifetimeComponent>(id).remainingSeconds = kCaughtRest;
+        }
     }
+    return hits;
 }
 } // namespace ThrownBallSystem
 

@@ -45,7 +45,7 @@ private:
     // Owned by Application, declared before the RenderSystem that owns this
     // renderer. Loads each texture once; a missing one is a placeholder.
     ResourceCache &resources_;
-    // Mixes each texel towards white by the "flash" uniform, alpha kept. Null
+    // Mixes each texel towards "flashColor" by the "flash" uniform, alpha kept. Null
     // if the machine has no shaders or the shader didn't compile.
     std::unique_ptr<sf::Shader> flashShader_;
 };

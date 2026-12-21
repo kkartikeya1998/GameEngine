@@ -22,7 +22,7 @@
   },
   "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
   "dropBounce": { "height": 0.4, "airTime": 0.4, "bounces": 2, "speedKept": 0.6 },
-  "capture": { "item": "pokeball", "range": 4, "speed": 7, "arc": 0.25, "spin": 2 },
+  "capture": { "item": "pokeball", "range": 4, "speed": 7, "arc": 0.25, "spin": 2, "flash": 0.5 },
   "battle": {
     "attackBuffer": 0.25,
     "hurtTime": 0.2,

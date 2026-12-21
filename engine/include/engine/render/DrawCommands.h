@@ -38,7 +38,7 @@ struct SpriteDraw
     Vec2f position;     // world pixels; meaning depends on anchor
     float scale = 1.f;
     RenderAnchor anchor = RenderAnchor::TopLeft;
-    // 0..1: how far each texel's colour is mixed towards white, alpha kept
+    // 0..1: how far each texel's colour is mixed towards flashColor, alpha kept
     // (D67). The backend draws a sprite with flash > 0 with its flash shader.
     float flash = 0.f;
     // The sprite is stretched to `stretchX` times its width, turned by `rotation`
@@ -48,6 +48,7 @@ struct SpriteDraw
     bool mirrored = false;
     Vec2f pivot{};
     float stretchX = 1.f;
+    Color flashColor = Color::White; // its alpha is not used
 
     // The world rectangle of the sprite before it is stretched, turned and
     // mirrored: the backend places it there and applies those itself.

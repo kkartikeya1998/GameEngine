@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <vector>
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
@@ -14,6 +15,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallSystem.h"
+#include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
@@ -64,6 +66,7 @@ namespace
         CaptureConfig config{"ball", 4.f, 8.f, 0.25f, 2.f};
         DropBounceConfig bounce{0.4f, 0.4f, 2, 0.6f};
         EntityID thrower = pokemon(500.f);
+        std::vector<ThrownBallSystem::Hit> hits; // of all steps
         float highest = 0.f;       // of the flight, by run()
         float highestBounce = 0.f; // after it touched the ground
 
@@ -108,7 +111,12 @@ namespace
             return id;
         }
 
-        void step() { ThrownBallSystem::update(registry, navigation, spatial, limits, bounce, kTile, kDt); }
+        void step()
+        {
+            for (const ThrownBallSystem::Hit &hit :
+                 ThrownBallSystem::update(registry, navigation, spatial, limits, bounce, kTile, kDt))
+                hits.push_back(hit);
+        }
 
         const ThrownBallComponent *ball(EntityID id) const { return registry.get<ThrownBallComponent>(id); }
 
@@ -199,14 +207,50 @@ TEST_SUITE("ThrownBallSystem")
     TEST_CASE("it falls off the first Pokemon it touches, and bounces on the ground too")
     {
         Fixture f;
-        (void)f.pokemon(650.f);
+        const EntityID target = f.pokemon(650.f);
         const EntityID ball = f.throwAt({650.f, 480.f});
         const Vec2f hit = f.flown(ball);
+        REQUIRE(f.hits.size() == 1); // told once
+        CHECK(f.hits[0].ball == ball);
+        CHECK(f.hits[0].target == target);
         CHECK(hit.x == doctest::Approx(630.f)); // edge to edge: the ball is 20 wide
         CHECK(f.ball(ball)->fromZ > 0.f);
         CHECK(f.ball(ball)->drop > 0.f);
         CHECK(f.lies(ball).x == doctest::Approx(630.f));
         CHECK(f.highestBounce == doctest::Approx(14.4f).epsilon(0.03));
+    }
+
+    TEST_CASE("a Pokemon behind a tree isn't hit")
+    {
+        Fixture f;
+        (void)f.prop(600.f, kUnbounded);
+        (void)f.pokemon(650.f);
+        CHECK(f.flown(f.throwAt({650.f, 480.f})).x == doctest::Approx(590.f).epsilon(0.001));
+        CHECK(f.hits.empty());
+    }
+
+    TEST_CASE("a ball that is held hangs in the air before it falls, and one that caught somebody is gone soon after")
+    {
+        Fixture f;
+        (void)f.pokemon(650.f);
+        const EntityID ball = f.throwAt({650.f, 480.f});
+        (void)f.flown(ball);
+        ThrownBallComponent &held = *f.registry.get<ThrownBallComponent>(ball);
+        held.hold = 0.5f;
+        held.caught = true;
+        const float z = held.z;
+        REQUIRE(z > 0.f);
+        for (int i = 0; i < 29; ++i)
+            f.step();
+        CHECK(f.ball(ball)->z == z);
+        for (int i = 0; i < 4; ++i)
+            f.step();
+        CHECK(f.ball(ball)->z < z);
+        CHECK_FALSE(f.registry.has<LifetimeComponent>(ball));
+        (void)f.lies(ball);
+        CHECK(f.highestBounce == doctest::Approx(14.4f).epsilon(0.03)); // as any other
+        REQUIRE(f.registry.has<LifetimeComponent>(ball));
+        CHECK(f.registry.get<LifetimeComponent>(ball)->remainingSeconds == ThrownBallSystem::kCaughtRest);
     }
 
     TEST_CASE("one in the air is hit there, and one on the ground is flown over")
@@ -226,6 +270,7 @@ TEST_SUITE("ThrownBallSystem")
         {
             (void)f.prop(600.f, kUnbounded);
             CHECK(f.flown(f.throwAt({700.f, 490.f})).x == doctest::Approx(590.f).epsilon(0.001));
+            CHECK(f.hits.empty()); // no Pokemon
         }
         SUBCASE("a low one")
         {

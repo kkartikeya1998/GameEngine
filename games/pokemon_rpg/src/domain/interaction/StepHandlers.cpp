@@ -54,6 +54,11 @@ StepHandlers StepHandlers::withBuiltinSteps()
             Result<void, BattleError> started = battles.start(setup, std::move(onOutcome));
             if (!started)
             {
+                if (started.error() == BattleError::Dead) // caught since the script began (wild_pokemon WP09)
+                {
+                    LOG_DEBUG("InteractionDirector: no battle, a side is gone");
+                    return StepStatus::Done;
+                }
                 LOG_WARNING(std::string("InteractionDirector: battle refused — ") + std::string(describe(started.error())));
                 return StepStatus::Done;
             }

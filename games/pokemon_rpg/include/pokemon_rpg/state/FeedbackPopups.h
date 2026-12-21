@@ -26,6 +26,7 @@ namespace DamagePopup { struct HitFacts; }
 /// - ExperienceGained: GameSession::popUp of "+N Exp", light blue (E05);
 /// - ItemGranted: GameSession::popUp of "+N <item's name>", pale yellow, over the
 ///   owner: picked up or given by a script (D188). Nothing if the owner is in no place;
+/// - PokemonCaught: "Caught Mareep!", pale yellow, over the place where it stood;
 /// - ThrowRefused: "No Pokeballs left" or "Your team is full", white, over who would have thrown;
 /// - Alerted: GameSession::mark of a yellow "!" over the entity's head (its
 ///   health bar's anchor, headHeight), held for the

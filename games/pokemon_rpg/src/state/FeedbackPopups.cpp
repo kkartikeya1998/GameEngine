@@ -9,6 +9,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
+#include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/graphics/HeadHeight.h"
@@ -84,6 +85,14 @@ FeedbackPopups::FeedbackPopups(EventBus &events, GameSession &session, const Ass
             session_.popUp(refused.thrower, {position->x, position->y},
                            refused.reason == ThrowRefusal::TeamFull ? "Your team is full" : "No Pokeballs left",
                            Color{255, 255, 255, 255});
+    }));
+
+    // Over its head where it stood: it is gone by now, so the popup stays there.
+    subs_.add(events.subscribe<PokemonCaught>([this](const PokemonCaught &fact)
+    {
+        session_.popUp(fact.caught, fact.position, std::format("Caught {}!", assets_.get(fact.species).name),
+                       Color{255, 240, 160, 255}, {},
+                       fact.head + kLineGap + static_cast<float>(FloatingTextSystem::Style{}.characterSize));
     }));
 
     // An alert (the "alert" step): "!" centred over the head. The offset is the middle of its top.

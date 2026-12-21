@@ -2,10 +2,14 @@
 
 #include <cstdint>
 
+#include "engine/assets/AssetHandle.h"
 #include "engine/ecs/EntityID.h"
+#include "engine/math/Vec2.h"
 
 namespace pokemon_rpg
 {
+struct Species;
+
 /// @file
 /// Events of throwing balls (CaptureService). Facts, delivered as those of
 /// InventoryEvents.h are.
@@ -22,6 +26,17 @@ struct ThrowRefused
 {
     engine::EntityID thrower;
     ThrowRefusal reason = ThrowRefusal::NoBall;
+};
+
+/// CaptureService::tryCatch: `caught`, a wild Pokemon, is in the team of `catcher` now and
+/// out of the world, so its entity is gone when this is delivered. After the PartyChanged.
+struct PokemonCaught
+{
+    engine::EntityID catcher;
+    engine::EntityID caught;
+    engine::AssetHandle<Species> species;
+    engine::Vec2f position; ///< where it stood
+    float head = 0.f;       ///< how far above `position` its head was drawn
 };
 
 } // namespace pokemon_rpg

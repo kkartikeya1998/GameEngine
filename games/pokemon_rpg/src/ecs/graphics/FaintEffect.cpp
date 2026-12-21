@@ -7,16 +7,12 @@
 #include "engine/assets/metadata/AnimationSet.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
-#include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/DirectionComponent.h"
-#include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
-#include "engine/ecs/components/SpriteFrameComponent.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/graphics/OneShotEffect.h"
+#include "pokemon_rpg/ecs/graphics/Picture.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
@@ -24,27 +20,12 @@ using engine::AABB;
 using engine::AnimationComponent;
 using engine::AnimationSet;
 using engine::AssetDatabase;
-using engine::CollisionComponent;
-using engine::DirectionComponent;
 using engine::EntityID;
-using engine::PositionComponent;
 using engine::Registry;
 using engine::SpriteAssetComponent;
-using engine::SpriteFrameComponent;
 
 namespace
 {
-    // `from`'s T for `to`, if it has one. By a copy: the add may move the pool.
-    template <typename T>
-    void copy(Registry &registry, EntityID from, EntityID to)
-    {
-        if (const T *component = registry.get<T>(from))
-        {
-            const T value = *component;
-            registry.add<T>(to, value);
-        }
-    }
-
     // The clip it faints with; none if its set has neither.
     std::optional<AnimationComponent> clipOf(const Registry &registry, const AssetDatabase &assets, EntityID id)
     {
@@ -75,20 +56,11 @@ float FaintEffect::seconds(const BattleConfig &config)
 EntityID FaintEffect::spawn(Registry &registry, const AssetDatabase &assets, EntityID fainted,
                             const BattleConfig &config)
 {
-    const auto *position = registry.get<PositionComponent>(fainted);
-    if (!position || !registry.has<SpriteAssetComponent>(fainted) || !registry.has<SpriteFrameComponent>(fainted))
-        return engine::NullEntity;
-    const auto *collider = registry.get<CollisionComponent>(fainted);
-    const AABB footprint =
-        collider ? collider->resolve(position->x, position->y) : AABB{position->x, position->y, 0.f, 0.f};
+    const EntityID id = Picture::of(registry, fainted); // its frame stays until AnimationSystem runs
+    if (id == engine::NullEntity)
+        return id;
+    const AABB footprint = Picture::footprintOf(registry, fainted);
     const std::optional<AnimationComponent> clip = clipOf(registry, assets, fainted);
-
-    const EntityID id = registry.create();
-    copy<PositionComponent>(registry, fainted, id);
-    copy<DirectionComponent>(registry, fainted, id);
-    copy<ElevationComponent>(registry, fainted, id);
-    copy<SpriteAssetComponent>(registry, fainted, id);
-    copy<SpriteFrameComponent>(registry, fainted, id); // until AnimationSystem runs
     if (clip)
         registry.add<AnimationComponent>(id, *clip);
     registry.add<FaintComponent>(id, FaintComponent{config.faintBlink, footprint});

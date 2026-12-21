@@ -23,7 +23,7 @@ namespace pokemon_rpg
 //                    "hold": 0.5, "fadeOut": 0.6 },
 //     "cameraShake": { "strength": [2, 10], "fullAt": 0.5, "duration": 0.3 },
 //     "dropBounce": { "height": 0.4, "airTime": 0.4, "bounces": 2, "speedKept": 0.6 },
-//     "capture": { "item": "pokeball", "range": 4, "speed": 7, "arc": 0.25, "spin": 2 },
+//     "capture": { "item": "pokeball", "range": 4, "speed": 7, "arc": 0.25, "spin": 2, "flash": 0.5 },
 //     "movement": { "playerSpeed": 128, "npcSpeed": 60, "sprintMultiplier": 1.5 },
 //     "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
 //     "shadow": { "sheet": "fx", "frame": "shadow" },

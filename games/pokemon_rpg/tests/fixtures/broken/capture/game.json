@@ -2,5 +2,5 @@
   "startScene": "start",
   "player": "player",
   "fonts": { "ui": "assets://fonts/ui.otf" },
-  "capture": { "item": "", "range": 0, "speed": -1, "arc": -0.1, "spin": -2, "chance": 1 }
+  "capture": { "item": "", "range": 0, "speed": -1, "arc": -0.1, "spin": -2, "flash": -0.5, "chance": 1 }
 }

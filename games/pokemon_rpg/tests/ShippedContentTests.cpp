@@ -2276,6 +2276,7 @@ TEST_SUITE("ShippedContent")
                 balls += grant->quantity;
             }
         CHECK(balls == 10); // D226
+        CHECK(f.manifest.capture.flash == 0.5f); // D228
 
         const auto *trade = f.assets.find<InteractionAssetMetadata>("trades/potion_for_pokeball");
         REQUIRE(trade != nullptr);

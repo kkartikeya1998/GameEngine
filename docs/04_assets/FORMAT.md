@@ -92,7 +92,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
   "experience": { "scale": 1 },
   "teamDrops": { "item": "coin", "perLevel": 1, "chance": 0.5 },
   "dropBounce": { "height": 0.4, "airTime": 0.4, "bounces": 2, "speedKept": 0.6 },
-  "capture": { "item": "pokeball", "range": 4, "speed": 7, "arc": 0.25, "spin": 2 },
+  "capture": { "item": "pokeball", "range": 4, "speed": 7, "arc": 0.25, "spin": 2, "flash": 0.5 },
   "battle": { "attackBuffer": 0.25, "hurtTime": 0.2, "faintBlink": 0.12, "hitFlash": 0.08, "attackers": 1, "circle": 1.25, "reserveCircle": 2, "rest": [1, 1.5], "slotWeights": [40, 30, 20, 10],
               "aimAheadLevel": 7,
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
@@ -170,6 +170,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
 - `capture` (wild_pokemon WP08, D213, D227): the ball the player throws with P. Without the section nothing can be thrown; given, `item` (an item with a prefab `prefabs/items/<item>`, §5.2) is
   required: a throw takes one from the inventory. The rest is optional, with the values above as built-in ones: it flies at most `range` tiles (> 0), at `speed` tiles per second (> 0) over the
   ground, `arc` tiles high for each tile of its way (>= 0) and with `spin` turns per second (>= 0). It falls and bounces as `dropBounce` says, without the jump a drop begins with.
+  Who is caught is red for `flash` seconds (>= 0, D228) while it goes into the ball, which waits in the air until then.
 - `evolution` (exp_evo E08): the timing of the evolution animation, in seconds; every key optional, with the values
   above as built-in ones. The sprite fades to white over `fadeIn` (>= 0), then the forms alternate for `swaps`
   intervals (an integer >= 1; the last shows the new form), the first `firstInterval` long (> 0) and each next
