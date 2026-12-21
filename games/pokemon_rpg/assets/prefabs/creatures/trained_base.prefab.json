@@ -1,6 +1,6 @@
 {
   "template": true,
   "components": {
-    "movement": { "speed": 60 }
+    "movement": {}
   }
 }

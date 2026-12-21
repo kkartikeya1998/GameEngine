@@ -52,7 +52,7 @@ beside it, where `bulbasaur_2` walks: that one disappears for the battle (D159).
    |---|---|---|
    | `wild` | string | `null`: a leader isn't wild |
    | `wander` | string | `null`: it stands in its place |
-   | `movement.speed` | int | `60`: its speed in the battle |
+   | `movement` | string | `{}`: it walks in the battle, at `game.json` `movement.npcSpeed` |
    | `creature.level` | string | `[7, 7]` |
    | `interactable.name` | string | `Politoed`, for the menu if something else is in reach too |
    | `interactable.interaction` | string | `teams/politoed_battle`, its script |

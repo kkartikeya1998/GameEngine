@@ -621,9 +621,9 @@
        "value": "null"
       },
       {
-       "name": "movement.speed",
-       "type": "int",
-       "value": 60
+       "name": "movement",
+       "type": "string",
+       "value": "{}"
       },
       {
        "name": "creature.level",

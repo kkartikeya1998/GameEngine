@@ -148,7 +148,7 @@ namespace
             GameAssets::registerAndLoad(assets, GAME_ASSETS_DIR);
             assets.finalize();
             registerEngineComponents(components);
-            registerGameComponents(components, random);
+            registerGameComponents(components, random, manifest.movement);
             return SessionContent::load(GAME_ASSETS_DIR, manifest, JsonMetadataSource{}, components, assets);
         }
 
@@ -561,8 +561,8 @@ TEST_SUITE("ShippedContent")
         CHECK(f.registry.has<PlayerControlComponent>(player));
         const auto *movement = f.registry.get<FreeMovementComponent>(player);
         REQUIRE(movement != nullptr);
-        CHECK(movement->speed == 128.f);
-        CHECK(movement->sprintMultiplier == 1.5f);
+        CHECK(movement->speed == f.manifest.movement.playerSpeed);
+        CHECK(movement->sprintMultiplier == f.manifest.movement.sprintMultiplier);
         const auto *creature = f.registry.get<CreatureComponent>(player);
         REQUIRE(creature != nullptr);
         CHECK(f.assets.get(creature->species).name == "Squirtle");
@@ -852,7 +852,7 @@ TEST_SUITE("ShippedContent")
         const EntityID wild = f.spawn("pokemon/bulbasaur");
         REQUIRE(f.registry.has<WanderAIComponent>(wild));
         REQUIRE(f.registry.has<FreeMovementComponent>(wild)); // its speed (D97)
-        CHECK(f.registry.get<FreeMovementComponent>(wild)->speed == 60.f);
+        CHECK(f.registry.get<FreeMovementComponent>(wild)->speed == f.manifest.movement.npcSpeed);
         CHECK(f.registry.has<ActorIntentComponent>(wild));
         CHECK(f.registry.has<WildComponent>(wild));
         const auto *creature = f.registry.get<CreatureComponent>(wild);
@@ -1134,7 +1134,7 @@ TEST_SUITE("ShippedContent")
         CHECK_FALSE(world.has<WildComponent>(leaders[0]));     // it is there again after a battle
         CHECK_FALSE(world.has<WanderAIComponent>(leaders[0])); // it stands in its place, and walks only in the battle
         REQUIRE(world.has<FreeMovementComponent>(leaders[0]));
-        CHECK(world.get<FreeMovementComponent>(leaders[0])->speed == 60.f); // as the members and the wild ones
+        CHECK(world.get<FreeMovementComponent>(leaders[0])->speed == f.manifest.movement.npcSpeed); // as the members and the wild ones
         const auto *interactable = world.get<InteractableComponent>(leaders[0]);
         REQUIRE(interactable != nullptr);
         CHECK(interactable->targetKey == "viridian_forest/politoed_1");

@@ -222,6 +222,22 @@ namespace
         notNegative("ending", battle.ending);
     }
 
+    // Every value > 0.
+    void readMovement(JsonReader &in, MovementConfig &movement)
+    {
+        auto positive = [&in](std::string_view key, float &value)
+        {
+            const float read = in.optional(key, value);
+            if (read > 0.f)
+                value = read;
+            else
+                in.error(key, "must be > 0");
+        };
+        positive("playerSpeed", movement.playerSpeed);
+        positive("npcSpeed", movement.npcSpeed);
+        positive("sprintMultiplier", movement.sprintMultiplier);
+    }
+
     // Every value > 0, and low below height (a top between them couldn't be
     // told apart from either, D82).
     void readJump(JsonReader &in, JumpConfig &jump)
@@ -474,6 +490,13 @@ ContentManifest ContentManifestLoader::load(const IAssetResolver &resolver)
             if (battle.ok())
                 readBattle(battle, manifest.battle);
             battle.finish();
+        }
+        if (in.contains("movement"))
+        {
+            JsonReader movement = in.child("movement");
+            if (movement.ok())
+                readMovement(movement, manifest.movement);
+            movement.finish();
         }
         if (in.contains("jump"))
         {

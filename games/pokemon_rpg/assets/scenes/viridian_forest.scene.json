@@ -126,7 +126,7 @@
       "components": {
         "wild": null,
         "wander": null,
-        "movement": { "speed": 60 },
+        "movement": {},
         "creature": { "level": [7, 7] },
         "interactable": { "name": "Politoed", "interaction": "teams/politoed_battle" },
         "team": {

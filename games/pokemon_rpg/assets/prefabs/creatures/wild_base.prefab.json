@@ -1,7 +1,7 @@
 {
   "template": true,
   "components": {
-    "wander": { "speed": 60 },
+    "wander": {},
     "wild": {}
   }
 }

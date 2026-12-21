@@ -57,7 +57,7 @@ PokemonGame::PokemonGame(std::filesystem::path assetRoot)
     config_.teamDrops = content_.teamDrops;        // and what a team's members drop (D187)
     config_.dropBounce = content_.dropBounce;      // and how a drop bounces (D195)
     registerEngineComponents(components_);
-    registerGameComponents(components_, random_);
+    registerGameComponents(components_, random_, content_.movement);
     LOG_INFO(std::format("PokemonGame: asset root {}, random seed {}", assetRoot_.generic_string(), config_.seed));
 }
 

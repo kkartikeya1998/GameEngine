@@ -97,6 +97,7 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
               "areaMargin": 0.2, "fade": 0.3, "sendOut": 1, "ending": 1.5 },
   "evolution": { "fadeIn": 0.6, "swaps": 5, "firstInterval": 0.45, "speedUp": 0.8, "hold": 0.5, "fadeOut": 0.6 },
   "cameraShake": { "strength": [2, 10], "fullAt": 0.5, "duration": 0.3 },
+  "movement": { "playerSpeed": 128, "npcSpeed": 60, "sprintMultiplier": 1.5 },
   "jump": { "height": 0.5, "airTime": 0.55, "low": 0.25, "buffer": 0.1, "recovery": 0.15 },
   "flight": { "height": 0.75, "battleHeight": 0.1, "ease": 6, "bob": 0.04, "bobPeriod": 1.2 },
   "shadow": { "sheet": "fx", "frame": "shadow" },
@@ -171,6 +172,10 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
 - `cameraShake` (effect_improvements EI03, D191): the shake of the picture when the player is hit; every key optional, with the values
   above as built-in ones. `strength` is `[min, max]` in world px (min >= 0): `min` for a scratch, rising to `max` for a hit that takes the share
   `fullAt` of the player's health (> 0, at most 1) or more. It dies away over `duration` seconds (>= 0). `[0, 0]` or a duration of 0 turns it off.
+- `movement`: how fast everyone walks; every key optional, with the values above as built-in ones, each > 0. Speeds are
+  world pixels per second: `playerSpeed` is the player's, `npcSpeed` that of every other mover (wild and trained Pokemon),
+  in and out of a battle. Sprinting multiplies the player's by `sprintMultiplier`. One prefab or placement can have its
+  own with `movement.speed`, `movement.sprintMultiplier` or `wander.speed` (§7).
 - `jump` (docs/10_height, D82, D84): one jump for every creature; every key optional, with the values above as built-in
   ones, each > 0. A jump rises `height` tiles and lands `airTime` seconds after its take-off. `low` (tiles, below
   `height`) is the highest top a walker is meant to be stopped by and a jumper to clear. A press that can't take off is
@@ -572,8 +577,8 @@ The registered names, the data an author writes and the ECS components they prod
   to `rock_05` (35–51 px). Every other prop, the other fences and `rock_01` included, has none (D86).
   A Pokemon's height (19–38 px, from its art) is where it is in the way and can be hit: what is above it passes over
   it. It is no floor: nobody stands on a Pokemon, and one that comes down on another walks out of it.
-- `movement.speed` and `wander.speed` are required, in world pixels per second, and above 0. `sprintMultiplier`
-  defaults to 1.5. `wander.speed` is the mover's speed, also in a battle (a wanderer never sprints, D97). An entity
+- `movement.speed`, `movement.sprintMultiplier` and `wander.speed` are optional and above 0, the speeds in world pixels
+  per second. Left out, they are those of `game.json` `movement` (§2). `wander.speed` is the mover's speed, also in a battle (a wanderer never sprints, D97). An entity
   can't have both `movement` and `wander` (a load error).
 - `wander.allowedTiles` is a list of `[x, y]` cells. Left out or empty, the creature may go anywhere.
 - `creature.species` names a species (required). `creature.level` is `[min, max]`, both included, and defaults to
@@ -640,7 +645,7 @@ or lost. The game has one, the Politoed of `viridian_forest`:
 
 ```json
 { "id": "politoed_1", "prefab": "pokemon/politoed", "at": [0.5, 1.6875],
-  "components": { "wild": null, "wander": null, "movement": { "speed": 60 }, "creature": { "level": [7, 7] },
+  "components": { "wild": null, "wander": null, "movement": {}, "creature": { "level": [7, 7] },
                   "interactable": { "name": "Politoed", "interaction": "teams/politoed_battle" },
                   "team": { "field": "meadow_field",
                             "members": [ { "species": "charmander", "level": 5 },

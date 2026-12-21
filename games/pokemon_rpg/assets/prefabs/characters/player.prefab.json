@@ -1,7 +1,7 @@
 {
   "extends": "forms/squirtle",
   "components": {
-    "movement": { "speed": 128, "sprintMultiplier": 1.5 },
+    "movement": {},
     "playerControl": {},
     "inventory": {},
     "creature": { "species": "squirtle", "level": [5, 5] }

@@ -5,6 +5,7 @@
 #include "engine/ecs/ComponentRegistry.h"
 #include "engine/math/Range.h"
 #include "engine/math/Vec2.h"
+#include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 
@@ -22,8 +23,9 @@ namespace pokemon_rpg
 // (on foot unless "locomotion" says otherwise, D109, D110).
 struct MovementDef
 {
-    float speed = 0.f; // world px/s
-    float sprintMultiplier = 1.5f;
+    // Absent: game.json's "movement" (MovementConfig).
+    std::optional<float> speed; // world px/s
+    std::optional<float> sprintMultiplier;
 };
 
 // "locomotion": how a mover starts and what it may become (D110): `mode`
@@ -43,7 +45,7 @@ struct LocomotionDef
 // with "movement".
 struct WanderDef
 {
-    float speed = 0.f;               // world px/s
+    std::optional<float> speed;      // world px/s; absent: MovementConfig::npcSpeed
     std::vector<engine::Vec2i> allowedTiles; // grid cells; empty = anywhere
 };
 
@@ -191,6 +193,7 @@ struct TeamDef
 // Registers the components above. `random` rolls levels at spawn and must
 // outlive `components`. Checks look items and interactions up in the asset
 // database, so it needs those sections (GameAssets::registerSections).
-void registerGameComponents(engine::ComponentRegistry &components, engine::Random &random);
+void registerGameComponents(engine::ComponentRegistry &components, engine::Random &random,
+                            const MovementConfig &movement = {});
 
 } // namespace pokemon_rpg

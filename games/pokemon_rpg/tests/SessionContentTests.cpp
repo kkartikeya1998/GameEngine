@@ -116,12 +116,12 @@ TEST_SUITE("SessionContent")
     TEST_CASE("an unknown start scene and a template as the player are errors of game.json")
     {
         TempFolder root("session_content_manifest");
-        root.write("prefabs/base.prefab.json", R"({"template": true, "components": {"movement": {}}})");
+        root.write("prefabs/base.prefab.json", R"({"template": true, "components": {"creature": {}}})");
         root.write("scenes/start.scene.json", kScene);
         CHECK(loadError(root, {"strat", "base", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}) ==
               "Scenes: 2 content errors:"
               "\n  game.json: startScene: unknown scene 'strat'"
-              "\n  game.json: player.components.movement.speed: required key is missing");
+              "\n  game.json: player.components.creature.species: required key is missing");
     }
 
     TEST_CASE("game.json's shadow must name a sheet that has its frame")

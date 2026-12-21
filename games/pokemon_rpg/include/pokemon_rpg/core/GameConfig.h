@@ -220,6 +220,17 @@ struct OpponentListConfig
     float waitingAlpha = 0.45f;
 };
 
+// How fast movers walk. game.json's "movement" sets these; the values here are
+// what it leaves out. Speeds are world px/s: `playerSpeed` for the entity with
+// "playerControl", `npcSpeed` for every other mover. A prefab's or placement's
+// own "speed" or "sprintMultiplier" replaces them (GameComponents.h).
+struct MovementConfig
+{
+    float playerSpeed = 128.f;
+    float npcSpeed = 60.f;
+    float sprintMultiplier = 1.5f; // > 0; times the speed while sprinting
+};
+
 // The jump (docs/10_height, D82, D84): one arc for every form. game.json's "jump"
 // sets these; the values here are what it leaves out. Heights are tiles, times
 // seconds. A jump rises `height` and lands `airTime` after its take-off. `low`

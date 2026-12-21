@@ -51,6 +51,11 @@
     "fullAt": 0.5,
     "duration": 0.3
   },
+  "movement": {
+    "playerSpeed": 256,
+    "npcSpeed": 60,
+    "sprintMultiplier": 1.5
+  },
   "jump": {
     "height": 0.5,
     "airTime": 0.55,

@@ -6,6 +6,7 @@
 // fixtures/aim_marker/ and fixtures/broken/aim_marker/ (the optional "aimMarker"), fixtures/experience/ and
 // fixtures/broken/experience/ (the optional "experience"), fixtures/player_hud/ and fixtures/broken/player_hud/ (the
 // optional "playerHud"), fixtures/evolution_timing/ and fixtures/broken/evolution_timing/ (the optional "evolution"),
+// fixtures/movement/ and fixtures/broken/movement/ (the optional "movement"),
 // fixtures/jump/ and fixtures/broken/jump/ (the optional "jump"), fixtures/shadow/ and fixtures/broken/shadow/ (the
 // optional "shadow"), fixtures/battle/ and fixtures/broken/battle/ (the optional "battle"), fixtures/flight/ and
 // fixtures/broken/flight/ (the optional "flight"), fixtures/opponent_list/ and fixtures/broken/opponent_list/ (the
@@ -441,6 +442,26 @@ TEST_SUITE("ContentManifestLoader")
         const std::filesystem::path root = TestAssets::fixture("broken/battle_circles").lexically_normal();
         CHECK(loadError(root) == "ContentManifest: 1 error:\n  " + (root / "game.json").generic_string() +
                                      ": battle.reserveCircle: must be > circle");
+    }
+
+    TEST_CASE("movement sets the speeds and the sprint, and a key it leaves out keeps its built-in value")
+    {
+        const MovementConfig set =
+            ContentManifestLoader::load(FileSystemAssetResolver(TestAssets::fixture("movement"))).movement;
+        CHECK(set.playerSpeed == 200.f);
+        CHECK(set.npcSpeed == MovementConfig{}.npcSpeed);
+        CHECK(set.sprintMultiplier == 2.f);
+    }
+
+    TEST_CASE("a broken movement section lists every problem")
+    {
+        const std::filesystem::path root = TestAssets::fixture("broken/movement").lexically_normal();
+        const std::string at = (root / "game.json").generic_string() + ": ";
+        CHECK(loadError(root) ==
+              "ContentManifest: 3 errors:"
+              "\n  " + at + "movement.playerSpeed: must be > 0" +
+              "\n  " + at + "movement.sprintMultiplier: must be > 0" +
+              "\n  " + at + "movement.speed: unknown key");
     }
 
     TEST_CASE("jump sets the arc, buffer and recovery, and a key it leaves out keeps its built-in value")

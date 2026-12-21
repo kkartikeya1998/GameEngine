@@ -126,36 +126,40 @@ namespace
     MovementDef parseMovement(JsonReader &in)
     {
         MovementDef def;
-        def.speed = in.required<float>("speed");
-        def.sprintMultiplier = in.optional("sprintMultiplier", def.sprintMultiplier);
+        if (in.contains("speed"))
+            def.speed = in.required<float>("speed");
+        if (in.contains("sprintMultiplier"))
+            def.sprintMultiplier = in.required<float>("sprintMultiplier");
         return def;
     }
 
     void checkMovement(const MovementDef &def, ComponentCheck &check)
     {
-        if (!(def.speed > 0.f))
+        if (def.speed && !(*def.speed > 0.f))
             check.errorAt("speed", "must be > 0");
-        if (!(def.sprintMultiplier > 0.f))
+        if (def.sprintMultiplier && !(*def.sprintMultiplier > 0.f))
             check.errorAt("sprintMultiplier", "must be > 0");
     }
 
-    void spawnMovement(const MovementDef &def, SpawnContext &ctx)
+    void spawnMovement(const MovementDef &def, SpawnContext &ctx, const MovementConfig &config)
     {
         addMotion(ctx);
-        ctx.add<FreeMovementComponent>(def.speed, def.sprintMultiplier);
+        const float speed = ctx.def<PlayerControlDef>() ? config.playerSpeed : config.npcSpeed;
+        ctx.add<FreeMovementComponent>(def.speed.value_or(speed), def.sprintMultiplier.value_or(config.sprintMultiplier));
     }
 
     WanderDef parseWander(JsonReader &in)
     {
         WanderDef def;
-        def.speed = in.required<float>("speed");
+        if (in.contains("speed"))
+            def.speed = in.required<float>("speed");
         def.allowedTiles = in.optional("allowedTiles", def.allowedTiles);
         return def;
     }
 
     void checkWander(const WanderDef &def, ComponentCheck &check)
     {
-        if (!(def.speed > 0.f))
+        if (def.speed && !(*def.speed > 0.f))
             check.errorAt("speed", "must be > 0");
         for (std::size_t i = 0; i < def.allowedTiles.size(); ++i)
             if (def.allowedTiles[i].x < 0 || def.allowedTiles[i].y < 0)
@@ -164,11 +168,11 @@ namespace
             check.error("can't be combined with \"movement\": both set the entity's speed (D97)");
     }
 
-    void spawnWander(const WanderDef &def, SpawnContext &ctx)
+    void spawnWander(const WanderDef &def, SpawnContext &ctx, const MovementConfig &config)
     {
         addMotion(ctx);
         ctx.add<WanderAIComponent>();
-        ctx.add<FreeMovementComponent>(def.speed, 1.f); // no sprint (D97)
+        ctx.add<FreeMovementComponent>(def.speed.value_or(config.npcSpeed), 1.f); // no sprint (D97)
         if (def.allowedTiles.empty())
             return;
         std::unordered_set<TileCoord, TileCoordHash> tiles;
@@ -496,10 +500,12 @@ namespace
     }
 }
 
-void registerGameComponents(ComponentRegistry &components, Random &random)
+void registerGameComponents(ComponentRegistry &components, Random &random, const MovementConfig &movement)
 {
-    components.add<MovementDef>("movement", parseMovement, checkMovement, spawnMovement);
-    components.add<WanderDef>("wander", parseWander, checkWander, spawnWander);
+    components.add<MovementDef>("movement", parseMovement, checkMovement,
+                                [movement](const MovementDef &def, SpawnContext &ctx) { spawnMovement(def, ctx, movement); });
+    components.add<WanderDef>("wander", parseWander, checkWander,
+                              [movement](const WanderDef &def, SpawnContext &ctx) { spawnWander(def, ctx, movement); });
     components.add<LocomotionDef>("locomotion", parseLocomotion, checkLocomotion,
                                   [](const LocomotionDef &, SpawnContext &) {}); // read by addMotion
     components.add<CreatureDef>("creature", parseCreature, checkCreature,

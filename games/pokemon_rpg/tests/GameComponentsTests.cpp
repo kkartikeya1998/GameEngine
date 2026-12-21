@@ -145,6 +145,30 @@ TEST_SUITE("GameComponents")
         CHECK(f.registry.get<FreeMovementComponent>(byDefault)->sprintMultiplier == 1.5f);
     }
 
+    TEST_CASE("a mover that says no speed gets game.json's: the player's own, everyone else the npcs'")
+    {
+        Fixture f;
+        ComponentRegistry tuned;
+        registerEngineComponents(tuned);
+        registerGameComponents(tuned, f.random, MovementConfig{200.f, 40.f, 3.f});
+        const auto spawned = [&](const char *text)
+        {
+            const auto defs = tuned.parse(json::parse(text), "components", *f.assets);
+            REQUIRE(defs.ok());
+            const EntityID entity = f.registry.create();
+            tuned.spawn(defs.value(), f.registry, entity, *f.assets);
+            return *f.registry.get<FreeMovementComponent>(entity);
+        };
+        const FreeMovementComponent player = spawned(R"({"movement": {}, "playerControl": {}})");
+        CHECK(player.speed == 200.f);
+        CHECK(player.sprintMultiplier == 3.f);
+        CHECK(spawned(R"({"movement": {}})").speed == 40.f);
+        const FreeMovementComponent wanderer = spawned(R"({"wander": {}})");
+        CHECK(wanderer.speed == 40.f);
+        CHECK(wanderer.sprintMultiplier == 1.f); // it never sprints (D97)
+        CHECK(spawned(R"({"wander": {"speed": 75}})").speed == 75.f); // its own comes first
+    }
+
     TEST_CASE("every mover is on foot: movement and wander add a LocomotionComponent (D109)")
     {
         Fixture f;

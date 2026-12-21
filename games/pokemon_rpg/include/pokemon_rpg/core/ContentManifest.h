@@ -91,6 +91,9 @@ struct ContentManifest
     // "cameraShake": how the picture shakes when the player is hit (D191), the same way
     // (copied into GameConfig::cameraShake).
     CameraShakeConfig cameraShake{};
+    // "movement": {"playerSpeed", "npcSpeed", "sprintMultiplier"} (each > 0), the same
+    // way (given to registerGameComponents, whose movers are spawned with it).
+    MovementConfig movement{};
 };
 
 } // namespace pokemon_rpg
