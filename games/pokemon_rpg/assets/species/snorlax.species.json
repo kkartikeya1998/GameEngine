@@ -1,6 +1,7 @@
 {
   "name": "Snorlax",
   "types": ["normal"],
+  "height": 2.1,
   "base": { "hp": 160, "attack": 110, "defense": 65, "spAttack": 65, "spDefense": 110, "speed": 30 },
   "moves": ["tackle"],
   "baseExp": 189,

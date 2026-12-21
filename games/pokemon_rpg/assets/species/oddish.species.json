@@ -1,6 +1,7 @@
 {
   "name": "Oddish",
   "types": ["grass", "poison"],
+  "height": 0.5,
   "base": { "hp": 45, "attack": 50, "defense": 55, "spAttack": 75, "spDefense": 65, "speed": 30 },
   "moves": ["tackle", "acid", "seed_bomb"],
   "baseExp": 64,

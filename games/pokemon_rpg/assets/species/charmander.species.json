@@ -1,6 +1,7 @@
 {
   "name": "Charmander",
   "types": ["fire"],
+  "height": 0.6,
   "base": { "hp": 39, "attack": 52, "defense": 43, "spAttack": 60, "spDefense": 50, "speed": 65 },
   "moves": ["tackle", "ember", "lava_plume", "flamethrower"],
   "baseExp": 62,

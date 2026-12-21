@@ -28,7 +28,7 @@ How the code does it now: [game-ecs](../01_architecture/modules/game-ecs.md) (`S
 
 ## The shipped swarm
 
-`forest_swarm` in viridian_forest, at (8, 2.75) with `roam` [2, 0.75], so the tiles x 6–10, y 2–3.5. The Fearow
+`forest_swarm` in viridian_forest, at (8, 3.1875) with `roam` [2, 0.75], so the tiles x 6–10, y 2.4375–3.9375. The Fearow
 (levels 6–7, battles on a press) leads four Spearow (levels 2–4, ambush within 1.25 tiles) (D125, D133). They fight
 together, three at a time, so a Spearow's ambush brings the Fearow too ([group battles](../13_group_battle/README.md)).
 
@@ -38,6 +38,6 @@ together, three at a time, so a Spearow's ambush brings the Fearow too ([group b
    `wander.allowedTiles`.
 2. Add a point of class `swarms/flock` at the centre of the territory, with the string properties `swarm.members`
    (`["spearow_1", "spearow_2"]`), `swarm.roam` (`[2, 0.75]`) and, for a led one, `swarm.leader`. Keep a flyer's
-   territory about 2 tiles below the top of the map, or it is drawn over the edge. With the int property
+   territory 0.8 tiles and the height of its largest picture below the top of the map (1 to 2.4 tiles together), or it is drawn over the edge. With the int property
    `swarm.battle.atOnce` they fight together.
 3. Run `python games/pokemon_rpg/scripts/import_tiled.py`. A mistake stops the game's start with its path.

@@ -2056,6 +2056,6 @@ Nothing can revive yet. The leader leads again. When all have fainted the battle
 ### D219: The other stages the owner downloaded are there to evolve into · **Proposed** (session) · wild_pokemon WP04a, adds to D210
 25 species that live in no biome. Those that evolve by a stone, a trade or a move in the original games do so by level here, as every evolution does. The levels: [POKEMON.md](../20_wild_pokemon/POKEMON.md#evolutions).
 
-### D220: `sprite.scale` is at most 2.0 · **Proposed** (session) · wild_pokemon WP02, amends D208
-Dragonair (4 m, drawn small) would get 2.52: a box 0.87 tiles wide, and two of them wouldn't fit inside `reserveCircle`. Limited it is 0.92 tiles, and Onix 1.49 in place of 1.50.
-*Alternative:* a lower limit for every body: Onix would shrink too.
+### D220: `sprite.scale` bends towards 2 and never reaches it · **Accepted** (owner, 2026-12-21: a limit of 2 by a tanh); where it starts is **Proposed** (session) · wild_pokemon WP02, amends D208
+Up to 1 the scale is what the height asks for, above it `1 + tanh(s - 1)`: smooth at 1, so what is hardly enlarged stays exact. Dragonair gets 1.91 in place of 2.52, Onix 1.76 in place of 2.01.
+*Alternative:* `2 * tanh(s / 2)` for all: it makes the small ones smaller than they are today, a Spearow by 6 %.

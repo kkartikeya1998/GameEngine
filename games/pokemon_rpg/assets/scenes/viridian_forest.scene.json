@@ -17,7 +17,7 @@
     }
   ],
   "spawns": { "default": [1.5625, 6.25], "from_route_1": [5.5, 6.25] },
-  "areas": { "meadow_field": { "at": [1.0, 0.5625], "size": [4.0, 2.25] } },
+  "areas": { "meadow_field": { "at": [1.0, 0.8125], "size": [4.0, 2.0] } },
   "entities": [
     { "id": "treasure_chest_1", "prefab": "props/treasure_chest", "at": [1.171875, 4.6875] },
     { "id": "flag_1", "prefab": "props/flag", "at": [3.984375, 3.2421875] },
@@ -109,7 +109,7 @@
     {
       "id": "forest_swarm",
       "prefab": "swarms/flock",
-      "at": [8.0, 2.75],
+      "at": [8.0, 3.1875],
       "components": {
         "swarm": {
           "leader": "fearow_1",

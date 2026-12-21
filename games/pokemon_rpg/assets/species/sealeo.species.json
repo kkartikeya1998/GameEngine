@@ -1,6 +1,7 @@
 {
   "name": "Sealeo",
   "types": ["ice", "water"],
+  "height": 1.1,
   "base": { "hp": 90, "attack": 60, "defense": 70, "spAttack": 75, "spDefense": 70, "speed": 45 },
   "moves": ["tackle", "water_gun"],
   "baseExp": 144,

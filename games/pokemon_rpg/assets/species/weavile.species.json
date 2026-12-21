@@ -1,6 +1,7 @@
 {
   "name": "Weavile",
   "types": ["dark", "ice"],
+  "height": 1.1,
   "base": { "hp": 70, "attack": 120, "defense": 65, "spAttack": 45, "spDefense": 85, "speed": 125 },
   "moves": ["tackle"],
   "baseExp": 179,

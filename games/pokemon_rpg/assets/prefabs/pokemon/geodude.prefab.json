@@ -1,9 +1,9 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -7 },
+    "sprite": { "scale": 0.92, "sortOffset": -7 },
     "animation": { "set": "geodude", "initial": "idle" },
-    "collider": { "offset": [0, -5], "size": [14, 6, 18] },
+    "collider": { "offset": [0, -5], "size": [14, 6, 20] },
     "creature": { "species": "geodude" },
     "healthBar": { "offset": 23 }
   }

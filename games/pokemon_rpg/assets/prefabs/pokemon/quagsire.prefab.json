@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -23 },
+    "sprite": { "scale": 1.5, "sortOffset": -23 },
     "animation": { "set": "quagsire", "initial": "idle" },
     "collider": { "offset": [0, -21], "size": [14, 6, 30] },
     "creature": { "species": "quagsire" },

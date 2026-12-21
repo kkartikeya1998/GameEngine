@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -11 },
+    "sprite": { "scale": 1.73, "sortOffset": -11 },
     "animation": { "set": "venusaur", "initial": "idle" },
     "collider": { "offset": [0, -8], "size": [22, 8, 21] },
     "creature": { "species": "venusaur" },

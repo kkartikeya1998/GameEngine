@@ -1,6 +1,7 @@
 {
   "name": "Lairon",
   "types": ["steel", "rock"],
+  "height": 0.9,
   "base": { "hp": 60, "attack": 90, "defense": 140, "spAttack": 50, "spDefense": 50, "speed": 40 },
   "moves": ["tackle"],
   "baseExp": 151,

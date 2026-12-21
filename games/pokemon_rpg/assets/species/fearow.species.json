@@ -1,6 +1,7 @@
 {
   "name": "Fearow",
   "types": ["normal", "flying"],
+  "height": 1.2,
   "base": { "hp": 65, "attack": 90, "defense": 65, "spAttack": 61, "spDefense": 61, "speed": 100 },
   "moves": ["tackle"],
   "baseExp": 155,

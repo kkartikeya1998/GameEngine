@@ -63,7 +63,7 @@ namespace
 
     std::string species(const std::string &drops)
     {
-        return R"({"types": ["normal"], "base": {"hp": 45, "attack": 49, "defense": 49, "spAttack": 65,
+        return R"({"types": ["normal"], "height": 1, "base": {"hp": 45, "attack": 49, "defense": 49, "spAttack": 65,
             "spDefense": 65, "speed": 45}, "moves": ["tackle"], "baseExp": 50, "growth": "mediumFast")" +
                (drops.empty() ? std::string() : ", \"drops\": " + drops) + "}";
     }

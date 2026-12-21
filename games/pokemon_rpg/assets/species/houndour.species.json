@@ -1,6 +1,7 @@
 {
   "name": "Houndour",
   "types": ["dark", "fire"],
+  "height": 0.6,
   "base": { "hp": 45, "attack": 60, "defense": 30, "spAttack": 80, "spDefense": 50, "speed": 65 },
   "moves": ["tackle", "ember"],
   "baseExp": 66,

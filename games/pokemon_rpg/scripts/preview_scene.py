@@ -22,7 +22,6 @@ TILE = 128          # world px per tile, GameConfig::tileSize
 VIEW = (8, 4.5)     # tiles the camera shows
 STEP = 8            # positions per tile in the check
 LAYERS = ("background", "terrain", "groundDecoration", "characters", "projectiles", "foregroundEffects")
-PLAYER_BOX = (0.0, -0.1406, 0.21875, 0.09375)   # Squirtle's collider in tiles: offset, size
 
 
 def read(path: Path) -> dict:
@@ -46,6 +45,15 @@ def prefab(prefab_id: str) -> dict:
     data = read(ASSETS / "prefabs" / f"{prefab_id}.prefab.json")
     components = data["components"]
     return merged(prefab(data["extends"]), components) if "extends" in data else components
+
+
+def player_box() -> tuple:
+    """The player's collider in tiles: offset and size."""
+    components = prefab("characters/player")
+    clips = read(ASSETS / "animations" / f"{components['animation']['set']}.anim.json")
+    scale = components["sprite"].get("scale", 1) / clips["pixelsPerTile"]
+    collider = components["collider"]
+    return tuple(v * scale for v in (*collider["offset"][:2], *collider["size"][:2]))
 
 
 class Art:
@@ -121,7 +129,7 @@ class Preview:
     def problems(self) -> list:
         """What the player can't reach from the default spawn, and spawns and Pokemon inside something."""
         tiles, solids = self.blocked_tiles(), self.solids()
-        dx, dy, w, h = PLAYER_BOX
+        dx, dy, w, h = player_box()
 
         def free(x, y):
             left, top, right, bottom = x + dx - w / 2, y + dy - h, x + dx + w / 2, y + dy

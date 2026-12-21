@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -15 },
+    "sprite": { "scale": 1.13, "sortOffset": -15 },
     "animation": { "set": "mareep", "initial": "idle" },
     "collider": { "offset": [0, -13], "size": [14, 6, 25] },
     "creature": { "species": "mareep" },

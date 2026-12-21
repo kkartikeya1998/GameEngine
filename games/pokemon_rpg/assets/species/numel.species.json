@@ -1,6 +1,7 @@
 {
   "name": "Numel",
   "types": ["fire", "ground"],
+  "height": 0.7,
   "base": { "hp": 60, "attack": 60, "defense": 40, "spAttack": 65, "spDefense": 45, "speed": 35 },
   "moves": ["tackle", "ember"],
   "baseExp": 61,

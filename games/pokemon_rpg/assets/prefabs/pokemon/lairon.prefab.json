@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -15 },
+    "sprite": { "scale": 1.29, "sortOffset": -15 },
     "animation": { "set": "lairon", "initial": "idle" },
     "collider": { "offset": [0, -12], "size": [22, 8, 22] },
     "creature": { "species": "lairon" },

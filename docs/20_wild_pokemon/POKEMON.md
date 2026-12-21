@@ -131,7 +131,7 @@ then plays `hurt` (D176). Zubat's `Hover` is a copy of `Shoot`, and Dragonair's 
 
 `height` is in metres. `growth` in the game's names (PokeAPI's `medium` is `mediumFast`).
 
-The species files have all of this but two things: `height`, which the game reads from WP02 on, and the ten moves of [§6](#6-new-moves), which WP03 makes and then adds, in the order given here.
+The species files have all of this but the ten moves of [§6](#6-new-moves), which WP03 makes and then adds, in the order given here.
 
 | Pokemon | Height | HP | Atk | Def | SpA | SpD | Spe | `baseExp` | `growth` | Moves |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -284,10 +284,11 @@ A type is only half there without a move of it, and `flying` has none today. All
 
 ## 7. Sizes
 
-The rule is in [PLAN.md](PLAN.md#sizes). *Now* and *then* are the size of the body in tiles, *scale* is the `sprite.scale` that the import script would write.
+As they are since WP02; the rule is in [PLAN.md](PLAN.md#sizes). *Art* is the size of the body as it is drawn, in tiles, *body* what it is in the game, *scale* the `sprite.scale` that the import script writes.
 
-| Pokemon | Height (m) | Now | Then | Scale | Width of the box (tiles) |
+| Pokemon | Height (m) | Art | Body | Scale | Width of the box (tiles) |
 |---|---|---|---|---|---|
+| Goomy | 0.3 | 0.23 | 0.28 | 1.22 | 0.27 |
 | Spearow | 0.3 | 0.28 | 0.28 | 1.02 | 0.13 |
 | Starly | 0.3 | 0.28 | 0.28 | 1.00 | 0.12 |
 | Aron | 0.4 | 0.28 | 0.29 | 1.04 | 0.23 |
@@ -298,68 +299,64 @@ The rule is in [PLAN.md](PLAN.md#sizes). *Now* and *then* are the size of the bo
 | Oddish | 0.5 | 0.27 | 0.33 | 1.23 | 0.15 |
 | Squirtle | 0.5 | 0.30 | 0.33 | 1.09 | 0.24 |
 | Charmander | 0.6 | 0.31 | 0.37 | 1.19 | 0.26 |
-| Houndour | 0.6 | 0.33 | 0.37 | 1.11 | 0.24 |
+| Houndour | 0.6 | 0.33 | 0.37 | 1.10 | 0.24 |
 | Mareep | 0.6 | 0.33 | 0.37 | 1.13 | 0.25 |
-| Bulbasaur | 0.7 | 0.30 | 0.40 | 1.33 | 0.29 |
-| Croagunk | 0.7 | 0.30 | 0.40 | 1.33 | 0.29 |
-| Numel | 0.7 | 0.32 | 0.40 | 1.28 | 0.28 |
-| Slugma | 0.7 | 0.31 | 0.40 | 1.31 | 0.29 |
-| Snorunt | 0.7 | 0.32 | 0.40 | 1.27 | 0.28 |
-| Sentret | 0.8 | 0.38 | 0.44 | 1.15 | 0.25 |
-| Spheal | 0.8 | 0.28 | 0.44 | 1.56 | 0.34 |
-| Zubat | 0.8 | 0.34 | 0.44 | 1.29 | 0.16 |
-| Lairon | 0.9 | 0.36 | 0.47 | 1.29 | 0.45 |
-| Sneasel | 0.9 | 0.39 | 0.47 | 1.20 | 0.26 |
-| Graveler | 1.0 | 0.38 | 0.50 | 1.32 | 0.29 |
-| Ivysaur | 1.0 | 0.32 | 0.50 | 1.54 | 0.34 |
-| Ponyta | 1.0 | 0.32 | 0.50 | 1.57 | 0.20 |
-| Wartortle | 1.0 | 0.34 | 0.50 | 1.49 | 0.33 |
-| Charmeleon | 1.1 | 0.33 | 0.53 | 1.61 | 0.35 |
-| Politoed | 1.1 | 0.36 | 0.53 | 1.48 | 0.32 |
-| Fearow | 1.2 | 0.39 | 0.56 | 1.42 | 0.31 |
-| Muk | 1.2 | 0.36 | 0.56 | 1.53 | 0.53 |
-| Magmar | 1.3 | 0.42 | 0.59 | 1.41 | 0.31 |
-| Toxicroak | 1.3 | 0.36 | 0.59 | 1.64 | 0.36 |
-| Houndoom | 1.4 | 0.45 | 0.61 | 1.37 | 0.30 |
-| Scyther | 1.5 | 0.43 | 0.64 | 1.47 | 0.32 |
-| Blastoise | 1.6 | 0.41 | 0.66 | 1.62 | 0.56 |
-| Charizard | 1.7 | 0.43 | 0.69 | 1.59 | 0.55 |
-| Dratini | 1.8 | 0.34 | 0.71 | 2.07 | 0.45 |
-| Camerupt | 1.9 | 0.39 | 0.73 | 1.90 | 0.42 |
-| Goodra | 2.0 | 0.44 | 0.76 | 1.74 | 0.60 |
-| Venusaur | 2.0 | 0.39 | 0.76 | 1.94 | 0.67 |
-| Aggron | 2.1 | 0.48 | 0.78 | 1.63 | 0.56 |
-| Snorlax | 2.1 | 0.41 | 0.78 | 1.91 | 0.66 |
-| Lapras | 2.5 | 0.59 | 0.87 | 1.48 | 0.51 |
-| Mamoswine | 2.5 | 0.48 | 0.87 | 1.81 | 0.62 |
-| Onix | 8.8 | 0.75 | 1.50 | 2.01 | 0.69 |
-
-The other stages, measured in the same way:
-
-| Pokemon | Height (m) | Now | Then | Scale | Width of the box (tiles) |
-|---|---|---|---|---|---|
-| Goomy | 0.3 | 0.23 | 0.28 | 1.22 | 0.27 |
-| Staravia | 0.6 | 0.31 | 0.37 | 1.18 | 0.26 |
-| Flaaffy | 0.8 | 0.32 | 0.44 | 1.35 | 0.29 |
+| Staravia | 0.6 | 0.31 | 0.37 | 1.17 | 0.26 |
+| Bulbasaur | 0.7 | 0.30 | 0.40 | 1.32 | 0.29 |
+| Croagunk | 0.7 | 0.30 | 0.40 | 1.32 | 0.29 |
+| Numel | 0.7 | 0.32 | 0.40 | 1.27 | 0.28 |
+| Slugma | 0.7 | 0.31 | 0.40 | 1.30 | 0.28 |
+| Snorunt | 0.7 | 0.32 | 0.40 | 1.26 | 0.28 |
+| Flaaffy | 0.8 | 0.32 | 0.43 | 1.33 | 0.29 |
 | Gloom | 0.8 | 0.34 | 0.44 | 1.27 | 0.28 |
 | Magcargo | 0.8 | 0.36 | 0.44 | 1.21 | 0.26 |
-| Sliggoo | 0.8 | 0.34 | 0.44 | 1.29 | 0.28 |
-| Grimer | 0.9 | 0.32 | 0.47 | 1.45 | 0.50 |
-| Piloswine | 1.1 | 0.36 | 0.53 | 1.46 | 0.50 |
-| Lombre | 1.2 | 0.36 | 0.56 | 1.54 | 0.34 |
-| Staraptor | 1.2 | 0.37 | 0.56 | 1.49 | 0.33 |
-| Vileplume | 1.2 | 0.37 | 0.56 | 1.52 | 0.33 |
-| Ampharos | 1.4 | 0.33 | 0.61 | 1.83 | 0.40 |
-| Golem | 1.4 | 0.37 | 0.61 | 1.65 | 0.36 |
-| Quagsire | 1.4 | 0.39 | 0.61 | 1.55 | 0.34 |
-| Glalie | 1.5 | 0.41 | 0.64 | 1.55 | 0.53 |
-| Ludicolo | 1.5 | 0.39 | 0.64 | 1.63 | 0.56 |
-| Golbat | 1.6 | 0.39 | 0.66 | 1.70 | 0.37 |
-| Rapidash | 1.7 | 0.42 | 0.69 | 1.63 | 0.36 |
-| Furret | 1.8 | 0.37 | 0.71 | 1.90 | 0.42 |
-| Scizor | 1.8 | 0.43 | 0.71 | 1.66 | 0.36 |
-| Dragonite | 2.2 | 0.46 | 0.80 | 1.76 | 0.61 |
-| Dragonair | 4.0 | 0.46 | 1.15 | 2.52 | 0.87 |
+| Sentret | 0.8 | 0.38 | 0.44 | 1.14 | 0.25 |
+| Sliggoo | 0.8 | 0.34 | 0.43 | 1.28 | 0.28 |
+| Spheal | 0.8 | 0.28 | 0.42 | 1.51 | 0.33 |
+| Zubat | 0.8 | 0.34 | 0.43 | 1.28 | 0.16 |
+| Grimer | 0.9 | 0.32 | 0.46 | 1.42 | 0.49 |
+| Lairon | 0.9 | 0.36 | 0.47 | 1.29 | 0.44 |
+| Sneasel | 0.9 | 0.39 | 0.47 | 1.20 | 0.26 |
+| Graveler | 1 | 0.38 | 0.49 | 1.31 | 0.29 |
+| Ivysaur | 1 | 0.32 | 0.49 | 1.50 | 0.33 |
+| Ponyta | 1 | 0.32 | 0.48 | 1.51 | 0.19 |
+| Wartortle | 1 | 0.34 | 0.49 | 1.45 | 0.32 |
+| Charmeleon | 1.1 | 0.33 | 0.51 | 1.54 | 0.34 |
+| Piloswine | 1.1 | 0.36 | 0.52 | 1.43 | 0.49 |
+| Politoed | 1.1 | 0.36 | 0.52 | 1.45 | 0.32 |
+| Sealeo | 1.1 | 0.39 | 0.52 | 1.35 | 0.30 |
+| Weavile | 1.1 | 0.42 | 0.53 | 1.24 | 0.27 |
+| Fearow | 1.2 | 0.39 | 0.55 | 1.40 | 0.31 |
+| Lombre | 1.2 | 0.36 | 0.54 | 1.50 | 0.33 |
+| Muk | 1.2 | 0.36 | 0.54 | 1.49 | 0.51 |
+| Staraptor | 1.2 | 0.37 | 0.54 | 1.45 | 0.32 |
+| Vileplume | 1.2 | 0.37 | 0.54 | 1.47 | 0.32 |
+| Magmar | 1.3 | 0.42 | 0.58 | 1.39 | 0.30 |
+| Toxicroak | 1.3 | 0.36 | 0.56 | 1.56 | 0.34 |
+| Ampharos | 1.4 | 0.33 | 0.56 | 1.68 | 0.37 |
+| Golem | 1.4 | 0.37 | 0.58 | 1.57 | 0.34 |
+| Houndoom | 1.4 | 0.45 | 0.60 | 1.35 | 0.30 |
+| Quagsire | 1.4 | 0.39 | 0.59 | 1.50 | 0.33 |
+| Walrein | 1.4 | 0.42 | 0.60 | 1.44 | 0.49 |
+| Glalie | 1.5 | 0.41 | 0.62 | 1.50 | 0.52 |
+| Ludicolo | 1.5 | 0.39 | 0.61 | 1.56 | 0.54 |
+| Scyther | 1.5 | 0.43 | 0.62 | 1.44 | 0.32 |
+| Blastoise | 1.6 | 0.41 | 0.63 | 1.55 | 0.53 |
+| Golbat | 1.6 | 0.39 | 0.62 | 1.60 | 0.35 |
+| Charizard | 1.7 | 0.43 | 0.66 | 1.53 | 0.53 |
+| Rapidash | 1.7 | 0.42 | 0.66 | 1.56 | 0.34 |
+| Dratini | 1.8 | 0.34 | 0.61 | 1.79 | 0.39 |
+| Furret | 1.8 | 0.37 | 0.64 | 1.72 | 0.38 |
+| Scizor | 1.8 | 0.43 | 0.68 | 1.58 | 0.35 |
+| Camerupt | 1.9 | 0.39 | 0.67 | 1.72 | 0.38 |
+| Goodra | 2 | 0.44 | 0.71 | 1.63 | 0.56 |
+| Venusaur | 2 | 0.39 | 0.68 | 1.73 | 0.59 |
+| Aggron | 2.1 | 0.48 | 0.75 | 1.56 | 0.54 |
+| Snorlax | 2.1 | 0.41 | 0.70 | 1.72 | 0.59 |
+| Dragonite | 2.2 | 0.46 | 0.75 | 1.64 | 0.56 |
+| Lapras | 2.5 | 0.59 | 0.85 | 1.44 | 0.49 |
+| Mamoswine | 2.5 | 0.48 | 0.80 | 1.67 | 0.57 |
+| Dragonair | 4 | 0.46 | 0.87 | 1.91 | 0.66 |
+| Onix | 8.8 | 0.75 | 1.32 | 1.76 | 0.60 |
 
-**Dragonair is too large by the rule.** It is long and drawn small, so its scale is 2.52 and its box 0.87 tiles wide, more than Onix's. Two of them would need 2.17 tiles to circle each other, more than
-`reserveCircle` (2). WP02 has to limit it (D220).
+Every Pokemon is larger than its stage before, but Dragonite (2.2 m) isn't larger than Dragonair (4 m). The largest pair, two Dragonair, circle each other at 1.95 of the 2 tiles of `reserveCircle`.

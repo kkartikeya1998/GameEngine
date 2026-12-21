@@ -1,6 +1,7 @@
 {
   "name": "Goodra",
   "types": ["dragon"],
+  "height": 2.0,
   "base": { "hp": 90, "attack": 100, "defense": 70, "spAttack": 110, "spDefense": 150, "speed": 80 },
   "moves": ["tackle", "whirlpool", "surf"],
   "baseExp": 270,

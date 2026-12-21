@@ -1,6 +1,7 @@
 {
   "name": "Dratini",
   "types": ["dragon"],
+  "height": 1.8,
   "base": { "hp": 41, "attack": 64, "defense": 45, "spAttack": 50, "spDefense": 50, "speed": 50 },
   "moves": ["tackle", "whirlpool"],
   "baseExp": 60,

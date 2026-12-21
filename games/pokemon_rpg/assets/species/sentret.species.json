@@ -1,6 +1,7 @@
 {
   "name": "Sentret",
   "types": ["normal"],
+  "height": 0.8,
   "base": { "hp": 35, "attack": 46, "defense": 34, "spAttack": 35, "spDefense": 45, "speed": 20 },
   "moves": ["tackle"],
   "baseExp": 43,

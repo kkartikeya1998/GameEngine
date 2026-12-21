@@ -1,1 +1,1 @@
-{ "types": ["fire"], "base": { "hp": 1, "attack": 1, "defense": 1, "spAttack": 1, "spDefense": 1, "speed": 1 }, "moves": ["ember"], "baseExp": 0, "growth": "slow", "evolution": { "into": "missingno", "level": 1 } }
+{ "types": ["fire"], "height": 0, "base": { "hp": 1, "attack": 1, "defense": 1, "spAttack": 1, "spDefense": 1, "speed": 1 }, "moves": ["ember"], "baseExp": 0, "growth": "slow", "evolution": { "into": "missingno", "level": 1 } }

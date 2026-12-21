@@ -1,6 +1,7 @@
 {
   "name": "Aron",
   "types": ["steel", "rock"],
+  "height": 0.4,
   "base": { "hp": 50, "attack": 70, "defense": 100, "spAttack": 40, "spDefense": 40, "speed": 30 },
   "moves": ["tackle"],
   "baseExp": 66,

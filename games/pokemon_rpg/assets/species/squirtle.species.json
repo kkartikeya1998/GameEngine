@@ -1,6 +1,7 @@
 {
   "name": "Squirtle",
   "types": ["water"],
+  "height": 0.5,
   "base": { "hp": 44, "attack": 48, "defense": 65, "spAttack": 50, "spDefense": 64, "speed": 43 },
   "moves": ["tackle", "surf", "water_gun", "whirlpool"],
   "baseExp": 63,

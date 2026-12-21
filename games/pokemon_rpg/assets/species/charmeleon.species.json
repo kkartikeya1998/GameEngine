@@ -1,6 +1,7 @@
 {
   "name": "Charmeleon",
   "types": ["fire"],
+  "height": 1.1,
   "base": { "hp": 58, "attack": 64, "defense": 58, "spAttack": 80, "spDefense": 65, "speed": 80 },
   "moves": ["tackle", "ember", "lava_plume", "flamethrower"],
   "baseExp": 142,

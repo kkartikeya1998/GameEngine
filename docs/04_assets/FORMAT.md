@@ -358,7 +358,8 @@ A burst needs a `burst`, a ring on the ground that is played once where it goes 
 }
 ```
 
-**Species**: one kind of creature. `name` defaults to the id; `types` (1 or 2, different), all six `base` stats
+**Species**: one kind of creature. `name` defaults to the id; `types` (1 or 2, different), `height` (metres, > 0; how large it is drawn and
+blocks: `import_pokemon.py` makes `sprite.scale` from it, so run it after a change, §5.1), all six `base` stats
 (each 1–255), `moves` (1–4 move ids, in slot order), `baseExp` (1–1000: a defeated wild one gives
 `baseExp · level / 7` exp) and `growth` (how fast it levels: `fast`, `mediumFast`, `mediumSlow` or `slow`, the classic
 curves) are required. `evolution` is optional: `into` names another species (not itself) and `level` (2–100) is when it
@@ -372,6 +373,7 @@ knows these moves unless its `creature` lists its own (§7, `creature`).
 {
   "name": "Bulbasaur",
   "types": ["grass", "poison"],
+  "height": 0.7,
   "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 },
   "moves": ["tackle"],
   "baseExp": 64,
@@ -429,15 +431,16 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
      pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring)
-     with the height from that centre to the highest opaque pixel, at least 18 image px so that a flyer's projectile doesn't pass over it,
+     with the height from that centre to the highest opaque pixel, at least 18 px as it is drawn so that a flyer's projectile doesn't pass over it,
      its health bar offset the highest opaque pixel of any `Idle` frame, all from the bottom centre of the first
-     `Idle` frame facing down. The player's prefab extends one, and an evolution swaps them;
+     `Idle` frame facing down. Its `sprite.scale` makes the drawn body as large as the species' `height` asks for: `0.5 · height^0.6` tiles, from 0.28 to
+     1.5; a scale above 1 bends towards 2 (`1 + tanh(scale − 1)`), which it never reaches (D208, D220). The player's prefab extends one, and an evolution swaps them;
    - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with the same four
      components as its form;
-   - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, every base stat 50, Tackle,
+   - `species/<id>.species.json`, **only if there is none**: a stub (type `normal`, `height` 1, every base stat 50, Tackle,
      `baseExp` 50, `growth` `mediumFast`).
-3. Fill in the species: `name`, `types` (1–2), `base` stats, `baseExp`, `growth` and any `evolution` and `drops`
-   ([§4](#4-resources)). The script never changes an
+3. Fill in the species: `name`, `types` (1–2), `height`, `base` stats, `baseExp`, `growth` and any `evolution` and `drops`
+   ([§4](#4-resources)). Then run the script again: the size comes from the `height`. The script never changes an
    existing species file.
 4. Place `pokemon/<id>` in a map (`games/pokemon_rpg/maps/*.tmj`, class `pokemon/<id>`) with an `interactable` that names a battle
    (`wild_battle`, `wild_ambush`, [§8.6](#86-battles)), and run `python games/pokemon_rpg/scripts/import_tiled.py`.
@@ -628,8 +631,8 @@ now and then as the swarm goes on.
 
 - `leader` is an entity id; left out, the swarm has none. `members` (required) lists the others, without the leader, in
   the order they take over the lead (D121). Together at least two.
-- `roam` (required) is the territory: tiles to each side of `at`, both above 0. Keep a flyer's about 2 tiles below the
-  top of the scene: it is drawn above its position, by its frame and `flight.height` (`game.json`).
+- `roam` (required) is the territory: tiles to each side of `at`, both above 0. Keep a flyer's far enough below the
+  top of the scene (a Fearow's 2.4 tiles): it is drawn above its position, by its frame and `flight.height` (`game.json`).
 - `spread` (default 1) is how far from the swarm's gathering point a member goes, and `spacing` (default 0.6) the room
   between two members, both in tiles and above 0; `spacing` is at most `spread`.
 - `battle` (optional) makes the swarm fight together: `"battle": { "atOnce": 3 }` (D132). A battle with any of them is
@@ -654,7 +657,7 @@ or lost. The game has one, the Politoed of `viridian_forest`:
                                          { "species": "bulbasaur", "level": 6 } ] } } }
 ```
 
-Its field is the scene's `"areas": { "meadow_field": { "at": [1, 0.5625], "size": [4, 2.25] } }`. How to make a team, with
+Its field is the scene's `"areas": { "meadow_field": { "at": [1, 0.8125], "size": [4, 2] } }`. How to make a team, with
 the rules for a good place: [docs/14_trainer_battle](../14_trainer_battle/README.md#make-a-team).
 
 - The leader has a `creature`, an `interactable` (whose script starts the battle) and `movement`: it stands in its place,

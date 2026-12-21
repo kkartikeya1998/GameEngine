@@ -1,1 +1,1 @@
-{ "name": "Moth", "types": ["grass", "fire"], "base": { "hp": 80, "attack": 70, "defense": 60, "spAttack": 90, "spDefense": 60, "speed": 100 }, "moves": ["tackle"], "baseExp": 150, "growth": "mediumFast" }
+{ "name": "Moth", "types": ["grass", "fire"], "height": 1, "base": { "hp": 80, "attack": 70, "defense": 60, "spAttack": 90, "spDefense": 60, "speed": 100 }, "moves": ["tackle"], "baseExp": 150, "growth": "mediumFast" }

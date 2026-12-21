@@ -1,6 +1,7 @@
 {
   "name": "Slugma",
   "types": ["fire"],
+  "height": 0.7,
   "base": { "hp": 40, "attack": 40, "defense": 40, "spAttack": 70, "spDefense": 40, "speed": 20 },
   "moves": ["tackle", "ember", "lava_plume"],
   "baseExp": 50,

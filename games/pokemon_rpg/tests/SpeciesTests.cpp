@@ -48,6 +48,7 @@ TEST_SUITE("Species")
         REQUIRE(bulbasaur != nullptr);
         CHECK(bulbasaur->name == "Bulbasaur");
         CHECK(bulbasaur->types == std::vector<std::string>{"grass"});
+        CHECK(bulbasaur->height == 1.f);
         CHECK(bulbasaur->base.hp == 45);
         CHECK(bulbasaur->base.spAttack == 65);
         CHECK(bulbasaur->base.speed == 45);
@@ -109,7 +110,7 @@ TEST_SUITE("Species")
     TEST_CASE("a species reads its drops, the quantity 1 if left out; without the key it has none")
     {
         TempFolder root("species_drops");
-        root.write("species/dropper.species.json", R"({"types": ["grass"], "base": {"hp": 1, "attack": 1, "defense": 1,
+        root.write("species/dropper.species.json", R"({"types": ["grass"], "height": 1, "base": {"hp": 1, "attack": 1, "defense": 1,
             "spAttack": 1, "spDefense": 1, "speed": 1}, "moves": ["tackle"], "baseExp": 1, "growth": "fast",
             "drops": [{"item": "potion", "chance": 0.25}, {"item": "ball", "quantity": 3, "chance": 1}]})");
         const std::string path = root.path().string();
@@ -131,7 +132,7 @@ TEST_SUITE("Species")
         const auto lists = [&](const std::string &line) { return error.find(line) != std::string::npos; };
         CAPTURE(error);
 
-        CHECK(error.starts_with("AssetDatabase: 21 content errors:"));
+        CHECK(error.starts_with("AssetDatabase: 22 content errors:"));
         CHECK(lists(in("species/unknownKey.species.json") + "base.luck: unknown key"));
         CHECK(lists(in("species/noTypes.species.json") + "types: needs 1 or 2 types (got 0)"));
         CHECK(lists(in("species/badStats.species.json") + "types[0]: unknown Type 'dragon'"));
@@ -146,6 +147,7 @@ TEST_SUITE("Species")
                     "growth: expected one of \"fast\", \"mediumFast\", \"mediumSlow\", \"slow\", got \"medium\""));
         CHECK(lists(in("species/badGrowth.species.json") + "evolution.method: unknown key"));
         CHECK(lists(in("species/badExp.species.json") + "baseExp: must be between 1 and 1000 (got 0)"));
+        CHECK(lists(in("species/badExp.species.json") + "height: must be > 0 (got 0)"));
         CHECK(lists(in("species/badExp.species.json") + "evolution.into: unknown Species 'missingno'"));
         CHECK(lists(in("species/badExp.species.json") + "evolution.level: must be between 2 and 100 (got 1)"));
         CHECK(lists(in("species/badDrops.species.json") + "drops[0].item: unknown Item 'missing'"));

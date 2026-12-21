@@ -1,6 +1,7 @@
 {
   "name": "Aggron",
   "types": ["steel", "rock"],
+  "height": 2.1,
   "base": { "hp": 70, "attack": 110, "defense": 180, "spAttack": 60, "spDefense": 60, "speed": 50 },
   "moves": ["tackle"],
   "baseExp": 239,

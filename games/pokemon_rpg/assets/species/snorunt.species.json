@@ -1,6 +1,7 @@
 {
   "name": "Snorunt",
   "types": ["ice"],
+  "height": 0.7,
   "base": { "hp": 50, "attack": 50, "defense": 50, "spAttack": 50, "spDefense": 50, "speed": 50 },
   "moves": ["tackle"],
   "baseExp": 60,

@@ -457,6 +457,10 @@ TEST_SUITE("ShippedContent")
                 CAPTURE(name);
                 const std::optional<AIMove> move = AIMoves::of(*f.assets.find<MoveMetadata>(name)->motion, 0, tile);
                 REQUIRE(move.has_value());
+                // What flies or goes off somewhere else starts in the middle of its user's body, and must get out of it.
+                if (move->kind == AIMove::Kind::Projectile || move->kind == AIMove::Kind::Wave ||
+                    move->kind == AIMove::Kind::BurstAt)
+                    CHECK(std::hypot(box->width, box->height) / 2.f < move->range * BattleAISystem::REACH_FRACTION);
                 if (move->kind != AIMove::Kind::BurstAround)
                     continue;
                 ++around;
@@ -580,8 +584,11 @@ TEST_SUITE("ShippedContent")
         CHECK_FALSE(stats->types[1].valid());
         REQUIRE(f.registry.has<InventoryComponent>(player));
         CHECK(f.registry.get<InventoryComponent>(player)->items.empty());
-        f.checkCollider(player, {0.f, -18.f, 28.f, 12.f}); // forms/squirtle: its shadow (D64)
-        CHECK(f.depth(player) == 258.f);                    // the shadow's centre: 11 image px above the frame's bottom
+        // forms/squirtle: its shadow (D64), at the size its height of 0.5 m gives (D208).
+        const float scale = f.registry.get<SpriteAssetComponent>(player)->renderScale; // world px for one of the image
+        CHECK(scale == doctest::Approx(1.09f * 2.f));
+        f.checkCollider(player, {0.f, -9.f * scale, 14.f * scale, 6.f * scale});
+        CHECK(f.depth(player) == doctest::Approx(280.f - 11.f * scale)); // the shadow's centre: 11 image px above the frame's bottom
         const auto *animation = f.registry.get<AnimationComponent>(player);
         REQUIRE(animation != nullptr);
         CHECK(animation->clipSet == "squirtle");
@@ -866,8 +873,11 @@ TEST_SUITE("ShippedContent")
         REQUIRE(stats != nullptr);
         CHECK(stats->types[0] == f.assets.handle<TypeInfo>("grass"));
         CHECK(stats->types[1] == f.assets.handle<TypeInfo>("poison"));
-        f.checkCollider(wild, {0.f, -26.f, 28.f, 12.f}); // its shadow, from scripts/import_pokemon.py
-        CHECK(f.depth(wild) == 250.f);                    // the shadow's centre: 15 image px above the frame's bottom
+        // Its shadow, from scripts/import_pokemon.py, at the size its height of 0.7 m gives (D208).
+        const float scale = f.registry.get<SpriteAssetComponent>(wild)->renderScale; // world px for one of the image
+        CHECK(scale == doctest::Approx(1.32f * 2.f));
+        f.checkCollider(wild, {0.f, -13.f * scale, 14.f * scale, 6.f * scale});
+        CHECK(f.depth(wild) == doctest::Approx(280.f - 15.f * scale)); // the shadow's centre: 15 image px above the frame's bottom
 
         const EntityID placed = f.place(
             "pokemon/bulbasaur", R"({"creature": {"level": [8, 8]}, "wander": {"allowedTiles": [[1, 2], [2, 2]]}})");
@@ -1024,7 +1034,7 @@ TEST_SUITE("ShippedContent")
     // Group battle G05: they fight together, three at a time.
     TEST_CASE("the swarm of viridian_forest flies and fights together, led by the Fearow, which battles; the Spearow ambush")
     {
-        const Fixture f;
+        Fixture f;
         Registry world;
         SceneSpawner::spawnEntities(f.scene("viridian_forest"), world, f.content.prefabs);
         const float tile = GameConfig{}.tileSize;
@@ -1066,10 +1076,10 @@ TEST_SUITE("ShippedContent")
                                     flyers["viridian_forest/spearow_3"], flyers["viridian_forest/spearow_4"]});
         CHECK(swarm.fightAtOnce == 3); // D127
 
-        // The territory is x 6-10, y 2-3.5 tiles, and everyone starts in it.
+        // The territory is x 6-10, y 2.4375-3.9375 tiles, and everyone starts in it.
         const auto inTerritory = [&](Vec2f point) { return SwarmSystem::clampToTerritory(world, swarms[0], point); };
-        CHECK(inTerritory({0.f, 0.f}) == Vec2f{6.f * tile, 2.f * tile});
-        CHECK(inTerritory({11.f * tile, 7.f * tile}) == Vec2f{10.f * tile, 3.5f * tile});
+        CHECK(inTerritory({0.f, 0.f}) == Vec2f{6.f * tile, 2.4375f * tile});
+        CHECK(inTerritory({11.f * tile, 7.f * tile}) == Vec2f{10.f * tile, 3.9375f * tile});
         for (const auto &[key, id] : flyers)
         {
             CAPTURE(key);
@@ -1086,7 +1096,9 @@ TEST_SUITE("ShippedContent")
             const AnimationSet *set = f.assets.find<AnimationSet>(bird);
             REQUIRE(set != nullptr);
             const AnimationSet::Clip &hover = set->clips.at("hover");
-            const float head = (static_cast<float>(hover.frameSize.y) - hover.offset.y) * set->scale;
+            const EntityID form = f.spawn(std::string("forms/") + bird);
+            const float head = (static_cast<float>(hover.frameSize.y) - hover.offset.y) *
+                               f.registry.get<SpriteAssetComponent>(form)->renderScale;
             CHECK((flight.height + flight.bob) * tile + head <= inTerritory({0.f, 0.f}).y);
         }
 
@@ -1348,6 +1360,35 @@ TEST_SUITE("ShippedContent")
         CHECK(against("normal", "steel") == 0.5f);
         CHECK(against("dragon", "steel") == 0.5f);
         CHECK(against("rock", "normal") == 1.f);
+    }
+
+    // D208, D220: import_pokemon.py makes the size of a form from its species' height.
+    TEST_CASE("every Pokemon has its size by its height: less than twice its art, and narrower than a path")
+    {
+        Fixture f;
+        const float tile = GameConfig{}.tileSize;
+        const auto scaleOf = [&](const std::string &id)
+        {
+            const float artScale = f.assets.find<AnimationSet>(id)->scale;
+            return f.registry.get<SpriteAssetComponent>(f.spawn("forms/" + id))->renderScale / artScale;
+        };
+        f.assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
+        {
+            CAPTURE(id);
+            const float scale = scaleOf(id);
+            CHECK(scale > 0.9f);
+            CHECK(scale < 2.f);
+            const float wild = f.registry.get<SpriteAssetComponent>(f.spawn("pokemon/" + id))->renderScale;
+            CHECK(wild == f.registry.get<SpriteAssetComponent>(f.spawn("forms/" + id))->renderScale);
+            CHECK(f.registry.get<CollisionComponent>(f.spawn("forms/" + id))->width < 0.75f * tile); // a path is a tile wide
+
+            if (species.evolution && id != "dragonair") // 4 m long, and Dragonite is 2.2 m tall
+                CHECK(f.assets.find<Species>(species.evolution->into)->height > species.height);
+        });
+        CHECK(f.assets.find<Species>("onix")->height == doctest::Approx(8.8f));
+        CHECK(scaleOf("squirtle") < scaleOf("wartortle")); // drawn nearly as large as each other
+        CHECK(scaleOf("wartortle") < scaleOf("blastoise"));
+        CHECK(scaleOf("dragonair") == doctest::Approx(1.91f)); // the nearest to the limit
     }
 
     // An animation that copies another plays that one's sheets (import_pokemon.py).

@@ -1,9 +1,9 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -7 },
+    "sprite": { "scale": 1.25, "sortOffset": -7 },
     "animation": { "set": "lotad", "initial": "idle" },
-    "collider": { "offset": [0, -5], "size": [14, 6, 18] },
+    "collider": { "offset": [0, -5], "size": [14, 6, 17] },
     "creature": { "species": "lotad" },
     "healthBar": { "offset": 24 }
   }

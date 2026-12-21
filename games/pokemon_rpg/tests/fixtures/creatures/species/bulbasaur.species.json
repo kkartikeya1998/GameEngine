@@ -1,1 +1,1 @@
-{ "name": "Bulbasaur", "types": ["grass"], "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 }, "moves": ["tackle"], "baseExp": 50, "growth": "mediumFast" }
+{ "name": "Bulbasaur", "types": ["grass"], "height": 1, "base": { "hp": 45, "attack": 49, "defense": 49, "spAttack": 65, "spDefense": 65, "speed": 45 }, "moves": ["tackle"], "baseExp": 50, "growth": "mediumFast" }

@@ -1,6 +1,7 @@
 {
   "name": "Ludicolo",
   "types": ["water", "grass"],
+  "height": 1.5,
   "base": { "hp": 80, "attack": 70, "defense": 70, "spAttack": 90, "spDefense": 100, "speed": 70 },
   "moves": ["tackle", "water_gun", "seed_bomb", "surf"],
   "baseExp": 216,

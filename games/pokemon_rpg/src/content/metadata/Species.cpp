@@ -15,6 +15,7 @@ Species Species::read(JsonReader &in, const std::string &id)
     Species species;
     species.name = in.optional("name", id);
     species.types = in.required<std::vector<std::string>>("types");
+    species.height = in.required<float>("height");
     JsonReader base = in.child("base");
     species.base.hp = base.required<int>("hp");
     species.base.attack = base.required<int>("attack");
@@ -58,6 +59,9 @@ void Species::validate(const Species &species, ValidationContext &ctx)
         if (i > 0 && species.types[i] == species.types[0])
             ctx.errorAt(field, std::format("'{}' is listed twice", species.types[i]));
     }
+
+    if (!(species.height > 0.f))
+        ctx.errorAt("height", std::format("must be > 0 (got {})", species.height));
 
     if (species.moves.empty() || species.moves.size() > kMaxMoves)
         ctx.errorAt("moves", std::format("needs 1 to {} moves (got {})", kMaxMoves, species.moves.size()));

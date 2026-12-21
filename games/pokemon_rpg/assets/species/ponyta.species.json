@@ -1,6 +1,7 @@
 {
   "name": "Ponyta",
   "types": ["fire"],
+  "height": 1.0,
   "base": { "hp": 50, "attack": 85, "defense": 55, "spAttack": 65, "spDefense": 65, "speed": 90 },
   "moves": ["tackle", "ember", "flamethrower"],
   "baseExp": 82,

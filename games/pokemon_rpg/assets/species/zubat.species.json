@@ -1,6 +1,7 @@
 {
   "name": "Zubat",
   "types": ["poison", "flying"],
+  "height": 0.8,
   "base": { "hp": 40, "attack": 45, "defense": 35, "spAttack": 30, "spDefense": 40, "speed": 55 },
   "moves": ["tackle", "acid"],
   "baseExp": 49,

@@ -1,6 +1,7 @@
 {
   "name": "Piloswine",
   "types": ["ice", "ground"],
+  "height": 1.1,
   "base": { "hp": 100, "attack": 100, "defense": 80, "spAttack": 60, "spDefense": 60, "speed": 50 },
   "moves": ["tackle"],
   "baseExp": 158,

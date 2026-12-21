@@ -1,6 +1,7 @@
 {
   "name": "Rapidash",
   "types": ["fire"],
+  "height": 1.7,
   "base": { "hp": 65, "attack": 100, "defense": 70, "spAttack": 80, "spDefense": 80, "speed": 105 },
   "moves": ["tackle", "ember", "flamethrower"],
   "baseExp": 175,

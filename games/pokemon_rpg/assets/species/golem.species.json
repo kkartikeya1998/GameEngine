@@ -1,6 +1,7 @@
 {
   "name": "Golem",
   "types": ["rock", "ground"],
+  "height": 1.4,
   "base": { "hp": 80, "attack": 120, "defense": 130, "spAttack": 55, "spDefense": 65, "speed": 45 },
   "moves": ["tackle"],
   "baseExp": 223,

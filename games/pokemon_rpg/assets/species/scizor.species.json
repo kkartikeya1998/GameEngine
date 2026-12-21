@@ -1,6 +1,7 @@
 {
   "name": "Scizor",
   "types": ["bug", "steel"],
+  "height": 1.8,
   "base": { "hp": 70, "attack": 130, "defense": 100, "spAttack": 55, "spDefense": 80, "speed": 65 },
   "moves": ["tackle"],
   "baseExp": 175,

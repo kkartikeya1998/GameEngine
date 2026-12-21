@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -15 },
+    "sprite": { "scale": 1.23, "sortOffset": -15 },
     "animation": { "set": "oddish", "initial": "idle" },
     "collider": { "offset": [0, -14], "size": [8, 4, 22] },
     "creature": { "species": "oddish" },

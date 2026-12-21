@@ -1,6 +1,7 @@
 {
   "name": "Gloom",
   "types": ["grass", "poison"],
+  "height": 0.8,
   "base": { "hp": 60, "attack": 65, "defense": 70, "spAttack": 85, "spDefense": 75, "speed": 40 },
   "moves": ["tackle", "acid", "seed_bomb"],
   "baseExp": 138,

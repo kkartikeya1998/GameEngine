@@ -1,6 +1,6 @@
 {
   "components": {
-    "sprite": { "sortOffset": -15 },
+    "sprite": { "scale": 1.27, "sortOffset": -15 },
     "animation": { "set": "numel", "initial": "idle" },
     "collider": { "offset": [0, -13], "size": [14, 6, 22] },
     "healthBar": { "offset": 37 }

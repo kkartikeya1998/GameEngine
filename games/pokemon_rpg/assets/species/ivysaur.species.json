@@ -1,6 +1,7 @@
 {
   "name": "Ivysaur",
   "types": ["grass", "poison"],
+  "height": 1.0,
   "base": { "hp": 60, "attack": 62, "defense": 63, "spAttack": 80, "spDefense": 80, "speed": 60 },
   "moves": ["tackle", "seed_bomb", "acid"],
   "baseExp": 142,

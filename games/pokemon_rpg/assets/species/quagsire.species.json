@@ -1,6 +1,7 @@
 {
   "name": "Quagsire",
   "types": ["water", "ground"],
+  "height": 1.4,
   "base": { "hp": 95, "attack": 85, "defense": 85, "spAttack": 65, "spDefense": 65, "speed": 35 },
   "moves": ["tackle", "water_gun", "surf"],
   "baseExp": 151,

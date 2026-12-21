@@ -1,1 +1,1 @@
-{ "types": ["dragon"], "base": { "hp": 0, "attack": 256, "defense": 1, "spAttack": 1, "spDefense": 1, "speed": 1 }, "moves": ["ember"], "baseExp": 50, "growth": "mediumFast" }
+{ "types": ["dragon"], "height": 1, "base": { "hp": 0, "attack": 256, "defense": 1, "spAttack": 1, "spDefense": 1, "speed": 1 }, "moves": ["ember"], "baseExp": 50, "growth": "mediumFast" }

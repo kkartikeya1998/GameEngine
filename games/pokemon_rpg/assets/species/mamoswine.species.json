@@ -1,6 +1,7 @@
 {
   "name": "Mamoswine",
   "types": ["ice", "ground"],
+  "height": 2.5,
   "base": { "hp": 110, "attack": 130, "defense": 80, "spAttack": 70, "spDefense": 60, "speed": 80 },
   "moves": ["tackle"],
   "baseExp": 239,

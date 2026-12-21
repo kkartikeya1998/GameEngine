@@ -22,10 +22,12 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
     - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size,
       its width and depth; the height, size's third number, is from the feet to the highest pixel (below), at least MIN_HEIGHT;
     - health bar: the highest opaque pixel of any Idle frame gives healthBar.offset.
-  All three are in pixels of the image, from the bottom centre of the first Idle frame facing down.
+    - scale: the species' height in metres and the size of the body as it is drawn give sprite.scale (body_of, scale_of),
+      which scales the picture and all of this.
+  All but the scale are in pixels of the image, from the bottom centre of the first Idle frame facing down.
 - prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with the same
   four components as its form.
-- species/<id>.species.json is written only if there is none: a stub (type normal, every base stat 50, Tackle, baseExp
+- species/<id>.species.json is written only if there is none: a stub (type normal, height 1, every base stat 50, Tackle, baseExp
   50, growth mediumFast) that you fill in. An existing species file is never changed.
 
 The generated files (all but the species) belong to this script: an edit to them is lost at the next run (--check reports it). To change
@@ -33,6 +35,7 @@ one placement, override its components in the map (FORMAT §6.1).
 """
 import argparse
 import json
+import math
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -52,7 +55,15 @@ CANCEL_RISE = {"jump"}  # MovementAnimationSystem drives it by the jump's arc; z
 RUN = {"copy": "walk", "speed": 2}  # MovementAnimationSystem plays "run" while sprinting
 
 WHITE = (255, 255, 255)
-MIN_HEIGHT = 18  # image px, 0.28 tiles: a lower body would let a flyer's projectile pass over it
+
+# How large a Pokemon is drawn (docs/20_wild_pokemon, D208, D220): see body_of and scale_of.
+BODY_AT_1M = 0.5          # tiles
+BODY_POWER = 0.6          # below 1: the order of the heights stays, their differences shrink
+BODY_LIMITS = (0.28, 1.5)  # tiles
+MAX_SCALE = 2             # approached, never reached
+
+STUB_HEIGHT = 1.0  # metres, of a species that is still to be filled in
+MIN_HEIGHT = 18  # px of the picture as it is drawn, 0.28 tiles: a lower body would let a flyer's projectile pass over it
 SHADOW_COLOURS = {0: (0, 255, 0), 1: (255, 0, 0), 2: (0, 0, 255)}  # ShadowSize: small, medium, large
 
 
@@ -181,8 +192,8 @@ def bounds(points):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def placement(folder: Path, idle: str, size: tuple, shadow_size: int, problems: Problems):
-    """sortOffset, collider (offset, size) and healthBar offset from the art of <idle>, the animation that Idle plays
+def placement(folder: Path, idle: str, size: tuple, shadow_size: int, scale: float, problems: Problems):
+    """scale, sortOffset, collider (offset, size) and healthBar offset from the art of <idle>, the animation that Idle plays
     (Idle, or the one it copies), whose frames are `size`; or None."""
     width, height = size
     try:
@@ -215,15 +226,61 @@ def placement(folder: Path, idle: str, size: tuple, shadow_size: int, problems: 
     cy = centre[0][1]
     x0, y0, x1, y1 = bounds(ring)
     feet_up = height - (cy + 1)  # the feet above the frame's bottom
-    size = [x1 - x0 + 1, y1 - y0 + 1, max(height - top - feet_up, MIN_HEIGHT)]
+    size = [x1 - x0 + 1, y1 - y0 + 1, max(height - top - feet_up, math.ceil(MIN_HEIGHT / scale))]
     # The position is the frame's bottom centre; resolve puts a box at x - w/2 + offsetX, y - h + offsetY.
     offset = [x0 + size[0] / 2 - width / 2, y1 + 1 - height]
     sort_offset = cy + 1 - height
     return {
+        "scale": scale,
         "sortOffset": number(sort_offset),
         "collider": {"offset": [number(v) for v in offset], "size": size},
         "healthBar": height - top,
     }
+
+
+def drawn_body(folder: Path, idle: str, size: tuple) -> float:
+    """How large the art of <idle> is, in tiles: the square root of width times height of what is opaque in the first
+    frame, averaged over the directions."""
+    width, height = size
+    opaque = Image.open(folder / f"{idle}-Anim.png").convert("RGBA").getchannel("A")
+    sizes = []
+    for row in range(opaque.height // height):
+        box = opaque.crop((0, row * height, width, (row + 1) * height)).getbbox()
+        if box:
+            sizes.append(math.sqrt((box[2] - box[0]) * (box[3] - box[1])))
+    return sum(sizes) / len(sizes) / PIXELS_PER_TILE
+
+
+def body_of(metres: float) -> float:
+    """How large a Pokemon of this height should be, in tiles."""
+    low, high = BODY_LIMITS
+    return min(max(BODY_AT_1M * metres ** BODY_POWER, low), high)
+
+
+def scale_of(metres: float, drawn: float) -> float:
+    """sprite.scale: what makes the drawn body as large as it should be. Above 1 it bends towards MAX_SCALE, so that
+    art that is small for its height (Dragonair's) isn't blown up."""
+    wanted = body_of(metres) / drawn
+    if wanted > 1:
+        room = MAX_SCALE - 1
+        wanted = 1 + room * math.tanh((wanted - 1) / room)
+    return round(wanted, 2)
+
+
+def height_of(pokemon_id: str, problems: Problems):
+    """The species' height in metres; the stub's if it has no file yet. None if the file has none."""
+    path = ASSETS / "species" / f"{pokemon_id}.species.json"
+    if not path.exists():
+        return STUB_HEIGHT
+    try:
+        metres = json.loads(path.read_text(encoding="utf-8")).get("height")
+    except (OSError, ValueError) as error:
+        problems.add(pokemon_id, f"can't read its species file: {error}")
+        return None
+    if not isinstance(metres, (int, float)) or metres <= 0:
+        problems.add(pokemon_id, 'its species file needs a "height" in metres, > 0')
+        return None
+    return metres
 
 
 def number(value):
@@ -239,7 +296,7 @@ def look_lines(pokemon_id: str, place: dict) -> list:
     """The components of a Pokemon's form: those that come from its art."""
     collider = place["collider"]
     return [
-        f'    "sprite": {{ "sortOffset": {json.dumps(place["sortOffset"])} }}',
+        f'    "sprite": {{ "scale": {json.dumps(number(place["scale"]))}, "sortOffset": {json.dumps(place["sortOffset"])} }}',
         f'    "animation": {{ "set": {json.dumps(pokemon_id)}, "initial": "idle" }}',
         f'    "collider": {{ "offset": {json.dumps(collider["offset"])}, "size": {json.dumps(collider["size"])} }}',
         f'    "healthBar": {{ "offset": {json.dumps(place["healthBar"])} }}',
@@ -267,6 +324,7 @@ def format_species_stub(pokemon_id: str) -> str:
         "{\n"
         f'  "name": {json.dumps(name)},\n'
         '  "types": ["normal"],\n'
+        f'  "height": {json.dumps(STUB_HEIGHT)},\n'
         '  "base": { "hp": 50, "attack": 50, "defense": 50, "spAttack": 50, "spDefense": 50, "speed": 50 },\n'
         '  "moves": ["tackle"],\n'
         '  "baseExp": 50,\n'
@@ -296,7 +354,16 @@ def outputs(folder: Path, problems: Problems) -> list:
         shadow_size = int(root.findtext("ShadowSize", "1"))
     except ValueError:
         shadow_size = 1
-    place = placement(folder, idle, frame_size(anims[idle]), shadow_size, problems)
+    metres = height_of(pokemon_id, problems)
+    if metres is None:
+        return []
+    size = frame_size(anims[idle])
+    try:
+        scale = scale_of(metres, drawn_body(folder, idle, size))
+    except (OSError, ZeroDivisionError) as error:
+        problems.add(pokemon_id, f"can't measure {idle}-Anim.png: {error}")
+        return []
+    place = placement(folder, idle, size, shadow_size, scale, problems)
     if place is None:
         return []
     return [
@@ -327,7 +394,7 @@ def main() -> int:
             if not args.check:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8", newline="\n")
-                print(f"wrote {shown}" + ("  <- a stub: set its name, types, base stats, baseExp and growth" if only_if_missing else ""))
+                print(f"wrote {shown}" + ("  <- a stub: set its name, types, height, base stats, baseExp and growth, then run this again" if only_if_missing else ""))
 
     ids = {folder.name for folder in folders}
     for kind in ("pokemon", "forms"):

@@ -1,6 +1,7 @@
 {
   "name": "Ampharos",
   "types": ["electric"],
+  "height": 1.4,
   "base": { "hp": 90, "attack": 75, "defense": 85, "spAttack": 115, "spDefense": 90, "speed": 55 },
   "moves": ["tackle"],
   "baseExp": 230,

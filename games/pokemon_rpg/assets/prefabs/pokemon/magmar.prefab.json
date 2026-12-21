@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -19 },
+    "sprite": { "scale": 1.39, "sortOffset": -19 },
     "animation": { "set": "magmar", "initial": "idle" },
     "collider": { "offset": [0, -17], "size": [14, 6, 27] },
     "creature": { "species": "magmar" },

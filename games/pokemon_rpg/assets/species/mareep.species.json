@@ -1,6 +1,7 @@
 {
   "name": "Mareep",
   "types": ["electric"],
+  "height": 0.6,
   "base": { "hp": 55, "attack": 40, "defense": 40, "spAttack": 65, "spDefense": 45, "speed": 35 },
   "moves": ["tackle"],
   "baseExp": 56,

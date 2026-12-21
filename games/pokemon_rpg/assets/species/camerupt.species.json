@@ -1,6 +1,7 @@
 {
   "name": "Camerupt",
   "types": ["fire", "ground"],
+  "height": 1.9,
   "base": { "hp": 70, "attack": 100, "defense": 70, "spAttack": 105, "spDefense": 75, "speed": 40 },
   "moves": ["tackle", "ember", "lava_plume"],
   "baseExp": 161,

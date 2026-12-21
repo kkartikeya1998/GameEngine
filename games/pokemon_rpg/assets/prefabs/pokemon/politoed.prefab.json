@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -27 },
+    "sprite": { "scale": 1.45, "sortOffset": -27 },
     "animation": { "set": "politoed", "initial": "idle" },
     "collider": { "offset": [0, -25], "size": [14, 6, 36] },
     "creature": { "species": "politoed" },

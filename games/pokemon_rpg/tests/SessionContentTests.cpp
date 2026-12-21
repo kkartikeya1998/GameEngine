@@ -268,7 +268,7 @@ TEST_SUITE("SessionContent")
     {
         const TestSession f;
         TempFolder root("session_content_drops");
-        root.write("species/dropper.species.json", R"({"types": ["grass"], "base": {"hp": 1, "attack": 1, "defense": 1,
+        root.write("species/dropper.species.json", R"({"types": ["grass"], "height": 1, "base": {"hp": 1, "attack": 1, "defense": 1,
             "spAttack": 1, "spDefense": 1, "speed": 1}, "moves": ["tackle"], "baseExp": 1, "growth": "fast",
             "drops": [{"item": "potion", "chance": 1}, {"item": "ball", "chance": 1}, {"item": "doubleHeal", "chance": 1},
                       {"item": "giftBox", "chance": 1}]})");

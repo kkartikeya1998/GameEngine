@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -23 },
+    "sprite": { "scale": 1.91, "sortOffset": -23 },
     "animation": { "set": "dragonair", "initial": "idle" },
     "collider": { "offset": [0, -20], "size": [22, 8, 33] },
     "creature": { "species": "dragonair" },

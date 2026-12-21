@@ -1,7 +1,7 @@
 {
   "extends": "creatures/wild_base",
   "components": {
-    "sprite": { "sortOffset": -19 },
+    "sprite": { "scale": 1.67, "sortOffset": -19 },
     "animation": { "set": "mamoswine", "initial": "idle" },
     "collider": { "offset": [0, -16], "size": [22, 8, 27] },
     "creature": { "species": "mamoswine" },
