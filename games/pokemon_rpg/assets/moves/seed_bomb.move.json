@@ -1,9 +1,0 @@
-{
-  "name": "Seed Bomb",
-  "type": "grass",
-  "category": "physical",
-  "power": 80,
-  "cooldown": 2.2,
-  "motion": { "type": "projectile", "range": 2.5, "speed": 5.5, "size": 0.25, "height": 0.25, "windup": 0.42 },
-  "effects": { "cast": "fx/nature/nature-cast", "travel": "fx/projectiles/thorn-shot-flight", "impact": "fx/projectiles/thorn-shot-impact" }
-}
