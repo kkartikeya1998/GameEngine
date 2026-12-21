@@ -2,23 +2,23 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP07, the team as data ⚑
+## Next step: WP08, the throw
 
-On the branch `wild_pokemon`. WP01 to WP06 are done, their tests pass, and the owner has seen the Pokemon in their biomes and asked for no change. WP07 is size M. It builds the team without a screen or a ball; F9 and F10 are there to try it.
+On the branch `wild_pokemon`. WP01 to WP06 are done. WP07 is built and waits for the owner's test run and a look at the game (below); then set it to `done`. WP08 is size M.
 
-**What** ([PLAN.md](PLAN.md#the-players-team), D215, D216). A `PartyComponent` on the player with the others as records, a `PartyService` as the only code that changes it (`add`, `lead`, `release`, at most six with the leader), the event `PartyChanged`, F9 (adds one) and F10 (next leader)
-in Debug. `lead` changes the player's Pokemon and keeps the entity.
+**What** ([PLAN.md](PLAN.md#throwing-and-catching), D213, D214). P in both keymaps, `throwBall` in the actor's intent, `ThrownBallComponent` and `ThrownBallSystem` (pure): the arc, the spin, the shadow, the hit, the bounce on the ground. The ball falls off everyone it hits,
+for now, and lies there as an item. `capture` in `game.json`; 10 balls at the start.
 
 **Looked up in the source:**
-- **A record needs its moves.** A creature is `CreatureComponent`, `ExperienceComponent`, `StatsComponent`, `HealthComponent` and `MovesetComponent`. `PlayerCarryOver` takes all but the moves: a new map gives the player those of the prefab, so of a Squirtle, whoever it is. Harmless while the
-  player is one of its line, wrong for a Mareep. So the moves are carried from WP07 on, and `lastUsed` with them.
-- **The look:** `GameSession::applyForm` puts a form on and calls `FreeSpot::settle`, within one tile. `EvolutionService` gets it as a `FormApplyFn`; `PartyService` can have the same one. `enterScene` puts the form on again when the species isn't the prefab's, which holds for any leader.
-- **The numbers of a new one:** `spawnCreature` in `ecs/GameComponents.cpp` makes them from species and level. `add` needs the same without an entity: one function for both.
-- **An evolution that waits:** `ProgressionService::pending_` holds entities, and the leader stays the same entity. `lead` drops the mark and has the check made again (PLAN.md, Risks); `markIfReady` is private.
-- **Not carried or changed by `lead`:** the inventory belongs to the player, not to a Pokemon. `ElevationComponent` and `ActionComponent`: no change of leader in the air, in a battle or while a script runs (proposal).
-- **An Onix as the leader** starts inside something at `default` of the old `route_1` too, and can't leave from there in the check; Snorlax, Goodra, Ampharos, Dragonite and Dragonair only on `from_viridian_forest`. `settle` should move them. Look at it with F10.
+- **The press:** `PlayerInput::steer` copies each press by hand, so `throwBall` needs its line there, and one in `ActorIntentComponent::clearPresses`. It carries its aim, as `AttackRequest` does.
+- **The aim:** only `BattleState` turns the mouse into a place in the world (`windowToWorld` with `cameraView()`); `ExplorationState` has none yet.
+- **The keymaps:** what both have in common is `makeShared` in `GameplayBindings.cpp`. P is free.
+- **The bounce:** `DropBounce` starts with a jump up, and its item's place is fixed. A ball comes down from its arc, so it needs the landings only. `ItemPickup` waits for `hasLanded`, and in a battle takes only what has a `DroppedComponent` (D185).
+- **The item on the ground:** `prefabs/items/pokeball` is there. `DropService::drop` finds a free spot for what it drops; a ball can land in a tree or in water.
+- **Using one up:** `InventoryService::take` is all or nothing. The player's prefab has an empty `inventory`, which takes no contents, so the 10 need a place: a key in the component or in `game.json`.
+- **A full team:** `PartyService::isFull`.
 
-**To say to the owner before it is built:** what F9 adds (proposal: the species of `forms/`, one after the other, at the leader's level), and what `lead` does during a battle (proposal: nothing until WP12).
+**To say to the owner before it is built:** where the 10 balls of the start are written down, and what becomes of a ball that lands where nobody can walk (proposal: it lies at the nearest free spot, as a drop does).
 
 ## Status
 
@@ -33,7 +33,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP04 | Countryside and swamp: looked at | done | `c09aea5b` | 2026-12-21 | Seen in the game by the owner. Ponyta's box and shadow were a bird's (D222); the other twelve stay as they are |
 | WP05 | Frozen, cave and volcano: looked at | done | – | 2026-12-21 | Seen in the game by the owner. Nothing needed a change |
 | WP06 | They live in the biomes | done | `dd273d05` | 2026-12-21 | 97 Pokemon in the 15 maps, 5 to 8 in each. The owner saw the maps as pictures and agreed. With the stairs (D223) and the ultra rares' spots (D224) |
-| WP07 | The team as data ⚑ | todo | | | |
+| WP07 | The team as data ⚑ | done, tests pending | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
 | WP08 | The throw | todo | | | |
 | WP09 | Catching outside a battle | todo | | | |
 | WP10 | Catching in a battle ⚑ | todo | | | |
@@ -54,7 +54,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Planning | `import_pokemon.py` leaves out a clip that copies one it doesn't import (Zubat's `Hover` copies `Shoot`) | Fixed in WP04a |
 | WP04a | Geodude's jump lands 3 px higher than it starts; the frame offsets move it down. The shipped test allows 3 px now, before 1 | – |
 | WP05 | A box wider than 0.4 tiles doesn't fit on the stairs of the platforms, so a Blastoise can't reach the 13 items on them, in `countryside/route_1` and `route_2`, `frozen/route_1` and `route_2`, `swamp/route_1` and `route_2`, `volcano/route_1` and `village`. WP02 checked the maps with the Squirtle's box only | Fixed in WP06 (D223) |
-| WP05 | A Dragonair or an Onix as the player doesn't fit on some arrivals of the old `route_1` (`from_viridian_forest`). The game moves who doesn't fit to a free place within a tile; `preview_scene.py --check` says it without failing | WP07: look at it |
+| WP05 | A Dragonair or an Onix as the player doesn't fit on some arrivals of the old `route_1` (`from_viridian_forest`). The game moves who doesn't fit to a free place within a tile; `preview_scene.py --check` says it without failing | Looked at in WP07: of all 70 at all arrivals, ten don't fit exactly and are moved by at most 9 px. A test holds it below a quarter of a tile |
 | WP04 | Sentret stands on its tail and walks on all fours, so its health bar floats 0.32 tiles above its head while it walks (Charmeleon's 0.24, most others' below 0.15). One anchor per clip would be C++; left as it is | – |
 | WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team. No wild one starts near the edge | WP12 |
 
@@ -64,6 +64,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP07 | The team without a screen. A record has the five components a creature has; the `creature` component, F9 and later a caught one are made from it. The new leader and the old one change places. Arrivals tried with a script for all 70: nobody gets stuck. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-21 | WP06 | All five biomes in one session, no split. Tables in the blueprints, checked by `sceneries/residents.py`; tried with broken tables on a copy. `s.wild` takes the place of the feet. `preview_scene.py --check` walks with two boxes, measures from box to box and takes a second. The owner's first run failed on two exits at the south edge, by a mistake in the new test: it kept the position on the map, where the game keeps the box. Fixed; Debug and Release build without warnings, the owner's tests pass, and the game looks good to them, with no errors in the log |
 | 2026-12-21 | WP05 | The 20 drawn and measured as in WP04. Nothing changed: what stands out (Onix's head beyond its box, Zubat on the ground while it is hurt) is the pack's art |
 | 2026-12-21 | WP04 | The 13 drawn as the game does, with their boxes, health bars and shadows, from eight sides and in every clip, and measured against the twelve there were. Ponyta's box fixed in the import script. Debug and Release build without warnings; the owner's tests pass and the Pokemon look good to them |
