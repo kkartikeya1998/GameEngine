@@ -2,11 +2,9 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: SN12, the new objects in the sceneries
+## Next step: none, the plan is done
 
-Once the owner says so: `scripts/sceneries/<biome>.py` places them, by the agreed look (PLAN.md). The boards are in `new_objects/`.
-
-The owner's tests pass (SN10, SN11). Still open: E at a signpost in the game. After that: Pokemon that suit each biome, in place of the dummies.
+The owner's tests pass, and the maps and the game look good (SN12). Next, as a plan of its own: Pokemon that suit each biome, in place of the dummies.
 
 ## Status
 
@@ -24,8 +22,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | SN08 | Volcano | done | 9f8bb911 | 2026-12-21 | One walks through `ruin_arch` too |
 | SN09 | The whole way | done | 9f8bb911 | 2026-12-21 | Every exit has one back; `--check` finds hidden items and Pokemon. |
 | SN10 | Signposts | done | 5fb8bb87 | 2026-12-21 | 34 of them; the cave got its first. One new test |
-| SN11 | More objects | done | f3f8af2f | 2026-12-21 | 142, drawn by `make_scenery_objects.py` into the images there were. In no map yet |
-| SN12 | They are in the sceneries | todo | | | Waits for the owner's word |
+| SN11 | More objects | done | f3f8af2f | 2026-12-21 | 142, drawn by `make_scenery_objects.py` into the images there were |
+| SN12 | They are in the sceneries | done | dfae644f | 2026-12-21 | All 142, each at least once. Some flora grows in one map of its biome only |
 
 ## Working rules
 
@@ -45,6 +43,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-21 | SN12 | The 142 new objects are in the 15 scenes, each at least once. The owner likes the countryside, and wants flora that grows in one map only: each biome has some. No exit, spawn, warp, Pokemon, item or signpost was moved (compared with the committed maps). Both builds are clean. The owner's tests pass, and the maps and the game look good |
 | 2026-12-21 | SN11 | 134 objects drawn and shown. The owner likes them, but for: dripping lava on `tree_ember` and `bush_ember`, trees with side branches in the countryside and the swamp (nine), no `tree_violet`. Now in the images, sheets and prefabs; the first 112 frames are the same pixel for pixel, and every collider was looked at. Both builds are clean. The owner's tests pass |
 | 2026-12-21 | SN10 | The owner's tests pass and the sceneries are right. They want the signposts to say the place and its neighbours: done. Tests not run |
 | 2026-12-21 | SN04–SN09 | Fourteen more sceneries. One commit for all five biomes: they lead to each other, and a warp to a missing scene stops the start. Every preview was looked at. Both builds are clean. The tests weren't run, nor was the game |
