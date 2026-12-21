@@ -1,6 +1,6 @@
 # Sceneries plan
 
-Status: **done, tests pending** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D207 in [DECISIONS.md](../02_refactor/DECISIONS.md).
+Status: **done** (2026-12-21). Progress: [PROGRESS.md](PROGRESS.md). Decisions: D201–D207 in [DECISIONS.md](../02_refactor/DECISIONS.md).
 Branch: `sceneries`, from `state_cleanup`. Commits: `[Sceneries SNNN] <summary>`. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -60,3 +60,9 @@ From the owner's feedback on `swamp/route_1` (2026-12-21), for every scenery:
 - **What grows, grows together**: most mushrooms in one part of the scene, close to each other; a single one here and there. The same for other plants (`Scenery.group`).
 - **An item or a wild Pokemon can be seen**: not behind a tree. `preview_scene.py --check` finds the hidden ones.
 - **Nothing blocks where nothing is drawn** (D205).
+
+From the owner's feedback on the countryside with the new objects (SN12, 2026-12-21), for every biome:
+
+- **Variety, not density**: new objects replace old ones or stand among them. A village mixes houses of all sizes and colours, some of the old ones among them.
+- A forest keeps its main colour, with a few trees of another kind or colour among them.
+- **Each biome has trees or plants that grow in one of its maps only**: willows, lotus and iris in the swamp's village, ember trees in the volcano's `route_2`.
