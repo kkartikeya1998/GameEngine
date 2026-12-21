@@ -1,0 +1,10 @@
+{
+  "name": "Goomy",
+  "types": ["dragon"],
+  "base": { "hp": 45, "attack": 50, "defense": 35, "spAttack": 55, "spDefense": 75, "speed": 40 },
+  "moves": ["tackle", "water_gun"],
+  "baseExp": 60,
+  "growth": "slow",
+  "evolution": { "into": "sliggoo", "level": 11 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

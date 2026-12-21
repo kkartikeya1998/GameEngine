@@ -1,0 +1,10 @@
+{
+  "name": "Grimer",
+  "types": ["poison"],
+  "base": { "hp": 80, "attack": 80, "defense": 50, "spAttack": 40, "spDefense": 50, "speed": 25 },
+  "moves": ["tackle", "acid"],
+  "baseExp": 65,
+  "growth": "mediumFast",
+  "evolution": { "into": "muk", "level": 12 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

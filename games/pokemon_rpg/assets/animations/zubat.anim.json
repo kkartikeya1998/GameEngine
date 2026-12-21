@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/zubat/Idle-Anim.png", "frame": [32, 56], "layout": "rows8", "durations": [10, 6, 6, 6, 6, 6, 6, 8]},
+    "walk": {"image": "assets://textures/pokemon/zubat/Walk-Anim.png", "frame": [32, 56], "layout": "rows8", "durations": [6, 6, 6, 6, 6, 6, 6, 6]},
+    "attack": {"image": "assets://textures/pokemon/zubat/Attack-Anim.png", "frame": [72, 80], "layout": "rows8", "durations": [2, 3, 4, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 13]},
+    "sleep": {"image": "assets://textures/pokemon/zubat/Sleep-Anim.png", "frame": [32, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -16]},
+    "hurt": {"image": "assets://textures/pokemon/zubat/Hurt-Anim.png", "frame": [40, 48], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, -2]},
+    "jump": {"image": "assets://textures/pokemon/zubat/Hop-Anim.png", "frame": [32, 96], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 9], [0, 15], [0, 19], [0, 20], [0, 24], [0, 23], [0, 19], [0, 10], [0, 0]]},
+    "hover": {"image": "assets://textures/pokemon/zubat/Shoot-Anim.png", "frame": [32, 56], "layout": "rows8", "durations": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

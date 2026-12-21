@@ -1,0 +1,10 @@
+{
+  "name": "Lairon",
+  "types": ["steel", "rock"],
+  "base": { "hp": 60, "attack": 90, "defense": 140, "spAttack": 50, "spDefense": 50, "speed": 40 },
+  "moves": ["tackle"],
+  "baseExp": 151,
+  "growth": "slow",
+  "evolution": { "into": "aggron", "level": 14 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Magmar",
+  "types": ["fire"],
+  "base": { "hp": 65, "attack": 95, "defense": 57, "spAttack": 100, "spDefense": 85, "speed": 93 },
+  "moves": ["tackle", "ember", "flamethrower", "lava_plume"],
+  "baseExp": 173,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

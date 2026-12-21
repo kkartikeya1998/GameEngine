@@ -1,0 +1,9 @@
+{
+  "name": "Muk",
+  "types": ["poison"],
+  "base": { "hp": 105, "attack": 105, "defense": 75, "spAttack": 65, "spDefense": 100, "speed": 50 },
+  "moves": ["tackle", "acid"],
+  "baseExp": 175,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

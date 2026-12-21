@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/dratini/Idle-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [10, 20, 10, 20]},
+    "walk": {"image": "assets://textures/pokemon/dratini/Walk-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [10, 8, 8, 8, 8]},
+    "attack": {"image": "assets://textures/pokemon/dratini/Attack-Anim.png", "frame": [64, 80], "layout": "rows8", "durations": [2, 4, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 21]},
+    "sleep": {"image": "assets://textures/pokemon/dratini/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/dratini/Hurt-Anim.png", "frame": [48, 64], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 14]},
+    "jump": {"image": "assets://textures/pokemon/dratini/Hop-Anim.png", "frame": [32, 88], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 11], [0, 17], [0, 21], [0, 22], [0, 27], [0, 24], [0, 17], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

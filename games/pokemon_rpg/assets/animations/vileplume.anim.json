@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/vileplume/Idle-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [30, 3, 3, 8, 3, 3, 30, 3, 3, 8, 3, 3]},
+    "walk": {"image": "assets://textures/pokemon/vileplume/Walk-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [8, 10, 8, 10], "offset": [0, -4]},
+    "attack": {"image": "assets://textures/pokemon/vileplume/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 17]},
+    "sleep": {"image": "assets://textures/pokemon/vileplume/Sleep-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [35, 30], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/vileplume/Hurt-Anim.png", "frame": [56, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/vileplume/Hop-Anim.png", "frame": [40, 88], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 22], [0, 21], [0, 17], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Croagunk",
+  "types": ["poison", "fighting"],
+  "base": { "hp": 48, "attack": 61, "defense": 40, "spAttack": 61, "spDefense": 40, "speed": 50 },
+  "moves": ["tackle", "acid"],
+  "baseExp": 60,
+  "growth": "mediumFast",
+  "evolution": { "into": "toxicroak", "level": 12 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

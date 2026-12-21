@@ -1,0 +1,9 @@
+{
+  "name": "Camerupt",
+  "types": ["fire", "ground"],
+  "base": { "hp": 70, "attack": 100, "defense": 70, "spAttack": 105, "spDefense": 75, "speed": 40 },
+  "moves": ["tackle", "ember", "lava_plume"],
+  "baseExp": 161,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

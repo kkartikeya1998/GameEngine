@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "camerupt", "initial": "idle" },
+    "collider": { "offset": [0, -17], "size": [14, 6, 27] },
+    "creature": { "species": "camerupt" },
+    "healthBar": { "offset": 46 }
+  }
+}

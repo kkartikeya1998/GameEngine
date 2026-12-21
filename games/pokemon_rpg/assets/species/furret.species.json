@@ -1,0 +1,9 @@
+{
+  "name": "Furret",
+  "types": ["normal"],
+  "base": { "hp": 85, "attack": 76, "defense": 64, "spAttack": 45, "spDefense": 55, "speed": 90 },
+  "moves": ["tackle"],
+  "baseExp": 145,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

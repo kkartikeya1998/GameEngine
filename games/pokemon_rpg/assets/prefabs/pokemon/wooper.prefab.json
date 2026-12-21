@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -11 },
+    "animation": { "set": "wooper", "initial": "idle" },
+    "collider": { "offset": [0, -9], "size": [14, 6, 20] },
+    "creature": { "species": "wooper" },
+    "healthBar": { "offset": 31 }
+  }
+}

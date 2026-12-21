@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/wooper/Idle-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [24, 16]},
+    "walk": {"image": "assets://textures/pokemon/wooper/Walk-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [8, 6, 6, 6, 8, 6, 6, 6], "offset": [0, 4]},
+    "attack": {"image": "assets://textures/pokemon/wooper/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [2, 6, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 21]},
+    "sleep": {"image": "assets://textures/pokemon/wooper/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/wooper/Hurt-Anim.png", "frame": [48, 40], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 8]},
+    "faint": {"image": "assets://textures/pokemon/wooper/Faint-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false},
+    "jump": {"image": "assets://textures/pokemon/wooper/Hop-Anim.png", "frame": [24, 72], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 23], [0, 22], [0, 18], [0, 12], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

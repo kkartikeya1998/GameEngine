@@ -1,0 +1,10 @@
+{
+  "name": "Graveler",
+  "types": ["rock", "ground"],
+  "base": { "hp": 55, "attack": 95, "defense": 115, "spAttack": 45, "spDefense": 45, "speed": 35 },
+  "moves": ["tackle"],
+  "baseExp": 137,
+  "growth": "mediumSlow",
+  "evolution": { "into": "golem", "level": 14 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

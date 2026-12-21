@@ -1,0 +1,10 @@
+{
+  "name": "Gloom",
+  "types": ["grass", "poison"],
+  "base": { "hp": 60, "attack": 65, "defense": 70, "spAttack": 85, "spDefense": 75, "speed": 40 },
+  "moves": ["tackle", "acid", "seed_bomb"],
+  "baseExp": 138,
+  "growth": "mediumSlow",
+  "evolution": { "into": "vileplume", "level": 13 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

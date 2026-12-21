@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -23 },
+    "animation": { "set": "zubat", "initial": "idle" },
+    "collider": { "offset": [0, -22], "size": [8, 4, 30] },
+    "creature": { "species": "zubat" },
+    "healthBar": { "offset": 53 }
+  }
+}

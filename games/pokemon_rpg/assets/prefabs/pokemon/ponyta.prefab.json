@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -15 },
+    "animation": { "set": "ponyta", "initial": "idle" },
+    "collider": { "offset": [0, -14], "size": [8, 4, 23] },
+    "creature": { "species": "ponyta" },
+    "healthBar": { "offset": 38 }
+  }
+}

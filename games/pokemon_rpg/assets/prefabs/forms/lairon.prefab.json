@@ -1,0 +1,8 @@
+{
+  "components": {
+    "sprite": { "sortOffset": -15 },
+    "animation": { "set": "lairon", "initial": "idle" },
+    "collider": { "offset": [0, -12], "size": [22, 8, 22] },
+    "healthBar": { "offset": 37 }
+  }
+}

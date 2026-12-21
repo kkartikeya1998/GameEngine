@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/ludicolo/Idle-Anim.png", "frame": [32, 48], "layout": "rows8", "durations": [40, 20]},
+    "walk": {"image": "assets://textures/pokemon/ludicolo/Walk-Anim.png", "frame": [32, 48], "layout": "rows8", "durations": [8, 12, 8, 12]},
+    "attack": {"image": "assets://textures/pokemon/ludicolo/Attack-Anim.png", "frame": [72, 80], "layout": "rows8", "durations": [2, 4, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 17]},
+    "sleep": {"image": "assets://textures/pokemon/ludicolo/Sleep-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/ludicolo/Hurt-Anim.png", "frame": [56, 64], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 12]},
+    "jump": {"image": "assets://textures/pokemon/ludicolo/Hop-Anim.png", "frame": [32, 88], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 23], [0, 24], [0, 20], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

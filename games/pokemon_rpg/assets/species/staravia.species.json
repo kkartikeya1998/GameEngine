@@ -1,0 +1,10 @@
+{
+  "name": "Staravia",
+  "types": ["normal", "flying"],
+  "base": { "hp": 55, "attack": 75, "defense": 50, "spAttack": 40, "spDefense": 40, "speed": 80 },
+  "moves": ["tackle"],
+  "baseExp": 119,
+  "growth": "mediumSlow",
+  "evolution": { "into": "staraptor", "level": 12 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

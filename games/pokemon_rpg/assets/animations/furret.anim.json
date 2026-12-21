@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/furret/Idle-Anim.png", "frame": [40, 40], "layout": "rows8", "durations": [40, 12, 4, 12, 4, 12]},
+    "walk": {"image": "assets://textures/pokemon/furret/Walk-Anim.png", "frame": [56, 64], "layout": "rows8", "durations": [6, 4, 4, 4, 4, 4, 4, 6], "offset": [0, 12]},
+    "attack": {"image": "assets://textures/pokemon/furret/Attack-Anim.png", "frame": [64, 80], "layout": "rows8", "durations": [2, 2, 4, 1, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 20]},
+    "sleep": {"image": "assets://textures/pokemon/furret/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/furret/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/furret/Hop-Anim.png", "frame": [40, 104], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 32], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 21], [0, 20], [0, 16], [0, 10], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

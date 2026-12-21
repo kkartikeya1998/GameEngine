@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -27 },
+    "animation": { "set": "snorlax", "initial": "idle" },
+    "collider": { "offset": [0, -24], "size": [22, 8, 34] },
+    "creature": { "species": "snorlax" },
+    "healthBar": { "offset": 61 }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/geodude/Idle-Anim.png", "frame": [32, 24], "layout": "rows8", "durations": [8, 12, 8, 12]},
+    "walk": {"image": "assets://textures/pokemon/geodude/Walk-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [8, 10, 8, 10], "offset": [0, 4]},
+    "attack": {"image": "assets://textures/pokemon/geodude/Attack-Anim.png", "frame": [72, 80], "layout": "rows8", "durations": [3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 2, 2], "loop": false, "offset": [0, 29]},
+    "sleep": {"image": "assets://textures/pokemon/geodude/Sleep-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [9, 8, 20, 9, 8, 20], "offset": [0, 4]},
+    "hurt": {"image": "assets://textures/pokemon/geodude/Hurt-Anim.png", "frame": [40, 48], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 14]},
+    "jump": {"image": "assets://textures/pokemon/geodude/Hop-Anim.png", "frame": [32, 80], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 28], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 26], [0, 25], [0, 21], [0, 15], [0, 3]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

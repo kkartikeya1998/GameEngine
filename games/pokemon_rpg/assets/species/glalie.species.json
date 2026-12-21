@@ -1,0 +1,9 @@
+{
+  "name": "Glalie",
+  "types": ["ice"],
+  "base": { "hp": 80, "attack": 80, "defense": 80, "spAttack": 80, "spDefense": 80, "speed": 80 },
+  "moves": ["tackle"],
+  "baseExp": 168,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

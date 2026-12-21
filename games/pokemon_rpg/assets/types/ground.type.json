@@ -1,0 +1,1 @@
+{ "name": "Ground", "strong": ["poison", "rock", "steel", "fire", "electric"], "weak": ["bug", "grass"], "immune": ["flying"] }

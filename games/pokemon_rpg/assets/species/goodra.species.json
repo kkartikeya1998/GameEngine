@@ -1,0 +1,9 @@
+{
+  "name": "Goodra",
+  "types": ["dragon"],
+  "base": { "hp": 90, "attack": 100, "defense": 70, "spAttack": 110, "spDefense": 150, "speed": 80 },
+  "moves": ["tackle", "whirlpool", "surf"],
+  "baseExp": 270,
+  "growth": "slow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

@@ -465,7 +465,7 @@ TEST_SUITE("ShippedContent")
                 CHECK(box->height / 2.f < move->radii.y * BattleAISystem::REACH_FRACTION);
             }
         });
-        CHECK(around == 3); // Lava Plume, the Charmander line's
+        CHECK(around == 7); // Lava Plume: the Charmander line's, and Slugma's, Magcargo's, Magmar's and Camerupt's
     }
 
     // D171: one hit of it takes most or all of the HP of a new player.
@@ -1309,6 +1309,61 @@ TEST_SUITE("ShippedContent")
         CHECK(flying->multiplierAgainst("fire") == 1.f);
     }
 
+    // docs/20_wild_pokemon, POKEMON.md §4 and §5.
+    TEST_CASE("the wild Pokemon of the biomes have their types and evolutions, and the type chart has all fifteen types")
+    {
+        const Fixture f;
+        struct Expected
+        {
+            const char *id;
+            std::vector<std::string> types;
+            const char *into; // "": it doesn't evolve
+        };
+        for (const Expected &want : {Expected{"mareep", {"electric"}, "flaaffy"}, Expected{"scyther", {"bug", "flying"}, "scizor"},
+                                     Expected{"croagunk", {"poison", "fighting"}, "toxicroak"},
+                                     Expected{"swinub", {"ice", "ground"}, "piloswine"}, Expected{"dratini", {"dragon"}, "dragonair"},
+                                     Expected{"aron", {"steel", "rock"}, "lairon"}, Expected{"houndour", {"dark", "fire"}, "houndoom"},
+                                     Expected{"sentret", {"normal"}, "furret"}, Expected{"lotad", {"water", "grass"}, "lombre"},
+                                     Expected{"onix", {"rock", "ground"}, ""}, Expected{"snorlax", {"normal"}, ""}})
+        {
+            CAPTURE(want.id);
+            const Species *species = f.assets.find<Species>(want.id);
+            REQUIRE(species != nullptr);
+            CHECK(species->types == want.types);
+            CHECK((species->evolution ? species->evolution->into : "") == want.into);
+        }
+
+        std::size_t types = 0;
+        f.assets.repository<TypeInfo>().forEach([&](const std::string &, const TypeInfo &) { ++types; });
+        CHECK(types == 15);
+        const auto against = [&](const char *attacking, const char *defending)
+        { return f.assets.find<TypeInfo>(attacking)->multiplierAgainst(defending); };
+        CHECK(against("electric", "ground") == 0.f);
+        CHECK(against("ground", "flying") == 0.f);
+        CHECK(against("poison", "steel") == 0.f);
+        CHECK(against("ice", "dragon") == 2.f);
+        CHECK(against("fighting", "dark") == 2.f);
+        CHECK(against("bug", "dark") == 2.f);
+        CHECK(against("water", "rock") == 2.f);
+        CHECK(against("normal", "steel") == 0.5f);
+        CHECK(against("dragon", "steel") == 0.5f);
+        CHECK(against("rock", "normal") == 1.f);
+    }
+
+    // An animation that copies another plays that one's sheets (import_pokemon.py).
+    TEST_CASE("Dragonair stands with its walk, and Zubat hovers with its Shoot")
+    {
+        const Fixture f;
+        const AnimationSet *dragonair = f.assets.find<AnimationSet>("dragonair");
+        REQUIRE(dragonair != nullptr);
+        CHECK(dragonair->clips.at("idle").imagePath == dragonair->clips.at("walk").imagePath);
+        const AnimationSet *zubat = f.assets.find<AnimationSet>("zubat");
+        REQUIRE(zubat != nullptr);
+        REQUIRE(zubat->clips.contains("hover"));
+        CHECK(zubat->clips.at("hover").imagePath.ends_with("/zubat/Shoot-Anim.png"));
+        CHECK(zubat->clips.at("hover").loop);
+    }
+
     // MovementAnimationSystem plays these by name; without one the picture freezes.
     TEST_CASE("the sets of things that move have the clips movement plays")
     {
@@ -1352,9 +1407,9 @@ TEST_SUITE("ShippedContent")
                 CHECK(offset.x == 0.f);
                 CHECK(offset.y >= 0.f); // a rise is moved back down
             }
-            // It lands where it took off: Spearow's art lands 1 px high, which its offset moves back down.
+            // It lands where it took off: Spearow's art lands 1 px high and Geodude's 3, which the offset moves back down.
             CHECK(clip.frameOffsets.back().x == 0.f);
-            CHECK(clip.frameOffsets.back().y <= 1.f);
+            CHECK(clip.frameOffsets.back().y <= 3.f);
         }
     }
 
@@ -1362,7 +1417,7 @@ TEST_SUITE("ShippedContent")
     {
         Fixture f;
         const float reach = 0.25f * GameConfig{}.tileSize;
-        int pokemon = 0;
+        std::size_t pokemon = 0;
         for (const engine::AssetFile &file : engine::findAssetFiles(
                  std::filesystem::path(GAME_ASSETS_DIR) / "prefabs" / "pokemon", ".prefab.json"))
         {
@@ -1376,7 +1431,7 @@ TEST_SUITE("ShippedContent")
             CHECK(f.registry.get<CollisionComponent>(f.spawn("forms/" + file.id))->sizeZ == height);
             ++pokemon;
         }
-        CHECK(pokemon == 12);
+        CHECK(pokemon == f.content.forms.size());
         const auto *player = f.registry.get<CollisionComponent>(f.spawn(f.manifest.player));
         CHECK(std::isfinite(player->sizeZ)); // through its form
     }

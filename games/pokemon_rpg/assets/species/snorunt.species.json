@@ -1,0 +1,10 @@
+{
+  "name": "Snorunt",
+  "types": ["ice"],
+  "base": { "hp": 50, "attack": 50, "defense": 50, "spAttack": 50, "spDefense": 50, "speed": 50 },
+  "moves": ["tackle"],
+  "baseExp": 60,
+  "growth": "mediumFast",
+  "evolution": { "into": "glalie", "level": 14 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

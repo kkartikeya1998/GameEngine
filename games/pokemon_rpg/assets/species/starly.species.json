@@ -1,0 +1,10 @@
+{
+  "name": "Starly",
+  "types": ["normal", "flying"],
+  "base": { "hp": 40, "attack": 55, "defense": 30, "spAttack": 30, "spDefense": 30, "speed": 60 },
+  "moves": ["tackle"],
+  "baseExp": 49,
+  "growth": "mediumSlow",
+  "evolution": { "into": "staravia", "level": 7 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

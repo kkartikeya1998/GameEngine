@@ -1,0 +1,9 @@
+{
+  "name": "Golem",
+  "types": ["rock", "ground"],
+  "base": { "hp": 80, "attack": 120, "defense": 130, "spAttack": 55, "spDefense": 65, "speed": 45 },
+  "moves": ["tackle"],
+  "baseExp": 223,
+  "growth": "mediumSlow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

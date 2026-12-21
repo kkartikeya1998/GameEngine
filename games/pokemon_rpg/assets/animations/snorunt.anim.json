@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/snorunt/Idle-Anim.png", "frame": [24, 40], "layout": "rows8", "durations": [40, 6, 6, 6]},
+    "walk": {"image": "assets://textures/pokemon/snorunt/Walk-Anim.png", "frame": [24, 32], "layout": "rows8", "durations": [8, 10, 8, 10], "offset": [0, -4]},
+    "attack": {"image": "assets://textures/pokemon/snorunt/Attack-Anim.png", "frame": [64, 64], "layout": "rows8", "durations": [2, 6, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 13]},
+    "sleep": {"image": "assets://textures/pokemon/snorunt/Sleep-Anim.png", "frame": [24, 32], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/snorunt/Hurt-Anim.png", "frame": [48, 64], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 14]},
+    "faint": {"image": "assets://textures/pokemon/snorunt/Faint-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false, "offset": [0, -4]},
+    "jump": {"image": "assets://textures/pokemon/snorunt/Hop-Anim.png", "frame": [24, 80], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 23], [0, 20], [0, 16], [0, 10], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

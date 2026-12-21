@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/lotad/Idle-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [24, 18, 24, 18]},
+    "walk": {"image": "assets://textures/pokemon/lotad/Walk-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [8, 10, 8, 10]},
+    "attack": {"image": "assets://textures/pokemon/lotad/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [2, 4, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 25]},
+    "sleep": {"image": "assets://textures/pokemon/lotad/Sleep-Anim.png", "frame": [24, 16], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/lotad/Hurt-Anim.png", "frame": [56, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 20]},
+    "jump": {"image": "assets://textures/pokemon/lotad/Hop-Anim.png", "frame": [24, 72], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 23], [0, 22], [0, 18], [0, 12], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

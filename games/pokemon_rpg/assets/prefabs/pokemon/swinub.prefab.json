@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -7 },
+    "animation": { "set": "swinub", "initial": "idle" },
+    "collider": { "offset": [0, -5], "size": [14, 6, 18] },
+    "creature": { "species": "swinub" },
+    "healthBar": { "offset": 23 }
+  }
+}

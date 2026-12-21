@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -23 },
+    "animation": { "set": "golbat", "initial": "idle" },
+    "collider": { "offset": [0, -21], "size": [14, 6, 33] },
+    "creature": { "species": "golbat" },
+    "healthBar": { "offset": 56 }
+  }
+}

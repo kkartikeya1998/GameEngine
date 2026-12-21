@@ -1,0 +1,9 @@
+{
+  "name": "Vileplume",
+  "types": ["grass", "poison"],
+  "base": { "hp": 75, "attack": 80, "defense": 85, "spAttack": 110, "spDefense": 90, "speed": 50 },
+  "moves": ["tackle", "acid", "seed_bomb"],
+  "baseExp": 221,
+  "growth": "mediumSlow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

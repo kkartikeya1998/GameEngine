@@ -1,0 +1,9 @@
+{
+  "name": "Toxicroak",
+  "types": ["poison", "fighting"],
+  "base": { "hp": 83, "attack": 106, "defense": 65, "spAttack": 86, "spDefense": 65, "speed": 85 },
+  "moves": ["tackle", "acid"],
+  "baseExp": 172,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

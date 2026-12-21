@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "lombre", "initial": "idle" },
+    "collider": { "offset": [0, -17], "size": [14, 6, 29] },
+    "creature": { "species": "lombre" },
+    "healthBar": { "offset": 48 }
+  }
+}

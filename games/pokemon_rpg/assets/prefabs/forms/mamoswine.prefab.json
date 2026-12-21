@@ -1,0 +1,8 @@
+{
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "mamoswine", "initial": "idle" },
+    "collider": { "offset": [0, -16], "size": [22, 8, 27] },
+    "healthBar": { "offset": 46 }
+  }
+}

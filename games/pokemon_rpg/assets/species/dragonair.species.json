@@ -1,0 +1,10 @@
+{
+  "name": "Dragonair",
+  "types": ["dragon"],
+  "base": { "hp": 61, "attack": 84, "defense": 65, "spAttack": 70, "spDefense": 70, "speed": 70 },
+  "moves": ["tackle", "whirlpool"],
+  "baseExp": 147,
+  "growth": "slow",
+  "evolution": { "into": "dragonite", "level": 18 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Rapidash",
+  "types": ["fire"],
+  "base": { "hp": 65, "attack": 100, "defense": 70, "spAttack": 80, "spDefense": 80, "speed": 105 },
+  "moves": ["tackle", "ember", "flamethrower"],
+  "baseExp": 175,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

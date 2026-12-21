@@ -424,11 +424,12 @@ A Pokemon is its sprite folder, downloaded as it is, and one data file. No C++ a
      Without it, Squirtle's body would jump 21 image px up whenever it attacks. PMD's `Hop` becomes `jump`
      (`loop: false`), with `frameOffsets` that move each frame down by the rise drawn into it (its lowest opaque row,
      facing down, against frame 0's; a frame reaching lower, like Fearow's landing, isn't moved up): the game raises
-     a jumper by its height itself, so the art mustn't add its own 21–28 px. PMD's `Hover` becomes `hover` (looping), the clip a flyer plays whatever it does in the air (D115);
+     a jumper by its height itself, so the art mustn't add its own 21–28 px. PMD's `Hover` becomes `hover` (looping), the clip a flyer plays whatever it does in the air (D115).
+     An animation that is a copy (`CopyOf`) plays the other one's sheets, whether that is a clip here or not (Zubat's `Hover` is its `Shoot`);
    - `prefabs/forms/<id>.prefab.json`: the Pokemon's **form**, its look: `sprite`, `animation` (that set), `collider`
      and `healthBar`, the components that come from its art (D64). Its `sortOffset` is the shadow's centre (the white
      pixel of `Idle-Shadow.png`), its collider the shadow of the folder's `ShadowSize` (the green, red or blue ring)
-     with the height from that centre to the highest opaque pixel,
+     with the height from that centre to the highest opaque pixel, at least 18 image px so that a flyer's projectile doesn't pass over it,
      its health bar offset the highest opaque pixel of any `Idle` frame, all from the bottom centre of the first
      `Idle` frame facing down. The player's prefab extends one, and an evolution swaps them;
    - `prefabs/pokemon/<id>.prefab.json`: a wild creature (`creatures/wild_base`) of species `<id>` with the same four

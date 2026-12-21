@@ -1,0 +1,10 @@
+{
+  "name": "Numel",
+  "types": ["fire", "ground"],
+  "base": { "hp": 60, "attack": 60, "defense": 40, "spAttack": 65, "spDefense": 45, "speed": 35 },
+  "moves": ["tackle", "ember"],
+  "baseExp": 61,
+  "growth": "mediumFast",
+  "evolution": { "into": "camerupt", "level": 12 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

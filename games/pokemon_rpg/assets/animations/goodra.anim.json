@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/goodra/Idle-Anim.png", "frame": [40, 64], "layout": "rows8", "durations": [40, 2, 2, 3, 3, 2, 2]},
+    "walk": {"image": "assets://textures/pokemon/goodra/Walk-Anim.png", "frame": [40, 48], "layout": "rows8", "durations": [8, 12, 8, 12], "offset": [0, -8]},
+    "attack": {"image": "assets://textures/pokemon/goodra/Attack-Anim.png", "frame": [80, 88], "layout": "rows8", "durations": [2, 4, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 14]},
+    "sleep": {"image": "assets://textures/pokemon/goodra/Sleep-Anim.png", "frame": [40, 48], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/goodra/Hurt-Anim.png", "frame": [56, 80], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/goodra/Hop-Anim.png", "frame": [40, 96], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 16], "frameOffsets": [[0, 0], [0, 9], [0, 15], [0, 19], [0, 20], [0, 21], [0, 21], [0, 18], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

@@ -1,6 +1,6 @@
 # Wild Pokemon and a team of one's own: plan
 
-Status: agreed (owner, 2026-12-21), not started. Progress: [PROGRESS.md](PROGRESS.md). The Pokemon, their data and the list to download: [POKEMON.md](POKEMON.md).
+Status: agreed (owner, 2026-12-21), running. Progress: [PROGRESS.md](PROGRESS.md). The Pokemon, their data and the list to download: [POKEMON.md](POKEMON.md).
 Branch: `wild_pokemon`, from `main`. Commits: `[WildPokemon WPNN] <summary>`. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal
@@ -91,6 +91,8 @@ In [DECISIONS.md](../02_refactor/DECISIONS.md) too. **Bold**: answered by the ow
 | D216 | The player's entity changes its Pokemon, or an entity for each? | It changes (above) | WP07 |
 | D217 | Who gets the exp? | Who fights when the opponent faints | WP12 |
 | **D218** | What of those who fainted, after a battle that was won? | They stand up with 1 HP, since nothing can revive yet; the leader leads again. When all fainted, the battle is lost, and all are healed, as the one is today | WP12 |
+| D219 | The 22 other stages the owner downloaded: do they live in a biome? | No. The wild ones evolve into them, at the levels in [POKEMON.md](POKEMON.md#evolutions) | WP04a |
+| D220 | Dragonair would be larger than Onix by the rule | `sprite.scale` is at most 2.0. Dragonair is then 0.92 tiles, still more than Dragonite, and Onix hardly changes | WP02 |
 
 ## Steps
 
@@ -101,15 +103,16 @@ Each fits one session with room to spare. S is a few files, M is a system with i
 | Step | What | Size |
 |---|---|---|
 | **WP01** | **The circle from the edges.** `battle.circle` is the room between two bodies, at most up to the reserves' circle. `BattleAISystem`, `GameConfig`, `game.json`, FORMAT. Tests: a large opponent circles farther out than a small one, and never beyond the reserves; the largest bodies stay out of every dash's reach. The details: [PROGRESS.md](PROGRESS.md) | S |
-| **WP02** | **Sizes by height.** `height` in the species files (`Species::read`, checked); `import_pokemon.py` measures the body and writes `sprite.scale`; the twelve we have. Tests: each stage is larger than the one before; no box is wider than a path; every move of a Pokemon reaches past its own body. Look: F7 up to Blastoise, the Fearow's flock, the Politoed's team | M |
+| **WP02** | **Sizes by height.** `height` in the species files (`Species::read`, checked); `import_pokemon.py` measures the body and writes `sprite.scale`; all 65 Pokemon. The scale is at most 2.0 (D220), and a box stays high enough after it (`MIN_HEIGHT`: Geodude's scale is below 1). Tests: each stage is larger than the one before, but for Dragonite; no box is wider than a path; every move of a Pokemon reaches past its own body. Look: F7 up to Blastoise, the Fearow's flock, the Politoed's team | M |
 
 ### Part 2: the biomes
 
 | Step | What | Size |
 |---|---|---|
-| **WP03** | **Types and moves.** Nine types, entries in the six there are, ten moves with their art. Tests: the chart; each type has a move; opponents can use each | M |
-| **WP04** | **Countryside and swamp: 13 species.** *Needs the sprites.* A script `fetch_species.py <id>` fills a species file from PokeAPI (moves and evolution by hand). The import script follows a copy to a clip it doesn't import (Zubat's `Hover`). Each one's size looked at beside the player | M |
-| **WP05** | **Frozen, cave and volcano: 20 species.** *Needs the sprites.* The same, with the scripts there. Can be split by biome | M |
+| **WP03** | **Moves.** Ten moves with their art, added to the species that know them ([POKEMON.md](POKEMON.md#4-species-data)). The types came with WP04a. Tests: each type has a move; opponents can use each | M |
+| **WP04a** | **The species data,** brought forward when the owner had the sprites (2026-12-21): a sprite folder without its species fails a test. The nine types and the entries in the six there are, 53 species files with their evolutions, the import. The import script follows an animation that copies another (Zubat's `Hover`, Dragonair's `Idle`) | M |
+| **WP04** | **Countryside and swamp: looked at.** Their data is in (WP04a). Each one's size, box and clips beside the player | S |
+| **WP05** | **Frozen, cave and volcano: looked at.** The same, and Spheal and Sneasel: *needs the sprites of those two* | S |
 | **WP06** | **They live in the biomes.** The table of each biome and its check in `make_sceneries.py`; the 15 maps with four to nine each; an own spot for each ultra rare; the signposts and items stay. `preview_scene.py --check` for the largest body too, as the player may be one. Tests: seven in each biome, in as many maps as their rarity says. Split point: after two biomes | M |
 
 ### Part 3: catching
@@ -129,7 +132,7 @@ Each fits one session with room to spare. S is a few files, M is a system with i
 | **WP12** ⚑ | **The team fights.** When the player's Pokemon faints and another can fight, it comes in: a pause (`SendOut`, which so far only a battle in a field has), "Go, Mareep!", the opponents wait. Lost only when nobody is left. Exp and evolution go to the right one. The HUD shows how many are left | M |
 | **WP13** | **The whole way.** Played from the start: levels, how many balls lie about, the time a battle takes. `docs/01_architecture`, FORMAT, a README on adding a Pokemon to a biome, the skill's recipes | S |
 
-**Order.** WP01 and WP02 need nothing from the owner, nor does WP03; the sprites are needed from WP04 on. Part 3 needs only WP02, so it can go first if the sprites take longer.
+**Order.** WP01 and WP02 need nothing from the owner, nor does WP03; WP05 needs the sprites of Spheal and Sneasel. Part 3 needs only WP02, so it can go first if they take longer.
 
 ## Risks
 

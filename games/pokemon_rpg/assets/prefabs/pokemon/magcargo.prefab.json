@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -15 },
+    "animation": { "set": "magcargo", "initial": "idle" },
+    "collider": { "offset": [0, -13], "size": [14, 6, 23] },
+    "creature": { "species": "magcargo" },
+    "healthBar": { "offset": 38 }
+  }
+}

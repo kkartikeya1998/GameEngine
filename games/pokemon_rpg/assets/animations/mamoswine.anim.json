@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/mamoswine/Idle-Anim.png", "frame": [48, 48], "layout": "rows8", "durations": [30, 2, 8, 2, 4, 2, 4, 2, 20]},
+    "walk": {"image": "assets://textures/pokemon/mamoswine/Walk-Anim.png", "frame": [48, 40], "layout": "rows8", "durations": [12, 12, 12, 12], "offset": [0, -4]},
+    "attack": {"image": "assets://textures/pokemon/mamoswine/Attack-Anim.png", "frame": [80, 72], "layout": "rows8", "durations": [2, 2, 6, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 14]},
+    "sleep": {"image": "assets://textures/pokemon/mamoswine/Sleep-Anim.png", "frame": [40, 40], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/mamoswine/Hurt-Anim.png", "frame": [48, 64], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/mamoswine/Hop-Anim.png", "frame": [56, 88], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 13], [0, 19], [0, 23], [0, 24], [0, 24], [0, 21], [0, 16], [0, 10], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

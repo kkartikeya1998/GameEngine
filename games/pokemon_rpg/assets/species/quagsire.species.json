@@ -1,0 +1,9 @@
+{
+  "name": "Quagsire",
+  "types": ["water", "ground"],
+  "base": { "hp": 95, "attack": 85, "defense": 85, "spAttack": 65, "spDefense": 65, "speed": 35 },
+  "moves": ["tackle", "water_gun", "surf"],
+  "baseExp": 151,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

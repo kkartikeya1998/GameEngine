@@ -1,1 +1,1 @@
-{ "name": "Flying", "strong": ["grass"] }
+{ "name": "Flying", "strong": ["fighting", "bug", "grass"], "weak": ["rock", "steel", "electric"] }

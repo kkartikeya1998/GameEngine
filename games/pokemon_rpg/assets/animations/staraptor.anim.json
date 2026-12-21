@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/staraptor/Idle-Anim.png", "frame": [32, 48], "layout": "rows8", "durations": [12, 10, 12, 10]},
+    "walk": {"image": "assets://textures/pokemon/staraptor/Walk-Anim.png", "frame": [32, 48], "layout": "rows8", "durations": [8, 10, 8, 10]},
+    "attack": {"image": "assets://textures/pokemon/staraptor/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [2, 2, 2, 4, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 12]},
+    "sleep": {"image": "assets://textures/pokemon/staraptor/Sleep-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/staraptor/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 6]},
+    "jump": {"image": "assets://textures/pokemon/staraptor/Hop-Anim.png", "frame": [32, 96], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 10], [0, 16], [0, 20], [0, 21], [0, 24], [0, 23], [0, 19], [0, 13], [0, 0]]},
+    "hover": {"image": "assets://textures/pokemon/staraptor/Hover-Anim.png", "frame": [32, 64], "layout": "rows8", "durations": [3, 3, 3, 3, 3, 3, 3, 3, 3, 2, 1], "offset": [0, 8]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

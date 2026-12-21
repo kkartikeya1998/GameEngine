@@ -1,0 +1,9 @@
+{
+  "name": "Onix",
+  "types": ["rock", "ground"],
+  "base": { "hp": 35, "attack": 45, "defense": 160, "spAttack": 30, "spDefense": 45, "speed": 70 },
+  "moves": ["tackle"],
+  "baseExp": 77,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

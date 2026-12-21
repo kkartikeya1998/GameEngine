@@ -1,0 +1,9 @@
+{
+  "name": "Dragonite",
+  "types": ["dragon", "flying"],
+  "base": { "hp": 91, "attack": 134, "defense": 95, "spAttack": 100, "spDefense": 100, "speed": 80 },
+  "moves": ["tackle", "whirlpool"],
+  "baseExp": 270,
+  "growth": "slow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

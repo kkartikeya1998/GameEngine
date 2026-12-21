@@ -1,0 +1,9 @@
+{
+  "name": "Golbat",
+  "types": ["poison", "flying"],
+  "base": { "hp": 75, "attack": 80, "defense": 70, "spAttack": 65, "spDefense": 75, "speed": 90 },
+  "moves": ["tackle", "acid"],
+  "baseExp": 159,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Scyther",
+  "types": ["bug", "flying"],
+  "base": { "hp": 70, "attack": 110, "defense": 80, "spAttack": 55, "spDefense": 80, "speed": 105 },
+  "moves": ["tackle"],
+  "baseExp": 100,
+  "growth": "mediumFast",
+  "evolution": { "into": "scizor", "level": 14 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

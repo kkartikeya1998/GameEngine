@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "ludicolo", "initial": "idle" },
+    "collider": { "offset": [0, -16], "size": [22, 8, 26] },
+    "creature": { "species": "ludicolo" },
+    "healthBar": { "offset": 45 }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "flaaffy", "initial": "idle" },
+    "collider": { "offset": [0, -17], "size": [14, 6, 26] },
+    "healthBar": { "offset": 45 }
+  }
+}

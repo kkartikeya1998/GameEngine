@@ -1,0 +1,10 @@
+{
+  "name": "Oddish",
+  "types": ["grass", "poison"],
+  "base": { "hp": 45, "attack": 50, "defense": 55, "spAttack": 75, "spDefense": 65, "speed": 30 },
+  "moves": ["tackle", "acid", "seed_bomb"],
+  "baseExp": 64,
+  "growth": "mediumSlow",
+  "evolution": { "into": "gloom", "level": 9 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

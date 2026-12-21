@@ -1,0 +1,10 @@
+{
+  "name": "Ponyta",
+  "types": ["fire"],
+  "base": { "hp": 50, "attack": 85, "defense": 55, "spAttack": 65, "spDefense": 65, "speed": 90 },
+  "moves": ["tackle", "ember", "flamethrower"],
+  "baseExp": 82,
+  "growth": "mediumFast",
+  "evolution": { "into": "rapidash", "level": 13 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

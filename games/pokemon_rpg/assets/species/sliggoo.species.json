@@ -1,0 +1,10 @@
+{
+  "name": "Sliggoo",
+  "types": ["dragon"],
+  "base": { "hp": 68, "attack": 75, "defense": 53, "spAttack": 83, "spDefense": 113, "speed": 60 },
+  "moves": ["tackle", "water_gun"],
+  "baseExp": 158,
+  "growth": "slow",
+  "evolution": { "into": "goodra", "level": 15 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Staraptor",
+  "types": ["normal", "flying"],
+  "base": { "hp": 85, "attack": 120, "defense": 70, "spAttack": 50, "spDefense": 60, "speed": 100 },
+  "moves": ["tackle"],
+  "baseExp": 218,
+  "growth": "mediumSlow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

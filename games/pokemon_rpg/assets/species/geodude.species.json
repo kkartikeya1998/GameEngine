@@ -1,0 +1,10 @@
+{
+  "name": "Geodude",
+  "types": ["rock", "ground"],
+  "base": { "hp": 40, "attack": 80, "defense": 100, "spAttack": 30, "spDefense": 30, "speed": 20 },
+  "moves": ["tackle"],
+  "baseExp": 60,
+  "growth": "mediumSlow",
+  "evolution": { "into": "graveler", "level": 10 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

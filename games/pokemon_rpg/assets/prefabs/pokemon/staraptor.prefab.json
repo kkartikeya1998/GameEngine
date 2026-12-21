@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "staraptor", "initial": "idle" },
+    "collider": { "offset": [0, -17], "size": [14, 6, 26] },
+    "creature": { "species": "staraptor" },
+    "healthBar": { "offset": 45 }
+  }
+}

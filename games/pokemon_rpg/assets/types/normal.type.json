@@ -1,1 +1,1 @@
-{ "name": "Normal" }
+{ "name": "Normal", "weak": ["rock", "steel"] }

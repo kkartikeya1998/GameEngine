@@ -1,0 +1,10 @@
+{
+  "name": "Dratini",
+  "types": ["dragon"],
+  "base": { "hp": 41, "attack": 64, "defense": 45, "spAttack": 50, "spDefense": 50, "speed": 50 },
+  "moves": ["tackle", "whirlpool"],
+  "baseExp": 60,
+  "growth": "slow",
+  "evolution": { "into": "dragonair", "level": 13 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

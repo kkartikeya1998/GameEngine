@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/swinub/Idle-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [36, 6, 6, 6, 6, 6, 6]},
+    "walk": {"image": "assets://textures/pokemon/swinub/Walk-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [8, 8, 8, 12]},
+    "attack": {"image": "assets://textures/pokemon/swinub/Attack-Anim.png", "frame": [64, 72], "layout": "rows8", "durations": [2, 6, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 25]},
+    "sleep": {"image": "assets://textures/pokemon/swinub/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35]},
+    "hurt": {"image": "assets://textures/pokemon/swinub/Hurt-Anim.png", "frame": [48, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 18]},
+    "jump": {"image": "assets://textures/pokemon/swinub/Hop-Anim.png", "frame": [24, 72], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 12], [0, 18], [0, 22], [0, 23], [0, 23], [0, 21], [0, 17], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

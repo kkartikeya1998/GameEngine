@@ -1,0 +1,8 @@
+{
+  "components": {
+    "sprite": { "sortOffset": -11 },
+    "animation": { "set": "piloswine", "initial": "idle" },
+    "collider": { "offset": [0, -8], "size": [22, 8, 21] },
+    "healthBar": { "offset": 32 }
+  }
+}

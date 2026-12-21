@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/onix/Idle-Anim.png", "frame": [96, 104], "layout": "rows8", "durations": [16, 16, 16, 16]},
+    "walk": {"image": "assets://textures/pokemon/onix/Walk-Anim.png", "frame": [88, 112], "layout": "rows8", "durations": [10, 14, 10, 14], "offset": [0, 4]},
+    "attack": {"image": "assets://textures/pokemon/onix/Attack-Anim.png", "frame": [128, 152], "layout": "rows8", "durations": [2, 6, 1, 1, 1, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 25]},
+    "sleep": {"image": "assets://textures/pokemon/onix/Sleep-Anim.png", "frame": [40, 64], "layout": "rows8", "durations": [30, 35], "offset": [0, -20]},
+    "hurt": {"image": "assets://textures/pokemon/onix/Hurt-Anim.png", "frame": [80, 88], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, -6]},
+    "jump": {"image": "assets://textures/pokemon/onix/Hop-Anim.png", "frame": [88, 160], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 28], "frameOffsets": [[0, 0], [0, 8], [0, 14], [0, 18], [0, 19], [0, 26], [0, 25], [0, 21], [0, 15], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

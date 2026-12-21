@@ -82,6 +82,9 @@ so that the sizes show.
 
 ## 3. To download
 
+**State, 2026-12-21:** 31 of the 33 are there. **Missing: `spheal` (0363) and `sneasel` (0215)**, both Frozen. The owner also downloaded 22 other stages of these Pokemon
+([§4](#the-other-stages)): they live in no biome, but the wild ones can evolve into them. All 53 have their species file, animation set and prefabs (WP04a).
+
 33 folders, from the PMD sprite collection: <https://sprites.pmdcollab.org>, by number, or the folder
 `https://github.com/PMDCollab/SpriteCollab/tree/master/sprite/<number>`. Each goes unchanged, with **all** its files, into `games/pokemon_rpg/assets/textures/pokemon/<folder>/`.
 
@@ -122,11 +125,13 @@ so that the sizes show.
 | 0323 | `camerupt` | Volcano |
 
 Checked on 2026-12-21 with copies outside the project: `import_pokemon.py` reads all 33. Each has `Idle`, `Walk`, `Attack`, `Hurt`, `Sleep` and `Hop`. Many have no `Faint`, as seven of ours today: a faint
-then plays `hurt` (D176). One needs a change of the script: Zubat's `Hover` is a copy of `Shoot`, which it doesn't import, so Zubat would fly with its walk (WP04).
+then plays `hurt` (D176). Zubat's `Hover` is a copy of `Shoot`, and Dragonair's `Idle` one of `Walk`: the script follows both (WP04a).
 
 ## 4. Species data
 
 `height` is in metres. `growth` in the game's names (PokeAPI's `medium` is `mediumFast`).
+
+The species files have all of this but two things: `height`, which the game reads from WP02 on, and the ten moves of [§6](#6-new-moves), which WP03 makes and then adds, in the order given here.
 
 | Pokemon | Height | HP | Atk | Def | SpA | SpD | Spe | `baseExp` | `growth` | Moves |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -166,9 +171,38 @@ then plays `hurt` (D176). One needs a change of the script: Zubat's `Hover` is a
 
 Heights of the twelve there are: Bulbasaur 0.7, Ivysaur 1.0, Venusaur 2.0, Charmander 0.6, Charmeleon 1.1, Charizard 1.7, Squirtle 0.5, Wartortle 1.0, Blastoise 1.6, Spearow 0.3, Fearow 1.2, Politoed 1.1.
 
+### The other stages
+
+22 more that the owner downloaded. Data from PokeAPI, 2026-12-21; the moves are proposals.
+
+| Pokemon | Types | Height | HP | Atk | Def | SpA | SpD | Spe | `baseExp` | `growth` | Moves |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ampharos | electric | 1.4 | 90 | 75 | 85 | 115 | 90 | 55 | 230 | mediumSlow | tackle, thunder_shock, dragon_pulse |
+| Dragonair | dragon | 4.0 | 61 | 84 | 65 | 70 | 70 | 70 | 147 | slow | tackle, dragon_pulse, whirlpool |
+| Dragonite | dragon, flying | 2.2 | 91 | 134 | 95 | 100 | 100 | 80 | 270 | slow | tackle, dragon_pulse, whirlpool, wing_attack |
+| Flaaffy | electric | 0.8 | 70 | 55 | 55 | 80 | 60 | 45 | 128 | mediumSlow | tackle, thunder_shock |
+| Furret | normal | 1.8 | 85 | 76 | 64 | 45 | 55 | 90 | 145 | mediumFast | tackle, bite |
+| Glalie | ice | 1.5 | 80 | 80 | 80 | 80 | 80 | 80 | 168 | mediumFast | tackle, ice_shard, bite |
+| Gloom | grass, poison | 0.8 | 60 | 65 | 70 | 85 | 75 | 40 | 138 | mediumSlow | tackle, acid, seed_bomb |
+| Golbat | poison, flying | 1.6 | 75 | 80 | 70 | 65 | 75 | 90 | 159 | mediumFast | tackle, wing_attack, acid, bite |
+| Golem | rock, ground | 1.4 | 80 | 120 | 130 | 55 | 65 | 45 | 223 | mediumSlow | tackle, rock_throw, bulldoze |
+| Goomy | dragon | 0.3 | 45 | 50 | 35 | 55 | 75 | 40 | 60 | slow | tackle, water_gun, dragon_pulse |
+| Grimer | poison | 0.9 | 80 | 80 | 50 | 40 | 50 | 25 | 65 | mediumFast | tackle, acid, bulldoze |
+| Lombre | water, grass | 1.2 | 60 | 50 | 50 | 60 | 70 | 50 | 119 | mediumSlow | tackle, water_gun, seed_bomb |
+| Ludicolo | water, grass | 1.5 | 80 | 70 | 70 | 90 | 100 | 70 | 216 | mediumSlow | tackle, water_gun, seed_bomb, surf |
+| Magcargo | fire, rock | 0.8 | 60 | 50 | 120 | 90 | 80 | 30 | 151 | mediumFast | tackle, ember, lava_plume, rock_throw |
+| Piloswine | ice, ground | 1.1 | 100 | 100 | 80 | 60 | 60 | 50 | 158 | slow | tackle, ice_shard, bulldoze, rock_throw |
+| Quagsire | water, ground | 1.4 | 95 | 85 | 85 | 65 | 65 | 35 | 151 | mediumFast | tackle, water_gun, bulldoze, surf |
+| Rapidash | fire | 1.7 | 65 | 100 | 70 | 80 | 80 | 105 | 175 | mediumFast | tackle, ember, flamethrower |
+| Scizor | bug, steel | 1.8 | 70 | 130 | 100 | 55 | 80 | 65 | 175 | mediumFast | tackle, bug_bite, metal_claw, wing_attack |
+| Sliggoo | dragon | 0.8 | 68 | 75 | 53 | 83 | 113 | 60 | 158 | slow | tackle, water_gun, dragon_pulse |
+| Staraptor | normal, flying | 1.2 | 85 | 120 | 70 | 50 | 60 | 100 | 218 | mediumSlow | tackle, wing_attack, force_palm |
+| Staravia | normal, flying | 0.6 | 55 | 75 | 50 | 40 | 40 | 80 | 119 | mediumSlow | tackle, wing_attack |
+| Vileplume | grass, poison | 1.2 | 75 | 80 | 85 | 110 | 90 | 50 | 221 | mediumSlow | tackle, acid, seed_bomb |
+
 ### Evolutions
 
-Only within the Pokemon we have: Wooper, Swinub, Dratini and others stay as they are until their next stage is there. The starters evolve at 7 and 10 in place of 16 and 36, so the others are lowered too.
+Only within the Pokemon we have. The starters evolve at 7 and 10 in place of 16 and 36, so the others are lowered too.
 
 | From | Into | Level (proposed) | In the original games |
 |---|---|---|---|
@@ -178,10 +212,33 @@ Only within the Pokemon we have: Wooper, Swinub, Dratini and others stay as they
 | Lairon | Aggron | 14 | 42 |
 | Numel | Camerupt | 12 | 33 |
 | Houndour | Houndoom | 10 | 24 |
+| Sentret | Furret | 7 | 15 |
+| Oddish | Gloom | 9 | 21 |
+| Gloom | Vileplume | 13 | Leaf Stone |
+| Starly | Staravia | 7 | 14 |
+| Staravia | Staraptor | 12 | 34 |
+| Mareep | Flaaffy | 8 | 15 |
+| Flaaffy | Ampharos | 12 | 30 |
+| Ponyta | Rapidash | 13 | 40 |
+| Scyther | Scizor | 14 | Metal Coat |
+| Wooper | Quagsire | 9 | 20 |
+| Lotad | Lombre | 9 | 14 |
+| Lombre | Ludicolo | 13 | Water Stone |
+| Grimer | Muk | 12 | 38 |
+| Goomy | Sliggoo | 11 | 40 |
+| Sliggoo | Goodra | 15 | 50 |
+| Swinub | Piloswine | 12 | 33 |
+| Piloswine | Mamoswine | 15 | Ancient Power |
+| Snorunt | Glalie | 14 | 42 |
+| Dratini | Dragonair | 13 | 30 |
+| Dragonair | Dragonite | 18 | 55 |
+| Zubat | Golbat | 10 | 22 |
+| Graveler | Golem | 14 | trade |
+| Slugma | Magcargo | 13 | 38 |
 
 ## 5. Types
 
-Nine new ones: `electric`, `bug`, `ground`, `fighting`, `dragon`, `ice`, `dark`, `rock`, `steel`. The six there are get entries against them. All fifteen files as they will be:
+All fifteen are in the game since WP04a. Nine new ones: `electric`, `bug`, `ground`, `fighting`, `dragon`, `ice`, `dark`, `rock`, `steel`. The six there are get entries against them. All fifteen files as they will be:
 
 | Type | `strong` (x2) | `weak` (x0.5) | `immune` (x0) |
 |---|---|---|---|
@@ -270,3 +327,33 @@ The rule is in [PLAN.md](PLAN.md#sizes). *Now* and *then* are the size of the bo
 | Lapras | 2.5 | 0.59 | 0.87 | 1.48 | 0.51 |
 | Mamoswine | 2.5 | 0.48 | 0.87 | 1.81 | 0.62 |
 | Onix | 8.8 | 0.75 | 1.50 | 2.01 | 0.69 |
+
+The other stages, measured in the same way:
+
+| Pokemon | Height (m) | Now | Then | Scale | Width of the box (tiles) |
+|---|---|---|---|---|---|
+| Goomy | 0.3 | 0.23 | 0.28 | 1.22 | 0.27 |
+| Staravia | 0.6 | 0.31 | 0.37 | 1.18 | 0.26 |
+| Flaaffy | 0.8 | 0.32 | 0.44 | 1.35 | 0.29 |
+| Gloom | 0.8 | 0.34 | 0.44 | 1.27 | 0.28 |
+| Magcargo | 0.8 | 0.36 | 0.44 | 1.21 | 0.26 |
+| Sliggoo | 0.8 | 0.34 | 0.44 | 1.29 | 0.28 |
+| Grimer | 0.9 | 0.32 | 0.47 | 1.45 | 0.50 |
+| Piloswine | 1.1 | 0.36 | 0.53 | 1.46 | 0.50 |
+| Lombre | 1.2 | 0.36 | 0.56 | 1.54 | 0.34 |
+| Staraptor | 1.2 | 0.37 | 0.56 | 1.49 | 0.33 |
+| Vileplume | 1.2 | 0.37 | 0.56 | 1.52 | 0.33 |
+| Ampharos | 1.4 | 0.33 | 0.61 | 1.83 | 0.40 |
+| Golem | 1.4 | 0.37 | 0.61 | 1.65 | 0.36 |
+| Quagsire | 1.4 | 0.39 | 0.61 | 1.55 | 0.34 |
+| Glalie | 1.5 | 0.41 | 0.64 | 1.55 | 0.53 |
+| Ludicolo | 1.5 | 0.39 | 0.64 | 1.63 | 0.56 |
+| Golbat | 1.6 | 0.39 | 0.66 | 1.70 | 0.37 |
+| Rapidash | 1.7 | 0.42 | 0.69 | 1.63 | 0.36 |
+| Furret | 1.8 | 0.37 | 0.71 | 1.90 | 0.42 |
+| Scizor | 1.8 | 0.43 | 0.71 | 1.66 | 0.36 |
+| Dragonite | 2.2 | 0.46 | 0.80 | 1.76 | 0.61 |
+| Dragonair | 4.0 | 0.46 | 1.15 | 2.52 | 0.87 |
+
+**Dragonair is too large by the rule.** It is long and drawn small, so its scale is 2.52 and its box 0.87 tiles wide, more than Onix's. Two of them would need 2.17 tiles to circle each other, more than
+`reserveCircle` (2). WP02 has to limit it (D220).

@@ -1,0 +1,9 @@
+{
+  "name": "Snorlax",
+  "types": ["normal"],
+  "base": { "hp": 160, "attack": 110, "defense": 65, "spAttack": 65, "spDefense": 110, "speed": 30 },
+  "moves": ["tackle"],
+  "baseExp": 189,
+  "growth": "slow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

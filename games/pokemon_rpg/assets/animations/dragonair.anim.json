@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"copy": "walk"},
+    "walk": {"image": "assets://textures/pokemon/dragonair/Walk-Anim.png", "frame": [48, 56], "layout": "rows8", "durations": [8, 6, 6, 8, 6, 6, 6]},
+    "attack": {"image": "assets://textures/pokemon/dragonair/Attack-Anim.png", "frame": [80, 80], "layout": "rows8", "durations": [2, 6, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 13]},
+    "sleep": {"image": "assets://textures/pokemon/dragonair/Sleep-Anim.png", "frame": [24, 48], "layout": "rows8", "durations": [30, 35], "offset": [0, -4]},
+    "hurt": {"image": "assets://textures/pokemon/dragonair/Hurt-Anim.png", "frame": [48, 72], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/dragonair/Hop-Anim.png", "frame": [48, 104], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 24], "frameOffsets": [[0, 0], [0, 14], [0, 19], [0, 21], [0, 22], [0, 23], [0, 21], [0, 17], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

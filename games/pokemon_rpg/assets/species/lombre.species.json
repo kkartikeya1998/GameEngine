@@ -1,0 +1,10 @@
+{
+  "name": "Lombre",
+  "types": ["water", "grass"],
+  "base": { "hp": 60, "attack": 50, "defense": 50, "spAttack": 60, "spDefense": 70, "speed": 50 },
+  "moves": ["tackle", "water_gun", "seed_bomb"],
+  "baseExp": 119,
+  "growth": "mediumSlow",
+  "evolution": { "into": "ludicolo", "level": 13 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

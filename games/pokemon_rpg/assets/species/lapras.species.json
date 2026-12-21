@@ -1,0 +1,9 @@
+{
+  "name": "Lapras",
+  "types": ["water", "ice"],
+  "base": { "hp": 130, "attack": 85, "defense": 80, "spAttack": 85, "spDefense": 95, "speed": 60 },
+  "moves": ["tackle", "water_gun", "surf"],
+  "baseExp": 187,
+  "growth": "slow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

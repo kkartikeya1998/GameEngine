@@ -8,7 +8,8 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
 
 - animations/<id>.anim.json is written from AnimData.xml: the clips the game plays (idle, walk, attack, sleep, hurt,
   faint, jump, from Hop, and hover, from Hover, the clip a flyer plays (docs/11_actor_state D115), when the folder has
-  them) and "run", walk played twice as fast. PMD frames are centred on
+  them) and "run", walk played twice as fast. An animation that copies another (CopyOf) plays that one's sheets; an
+  Idle that does (Dragonair's is its Walk) is measured there too. PMD frames are centred on
   the body, and each clip has its own frame size, so a clip's feet (the white pixel of its <Name>-Shadow.png, first
   frame facing down) aren't where Idle's are: the clip's "offset" moves them there. It is written only when it isn't
   0 (Idle's never is). Hop draws its rise into the frames, but the game raises a jumper by its height (z) itself:
@@ -19,7 +20,7 @@ A sprite folder is assets/textures/pokemon/<id>/, as downloaded from the PMD spr
   Where it stands, blocks and shows its health bar is read from the art:
     - feet: the shadow's centre (the white pixel of Idle-Shadow.png) gives sprite.sortOffset;
     - collider: the shadow of the folder's ShadowSize (green, red or blue ring) gives collider.offset and .size,
-      its width and depth; the height, size's third number, is from the feet to the highest pixel (below);
+      its width and depth; the height, size's third number, is from the feet to the highest pixel (below), at least MIN_HEIGHT;
     - health bar: the highest opaque pixel of any Idle frame gives healthBar.offset.
   All three are in pixels of the image, from the bottom centre of the first Idle frame facing down.
 - prefabs/pokemon/<id>.prefab.json is written: a wild creature (creatures/wild_base) of species <id> with the same
@@ -51,6 +52,7 @@ CANCEL_RISE = {"jump"}  # MovementAnimationSystem drives it by the jump's arc; z
 RUN = {"copy": "walk", "speed": 2}  # MovementAnimationSystem plays "run" while sprinting
 
 WHITE = (255, 255, 255)
+MIN_HEIGHT = 18  # image px, 0.28 tiles: a lower body would let a flyer's projectile pass over it
 SHADOW_COLOURS = {0: (0, 255, 0), 1: (255, 0, 0), 2: (0, 0, 255)}  # ShadowSize: small, medium, large
 
 
@@ -104,43 +106,53 @@ def frame_size(anim) -> tuple:
     return int(anim.findtext("FrameWidth")), int(anim.findtext("FrameHeight"))
 
 
+def source_of(raw_name: str, anims: dict):
+    """The animation whose sheets <raw_name> plays: itself, or the one its CopyOf leads to. None if that is missing."""
+    seen = set()
+    while raw_name in anims and raw_name not in seen:
+        copied = anims[raw_name].findtext("CopyOf")
+        if not copied:
+            return raw_name
+        seen.add(raw_name)
+        raw_name = copied
+    return None
+
+
 def clips_of(folder: Path, anims: dict, problems: Problems) -> dict:
     """The set's clips by name, in CLIPS order, then run."""
-    idle_feet = feet(folder, "Idle", *frame_size(anims["Idle"]), problems)
+    idle = source_of("Idle", anims)
+    idle_feet = feet(folder, idle, *frame_size(anims[idle]), problems)
     clips = {}
     for raw_name, clip_name in CLIPS.items():
         if raw_name not in anims:
             continue
-        # A copy must name a clip that isn't a copy itself.
-        source, seen = raw_name, set()
-        while source in anims and source not in seen and anims[source].findtext("CopyOf"):
-            seen.add(source)
-            source = anims[source].findtext("CopyOf")
-        if source != raw_name:
-            if source in CLIPS and source in anims and source not in seen:
-                clips[clip_name] = {"copy": CLIPS[source]}
-            else:
-                problems.add(folder.name, f"{raw_name} copies {source}, which isn't imported: left out")
+        source = source_of(raw_name, anims)
+        if source is None:
+            problems.add(folder.name, f"{raw_name} copies an animation that isn't there: left out")
+            continue
+        if source != raw_name and source in CLIPS:
+            clips[clip_name] = {"copy": CLIPS[source]}
             continue
 
-        anim = anims[raw_name]
+        # Its own sheets, or those of one that isn't a clip itself (Zubat's Hover is its Shoot).
+        anim = anims[source]
         width, height = frame_size(anim)
         clip = {
-            "image": asset_reference(folder / f"{raw_name}-Anim.png"),
+            "image": asset_reference(folder / f"{source}-Anim.png"),
             "frame": [width, height],
             "layout": "rows8",
             "durations": [int(d.text) for d in anim.findall("Durations/Duration")],
         }
         if clip_name in NON_LOOPING:
             clip["loop"] = False
-        clip_feet = feet(folder, raw_name, width, height, problems)
+        clip_feet = feet(folder, source, width, height, problems)
         if idle_feet and clip_feet:
             # Drawn at the position plus the offset, the clip's feet land on Idle's.
             offset = [number(idle_feet[0] - clip_feet[0]), number(idle_feet[1] - clip_feet[1])]
             if offset != [0, 0]:
                 clip["offset"] = offset
         if clip_name in CANCEL_RISE:
-            rises = rise(folder, raw_name, width, height, len(clip["durations"]), problems)
+            rises = rise(folder, source, width, height, len(clip["durations"]), problems)
             if rises is not None:
                 clip["frameOffsets"] = [[0, r] for r in rises]
         clips[clip_name] = clip
@@ -169,14 +181,15 @@ def bounds(points):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def placement(folder: Path, idle, shadow_size: int, problems: Problems):
-    """sortOffset, collider (offset, size) and healthBar offset from the Idle art, or None."""
-    width, height = int(idle.findtext("FrameWidth")), int(idle.findtext("FrameHeight"))
+def placement(folder: Path, idle: str, size: tuple, shadow_size: int, problems: Problems):
+    """sortOffset, collider (offset, size) and healthBar offset from the art of <idle>, the animation that Idle plays
+    (Idle, or the one it copies), whose frames are `size`; or None."""
+    width, height = size
     try:
-        shadow_image = Image.open(folder / "Idle-Shadow.png").convert("RGBA")
-        anim_image = Image.open(folder / "Idle-Anim.png").convert("RGBA")
+        shadow_image = Image.open(folder / f"{idle}-Shadow.png").convert("RGBA")
+        anim_image = Image.open(folder / f"{idle}-Anim.png").convert("RGBA")
     except OSError as error:
-        problems.add(folder.name, f"can't read the Idle sheets: {error}")
+        problems.add(folder.name, f"can't read the {idle} sheets: {error}")
         return None
 
     shadow = pixels(shadow_image, (0, 0, width, height))  # the first frame, facing down
@@ -184,7 +197,7 @@ def placement(folder: Path, idle, shadow_size: int, problems: Problems):
     colour = SHADOW_COLOURS.get(shadow_size, SHADOW_COLOURS[1])
     ring = [p for p in shadow if p[2] == colour]
     if not centre or not ring:
-        problems.add(folder.name, "Idle-Shadow.png has no shadow centre or no shadow of its ShadowSize")
+        problems.add(folder.name, f"{idle}-Shadow.png has no shadow centre or no shadow of its ShadowSize")
         return None
 
     # The highest opaque pixel of every Idle frame, in every direction: the bar clears the tallest pose.
@@ -196,13 +209,13 @@ def placement(folder: Path, idle, shadow_size: int, problems: Problems):
             if opaque:
                 top = min(top, bounds(opaque)[1])
     if top == height:
-        problems.add(folder.name, "Idle-Anim.png is empty")
+        problems.add(folder.name, f"{idle}-Anim.png is empty")
         return None
 
     cy = centre[0][1]
     x0, y0, x1, y1 = bounds(ring)
     feet_up = height - (cy + 1)  # the feet above the frame's bottom
-    size = [x1 - x0 + 1, y1 - y0 + 1, height - top - feet_up]
+    size = [x1 - x0 + 1, y1 - y0 + 1, max(height - top - feet_up, MIN_HEIGHT)]
     # The position is the frame's bottom centre; resolve puts a box at x - w/2 + offsetX, y - h + offsetY.
     offset = [x0 + size[0] / 2 - width / 2, y1 + 1 - height]
     sort_offset = cy + 1 - height
@@ -275,11 +288,15 @@ def outputs(folder: Path, problems: Problems) -> list:
         if needed not in anims:
             problems.add(pokemon_id, f"AnimData.xml has no {needed} animation (movement plays it)")
             return []
+    idle = source_of("Idle", anims)
+    if idle is None:
+        problems.add(pokemon_id, "Idle copies an animation that isn't there")
+        return []
     try:
         shadow_size = int(root.findtext("ShadowSize", "1"))
     except ValueError:
         shadow_size = 1
-    place = placement(folder, anims["Idle"], shadow_size, problems)
+    place = placement(folder, idle, frame_size(anims[idle]), shadow_size, problems)
     if place is None:
         return []
     return [

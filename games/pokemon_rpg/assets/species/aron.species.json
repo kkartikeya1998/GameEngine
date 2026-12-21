@@ -1,0 +1,10 @@
+{
+  "name": "Aron",
+  "types": ["steel", "rock"],
+  "base": { "hp": 50, "attack": 70, "defense": 100, "spAttack": 40, "spDefense": 40, "speed": 30 },
+  "moves": ["tackle"],
+  "baseExp": 66,
+  "growth": "slow",
+  "evolution": { "into": "lairon", "level": 11 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "Scizor",
+  "types": ["bug", "steel"],
+  "base": { "hp": 70, "attack": 130, "defense": 100, "spAttack": 55, "spDefense": 80, "speed": 65 },
+  "moves": ["tackle"],
+  "baseExp": 175,
+  "growth": "mediumFast",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

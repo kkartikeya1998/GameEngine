@@ -1,0 +1,10 @@
+{
+  "name": "Lotad",
+  "types": ["water", "grass"],
+  "base": { "hp": 40, "attack": 30, "defense": 30, "spAttack": 40, "spDefense": 50, "speed": 30 },
+  "moves": ["tackle", "water_gun", "seed_bomb"],
+  "baseExp": 44,
+  "growth": "mediumSlow",
+  "evolution": { "into": "lombre", "level": 9 },
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

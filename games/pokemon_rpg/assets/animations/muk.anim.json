@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/muk/Idle-Anim.png", "frame": [40, 40], "layout": "rows8", "durations": [40, 8, 30, 8]},
+    "walk": {"image": "assets://textures/pokemon/muk/Walk-Anim.png", "frame": [48, 40], "layout": "rows8", "durations": [10, 8, 6, 10, 8]},
+    "attack": {"image": "assets://textures/pokemon/muk/Attack-Anim.png", "frame": [72, 72], "layout": "rows8", "durations": [2, 4, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 17]},
+    "sleep": {"image": "assets://textures/pokemon/muk/Sleep-Anim.png", "frame": [32, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/muk/Hurt-Anim.png", "frame": [48, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 10]},
+    "jump": {"image": "assets://textures/pokemon/muk/Hop-Anim.png", "frame": [48, 80], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 8], [0, 14], [0, 18], [0, 19], [0, 21], [0, 19], [0, 12], [0, 6], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

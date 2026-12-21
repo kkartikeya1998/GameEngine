@@ -1,0 +1,13 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/houndour/Idle-Anim.png", "frame": [32, 48], "layout": "rows8", "durations": [60, 10, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 10]},
+    "walk": {"image": "assets://textures/pokemon/houndour/Walk-Anim.png", "frame": [32, 40], "layout": "rows8", "durations": [8, 10, 8, 10], "offset": [0, -4]},
+    "attack": {"image": "assets://textures/pokemon/houndour/Attack-Anim.png", "frame": [64, 80], "layout": "rows8", "durations": [2, 4, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 17]},
+    "sleep": {"image": "assets://textures/pokemon/houndour/Sleep-Anim.png", "frame": [24, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -12]},
+    "hurt": {"image": "assets://textures/pokemon/houndour/Hurt-Anim.png", "frame": [40, 56], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 6]},
+    "faint": {"image": "assets://textures/pokemon/houndour/Faint-Anim.png", "frame": [32, 32], "layout": "rows8", "durations": [8, 12, 4, 10], "loop": false, "offset": [0, -8]},
+    "jump": {"image": "assets://textures/pokemon/houndour/Hop-Anim.png", "frame": [32, 88], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 12], [0, 18], [0, 22], [0, 23], [0, 25], [0, 23], [0, 18], [0, 12], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

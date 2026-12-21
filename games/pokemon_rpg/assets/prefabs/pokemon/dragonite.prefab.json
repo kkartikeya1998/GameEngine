@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -27 },
+    "animation": { "set": "dragonite", "initial": "idle" },
+    "collider": { "offset": [0, -24], "size": [22, 8, 37] },
+    "creature": { "species": "dragonite" },
+    "healthBar": { "offset": 64 }
+  }
+}
