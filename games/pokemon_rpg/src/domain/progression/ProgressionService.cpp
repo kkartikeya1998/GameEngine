@@ -114,6 +114,12 @@ void ProgressionService::markIfReady(EntityID entity)
         pending_.push_back(entity);
 }
 
+void ProgressionService::checkAgain(EntityID entity)
+{
+    std::erase(pending_, entity);
+    markIfReady(entity);
+}
+
 bool ProgressionService::isPending(EntityID entity) const
 {
     return std::ranges::find(pending_, entity) != pending_.end();

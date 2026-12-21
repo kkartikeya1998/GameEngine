@@ -53,6 +53,7 @@ add_library(pokemon_rpg STATIC
     src/session/SessionNavigation.cpp
     src/session/SessionSpatial.cpp
     src/session/SessionSchedule.cpp
+    src/ecs/battle/CreatureRecord.cpp
     src/ecs/player/PlayerCarryOver.cpp
     src/ecs/collision/CollisionQuery.cpp
     src/ecs/inventory/InventoryRules.cpp
@@ -65,6 +66,7 @@ add_library(pokemon_rpg STATIC
     src/domain/battle/BattleDirector.cpp
     src/domain/battle/DamageCalc.cpp
     src/domain/health/HealthService.cpp
+    src/domain/party/PartyService.cpp
     src/domain/progression/EvolutionService.cpp
     src/domain/progression/EvolutionTimeline.cpp
     src/domain/progression/ProgressionService.cpp

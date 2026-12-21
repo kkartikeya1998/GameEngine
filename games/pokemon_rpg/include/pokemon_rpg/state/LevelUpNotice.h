@@ -14,12 +14,13 @@ class GameSession;
 /// @file LevelUpNotice.h
 /// The HUD's "Lv. N!" after the player levels up: GameplayState owns one per session.
 
-/// Subscribes to LeveledUp for as long as it lives. When the entity that
+/// Subscribes to LeveledUp and PartyChanged for as long as it lives. When the entity that
 /// levelled up is the session's player (at delivery), the notice starts
 /// again for that level, for kSeconds of update() time; a level up of any
-/// other entity shows nothing. PlayerHudRenderer draws it beside the exp bar
+/// other entity shows nothing. It ends when another of the team leads
+/// (PartyChanged), as the HUD shows that one then. PlayerHudRenderer draws it beside the exp bar
 /// (not over the creature, where the "+N Exp" popup is).
-/// Not copyable and not movable (its handler captures `this`).
+/// Not copyable and not movable (its handlers capture `this`).
 class LevelUpNotice
 {
 public:
@@ -42,7 +43,7 @@ private:
     const GameSession &session_; // GameplayState's: made before this object and destroyed after it
     int level_ = 0;
     float elapsed_ = kSeconds; // kSeconds or more: nothing shown
-    engine::SubscriptionSet subs_; // last: the handler goes before the members it reaches
+    engine::SubscriptionSet subs_; // last: the handlers go before the members they reach
 };
 
 } // namespace pokemon_rpg

@@ -17,7 +17,7 @@ other components.
 | Layer | Pieces |
 |---|---|
 | content | `Species::baseExp`, `growth` (`Growth`: fast, mediumFast, mediumSlow, slow), `evolution {into, level}` (D65); `game.json` `experience {scale}` (D68), `evolution` (the timing), `playerHud` |
-| ecs | `ExperienceComponent {exp}` (total exp, added by the `creature` component at the start of its level); `Experience` (the curves and the yield, pure); `SpriteFlashComponent {white}`; `FreeSpot` (the nearest free position for a box); `PlayerCarryOver` (also creature, exp, stats) |
+| ecs | `ExperienceComponent {exp}` (total exp, added by the `creature` component at the start of its level); `Experience` (the curves and the yield, pure); `SpriteFlashComponent {white}`; `FreeSpot` (the nearest free position for a box); `PlayerCarryOver` (also creature, exp, stats, moves, team) |
 | domain | `ProgressionService` (exp and levels, the pending mark, `update`), `EvolutionService` (prepare, the animation's calls, `commit`, `cancel`), `IEvolutionPresenter` (port), `EvolutionTimeline` (pure), `HealthService` (`setMax`) |
 | events | `ExperienceGained`, `LeveledUp`, `Evolved` |
 | session | `GameSession` owns `evolution_` and `progression_` and binds `FormApplyFn` (`applyForm`: the form, `FreeSpot::settle`, re-index); stage `EvolutionCheck` (first in PostUpdate); `SessionContent::forms` and `checkEvolutions` |
@@ -30,8 +30,8 @@ other components.
 | Type | Role |
 |---|---|
 | `Experience` | `ecs/battle/Experience.h`, pure and `constexpr`: `at(growth, level)` (the total exp at the start of a level, 0 at level 1, capped at 100), `levelFor(growth, exp)`, `yield(baseExp, level)` = baseExp · level / 7, at least 1. |
-| `ProgressionService` | The only code that changes exp and level (D65). Subscribes to `OpponentDefeated` (group_battle G01, D131): a wild opponent, or one of a led team (its `team`, trainer_battle T06a, D153), grants `yield × experience.scale` (at least 1). `grant(entity, n)` adds exp (capped at level 100's start), raises the level as often as reached (stats from the species, max HP through `HealthService::setMax`), publishes `ExperienceGained` and one `LeveledUp` per level, then marks the creature pending if `EvolutionService::prepare` says it can evolve. `toNextLevel`, `isPending`, `isEvolving`. `update(busy)` shows the oldest mark that can still evolve, one at a time. |
-| `EvolutionService` | The only code that changes a creature's species (D69). `prepare(entity)` → `EvolutionView{entity, from, into, fromName, intoName}` or none; `setWhite` (adds or changes `SpriteFlashComponent`); `showForm(entity, evolved)`; `commit` (species, stats and types at the same level, `setMax` keeping the damage, the new form, the flash removed, `Evolved` published, one INFO line); `cancel` (the old form, no flash); `token()` (expires with the service). |
+| `ProgressionService` | The only code that changes exp and level (D65). Subscribes to `OpponentDefeated` (group_battle G01, D131): a wild opponent, or one of a led team (its `team`, trainer_battle T06a, D153), grants `yield × experience.scale` (at least 1). `grant(entity, n)` adds exp (capped at level 100's start), raises the level as often as reached (stats from the species, max HP through `HealthService::setMax`), publishes `ExperienceGained` and one `LeveledUp` per level, then marks the creature pending if `EvolutionService::prepare` says it can evolve. `toNextLevel`, `isPending`, `isEvolving`; `checkAgain(entity)` makes the mark anew for another leader. `update(busy)` shows the oldest mark that can still evolve, one at a time. |
+| `EvolutionService` | The only code that evolves a creature (D69; that another of the team leads is `PartyService`'s). `prepare(entity)` → `EvolutionView{entity, from, into, fromName, intoName}` or none; `setWhite` (adds or changes `SpriteFlashComponent`); `showForm(entity, evolved)`; `commit` (species, stats and types at the same level, `setMax` keeping the damage, the new form, the flash removed, `Evolved` published, one INFO line); `cancel` (the old form, no flash); `token()` (expires with the service). |
 | `FormApplyFn` | `void(EntityID, speciesId)`, bound by `GameSession::applyForm`: `PrefabLibrary::apply` with `SessionContent::forms[speciesId]` (the form's components replace those of the same kind; the rest stay), then `FreeSpot::settle` within one tile and `SessionSpatial::reindex`. A species without a form logs one WARNING and keeps the look (`checkEvolutions` rules it out for chains). |
 | `IEvolutionPresenter` | Port: `showEvolution(evolution, view, onDone(evolved))`. The presenter drives the service (white, forms, then `commit` or `cancel`) and calls `onDone` once. Implemented by `StateStackPresenter` and the tests' `TestPresenter`. |
 | `EvolutionTimeline` | Pure: `duration(config)` and `at(config, t)` → `Frame{white, evolved, done}`: fade to white over `fadeIn`, `swaps` intervals (the first `firstInterval` s, each next × `speedUp`) alternating the forms and ending on the new one, `hold`, fade back over `fadeOut`. |
@@ -39,7 +39,7 @@ other components.
 | `EvolutionState` | The overlay that runs the animation (blocks `GameplayState`, which keeps drawing). Escape and C are `CancelEvolutionCommand` (`defaultBindings()`). Its driver checks `EvolutionService::token()` before every call. Pops itself and calls `onDone(evolved)` when the animation ends. |
 | `FreeSpot` | `ecs/movement/`: `nearest(navigation, collider, position, self, traversal, maxDistance, z = 0)` searches rings of whole pixels around the position for a box that is in bounds, passable for the traversal and not blocked; `settle(registry, entity, navigation, maxDistance)` moves the entity there. Needed because `MovementSystem` refuses every step whose box still overlaps (found in E08). |
 | `PlayerHudRenderer` | `state/`: the player's name and level ("Squirtle  Lv. 5"), the HP bar (group_battle G06) and the exp bar (`expFraction` between this level's start and the next one's) at the bottom left, on `RenderLayer::ScreenOverlay`; layout and colours from `game.json` `playerHud`. After a level up of the player, "Lv. N!" above the name for 1.5 s (`LevelUpNotice`). |
-| `PlayerCarryOver` | `ecs/player/`: what a map change keeps of the player: inventory, health, and (E05) `CreatureComponent`, `ExperienceComponent`, `StatsComponent`. An evolved species gets its form back in `enterScene`. |
+| `PlayerCarryOver` | `ecs/player/`: what a map change keeps of the player: inventory, health, and (E05) `CreatureComponent`, `ExperienceComponent`, `StatsComponent`. Also its `MovesetComponent` and `PartyComponent` (wild_pokemon WP07). A species that isn't the prefab's gets its form back in `enterScene`. |
 
 ## 3. Class relationships
 
@@ -174,13 +174,15 @@ sequenceDiagram
     P->>PS: onDone: evolving_ = false
 ```
 
-A cancelled evolution is not marked again until the next grant, so it comes back after the next win (or F7).
+A cancelled evolution is not marked again until the next grant, so it comes back after the next win (or F7), or when that
+Pokemon leads again: `PartyService::lead` drops the old leader's mark and has the check made for the new one (`checkAgain`),
+so an evolution belongs to its Pokemon, not to the entity.
 
 ### 5.3 A map change
 
-`takePlayerCarryOver` copies the creature, exp and stats with the inventory and health; `enterScene` spawns the player
+`takePlayerCarryOver` copies the creature, exp, stats, moves and team with the inventory and health; `enterScene` spawns the player
 prefab (the starter's look), applies the carried components and, if the carried species differs from the prefab's,
-calls `evolution.showForm(player, false)` after the spatial rebuild, so the evolved form comes back and is settled
+calls `evolution.showForm(player, false)` after the spatial rebuild, so the form (evolved, or another leader's) comes back and is settled
 against the new scene.
 
 ## 6. Notes and risks

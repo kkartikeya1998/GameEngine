@@ -2,7 +2,6 @@
 
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
-#include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
@@ -30,8 +29,8 @@ PlayerCarryOver takePlayerCarryOver(Registry &registry, EntityID player)
     carry.creature = copyOf<CreatureComponent>(registry, player);
     carry.experience = copyOf<ExperienceComponent>(registry, player);
     carry.stats = copyOf<StatsComponent>(registry, player);
-    if (const auto *moveset = registry.get<MovesetComponent>(player))
-        carry.lastUsedMove = moveset->lastUsed;
+    carry.moves = copyOf<MovesetComponent>(registry, player);
+    carry.party = copyOf<PartyComponent>(registry, player);
     return carry;
 }
 
@@ -53,8 +52,10 @@ void applyPlayerCarryOver(Registry &registry, EntityID player, const PlayerCarry
         registry.add<ExperienceComponent>(player, *carried.experience);
     if (carried.stats)
         registry.add<StatsComponent>(player, *carried.stats);
-    if (auto *moveset = registry.get<MovesetComponent>(player))
-        moveset->lastUsed = carried.lastUsedMove;
+    if (carried.moves)
+        registry.add<MovesetComponent>(player, *carried.moves);
+    if (carried.party)
+        registry.add<PartyComponent>(player, *carried.party);
 }
 
 } // namespace pokemon_rpg

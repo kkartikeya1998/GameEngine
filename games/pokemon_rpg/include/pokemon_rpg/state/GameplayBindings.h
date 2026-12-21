@@ -16,8 +16,9 @@ namespace GameplayBindings
     // In a battle: the shared keys, 1-4 attack with move slots 0-3 and a right
     // click with the last used move. No interact.
     engine::KeyBindings<GameplayIntent> makeBattle();
-    // In Debug builds F5 cycles the scenes, F7 levels the player up and F8
-    // gives it the newer moves (GameplayState.cpp); empty in Release.
+    // In Debug builds F5 cycles the scenes, F7 levels the player up, F8 gives it
+    // the newer moves, F9 adds a Pokemon to the team and F10 has the next one of
+    // it lead (GameplayState.cpp); empty in Release.
     engine::KeyBindings<GameplayIntent> makeDebug();
 }
 

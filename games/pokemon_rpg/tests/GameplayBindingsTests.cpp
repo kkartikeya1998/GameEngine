@@ -93,10 +93,12 @@ TEST_CASE("GameplayBindings: exploration has no attack, a battle no interact, an
 
     for (const KeyBindings<GameplayIntent> &bindings : {exploration, battle})
     {
-        const GameplayIntent intent = pollWith(bindings, {Key::F5, Key::F7, Key::F8});
+        const GameplayIntent intent = pollWith(bindings, {Key::F5, Key::F7, Key::F8, Key::F9, Key::F10});
         CHECK_FALSE(intent.cycleDebugMap);
         CHECK_FALSE(intent.debugLevelUp);
         CHECK_FALSE(intent.debugTeachMoves);
+        CHECK_FALSE(intent.debugAddPokemon);
+        CHECK_FALSE(intent.debugNextLeader);
     }
 }
 
@@ -157,6 +159,21 @@ TEST_CASE("GameplayBindings: F8 teaches the player the projectile moves only in 
     CHECK_FALSE(intent.debugTeachMoves);
 #endif
     CHECK_FALSE(pollWith(GameplayBindings::makeDebug(), {}).debugTeachMoves);
+}
+
+TEST_CASE("GameplayBindings: F9 adds to the team and F10 changes who leads only in Debug builds")
+{
+    const GameplayIntent add = pollWith(GameplayBindings::makeDebug(), {Key::F9});
+    const GameplayIntent lead = pollWith(GameplayBindings::makeDebug(), {Key::F10});
+#ifdef ENGINE_DEBUG
+    CHECK(add.debugAddPokemon);
+    CHECK(lead.debugNextLeader);
+#else
+    CHECK_FALSE(add.debugAddPokemon);
+    CHECK_FALSE(lead.debugNextLeader);
+#endif
+    CHECK_FALSE(add.debugNextLeader);
+    CHECK_FALSE(lead.debugAddPokemon);
 }
 
 TEST_CASE("GameplayBindings: F6 is bound to nothing")

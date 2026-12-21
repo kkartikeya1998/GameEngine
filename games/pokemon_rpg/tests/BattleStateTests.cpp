@@ -29,6 +29,7 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
 #include "pokemon_rpg/ecs/battle/WildComponent.h"
@@ -106,7 +107,7 @@ namespace
     // that never attacks, and an entity that counts the world's time.
     struct Fixture
     {
-        TestSession content;
+        TestSession content{TestSession::kEvolutions};
         InputManager input;
         GameClock clock;
         ResourceCache resources{content.assets.resolver()};
@@ -776,6 +777,69 @@ TEST_SUITE("BattleState")
         CHECK_FALSE(f.lineShown());
         CHECK(f.fighting());
     }
+
+#ifdef ENGINE_DEBUG
+    // The fixture has two forms: "larva" and "moth".
+    TEST_CASE("Debug F9 adds one species after the other at the leader's level, F10 has each lead in turn, not in a battle (WP07)")
+    {
+        Fixture f;
+        CreatureRecord::make(f.content.assets, f.content.assets.handle<Species>("bulbasaur"), 5)
+            .putOn(f.registry(), f.session().player());
+        const auto idsWaiting = [&f]
+        {
+            Stack ids;
+            for (const CreatureRecord &other : f.session().party().others(f.session().player()))
+                ids.push_back(f.content.assets.idOf(other.creature.species));
+            return ids;
+        };
+        const auto leader = [&f]
+        { return f.content.assets.idOf(f.registry().get<CreatureComponent>(f.session().player())->species); };
+
+        f.frame({Key::F10}); // alone
+        CHECK(leader() == "bulbasaur");
+        f.frame();
+        f.frame({Key::F9});
+        f.frame();
+        f.frame({Key::F9});
+        f.frame();
+        CHECK(idsWaiting() == Stack{"larva", "moth"});
+        CHECK(f.session().party().others(f.session().player())[0].creature.level == 5);
+
+        Stack led;
+        for (int i = 0; i < 4; ++i)
+        {
+            f.frame({Key::F10});
+            f.frame();
+            led.push_back(leader());
+        }
+        CHECK(led == Stack{"larva", "moth", "bulbasaur", "larva"});
+
+        const Stack before = idsWaiting();
+        f.startBattle();
+        f.frame({Key::F10});
+        f.frame();
+        CHECK(leader() == "larva");
+        CHECK(idsWaiting() == before);
+    }
+
+    TEST_CASE("Debug F9 in a full team puts the next one in the place of the first who waits (WP07)")
+    {
+        Fixture f;
+        const PartyService &party = f.session().party();
+        const EntityID player = f.session().player();
+        for (int i = 0; i < 5; ++i)
+        {
+            f.frame({Key::F9});
+            f.frame();
+        }
+        REQUIRE(party.isFull(player)); // larva, moth, larva, moth, larva
+        f.frame({Key::F9});
+        f.frame();
+        REQUIRE(party.others(player).size() == 5);
+        CHECK(f.content.assets.idOf(party.others(player)[0].creature.species) == "moth");
+        CHECK(f.content.assets.idOf(party.others(player)[4].creature.species) == "moth");
+    }
+#endif
 
     TEST_CASE("the game can quit in the middle of a battle")
     {

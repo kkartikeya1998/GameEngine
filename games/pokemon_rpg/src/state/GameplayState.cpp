@@ -1,12 +1,20 @@
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#include "engine/assets/AssetDatabase.h"
+#include "engine/ecs/Registry.h"
+#include "engine/ecs/components/PositionComponent.h"
+#include "engine/render/Color.h"
 #include "engine/state/StateMachine.h"
 
 #include "pokemon_rpg/state/GameplayState.h"
+#include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/ContentManifest.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/session/SceneLibrary.h"
@@ -18,8 +26,13 @@
 
 namespace pokemon_rpg
 {
+using engine::AssetDatabase;
+using engine::Color;
+using engine::EntityID;
 using engine::FrameTime;
 using engine::IGameState;
+using engine::PositionComponent;
+using engine::Registry;
 using engine::RenderSystem;
 
 namespace
@@ -129,12 +142,54 @@ void GameplayState::update(const FrameTime &frameTime)
     }
     if (debug.debugTeachMoves)
         session_->teachPlayer(kDebugMoves);
+    if (debug.debugAddPokemon)
+        addDebugPokemon();
+    if (debug.debugNextLeader)
+        nextDebugLeader();
 #endif
 
     levelUp_->update(static_cast<float>(frameTime.dt));
     shake_.update(static_cast<float>(frameTime.dt));
     session_->tick(frameTime);
     followMode(); // a battle that the tick began or ended
+}
+
+void GameplayState::addDebugPokemon()
+{
+    const auto &forms = ctx_.sessionContent.forms;
+    const EntityID player = session_->player();
+    const Registry &registry = std::as_const(*session_).world().registry();
+    const auto *leader = registry.get<CreatureComponent>(player);
+    const auto *at = registry.get<PositionComponent>(player);
+    if (forms.empty() || !leader || !at)
+        return;
+    auto next = forms.upper_bound(lastDebugSpecies_);
+    if (next == forms.end())
+        next = forms.begin();
+
+    PartyService &party = session_->party();
+    if (party.isFull(player) && party.release(player, 0) && nextDebugLeader_ > 0)
+        --nextDebugLeader_; // the others moved up
+    const AssetDatabase &assets = ctx_.engine.assets;
+    const auto species = assets.handle<Species>(next->first);
+    if (!party.add(player, CreatureRecord::make(assets, species, leader->level)))
+        return;
+    lastDebugSpecies_ = next->first;
+    session_->popUp(player, {at->x, at->y},
+                    std::format("+ {} ({}/{})", assets.get(species).name, party.size(player), PartyService::kMaxSize),
+                    Color{255, 255, 255, 255});
+}
+
+void GameplayState::nextDebugLeader()
+{
+    const std::size_t waiting = session_->party().others(session_->player()).size();
+    if (waiting == 0)
+        return;
+    // The old leader waits in the new one's place, so counting on through the places
+    // has each lead in turn.
+    const std::size_t index = nextDebugLeader_ % waiting;
+    if (session_->changeLeader(index))
+        nextDebugLeader_ = index + 1;
 }
 
 void GameplayState::followMode()

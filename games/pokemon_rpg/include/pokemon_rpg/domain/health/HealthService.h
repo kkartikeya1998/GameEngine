@@ -8,7 +8,8 @@ namespace pokemon_rpg
 
 // ---------------------------------------------------------------------------
 // HealthService — the only code that changes HealthComponent after it is
-// created (D66). Spawn ("creature", "health") and PlayerCarryOver create it;
+// created (D66). Spawn ("creature", "health") and PlayerCarryOver create it, and
+// PartyService replaces it with the rest of the Pokemon when another leads;
 // battle damage, the loss restore, item heals and level-ups go through here.
 //
 // Every method does nothing (and returns 0) for an entity without a

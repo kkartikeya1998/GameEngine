@@ -10,6 +10,7 @@
 #include "TestSession.h"
 #include "engine/events/EventBus.h"
 #include "pokemon_rpg/core/GameConfig.h"
+#include "pokemon_rpg/events/PartyEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/state/LevelUpNotice.h"
@@ -80,6 +81,18 @@ TEST_SUITE("LevelUpNotice")
         REQUIRE(shown.has_value());
         CHECK(shown->level == 7);
         CHECK(shown->progress == 0.f);
+    }
+
+    TEST_CASE("the notice ends when another of the team leads, not when one joins")
+    {
+        Fixture f;
+        f.levelUp(f.session->player(), 6);
+        f.events.publish(PartyChanged{f.session->player(), PartyChange::Joined, {}});
+        f.events.dispatch();
+        CHECK(f.notice->shown().has_value());
+        f.events.publish(PartyChanged{f.session->player(), PartyChange::Leads, {}});
+        f.events.dispatch();
+        CHECK_FALSE(f.notice->shown().has_value());
     }
 
     TEST_CASE("another entity's level up shows nothing, and nothing shows once the notice is gone")

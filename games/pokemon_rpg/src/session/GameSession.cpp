@@ -73,6 +73,8 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
                  [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       progression_(world_.registry(), health_, evolution_, deps.evolutionPresenter, deps.assets, deps.events,
                    deps.config),
+      party_(world_.registry(), progression_, deps.assets, deps.events,
+             [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       drops_(world_.registry(), spatial_, navigation_, deps.content.prefabs, deps.assets, deps.events, deps.random,
              deps.config),
       interactions_(world_.registry(), deps.assets, deps.events, inventory_, battles_, deps.presenter,
@@ -107,13 +109,13 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
                          scene->map.getHeight(), scene->entities.size()));
 
     player_ = content_.prefabs.spawn(registry, content_.player, Vec2f{at->second.x, at->second.y});
-    bool evolvedForm = false;
+    bool otherForm = false; // than the prefab's
     if (carried)
     {
         const auto *spawned = registry.get<CreatureComponent>(player_);
         const AssetHandle<Species> prefabSpecies = spawned ? spawned->species : AssetHandle<Species>{};
         applyPlayerCarryOver(registry, player_, *carried);
-        evolvedForm =
+        otherForm =
             carried->creature && carried->creature->species.valid() && carried->creature->species != prefabSpecies;
     }
 
@@ -133,9 +135,9 @@ void GameSession::enterScene(const std::string &sceneId, const std::string &spaw
     // describes the previous map's entities.
     SessionSpatial::rebuild(spatial_, registry, world_.getActiveMap());
 
-    // An evolved player respawns as its evolved self (docs/06_exp_evo §4). After
-    // the rebuild: applyForm checks the new box against this scene.
-    if (evolvedForm)
+    // An evolved player respawns as its evolved self (docs/06_exp_evo §4), and another
+    // of the team as itself. After the rebuild: applyForm checks the new box against this scene.
+    if (otherForm)
         evolution_.showForm(player_, false);
 }
 
@@ -210,6 +212,11 @@ void GameSession::mark(EntityID owner, Vec2f offset, std::string text, Color col
 void GameSession::showHit(AssetHandle<MoveMetadata> move, Vec2f at)
 {
     MoveEffectSystem::hit(world_.registry(), ctx_.assets, move, at);
+}
+
+bool GameSession::changeLeader(std::size_t index)
+{
+    return !battles_.isRunning() && !interactions_.isRunning() && party_.lead(player_, index);
 }
 
 void GameSession::teachPlayer(std::span<const std::string_view> moves)

@@ -33,9 +33,10 @@ struct EvolutionView
 };
 
 // ---------------------------------------------------------------------------
-// EvolutionService — the only code that changes a creature's species (docs/
-// exp_evo ARCHITECTURE §5.3, D69). A creature can evolve when its species has
-// an "evolution" and its level is at or past the evolution's level.
+// EvolutionService — the only code that evolves a creature, so that changes the
+// species of one (docs/exp_evo ARCHITECTURE §5.3, D69; that the player is
+// another Pokemon than before is PartyService's). A creature can evolve when its
+// species has an "evolution" and its level is at or past the evolution's level.
 //
 // The presenter that plays an evolution (IEvolutionPresenter) drives it:
 // setWhite and showForm while the animation runs, then commit or cancel.

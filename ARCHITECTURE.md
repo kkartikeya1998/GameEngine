@@ -503,7 +503,7 @@ flowchart TD
   `optional<FeedbackPopups>` is made right after the session and reset right before it. Overlays get
   **services** (`InventoryService&`, `EvolutionService&`), never `Registry&`.
 - The session binds the evolution's `FormApplyFn` to its forms (`SessionContent::forms`). A map change carries the
-  player's inventory, health, creature, exp and stats over (`PlayerCarryOver`).
+  player's inventory, health, creature, exp, stats, moves and team over (`PlayerCarryOver`).
 - The session's members are declared in dependency order (each after what it holds a reference to, `ctx_` last).
   Splitting it into smaller structs (R14) was rejected: each would have one user, and the order would still rest on
   member order.
@@ -553,6 +553,7 @@ frame `dt`.
 | `HealthService` (exp_evo E04) | domain | The only code that changes `HealthComponent` after spawn (D66): `damage`, `heal`, `restore`, `setMax` (keeps the damage). Held by `BattleDirector`, `InventoryService` (heal effect), `ProgressionService` and `EvolutionService` |
 | `ProgressionService` (exp_evo E05, E08) | domain | The only code that changes exp and level (D65): exp for a defeated opponent that is wild or of a led team (`OpponentDefeated`, group_battle G01, trainer_battle T06a), `grant(entity, n)` (levels, stats, max HP), publishes `ExperienceGained`, `LeveledUp`; marks a creature that can evolve and shows it through `IEvolutionPresenter` from `update(busy)` (stage `EvolutionCheck`), one at a time (D69). See [game-progression](docs/01_architecture/modules/game-progression.md) |
 | `EvolutionService` (exp_evo E08) | domain | The only code that changes a creature's species: `prepare`, `setWhite`, `showForm`, `commit` (species, stats, max HP, the form, publishes `Evolved`), `cancel`. Forms (`prefabs/forms/<id>`, D64) through `FormApplyFn`, bound by `GameSession` (apply, then `FreeSpot::settle`) |
+| `PartyService` (wild_pokemon WP07) | domain | The only code that changes the player's team (D215, D216): `add`, `lead`, `release`, at most six with the leader. The player's entity is who leads; the others are `CreatureRecord`s in its `PartyComponent`. `lead` swaps the two, puts the form on through a `FormApplyFn` and has `ProgressionService` ask again for an evolution (`checkAgain`). Publishes `PartyChanged`. `GameSession::changeLeader` asks first whether a battle or a script runs (D225) |
 | `IEvolutionPresenter` (exp_evo E08) | domain (port) | `showEvolution(evolution, view, onDone(evolved))`. Implemented by `StateStackPresenter`: two dialogue lines around `EvolutionState` (E09) |
 | `INavigationQuery` (S15) | world (port) | `inBounds(AABB)`, `isPassable(AABB, Traversal)`, `isBlocked(Volume, EntityID self)` (H01), `floorUnder(Volume, EntityID self)` → `Floor` (H03). Implemented by `SessionNavigation` in `session/` (D25: `World` stays entity-free; `Map` answers the tile part). Used by movement |
 
@@ -581,7 +582,7 @@ frame `dt`.
   (`BattleFadeRenderer`, D152); nothing without a battle. `BattleHudRendererTests` pins the whole frame.
 - `ExplorationState` (state_cleanup SC05, D199) is `BattleState`'s counterpart outside a battle: exploration's keys (E, no attacks) and the menus, with the same
   parts of the session. It draws nothing. The keymaps are in `GameplayBindings`: one each for exploration, a battle and Debug.
-- `GameplayState` keeps the session, the tick, the world's drawing, the shake, the level-up line and the Debug keys (F5 cycles the scenes, F7 levels the player up), which work in both modes. Two parts left it in the
+- `GameplayState` keeps the session, the tick, the world's drawing, the shake, the level-up line and the Debug keys (F5 cycles the scenes, F7 levels the player up, F9 adds a Pokemon to the team, F10 changes who leads), which work in both modes. Two parts left it in the
   restructure:
   - **`GameplayRenderer`** (R12) draws the gameplay frame: `render(RenderSystem&, const GameSession&, FontHandle) const`
     submits the camera view, the culled tiles (`MapRenderer`), the shadows (`ShadowRenderer`, height H04, D87), the sprites (drawn at `y − z`, depth at least the floor's + 1, height H04; with a sprite's white flash during an

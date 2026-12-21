@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <span>
 #include <string>
@@ -18,6 +19,7 @@
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/inventory/InventoryService.h"
 #include "pokemon_rpg/domain/items/DropService.h"
+#include "pokemon_rpg/domain/party/PartyService.h"
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/domain/progression/IEvolutionPresenter.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
@@ -60,7 +62,7 @@ struct SessionDeps
 
 // ---------------------------------------------------------------------------
 // GameSession — one gameplay session: the world (registry + map), the player
-// and camera entities, the health, inventory, evolution, progression and drop services, the
+// and camera entities, the health, inventory, evolution, progression, party and drop services, the
 // battle and interaction directors and the system schedule.
 // Constructed ⇒ playable: the constructor enters a scene and spawns the player
 // and camera. Owned by GameplayState (created in onEnter, reset in onExit).
@@ -123,6 +125,8 @@ public:
     const BattleDirector &battles() const { return battles_; }
     ProgressionService &progression() { return progression_; }
     EvolutionService &evolution() { return evolution_; }
+    // The player's team. Who leads is changed by changeLeader, which knows what else runs.
+    PartyService &party() { return party_; }
     // One-shot interactions completed (D6) and leaders beaten (D154) this session, kept across map changes.
     const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
@@ -134,7 +138,7 @@ public:
     // after its systems ran, so nothing that holds the session's services or
     // ids mid-frame sees them change (ARCHITECTURE 7.3). Then the registry is
     // cleared (every EntityID dies), the scene is spawned, a new player
-    // (keeping the old one's inventory, health, creature, exp and stats, D23)
+    // (keeping the old one's inventory, team, health, creature, exp, stats and moves, D23)
     // and camera are spawned, unheld input presses are dropped, and MapLoaded{sceneId, player(), camera()} is
     // published. A later request in the same frame replaces an earlier one.
     // An unknown scene or spawn throws EngineException from that tick.
@@ -160,8 +164,13 @@ public:
     // move has one (MoveEffectSystem::hit). For presentation; nothing else changes.
     void showHit(engine::AssetHandle<MoveMetadata> move, engine::Vec2f at);
 
-    // The player knows these moves (ids) instead of its own, in slot order, until the
-    // next scene: the first four that exist, or no change if none does. For Debug F8.
+    // The Pokemon at `index` of those who wait leads (PartyService::lead). Returns
+    // false, changing nothing, while a battle (until wild_pokemon WP12) or a script
+    // runs, or if the service refuses.
+    bool changeLeader(std::size_t index);
+
+    // The player's Pokemon knows these moves (ids) instead of its own, in slot order:
+    // the first four that exist, or no change if none does. For Debug F8.
     void teachPlayer(std::span<const std::string_view> moves);
 
     // The registered systems, for inspection (tests, logging).
@@ -177,7 +186,7 @@ private:
     // Makes the scene current (clearing the registry) and spawns its entities,
     // then the player and camera. Throws EngineException, with nothing changed
     // yet, if the scene or the spawn doesn't exist. A carried creature whose
-    // species isn't the prefab's (an evolved player) gets its own form. A battle's
+    // species isn't the prefab's (evolved, or another of the team) gets its own form. A battle's
     // field is forgotten here, before its director hears of the new map.
     void enterScene(const std::string &sceneId, const std::string &spawn, const PlayerCarryOver *carried);
     void applyMapChange(const MapChange &change);
@@ -203,6 +212,7 @@ private:
     BattleDirector battles_;           // after world_, health_ and battleStage_: holds references to them
     EvolutionService evolution_;       // after world_ and health_: holds references to them
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
+    PartyService party_;               // after world_ and progression_: holds references to them
     DropService drops_;                // after world_, spatial_ and navigation_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry
     engine::AnimationSystem animation_;

@@ -11,13 +11,12 @@
 #include "pokemon_rpg/content/metadata/ItemMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
-#include "pokemon_rpg/content/metadata/TypeInfo.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
-#include "pokemon_rpg/ecs/battle/CreatureStats.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/StatsComponent.h"
@@ -230,28 +229,26 @@ namespace
     {
         // The check found the species, and the database is immutable since.
         const AssetHandle<Species> handle = ctx.assets().handle<Species>(def.species);
-        const Species &species = ctx.assets().get(handle);
-        const int level = random.range(def.level.min, def.level.max);
-        const CreatureStatValues stats = CreatureStats::at(species.base, level);
+        CreatureRecord record =
+            CreatureRecord::make(ctx.assets(), handle, random.range(def.level.min, def.level.max));
+        if (def.moves) // checked: 1–4 moves that exist
+        {
+            record.moves = {};
+            for (const std::string &move : *def.moves)
+                if (record.moves.count < record.moves.slots.size())
+                    record.moves.slots[record.moves.count++] = ctx.assets().handle<MoveMetadata>(move);
+        }
+        if (def.slotWeights) // checked: one per move
+            std::ranges::copy(*def.slotWeights, record.moves.weights.emplace().begin());
 
-        ctx.add<CreatureComponent>(handle, level);
+        ctx.add<CreatureComponent>(record.creature);
         ctx.add<ElevationComponent>(); // every creature can leave the ground (D83), grounded at z 0
         ctx.add<ActionComponent>();    // and can use a move (D94): Ready
-        ctx.add<ExperienceComponent>(Experience::at(species.growth, level));
-        StatsComponent &battleStats =
-            ctx.add<StatsComponent>(stats.attack, stats.defense, stats.spAttack, stats.spDefense, stats.speed);
-        for (std::size_t i = 0; i < species.types.size() && i < battleStats.types.size(); ++i)
-            battleStats.types[i] = ctx.assets().handle<TypeInfo>(species.types[i]);
-        MovesetComponent &moveset = ctx.add<MovesetComponent>();
-        // Both lists were checked: 1–4 moves that exist.
-        for (const std::string &move : def.moves ? *def.moves : species.moves)
-            if (moveset.count < moveset.slots.size())
-                moveset.slots[moveset.count++] = ctx.assets().handle<MoveMetadata>(move);
-        if (def.slotWeights) // checked: one per move
-            std::ranges::copy(*def.slotWeights, moveset.weights.emplace().begin());
-
+        ctx.add<ExperienceComponent>(record.experience);
+        ctx.add<StatsComponent>(record.stats);
+        ctx.add<MovesetComponent>(record.moves);
         if (!ctx.def<HealthDef>()) // else "health" sets the max
-            ctx.add<HealthComponent>(stats.maxHP, stats.maxHP);
+            ctx.add<HealthComponent>(record.health);
     }
 
     HealthDef parseHealth(JsonReader &in)

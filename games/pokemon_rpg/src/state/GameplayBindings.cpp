@@ -66,6 +66,8 @@ KeyBindings<GameplayIntent> GameplayBindings::makeDebug()
     bindings.bind(Key::F5, std::make_shared<CycleDebugMapCommand>(), TriggerMode::Press);
     bindings.bind(Key::F7, std::make_shared<DebugLevelUpCommand>(), TriggerMode::Press);
     bindings.bind(Key::F8, std::make_shared<DebugTeachMovesCommand>(), TriggerMode::Press);
+    bindings.bind(Key::F9, std::make_shared<DebugAddPokemonCommand>(), TriggerMode::Press);
+    bindings.bind(Key::F10, std::make_shared<DebugNextLeaderCommand>(), TriggerMode::Press);
 #endif
     return bindings;
 }

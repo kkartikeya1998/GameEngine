@@ -132,4 +132,24 @@ public:
     }
 };
 
+// Debug: one more Pokemon in the player's team (GameplayState.cpp), to try it without catching one.
+class DebugAddPokemonCommand : public engine::ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.debugAddPokemon = true;
+    }
+};
+
+// Debug: the next of the team leads, to try it without the team's screen.
+class DebugNextLeaderCommand : public engine::ICommand<GameplayIntent>
+{
+public:
+    void execute(GameplayIntent &intent) const override
+    {
+        intent.debugNextLeader = true;
+    }
+};
+
 } // namespace pokemon_rpg

@@ -2080,3 +2080,8 @@ Wider than the widest Pokemon (Dragonair, 0.66), as the player may become one: f
 ### D224: An ultra rare Pokemon stays within a tile of its spot · **Accepted** (owner, 2026-12-21) · wild_pokemon WP06, adds to D210
 By `wander.allowedTiles`, the nine tiles around its place. A wanderer goes up to two tiles at a time from wherever it is, so it would leave its spot within minutes. The others wander as before.
 *Alternative:* it wanders too, and "one spot" is only where it starts.
+
+### D225: A new leader changes places with the old one, and not in a battle, a script or a jump · not in a battle **Accepted** (owner, 2026-12-21); the rest **Proposed** (session) · wild_pokemon WP07, adds to D216
+The old leader waits where the new one waited, so the others keep their order, and leading again with the same place undoes it. The battle's part ends with WP12, where the team fights. An evolution belongs to
+its Pokemon: one that waits is asked for again when that Pokemon leads again, also if it was cancelled.
+*Alternative:* the old leader goes to the end: then the order changes with every change, and after a battle the old one would have to be looked for.

@@ -39,6 +39,7 @@
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/Experience.h"
 #include "pokemon_rpg/ecs/battle/ExperienceComponent.h"
@@ -286,6 +287,19 @@ namespace
         MovesetComponent &moves = registry.add<MovesetComponent>(session.player());
         moves.slots[0] = assets.handle<MoveMetadata>("tackle");
         moves.count = 1;
+    }
+
+    // A larva at level 5 as the player, and a moth at level 9 that knows Tackle and
+    // Ember and waits in its team. A moth's box is twice a larva's.
+    void makeTeam(GameSession &session, const AssetDatabase &assets)
+    {
+        CreatureRecord::make(assets, assets.handle<Species>("larva"), 5)
+            .putOn(session.world().registry(), session.player());
+        CreatureRecord moth = CreatureRecord::make(assets, assets.handle<Species>("moth"), 9);
+        moth.moves.slots[1] = assets.handle<MoveMetadata>("ember");
+        moth.moves.count = 2;
+        moth.moves.lastUsed = 1;
+        REQUIRE(session.party().add(session.player(), moth));
     }
 
     // Whether `id` is dashing (its action's motion).
@@ -685,6 +699,101 @@ TEST_SUITE("GameSession")
         CHECK(registry.get<ExperienceComponent>(session->player())->exp == 600);
         REQUIRE(registry.has<StatsComponent>(session->player()));
         CHECK(registry.get<StatsComponent>(session->player())->speed == 15);
+    }
+
+    TEST_CASE("a map change keeps the team: who leads, with its form and moves, and who waits (WP07)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        makeTeam(*session, f.loaded.assets);
+        registry.get<HealthComponent>(session->player())->currentHP = 7;
+        const EntityID before = session->player();
+        REQUIRE(session->changeLeader(0));
+        CHECK(session->player() == before); // the same entity, so the camera and the rest go on
+        CHECK(registry.get<CollisionComponent>(before)->width == 32.f);
+
+        session->requestMapChange(kSecond);
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+        const EntityID player = session->player();
+        REQUIRE(player != before);
+        CHECK(registry.get<CreatureComponent>(player)->species == f.loaded.assets.handle<Species>("moth"));
+        CHECK(registry.get<CreatureComponent>(player)->level == 9);
+        CHECK(registry.get<CollisionComponent>(player)->width == 32.f); // the moth form, not the prefab's 16
+        const auto *moves = registry.get<MovesetComponent>(player);
+        REQUIRE(moves != nullptr);
+        REQUIRE(moves->count == 2);
+        CHECK(moves->slots[1] == f.loaded.assets.handle<MoveMetadata>("ember"));
+        CHECK(moves->lastUsed == 1);
+        REQUIRE(session->party().others(player).size() == 1);
+        const CreatureRecord &waits = session->party().others(player)[0];
+        CHECK(waits.creature.species == f.loaded.assets.handle<Species>("larva"));
+        CHECK(waits.health.currentHP == 7);
+
+        REQUIRE(session->changeLeader(0));
+        CHECK(registry.get<CollisionComponent>(player)->width == 16.f);
+        CHECK(registry.get<HealthComponent>(player)->currentHP == 7);
+    }
+
+    TEST_CASE("a larger leader is moved out of what it would stand in, and can walk (WP07)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        makeTeam(*session, f.loaded.assets);
+        // As with an evolution, below: clear of the larva, not of the moth.
+        const EntityID rock = registry.create();
+        registry.add<PositionComponent>(rock, 608.f, 346.f);
+        registry.add<CollisionComponent>(rock, 0.f, 0.f, 16.f, 16.f);
+        session->tick(frame(1.0 / 60.0), ActorIntentComponent{}); // indexes the rock
+
+        REQUIRE(session->changeLeader(0));
+        CHECK(playerX(*session) == 648.f);
+        session->tick(frame(1.0 / 60.0), walking(1.f, 0.f));
+        CHECK(playerX(*session) > 648.f);
+    }
+
+    TEST_CASE("the leader stays while a script or a battle runs (WP07)")
+    {
+        Fixture f;
+        auto session = f.makeSession();
+        Registry &registry = session->world().registry();
+        const auto leads = [&](const char *species)
+        {
+            return registry.get<CreatureComponent>(session->player())->species ==
+                   f.loaded.assets.handle<Species>(species);
+        };
+
+        SUBCASE("a script")
+        {
+            makeTeam(*session, f.loaded.assets);
+            const EntityID sign = spawnAtPlayer(*session);
+            registry.add<InteractableComponent>(sign, "dialogueThenGift"); // two dialogues
+            registry.add<CollisionComponent>(sign, -8.f, -16.f, 16.f, 16.f, false);
+            pressInteract(*session, f.events);
+            REQUIRE(session->interactions().isRunning());
+            CHECK_FALSE(session->changeLeader(0));
+            CHECK(leads("larva"));
+            REQUIRE(f.presenter.finishDialogue());
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+            REQUIRE(f.presenter.finishDialogue());
+        }
+        SUBCASE("a battle")
+        {
+            const EntityID wild = spawnOpponent(*session);
+            makeTeam(*session, f.loaded.assets); // after spawnOpponent, which makes the player a bare creature
+            pressInteract(*session, f.events);
+            REQUIRE(session->battles().isRunning());
+            CHECK_FALSE(session->changeLeader(0));
+            CHECK(leads("larva"));
+            registry.get<HealthComponent>(wild)->currentHP = 0;
+            session->tick(frame(1.0 / 60.0), ActorIntentComponent{});
+            REQUIRE(f.presenter.finishDialogue()); // "You won!"
+        }
+        REQUIRE_FALSE(session->battles().isRunning());
+        REQUIRE_FALSE(session->interactions().isRunning());
+        CHECK(session->changeLeader(0));
+        CHECK(leads("moth"));
     }
 
     TEST_CASE("a jump press takes the player off the ground, and a map change mid-jump arrives grounded and Ready")

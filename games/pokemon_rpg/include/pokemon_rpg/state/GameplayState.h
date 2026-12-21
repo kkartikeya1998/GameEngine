@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string>
 
 #include "engine/events/EventBus.h"
 #include "engine/events/SubscriptionSet.h"
@@ -53,6 +55,13 @@ private:
     // Puts the state in control that fits: BattleState while a battle runs, else ExplorationState.
     void followMode();
 
+    // Debug F9: the species with a form join by id, one per press, at the leader's
+    // level. In a full team one takes the place of the first who waits, so that
+    // all of them can be seen.
+    void addDebugPokemon();
+    // Debug F10: each of the team leads in turn.
+    void nextDebugLeader();
+
     GameContext ctx_;
     std::filesystem::path fontPath_;
     engine::FontHandle font_; // from the ResourceCache in onEnter; invalid if fontPath_ is empty
@@ -63,6 +72,8 @@ private:
     // shutdown the stack, which then exits this state too; so it never dangles.
     const engine::IGameState *control_ = nullptr;
     bool battleControls_ = false; // control_ is a BattleState, not an ExplorationState
+    std::string lastDebugSpecies_;    // the last one F9 added
+    std::size_t nextDebugLeader_ = 0; // who leads at the next F10: a place among those who wait
     GameplayRenderer renderer_; // draws session_ each frame, from ctx_'s services
     CameraShake shake_; // of the picture, when the player is hit (D191)
     // Before session_: the session's InteractionDirector holds a reference to it.

@@ -34,7 +34,8 @@ struct GameConfig;
 // update() (stage EvolutionCheck) shows one pending evolution through
 // IEvolutionPresenter when nothing else holds the game: no battle, no
 // interaction script and no evolution playing (D69). The mark is cleared when
-// it is shown, so a cancelled evolution comes back only after the next grant.
+// it is shown, so a cancelled evolution comes back only after the next grant, or
+// when that Pokemon leads again (checkAgain).
 //
 // Owned by GameSession, after health_ and evolution_. Registry is the
 // session's World's and HealthService and EvolutionService the session's,
@@ -66,6 +67,10 @@ public:
     // interaction script runs) or one is already playing. A mark on an entity
     // that can't evolve any more (gone, or changed) is dropped.
     void update(bool busy);
+
+    // For when `entity` is another Pokemon than before (PartyService::lead): the
+    // mark of the one it was is dropped, and it is marked if it can evolve as it is now.
+    void checkAgain(engine::EntityID entity);
 
     // Whether `entity` waits to evolve.
     bool isPending(engine::EntityID entity) const;

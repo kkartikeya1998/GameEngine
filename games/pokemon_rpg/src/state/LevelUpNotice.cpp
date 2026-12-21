@@ -1,6 +1,7 @@
 #include "pokemon_rpg/state/LevelUpNotice.h"
 
 #include "engine/events/EventBus.h"
+#include "pokemon_rpg/events/PartyEvents.h"
 #include "pokemon_rpg/events/ProgressionEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
 
@@ -16,6 +17,11 @@ LevelUpNotice::LevelUpNotice(EventBus &events, const GameSession &session) : ses
             return;
         level_ = up.level;
         elapsed_ = 0.f;
+    }));
+    subs_.add(events.subscribe<PartyChanged>([this](const PartyChanged &party)
+    {
+        if (party.change == PartyChange::Leads && party.player == session_.player())
+            elapsed_ = kSeconds;
     }));
 }
 

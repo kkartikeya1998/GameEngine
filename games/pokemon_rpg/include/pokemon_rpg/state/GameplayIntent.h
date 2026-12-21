@@ -20,6 +20,8 @@ struct GameplayIntent
     bool cycleDebugMap = false; // bound only in Debug builds (ENGINE_DEBUG)
     bool debugLevelUp = false;  // F7, bound only in Debug builds: exp to the next level (E05)
     bool debugTeachMoves = false; // F8, bound only in Debug builds: four of the newer moves
+    bool debugAddPokemon = false; // F9, bound only in Debug builds: one more in the team
+    bool debugNextLeader = false; // F10, bound only in Debug builds: the next of the team leads
 };
 
 } // namespace pokemon_rpg

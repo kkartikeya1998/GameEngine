@@ -57,6 +57,7 @@
 #include "pokemon_rpg/ecs/inventory/InventoryComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
+#include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/ecs/movement/LocomotionComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
@@ -1865,6 +1866,41 @@ TEST_SUITE("ShippedContent")
             const std::vector<bool> reached = standing.reached(goals);
             for (std::size_t i = 0; i < goals.size(); ++i)
                 CHECK_MESSAGE(reached[i], "can't reach what is at (" << goals[i].x << ", " << goals[i].y << ")");
+        }
+    }
+
+    // wild_pokemon WP07: any of the team may lead. Some don't fit exactly where one arrives (an Onix in route_1).
+    TEST_CASE("every Pokemon has room where it arrives in a scene, or a few pixels beside it")
+    {
+        const Fixture f;
+        const float tile = GameConfig{}.tileSize;
+        CHECK(f.content.forms.size() >= 70);
+        for (const std::string &sceneId : f.sceneIds())
+        {
+            CAPTURE(sceneId);
+            const Standing standing{f, sceneId};
+            Registry still; // without those who wander: they are elsewhere by then
+            for (const AABB &solid : standing.solids)
+            {
+                const EntityID id = still.create();
+                still.add<PositionComponent>(id, solid.x + solid.width / 2.f, solid.y + solid.height);
+                still.add<CollisionComponent>(id, 0.f, 0.f, solid.width, solid.height);
+            }
+            SpatialIndex index;
+            SessionSpatial::rebuild(index, still, standing.scene.map);
+            const SessionNavigation navigation{standing.scene.map, still, index};
+            for (const auto &[species, form] : f.content.forms)
+            {
+                CAPTURE(species);
+                const CollisionComponent box = boxOfForm(f, species);
+                for (const auto &[name, spawn] : standing.scene.spawns)
+                {
+                    CAPTURE(name);
+                    CHECK(FreeSpot::nearest(navigation, box, Vec2f{spawn.x, spawn.y}, EntityID{}, Traversal::Walking,
+                                            tile / 4.f)
+                              .has_value());
+                }
+            }
         }
     }
 

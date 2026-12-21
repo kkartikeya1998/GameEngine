@@ -70,7 +70,8 @@ are documented in [engine-ecs](engine-ecs.md).
 | `HealthBarSystem::update(registry, rate, dt)` | Moves each `HealthBarComponent::shown` towards `currentHP / maxHP` by at most `rate · dt` (`ease`, `targetOf`), never past it. A bar without a `HealthComponent` is left alone. Scheduled in PostUpdate with `battle.healthBar.easeRate` (B07). |
 | `FloatingTextSystem::spawn`, `spawnMarker`, `removeMarkers`, `update`, `LifetimeSystem::update` | `spawn` makes a popup (text, colour, offset from its owner, and a `Style`: size, 16 px unless given, and edge, a shadow unless given; centred; `kPopupStretch`, 1.4, times as wide as the font, which is narrow; on `ScreenOverlay` in the world, so over the health bars; 1.2 s), used by the heal effect and `GameSession::popUp`. Popups follow their owner's position, or its last one once it is gone, rise and fade; `spawnMarker` (the "!", centred too, without an edge) follows it raised by its `ElevationComponent::z` and neither rises nor fades, and `removeMarkers(owner)` destroys it (its owner leaves, D148); entities with a `LifetimeComponent` are destroyed at 0 (`collect`, so destroy is safe). |
 | `registerGameComponents(components, random, movement)` | Adds `movement`, `wander`, `creature`, `wild`, `npc`, `health`, `healthBar` (needs a sprite), `inventory`, `playerControl`, `interactable`, `worldItem` and `warp` to a `ComponentRegistry`. `warp` and a `touch` interactable need a collider that isn't solid. `movement` and `wander` also add velocity, direction (down), movement state, an `ActorIntentComponent` and an on-foot `LocomotionComponent`; without a speed of their own they take it from `movement` (`MovementConfig`, `game.json`). `creature` rolls its level through `random` at spawn and adds stats, a moveset (its own `moves`, or else the species'), an `ElevationComponent` (grounded, z 0; D83) and, without `health`, full health. |
-| `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and (E05) its `CreatureComponent`, `ExperienceComponent` and `StatsComponent` when it has them, and give them to the new player after a scene change. |
+| `takePlayerCarryOver`, `applyPlayerCarryOver` | Copy the player's inventory and health, and its `CreatureComponent`, `ExperienceComponent`, `StatsComponent` (E05), `MovesetComponent` and `PartyComponent` (wild_pokemon WP07) when it has them, and give them to the new player after a scene change. |
+| `CreatureRecord::make`, `of`, `putOn` | A Pokemon without an entity (wild_pokemon WP07): its `CreatureComponent`, `ExperienceComponent`, `StatsComponent`, `HealthComponent` and `MovesetComponent`. `make(assets, species, level)` is what the `creature` component spawns too; `of` copies an entity's, `putOn` replaces them. The look isn't in it. `PartyComponent {others}` holds the player's who wait; only `PartyService` changes it. |
 
 ## 4. Class relationships
 
@@ -82,6 +83,8 @@ classDiagram
         +creature optional~CreatureComponent~
         +experience optional~ExperienceComponent~
         +stats optional~StatsComponent~
+        +moves optional~MovesetComponent~
+        +party optional~PartyComponent~
     }
     class InventoryComponent {
         +items vector~ItemStack~
