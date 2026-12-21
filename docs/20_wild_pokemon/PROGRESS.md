@@ -2,18 +2,18 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP04 and WP05, the new Pokemon looked at
+## Next step: WP06, they live in the biomes
 
-On the branch `wild_pokemon`. WP01, WP02, WP03 and WP04a are done and their tests pass; the owner has seen the sizes and the ten moves in the game. Nothing is needed from the owner to begin. Both steps are S and the same work, so they can be done in one session.
+On the branch `wild_pokemon`. WP04 and WP05 are built. First ask the owner for the tests of WP04 (`ShippedContent`), and what they saw of the new Pokemon in the game: they have a script for it, `C:\dev\pokemon-look\look.py`, outside the
+repository. What they find is fixed in `import_pokemon.py` or in `height` of the species file, then the import again.
 
-**What.** Each of the 33 Pokemon of [POKEMON.md §2](POKEMON.md#2-who-lives-where) beside the player: its size, its box, its clips (`idle`, `walk`, `attack`, `hurt`, `jump`, `hover` for Starly and Zubat) and the place of its health bar.
-WP04 is countryside and swamp (13), WP05 frozen, cave and volcano (20). Their data is in since WP04a. What is wrong is fixed; what looks right stays as it is.
+**What.** The table of each biome and its check in `make_sceneries.py`; the 15 maps with four to nine Pokemon each, as [POKEMON.md §2](POKEMON.md#2-who-lives-where) says; an own spot for each ultra rare. The signposts and items stay.
+`preview_scene.py --check` for the largest body too, as the player may be one. Size M, split point after two biomes. The details: [PLAN.md](PLAN.md#part-2-the-biomes).
 
-- **First without the game:** draw them from their animation sets with their boxes, in a picture outside the project, and look for a box beside the body, a clip that jumps, or feet that aren't on the ground.
-- **Then the owner looks in the game.** None is on a map yet (WP06). They can be shown from a copy of the assets outside the project: change the copy's `scenes/route_1.scene.json` (another Pokemon in place of `bulbasaur_1`, or a
-  row of them) and start with `--assets <copy>`. Without its `creature.moves` a placed Pokemon uses its species' moves. This worked for WP03, as a script that makes the copy, changes it and starts the game.
-- **Never edit what `import_pokemon.py` writes:** a fix goes into the script or into `height` in the species file, then the import again.
-- **A look at two moves** in an opponent's hands, for the balance: `bulldoze` (its tell is only the attack animation) and `dragon_pulse` (power 85, as strong as Seed Bomb, which no opponent of the first maps may know, D171).
+- **A placement's point lies below the feet,** by `sortOffset` times the scale: an Onix stands 1.3 tiles above it, Snorlax and Goodra 0.7, most others 0.2 to 0.5. So place by the feet (`s.wild` and `s.flyer` take the point), or an ultra rare isn't on
+  its spot.
+- **Onix needs room:** its box is 0.6 tiles wide, but its picture reaches 1.3 tiles to either side, and it is 1.6 tall with its health bar.
+- **Balance,** if the owner says so after looking: Bulldoze and Dragon Pulse. Dragon Pulse does 12 to 15 of a level 9 Wartortle's 29 HP (Dratini, level 11) and 20 to 24 of a level 11 Blastoise's 38 (Goodra, level 13).
 
 ## Status
 
@@ -26,7 +26,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP03 | Moves | done | `cec08394` | 2026-12-21 | Ten moves, 16 effects of the pack and one made from it. In 48 species files, in the order of POKEMON.md §4. No C++ |
 | WP04a | The species data and the types | done | `2d746300` | 2026-12-21 | Brought forward by the owner. 58 species: 33 planned, 25 other stages. The last five (Spheal's and Sneasel's lines) followed after the owner had downloaded them |
 | WP04 | Countryside and swamp: looked at | done, tests pending | `c09aea5b` | 2026-12-21 | Drawn, not yet seen in the game by the owner. Ponyta's box and shadow were a bird's (D222); the other twelve stay as they are |
-| WP05 | Frozen, cave and volcano: looked at | todo | | | After WP02 |
+| WP05 | Frozen, cave and volcano: looked at | done, tests pending | – | 2026-12-21 | Drawn, not yet seen in the game by the owner. Nothing needed a change |
 | WP06 | They live in the biomes | todo | | | |
 | WP07 | The team as data ⚑ | todo | | | |
 | WP08 | The throw | todo | | | |
@@ -57,6 +57,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-21 | WP05 | The 20 drawn and measured as in WP04. Nothing changed: what stands out (Onix's head beyond its box, Zubat on the ground while it is hurt) is the pack's art |
 | 2026-12-21 | WP04 | The 13 drawn as the game does, with their boxes, health bars and shadows, from eight sides and in every clip, and measured against the twelve there were. Ponyta's box fixed in the import script. Debug and Release build without warnings; the tests weren't run and the owner hasn't looked in the game yet |
 | 2026-12-21 | WP03 | The ten moves and who knows them. Every effect was looked at first: three of the planned ones gave way to others, and Rock Throw's stone is cut out of `boulder-toss` (D221). Debug and Release build without warnings; the owner's tests pass and the attacks look good to them |
 | 2026-12-21 | WP02 | The owner's tests pass for WP01 and WP04a. Spheal, Sneasel and their stages added. The scale's limit is a tanh (D220). Debug and Release build without warnings; the owner's tests pass and the sizes look good to them. `preview_scene.py --check`: everything can be reached in all 17 maps with the player's new box |
