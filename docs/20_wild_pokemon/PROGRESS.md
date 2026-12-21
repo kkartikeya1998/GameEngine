@@ -2,21 +2,20 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP02, sizes by height
+## Next step: WP03, ten moves
 
-On the branch `wild_pokemon`, in progress. Decisions: D208, D220. Size M. The rule: [PLAN.md](PLAN.md#sizes); what it gives for each: [POKEMON.md](POKEMON.md#7-sizes).
+On the branch `wild_pokemon`. First the owner's test results for WP02. Nothing else is needed. Size M; it can be split after the projectiles.
 
-**What.** `height` in all 65 species files (from POKEMON.md §4: the big table, "The other stages", and the line with the twelve first ones), read and checked by `Species::read`, an error when it is missing.
-`import_pokemon.py` reads it, measures the drawn body and writes `sprite.scale` into the form and the wild prefab.
+**What.** The ten moves of [POKEMON.md §6](POKEMON.md#6-new-moves), without C++: each a file in `assets/moves/`, with its art from the PVFX pack. Then they go into the species files, in the order of the *Moves* column of §4.
 
-**What to look out for:**
-
-- **Dragonair** gets 2.52 by the rule, and then the shipped test on the circle fails: two of them need 2.17 of 2 tiles. So the scale is at most 2.0 (D220).
-- **Low boxes.** `MIN_HEIGHT` (18 image px) must hold after the scale, not before: Geodude's is 0.92. A flyer's projectile passes over anything lower than 0.265 tiles.
-- **The stub.** The script writes a species file when there is none. It needs a `height` too, and the body is measured from it.
-- **Idle can be a copy.** `source_of("Idle", anims)` names the sheet to measure (Dragonair's is `Walk`).
-- Measured as in the table: the mean over the eight directions of the square root of width times height of the opaque box in the first frame, divided by 64.
-- The guard from WP01 is in `ShippedContentTests`, "battle: the circle is out of every dash's reach...".
+- **The art** isn't in the repository yet. The owner's copy of the pack is the folder `pvfx-foundry-thirteen-spritesheets` in their Downloads. How an effect gets into the game:
+  [docs/15_move_effects](../15_move_effects/README.md) §3, §6, §7 (copy `strict/grid`, write `clips.json`, run `import_fx.py`), §10 for projectiles, §11 for bursts.
+- **Four projectiles** (`thunder_shock`, `ice_shard`, `dragon_pulse`, `rock_throw`), like `ember`; the windup is when its cast lets go. **Five dashes** (`bug_bite`, `force_palm`, `bite`, `metal_claw`,
+  `wing_attack`), like `tackle`. **One burst around the user** (`bulldoze`, `groundOnly`), like `lava_plume`, and `groundOnly` as `whirlpool` has it.
+- **A dash's range must stay below `battle.circle`** (1.25 tiles), or those who wait can reach the player; `ShippedContentTests` checks it.
+- **Bodies are larger now.** `bulldoze`'s radii must reach past the widest that knows it (Snorlax, Mamoswine); "opponents can use every move..." checks it. The count of Lava Plume's users there (7) counts every burst
+  around the user, so it changes.
+- **The shipped test on the starters** and the one on Spearow and Fearow name their moves. They don't get new ones.
 
 ## Status
 
@@ -25,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | WP01 | The circle from the edges | done | `0130ba87` | 2026-12-21 | |
-| WP02 | Sizes by height | in progress | | | |
+| WP02 | Sizes by height | done, tests pending | `a83e005a` | 2026-12-21 | All 70 Pokemon. The flock's territory and the Politoed's field in `viridian_forest` moved down, for a Fearow and health bars that stay inside the map |
 | WP03 | Moves | todo | | | The types came with WP04a. The new moves go into the species files, in the order of POKEMON.md §4 |
 | WP04a | The species data and the types | done | `2d746300` | 2026-12-21 | Brought forward by the owner. 58 species: 33 planned, 25 other stages. The last five (Spheal's and Sneasel's lines) followed after the owner had downloaded them |
 | WP04 | Countryside and swamp: looked at | todo | | | After WP02 |
@@ -51,6 +50,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 |---|---|---|
 | Planning | `import_pokemon.py` leaves out a clip that copies one it doesn't import (Zubat's `Hover` copies `Shoot`) | Fixed in WP04a |
 | WP04a | Geodude's jump lands 3 px higher than it starts; the frame offsets move it down. The shipped test allows 3 px now, before 1 | – |
+| WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team | WP06, WP12 |
 
 ## Session log
 
@@ -58,6 +58,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-21 | WP02 | The owner's tests pass for WP01 and WP04a. Spheal, Sneasel and their stages added. The scale's limit is a tanh (D220). Debug and Release build without warnings; the tests weren't run. `preview_scene.py --check`: everything can be reached in all 17 maps with the player's new box |
 | 2026-12-21 | WP01, WP04a | The circle is measured between the bodies. Then the owner asked for the species data of the sprites they had downloaded: types, 53 species, the import. Debug and Release build without warnings; the tests weren't run. The shipped tests' rules on sprites, clips, boxes and references were checked with a script |
 | 2026-12-21 | Planning | The owner agreed to the plan, with three swaps (Muk, Lapras, Dratini), and answered D213, D215 and D218. The import script reads Muk and Dratini too. WP01 looked up in the source and made smaller: only the fighters' circle changes |
 | 2026-12-21 | Planning | Plan and list written from the source and PokeAPI. The import script was tried on copies of all 33 folders outside the project. No code changed, nothing built, no tests run |
