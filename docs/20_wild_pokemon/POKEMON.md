@@ -82,8 +82,8 @@ so that the sizes show.
 
 ## 3. To download
 
-**State, 2026-12-21:** 31 of the 33 are there. **Missing: `spheal` (0363) and `sneasel` (0215)**, both Frozen. The owner also downloaded 22 other stages of these Pokemon
-([§4](#the-other-stages)): they live in no biome, but the wild ones can evolve into them. All 53 have their species file, animation set and prefabs (WP04a).
+**State, 2026-12-21:** all 33 are there. The owner also downloaded 25 other stages of these Pokemon
+([§4](#the-other-stages)): they live in no biome, but the wild ones can evolve into them. All 58 have their species file, animation set and prefabs (WP04a).
 
 33 folders, from the PMD sprite collection: <https://sprites.pmdcollab.org>, by number, or the folder
 `https://github.com/PMDCollab/SpriteCollab/tree/master/sprite/<number>`. Each goes unchanged, with **all** its files, into `games/pokemon_rpg/assets/textures/pokemon/<folder>/`.
@@ -173,7 +173,7 @@ Heights of the twelve there are: Bulbasaur 0.7, Ivysaur 1.0, Venusaur 2.0, Charm
 
 ### The other stages
 
-22 more that the owner downloaded. Data from PokeAPI, 2026-12-21; the moves are proposals.
+25 more that the owner downloaded. Data from PokeAPI, 2026-12-21; the moves are proposals.
 
 | Pokemon | Types | Height | HP | Atk | Def | SpA | SpD | Spe | `baseExp` | `growth` | Moves |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -195,10 +195,13 @@ Heights of the twelve there are: Bulbasaur 0.7, Ivysaur 1.0, Venusaur 2.0, Charm
 | Quagsire | water, ground | 1.4 | 95 | 85 | 85 | 65 | 65 | 35 | 151 | mediumFast | tackle, water_gun, bulldoze, surf |
 | Rapidash | fire | 1.7 | 65 | 100 | 70 | 80 | 80 | 105 | 175 | mediumFast | tackle, ember, flamethrower |
 | Scizor | bug, steel | 1.8 | 70 | 130 | 100 | 55 | 80 | 65 | 175 | mediumFast | tackle, bug_bite, metal_claw, wing_attack |
+| Sealeo | ice, water | 1.1 | 90 | 60 | 70 | 75 | 70 | 45 | 144 | mediumSlow | tackle, water_gun, ice_shard |
 | Sliggoo | dragon | 0.8 | 68 | 75 | 53 | 83 | 113 | 60 | 158 | slow | tackle, water_gun, dragon_pulse |
 | Staraptor | normal, flying | 1.2 | 85 | 120 | 70 | 50 | 60 | 100 | 218 | mediumSlow | tackle, wing_attack, force_palm |
 | Staravia | normal, flying | 0.6 | 55 | 75 | 50 | 40 | 40 | 80 | 119 | mediumSlow | tackle, wing_attack |
 | Vileplume | grass, poison | 1.2 | 75 | 80 | 85 | 110 | 90 | 50 | 221 | mediumSlow | tackle, acid, seed_bomb |
+| Walrein | ice, water | 1.4 | 110 | 80 | 90 | 95 | 90 | 65 | 239 | mediumSlow | tackle, water_gun, ice_shard, surf |
+| Weavile | dark, ice | 1.1 | 70 | 120 | 65 | 45 | 85 | 125 | 179 | mediumSlow | tackle, bite, ice_shard, metal_claw |
 
 ### Evolutions
 
@@ -235,6 +238,9 @@ Only within the Pokemon we have. The starters evolve at 7 and 10 in place of 16 
 | Zubat | Golbat | 10 | 22 |
 | Graveler | Golem | 14 | trade |
 | Slugma | Magcargo | 13 | 38 |
+| Spheal | Sealeo | 11 | 32 |
+| Sealeo | Walrein | 15 | 44 |
+| Sneasel | Weavile | 13 | Razor Claw |
 
 ## 5. Types
 

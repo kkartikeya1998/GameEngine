@@ -4,7 +4,7 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: WP02, sizes by height
 
-On the branch `wild_pokemon`. First the owner's test results for WP01 and WP04a. Decisions: D208, D220. Size M. The rule: [PLAN.md](PLAN.md#sizes); what it gives for each: [POKEMON.md](POKEMON.md#7-sizes).
+On the branch `wild_pokemon`, in progress. Decisions: D208, D220. Size M. The rule: [PLAN.md](PLAN.md#sizes); what it gives for each: [POKEMON.md](POKEMON.md#7-sizes).
 
 **What.** `height` in all 65 species files (from POKEMON.md §4: the big table, "The other stages", and the line with the twelve first ones), read and checked by `Species::read`, an error when it is missing.
 `import_pokemon.py` reads it, measures the drawn body and writes `sprite.scale` into the form and the wild prefab.
@@ -18,20 +18,18 @@ On the branch `wild_pokemon`. First the owner's test results for WP01 and WP04a.
 - Measured as in the table: the mean over the eight directions of the square root of width times height of the opaque box in the first frame, divided by 64.
 - The guard from WP01 is in `ShippedContentTests`, "battle: the circle is out of every dash's reach...".
 
-**The owner still has to** download `spheal` (0363) and `sneasel` (0215) into `games/pokemon_rpg/assets/textures/pokemon/`, needed for WP05.
-
 ## Status
 
 Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (reason)`
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| WP01 | The circle from the edges | done, tests pending | `0130ba87` | 2026-12-21 | |
-| WP02 | Sizes by height | todo | | | |
+| WP01 | The circle from the edges | done | `0130ba87` | 2026-12-21 | |
+| WP02 | Sizes by height | in progress | | | |
 | WP03 | Moves | todo | | | The types came with WP04a. The new moves go into the species files, in the order of POKEMON.md §4 |
-| WP04a | The species data and the types | done, tests pending | `2d746300` | 2026-12-21 | Brought forward by the owner. 53 species: 31 planned, 22 other stages |
+| WP04a | The species data and the types | done | `2d746300` | 2026-12-21 | Brought forward by the owner. 58 species: 33 planned, 25 other stages. The last five (Spheal's and Sneasel's lines) followed after the owner had downloaded them |
 | WP04 | Countryside and swamp: looked at | todo | | | After WP02 |
-| WP05 | Frozen, cave and volcano: looked at | blocked (sprites of Spheal and Sneasel) | | | The rest of it can be done without them |
+| WP05 | Frozen, cave and volcano: looked at | todo | | | After WP02 |
 | WP06 | They live in the biomes | todo | | | |
 | WP07 | The team as data ⚑ | todo | | | |
 | WP08 | The throw | todo | | | |

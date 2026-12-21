@@ -1,0 +1,9 @@
+{
+  "name": "Weavile",
+  "types": ["dark", "ice"],
+  "base": { "hp": 70, "attack": 120, "defense": 65, "spAttack": 45, "spDefense": 85, "speed": 125 },
+  "moves": ["tackle"],
+  "baseExp": 179,
+  "growth": "mediumSlow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}

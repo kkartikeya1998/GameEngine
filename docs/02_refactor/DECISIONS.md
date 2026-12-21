@@ -2054,7 +2054,7 @@ So the camera, the inventory, the input and the battle keep the id they know.
 Nothing can revive yet. The leader leads again. When all have fainted the battle is lost, and all are healed, as the one is today.
 
 ### D219: The other stages the owner downloaded are there to evolve into · **Proposed** (session) · wild_pokemon WP04a, adds to D210
-22 species that live in no biome. Those that evolve by a stone, a trade or a move in the original games do so by level here, as every evolution does. The levels: [POKEMON.md](../20_wild_pokemon/POKEMON.md#evolutions).
+25 species that live in no biome. Those that evolve by a stone, a trade or a move in the original games do so by level here, as every evolution does. The levels: [POKEMON.md](../20_wild_pokemon/POKEMON.md#evolutions).
 
 ### D220: `sprite.scale` is at most 2.0 · **Proposed** (session) · wild_pokemon WP02, amends D208
 Dragonair (4 m, drawn small) would get 2.52: a box 0.87 tiles wide, and two of them wouldn't fit inside `reserveCircle`. Limited it is 0.92 tiles, and Onix 1.49 in place of 1.50.

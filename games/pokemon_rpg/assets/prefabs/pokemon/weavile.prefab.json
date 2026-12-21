@@ -1,0 +1,10 @@
+{
+  "extends": "creatures/wild_base",
+  "components": {
+    "sprite": { "sortOffset": -19 },
+    "animation": { "set": "weavile", "initial": "idle" },
+    "collider": { "offset": [0, -17], "size": [14, 6, 29] },
+    "creature": { "species": "weavile" },
+    "healthBar": { "offset": 48 }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "idle": {"image": "assets://textures/pokemon/sealeo/Idle-Anim.png", "frame": [40, 40], "layout": "rows8", "durations": [40, 14, 18, 14]},
+    "walk": {"image": "assets://textures/pokemon/sealeo/Walk-Anim.png", "frame": [40, 40], "layout": "rows8", "durations": [6, 6, 8, 6, 6]},
+    "attack": {"image": "assets://textures/pokemon/sealeo/Attack-Anim.png", "frame": [72, 80], "layout": "rows8", "durations": [2, 6, 1, 1, 1, 2, 2, 2, 2, 2], "loop": false, "offset": [0, 21]},
+    "sleep": {"image": "assets://textures/pokemon/sealeo/Sleep-Anim.png", "frame": [40, 24], "layout": "rows8", "durations": [30, 35], "offset": [0, -8]},
+    "hurt": {"image": "assets://textures/pokemon/sealeo/Hurt-Anim.png", "frame": [48, 64], "layout": "rows8", "durations": [2, 8], "loop": false, "offset": [0, 16]},
+    "jump": {"image": "assets://textures/pokemon/sealeo/Hop-Anim.png", "frame": [48, 80], "layout": "rows8", "durations": [2, 1, 2, 3, 4, 4, 3, 2, 1, 2], "loop": false, "offset": [0, 20], "frameOffsets": [[0, 0], [0, 11], [0, 17], [0, 21], [0, 22], [0, 24], [0, 22], [0, 18], [0, 11], [0, 0]]},
+    "run": {"copy": "walk", "speed": 2}
+  }
+}

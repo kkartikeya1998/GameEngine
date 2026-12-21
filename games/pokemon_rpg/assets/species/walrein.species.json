@@ -1,0 +1,9 @@
+{
+  "name": "Walrein",
+  "types": ["ice", "water"],
+  "base": { "hp": 110, "attack": 80, "defense": 90, "spAttack": 95, "spDefense": 90, "speed": 65 },
+  "moves": ["tackle", "water_gun", "surf"],
+  "baseExp": 239,
+  "growth": "mediumSlow",
+  "drops": [{ "item": "potion", "chance": 0.25 }]
+}
