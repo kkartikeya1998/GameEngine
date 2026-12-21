@@ -39,6 +39,7 @@ The art was: the grid, the frames and the numbering of the tiles hold. The data 
 | SN07 | Cave: `route_1`, `village` (a mining camp), `route_2`. Rooms need inner corners of the rock wall, which the art lacks: made as in SN01 | M |
 | SN08 | Volcano: `route_1`, `village` (among the ruins), `route_2` | M |
 | SN09 | The whole way walked and corrected; documents | S |
+| SN10 | Signposts that say where one is and what lies which way (owner) | S |
 
 ## The way through
 

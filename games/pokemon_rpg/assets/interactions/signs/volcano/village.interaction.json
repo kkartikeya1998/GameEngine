@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Ashen Ruins\nEast: Heart of Fire\nWest: Cinder Pass" }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Milldale\nEast: Crossroads\nWest: Clover Road" }
+  ]
+}

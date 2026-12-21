@@ -1669,6 +1669,68 @@ TEST_SUITE("ShippedContent")
             });
     }
 
+    // Written by make_sceneries.py from the scenery's exits (D206); this is what the player reads.
+    TEST_CASE("the signposts of every scenery say where one is and what lies which way, and fit in the box")
+    {
+        Fixture f;
+        FileSystemAssetResolver resolver(GAME_ASSETS_DIR);
+        ResourceCache cache(resolver);
+        const FontHandle font = cache.font(f.manifest.uiFont.generic_string());
+        REQUIRE_FALSE(cache.isPlaceholder(font));
+        const auto measure = [&](const std::string &text) { return cache.textWidth(font, text, 24); };
+
+        for (const std::string &sceneId : f.sceneIds())
+        {
+            if (sceneId.find('/') == std::string::npos)
+                continue; // not a scenery
+            CAPTURE(sceneId);
+            const Scene &scene = f.scene(sceneId);
+            Registry world;
+            SceneSpawner::spawnEntities(scene, world, f.content.prefabs);
+
+            int signs = 0;
+            world.each<InteractableComponent>([&](EntityID, const InteractableComponent &interactable)
+            {
+                if (interactable.name != "Signpost")
+                    return;
+                ++signs;
+                REQUIRE(interactable.options.size() == 1);
+                CHECK(interactable.options[0].interactionId == "signs/" + sceneId);
+            });
+            CHECK(signs > 0);
+
+            const auto *sign = f.assets.find<InteractionAssetMetadata>("signs/" + sceneId);
+            REQUIRE(sign != nullptr);
+            CHECK(sign->repeatable);
+            std::string said;
+            for (const auto &step : sign->steps)
+            {
+                const auto *page = dynamic_cast<const DialogueStep *>(step.get());
+                REQUIRE(page != nullptr);
+                CHECK(page->text.starts_with(scene.name + "\n"));
+                const std::vector<std::string> lines = TextWrap::lines(page->text, 576.f, measure);
+                CHECK(lines.size() <= 4); // DialogueState's box
+                CHECK(std::ranges::count(page->text, '\n') + 1 == static_cast<std::ptrdiff_t>(lines.size()));
+                said += page->text + "\n";
+            }
+
+            const float width = scene.map.getWidth() * scene.map.getTileSize();
+            const float height = scene.map.getHeight() * scene.map.getTileSize();
+            for (const EntityID id : world.collect<WarpComponent>())
+            {
+                const AABB box = *TriggerContacts::boxOf(world, id);
+                const float x = box.x + box.width / 2.f;
+                const float y = box.y + box.height / 2.f;
+                const std::vector<std::pair<float, std::string>> edges{
+                    {y, "North"}, {width - x, "East"}, {height - y, "South"}, {x, "West"}};
+                const std::string way = std::ranges::min_element(edges)->second + ": " +
+                                        f.scene(world.get<WarpComponent>(id)->sceneId).name + "\n";
+                CAPTURE(way);
+                CHECK(said.find(way) != std::string::npos);
+            }
+        }
+    }
+
     // A creature placed inside a solid prop can never walk out of it (found with the forest Charmander in E01).
     TEST_CASE("no wild Pokemon starts inside another solid collider")
     {

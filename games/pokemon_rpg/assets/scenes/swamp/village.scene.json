@@ -872,9 +872,30 @@
     { "prefab": "props/swamp/hut_mossy", "at": [25.5, 8.1] },
     { "prefab": "props/swamp/hut_mossy", "at": [5.0, 14.1] },
     { "prefab": "props/swamp/hut_stilts", "at": [24.9, 14.05] },
-    { "prefab": "props/swamp/signpost_crooked", "at": [5.8, 8.8] },
-    { "prefab": "props/swamp/signpost_crooked", "at": [23.8, 10.7] },
-    { "prefab": "props/swamp/signpost_crooked", "at": [16.3, 3.6] },
+    {
+      "id": "sign_1",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [5.8, 8.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/village" }] }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [23.8, 10.7],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/village" }] }
+      }
+    },
+    {
+      "id": "sign_3",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [16.3, 3.6],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/village" }] }
+      }
+    },
     { "prefab": "props/countryside/barrel", "at": [6.3, 7.8] },
     { "prefab": "props/countryside/barrel", "at": [26.9, 8.0] },
     { "prefab": "props/countryside/barrel", "at": [6.4, 13.9] },

@@ -845,8 +845,22 @@
     { "prefab": "props/swamp/walkway_h", "at": [10.95, 12.88] },
     { "prefab": "props/swamp/walkway_h", "at": [12.05, 12.88] },
     { "id": "hermit", "prefab": "props/swamp/hut_stilts", "at": [23.6, 12.5] },
-    { "prefab": "props/swamp/signpost_crooked", "at": [4.4, 7.6] },
-    { "prefab": "props/swamp/signpost_crooked", "at": [18.2, 6.6] },
+    {
+      "id": "sign_1",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [4.4, 7.6],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/route_2" }] }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [18.2, 6.6],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/route_2" }] }
+      }
+    },
     { "prefab": "props/swamp/tree_swamp_large", "at": [3.0, 5.0] },
     { "prefab": "props/swamp/tree_swamp_small", "at": [7.4, 7.2] },
     { "prefab": "props/swamp/tree_dead_roots", "at": [7.6, 10.6] },

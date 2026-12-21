@@ -334,8 +334,28 @@
     { "prefab": "props/cave/crate", "at": [8.0, 13.3] },
     { "prefab": "props/cave/torch_standing", "at": [13.6, 5.8] },
     { "prefab": "props/cave/torch_standing", "at": [17.4, 5.8] },
-    { "prefab": "props/volcano/signpost_charred", "at": [3.0, 8.8] },
-    { "prefab": "props/volcano/signpost_charred", "at": [27.0, 8.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [3.0, 8.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/village" }]
+        }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [27.0, 8.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/village" }]
+        }
+      }
+    },
     { "prefab": "props/volcano/pillar_ruined", "at": [13.8, 3.6] },
     { "prefab": "props/volcano/pillar_ruined", "at": [17.2, 3.6] },
     { "prefab": "props/volcano/crystal_lava_large", "at": [15.5, 3.2] },

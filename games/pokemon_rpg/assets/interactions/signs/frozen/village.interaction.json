@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Hearthsnow\nEast: Mirror Lake\nWest: Frostpine Trail" }
+  ]
+}

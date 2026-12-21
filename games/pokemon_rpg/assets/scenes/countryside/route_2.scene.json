@@ -278,9 +278,39 @@
     { "prefab": "props/countryside/watchtower_stone", "at": [17.6, 6.7] },
     { "prefab": "props/countryside/blue_banner", "at": [16.5, 6.8] },
     { "prefab": "props/countryside/red_banner", "at": [18.8, 6.8] },
-    { "prefab": "props/countryside/signpost", "at": [14.4, 6.8] },
-    { "prefab": "props/countryside/signpost", "at": [13.6, 11.8] },
-    { "prefab": "props/countryside/signpost", "at": [26.4, 8.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/countryside/signpost",
+      "at": [14.4, 6.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/route_2" }]
+        }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/countryside/signpost",
+      "at": [13.6, 11.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/route_2" }]
+        }
+      }
+    },
+    {
+      "id": "sign_3",
+      "prefab": "props/countryside/signpost",
+      "at": [26.4, 8.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/route_2" }]
+        }
+      }
+    },
     { "id": "potion_1", "prefab": "items/potion", "at": [6.4, 4.4] },
     { "prefab": "props/countryside/tree_round", "at": [3.2, 5.2] },
     { "prefab": "props/countryside/chest", "at": [25.6, 11.2] },

@@ -247,8 +247,28 @@
     { "prefab": "props/blocker", "at": [19.25, 18.0], "components": { "collider": { "size": [1.5, 1.5] } } },
     { "prefab": "props/blocker", "at": [26.375, 18.0], "components": { "collider": { "size": [2.75, 1.5] } } },
     { "prefab": "props/blocker", "at": [17.25, 18.0], "components": { "collider": { "size": [0.5, 1.0] } } },
-    { "prefab": "props/countryside/signpost", "at": [2.6, 9.8] },
-    { "prefab": "props/countryside/signpost", "at": [22.6, 6.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/countryside/signpost",
+      "at": [2.6, 9.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/route_1" }]
+        }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/countryside/signpost",
+      "at": [22.6, 6.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/route_1" }]
+        }
+      }
+    },
     { "prefab": "props/countryside/tent", "at": [25.6, 11.8] },
     { "prefab": "props/countryside/campfire", "at": [24.4, 13.4] },
     { "prefab": "props/countryside/log_seat", "at": [23.0, 13.3] },

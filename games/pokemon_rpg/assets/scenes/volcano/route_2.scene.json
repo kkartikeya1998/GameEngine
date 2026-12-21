@@ -896,8 +896,28 @@
     { "prefab": "props/volcano/pillar_ruined", "at": [15.6, 8.0] },
     { "prefab": "props/volcano/pillar_ruined", "at": [19.5, 8.0] },
     { "prefab": "props/volcano/crystal_lava_large", "at": [19.4, 9.4] },
-    { "prefab": "props/volcano/signpost_charred", "at": [6.6, 8.8] },
-    { "prefab": "props/volcano/signpost_charred", "at": [13.6, 3.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [6.6, 8.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/route_2" }]
+        }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [13.6, 3.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/route_2" }]
+        }
+      }
+    },
     { "prefab": "props/volcano/tree_dead_large", "at": [3.2, 6.4] },
     { "prefab": "props/volcano/tree_dead_small", "at": [7.2, 6.6] },
     { "prefab": "props/volcano/tree_dead_large", "at": [8.0, 14.6] },

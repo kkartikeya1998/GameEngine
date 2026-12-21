@@ -94,7 +94,7 @@ def village() -> Scenery:
     s.put_all(("lantern_post", 3.2, 8.9), ("lantern_post", 7.5, 8.8), ("lantern_post", 12.6, 8.8), ("lantern_post", 18.4, 8.8),
               ("lantern_post", 22.5, 8.8), ("lantern_post", 26.8, 8.8), ("lantern_post", 14.6, 13.8),
               ("lantern_post", 23.0, 13.9), room=0.6)
-    s.put_all(("snowman", 18.6, 12.2), ("snowman", 7.4, 11.6), ("snowman", 27.4, 11.2), ("signpost_snow", 2.6, 10.9),
+    s.put_all(("snowman", 18.6, 12.2), ("snowman", 7.4, 11.6), ("snowman", 27.4, 11.2), ("signpost_snow", 2.6, 10.9), ("signpost_snow", 26.2, 10.9),
               ("log_snow", 19.8, 11.6), ("log_snow", 23.2, 11.1))
     for x in (2.0, 3.0, 4.0, 5.0):      # a yard
         s.put("fence_ice", x + 0.1, 12.6, room=0.6)

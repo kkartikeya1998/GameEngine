@@ -1,0 +1,7 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Crossroads\nNorth: Frostpine Trail\nEast: Echo Tunnel" },
+    { "type": "dialogue", "text": "Crossroads\nSouth: Murkwater Trail\nWest: Milldale" }
+  ]
+}

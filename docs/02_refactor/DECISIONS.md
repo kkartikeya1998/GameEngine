@@ -2008,3 +2008,7 @@ The strongest terrain of all layers counts, so nothing laid over water makes it 
 ### D205: Edges drawn inside a tile are walls of their own, not terrain · **Accepted** (owner, 2026-12-21: nothing invisible may block); how is **Proposed** (session) · sceneries SN03
 A tile blocks as a whole, so the cliff's tiles also stopped the player on the grass above it. The cliffs are `ground` now, and the painter puts `props/blocker` boxes along the drawn edge, with steps at the round corners. A forest's wall follows the feet of its trees.
 *Alternative:* a collision shape for each tile in the tileset and the engine: better for maps painted by hand, but C++ for what boxes can say.
+
+### D206: A signpost says the scene's name and what lies which way, written by the painter · **Accepted** (owner, 2026-12-21: what it says); how is **Proposed** (session) · sceneries SN10
+Every signpost of a scenery runs `signs/<scene>`, one interaction for each scene, which `make_sceneries.py` writes from the names and the exits. So it can't differ from the way the exits lead. With four exits it has two pages, as the box holds four lines.
+*Alternative:* a text for each signpost by hand: they could say different things, but 34 of them to keep right when an exit moves.

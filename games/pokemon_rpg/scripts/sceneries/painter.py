@@ -73,6 +73,7 @@ class Scenery:
                 raise ValueError(f"{scene_id}: row {y} has {len(row)} tiles, not {self.width}")
         self.random = random.Random(seed)
         self.spawns, self.areas, self.entities = [], [], []
+        self.exits = {}         # side -> scene, from exit(): what the signposts say
         self.taken = []         # (x, y, radius) scatter keeps away from
         self.painted = {}       # (x, y) -> ground tile, from field()
         self.ground_variants = {}
@@ -85,8 +86,13 @@ class Scenery:
         return self.rows[y][x] if 0 <= x < self.width and 0 <= y < self.height else ""
 
     def put(self, prefab: str, x: float, y: float, id: str = "", room: float = 0.8, **overrides):
-        """An entity. `prefab` without a "/" is a prop of the biome; `room` is the radius scatter leaves free."""
+        """An entity. `prefab` without a "/" is a prop of the biome; `room` is the radius scatter leaves free. A
+        signpost can be read: it says what sign() makes of the scene's name and its exits."""
         full = prefab if "/" in prefab else f"props/{self.biome}/{prefab}"
+        if full.split("/")[-1].startswith("signpost"):
+            id = id or f"sign_{sum('/signpost' in e[1] for e in self.entities) + 1}"
+            overrides = {"interactable__name": "Signpost", "interactable__options":
+                         [{"label": "Read", "interaction": f"signs/{self.id}"}], **overrides}
         self.entities.append((id, full, x, y, {k.replace("__", "."): v for k, v in overrides.items()}))
         self.taken.append((x, y, room))
 
@@ -105,6 +111,9 @@ class Scenery:
     def exit(self, side: str, line: int, scene: str, default: bool = False):
         """A way to another scene at the edge of the map, on row or column `line`, and the place where one arrives from
         there. The other scene has an exit back, so the names fit."""
+        if side in self.exits:
+            raise ValueError(f"{self.id}: two exits to the {side}; its signposts name one")
+        self.exits[side] = scene
         w, h = self.width, self.height
         x, y, width, height, sx, sy = {
             "west": (0.2, line + 1, 0.4, 1, 1.5, line + 0.7), "east": (w - 0.2, line + 1, 0.4, 1, w - 1.5, line + 0.7),
@@ -114,6 +123,15 @@ class Scenery:
         self.spawn("from_" + scene.replace("/", "_"), sx, sy)
         if default:
             self.spawns.insert(0, ("default", sx, sy))
+
+    def sign(self, names: dict) -> str:
+        """The interaction of the scene's signposts: where one is, and what lies which way. `names`: scene id -> name.
+        The dialogue box has room for four lines, so a scene with four exits says it in two pages."""
+        ways = [f"{side.capitalize()}: {names[self.exits[side]]}" for side in ("north", "east", "south", "west")
+                if side in self.exits]
+        pages = [[self.name, *ways]] if len(ways) < 4 else [[self.name, *ways[:2]], [self.name, *ways[2:]]]
+        steps = ",\n    ".join('{ "type": "dialogue", "text": ' + json.dumps("\n".join(page)) + " }" for page in pages)
+        return '{\n  "repeatable": true,\n  "steps": [\n    ' + steps + "\n  ]\n}\n"
 
     def deck(self, prefab: str, x: float, y: float, length: int, down: bool = False):
         """A bridge over `length` tiles from (x, y) on, to the right or down, of as many pieces of 2.3 tiles as it takes."""

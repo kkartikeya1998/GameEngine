@@ -61,6 +61,7 @@ def route_1() -> Scenery:
     s.put("rock_mossy_large", 24.6, 5.2)
     s.put("mushrooms_glow", 25.2, 5.9)
     s.put("signpost_crooked", 4.4, 11.0, "sign_west")
+    s.put("signpost_crooked", 24.5, 8.8, "sign_east")
     # The water and its banks.
     for name, x, y in (("lilypads", 13.2, 3.4), ("lilypads", 16.6, 5.0), ("lilypads", 14.4, 1.0),
                        ("log_floating", 15.4, 2.9), ("log_floating", 13.9, 15.6), ("lilypads", 14.5, 7.9)):

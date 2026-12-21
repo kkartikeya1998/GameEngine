@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Crystal Hollow\nEast: Cinder Pass\nWest: Lantern Camp" }
+  ]
+}

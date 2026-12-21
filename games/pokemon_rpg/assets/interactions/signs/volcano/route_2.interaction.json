@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Heart of Fire\nWest: Ashen Ruins" }
+  ]
+}

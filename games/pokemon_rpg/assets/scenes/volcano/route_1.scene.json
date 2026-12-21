@@ -856,9 +856,39 @@
     { "prefab": "props/blocker", "at": [19.75, 18.0], "components": { "collider": { "size": [1.5, 0.25] } } },
     { "prefab": "props/volcano/bridge_charred_h", "at": [15.95, 13.1] },
     { "prefab": "props/volcano/bridge_charred_h", "at": [17.05, 13.1] },
-    { "prefab": "props/volcano/signpost_charred", "at": [4.4, 8.8] },
-    { "prefab": "props/volcano/signpost_charred", "at": [23.6, 6.8] },
-    { "prefab": "props/volcano/signpost_charred", "at": [13.8, 11.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [4.4, 8.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/route_1" }]
+        }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [23.6, 6.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/route_1" }]
+        }
+      }
+    },
+    {
+      "id": "sign_3",
+      "prefab": "props/volcano/signpost_charred",
+      "at": [13.8, 11.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/volcano/route_1" }]
+        }
+      }
+    },
     { "id": "potion_1", "prefab": "items/potion", "at": [7.8, 4.5] },
     { "prefab": "props/volcano/pillar_ruined", "at": [4.0, 4.6] },
     { "prefab": "props/volcano/rock_magma", "at": [6.6, 5.2] },

@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Echo Tunnel\nEast: Lantern Camp\nWest: Crossroads" }
+  ]
+}

@@ -170,10 +170,10 @@ class Preview:
         return found
 
     def hidden(self) -> list:
-        """Items and Pokemon of which less than half shows from behind what is drawn in front of them."""
+        """Items, Pokemon and signposts of which less than half shows from behind what is drawn in front of them."""
         sprites, found = self.sprites(TILE // 2), []
         for i, (_, _, _, picture, left, top, (entity, components)) in enumerate(sprites):
-            if "worldItem" not in components and "creature" not in components:
+            if not components.keys() & {"worldItem", "creature", "interactable"}:
                 continue
             seen = picture.getchannel("A").point(lambda a: 255 if a > 127 else 0)
             total = seen.histogram()[255]

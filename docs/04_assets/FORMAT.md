@@ -1111,7 +1111,7 @@ The wild Bulbasaur was:
 
 ```json
 {
-  "name": "Route 1 (Small Demo)",
+  "name": "Route 1",
   "size": [11, 7],
   "layers": [
     { "name": "ground", "tileset": "summer", "tiles": [

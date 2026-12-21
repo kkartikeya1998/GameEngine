@@ -275,7 +275,14 @@
     { "prefab": "props/frozen/ice_crystal_small", "at": [21.8, 5.5] },
     { "prefab": "props/frozen/ice_crystal_small", "at": [25.6, 5.5] },
     { "id": "pokeball_1", "prefab": "items/pokeball", "at": [26.0, 4.2] },
-    { "prefab": "props/frozen/signpost_snow", "at": [5.4, 8.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/frozen/signpost_snow",
+      "at": [5.4, 8.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/frozen/route_2" }] }
+      }
+    },
     { "prefab": "props/frozen/lantern_post", "at": [6.4, 8.9] },
     { "prefab": "props/frozen/lantern_post", "at": [21.6, 8.9] },
     { "prefab": "props/frozen/lantern_post", "at": [25.7, 9.0] },

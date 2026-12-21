@@ -291,7 +291,22 @@
     { "prefab": "props/frozen/snowman", "at": [18.6, 12.2] },
     { "prefab": "props/frozen/snowman", "at": [7.4, 11.6] },
     { "prefab": "props/frozen/snowman", "at": [27.4, 11.2] },
-    { "prefab": "props/frozen/signpost_snow", "at": [2.6, 10.9] },
+    {
+      "id": "sign_1",
+      "prefab": "props/frozen/signpost_snow",
+      "at": [2.6, 10.9],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/frozen/village" }] }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/frozen/signpost_snow",
+      "at": [26.2, 10.9],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/frozen/village" }] }
+      }
+    },
     { "prefab": "props/frozen/log_snow", "at": [19.8, 11.6] },
     { "prefab": "props/frozen/log_snow", "at": [23.2, 11.1] },
     { "prefab": "props/frozen/fence_ice", "at": [2.1, 12.6] },

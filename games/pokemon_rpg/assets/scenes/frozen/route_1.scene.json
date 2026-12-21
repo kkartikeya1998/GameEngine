@@ -250,8 +250,22 @@
     { "prefab": "props/blocker", "at": [13.375, 18.0], "components": { "collider": { "size": [0.75, 0.25] } } },
     { "prefab": "props/blocker", "at": [15.25, 18.0], "components": { "collider": { "size": [0.5, 0.25] } } },
     { "prefab": "props/frozen/bridge_snow_h", "at": [23.0, 5.1] },
-    { "prefab": "props/frozen/signpost_snow", "at": [13.3, 14.8] },
-    { "prefab": "props/frozen/signpost_snow", "at": [25.4, 3.8] },
+    {
+      "id": "sign_1",
+      "prefab": "props/frozen/signpost_snow",
+      "at": [13.3, 14.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/frozen/route_1" }] }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/frozen/signpost_snow",
+      "at": [25.4, 3.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/frozen/route_1" }] }
+      }
+    },
     { "prefab": "props/frozen/lantern_post", "at": [7.4, 9.0] },
     { "prefab": "props/frozen/lantern_post", "at": [17.4, 6.0] },
     { "prefab": "props/frozen/lantern_post", "at": [15.6, 13.0] },

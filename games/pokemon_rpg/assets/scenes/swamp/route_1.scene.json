@@ -828,7 +828,14 @@
     { "id": "bridge", "prefab": "props/swamp/walkway_h", "at": [14.0, 11.9] },
     { "id": "hut_1", "prefab": "props/swamp/hut_stilts", "at": [18.9, 11.85] },
     { "id": "hut_2", "prefab": "props/swamp/hut_mossy", "at": [21.3, 12.0] },
-    { "id": "sign_huts", "prefab": "props/swamp/signpost_crooked", "at": [16.4, 12.8] },
+    {
+      "id": "sign_huts",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [16.4, 12.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/route_1" }] }
+      }
+    },
     { "prefab": "props/swamp/rock_mossy_medium", "at": [20.1, 14.6] },
     { "prefab": "props/swamp/stump_mossy", "at": [18.6, 14.2] },
     { "prefab": "props/swamp/stump_mossy", "at": [21.4, 14.3] },
@@ -841,7 +848,22 @@
     { "prefab": "props/swamp/tree_dead_roots", "at": [22.2, 5.6] },
     { "prefab": "props/swamp/rock_mossy_large", "at": [24.6, 5.2] },
     { "prefab": "props/swamp/mushrooms_glow", "at": [25.2, 5.9] },
-    { "id": "sign_west", "prefab": "props/swamp/signpost_crooked", "at": [4.4, 11.0] },
+    {
+      "id": "sign_west",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [4.4, 11.0],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/route_1" }] }
+      }
+    },
+    {
+      "id": "sign_east",
+      "prefab": "props/swamp/signpost_crooked",
+      "at": [24.5, 8.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/swamp/route_1" }] }
+      }
+    },
     { "prefab": "props/swamp/lilypads", "at": [13.2, 3.4] },
     { "prefab": "props/swamp/lilypads", "at": [16.6, 5.0] },
     { "prefab": "props/swamp/lilypads", "at": [14.4, 1.0] },
@@ -952,7 +974,7 @@
     { "prefab": "props/swamp/reeds", "at": [11.2, 14.165000000000001] },
     { "prefab": "props/swamp/reeds_cattails", "at": [11.603, 13.455000000000002] },
     { "prefab": "props/swamp/reeds", "at": [11.53, 12.346] },
-    { "prefab": "props/swamp/rock_mossy_small", "at": [24.296, 8.668000000000001] },
+    { "prefab": "props/swamp/rock_mossy_small", "at": [4.397, 9.104000000000001] },
     { "prefab": "props/swamp/rock_mossy_small", "at": [6.495, 8.094] },
     { "prefab": "props/swamp/rock_mossy_medium", "at": [9.623000000000001, 5.721] },
     { "prefab": "props/swamp/rock_mossy_small", "at": [11.106, 10.533] },

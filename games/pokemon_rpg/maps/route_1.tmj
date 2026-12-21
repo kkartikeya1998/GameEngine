@@ -16,7 +16,7 @@
   {
    "name": "name",
    "type": "string",
-   "value": "Route 1 (Small Demo)"
+   "value": "Route 1"
   }
  ],
  "tilesets": [

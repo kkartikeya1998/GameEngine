@@ -286,8 +286,28 @@
     { "prefab": "props/countryside/well", "at": [15.0, 10.4] },
     { "prefab": "props/countryside/red_banner", "at": [12.4, 7.2] },
     { "prefab": "props/countryside/blue_banner", "at": [17.6, 7.2] },
-    { "prefab": "props/countryside/signpost", "at": [3.0, 8.8] },
-    { "prefab": "props/countryside/signpost", "at": [18.9, 10.9] },
+    {
+      "id": "sign_1",
+      "prefab": "props/countryside/signpost",
+      "at": [3.0, 8.8],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/village" }]
+        }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/countryside/signpost",
+      "at": [18.9, 10.9],
+      "components": {
+        "interactable": {
+          "name": "Signpost",
+          "options": [{ "label": "Read", "interaction": "signs/countryside/village" }]
+        }
+      }
+    },
     { "prefab": "props/countryside/barrel", "at": [7.0, 8.0] },
     { "prefab": "props/countryside/barrel", "at": [7.5, 8.3] },
     { "prefab": "props/countryside/barrel", "at": [11.1, 8.0] },

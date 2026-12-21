@@ -1,0 +1,6 @@
+{
+  "repeatable": true,
+  "steps": [
+    { "type": "dialogue", "text": "Lilypad Landing\nEast: Sunken Path\nWest: Murkwater Trail" }
+  ]
+}

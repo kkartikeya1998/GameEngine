@@ -22,6 +22,9 @@ python games/pokemon_rpg/scripts/preview_scene.py --check                       
 
 `--boxes` shows what blocks, `--view` how much the camera shows. The painter overwrites the map. To go on by hand in Tiled, take the scenery out of the blueprint first.
 
+A signpost (`s.put("signpost...")`) can be read: the scene's name, then what lies which way. The painter writes that into
+`assets/interactions/signs/<scene>.interaction.json` from the names and `s.exit` (D206). After renaming a scene, paint them all, as its neighbours name it too.
+
 ## Names
 
 | What | Where |

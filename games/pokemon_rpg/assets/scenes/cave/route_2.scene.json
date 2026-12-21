@@ -549,6 +549,22 @@
     { "prefab": "props/cave/torch_wall", "at": [15.0, 11.2] },
     { "prefab": "props/cave/torch_wall", "at": [20.0, 4.2] },
     { "prefab": "props/cave/torch_wall", "at": [26.0, 4.2] },
+    {
+      "id": "sign_1",
+      "prefab": "props/countryside/signpost",
+      "at": [5.4, 7.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/cave/route_2" }] }
+      }
+    },
+    {
+      "id": "sign_2",
+      "prefab": "props/countryside/signpost",
+      "at": [27.0, 4.8],
+      "components": {
+        "interactable": { "name": "Signpost", "options": [{ "label": "Read", "interaction": "signs/cave/route_2" }] }
+      }
+    },
     { "id": "pokeball_1", "prefab": "items/pokeball", "at": [7.0, 3.9] },
     { "id": "potion_1", "prefab": "items/potion", "at": [13.0, 14.4] },
     { "prefab": "props/cave/lantern", "at": [11.6, 13.7] },

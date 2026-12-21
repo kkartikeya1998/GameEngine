@@ -5,6 +5,7 @@ CRYSTALS = {"crystal_blue_small": 3, "crystal_purple": 2, "crystal_turquoise": 3
 MUSHROOMS = {"mushrooms_small": 4, "mushroom_glow": 4, "cave_plant": 2}
 ROCKS = {"rock_formation_large": 1, "rock_formation_medium": 3, "stalagmite_large": 2, "stalagmite_small": 3, "rock_cave_small": 2}
 SINGLE = {"rock_cave_small": 6, "stalagmite_small": 3, "rock_formation_medium": 1, "mushrooms_small": 1}  # here and there
+SIGN = "props/countryside/signpost"  # the cave's art has none
 SUPPORT = ((-24, -14), (14, 24))    # px of the posts of mine_support from its middle
 
 
@@ -46,6 +47,7 @@ def route_1() -> Scenery:
     s.exit("east", 8, "cave/village")
 
     torches(s, (2.5, 5), (6.5, 5), (13.5, 2), (20.5, 2), (26.0, 1), (5.5, 12), (9.5, 12))
+    s.put_all((SIGN, 3.0, 7.8), (SIGN, 14.8, 7.8), (SIGN, 27.0, 7.8))
     s.gate("mine_support", 16.5, 12.9, SUPPORT)
     s.put_all(("minecart", 6.4, 14.7), ("crate", 5.0, 14.0), ("crate", 5.7, 13.9), ("barrel", 4.8, 14.9), ("lantern", 8.2, 13.9),
               ("lantern", 10.6, 9.9), room=0.6)
@@ -88,6 +90,7 @@ def village() -> Scenery:
     s.exit("west", 8, "cave/route_1", default=True)
     s.exit("east", 8, "cave/route_2")
 
+    s.put_all((SIGN, 4.2, 10.0), (SIGN, 25.8, 10.0))
     # The miners' camp: tents around one fire.
     s.put("props/countryside/campfire", 14.5, 8.8, "fire", room=1.0)
     s.put_all(("props/countryside/log_seat", 13.0, 8.7), ("props/countryside/log_seat", 16.0, 8.7),
@@ -137,6 +140,7 @@ def route_2() -> Scenery:
     s.exit("east", 5, "volcano/route_1")
 
     torches(s, (3.0, 5), (7.0, 2), (12.6, 2), (15.0, 10), (20.0, 3), (26.0, 3))
+    s.put_all((SIGN, 5.4, 7.8), (SIGN, 27.0, 4.8))
     s.put("items/pokeball", 7.0, 3.9, "pokeball_1")
     s.put("items/potion", 13.0, 14.4, "potion_1")
     s.put_all(("lantern", 11.6, 13.7), ("lantern", 17.4, 11.8), ("minecart", 2.4, 7.4), ("crate", 4.0, 7.2), room=0.6)
