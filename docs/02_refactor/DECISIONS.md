@@ -2067,7 +2067,7 @@ A dash's `hit` is never mirrored, so two effects that point to the right gave wa
 the pack's `boulder-toss` by a script, and `clips.json` can now move a clip's pivot.
 *Alternative:* mirror `hit` with the dash's direction, in C++: then `palm-strike-burst` would do. Not needed for one move.
 
-### D222: Ponyta's box comes from the medium shadow, not from the small one of its folder · **Proposed** (session) · wild_pokemon WP04, amends D64
+### D222: Ponyta's box comes from the medium shadow, not from the small one of its folder · **Accepted** (owner, 2026-12-21, seen in the game) · wild_pokemon WP04, amends D64
 The folder's `ShadowSize` is small, as a Spearow's, so a horse of 1 m had a box 0.19 tiles wide, narrower than a Squirtle's (0.24), and a shadow as narrow. A move could go past where its body is drawn. `SHADOW_SIZES` in `import_pokemon.py`
 names the Pokemon whose folder is overruled: only Ponyta, now 0.33 wide. The other small ones (Oddish, Starly, Spearow, Zubat) are small.
 *Alternative:* the box from the width of the body for all: it would change every Pokemon there is.
