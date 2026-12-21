@@ -274,7 +274,10 @@ namespace
         {
             const float step = GameConfig{}.tileSize / 8.f;
             const int columns = static_cast<int>(scene.map.getWidth() * scene.map.getTileSize() / step) + 1;
-            const int rows = static_cast<int>(scene.map.getHeight() * scene.map.getTileSize() / step) + 1;
+            // The box has to stay on the map, not the position, which is below the feet: a large one's is past the edge
+            // when it stands at the bottom.
+            const float lowest = scene.map.getHeight() * scene.map.getTileSize() - box.offsetY;
+            const int rows = static_cast<int>(lowest / step) + 1;
             std::vector<bool> seen(static_cast<std::size_t>(columns * rows));
             std::vector<bool> touched(goals.size());
             std::vector<std::pair<int, int>> open;
