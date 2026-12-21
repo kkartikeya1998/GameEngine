@@ -159,7 +159,7 @@ TEST_SUITE("BattleHudRenderer")
         const engine::PositionComponent at = fixture.playerPosition();
         fixture.session->popUp(fixture.session->player(), {at.x, at.y}, "-12", Color::White,
                                {16, TextEdge::Border}, 200.f);
-        fixture.drawBoth(FontHandle{1});
+        fixture.drawBoth(fixture.resources.font("no_such_font.ttf")); // a popup is centred, so its width is measured
 
         REQUIRE(fixture.frame.texts.size() == 1);
         const auto &calls = fixture.frame.calls;
