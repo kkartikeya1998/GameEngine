@@ -94,7 +94,7 @@ class Scenery:
                 py = min(y + self.random.uniform(-0.12, 0.08), self.height - 0.02)
                 if self.at(int(px), int(py)) == "T":
                     hides = any(self.at(int(px + dx), int(py - up)) in ("#", "=") for dx in (-0.6, 0, 0.6)
-                                for up in (0.5, 1, 1.5, 2, 2.5))
+                                for up in (0.5, 1, 1.5, 2))
                     if hides:
                         py = int(py) + 0.97     # low enough down to stay off the path itself
                     self.put(self.pick(low if hides else trees), round(px, 3), round(py, 3), room=1.0)
