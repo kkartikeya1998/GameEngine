@@ -152,6 +152,13 @@ namespace
             return SessionContent::load(GAME_ASSETS_DIR, manifest, JsonMetadataSource{}, components, assets);
         }
 
+        std::vector<std::string> sceneIds() const
+        {
+            std::vector<std::string> ids;
+            content.scenes.forEach([&](const Scene &scene) { ids.push_back(scene.id); });
+            return ids;
+        }
+
         const Scene &scene(const std::string &id) const
         {
             const Scene *scene = content.scenes.find(id);
@@ -255,11 +262,17 @@ namespace
 
 TEST_SUITE("ShippedContent")
 {
-    TEST_CASE("everything in assets/ loads, and both scenes spawn all their entities")
+    TEST_CASE("everything in assets/ loads, every scene spawns all its entities, and the first two are as they were")
     {
         const Fixture f;
         CHECK(f.manifest.startScene == "route_1");
-        CHECK(f.content.scenes.size() == 2);
+        for (const std::string &id : f.sceneIds())
+        {
+            CAPTURE(id);
+            Registry world;
+            SceneSpawner::spawnEntities(f.scene(id), world, f.content.prefabs);
+            CHECK(world.collect<PositionComponent>().size() == f.scene(id).entities.size());
+        }
 
         const std::vector<std::pair<std::string, std::size_t>> entityCounts{{"route_1", 39}, {"viridian_forest", 15}};
         for (const auto &[id, count] : entityCounts)
@@ -1366,9 +1379,9 @@ TEST_SUITE("ShippedContent")
             if (entity.ok()) // a template can't be spawned alone
                 check(file.id, entity.value());
         }
-        for (const char *sceneId : {"route_1", "viridian_forest"})
+        for (const std::string &sceneId : f.sceneIds())
             for (const Scene::Entity &entity : f.scene(sceneId).entities)
-                check(std::string(sceneId) + "/" + entity.id,
+                check(sceneId + "/" + entity.id,
                       f.content.prefabs.spawn(f.registry, entity.components, entity.position));
 
         // The low fence and the four low rocks, and the low fence where route_1 places it.
@@ -1537,17 +1550,108 @@ TEST_SUITE("ShippedContent")
         CHECK_FALSE(playerBoxAt("route_1", "default").intersects(route[0].box)); // the start
     }
 
+    // Walks the player's box over the scene in steps of 1/8 tile, without jumping, past what stands still.
+    TEST_CASE("in every scene the player can walk from the default spawn to every other spawn and every warp")
+    {
+        Fixture f;
+        const float step = GameConfig{}.tileSize / 8.f;
+        const EntityID player = f.content.prefabs.spawn(f.registry, f.content.player, Vec2f{0.f, 0.f});
+        const CollisionComponent box = *f.registry.get<CollisionComponent>(player);
+
+        for (const std::string &sceneId : f.sceneIds())
+        {
+            CAPTURE(sceneId);
+            const Scene &scene = f.scene(sceneId);
+            Registry world;
+            SceneSpawner::spawnEntities(scene, world, f.content.prefabs);
+            std::vector<AABB> solids;
+            std::vector<AABB> goals;
+            for (const EntityID id : world.collect<CollisionComponent>())
+            {
+                const AABB at = *TriggerContacts::boxOf(world, id);
+                if (world.has<WarpComponent>(id))
+                    goals.push_back(at);
+                else if (world.get<CollisionComponent>(id)->solid && !world.has<WanderAIComponent>(id))
+                    solids.push_back(at);
+            }
+            const auto isFree = [&](const AABB &at)
+            {
+                return scene.map.inBounds(at) && scene.map.isWalkable(at) &&
+                       std::ranges::none_of(solids, [&](const AABB &solid) { return solid.intersects(at); });
+            };
+            for (const auto &[name, spawn] : scene.spawns)
+            {
+                CAPTURE(name);
+                const AABB at = box.resolve(spawn.x, spawn.y);
+                CHECK(isFree(at));
+                goals.push_back(at);
+            }
+
+            const int columns = static_cast<int>(scene.map.getWidth() * scene.map.getTileSize() / step) + 1;
+            const int rows = static_cast<int>(scene.map.getHeight() * scene.map.getTileSize() / step) + 1;
+            std::vector<bool> seen(static_cast<std::size_t>(columns * rows));
+            std::vector<bool> reached(goals.size());
+            std::vector<std::pair<int, int>> open;
+            const auto visit = [&](int x, int y)
+            {
+                if (x < 0 || y < 0 || x >= columns || y >= rows || seen[static_cast<std::size_t>(y * columns + x)])
+                    return;
+                const AABB at = box.resolve(static_cast<float>(x) * step, static_cast<float>(y) * step);
+                if (!isFree(at))
+                    return;
+                seen[static_cast<std::size_t>(y * columns + x)] = true;
+                for (std::size_t i = 0; i < goals.size(); ++i)
+                    if (goals[i].intersects(at))
+                        reached[i] = true;
+                open.emplace_back(x, y);
+            };
+            const SpawnPoint start = scene.spawns.at(Scene::kDefaultSpawn);
+            visit(static_cast<int>(std::lround(start.x / step)), static_cast<int>(std::lround(start.y / step)));
+            while (!open.empty())
+            {
+                const auto [x, y] = open.back();
+                open.pop_back();
+                visit(x + 1, y);
+                visit(x - 1, y);
+                visit(x, y + 1);
+                visit(x, y - 1);
+            }
+            for (std::size_t i = 0; i < goals.size(); ++i)
+                CHECK_MESSAGE(reached[i], "can't reach what is at (" << goals[i].x << ", " << goals[i].y << ")");
+        }
+    }
+
+    TEST_CASE("no warp of any scene leads onto another warp")
+    {
+        Fixture f;
+        const EntityID player = f.content.prefabs.spawn(f.registry, f.content.player, Vec2f{0.f, 0.f});
+        const CollisionComponent box = *f.registry.get<CollisionComponent>(player);
+        std::map<std::string, Registry> worlds;
+        for (const std::string &sceneId : f.sceneIds())
+            SceneSpawner::spawnEntities(f.scene(sceneId), worlds[sceneId], f.content.prefabs);
+        for (auto &[sceneId, world] : worlds)
+            world.each<WarpComponent>([&](EntityID, const WarpComponent &warp)
+            {
+                CAPTURE(sceneId);
+                CAPTURE(warp.sceneId);
+                const SpawnPoint at = f.scene(warp.sceneId).spawns.at(warp.spawn);
+                const Registry &target = worlds.at(warp.sceneId);
+                for (const EntityID other : target.collect<WarpComponent>())
+                    CHECK_FALSE(TriggerContacts::boxOf(target, other)->intersects(box.resolve(at.x, at.y)));
+            });
+    }
+
     // A creature placed inside a solid prop can never walk out of it (found with the forest Charmander in E01).
     TEST_CASE("no wild Pokemon starts inside another solid collider")
     {
         const Fixture f;
-        for (const char *sceneId : {"route_1", "viridian_forest"})
+        int wilds = 0;
+        for (const std::string &sceneId : f.sceneIds())
         {
             CAPTURE(sceneId);
             Registry world;
             SceneSpawner::spawnEntities(f.scene(sceneId), world, f.content.prefabs);
             const auto solids = world.collect<CollisionComponent>();
-            int wilds = 0;
             for (const EntityID wild : world.collect<WildComponent>())
             {
                 ++wilds;
@@ -1563,8 +1667,8 @@ TEST_SUITE("ShippedContent")
                     CHECK_FALSE(box->intersects(*otherBox));
                 }
             }
-            CHECK(wilds > 0);
         }
+        CHECK(wilds > 0);
     }
 
     // E10: the wild Pokemon of a scene, as placed: id, species, level range.

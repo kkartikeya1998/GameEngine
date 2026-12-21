@@ -1,4 +1,3 @@
-#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -10,6 +9,8 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/session/GameSession.h"
+#include "pokemon_rpg/session/SceneLibrary.h"
+#include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/state/GameplayBindings.h"
 #include "pokemon_rpg/state/StateFactory.h"
 
@@ -24,19 +25,22 @@ using engine::RenderSystem;
 namespace
 {
 #ifdef ENGINE_DEBUG
-    // The F5 binding cycles these scenes to exercise GameSession::requestMapChange.
-    constexpr const char *kDebugSceneCycle[] = {"route_1", "viridian_forest"};
-
     // F8 puts these in the player's slots 1-4.
     constexpr std::string_view kDebugMoves[] = {"ember", "whirlpool", "lava_plume", "flamethrower"};
 
-    std::string nextDebugScene(const std::string &current)
+    // F5 goes to the next scene by id, after the last to the first.
+    std::string nextDebugScene(const SceneLibrary &scenes, const std::string &current)
     {
-        const std::size_t count = std::size(kDebugSceneCycle);
-        for (std::size_t i = 0; i < count; ++i)
-            if (kDebugSceneCycle[i] == current)
-                return kDebugSceneCycle[(i + 1) % count];
-        return kDebugSceneCycle[0];
+        std::string first;
+        std::string next;
+        scenes.forEach([&](const Scene &scene)
+        {
+            if (first.empty())
+                first = scene.id;
+            if (next.empty() && scene.id > current)
+                next = scene.id;
+        });
+        return next.empty() ? first : next;
     }
 #endif
 }
@@ -116,7 +120,8 @@ void GameplayState::update(const FrameTime &frameTime)
 #ifdef ENGINE_DEBUG
     const GameplayIntent debug = debug_.poll(ctx_.engine.input);
     if (debug.cycleDebugMap)
-        session_->requestMapChange(nextDebugScene(session_->sceneId())); // applied at the end of this tick
+        // applied at the end of this tick
+        session_->requestMapChange(nextDebugScene(ctx_.sessionContent.scenes, session_->sceneId()));
     if (debug.debugLevelUp)
     {
         ProgressionService &progression = session_->progression();
