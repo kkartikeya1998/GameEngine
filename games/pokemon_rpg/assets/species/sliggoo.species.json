@@ -3,7 +3,7 @@
   "types": ["dragon"],
   "height": 0.8,
   "base": { "hp": 68, "attack": 75, "defense": 53, "spAttack": 83, "spDefense": 113, "speed": 60 },
-  "moves": ["tackle", "water_gun"],
+  "moves": ["tackle", "water_gun", "dragon_pulse"],
   "baseExp": 158,
   "growth": "slow",
   "evolution": { "into": "goodra", "level": 15 },

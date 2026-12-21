@@ -3,7 +3,7 @@
   "types": ["electric"],
   "height": 0.8,
   "base": { "hp": 70, "attack": 55, "defense": 55, "spAttack": 80, "spDefense": 60, "speed": 45 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "thunder_shock"],
   "baseExp": 128,
   "growth": "mediumSlow",
   "evolution": { "into": "ampharos", "level": 12 },

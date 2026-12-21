@@ -3,7 +3,7 @@
   "types": ["normal", "flying"],
   "height": 1.2,
   "base": { "hp": 85, "attack": 120, "defense": 70, "spAttack": 50, "spDefense": 60, "speed": 100 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "wing_attack", "force_palm"],
   "baseExp": 218,
   "growth": "mediumSlow",
   "drops": [{ "item": "potion", "chance": 0.25 }]

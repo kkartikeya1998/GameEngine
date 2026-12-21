@@ -3,7 +3,7 @@
   "types": ["ice", "water"],
   "height": 0.8,
   "base": { "hp": 70, "attack": 40, "defense": 50, "spAttack": 55, "spDefense": 50, "speed": 25 },
-  "moves": ["tackle", "water_gun"],
+  "moves": ["tackle", "water_gun", "ice_shard"],
   "baseExp": 58,
   "growth": "mediumSlow",
   "evolution": { "into": "sealeo", "level": 11 },

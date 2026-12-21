@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "travel": {"image": "assets://textures/fx/pvfx/projectiles/arcane-bolt-flight/sprite-sheet.png", "frame": [68, 32], "columns": 8, "strips": {"down": 0}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": true, "offset": [-16, 16]}
+  }
+}

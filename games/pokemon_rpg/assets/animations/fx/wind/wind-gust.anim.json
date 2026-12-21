@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "hit": {"image": "assets://textures/fx/pvfx/wind/wind-gust/sprite-sheet.png", "frame": [96, 48], "columns": 8, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": false, "offset": [0, 24]}
+  }
+}

@@ -3,7 +3,7 @@
   "types": ["steel", "rock"],
   "height": 0.9,
   "base": { "hp": 60, "attack": 90, "defense": 140, "spAttack": 50, "spDefense": 50, "speed": 40 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "metal_claw", "rock_throw"],
   "baseExp": 151,
   "growth": "slow",
   "evolution": { "into": "aggron", "level": 14 },

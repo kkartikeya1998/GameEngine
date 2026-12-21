@@ -410,10 +410,10 @@ They go on living, but don't get in its way. This is the open world's; in a team
   then makes a `ProjectileComponent` entity without a collider, which flies to the first opposing combatant (one `MoveHit`), wall, solid
   prop, edge of the field or map, or its range, swept in short steps. It too is over when its user fights no more. The `ProjectileEndComponent` it leaves, on the middle of
   whom it hit (D189) or else where it stopped, becomes the one-shot `effects.impact`, which stands in for `effects.hit`.
-- A burst (Lava Plume, Whirlpool; the `burst` motion, D166, D167): `BurstState` is the cast; `BurstSystem` then makes a `BurstComponent` entity in the middle of
+- A burst (Lava Plume, Whirlpool, Bulldoze; the `burst` motion, D166, D167): `BurstState` is the cast; `BurstSystem` then makes a `BurstComponent` entity in the middle of
   the user, or at the aim within `range` (`MovePath::reach` stops it at walls and props), which grows to its ellipse and appends one `MoveHit` per opposing combatant. It goes on if
   its user is hit and is over when its user fights no more. Its art is started by a `BurstStartComponent` entity and doesn't depend on it.
-  A `groundOnly` one (Whirlpool, D178) and its art are at z 0, also when its user stands on a rock (the way to the aim is still looked at from the user's height), and it hits only feet at most `BurstSystem::kGroundTolerance` (1 px) above that. One who jumped or stands on a prop dodged it and gets nothing.
+  A `groundOnly` one (Whirlpool, Bulldoze; D178) and its art are at z 0, also when its user stands on a rock (the way to the aim is still looked at from the user's height), and it hits only feet at most `BurstSystem::kGroundTolerance` (1 px) above that. One who jumped or stands on a prop dodged it and gets nothing.
   On who flies (`LocomotionRules::isFlying`, also while landing, until touchdown) it has no effect: one `MoveHit` with `NoEffectReason::Flying` per burst, at any height, so also in the first moments of a battle, when a flyer is still above the burst (D193).
 - A cone (Flamethrower, the `cone` motion, D166): the action goes on while it blows (`ConeState::blowing`), so a hit on the user ends it and no other move starts; the user walks.
   Its `ConeComponent` entity is put at the edge of its user's footprint and turned to the aim in every step, and leaves a `ConeEndComponent` if it had come all the way out.

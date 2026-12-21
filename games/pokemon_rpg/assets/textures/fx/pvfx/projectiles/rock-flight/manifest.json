@@ -1,0 +1,92 @@
+{
+  "schema": "pvfx.fx.export-manifest/1",
+  "made_by": "scripts/make_rock_flight.py",
+  "program": "projectiles/rock-flight",
+  "loop_mode": "loop",
+  "source_size": [
+    48,
+    32
+  ],
+  "pivot": [
+    34,
+    16
+  ],
+  "frames": [
+    {
+      "frame": 0,
+      "duration": {
+        "numerator_ms": 65,
+        "denominator": 1
+      },
+      "visible_bounds": [
+        18,
+        10,
+        42,
+        23
+      ],
+      "sheet": {
+        "x": 0,
+        "y": 0,
+        "width": 48,
+        "height": 32
+      }
+    },
+    {
+      "frame": 1,
+      "duration": {
+        "numerator_ms": 65,
+        "denominator": 1
+      },
+      "visible_bounds": [
+        16,
+        9,
+        42,
+        24
+      ],
+      "sheet": {
+        "x": 48,
+        "y": 0,
+        "width": 48,
+        "height": 32
+      }
+    },
+    {
+      "frame": 2,
+      "duration": {
+        "numerator_ms": 65,
+        "denominator": 1
+      },
+      "visible_bounds": [
+        16,
+        9,
+        41,
+        24
+      ],
+      "sheet": {
+        "x": 96,
+        "y": 0,
+        "width": 48,
+        "height": 32
+      }
+    },
+    {
+      "frame": 3,
+      "duration": {
+        "numerator_ms": 65,
+        "denominator": 1
+      },
+      "visible_bounds": [
+        16,
+        7,
+        42,
+        24
+      ],
+      "sheet": {
+        "x": 144,
+        "y": 0,
+        "width": 48,
+        "height": 32
+      }
+    }
+  ]
+}

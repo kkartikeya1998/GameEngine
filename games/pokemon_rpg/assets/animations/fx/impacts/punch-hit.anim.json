@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "hit": {"image": "assets://textures/fx/pvfx/impacts/punch-hit/sprite-sheet.png", "frame": [48, 40], "columns": 8, "strips": {"down": 0}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [7, 19]}
+  }
+}

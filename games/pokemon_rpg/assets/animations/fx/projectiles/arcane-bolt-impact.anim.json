@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "impact": {"image": "assets://textures/fx/pvfx/projectiles/arcane-bolt-impact/sprite-sheet.png", "frame": [66, 64], "columns": 8, "strips": {"down": 0}, "durations": [3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6, 3.6], "loop": false, "offset": [-7, 32]}
+  }
+}

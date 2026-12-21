@@ -3,7 +3,7 @@
   "types": ["ice", "ground"],
   "height": 0.4,
   "base": { "hp": 50, "attack": 50, "defense": 40, "spAttack": 30, "spDefense": 30, "speed": 50 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "ice_shard", "bulldoze"],
   "baseExp": 50,
   "growth": "slow",
   "evolution": { "into": "piloswine", "level": 12 },

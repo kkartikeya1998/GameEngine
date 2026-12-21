@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "impact": {"image": "assets://textures/fx/pvfx/projectiles/ice-shard-impact/sprite-sheet.png", "frame": [70, 66], "columns": 8, "strips": {"down": 0}, "durations": [4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2, 4.2], "loop": false, "offset": [-13, 35]}
+  }
+}

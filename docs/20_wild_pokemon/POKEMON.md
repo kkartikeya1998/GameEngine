@@ -131,7 +131,7 @@ then plays `hurt` (D176). Zubat's `Hover` is a copy of `Shoot`, and Dragonair's 
 
 `height` is in metres. `growth` in the game's names (PokeAPI's `medium` is `mediumFast`).
 
-The species files have all of this but the ten moves of [§6](#6-new-moves), which WP03 makes and then adds, in the order given here.
+The species files have all of this, the moves in the order given here: it says how often an opponent uses each ([D175](../15_move_effects/README.md#13-the-opponents-state-machine-step-6)).
 
 | Pokemon | Height | HP | Atk | Def | SpA | SpD | Spe | `baseExp` | `growth` | Moves |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -266,21 +266,21 @@ All fifteen are in the game since WP04a. Nine new ones: `electric`, `bug`, `grou
 
 ## 6. New moves
 
-A type is only half there without a move of it, and `flying` has none today. All use motions that exist, so none needs C++. The art is from the effect pack the game uses already
-([move effects](../15_move_effects/README.md)). Numbers are set in WP03 beside those of the moves there are.
+In the game since WP03 (D221). All use motions that exist, so none needed C++. Power, type and category are the original games'; cooldown, range, speed and times are ours, set beside the moves there were. Why each art was
+chosen: [move effects §15](../15_move_effects/README.md#15-the-ten-moves-of-the-wild-pokemon).
 
-| Move | Type | Category | Motion | Art (candidates) |
-|---|---|---|---|---|
-| `thunder_shock` | electric | special | projectile | `lightning/lightning-cast`, `projectiles/lightning-bolt-flight`, `-impact` |
-| `ice_shard` | ice | physical | projectile | `ice/ice-cast`, `projectiles/ice-shard-flight`, `-impact` |
-| `dragon_pulse` | dragon | special | projectile | `projectiles/arcane-bolt-flight`, `-impact` |
-| `rock_throw` | rock | physical | projectile | `impacts/rock-shatter`; the flying stone is cut from `nature/boulder-toss` or drawn |
-| `bulldoze` | ground | physical | burst around the user, `groundOnly` | `impacts/shockwave-ring` or `ground-slam` |
-| `bug_bite` | bug | physical | dash | `impacts/punch-hit` |
-| `force_palm` | fighting | physical | dash | `melee/palm-strike-burst` |
-| `bite` | dark | physical | dash | `melee/shadow-claw` |
-| `metal_claw` | steel | physical | dash | `impacts/metal-clang` or `melee/dual-claw-rend` |
-| `wing_attack` | flying | physical | dash | `wind/air-burst` |
+| Move | Type | Category | Motion | Power | Cooldown (s) | Range (tiles) | Speed (tiles/s) | Windup (s) | Art |
+|---|---|---|---|---|---|---|---|---|---|
+| `thunder_shock` | electric | special | projectile | 40 | 1.2 | 2.75 | 7 | 0.48 | `lightning/lightning-cast`, `projectiles/lightning-bolt-flight`, `-impact` |
+| `ice_shard` | ice | physical | projectile | 40 | 1.2 | 2.5 | 6.5 | 0.48 | `ice/ice-cast`, `projectiles/ice-shard-flight`, `-impact` |
+| `dragon_pulse` | dragon | special | projectile | 85 | 2.4 | 3 | 5.5 | 0.42 | `arcane/arcane-cast`, `projectiles/arcane-bolt-flight`, `-impact` |
+| `rock_throw` | rock | physical | projectile | 50 | 1.4 | 2.25 | 4.5 | 0.42 | `projectiles/rock-flight` (made), `nature/boulder-toss` |
+| `bulldoze` | ground | physical | burst around the user, `groundOnly` | 60 | 2 | 1.1 to the sides, 0.28 up and down | spreads in 0.28 s | 0.48 | `impacts/ground-slam` |
+| `bug_bite` | bug | physical | dash | 60 | 1.2 | 1 | 14 | 0.35 | `impacts/punch-hit` |
+| `force_palm` | fighting | physical | dash | 60 | 1.2 | 0.9 | 14 | 0.35 | `melee/pommel-stun` |
+| `bite` | dark | physical | dash | 60 | 1.2 | 1 | 14 | 0.35 | `melee/shadow-claw` |
+| `metal_claw` | steel | physical | dash | 50 | 1 | 1 | 14 | 0.35 | `melee/x-slash` |
+| `wing_attack` | flying | physical | dash | 60 | 1.2 | 1.15 | 16 | 0.35 | `wind/wind-gust` |
 
 ## 7. Sizes
 

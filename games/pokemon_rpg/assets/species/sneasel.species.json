@@ -3,7 +3,7 @@
   "types": ["dark", "ice"],
   "height": 0.9,
   "base": { "hp": 55, "attack": 95, "defense": 55, "spAttack": 35, "spDefense": 75, "speed": 115 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "bite", "ice_shard"],
   "baseExp": 86,
   "growth": "mediumSlow",
   "evolution": { "into": "weavile", "level": 13 },

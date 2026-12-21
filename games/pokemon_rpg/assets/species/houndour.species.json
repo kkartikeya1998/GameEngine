@@ -3,7 +3,7 @@
   "types": ["dark", "fire"],
   "height": 0.6,
   "base": { "hp": 45, "attack": 60, "defense": 30, "spAttack": 80, "spDefense": 50, "speed": 65 },
-  "moves": ["tackle", "ember"],
+  "moves": ["tackle", "ember", "bite"],
   "baseExp": 66,
   "growth": "slow",
   "evolution": { "into": "houndoom", "level": 10 },

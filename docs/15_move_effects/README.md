@@ -48,7 +48,7 @@ CATALOG.html                                 browse everything offline
 ## 2. The example: `water/surf-foam` for Surf
 
 Surf had the pack's `water/tidal-wave` at first, a wave seen from the side, which stood on its side when aimed up or down. Since effect_improvements EI07 (D194) it is foam, a line
-on the ground seen from above, so it can be turned any way. It is the only sheet that isn't the pack's as it is: `scripts/make_surf_foam.py` makes it from `shoreline-foam` of the pack's
+on the ground seen from above, so it can be turned any way. It is the first of two sheets that aren't the pack's as they are (the other is Rock Throw's stone, §15): `scripts/make_surf_foam.py` makes it from `shoreline-foam` of the pack's
 old version 0.10 (CC0 too), kept unchanged in `scripts/art/shoreline-foam/`. It draws two lines, the second the mirror image of the first (the owner's wish), in Water Gun's blues,
 and turns them by a quarter, so that their front points right as all art does.
 
@@ -73,8 +73,8 @@ ended: at its range, at the edge of the field or map, or because its user stoppe
 }
 ```
 
-Two more keys are for art that needs them: `"pixelsPerTile"` draws it bigger or smaller (64, the Pokemon's, if not given), and `"centre"` cancels a drift inside the canvas,
-which would run ahead of what the game moves (§3). `tidal-wave` needed both.
+More keys are for art that needs them: `"pixelsPerTile"` draws it bigger or smaller (64, the Pokemon's, if not given), and `"centre"` cancels a drift inside the canvas,
+which would run ahead of what the game moves (§3). `tidal-wave` needed both. `"pivot"` puts another point of the canvas on the position (§15).
 
 ## 3. From a manifest to our format
 
@@ -90,7 +90,7 @@ which would run ahead of what the game moves (§3). `tidal-wave` needed both.
 `python games/pokemon_rpg/scripts/import_fx.py` writes this for every effect folder (`--check` changes nothing and tells whether
 they match). Cutting into clips and cancelling drift are choices per effect, so they are in a `clips.json` beside the sheet:
 each clip has a name, `frames` (first and last), optionally `once` (`true` plays a loop only once) and optionally `centre`: `true` keeps what each frame shows centred on
-the pivot, a frame number moves the whole clip as far as that one frame needs.
+the pivot, a frame number moves the whole clip as far as that one frame needs. `pivot`, `[x, y]`, replaces the manifest's for that clip.
 
 ## 4. The shapes, and what each needs
 
@@ -127,8 +127,7 @@ Limits of the battle system that no art changes:
 
 - ~~Opponents only use a dash, from slot 1.~~ Done in step 5 (§12). A new motion needs its reach in `AIMoves`, or opponents never use it.
 - **`status` moves are an error,** so heals, shields, buffs, poison and sleep have no rule behind them yet.
-- **Types:** fire, flying, grass, normal, poison and water exist. A lightning or ice move needs a new type file first
-  (content only), and no species in the game has those types.
+- ~~**Types:**~~ all fifteen exist, and each has a move, since wild_pokemon WP04a and WP03 (§15).
 
 ## 6. Where things go
 
@@ -179,9 +178,19 @@ and for every combatant (D162).
 | Whirlpool | water | D | `water/water-cast` (420 ms) | `water/whirlpool`, frames 8–19 once (as `burst`) | – | The Squirtle line (has it) |
 | Flamethrower | fire | C | `fire/fire-cast` (480 ms) | `fire/fire-breath` | – | The Charmander line (has it) |
 | Acid | poison | A | `nature/nature-cast` (420 ms) | `projectiles/acid-glob-flight` | `nature/acid-spit`, frames 5–19 | The Bulbasaur line (has it) |
+| Thunder Shock | electric | A | `lightning/lightning-cast` (480 ms) | `projectiles/lightning-bolt-flight` | `projectiles/lightning-bolt-impact` | Mareep's line (has it) |
+| Ice Shard | ice | A | `ice/ice-cast` (480 ms) | `projectiles/ice-shard-flight` | `projectiles/ice-shard-impact` | The ice types (have it) |
+| Dragon Pulse | dragon | A | `arcane/arcane-cast` (420 ms) | `projectiles/arcane-bolt-flight` | `projectiles/arcane-bolt-impact` | The dragons, Ampharos (have it) |
+| Rock Throw | rock | A | – | `projectiles/rock-flight` (made, §15) | `nature/boulder-toss`, frames 6–21 | The rock types and others (have it) |
+| Bulldoze | ground | D | – | `impacts/ground-slam` (as `burst`) | – | The ground types and others (have it) |
+| Bug Bite | bug | F | – | – | `impacts/punch-hit` | Scyther, Scizor (have it) |
+| Force Palm | fighting | F | – | – | `melee/pommel-stun` | Croagunk, Toxicroak, Staraptor (have it) |
+| Bite | dark | F | – | – | `melee/shadow-claw` | The dark types and others (have it) |
+| Metal Claw | steel | F | – | – | `melee/x-slash` | The steel types, Weavile (have it) |
+| Wing Attack | flying | F | – | – | `wind/wind-gust` | The birds, Zubat's line and others (have it) |
 | *(yours)* | | | | | | |
 
-Candidates for the types we have. These are suggestions by look; the choice is the owner's:
+Candidates for the first six types. These are suggestions by look; the choice is the owner's:
 
 | Type | Candidates | Shape |
 |---|---|---|
@@ -358,3 +367,16 @@ Decided by the owner on 2026-12-19 (D176, D177): a beaten opponent doesn't vanis
 - How it works: [game-battle](../01_architecture/modules/game-battle.md) §5.3.
 
 **Trying it:** the wild Bulbasaur of route_1 for a single faint; viridian_forest for birds that faint in the air while the others fight on, and for the Politoed's team.
+
+## 15. The ten moves of the wild Pokemon
+
+Made in [wild_pokemon](../20_wild_pokemon/PLAN.md) WP03 (2026-12-21, D221), without C++. The numbers are in [POKEMON.md §6](../20_wild_pokemon/POKEMON.md#6-new-moves).
+
+- **A `hit` is never mirrored or turned,** wherever the dash came from. So its art must look right from every side: `melee/palm-strike-burst`, `wind/air-burst`, `impacts/heavy-punch-ring` and `melee/kick-arc`
+  point right and would point the wrong way half of the time. Taken instead: `melee/pommel-stun` (a ring) and `wind/wind-gust`, which blows to the right too, but over the whole target.
+- **`impacts/metal-clang`** is only a few sparks, the colour of Tackle's. `melee/dual-claw-rend` looks like fire. `melee/x-slash` is two cuts in steel blue.
+- **Rock Throw.** The pack has no stone in flight. `scripts/make_rock_flight.py` cuts one out of `nature/boulder-toss` (frames 2–5, without the shadow) into `projectiles/rock-flight`; the landing is that effect's own, so the
+  stone that breaks is the one that flew. The landing stands on the ground and an impact is played 0.25 tiles above it, so its `pivot` in `clips.json` is 12 px higher than the pack's. Run the script again only if `boulder-toss` changes.
+- **No cast** for Rock Throw and Bulldoze: the pack has none of earth. Their tell is the attack animation, as Tackle's, for 0.42 and 0.48 s.
+- **Bulldoze** is drawn at 48 pixels per tile, as Lava Plume is. `radius` is how far the dust has come in frame 4, `radiusY` how far the ring on the ground is from the middle; `delay` is frame 0, the flash, and
+  `delay + grow` the start of frame 4. `impacts/shockwave-ring` is blue, and `impacts/crater-impact` leaves a black hole under its user.

@@ -3,7 +3,7 @@
   "types": ["steel", "rock"],
   "height": 0.4,
   "base": { "hp": 50, "attack": 70, "defense": 100, "spAttack": 40, "spDefense": 40, "speed": 30 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "metal_claw", "rock_throw"],
   "baseExp": 66,
   "growth": "slow",
   "evolution": { "into": "lairon", "level": 11 },

@@ -3,7 +3,7 @@
   "types": ["rock", "ground"],
   "height": 8.8,
   "base": { "hp": 35, "attack": 45, "defense": 160, "spAttack": 30, "spDefense": 45, "speed": 70 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "rock_throw", "bulldoze"],
   "baseExp": 77,
   "growth": "mediumFast",
   "drops": [{ "item": "potion", "chance": 0.25 }]

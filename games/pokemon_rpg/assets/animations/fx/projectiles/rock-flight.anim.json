@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "travel": {"image": "assets://textures/fx/pvfx/projectiles/rock-flight/sprite-sheet.png", "frame": [48, 32], "columns": 4, "strips": {"down": 0}, "durations": [3.9, 3.9, 3.9, 3.9], "loop": true, "offset": [-10, 16]}
+  }
+}

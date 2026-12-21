@@ -3,7 +3,7 @@
   "types": ["rock", "ground"],
   "height": 0.4,
   "base": { "hp": 40, "attack": 80, "defense": 100, "spAttack": 30, "spDefense": 30, "speed": 20 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "rock_throw", "bulldoze"],
   "baseExp": 60,
   "growth": "mediumSlow",
   "evolution": { "into": "graveler", "level": 10 },

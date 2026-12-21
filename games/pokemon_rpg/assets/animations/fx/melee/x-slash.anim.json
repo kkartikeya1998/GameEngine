@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "hit": {"image": "assets://textures/fx/pvfx/melee/x-slash/sprite-sheet.png", "frame": [80, 80], "columns": 8, "strips": {"down": 0}, "durations": [3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9], "loop": false, "offset": [0, 40]}
+  }
+}

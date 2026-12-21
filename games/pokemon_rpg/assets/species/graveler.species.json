@@ -3,7 +3,7 @@
   "types": ["rock", "ground"],
   "height": 1.0,
   "base": { "hp": 55, "attack": 95, "defense": 115, "spAttack": 45, "spDefense": 45, "speed": 35 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "rock_throw", "bulldoze"],
   "baseExp": 137,
   "growth": "mediumSlow",
   "evolution": { "into": "golem", "level": 14 },

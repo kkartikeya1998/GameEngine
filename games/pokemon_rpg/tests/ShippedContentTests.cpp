@@ -469,7 +469,7 @@ TEST_SUITE("ShippedContent")
                 CHECK(box->height / 2.f < move->radii.y * BattleAISystem::REACH_FRACTION);
             }
         });
-        CHECK(around == 7); // Lava Plume: the Charmander line's, and Slugma's, Magcargo's, Magmar's and Camerupt's
+        CHECK(around == 22); // 7 know Lava Plume, 15 know Bulldoze, Camerupt both
     }
 
     // D171: one hit of it takes most or all of the HP of a new player.
@@ -520,7 +520,7 @@ TEST_SUITE("ShippedContent")
             if (const auto *dash = dynamic_cast<const DashMotion *>(move.motion.get()))
                 longest = std::max(longest, dash->range);
         });
-        REQUIRE(longest > 0.f); // Tackle
+        REQUIRE(longest > 0.f);
 
         // The circle is the room between two bodies (D209), so alone it must be longer than a dash. The two largest must
         // still have it all inside the reserves' circle, which is where BattleAISystem stops them.
@@ -642,7 +642,7 @@ TEST_SUITE("ShippedContent")
             CHECK(flight.battleHeight + flight.bob < *dash->reach);
             ++dashes;
         });
-        CHECK(dashes >= 1); // Tackle
+        CHECK(dashes == 6);
     }
 
     TEST_CASE("Tackle is a normal physical dash, and every creature of both scenes and the player know it in slot 1")
@@ -741,7 +741,7 @@ TEST_SUITE("ShippedContent")
         }
     }
 
-    TEST_CASE("Ember, Water Gun, Seed Bomb and Acid are projectiles that hit everyone on the ground or hovering")
+    TEST_CASE("the eight projectiles hit everyone on the ground or hovering, a jump clears them, and they leave when their cast lets go")
     {
         Fixture f;
         struct Expected
@@ -750,13 +750,17 @@ TEST_SUITE("ShippedContent")
             const char *type;
             MoveCategory category;
             int power;
-            int releaseFrame; // where its cast's clip lets go (its impact_ms, D161)
+            int releaseFrame; // where its cast's clip lets go (its impact_ms, D161); -1: it has none
         };
         const auto &flight = f.manifest.flight;
         for (const Expected &want : {Expected{"ember", "fire", MoveCategory::Special, 40, 8},
                                      Expected{"water_gun", "water", MoveCategory::Special, 40, 6},
                                      Expected{"seed_bomb", "grass", MoveCategory::Physical, 80, 6},
-                                     Expected{"acid", "poison", MoveCategory::Special, 40, 6}})
+                                     Expected{"acid", "poison", MoveCategory::Special, 40, 6},
+                                     Expected{"thunder_shock", "electric", MoveCategory::Special, 40, 8},
+                                     Expected{"ice_shard", "ice", MoveCategory::Physical, 40, 8},
+                                     Expected{"dragon_pulse", "dragon", MoveCategory::Special, 85, 6},
+                                     Expected{"rock_throw", "rock", MoveCategory::Physical, 50, -1}})
         {
             CAPTURE(want.id);
             const MoveMetadata *move = f.assets.find<MoveMetadata>(want.id);
@@ -772,12 +776,17 @@ TEST_SUITE("ShippedContent")
             CHECK(top > flight.battleHeight + flight.bob); // a flyer's feet are below its top
             CHECK(top < f.manifest.jump.height);           // a jump clears it
 
-            const AnimationSet *cast = f.assets.find<AnimationSet>(move->effects.cast);
-            REQUIRE(cast != nullptr);
-            float release = 0.f;
-            for (int frame = 0; frame < want.releaseFrame; ++frame)
-                release += cast->clips.at(MoveEffects::kCastClip).duration(frame);
-            CHECK(projectile->windup == doctest::Approx(release));
+            CHECK(move->effects.cast.empty() == (want.releaseFrame < 0));
+            CHECK(projectile->windup >= 0.35f); // the tell, as long as Tackle's
+            if (want.releaseFrame >= 0)
+            {
+                const AnimationSet *cast = f.assets.find<AnimationSet>(move->effects.cast);
+                REQUIRE(cast != nullptr);
+                float release = 0.f;
+                for (int frame = 0; frame < want.releaseFrame; ++frame)
+                    release += cast->clips.at(MoveEffects::kCastClip).duration(frame);
+                CHECK(projectile->windup == doctest::Approx(release));
+            }
             const AnimationSet *travel = f.assets.find<AnimationSet>(move->effects.travel);
             REQUIRE(travel != nullptr);
             CHECK(travel->clips.at(MoveEffects::kTravelClip).loop);
@@ -853,6 +862,91 @@ TEST_SUITE("ShippedContent")
         CHECK(cone->duration == doctest::Approx(secondsTo(jet, jet.frameCount())));
         CHECK(breath.contains(MoveEffects::kEndClip));
         CHECK(cone->range / cone->speed < cone->duration); // it comes all the way out
+    }
+
+    // docs/20_wild_pokemon WP03, D221.
+    TEST_CASE("Bug Bite, Force Palm, Bite, Metal Claw and Wing Attack are dashes with Tackle's tell and dodge, and an art where they hit")
+    {
+        const Fixture f;
+        struct Expected
+        {
+            const char *id;
+            const char *type;
+            int power;
+        };
+        const auto *tackle = dynamic_cast<const DashMotion *>(f.assets.find<MoveMetadata>("tackle")->motion.get());
+        REQUIRE(tackle != nullptr);
+        for (const Expected &want : {Expected{"bug_bite", "bug", 60}, Expected{"force_palm", "fighting", 60},
+                                     Expected{"bite", "dark", 60}, Expected{"metal_claw", "steel", 50},
+                                     Expected{"wing_attack", "flying", 60}})
+        {
+            CAPTURE(want.id);
+            const MoveMetadata *move = f.assets.find<MoveMetadata>(want.id);
+            REQUIRE(move != nullptr);
+            CHECK(move->type == want.type);
+            CHECK(move->category == MoveCategory::Physical);
+            CHECK(move->power == want.power);
+            CHECK(move->cooldown > f.assets.find<MoveMetadata>("tackle")->cooldown); // it is stronger
+            const auto *dash = dynamic_cast<const DashMotion *>(move->motion.get());
+            REQUIRE(dash != nullptr);
+            CHECK(dash->windup == tackle->windup);
+            CHECK(dash->reach == tackle->reach);
+            CHECK_FALSE(move->effects.hit.empty());
+        }
+    }
+
+    TEST_CASE("Bulldoze is a burst around its user that hits only who stands on the ground, as its art spreads")
+    {
+        const Fixture f;
+        const MoveMetadata *move = f.assets.find<MoveMetadata>("bulldoze");
+        REQUIRE(move != nullptr);
+        CHECK(move->type == "ground");
+        CHECK(move->category == MoveCategory::Physical);
+        CHECK(move->power == 60);
+        const auto *burst = dynamic_cast<const BurstMotion *>(move->motion.get());
+        REQUIRE(burst != nullptr);
+        CHECK_FALSE(burst->range.has_value()); // around its user
+        CHECK(burst->groundOnly);
+        const auto &slam = f.assets.find<AnimationSet>(move->effects.burst)->clips.at(MoveEffects::kBurstClip);
+        CHECK(burst->delay == doctest::Approx(slam.duration(0))); // a flash, then the ring starts
+        float widest = 0.f;
+        for (int frame = 0; frame < 4; ++frame)
+            widest += slam.duration(frame);
+        CHECK(burst->delay + burst->grow == doctest::Approx(widest));
+        // A jump at the tell is still in the air when it has spread.
+        CHECK(burst->delay + burst->grow < f.manifest.jump.airTime);
+    }
+
+    TEST_CASE("every type has a move, every move is known, and every Pokemon knows Tackle first and a move of its own type")
+    {
+        const Fixture f;
+        std::map<std::string, int> ofType;
+        std::map<std::string, int> known;
+        f.assets.repository<MoveMetadata>().forEach([&](const std::string &id, const MoveMetadata &move)
+        {
+            ++ofType[move.type];
+            known[id] = 0;
+        });
+        f.assets.repository<TypeInfo>().forEach([&](const std::string &id, const TypeInfo &)
+        {
+            CAPTURE(id);
+            CHECK(ofType.contains(id));
+        });
+        f.assets.repository<Species>().forEach([&](const std::string &id, const Species &species)
+        {
+            CAPTURE(id);
+            REQUIRE_FALSE(species.moves.empty());
+            CHECK(species.moves.front() == "tackle");
+            CHECK(std::ranges::any_of(species.moves, [&](const std::string &name)
+            { return std::ranges::count(species.types, f.assets.find<MoveMetadata>(name)->type) > 0; }));
+            for (const std::string &name : species.moves)
+                ++known[name];
+        });
+        for (const auto &[id, count] : known)
+        {
+            CAPTURE(id);
+            CHECK(count > 0);
+        }
     }
 
     TEST_CASE("the Bulbasaur wanders, and a placement can set its level and tiles")

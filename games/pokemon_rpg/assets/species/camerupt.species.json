@@ -3,7 +3,7 @@
   "types": ["fire", "ground"],
   "height": 1.9,
   "base": { "hp": 70, "attack": 100, "defense": 70, "spAttack": 105, "spDefense": 75, "speed": 40 },
-  "moves": ["tackle", "ember", "lava_plume"],
+  "moves": ["tackle", "ember", "lava_plume", "bulldoze"],
   "baseExp": 161,
   "growth": "mediumFast",
   "drops": [{ "item": "potion", "chance": 0.25 }]

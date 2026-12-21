@@ -3,7 +3,7 @@
   "types": ["normal", "flying"],
   "height": 0.6,
   "base": { "hp": 55, "attack": 75, "defense": 50, "spAttack": 40, "spDefense": 40, "speed": 80 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "wing_attack"],
   "baseExp": 119,
   "growth": "mediumSlow",
   "evolution": { "into": "staraptor", "level": 12 },

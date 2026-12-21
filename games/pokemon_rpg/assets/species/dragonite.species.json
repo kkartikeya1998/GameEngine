@@ -3,7 +3,7 @@
   "types": ["dragon", "flying"],
   "height": 2.2,
   "base": { "hp": 91, "attack": 134, "defense": 95, "spAttack": 100, "spDefense": 100, "speed": 80 },
-  "moves": ["tackle", "whirlpool"],
+  "moves": ["tackle", "dragon_pulse", "whirlpool", "wing_attack"],
   "baseExp": 270,
   "growth": "slow",
   "drops": [{ "item": "potion", "chance": 0.25 }]

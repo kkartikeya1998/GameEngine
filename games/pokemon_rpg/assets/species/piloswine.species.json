@@ -3,7 +3,7 @@
   "types": ["ice", "ground"],
   "height": 1.1,
   "base": { "hp": 100, "attack": 100, "defense": 80, "spAttack": 60, "spDefense": 60, "speed": 50 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "ice_shard", "bulldoze", "rock_throw"],
   "baseExp": 158,
   "growth": "slow",
   "evolution": { "into": "mamoswine", "level": 15 },

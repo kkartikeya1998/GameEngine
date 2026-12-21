@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "hit": {"image": "assets://textures/fx/pvfx/melee/shadow-claw/sprite-sheet.png", "frame": [56, 56], "columns": 8, "strips": {"down": 0}, "durations": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], "loop": false, "offset": [0, 28]}
+  }
+}

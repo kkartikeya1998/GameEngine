@@ -12,6 +12,7 @@ An effect is a folder assets/textures/fx/pvfx/<family>/<effect>/ with three file
   is moved sideways so that what it shows is centred on the pivot, for art that travels inside its own canvas while the
   game moves it too. "centre": <frame> moves every frame as far as that frame needs, so the clip goes on from it: the
   end of a wave from the crest its "travel" holds. "once": true plays frames of an effect that loops only once.
+  "pivot": [x, y] replaces the manifest's for this clip, for art made to stand on the ground that the game plays in the air.
 
 animations/fx/<family>/<effect>.anim.json is written from them. The family is part of the id because the pack uses some
 names twice. Each frame keeps the pack's duration, and the manifest's pivot, the point of the canvas that belongs on the
@@ -58,7 +59,7 @@ def to_centre(frame: dict, pivot_x: int) -> int:
 
 def clip_of(name: str, wanted: dict, manifest: dict, image: str) -> dict:
     """One clip of the set; a ValueError says what is wrong."""
-    unknown = sorted(set(wanted) - {"frames", "centre", "once"})
+    unknown = sorted(set(wanted) - {"frames", "centre", "once", "pivot"})
     if unknown:
         raise ValueError(f"clips.json: {name}: unknown key {unknown[0]!r}")
     frames = manifest["frames"]
@@ -69,7 +70,10 @@ def clip_of(name: str, wanted: dict, manifest: dict, image: str) -> dict:
     if type(once) is not bool:
         raise ValueError(f"clips.json: {name}.once: must be true or false")
     width, height = manifest["source_size"]
-    pivot_x, pivot_y = manifest["pivot"]
+    pivot = wanted.get("pivot", manifest["pivot"])
+    if type(pivot) is not list or len(pivot) != 2 or any(type(value) is not int for value in pivot):
+        raise ValueError(f"clips.json: {name}.pivot: must be [x, y], whole pixels of the canvas")
+    pivot_x, pivot_y = pivot
     used = frames[first:last + 1]
     clip = {
         "image": image,

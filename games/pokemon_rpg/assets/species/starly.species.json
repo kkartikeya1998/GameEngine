@@ -3,7 +3,7 @@
   "types": ["normal", "flying"],
   "height": 0.3,
   "base": { "hp": 40, "attack": 55, "defense": 30, "spAttack": 30, "spDefense": 30, "speed": 60 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "wing_attack"],
   "baseExp": 49,
   "growth": "mediumSlow",
   "evolution": { "into": "staravia", "level": 7 },

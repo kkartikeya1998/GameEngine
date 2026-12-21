@@ -3,7 +3,7 @@
   "types": ["electric"],
   "height": 0.6,
   "base": { "hp": 55, "attack": 40, "defense": 40, "spAttack": 65, "spDefense": 45, "speed": 35 },
-  "moves": ["tackle"],
+  "moves": ["tackle", "thunder_shock"],
   "baseExp": 56,
   "growth": "mediumSlow",
   "evolution": { "into": "flaaffy", "level": 8 },

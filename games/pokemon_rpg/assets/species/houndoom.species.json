@@ -3,7 +3,7 @@
   "types": ["dark", "fire"],
   "height": 1.4,
   "base": { "hp": 75, "attack": 90, "defense": 50, "spAttack": 110, "spDefense": 80, "speed": 95 },
-  "moves": ["tackle", "flamethrower"],
+  "moves": ["tackle", "bite", "flamethrower"],
   "baseExp": 175,
   "growth": "slow",
   "drops": [{ "item": "potion", "chance": 0.25 }]

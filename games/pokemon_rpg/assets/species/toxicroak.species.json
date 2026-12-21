@@ -3,7 +3,7 @@
   "types": ["poison", "fighting"],
   "height": 1.3,
   "base": { "hp": 83, "attack": 106, "defense": 65, "spAttack": 86, "spDefense": 65, "speed": 85 },
-  "moves": ["tackle", "acid"],
+  "moves": ["tackle", "acid", "force_palm", "bite"],
   "baseExp": 172,
   "growth": "mediumFast",
   "drops": [{ "item": "potion", "chance": 0.25 }]

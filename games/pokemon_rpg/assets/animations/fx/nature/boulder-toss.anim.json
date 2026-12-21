@@ -1,0 +1,6 @@
+{
+  "pixelsPerTile": 64,
+  "clips": {
+    "impact": {"image": "assets://textures/fx/pvfx/nature/boulder-toss/sprite-sheet.png", "frame": [80, 56], "columns": 8, "strips": {"down": 6}, "durations": [3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9, 3.9], "loop": false, "offset": [-10, 22]}
+  }
+}

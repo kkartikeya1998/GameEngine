@@ -3,7 +3,7 @@
   "types": ["dragon"],
   "height": 0.3,
   "base": { "hp": 45, "attack": 50, "defense": 35, "spAttack": 55, "spDefense": 75, "speed": 40 },
-  "moves": ["tackle", "water_gun"],
+  "moves": ["tackle", "water_gun", "dragon_pulse"],
   "baseExp": 60,
   "growth": "slow",
   "evolution": { "into": "sliggoo", "level": 11 },
