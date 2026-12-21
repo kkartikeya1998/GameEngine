@@ -4,7 +4,7 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: WP03, ten moves
 
-On the branch `wild_pokemon`. First the owner's test results for WP02. Nothing else is needed. Size M; it can be split after the projectiles.
+On the branch `wild_pokemon`. WP01, WP02 and WP04a are done, their tests pass, and the owner has seen the sizes in the game. Nothing is needed from the owner. Size M; it can be split after the projectiles.
 
 **What.** The ten moves of [POKEMON.md §6](POKEMON.md#6-new-moves), without C++: each a file in `assets/moves/`, with its art from the PVFX pack. Then they go into the species files, in the order of the *Moves* column of §4.
 
@@ -24,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | WP01 | The circle from the edges | done | `0130ba87` | 2026-12-21 | |
-| WP02 | Sizes by height | done, tests pending | `a83e005a` | 2026-12-21 | All 70 Pokemon. The flock's territory and the Politoed's field in `viridian_forest` moved down, for a Fearow and health bars that stay inside the map |
+| WP02 | Sizes by height | done | `a83e005a` | 2026-12-21 | All 70 Pokemon. The flock's territory and the Politoed's field in `viridian_forest` moved down, for a Fearow and health bars that stay inside the map |
 | WP03 | Moves | todo | | | The types came with WP04a. The new moves go into the species files, in the order of POKEMON.md §4 |
 | WP04a | The species data and the types | done | `2d746300` | 2026-12-21 | Brought forward by the owner. 58 species: 33 planned, 25 other stages. The last five (Spheal's and Sneasel's lines) followed after the owner had downloaded them |
 | WP04 | Countryside and swamp: looked at | todo | | | After WP02 |
@@ -58,7 +58,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-21 | WP02 | The owner's tests pass for WP01 and WP04a. Spheal, Sneasel and their stages added. The scale's limit is a tanh (D220). Debug and Release build without warnings; the tests weren't run. `preview_scene.py --check`: everything can be reached in all 17 maps with the player's new box |
+| 2026-12-21 | WP02 | The owner's tests pass for WP01 and WP04a. Spheal, Sneasel and their stages added. The scale's limit is a tanh (D220). Debug and Release build without warnings; the owner's tests pass and the sizes look good to them. `preview_scene.py --check`: everything can be reached in all 17 maps with the player's new box |
 | 2026-12-21 | WP01, WP04a | The circle is measured between the bodies. Then the owner asked for the species data of the sprites they had downloaded: types, 53 species, the import. Debug and Release build without warnings; the tests weren't run. The shipped tests' rules on sprites, clips, boxes and references were checked with a script |
 | 2026-12-21 | Planning | The owner agreed to the plan, with three swaps (Muk, Lapras, Dratini), and answered D213, D215 and D218. The import script reads Muk and Dratini too. WP01 looked up in the source and made smaller: only the fighters' circle changes |
 | 2026-12-21 | Planning | Plan and list written from the source and PokeAPI. The import script was tried on copies of all 33 folders outside the project. No code changed, nothing built, no tests run |
