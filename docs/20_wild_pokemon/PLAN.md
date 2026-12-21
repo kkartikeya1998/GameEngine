@@ -126,7 +126,7 @@ Each fits one session with room to spare. S is a few files, M is a system with i
 | **WP07** ⚑ | **The team as data.** `PartyComponent` and `PartyService` (`add`, `lead`, `release`, the limit), the only code that changes it; it goes from map to map. Changing the leader changes the player's Pokemon, with `FreeSpot`. Event `PartyChanged`. Debug F9 adds one and F10 changes the leader, to try it before there is a ball | M |
 | **WP08** | **The throw.** P in both keymaps, `throwBall` in the actor's intent, `ThrownBallComponent` and `ThrownBallSystem` (pure): the arc, the spin, the shadow, the hit, the bounce on the ground. For now it falls off everyone it hits, and lies there. Uses up a ball; `capture` in `game.json` | M |
 | **WP09** | **Catching outside a battle.** `CaptureService`: takes the hit one out of the world and into the team. The picture: red for half a second (D228), into the ball, which falls and bounces as any other, "Caught Mareep!". A member of a flock too: another one leads then | M |
-| **WP10** ⚑ | **Catching in a battle.** `BattleDirector::withdraw`, `BattleOutcome::Caught`, an optional branch `caught` of the step `battle` and its line in the wild scripts. Who waits in reserve joins, as after a faint. A trained one can't be caught | M |
+| **WP10** ⚑ | **Catching in a battle.** Who waits in reserve too (D229). `BattleDirector::withdraw`, `BattleOutcome::Caught`, an optional branch `caught` of the step `battle` and its line in the wild scripts. Who waits in reserve joins, as after a faint. A trained one can't be caught | M |
 
 ### Part 4: the team
 

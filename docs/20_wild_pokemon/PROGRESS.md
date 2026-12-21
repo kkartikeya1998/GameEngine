@@ -2,23 +2,17 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP10, catching in a battle ⚑
+## Next step: WP11, the team screen
 
-On the branch `wild_pokemon`. WP01 to WP09 are done: the owner's tests pass, and catching outside a battle looks good to them. WP10 is size M.
+On the branch `wild_pokemon`. WP01 to WP09 are done. WP10 is built and its tests are pending: the owner runs them, with the 85 tests that `ctest` left out before. WP11 is size M.
 
-**What** ([PLAN.md](PLAN.md#throwing-and-catching), D213 to D215, D228). A wild opponent that is hit leaves the roster without a defeat: no exp, no drops. Who waits in reserve joins, as after a faint. If it was the last one, the battle ends as `Caught`, with an optional branch `caught` of the
-step `battle` and its line in the wild scripts. A trained one can't be caught.
+**What** ([PLAN.md](PLAN.md#part-4-the-team), D215, D225). On T, like the inventory: picture, name, level and HP of each in the team. Make one the leader, change the order, release one (asked first). Closed in a battle.
 
 **Looked up in the source:**
-- **What stops it today:** `CaptureService::tryCatch` refuses whoever is in a battle (`BattleQuery::inBattle`). It knows no `BattleDirector`.
-- **Leaving the roster:** `BattleDirector::defeat` erases the entry, calls `release` (which puts a dash back), makes the picture, publishes `OpponentDefeated` and destroys a wild one. `withdraw(opponent)` needs the first two.
-- **The end:** `settle` decides it. An empty roster without a defeat is `Aborted` there, and with one `Won`; it needs to know that the last one was withdrawn. It also calls `fillUp`, so the next reserve joins by itself.
-- **`Aborted` today** is also what happens to an opponent that other code destroys (D130). `Caught` is not that.
-- **The outcome:** `BattleOutcome` in `BattleEvents.h`, its name in `BattleDirector.cpp`, the switch in `StepHandlers.cpp`, the lists `won`, `lost`, `fled` in `StepRegistry.cpp` (read and validated). `conclude` waits for the picture of a faint only after `Won` and `Lost` (D186).
-- **The order:** `ThrownBall` runs after `BattleResolve` and `Direction` in the step, so a hit by a move in the same step comes first.
-- **The scripts:** `wild_battle`, `wild_ambush`, `swarm_battle`, `swarm_ambush`.
-
-**To say to the owner before it is built:** what a battle that ended with a catch says (proposal: "Gotcha! It is in your team now."), and whether one that waits in reserve can be caught (proposal: yes, as one that fights).
+- **The model:** `InventoryState` (a `Panel`, a `UiContext`, the service, the player's id; `stillsBelow`), opened by `OpenInventoryCommand` on I. `GameplayBindings.cpp` has the keys: I is in the keymap both modes share, so T belongs in that of the exploration only.
+- **The leader:** through `GameSession::changeLeader`, not `PartyService::lead`: it refuses during a battle or a script. `lead` also refuses in a jump, in a move and while hurt, so the screen must say so or not open then.
+- **Missing:** `PartyService` has `add`, `lead` and `release`, but nothing that changes the order of those who wait.
+- **Releasing:** the leader can't be released (`release` counts only those who wait).
 
 ## Status
 
@@ -36,7 +30,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP07 | The team as data ⚑ | done | `ee80caa1` | 2026-12-22 | `PartyService`, `CreatureRecord`, F9 and F10. The moves go from map to map too (D225) |
 | WP08 | The throw | done | `954690a0` | 2026-12-22 | `CaptureService`, `ThrownBallSystem`, P. The first ten balls come from the fox in `viridian_forest` (D226); how the ball flies: D227 |
 | WP09 | Catching outside a battle | done | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
-| WP10 | Catching in a battle ⚑ | todo | | | |
+| WP10 | Catching in a battle ⚑ | done, tests pending | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
 | WP11 | The team screen | todo | | | |
 | WP12 | The team fights ⚑ | todo | | | |
 | WP13 | The whole way | todo | | | |
@@ -56,7 +50,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP05 | A box wider than 0.4 tiles doesn't fit on the stairs of the platforms, so a Blastoise can't reach the 13 items on them, in `countryside/route_1` and `route_2`, `frozen/route_1` and `route_2`, `swamp/route_1` and `route_2`, `volcano/route_1` and `village`. WP02 checked the maps with the Squirtle's box only | Fixed in WP06 (D223) |
 | WP05 | A Dragonair or an Onix as the player doesn't fit on some arrivals of the old `route_1` (`from_viridian_forest`). The game moves who doesn't fit to a free place within a tile; `preview_scene.py --check` says it without failing | Looked at in WP07: of all 70 at all arrivals, ten don't fit exactly and are moved by at most 9 px. A test holds it below a quarter of a tile |
 | WP04 | Sentret stands on its tail and walks on all fours, so its health bar floats 0.32 tiles above its head while it walks (Charmeleon's 0.24, most others' below 0.15). One anchor per clip would be C++; left as it is | – |
-| WP08 | `ctest` never runs the 88 test cases with a `;` in their name (86 of the game's, 2 of the engine's) and reports them as passed: CMake splits the name there, and doctest finds no case for either half. The test programs themselves run them all | Ask the owner: rename them, and have `add_project_tests` fail on such a name |
+| WP08 | `ctest` never runs the 88 test cases with a `;` in their name (86 of the game's, 2 of the engine's) and reports them as passed: CMake splits the name there, and doctest finds no case for either half. The test programs themselves run them all | Fixed before WP10 (`c01efaad`), as the owner agreed: the 85 there were left are renamed, and `tools/check_test_names.cmake` fails the build on such a name |
 | WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team. No wild one starts near the edge | WP12 |
 
 ## Session log
@@ -65,6 +59,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the tests and the game weren't run |
 | 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the owner's tests pass and the catch looks good to them. The tests with a `;` in their name (above) are still open |
 | 2026-12-22 | WP08 | The throw, without a catch yet. The owner's tests pass for WP07 and the game looks good to them. They answered both open questions: the fox gives the ten balls, and a ball lies at the nearest free spot. Debug and Release build without warnings; the owner's first `ctest` run failed in one test, on a fixture without its font. Fixed, and the tests that `ctest` leaves out found by it |
 | 2026-12-22 | WP07 | The team without a screen. A record has the five components a creature has; the `creature` component, F9 and later a caught one are made from it. The new leader and the old one change places. Arrivals tried with a script for all 70: nobody gets stuck. Debug and Release build without warnings; the tests and the game weren't run |
