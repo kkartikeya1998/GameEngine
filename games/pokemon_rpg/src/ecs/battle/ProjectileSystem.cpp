@@ -15,7 +15,7 @@
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -58,8 +58,7 @@ namespace
         {
             if (combatant.side == projectile.side)
                 return;
-            const auto *elevation = registry.get<ElevationComponent>(id);
-            const Volume target = CollisionQuery::volumeOf(collision, at.x, at.y, elevation ? elevation->z : 0.f);
+            const Volume target = CollisionQuery::volumeOf(collision, at.x, at.y, ElevationQuery::zOf(registry, id));
             if (!target.span.overlaps(span))
                 return;
             const float t = MoveMotionSystem::sweepEntry(box, delta, target.footprint);

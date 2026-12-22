@@ -1,6 +1,6 @@
 # Physics toolkit plan
 
-Status: **planned**, not started (2026-12-22). Progress: [PROGRESS.md](PROGRESS.md). Why: [README.md](README.md). Decisions: D234–D238 in
+Status: **in progress** (from 2026-12-22). Progress: [PROGRESS.md](PROGRESS.md). Why: [README.md](README.md). Decisions: D234–D238 in
 [DECISIONS.md](../02_refactor/DECISIONS.md). Branch: `physics`. Commits: `[Physics PHNN] <summary>`. ⚑ marks a public API change of the engine.
 The general step rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 

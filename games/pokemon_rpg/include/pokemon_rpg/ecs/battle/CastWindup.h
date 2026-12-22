@@ -11,7 +11,7 @@
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 
 namespace pokemon_rpg
@@ -48,9 +48,8 @@ std::optional<CastRelease> aimCast(engine::Registry &registry, engine::EntityID 
     if (auto *velocity = registry.get<engine::VelocityComponent>(id);
         velocity && registry.has<MovementStateComponent>(id))
         *velocity = engine::VelocityComponent{state.dir.x, state.dir.y};
-    const auto *elevation = registry.get<ElevationComponent>(id);
     return CastRelease{id, combatant->side, ActorAction::usingMove(&action)->move, centre,
-                       elevation ? elevation->z : 0.f};
+                       ElevationQuery::zOf(registry, id)};
 }
 
 // Runs the windup of every action whose motion is a TState (with `dir`, `aim` and

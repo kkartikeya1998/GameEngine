@@ -6,7 +6,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "pokemon_rpg/ecs/graphics/Picture.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -34,10 +34,9 @@ std::optional<CatchEffect::Pose> CatchEffect::poseOf(const Registry &registry, E
     const auto *position = registry.get<PositionComponent>(id);
     if (!caught || !lifetime || !position)
         return std::nullopt;
-    const auto *elevation = registry.get<ElevationComponent>(id);
     const float t = std::clamp(1.f - lifetime->remainingSeconds / caught->seconds, 0.f, 1.f);
     const float way = t * t;
-    const Vec2f foot{position->x, position->y - (elevation ? elevation->z : 0.f)};
+    const Vec2f foot{position->x, position->y - ElevationQuery::zOf(registry, id)};
     return Pose{1.f - way, (caught->into - foot) * way};
 }
 

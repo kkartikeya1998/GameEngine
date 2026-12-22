@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+
 #include "engine/ecs/Registry.h"
 #include "engine/math/AABB.h"
 #include "pokemon_rpg/world/Floor.h"
@@ -20,6 +22,10 @@ namespace CollisionQuery {
     // The volume of an entity's box at (x, y, z): its collider, or a point
     // footprint of unbounded height without one.
     Volume volumeOf(const engine::CollisionComponent* collider, float x, float y, float z = 0.f);
+
+    // The volume of `id` where it is now: volumeOf its collider, or of none, at its
+    // position and its z (ElevationQuery::zOf). None without a position.
+    std::optional<Volume> bodyOf(const engine::Registry& registry, engine::EntityID id);
 
     // The span of volumeOf alone, for a footprint the caller has already.
     ZSpan spanOf(const engine::CollisionComponent* collider, float z = 0.f);

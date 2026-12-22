@@ -8,8 +8,6 @@
 #include <vector>
 
 #include "engine/ecs/Registry.h"
-#include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
@@ -25,15 +23,14 @@
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
 using engine::AABB;
-using engine::CollisionComponent;
 using engine::EntityID;
-using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
 using engine::Vec2f;
@@ -54,12 +51,8 @@ namespace
     // The entity's box: its collider, or a point at its position without one.
     std::optional<AABB> boxOf(const Registry &registry, EntityID id)
     {
-        const auto *pos = registry.get<PositionComponent>(id);
-        if (!pos)
-            return std::nullopt;
-        if (const auto *collision = registry.get<CollisionComponent>(id))
-            return collision->resolve(pos->x, pos->y);
-        return AABB{pos->x, pos->y, 0.f, 0.f};
+        const std::optional<Volume> body = CollisionQuery::bodyOf(registry, id);
+        return body ? std::optional<AABB>(body->footprint) : std::nullopt;
     }
 
     Vec2f centreOf(const AABB &box) { return {box.x + box.width / 2.f, box.y + box.height / 2.f}; }
@@ -287,8 +280,7 @@ namespace
     {
         if (move.kind == AIMove::Kind::Dash || move.kind == AIMove::Kind::Wave)
             return true;
-        const auto *elevation = scene.registry.get<ElevationComponent>(id);
-        const float z = elevation ? elevation->z : 0.f;
+        const float z = ElevationQuery::zOf(scene.registry, id);
         return MovePath::isClear(scene.registry, scene.navigation, scene.spatial, ZSpan{z + move.bottom, z + move.top},
                                  from, to);
     }

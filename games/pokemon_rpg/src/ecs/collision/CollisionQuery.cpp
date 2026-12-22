@@ -5,6 +5,7 @@
 #include "pokemon_rpg/ecs/battle/BattleQuery.h"
 #include "pokemon_rpg/ecs/graphics/SpriteDepth.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
@@ -18,13 +19,6 @@ using engine::SpriteAssetComponent;
 
 namespace
 {
-    // An entity's elevation: 0 without an ElevationComponent (props, items).
-    float elevationOf(const Registry& registry, EntityID id)
-    {
-        const auto* elevation = registry.get<ElevationComponent>(id);
-        return elevation ? elevation->z : 0.f;
-    }
-
     // Whether the two pass through each other (D181): one is in the running battle,
     // the other a Pokemon (it has an ElevationComponent) that isn't.
     bool passEachOther(const Registry& registry, EntityID a, EntityID b)
@@ -56,6 +50,14 @@ Volume volumeOf(const CollisionComponent* collider, float x, float y, float z)
     return collider ? volumeOf(*collider, x, y, z) : Volume{AABB{x, y, 0.f, 0.f}, spanOf(nullptr, z)};
 }
 
+std::optional<Volume> bodyOf(const Registry& registry, EntityID id)
+{
+    const auto* position = registry.get<PositionComponent>(id);
+    if (!position)
+        return std::nullopt;
+    return volumeOf(registry.get<CollisionComponent>(id), position->x, position->y, ElevationQuery::zOf(registry, id));
+}
+
 bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Volume& volume, EntityID self,
                    const Volume* from)
 {
@@ -66,7 +68,7 @@ bool isAreaBlocked(const Registry& registry, const SpatialIndex& index, const Vo
         const auto* position = registry.get<PositionComponent>(id);
         if (!collision || !position || !collision->solid)
             return false; // destroyed since the rebuild, or a trigger (ground items, warps): never blocks
-        const Volume other = volumeOf(*collision, position->x, position->y, elevationOf(registry, id));
+        const Volume other = volumeOf(*collision, position->x, position->y, ElevationQuery::zOf(registry, id));
         if (!volume.intersects(other) || passEachOther(registry, self, id))
             return false;
         return !(from && registry.has<ElevationComponent>(id) && from->intersects(other));
@@ -83,7 +85,7 @@ Floor floorUnder(const Registry& registry, const SpatialIndex& index, const Volu
         const auto* position = registry.get<PositionComponent>(id);
         if (!collision || !position || !collision->solid || registry.has<ElevationComponent>(id))
             return false;
-        const Volume box = volumeOf(*collision, position->x, position->y, elevationOf(registry, id));
+        const Volume box = volumeOf(*collision, position->x, position->y, ElevationQuery::zOf(registry, id));
         const float top = box.span.top;
         // Unbounded boxes have no top to stand on; a top above the feet is in the way, not under them.
         if (top == kUnbounded || top > volume.span.bottom || !volume.footprint.intersects(box.footprint))

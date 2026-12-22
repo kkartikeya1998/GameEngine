@@ -12,7 +12,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -48,8 +48,7 @@ namespace AreaHits
         {
             if (combatant.side == area.side || std::ranges::find(area.hit, id) != area.hit.end())
                 return;
-            const auto *elevation = registry.get<ElevationComponent>(id);
-            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, elevation ? elevation->z : 0.f);
+            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
             const std::optional<NoEffectReason> noEffect = noEffectOn(id);
             if ((!noEffect && !target.span.overlaps(span)) || !covers(id, target))
                 return;

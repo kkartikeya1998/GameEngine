@@ -15,7 +15,7 @@
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
@@ -111,13 +111,6 @@ namespace
         ActorAction::finish(action);
     }
 
-    // An entity's z: its ElevationComponent's, or 0 without one.
-    float zOf(const Registry &registry, EntityID id)
-    {
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        return elevation ? elevation->z : 0.f;
-    }
-
     struct Contact
     {
         EntityID target;
@@ -140,7 +133,7 @@ namespace
             const auto *otherBox = registry.get<CollisionComponent>(other);
             if (!combatant || combatant->side == side || !otherPos || !otherBox)
                 return false;
-            if (!CollisionQuery::spanOf(otherBox, zOf(registry, other)).overlaps(hitSpan))
+            if (!CollisionQuery::spanOf(otherBox, ElevationQuery::zOf(registry, other)).overlaps(hitSpan))
                 return false; // out of reach: jumped over the dash (D85)
             const float t = MoveMotionSystem::sweepEntry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
             if (t >= 0.f && (!best || t < best->t)) // ids come in ascending order: a tie keeps the lower
@@ -168,7 +161,7 @@ namespace
         const Traversal modes = LocomotionRules::profileOf(registry, id).passable;
         // A dasher is grounded or hovering (BattleDirector refuses a move in an arc), and
         // MovementSystem leaves its z alone while it dashes: the reach is measured from there (D114).
-        const float z = zOf(registry, id);
+        const float z = ElevationQuery::zOf(registry, id);
         const ZSpan hitSpan{z, z + dash.reach};
 
         const float step = std::min(dash.speed * dt, dash.maxDistance - dash.travelled);

@@ -1,6 +1,6 @@
 # The engine gets a physics toolkit, not a physics engine
 
-Status: **the toolkit is planned, and Mover is the likely next change** (2026-12-22). No code has changed yet. Checked against `251a7e60`.
+Status: **the toolkit is being built, and Mover is the likely next change** (2026-12-22). This file describes the code before PH01, checked against `251a7e60`.
 
 | Document | Role |
 |---|---|

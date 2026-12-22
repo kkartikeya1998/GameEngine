@@ -11,6 +11,7 @@
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
@@ -83,8 +84,7 @@ namespace
             return false;
         const auto *collision = registry.get<CollisionComponent>(cone.attacker);
         const Vec2f centre = MoveMotionSystem::centreOf(collision, *registry.get<PositionComponent>(cone.attacker));
-        const auto *elevation = registry.get<ElevationComponent>(cone.attacker);
-        cone.z = elevation ? elevation->z : 0.f;
+        cone.z = ElevationQuery::zOf(registry, cone.attacker);
         cone.dir = ActorAction::motion<ConeState>(action)->dir;
         const Vec2f tip = tipOf(collision, centre, cone.dir);
         pos = PositionComponent{tip.x, tip.y};

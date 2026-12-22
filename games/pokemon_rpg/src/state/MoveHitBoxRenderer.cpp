@@ -21,7 +21,7 @@
 #include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/state/BattleAreaRenderer.h"
 #include "pokemon_rpg/world/Volume.h"
 
@@ -117,8 +117,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         const auto *dash = ActorAction::motion<DashState>(&action);
         if (!dash || dash->phase != DashPhase::Out)
             return;
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        const float z = elevation ? elevation->z : 0.f;
+        const float z = ElevationQuery::zOf(registry, id);
         submitBox(renderSystem, collision.resolve(pos.x, pos.y), ZSpan{z, z + dash->reach}, pos.y);
     });
 }

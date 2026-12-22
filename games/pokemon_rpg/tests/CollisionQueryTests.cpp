@@ -1,9 +1,10 @@
-// Tests for CollisionQuery (pokemon_rpg/ecs/collision/CollisionQuery.h): volumeOf, and
+// Tests for CollisionQuery (pokemon_rpg/ecs/collision/CollisionQuery.h): volumeOf, bodyOf, and
 // isAreaBlocked over the spatial index, which must give the brute-force answer (S29, D39)
 // and compare heights (docs/10_height, H01); floorUnder, and other entities' elevation (H03).
 #include <doctest/doctest.h>
 
 #include <limits>
+#include <optional>
 #include <random>
 #include <vector>
 
@@ -196,6 +197,53 @@ TEST_SUITE("CollisionQuery")
         CHECK(point.span.bottom == 3.f);
         CHECK(point.span.top == kUnbounded);
         CHECK(CollisionQuery::spanOf(nullptr, 3.f).top == kUnbounded);
+    }
+
+    TEST_CASE("bodyOf is the collider at the entity's position and height")
+    {
+        Registry registry;
+        const EntityID id = registry.create();
+        registry.add<PositionComponent>(id, 100.f, 50.f);
+        CollisionComponent &box = registry.add<CollisionComponent>(id, 2.f, -3.f, 20.f, 10.f);
+        box.offsetZ = 4.f;
+        box.sizeZ = 16.f;
+        const AABB footprint = box.resolve(100.f, 50.f);
+
+        const std::optional<Volume> grounded = CollisionQuery::bodyOf(registry, id); // no elevation: z 0
+        REQUIRE(grounded);
+        CHECK(grounded->span.bottom == 4.f);
+        CHECK(grounded->span.top == 20.f);
+
+        registry.add<ElevationComponent>(id).z = 8.f;
+        const std::optional<Volume> raised = CollisionQuery::bodyOf(registry, id);
+        REQUIRE(raised);
+        CHECK(raised->footprint.x == footprint.x);
+        CHECK(raised->footprint.y == footprint.y);
+        CHECK(raised->footprint.width == 20.f);
+        CHECK(raised->footprint.height == 10.f);
+        CHECK(raised->span.bottom == 12.f);
+        CHECK(raised->span.top == 28.f);
+    }
+
+    TEST_CASE("bodyOf is a point of every height without a collider, and none without a position")
+    {
+        Registry registry;
+        const EntityID id = registry.create();
+        registry.add<ElevationComponent>(id).z = 3.f;
+        CHECK_FALSE(CollisionQuery::bodyOf(registry, id));
+        registry.add<CollisionComponent>(id, 0.f, 0.f, T, T);
+        CHECK_FALSE(CollisionQuery::bodyOf(registry, id)); // a collider alone is nowhere
+        registry.remove<CollisionComponent>(id);
+
+        registry.add<PositionComponent>(id, 7.f, 9.f);
+        const std::optional<Volume> point = CollisionQuery::bodyOf(registry, id);
+        REQUIRE(point);
+        CHECK(point->footprint.x == 7.f);
+        CHECK(point->footprint.y == 9.f);
+        CHECK(point->footprint.width == 0.f);
+        CHECK(point->footprint.height == 0.f);
+        CHECK(point->span.bottom == 3.f);
+        CHECK(point->span.top == kUnbounded);
     }
 
     TEST_CASE("a box with a top blocks only the volumes its span overlaps")

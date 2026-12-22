@@ -50,22 +50,15 @@ namespace
         return (body.span.bottom + top) / 2.f;
     }
 
-    Volume bodyOf(const Registry &registry, EntityID id, const PositionComponent &pos)
-    {
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        return CollisionQuery::volumeOf(registry.get<CollisionComponent>(id), pos.x, pos.y,
-                                        elevation ? elevation->z : 0.f);
-    }
-
     // Calls fn(id, body) for every Pokemon (it has an elevation) but the thrower.
     template <typename Fn>
     void eachBody(const Registry &registry, EntityID thrower, Fn fn)
     {
         registry.each<ElevationComponent, PositionComponent, CollisionComponent>(
-            [&](EntityID id, const ElevationComponent &, const PositionComponent &pos, const CollisionComponent &)
+            [&](EntityID id, const ElevationComponent &, const PositionComponent &, const CollisionComponent &)
         {
             if (id != thrower)
-                fn(id, bodyOf(registry, id, pos));
+                fn(id, *CollisionQuery::bodyOf(registry, id)); // it has a position
         });
     }
 
@@ -233,7 +226,7 @@ ThrownBallComponent launch(const Registry &registry, EntityID thrower, Vec2f aim
                            float tileSize)
 {
     const float half = kSizeTiles * tileSize / 2.f;
-    const Volume body = bodyOf(registry, thrower, *registry.get<PositionComponent>(thrower));
+    const Volume body = *CollisionQuery::bodyOf(registry, thrower); // whoever throws has a position
     ThrownBallComponent ball;
     ball.thrower = thrower;
     ball.start = ball.from = middleOf(body.footprint);

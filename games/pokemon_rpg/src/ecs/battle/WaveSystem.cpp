@@ -11,7 +11,7 @@
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -31,12 +31,6 @@ namespace
         WaveComponent wave;
         Vec2f centre;
     };
-
-    float zOf(const Registry &registry, EntityID id)
-    {
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        return elevation ? elevation->z : 0.f;
-    }
 
     // Runs the windups down; the waves that are let go in this step.
     std::vector<Release> cast(Registry &registry, float dt)
@@ -92,7 +86,7 @@ namespace
         {
             if (combatant.side == wave.side || std::ranges::find(wave.hit, id) != wave.hit.end())
                 return;
-            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, zOf(registry, id));
+            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
             if (!target.span.overlaps(span) || !HitShape::convexOverlaps(swept, target.footprint))
                 return;
             wave.hit.push_back(id);
