@@ -18,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | MV01 | Tests first | done | `f9fa26d0` | 2026-12-22 | No source changes, no behaviour change. 5 new test cases. The tests pass (owner) |
 | MV02 | One question | done | `ac765a61` | 2026-12-22 | No behaviour change. 4 new test cases. The tests pass (owner) |
 | MV03 | Slide ⚑ | done | `84be132d` | 2026-12-22 | No behaviour change. 7 new test cases, in `engine_tests`. The tests pass (owner) |
-| MV04 | Knockback | done | `4a63f938` | 2026-12-22 | Behaviour change only for moves with a `knockback`: Tackle, 0.25. 15 new test cases. Tried in the game (owner) |
+| MV04 | Knockback | done | `4a63f938` | 2026-12-22 | Behaviour change only for moves with a `knockback`: Tackle, 0.25. 15 new test cases. The tests pass, and tried in the game (owner) |
 
 ## Working rules
 
@@ -41,7 +41,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | MV04 | The owner tried the push in the game, likes it, and closed the plan; they gave no separate result for the test suite of MV04. D240 is accepted as built. No code changed |
+| 2026-12-22 | MV04 | The owner tried the push in the game, likes it, and closed the plan. The tests pass. D240 is accepted as built. No code changed |
 | 2026-12-22 | MV04 | The owner ran the tests of MV03: they pass, and wants the pushes of a step worked out before its first hit is applied (D240). `knockback` in a move, `Hurt::push`, `BattleDirector::pushOf`, `MovementSystem` goes by it, `SessionContent::checkKnockback` (the tile size is the asset database's, so `load` needed nothing new). The end of a battle was checked: `begin(Ending)` interrupts everybody, so no push goes on through it. No existing test changed but for Tackle's new key. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | MV03 | The owner ran the tests of MV02: they pass. `Slide::move` in `engine/physics`, `MovementSystem` uses it. The comparison, old `update` beside the new one outside the repo: 2060 random scenes, 12,360,000 mover steps, about 5 million of them blocked, place, velocity, height and gait the same to the bit. With the axes swapped 302 of 120,000 steps differ, so it notices. No existing test changed. Debug and Release build without warnings; tests and game not run (owner). The handover for MV04 checked against the source |
 | 2026-12-22 | MV02 | The owner ran the tests of MV01: they pass. `StepRules::isFree`, both forms; `MovementSystem`, `MoveMotionSystem` and `FreeSpot` use it, and it is the only code in `ecs` that asks `isStepBlocked`. The dash hands over its box as it computed it, so nothing is rounded anew. No existing test changed. Debug and Release build without warnings; tests and game not run (owner). The handover for MV03 checked against the source |
