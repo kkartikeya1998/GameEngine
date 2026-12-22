@@ -7,7 +7,8 @@
 // ends a battle by setting a side's HealthComponent to 0. A battle with a venue
 // (trainer_battle T01): its phases, and its calls to a stand-in stage
 // (TestBattleStage). Species, types and moves come from fixtures/creatures/, a type
-// that does nothing to normal ones and its move Lick from fixtures/immunity/.
+// that does nothing to normal ones and its move Lick from fixtures/immunity/, and Shove, a Tackle that
+// pushes half a tile, from fixtures/knockback/.
 #include <doctest/doctest.h>
 
 #include <cstddef>
@@ -158,7 +159,7 @@ namespace
     struct Fixture
     {
         GameConfig cfg = config();
-        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures", "immunity"});
+        std::unique_ptr<AssetDatabase> assets = TestAssets::makeAssets({"creatures", "immunity", "knockback"});
         Random random{1};
         Registry registry;
         EventBus events;
@@ -247,6 +248,9 @@ namespace
         {
             return MoveHit{attacker, target, assets->handle<MoveMetadata>(move)};
         }
+
+        // What pushes `id` (D240).
+        Vec2f pushOf(EntityID id) const { return ActorAction::pushOf(registry.get<ActionComponent>(id)); }
 
         int hp(EntityID id) const { return registry.get<HealthComponent>(id)->currentHP; }
 
@@ -1120,6 +1124,100 @@ TEST_SUITE("BattleDirector")
         hits = {f.hit(f.wild, f.player)};
         f.director->resolveHits(hits);
         CHECK(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+    }
+
+    TEST_CASE("a move with a knockback pushes its target away from the attacker, that far in the time it is hurt (D240)")
+    {
+        Fixture f;
+        f.readyToFight();
+        *f.registry.get<PositionComponent>(f.wild) = PositionComponent{60.f, 80.f}; // 100 px away
+        f.startWild();
+        const float speed = 0.5f * kTile / f.cfg.battle.hurtTime; // px/s
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild, "shove")};
+        f.director->resolveHits(hits);
+        CHECK(f.pushOf(f.wild).x == doctest::Approx(0.6f * speed));
+        CHECK(f.pushOf(f.wild).y == doctest::Approx(0.8f * speed));
+        CHECK(f.pushOf(f.player) == Vec2f{0.f, 0.f});
+        CHECK(f.registry.get<VelocityComponent>(f.wild)->vx == 0.f);
+
+        hits = {f.hit(f.wild, f.player, "shove")}; // the opponent's too
+        f.director->resolveHits(hits);
+        CHECK(f.pushOf(f.player).x == doctest::Approx(-0.6f * speed));
+
+        hits = {f.hit(f.player, f.wild)}; // a Tackle here has none: it replaces the push
+        f.director->resolveHits(hits);
+        REQUIRE(ActorAction::isHurt(f.registry.get<ActionComponent>(f.wild)));
+        CHECK(f.pushOf(f.wild) == Vec2f{0.f, 0.f});
+    }
+
+    TEST_CASE("the push goes from middle to middle, not from feet to feet")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.registry.get<CollisionComponent>(f.wild)->height = 48.f; // its middle is 16 px higher than the player's
+        f.startWild();
+        std::vector<MoveHit> hits{f.hit(f.player, f.wild, "shove")};
+        f.director->resolveHits(hits);
+        CHECK(f.pushOf(f.wild).x > 0.f);
+        CHECK(f.pushOf(f.wild).y == doctest::Approx(f.pushOf(f.wild).x * -16.f / 128.f));
+    }
+
+    TEST_CASE("nobody is pushed by one at the same place, or by a move without effect")
+    {
+        Fixture f;
+        f.readyToFight();
+        f.startWild();
+        MoveHit nothing = f.hit(f.player, f.wild, "shove");
+        nothing.noEffect = NoEffectReason::Flying;
+        std::vector<MoveHit> hits{nothing};
+        f.director->resolveHits(hits);
+        CHECK(f.pushOf(f.wild) == Vec2f{0.f, 0.f});
+
+        *f.registry.get<PositionComponent>(f.wild) = *f.registry.get<PositionComponent>(f.player);
+        hits = {f.hit(f.player, f.wild, "shove")};
+        f.director->resolveHits(hits);
+        REQUIRE(ActorAction::isHurt(f.registry.get<ActionComponent>(f.wild)));
+        CHECK(f.pushOf(f.wild) == Vec2f{0.f, 0.f});
+    }
+
+    TEST_CASE("a trade pushes both from where they stood at the hit, whichever comes first (D106, D240)")
+    {
+        for (const bool playerFirst : {true, false})
+        {
+            CAPTURE(playerFirst);
+            Fixture f;
+            f.readyToFight();
+            f.startWild();
+            REQUIRE(f.director->useMove(f.player, 0, {0.f, 100.f}).ok());
+            f.step();
+            f.step();
+            const Vec2f to{2.f * kTile, -f.registry.get<PositionComponent>(f.player)->y}; // from the player to the wild one
+            REQUIRE(to.y < 0.f);
+            std::vector<MoveHit> hits{f.hit(f.player, f.wild, "shove"), f.hit(f.wild, f.player, "shove")};
+            if (!playerFirst)
+                std::swap(hits[0], hits[1]);
+            f.director->resolveHits(hits);
+
+            CHECK(f.registry.get<PositionComponent>(f.player)->y == 0.f); // back at its origin
+            CHECK(f.pushOf(f.wild).x > 0.f);
+            CHECK(f.pushOf(f.wild).y == doctest::Approx(f.pushOf(f.wild).x * to.y / to.x));
+            CHECK(f.pushOf(f.player).x == doctest::Approx(-f.pushOf(f.wild).x));
+            CHECK(f.pushOf(f.player).y == doctest::Approx(-f.pushOf(f.wild).y));
+        }
+    }
+
+    TEST_CASE("a push ends with the battle: in the step it is decided, not after its Ending (D240)")
+    {
+        Fixture f;
+        f.cfg.battle.ending = 0.5f;
+        f.readyToFight();
+        f.startWild();
+        f.setHP(f.wild, 1);
+        std::vector<MoveHit> hits{f.hit(f.wild, f.player, "shove"), f.hit(f.player, f.wild, "shove")};
+        f.director->resolveHits(hits);
+        REQUIRE(f.director->phase() == BattlePhase::Ending);
+        CHECK_FALSE(ActorAction::isHurt(f.registry.get<ActionComponent>(f.player)));
+        CHECK(f.pushOf(f.player) == Vec2f{0.f, 0.f});
     }
 
     TEST_CASE("Hurt runs down with the cooldowns in update and ends Ready")

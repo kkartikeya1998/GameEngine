@@ -31,8 +31,8 @@ struct ActorConstraints
     // Its action moves it (a dash): MovementSystem leaves it alone, its jump
     // press is dropped and its z waits, and its brain doesn't steer it.
     bool motionDriven = false;
-    // Its move and jump requests are ignored (it stands), but its z still
-    // falls and lands: a hurt actor (D105). Its brain doesn't steer it.
+    // Its move and jump requests are ignored (it stands, or goes where a hit pushes
+    // it, D240), but its z still falls and lands: a hurt actor (D105). Its brain doesn't steer it.
     bool moveLocked = false;
     ActionRefusal actionStart = ActionRefusal::None;
     // A jump press may take off (whether it can now is VerticalMotion's):

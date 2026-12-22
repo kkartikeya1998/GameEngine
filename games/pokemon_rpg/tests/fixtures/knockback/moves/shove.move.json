@@ -1,0 +1,1 @@
+{ "name": "Shove", "type": "normal", "category": "physical", "power": 40, "cooldown": 0.8, "knockback": 0.5, "motion": { "type": "dash", "range": 3, "speed": 14 } }

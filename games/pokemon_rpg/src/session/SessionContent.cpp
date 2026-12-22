@@ -209,6 +209,21 @@ std::vector<std::string> SessionContent::checkMoveEffects(const AssetDatabase &a
     return errors;
 }
 
+std::vector<std::string> SessionContent::checkKnockback(const AssetDatabase &assets, float hurtTime,
+                                                        const std::filesystem::path &assetRoot)
+{
+    std::vector<std::string> errors;
+    const float most = kMaxPush * hurtTime / static_cast<float>(assets.tileSize()); // tiles
+    assets.repository<MoveMetadata>().forEach([&](const std::string &id, const MoveMetadata &move)
+    {
+        if (move.knockback > most)
+            errors.push_back(std::format("{}: knockback: must be at most {:.3g} tiles with a battle.hurtTime of {:g} s (got {:g})",
+                                         (assetRoot / "moves" / (id + ".move.json")).generic_string(), most, hurtTime,
+                                         move.knockback));
+    });
+    return errors;
+}
+
 std::vector<std::string> SessionContent::checkDrops(const AssetDatabase &assets, const PrefabLibrary &prefabs,
                                                     const TeamDropConfig &teamDrops,
                                                     const std::filesystem::path &assetRoot)
@@ -255,6 +270,9 @@ SessionContent SessionContent::load(const std::filesystem::path &assetRoot, cons
     errors = checkMoveEffects(assets, assetRoot);
     if (!errors.empty())
         fail("Move effects", errors);
+    errors = checkKnockback(assets, manifest.battle.hurtTime, assetRoot);
+    if (!errors.empty())
+        fail("Knockback", errors);
     errors = checkDrops(assets, prefabs.value(), manifest.teamDrops, assetRoot);
     if (!errors.empty())
         fail("Drops", errors);

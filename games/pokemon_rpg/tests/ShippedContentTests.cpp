@@ -736,6 +736,7 @@ TEST_SUITE("ShippedContent")
         CHECK(tackle->category == MoveCategory::Physical);
         CHECK(tackle->power == 40);
         CHECK(tackle->cooldown == doctest::Approx(0.8f));
+        CHECK(tackle->knockback == 0.25f); // D240
         const auto *dash = dynamic_cast<const DashMotion *>(tackle->motion.get());
         REQUIRE(dash != nullptr);
         CHECK(dash->range == 1.f); // tiles (D60)

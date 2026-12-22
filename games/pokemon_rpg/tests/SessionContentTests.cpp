@@ -264,6 +264,27 @@ TEST_SUITE("SessionContent")
                   "root/moves/splash.move.json: effects.hit: the clip 'hit' of 'fx/splash' is played once and must not loop"});
     }
 
+    TEST_CASE("a knockback too fast for the time a hit hurts is an error of the move (D240)")
+    {
+        // 32 px a tile here: 480 px/s are 3 tiles in 0.2 s.
+        TempFolder folder("knockback_limit");
+        const auto move = [](const char *knockback)
+        {
+            return std::string(R"({"type": "normal", "category": "physical", "power": 40, "cooldown": 1, "knockback": )") +
+                   knockback + R"(, "motion": {"type": "dash", "range": 1, "speed": 5}})";
+        };
+        folder.write("moves/hard.move.json", move("2.9"));
+        folder.write("moves/too_hard.move.json", move("3.5"));
+        const std::string path = folder.path().string();
+        const auto assets = TestAssets::makeAssets({"creatures", path.c_str()});
+        REQUIRE(assets->tileSize() == 32);
+        CHECK(SessionContent::checkKnockback(*assets, 0.2f, "root") ==
+              std::vector<std::string>{"root/moves/too_hard.move.json: knockback: must be at most 3 tiles with a "
+                                       "battle.hurtTime of 0.2 s (got 3.5)"});
+        CHECK(SessionContent::checkKnockback(*assets, 0.3f, "root").empty()); // slower
+        CHECK(SessionContent::checkKnockback(*assets, 0.1f, "root").size() == 2);
+    }
+
     TEST_CASE("what can be dropped needs a prefab that can lie on the ground (BS07)")
     {
         const TestSession f;

@@ -9,6 +9,7 @@
 #include "engine/assets/metadata/AnimationSet.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
+#include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
@@ -34,6 +35,7 @@
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
+#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
@@ -58,6 +60,7 @@ using engine::AnimationComponent;
 using engine::AnimationSet;
 using engine::AssetDatabase;
 using engine::AssetHandle;
+using engine::CollisionComponent;
 using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
@@ -697,20 +700,42 @@ void BattleDirector::resolveHits(std::vector<MoveHit> &hits)
 {
     const unsigned battle = serial_;
     const bool fighting = phase_ == BattlePhase::Fighting;
+    // All of them before the first hit, which may put a dasher back at its origin:
+    // the order of a step's hits changes no direction (D106, D240).
+    std::vector<Vec2f> pushes;
+    pushes.reserve(hits.size());
     for (const MoveHit &hit : hits)
+        pushes.push_back(pushOf(hit));
+    for (std::size_t i = 0; i < hits.size(); ++i)
     {
+        const MoveHit &hit = hits[i];
         // No fighting, or an earlier hit ended it (and onDone may have started the
         // next battle). One that began a SendOut doesn't stop the rest: the hits
         // of one step are simultaneous (D106).
         if (!fighting || serial_ != battle || phase_ == BattlePhase::None || isDecided())
             break;
-        if (!apply(hit))
+        if (!apply(hit, pushes[i]))
             LOG_TRACE(std::format("BattleDirector: hit by {} on {} ignored", hit.attacker.index, hit.target.index));
     }
     hits.clear();
 }
 
-bool BattleDirector::apply(const MoveHit &hit)
+Vec2f BattleDirector::pushOf(const MoveHit &hit) const
+{
+    if (!hit.move.valid())
+        return {};
+    const float knockback = assets_.get(hit.move).knockback;
+    const auto *from = registry_.get<PositionComponent>(hit.attacker);
+    const auto *to = registry_.get<PositionComponent>(hit.target);
+    if (knockback <= 0.f || !from || !to)
+        return {};
+    const Vec2f away = MoveMotionSystem::directionTo(
+        MoveMotionSystem::centreOf(registry_.get<CollisionComponent>(hit.attacker), *from),
+        MoveMotionSystem::centreOf(registry_.get<CollisionComponent>(hit.target), *to), Vec2f{});
+    return away * (knockback * config_.tileSize / config_.battle.hurtTime);
+}
+
+bool BattleDirector::apply(const MoveHit &hit, Vec2f push)
 {
     if (!registry_.alive(hit.attacker) || !registry_.alive(hit.target) || !hit.move.valid())
         return false;
@@ -775,7 +800,7 @@ bool BattleDirector::apply(const MoveHit &hit)
         (void)settle(); // resolveHits checks itself whether the battle goes on
     }
     else
-        hurt(hit.target);
+        hurt(hit.target, push);
     return true;
 }
 
@@ -969,13 +994,13 @@ void BattleDirector::release(EntityID id)
     registry_.remove<BattleAIComponent>(id);
 }
 
-void BattleDirector::hurt(EntityID id)
+void BattleDirector::hurt(EntityID id, Vec2f push)
 {
     auto *action = registry_.get<ActionComponent>(id);
     if (!action)
         return; // a combatant made by hand: nothing to hurt
     const bool usingMove = ActorAction::usingMove(action) != nullptr;
-    const std::optional<Vec2f> at = ActorAction::hurt(*action, config_.battle.hurtTime);
+    const std::optional<Vec2f> at = ActorAction::hurt(*action, config_.battle.hurtTime, push);
     if (usingMove)
     {
         auto *combatant = registry_.get<CombatantComponent>(id);

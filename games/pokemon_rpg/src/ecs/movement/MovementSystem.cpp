@@ -4,6 +4,8 @@
 
 #include "engine/physics/Boxes.h"
 #include "engine/physics/Slide.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
@@ -73,17 +75,20 @@ namespace
         const float z = elevation ? elevation->z : 0.f;
 
         const float speed = movement->speed * (intent->sprint ? movement->sprintMultiplier : 1.f);
-        Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it stands (D105)
+        Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it doesn't walk (D105)
         const float lengthSq = move.x * move.x + move.y * move.y;
         if (lengthSq > 1.f)
             move *= 1.f / std::sqrt(lengthSq);
         const Vec2f walk = move * speed;
+        // A hurt one goes where the hit pushes it (D240). That isn't its velocity, which its
+        // facing follows, and no gait: a push turns nobody.
+        const Vec2f way = constraints.moveLocked ? ActorAction::pushOf(registry.get<ActionComponent>(id)) : walk;
         const auto isFree = [&](Vec2f from, Vec2f to)
         {
             return StepRules::isFree(navigation, Boxes::volumeOf(collision, from.x, from.y, z),
                                      Boxes::volumeOf(collision, to.x, to.y, z), id, profile.passable);
         };
-        const Slide::Result step = Slide::move({position->x, position->y}, walk * dt, isFree);
+        const Slide::Result step = Slide::move({position->x, position->y}, way * dt, isFree);
         position->x = step.at.x;
         position->y = step.at.y;
         velocity->vx = step.blockedX ? 0.f : walk.x; // blocked: faces along the free axis (D98)

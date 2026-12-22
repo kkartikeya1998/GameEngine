@@ -656,6 +656,43 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.registry.get<PositionComponent>(f.player)->x < x);
     }
 
+    TEST_CASE("who is hurt is pushed in its own turn, for as long as it is hurt, keeps its facing and is indexed where it ends (D240)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID wild = f.readyToFight();
+        EntityID pushed{};
+        SUBCASE("the player") { pushed = f.player; }
+        SUBCASE("an opponent") { pushed = wild; }
+        for (const EntityID id : {f.player, wild})
+        {
+            f.registry.add<VelocityComponent>(id);
+            f.registry.add<DirectionComponent>(id, engine::Direction::UP);
+            f.registry.add<MovementStateComponent>(id);
+            f.registry.add<FreeMovementComponent>(id, 60.f);
+        }
+        auto *position = f.registry.get<PositionComponent>(pushed);
+        const float edge = pushed == f.player ? T : T * 3.f; // its box ends 2 px short of this tile
+        position->x = edge - 2.f;
+        const float y = position->y;
+        f.registry.get<ActionComponent>(pushed)->state = Hurt{2.5f / 60.f, {300.f, 0.f}}; // three steps of 5 px
+        const auto x = [&] { return f.registry.get<PositionComponent>(pushed)->x; };
+
+        f.step();
+        CHECK(x() == doctest::Approx(edge + 3.f));
+        CHECK(f.spatial.query(AABB{edge + 8.f, y - 8.f, 4.f, 4.f}, [&](EntityID id) { return id == pushed; }));
+        f.step();
+        CHECK(f.registry.get<DirectionComponent>(pushed)->facing == engine::Direction::UP);
+        f.step();
+        CHECK(x() == doctest::Approx(edge + 13.f));
+        CHECK_FALSE(ActorAction::isHurt(f.registry.get<ActionComponent>(pushed)));
+        if (pushed == f.player) // it asks for nothing: it stands
+        {
+            f.step();
+            CHECK(x() == doctest::Approx(edge + 13.f));
+        }
+    }
+
     TEST_CASE("beaten opponents leave the index in the step they are destroyed, a reserve too, and the one that joins stays in it")
     {
         Fixture f;

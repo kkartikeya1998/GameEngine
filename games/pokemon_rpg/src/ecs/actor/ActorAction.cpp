@@ -52,10 +52,10 @@ namespace ActorAction
         return at;
     }
 
-    std::optional<Vec2f> hurt(ActionComponent &action, float seconds)
+    std::optional<Vec2f> hurt(ActionComponent &action, float seconds, Vec2f push)
     {
         const std::optional<Vec2f> at = interrupt(action, InterruptReason::Hit);
-        action.state = Hurt{seconds};
+        action.state = Hurt{seconds, push};
         return at;
     }
 
@@ -70,6 +70,12 @@ namespace ActorAction
     }
 
     bool isHurt(const ActionComponent *action) { return action && std::holds_alternative<Hurt>(action->state); }
+
+    Vec2f pushOf(const ActionComponent *action)
+    {
+        const Hurt *hurt = action ? std::get_if<Hurt>(&action->state) : nullptr;
+        return hurt ? hurt->push : Vec2f{};
+    }
 
     void keep(ActionComponent &action, KeptAttack attack) { action.kept = attack; }
 
