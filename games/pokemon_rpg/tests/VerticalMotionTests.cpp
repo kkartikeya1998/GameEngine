@@ -7,17 +7,20 @@
 #include <cmath>
 #include <variant>
 
+#include "engine/physics/Ballistics.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 
 namespace pokemon_rpg
 {
+namespace Ballistics = engine::Ballistics;
+
 namespace
 {
     constexpr float kHeight = 64.f;  // world px
     constexpr float kAirTime = 0.5f; // s
     // Times that are exact in binary, so the timers reach exactly 0.
-    const VerticalMotion::Jump kJump{VerticalMotion::arcOf(kHeight, kAirTime), 0.125f, 0.25f};
+    const VerticalMotion::Jump kJump{Ballistics::arcOf(kHeight, kAirTime), 0.125f, 0.25f};
 
     constexpr float kStep = 1.f / 60.f;
     // Up to 96 px at 6 /s, no bob.
@@ -33,12 +36,8 @@ namespace
 
 TEST_SUITE("VerticalMotion")
 {
-    TEST_CASE("the arc is v0 = 4h/T and g = 8h/T², and jumpOf turns tiles into world px")
+    TEST_CASE("jumpOf turns tiles into world px")
     {
-        const VerticalMotion::Arc arc = VerticalMotion::arcOf(64.f, 0.5f);
-        CHECK(arc.v0 == doctest::Approx(512.f));
-        CHECK(arc.gravity == doctest::Approx(2048.f));
-
         JumpConfig config; // 0.5 tile, 0.55 s, buffer 0.1, recovery 0.15
         const VerticalMotion::Jump jump = VerticalMotion::jumpOf(config, 128.f);
         CHECK(jump.arc.v0 == doctest::Approx(4.f * 64.f / 0.55f));
@@ -49,7 +48,7 @@ TEST_SUITE("VerticalMotion")
 
     TEST_CASE("progress is 0 at the take-off, 0.5 at the apex and 1 back at its height - a fall starts at 0.5")
     {
-        const VerticalMotion::Arc &arc = kJump.arc; // lands at kAirTime
+        const Ballistics::Arc &arc = kJump.arc; // lands at kAirTime
         CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, 0.f}, arc) == 0.f);
         CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, kAirTime / 4.f}, arc) == doctest::Approx(0.25f));
         CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, kAirTime / 2.f}, arc) == doctest::Approx(0.5f));
@@ -57,7 +56,7 @@ TEST_SUITE("VerticalMotion")
         CHECK(VerticalMotion::progress(Airborne{0.f, arc.v0, 2.f * kAirTime}, arc) == doctest::Approx(2.f)); // not clamped
         CHECK(VerticalMotion::progress(Airborne{40.f, 0.f, 0.f}, arc) == doctest::Approx(0.5f)); // off a top
         CHECK(VerticalMotion::progress(Airborne{40.f, 0.f, kAirTime / 2.f}, arc) == doctest::Approx(1.f));
-        CHECK(VerticalMotion::progress(Airborne{0.f, 0.f, 1.f}, VerticalMotion::Arc{}) == 0.5f); // no arc
+        CHECK(VerticalMotion::progress(Airborne{0.f, 0.f, 1.f}, Ballistics::Arc{}) == 0.5f); // no arc
     }
 
     TEST_CASE("a take-off from the ground reaches exactly the height at T/2 and lands at T, into recovery")

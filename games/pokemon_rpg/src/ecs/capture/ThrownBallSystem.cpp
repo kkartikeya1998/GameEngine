@@ -8,6 +8,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Ballistics.h"
 #include "engine/physics/Sweep.h"
 #include "engine/physics/Volume.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -30,6 +31,7 @@ using engine::Vec2f;
 using engine::Volume;
 using engine::ZSpan;
 using engine::kUnbounded;
+namespace Ballistics = engine::Ballistics;
 namespace Sweep = engine::Sweep;
 
 namespace ThrownBallSystem
@@ -112,7 +114,7 @@ namespace
     // How high it is `t` of the way through its arc.
     float arcHeight(const ThrownBallComponent &ball, float t)
     {
-        return ball.fromZ + (ball.toZ - ball.fromZ) * t + 4.f * ball.rise * t * (1.f - t);
+        return ball.fromZ + (ball.toZ - ball.fromZ) * t + Ballistics::heightOnWay(ball.rise, t);
     }
 
     // Where a ball that came down at `at` will lie. Asked as the thrower, who is to
@@ -141,13 +143,13 @@ namespace
                    ThrownBallComponent &ball, Vec2f at, const DropBounceConfig &bounce, float tileSize)
     {
         const float gravity =
-            bounce.airTime > 0.f ? 8.f * bounce.height * tileSize / (bounce.airTime * bounce.airTime) : 0.f;
+            bounce.airTime > 0.f ? Ballistics::arcOf(bounce.height * tileSize, bounce.airTime).gravity : 0.f;
         ball.phase = BallPhase::Falling;
         ball.from = at;
         ball.to = restingPlace(registry, navigation, id, ball, at, tileSize);
         ball.fromZ = ball.z;
         ball.toZ = 0.f;
-        ball.drop = gravity > 0.f ? std::sqrt(2.f * ball.z / gravity) : 0.f;
+        ball.drop = Ballistics::fallTime(ball.z, gravity);
         ball.seconds = ball.drop + DropBounce::seconds(bounce) - bounce.airTime; // without the jump a drop begins with
         ball.age = 0.f;
         ball.fromRotation = std::fmod(ball.rotation, 360.f);

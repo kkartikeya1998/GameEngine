@@ -54,6 +54,7 @@ add_project_tests(engine_tests SOURCES
     BoxesTests.cpp
     SweepTests.cpp
     ShapesTests.cpp
+    BallisticsTests.cpp
     LIBS engine engine_test_support
 )
 # White-box: SfmlInputTests checks the engine-private SFML key/event mapping (D35).

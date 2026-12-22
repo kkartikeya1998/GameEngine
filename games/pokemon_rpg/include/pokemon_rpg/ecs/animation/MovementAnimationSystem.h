@@ -1,6 +1,6 @@
 #pragma once
 
-#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
+#include "engine/physics/Ballistics.h"
 
 namespace engine { class AnimationSystem; }
 namespace engine { class Registry; }
@@ -39,7 +39,7 @@ inline constexpr const char *kHurtClip = "hurt";
 ///   none.
 ///   A set without "jump" keeps them in the air too, and nothing is logged.
 /// Reads and writes components only.
-void update(engine::Registry &registry, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc);
+void update(engine::Registry &registry, const engine::AnimationSystem &clips, const engine::Ballistics::Arc &arc);
 
 }
 

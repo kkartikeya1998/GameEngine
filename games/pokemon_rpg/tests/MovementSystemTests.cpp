@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "engine/ecs/Registry.h"
+#include "engine/physics/Ballistics.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -86,7 +87,7 @@ struct JumpWorld
 {
     static constexpr float kTile = 64.f;
     static constexpr float kStep = 1.f / 60.f;
-    const VerticalMotion::Jump jump{VerticalMotion::arcOf(64.f, 0.5f), 0.125f, 0.25f};
+    const VerticalMotion::Jump jump{engine::Ballistics::arcOf(64.f, 0.5f), 0.125f, 0.25f};
     // A flyer hovers 48 px up, easing at 6 /s, without a bob.
     const VerticalMotion::Hover hover{48.f, 8.f, 6.f, 0.f, 1.2f};
 

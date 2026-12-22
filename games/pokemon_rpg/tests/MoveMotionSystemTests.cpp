@@ -19,6 +19,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/physics/Ballistics.h"
 #include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
@@ -306,7 +307,7 @@ TEST_SUITE("MoveMotion")
         engine::AssetDatabase noClips{engine::EngineConfig{}}; // the attacker has no set: no jump clip
         noClips.finalize();
         const engine::AnimationSystem clips(noClips);
-        const VerticalMotion::Arc arc{};
+        const engine::Ballistics::Arc arc{};
         MovementAnimationSystem::update(f.registry, clips, arc);
         auto *animation = f.registry.get<AnimationComponent>(f.attacker);
         CHECK(animation->currentAnimation == "attack");

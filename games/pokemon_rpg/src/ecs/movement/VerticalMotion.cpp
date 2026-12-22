@@ -8,24 +8,21 @@
 
 namespace pokemon_rpg
 {
+namespace Ballistics = engine::Ballistics;
+
 namespace VerticalMotion
 {
-    Arc arcOf(float height, float airTime)
-    {
-        return Arc{4.f * height / airTime, 8.f * height / (airTime * airTime)};
-    }
-
     Jump jumpOf(const JumpConfig &config, float tileSize)
     {
-        return Jump{arcOf(config.height * tileSize, config.airTime), config.buffer, config.recovery};
+        return Jump{Ballistics::arcOf(config.height * tileSize, config.airTime), config.buffer, config.recovery};
     }
 
-    float verticalSpeed(const Airborne &airborne, const Arc &arc)
+    float verticalSpeed(const Airborne &airborne, const Ballistics::Arc &arc)
     {
         return airborne.v0 - arc.gravity * airborne.t;
     }
 
-    float progress(const Airborne &airborne, const Arc &arc)
+    float progress(const Airborne &airborne, const Ballistics::Arc &arc)
     {
         if (!(arc.v0 > 0.f))
             return 0.5f;
@@ -62,8 +59,8 @@ namespace VerticalMotion
         auto &airborne = std::get<Airborne>(elevation.mode); // the only mode left
         airborne.t += dt;
         elevation.jumpBuffer = std::max(0.f, elevation.jumpBuffer - dt);
-        const float t = airborne.t;
-        elevation.z = airborne.z0 + airborne.v0 * t - 0.5f * jump.arc.gravity * t * t;
+        // Its own v0, not the jump's: a fall has none.
+        elevation.z = Ballistics::heightAt(airborne.z0, {airborne.v0, jump.arc.gravity}, airborne.t);
         if (elevation.z <= floor.z)
         {
             elevation.z = floor.z;

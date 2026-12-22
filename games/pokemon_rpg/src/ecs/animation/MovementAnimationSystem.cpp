@@ -14,6 +14,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
+#include "pokemon_rpg/ecs/movement/VerticalMotion.h"
 
 namespace pokemon_rpg
 {
@@ -21,6 +22,7 @@ using engine::AnimationComponent;
 using engine::AnimationSet;
 using engine::EntityID;
 using engine::Registry;
+namespace Ballistics = engine::Ballistics;
 
 namespace MovementAnimationSystem
 {
@@ -41,7 +43,7 @@ const char *clipNameFor(MovementState state, const LocomotionClips &clips)
 // The jump clip's progress in the air: the arc's, but never the last frame
 // (the landing), which waits for touchdown. Driving at a frame's start shows
 // that frame (AnimationSet::Clip::frameAt).
-float airborneProgress(const AnimationSet::Clip &jump, const Airborne &airborne, const VerticalMotion::Arc &arc)
+float airborneProgress(const AnimationSet::Clip &jump, const Airborne &airborne, const Ballistics::Arc &arc)
 {
     const float progress = VerticalMotion::progress(airborne, arc);
     const int lastInTheAir = std::max(0, jump.frameCount() - 2);
@@ -51,7 +53,7 @@ float airborneProgress(const AnimationSet::Clip &jump, const Airborne &airborne,
 // Drives the jump clip if the entity is airborne, or Idle in its landing
 // recovery, and its set has one. True if it did.
 bool driveJump(Registry &registry, EntityID id, const MovementStateComponent &movement,
-               AnimationComponent &animation, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc)
+               AnimationComponent &animation, const engine::AnimationSystem &clips, const Ballistics::Arc &arc)
 {
     const auto *elevation = registry.get<ElevationComponent>(id);
     if (!elevation)
@@ -68,7 +70,7 @@ bool driveJump(Registry &registry, EntityID id, const MovementStateComponent &mo
 }
 } // namespace
 
-void update(Registry &registry, const engine::AnimationSystem &clips, const VerticalMotion::Arc &arc)
+void update(Registry &registry, const engine::AnimationSystem &clips, const Ballistics::Arc &arc)
 {
     registry.each<MovementStateComponent, AnimationComponent>(
         [&](EntityID id, const MovementStateComponent &movement, AnimationComponent &animation)

@@ -4,8 +4,8 @@ Folders: `engine/include/engine/physics`, `engine/src/physics`.
 
 ## 1. Overview
 
-Geometry for the games: functions and value types, no physics engine (D234). It says where an entity's box is,
-whether it overlaps another box or a shape, and when it meets one on its way. What may overlap, who falls and who is pushed is each game's own.
+Geometry and arcs for the games: functions and value types, no physics engine (D234). It says where an entity's box is,
+whether it overlaps another box or a shape, when it meets one on its way, and how high something thrown up or falling is. What may overlap, who falls and who is pushed is each game's own.
 
 What holds for everything in it:
 
@@ -31,6 +31,11 @@ What holds for everything in it:
 | `Shapes::ellipseOverlaps`, `convexOverlaps` | An upright ellipse, or any shape without a dent by its corners (`Triangle`, `Quad`), against a box. Shapes that only touch don't overlap. |
 | `Shapes::boxTowards(from, dir, length, width)` | A box turned to a direction, as a `Quad`. |
 | `Shapes::ellipseEdge`, `convexEdge` | Points on the edge, for drawing it. |
+| `Ballistics::Arc` | A launch speed `v0` (up) and a `gravity` (down). |
+| `Ballistics::arcOf(height, airTime)` | The arc that rises `height` and is back after `airTime` s: `v0 = 4h/T`, `g = 8h/T²`. Both must be above 0. |
+| `Ballistics::heightAt(from, arc, t)` | The height `t` s after leaving `from`: `from + v0·t − g·t²/2`. A fall has `v0` 0. |
+| `Ballistics::heightOnWay(height, way)` | The same curve by the share of the way, 0 to 1, for an arc that ends as high as it began: `4·height·way·(1 − way)`. |
+| `Ballistics::fallTime(height, gravity)` | How long a fall from rest takes: `√(2h/g)`, 0 without gravity. |
 
 `boxOf` and the pointer form of `volumeOf` differ on purpose: an entity without a collider has no box to touch, but a
 move can still be aimed at the point where it stands.
@@ -69,6 +74,17 @@ classDiagram
         +convexOverlaps(corners, AABB) bool
         +boxTowards(Vec2f, Vec2f, float, float) Quad
     }
+    class Ballistics {
+        <<namespace>>
+        +arcOf(float height, float airTime) Arc
+        +heightAt(float from, Arc, float t) float
+        +heightOnWay(float height, float way) float
+        +fallTime(float height, float gravity) float
+    }
+    class Arc {
+        +v0 float
+        +gravity float
+    }
     class CollisionComponent {
         +resolve(float x, float y) AABB
     }
@@ -79,6 +95,7 @@ classDiagram
     Boxes ..> CollisionComponent
     Sweep ..> AABB
     Shapes ..> AABB
+    Ballistics ..> Arc
 ```
 
 ## 4. Ownership and lifetime
@@ -116,6 +133,8 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
   its tile, and `BattleAISystem`'s private one gives a point.
 - What stops a move that is no body (walls, props) is the RPG's `MovePath`, which uses `Sweep`: it knows what a prop and a
   Pokemon are.
+- `Ballistics` gives a height from a time and moves nothing. When something takes off, what it lands on and what happens then
+  is the RPG's (`VerticalMotion`, `DropBounce`, `ThrownBallSystem`). Flappy uses none of it: it adds gravity to a speed each step (D236).
 - An entity's `Volume` from its id alone is the RPG's `CollisionQuery::bodyOf`, as it has to ask for z.
 
 ## 7. Source references
@@ -126,4 +145,5 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
 | Boxes of entities | `engine/include/engine/physics/Boxes.h`, `engine/src/physics/Boxes.cpp` |
 | Sweeps | `engine/include/engine/physics/Sweep.h`, `engine/src/physics/Sweep.cpp` |
 | Shapes | `engine/include/engine/physics/Shapes.h`, `engine/src/physics/Shapes.cpp` |
-| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `ShapesTests.cpp` in `engine/tests` |
+| Arcs and falls | `engine/include/engine/physics/Ballistics.h`, `engine/src/physics/Ballistics.cpp` |
+| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `ShapesTests.cpp`, `BallisticsTests.cpp` in `engine/tests` |

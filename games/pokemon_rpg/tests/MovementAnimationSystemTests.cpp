@@ -17,6 +17,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/physics/Ballistics.h"
 #include "pokemon_rpg/ecs/animation/MovementAnimationSystem.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -35,7 +36,7 @@ using engine::SpriteFrameComponent;
 
 namespace
 {
-    const VerticalMotion::Arc kArc{100.f, 200.f}; // apex at t = 0.5 s, back down at t = 1 s
+    const engine::Ballistics::Arc kArc{100.f, 200.f}; // apex at t = 0.5 s, back down at t = 1 s
 
     struct Fixture
     {
