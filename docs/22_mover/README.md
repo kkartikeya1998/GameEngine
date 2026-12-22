@@ -1,6 +1,6 @@
 # Mover: a small function, not a body mover
 
-Status: **accepted** (owner, 2026-12-22), nothing is built yet. It replaces the outline in [docs/21_physics/PLAN.md](../21_physics/PLAN.md#next-mover) and §4 of its
+Status: **accepted** (owner, 2026-12-22). It replaces the outline in [docs/21_physics/PLAN.md](../21_physics/PLAN.md#next-mover) and §4 of its
 [README](../21_physics/README.md). Checked against the source at `78daee9d`.
 
 | Document | Role |

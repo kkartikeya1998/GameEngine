@@ -2,43 +2,43 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: MV03, Slide ⚑
+## Next step: MV04, knockback
 
-Handover, 2026-12-22. MV01 is done. MV02 is built, and **its tests are pending**: ask the owner for the result first.
+Handover, 2026-12-22. MV01 and MV02 are done. MV03 is built, and **its tests are pending**: ask the owner for the result first.
 
-**For the owner to run, for MV02**: `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe`, then 1, 2 and 5 of the smoke test in [PLAN.md](PLAN.md).
+**For the owner to run, for MV03**: `build-debug\engine\tests\engine_tests.exe` and `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe`, then 1, 2 and 5 of the smoke test in [PLAN.md](PLAN.md).
 
 **Before the code**
-1. Read MV03 and *Invariants* in [PLAN.md](PLAN.md), [README §4](README.md#engine-enginephysicsslideh), [§5 A](README.md#a-walking) and [§8](README.md#8-tests-and-acceptance), and D239. The step is ⚑: it adds `engine::Slide` to the engine's public API, as written there and accepted.
-2. `git status` is clean, on `mover`. Build Debug and Release as the baseline: `cmake --build build-debug -j 6` and `cmake --build build-release -j 6`, both at once. Set MV03 to `in progress` below.
-3. Copy `MovementSystem.h` and `.cpp` as they are now out of the repo, for the comparison. (`git show` gives them later too.)
+1. Read MV04, *Invariants* and *Risks* in [PLAN.md](PLAN.md), [README §5 C](README.md#c-knockback) and [§6](README.md#6-how-a-step-is-resolved), and D240, D105 and D106. How it is done in D240 is still `Proposed`: the step follows it unless the owner says otherwise.
+2. `git status` is clean, on `mover`. Build Debug and Release as the baseline: `cmake --build build-debug -j 6` and `cmake --build build-release -j 6`, both at once. Set MV04 to `in progress` below.
 
-**The new code**: `engine/include/engine/physics/Slide.h`, header only, so it goes into no CMake list. It includes `<concepts>` and `engine/math/Vec2.h`, no more.
+**The places** (checked against the source)
 
-**`MovementSystem::update`**: from `velocity->vx = move.x * speed` to the end of the y block becomes README §5 A without the push:
-- `walk` is `move * speed`; `Slide::move` goes by `walk * dt`; the velocity is `walk`, 0 on a blocked axis; `moved` is "a velocity is left".
-- The lambda `isFree(from, to)` builds both volumes with `Boxes::volumeOf` at `z` and asks `StepRules::isFree`.
-- What comes before (`changeMode`, the take-off) and after (the vertical step, the gait) stays.
+| Place | Change |
+|---|---|
+| `MoveMetadata.h` and `.cpp` | `float knockback = 0.f`, tiles. `read`: `in.optional("knockback", 0.f)`. `validate`: ≥ 0 |
+| `Hurt` in `ActionComponent.h` | `engine::Vec2f push{0.f, 0.f}` after `left`: the tests' `Hurt{0.2f}` goes on compiling |
+| `ActorAction` | `hurt(action, seconds, push = {})`; `pushOf(const ActionComponent *)`: 0 for anybody who isn't hurt, or has no component |
+| `BattleDirector::hurt(EntityID)`, called at the end of the function that applies a hit | Gets the `MoveHit`. The push is worked out before `ActorAction::hurt` and before the position is put back: `MoveMotionSystem::centreOf` of both, `directionTo(attacker, target, {0, 0})`, × `knockback · config_.tileSize / config_.battle.hurtTime` |
+| `MovementSystem::update` | The displacement is `(constraints.moveLocked ? pushOf(…) : walk) * dt`. Velocity and gait go by `walk`, as now, which is 0 while hurt |
+| `SessionContent::checkKnockback(assets, hurtTime, tileSize, assetRoot)`, called in `load` after `checkMoveEffects` | One error per move faster than 480 px/s, as `checkMoveEffects` writes them. `manifest.battle.hurtTime` is at hand there; the tile size isn't: it is `GameConfig::tileSize` (128), in no manifest, so `load` needs it handed in, or the default of `GameConfig{}` |
 
 **Watch out**
-- Today an axis is asked if its velocity isn't 0; `Slide` asks if its way, velocity × `dt`, isn't 0. The same for any `dt` above 0 (but for a way too small for a float), and `dt` is the session's fixed step. No test steps by 0.
-- `from` and `to` in the lambda must not be swapped: one who came down on a Pokemon would be stuck. The case "a jumper clears a creature with a height, …" has it.
-- The engine may not name the game, not even in a comment: `check_engine_boundary` fails the build.
+- **Two who hit each other in one step.** `resolveHits` applies the hits one after another, and the first may put its target, the other's attacker, back at its dash's origin. The second push then goes from there. By D106 the order decides nothing. The direction is the same if both are on one line, but not always: decide whether to take all places before the first hit is applied, and write a test.
+- The `Hurt` begins in `BattleResolve`, after the movement of the step, and runs down in `BattleCommands`, after the movement of the next ones. So 0.2 s gives 12 or 13 steps of push: 64 px, or one step (5.3 px) more. The existing case "Hurt runs down with the cooldowns …" allows the same.
+- A push isn't written into `VelocityComponent` (invariant 6), so the animation and the facing don't see it.
+- Only what `MovementSystem` moves can be pushed: it needs an `ActorIntentComponent` and a `FreeMovementComponent`. Every fighter has both.
+- `Slide` doesn't sweep: the limit at load is the only guard against a step that is too long.
 - The working copies end their lines in CRLF, and Git Bash's `sed -i` turns them into LF.
 - A test's name mustn't have a `;`: the build refuses it.
 
-**The comparison**, in a program outside the repo, linked to the libraries of `build-release`: the old `update` under another namespace beside the new one, each in its own copy of the same random scene (walls, water, props with and without a top, jumps, flyers, fighters), with the same intents. After each step compare place, velocity, height and gait exactly. Count the blocked steps, so that it is known to have tested something. Swap the axes once in a copy of `Slide` to see that it notices. Planning did 60 scenes with 10 movers, 360,000 mover steps.
+**Tests**: the list in [PLAN.md](PLAN.md). `ActorActionTests` (the push, `pushOf`, a second hit replaces it, `interrupt` ends it), `MovementSystemTests` beside "a hurt mover stands" (`JumpWorld` has walls, water, props and jumps), `BattleBoundsTests` (a battle's edge), `BattleDirectorTests` beside "a hit that leaves HP hurts its target …" (direction and speed, cut-short dash, faint, "No effect", the end of the battle), `SessionContentTests` (the limit), the tests of `MoveMetadata` (the key), `SessionScheduleTests` (its own turn, indexed there).
 
-**Tests**: `SlideTests.cpp`, suite `Slide`, into `engine/tests/CMakeLists.txt` beside `SweepTests.cpp`: a free diagonal; x blocked, y goes on, and the reverse; both blocked; y is tried from where x ended; a corner where only the order decides; an axis without a way isn't asked; `from` and `to` are the right ones. `MovementSystemTests` passes unchanged.
+**For the owner to run**: `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe`, then the whole smoke test in [PLAN.md](PLAN.md). Tackle gets 0.25 to try; the values are the owner's.
 
-**For the owner to run**: `build-debug\engine\tests\engine_tests.exe` and `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe`, then 1, 2 and 5 of the smoke test.
+**Docs**: FORMAT.md (Move, `hurtTime`), `game-battle.md`, `game-ecs.md`, `game-domain.md`, ARCHITECTURE.md §5.3 and §9, D240 (`Accepted` once the owner has seen it), the skill (no plan runs).
 
-**Docs**
-- `engine-physics.md`: the overview, the type, the class diagram, the sequence diagram in §5 (one axis: `Slide` calls back into `MovementSystem`'s function), the sources and tests. Its rule 2 ("moves nothing by itself") stays true: `Slide` gives back a place.
-- `game-ecs.md` (the row of `MovementSystem`, the class diagram), ARCHITECTURE.md §3.3, `docs/01_architecture/README.md` (its row of `engine-physics`), `project-overview.md` (the row near its end).
-- The skill: rule 1 of its §4 lists what `engine/physics` has.
-
-**Done when** both builds have no new warnings and the comparison finds no difference. Commit `[Mover MV03] Slide`, then `[Docs] MV03 done, tests pending`, and write the handover for MV04 here in place of this one.
+**Done when** both builds have no new warnings. Commit `[Mover MV04] Knockback`, then `[Docs] MV04 done, tests pending`. It is the last step: the plan ends with it, once the owner's tests pass.
 
 ## Status
 
@@ -47,8 +47,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
 | MV01 | Tests first | done | `f9fa26d0` | 2026-12-22 | No source changes, no behaviour change. 5 new test cases. The tests pass (owner) |
-| MV02 | One question | done, tests pending | `ac765a61` | 2026-12-22 | No behaviour change. 4 new test cases |
-| MV03 | Slide ⚑ | todo | | | |
+| MV02 | One question | done | `ac765a61` | 2026-12-22 | No behaviour change. 4 new test cases. The tests pass (owner) |
+| MV03 | Slide ⚑ | done, tests pending | `84be132d` | 2026-12-22 | No behaviour change. 7 new test cases, in `engine_tests` |
 | MV04 | Knockback | todo | | | |
 
 ## Working rules
@@ -71,6 +71,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | MV03 | The owner ran the tests of MV02: they pass. `Slide::move` in `engine/physics`, `MovementSystem` uses it. The comparison, old `update` beside the new one outside the repo: 2060 random scenes, 12,360,000 mover steps, about 5 million of them blocked, place, velocity, height and gait the same to the bit. With the axes swapped 302 of 120,000 steps differ, so it notices. No existing test changed. Debug and Release build without warnings; tests and game not run (owner). The handover for MV04 checked against the source |
 | 2026-12-22 | MV02 | The owner ran the tests of MV01: they pass. `StepRules::isFree`, both forms; `MovementSystem`, `MoveMotionSystem` and `FreeSpot` use it, and it is the only code in `ecs` that asks `isStepBlocked`. The dash hands over its box as it computed it, so nothing is rounded anew. No existing test changed. Debug and Release build without warnings; tests and game not run (owner). The handover for MV03 checked against the source |
 | 2026-12-22 | MV01 | The five cases are in, as planned: three in `MovementSystem`, one in `MoveMotion`, one in `SessionSchedule`. Debug and Release build without warnings; tests and game not run (owner). The handover for MV02 checked against the source |
 | 2026-12-22 | Planning | The owner accepted the smaller design, with knockback. The plan, D239 and D240. The five cases of MV01 tried outside the repo: they pass against today's code. No code changed; the suites and the game not run |

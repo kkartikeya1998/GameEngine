@@ -14,7 +14,7 @@ startup.
 |---|---|
 | [engine-core](modules/engine-core.md) | `Application`, `IGame`, `EngineConfig`, `EngineServices`, `StateMachine` / `IGameState`, `GameClock`, `FrameTime` |
 | [engine-ecs](modules/engine-ecs.md) | `EntityID`, `Registry`, `ComponentPool`, `ComponentRegistry`, `PrefabLibrary`, `SystemScheduler`, engine components and systems |
-| [engine-physics](modules/engine-physics.md) | `Volume`, `ZSpan`, `Boxes`: a collider as a box in the world; `Sweep`: a box on its way; `Shapes`: ellipses and convex shapes against a box; `Ballistics`: arcs and falls; `SpatialIndex`: who is near |
+| [engine-physics](modules/engine-physics.md) | `Volume`, `ZSpan`, `Boxes`: a collider as a box in the world; `Sweep`: a box on its way; `Slide`: a step along what is in the way; `Shapes`: ellipses and convex shapes against a box; `Ballistics`: arcs and falls; `SpatialIndex`: who is near |
 | [engine-render](modules/engine-render.md) | `RenderSystem`, sort keys, culling, `IRenderer` / `SFMLRenderer`, `ResourceCache` |
 | [engine-assets](modules/engine-assets.md) | `AssetDatabase`, sections, validation and linking, repositories, `IAssetResolver`, `JsonReader`, `findAssetFiles` |
 | [engine-events](modules/engine-events.md) | `EventBus`, `Subscription`, `SubscriptionSet` |

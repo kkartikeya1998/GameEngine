@@ -1,6 +1,6 @@
 # Mover plan
 
-Status: **not started** (accepted 2026-12-22). Progress: [PROGRESS.md](PROGRESS.md). Why, the API and what was compared: [README.md](README.md). Decisions: D239, D240 in
+Status: **running** (accepted 2026-12-22). Progress: [PROGRESS.md](PROGRESS.md). Why, the API and what was compared: [README.md](README.md). Decisions: D239, D240 in
 [DECISIONS.md](../02_refactor/DECISIONS.md). Branch: `mover`, from `physics`. Commits: `[Mover MVNN] <summary>`. ⚑ marks a public API change of the engine.
 The general step rules (definition of done, sizes) are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 

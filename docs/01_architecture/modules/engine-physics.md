@@ -5,13 +5,13 @@ Folders: `engine/include/engine/physics`, `engine/src/physics`.
 ## 1. Overview
 
 Geometry and arcs for the games: functions, value types and one grid, no physics engine (D234). It says where an entity's box is, who is near it,
-whether it overlaps another box or a shape, when it meets one on its way, and how high something thrown up or falling is. What may overlap, who falls and who is pushed is each game's own.
+whether it overlaps another box or a shape, when it meets one on its way, how far a step gets that slides along what is in its way, and how high something thrown up or falling is. What may overlap, who falls and who is pushed is each game's own.
 
 What holds for everything in it:
 
 1. **It knows no rules.** It answers "do these overlap?", never "may these overlap?".
 2. **It has no state of its own and moves nothing by itself.** Only the `SpatialIndex` holds anything, and its owner fills it.
-   `Ballistics::step` gives back the next height and speed; the game stores them (D236).
+   `Ballistics::step` gives back the next height and speed, and `Slide::move` the next place; the game stores them (D236, D239).
 3. **z is always handed in** (D235). The engine reads no height from a component. The RPG passes
    `ElevationQuery::zOf` ([game-ecs](game-ecs.md)); Flappy never mentions one.
 4. **It includes only `engine/ecs`, `engine/math` and `engine/utility`,** and nothing else in the engine includes it.
@@ -29,6 +29,8 @@ What holds for everything in it:
 | `Boxes::spanOf(collider, z)` | The span alone: `z + offsetZ` up by `sizeZ`, unbounded without a height. |
 | `Sweep::entry(box, delta, other)` | The fraction of `delta`, 0 to 1, at which the moving box first touches the other. 0 if they overlap already, which is a hit: test the `optional`, not its value. None if they don't meet. |
 | `Sweep::covering(box, delta)` | The box around the whole way, to ask a spatial index with. |
+| `Slide::move(from, delta, isFree)` | One step along x, then along y from where that ended (mover MV03, D239). An axis is taken whole or not at all. `isFree(from, to)` is the caller's: what is in the way, and for whom, isn't known here. Not asked for an axis without a way. It sweeps nothing: a step longer than the body can skip what is thin. |
+| `Slide::Result` | Where the step ends (`at`), and which axis it asked for and couldn't take (`blockedX`, `blockedY`). |
 | `Shapes::ellipseOverlaps`, `convexOverlaps` | An upright ellipse, or any shape without a dent by its corners (`Triangle`, `Quad`), against a box. Shapes that only touch don't overlap. |
 | `Shapes::boxTowards(from, dir, length, width)` | A box turned to a direction, as a `Quad`. |
 | `Shapes::ellipseEdge`, `convexEdge` | Points on the edge, for drawing it. |
@@ -72,6 +74,15 @@ classDiagram
         +entry(AABB, Vec2f, AABB) optional~float~
         +covering(AABB, Vec2f) AABB
     }
+    class Slide {
+        <<namespace>>
+        +move(Vec2f from, Vec2f delta, isFree) Result
+    }
+    class Result {
+        +at Vec2f
+        +blockedX bool
+        +blockedY bool
+    }
     class Shapes {
         <<namespace>>
         +ellipseOverlaps(Vec2f, Vec2f, AABB) bool
@@ -111,6 +122,7 @@ classDiagram
     Boxes ..> Volume
     Boxes ..> CollisionComponent
     Sweep ..> AABB
+    Slide ..> Result
     Shapes ..> AABB
     Ballistics ..> Arc
     Ballistics ..> Fall
@@ -119,7 +131,7 @@ classDiagram
 
 ## 4. Ownership and lifetime
 
-Everything is a value. No function keeps a reference to what it is given.
+Everything is a value. No function keeps a reference to what it is given, `Slide::move` neither: it calls `isFree` only while it runs.
 
 The `SpatialIndex` stores ids and boxes only, and belongs to whoever fills it: in the RPG the `GameSession`, by value, which
 refills it from the components once per fixed step (`SessionSpatial`, [game-session](game-session.md)). An id destroyed since then is a
@@ -127,18 +139,22 @@ stale candidate, which the caller's component lookup skips.
 
 ## 5. Runtime flow
 
-One step of a mover in the RPG, along one axis:
+One step of a mover in the RPG, along x and then y:
 
 ```mermaid
 sequenceDiagram
     participant MS as "MovementSystem"
+    participant S as "Slide"
     participant B as "Boxes"
     participant SR as "StepRules"
     participant NQ as "INavigationQuery (SessionNavigation)"
     participant CQ as "CollisionQuery"
 
-    MS->>B: volumeOf(collider, x + dx, y, z)
-    B-->>MS: Volume
+    MS->>S: move(place, way, isFree)
+    loop "x, then y from where x ended, each if it has a way"
+    S->>MS: isFree(from, to)
+    MS->>B: volumeOf(collider, from, z), volumeOf(collider, to, z)
+    B-->>MS: here, there
     MS->>SR: isFree(navigation, here, there, id, modes)
     SR->>NQ: inBounds(there), isPassable(there, modes)
     Note over SR,NQ: a no ends it here
@@ -151,6 +167,9 @@ sequenceDiagram
     CQ-->>NQ: blocked or not
     NQ-->>SR: blocked or not
     SR-->>MS: free or not
+    MS-->>S: free or not
+    end
+    S-->>MS: where it ends, which axis was blocked
 ```
 
 A query of the `SpatialIndex`:
@@ -194,7 +213,8 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
 | Volumes and spans | `engine/include/engine/physics/Volume.h` |
 | Boxes of entities | `engine/include/engine/physics/Boxes.h`, `engine/src/physics/Boxes.cpp` |
 | Sweeps | `engine/include/engine/physics/Sweep.h`, `engine/src/physics/Sweep.cpp` |
+| Slides | `engine/include/engine/physics/Slide.h` (header only) |
 | Shapes | `engine/include/engine/physics/Shapes.h`, `engine/src/physics/Shapes.cpp` |
 | Arcs and falls | `engine/include/engine/physics/Ballistics.h`, `engine/src/physics/Ballistics.cpp` |
 | The spatial grid | `engine/include/engine/physics/SpatialIndex.h`, `engine/src/physics/SpatialIndex.cpp` |
-| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `ShapesTests.cpp`, `BallisticsTests.cpp`, `SpatialIndexTests.cpp` in `engine/tests` |
+| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `SlideTests.cpp`, `ShapesTests.cpp`, `BallisticsTests.cpp`, `SpatialIndexTests.cpp` in `engine/tests` |
