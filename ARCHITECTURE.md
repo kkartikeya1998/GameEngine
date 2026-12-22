@@ -27,8 +27,8 @@ a Pokemon that leads a team). Where a line is marked *Not implemented*, the code
 | [docs/16_battle_state/](docs/16_battle_state/README.md) | Battle state (finished): a battle gets a state of its own above `GameplayState`, which goes on running the world (BS01–BS07) |
 | [docs/17_effect_improvements/](docs/17_effect_improvements/README.md) | Effect improvements (finished): the splash on the target, a flash, a camera shake, popups, Surf as a thin wave, drops that bounce (EI01–EI08) |
 | [docs/18_state_cleanup/](docs/18_state_cleanup/README.md) | State cleanup (finished): each state gets only what it uses, one table says when a system runs, exploration gets a state of its own (SC01–SC05) |
-| [docs/21_physics/](docs/21_physics/README.md) | Physics toolkit (finished): why the engine gets a toolkit and not a physics engine, and the plan for `engine/physics` (PH01–PH07), with Mover as the likely next change |
-| [docs/22_mover/](docs/22_mover/README.md) | Mover (running): one function in the engine that slides a step along what blocks it, one place for "is this step free?", and knockback (MV01–MV04) |
+| [docs/21_physics/](docs/21_physics/README.md) | Physics toolkit (finished): why the engine gets a toolkit and not a physics engine, and the plan for `engine/physics` (PH01–PH07); Mover came next |
+| [docs/22_mover/](docs/22_mover/README.md) | Mover (finished): one function in the engine that slides a step along what blocks it, one place for "is this step free?", and knockback (MV01–MV04) |
 | [docs/04_assets/PROGRESS.md](docs/04_assets/PROGRESS.md) | The finished asset format plan (A01–A12): steps done, session log |
 | [docs/02_refactor/DECISIONS.md](docs/02_refactor/DECISIONS.md) | Design decisions (D1–D195), open questions for the owner |
 | [docs/01_architecture/](docs/01_architecture/README.md) | The code **as it is**, module by module, with diagrams |

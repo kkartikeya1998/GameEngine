@@ -1,6 +1,6 @@
 # Mover: a small function, not a body mover
 
-Status: **accepted** (owner, 2026-12-22). It replaces the outline in [docs/21_physics/PLAN.md](../21_physics/PLAN.md#next-mover) and §4 of its
+Status: **done** (MV01–MV04, 2026-12-22). It replaces the outline in [docs/21_physics/PLAN.md](../21_physics/PLAN.md#next-mover) and §4 of its
 [README](../21_physics/README.md). Checked against the source at `78daee9d`.
 
 | Document | Role |
@@ -344,7 +344,7 @@ only move a loop.
 
 **Decisions**
 
-The owner accepted 1 to 3. For 4 to 6 my recommendation stands until they say otherwise (D240).
+The owner accepted 1 to 3 before the plan, and 4 to 6 as built, once they had seen it (D240).
 
 | # | Question | I recommend |
 |---|---|---|
