@@ -15,7 +15,7 @@ ctest --test-dir build-debug --output-on-failure
 ```
 
 Use `build-release` and `-DCMAKE_BUILD_TYPE=Release` for an optimised build. Debug builds define `ENGINE_DEBUG`:
-TRACE logging, collision boxes drawn, F5 to cycle maps, F6 to start a battle with the nearest creature (until battle B12), and extra ECS checks. Asserts are active in both.
+TRACE logging, collision boxes drawn, F5 to cycle maps, F7 to level up, F8 to teach moves, F9 to add a Pokemon to the team, F10 to change the leader, and extra ECS checks. Asserts are active in both.
 
 Every build also runs two checks that fail it on a broken rule: `tools/check_engine_boundary.cmake` (the engine never
 refers to the game) and `tools/check_layers.cmake` (a game's layers include only the layers below them; each game's table is its `layers.cmake`).
@@ -35,7 +35,7 @@ Start the game from PowerShell or cmd. From Git Bash it fails to start (`0xc0000
 `libstdc++-6.dll` comes first on that shell's `PATH`.
 
 Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, 1–4 to use a move in a battle
-(aimed at the mouse), right click to use the last one again, I for the inventory, Escape to pause.
+(aimed at the mouse), right click to use the last one again, P to throw a Pokeball at the mouse, T for the team, I for the inventory, Escape to pause.
 
 ## Maps
 

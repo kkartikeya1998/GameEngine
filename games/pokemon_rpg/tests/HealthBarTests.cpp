@@ -212,6 +212,27 @@ TEST_SUITE("HealthBar")
         CHECK(rects[0].rect == HealthBarRenderer::barRects({100.f, 200.f}, 40.f, 1.f, config).border);
     }
 
+    TEST_CASE("under the map's top edge the bar of a tall one stays on the map (D232)")
+    {
+        std::vector<DrawnRect> rects;
+        FileSystemAssetResolver resolver("");
+        ResourceCache resources(resolver);
+        RenderSystem renderSystem(std::make_unique<RectRecorder>(rects), resources, 16);
+        const HealthBarConfig config;
+
+        Registry registry;
+        const EntityID id = addCombatant(registry, 24, 24, 1.f);
+        registry.add<HealthBarAnchorComponent>(id, 150.f); // 300 px at scale 2, over a position at y 200
+
+        renderSystem.beginFrame();
+        HealthBarRenderer::submit(renderSystem, registry, config);
+        renderSystem.endFrame();
+
+        REQUIRE(rects.size() == 3);
+        CHECK(rects[0].rect.position.y == doctest::Approx(0.f));
+        CHECK(rects[0].rect.size == HealthBarRenderer::barRects({100.f, 200.f}, 0.f, 1.f, config).border.size);
+    }
+
     TEST_CASE("submit draws an outline, a background and a fill for each combatant, and nothing for others")
     {
         std::vector<DrawnRect> rects;

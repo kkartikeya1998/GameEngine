@@ -1,5 +1,6 @@
 #include "pokemon_rpg/state/FeedbackPopups.h"
 
+#include <algorithm>
 #include <format>
 #include <utility>
 
@@ -112,11 +113,15 @@ void FeedbackPopups::popUpHit(EntityID target, Vec2f position, float head, const
 {
     DamagePopup::HitPopup popup = DamagePopup::of(facts);
     // From the target's health bar upwards: the line, then the number. Heights of a text's top above the position.
-    const float bar = -HealthBarRenderer::barRects({0.f, 0.f}, head, 1.f, bar_).border.position.y;
-    const float line = popup.label.empty() ? bar : bar + kLineGap + static_cast<float>(DamagePopup::kLabelSize);
+    const float aboveBar = -HealthBarRenderer::barRects({0.f, 0.f}, head, 1.f, bar_).border.position.y;
+    const float label = popup.label.empty() ? 0.f : kLineGap + static_cast<float>(DamagePopup::kLabelSize);
+    const float number = popup.number.empty() ? 0.f : kLineGap + static_cast<float>(popup.size);
+    // Under the map's top edge (world y 0) there is less room: they begin lower, over the target (D232).
+    const float bar = std::min(aboveBar, position.y - label - number);
+    const float line = bar + label;
     if (!popup.number.empty())
         session_.popUp(target, position, std::move(popup.number), popup.color, {popup.size, popup.edge},
-                       line + kLineGap + static_cast<float>(popup.size));
+                       line + number);
     if (!popup.label.empty())
         session_.popUp(target, position, std::move(popup.label), popup.color, {DamagePopup::kLabelSize, popup.edge},
                        line);

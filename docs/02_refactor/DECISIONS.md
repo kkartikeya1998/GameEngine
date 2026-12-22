@@ -2131,3 +2131,8 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **The inventory** stays shut during the pause, as nothing can revive.
 - **The HUD** shows "Team 2/3" in a battle, for a team of more than one.
 *Alternatives:* a menu to choose who comes in: it stops an action battle, and the order in the team's screen says it already (D230). The one that stood in goes on leading: against D218.
+
+### D232: Under the map's top edge the health bar and the damage lie over the head · **Proposed** (session, 2026-12-22) · wild_pokemon WP13, adds to D134 and D208
+- **The bar** and the numbers of a hit never go above the map, so they can be read wherever one stands. Before, they were outside the picture for a tall Pokemon near the top: an Onix's by up to 1.5 tiles.
+- **The head** is still cut off there: the camera shows nothing beyond the map, and there is no ground to show. It happens in `route_1` and `viridian_forest`, which have open ground up to the edge, and on the paths that leave three other maps at the top.
+*Alternatives:* a wall along the top of the two old maps: it takes a fifth of their height for the sake of a few Pokemon. The camera goes past the edge: black above the map.

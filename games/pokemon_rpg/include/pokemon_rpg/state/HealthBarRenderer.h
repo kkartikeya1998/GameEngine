@@ -36,7 +36,8 @@ namespace HealthBarRenderer
     BarRects barRects(engine::Vec2f position, float head, float shown, const HealthBarConfig &config);
 
     // Submits every combatant's bar, over its head where that is drawn
-    // (drawnHeadHeight: raised by its elevation's z, docs/10_height H04).
+    // (drawnHeadHeight: raised by its elevation's z, docs/10_height H04), but not
+    // past the map's top edge (world y 0): there it is over the head's picture (D232).
     void submit(engine::RenderSystem &renderSystem, const engine::Registry &registry, const HealthBarConfig &config);
 }
 

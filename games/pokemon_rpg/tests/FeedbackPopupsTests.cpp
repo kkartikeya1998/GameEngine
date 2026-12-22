@@ -168,6 +168,24 @@ TEST_SUITE("FeedbackPopups")
         }
     }
 
+    TEST_CASE("under the map's top edge the damage of a tall one stays on the map, its number still above its line (D232)")
+    {
+        Fixture fixture;
+        CombatantDamaged hit;
+        hit.target = fixture.session->player();
+        hit.amount = 12;
+        hit.effectiveness = 2.f;
+        hit.position = {100.f, 90.f};
+        hit.head = 180.f;
+        fixture.events.publish(hit);
+        fixture.events.dispatch();
+
+        const std::vector<Popup> popups = fixture.shown();
+        REQUIRE(popups.size() == 2);
+        CHECK(popups[0].position.y == doctest::Approx(0.f));
+        CHECK(popups[1].position.y == doctest::Approx(static_cast<float>(popups[0].size) + 2.f));
+    }
+
     TEST_CASE("an item got pops up its quantity and name above whoever got it (D188)")
     {
         Fixture fixture;

@@ -50,7 +50,10 @@ void HealthBarRenderer::submit(RenderSystem &renderSystem, const Registry &regis
         [&](EntityID id, const CombatantComponent &, const HealthComponent &, const HealthBarComponent &bar,
             const PositionComponent &pos)
     {
-        const BarRects rects = barRects({pos.x, pos.y}, drawnHeadHeight(registry, id), bar.shown, config);
+        // The highest the bar can be over the position with its outline still on the map (D232).
+        const float room = pos.y - config.margin - 2.f * config.border - config.height;
+        const BarRects rects =
+            barRects({pos.x, pos.y}, std::min(drawnHeadHeight(registry, id), room), bar.shown, config);
         // Depth = the entity's ground y, as for sprites: a lower combatant's bar draws over a higher one's.
         // Same z for the three rects: they draw in submission order, outline first.
         if (config.border > 0.f)
