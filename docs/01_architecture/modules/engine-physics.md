@@ -134,7 +134,7 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
 - What stops a move that is no body (walls, props) is the RPG's `MovePath`, which uses `Sweep`: it knows what a prop and a
   Pokemon are.
 - `Ballistics` gives a height from a time and moves nothing. When something takes off, what it lands on and what happens then
-  is the RPG's (`VerticalMotion`, `DropBounce`, `ThrownBallSystem`). Flappy uses none of it: it adds gravity to a speed each step (D236).
+  is the RPG's (`VerticalMotion`, `DropBounce`, `ThrownBallSystem`). Flappy uses none of it yet: it adds gravity to a speed each step, until physics PH07 (D236).
 - An entity's `Volume` from its id alone is the RPG's `CollisionQuery::bodyOf`, as it has to ask for z.
 
 ## 7. Source references

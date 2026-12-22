@@ -2156,9 +2156,14 @@ The analysis is in [docs/21_physics](../21_physics/README.md).
 A box is x, y and an optional vertical span. `Volume`, `ZSpan` and `volumeOf` go into the engine, which until now only stored a collider's height. z stays in the RPG's `ElevationComponent`, read through `ElevationQuery::zOf`. Flappy never mentions a height.
 *Alternatives:* x and y only: the RPG's jumps couldn't use it. z in `PositionComponent`: 59 source files name it, and everybody would carry one. A height component in the engine: nothing there would read it.
 
-### D236: Falling stays each game's own · **Proposed** (session, 2026-12-22) · physics PH05, keeps D79 and D82
-The RPG takes a jump's height from its time; Flappy adds gravity to a speed each step. The engine has the formulas of the first (`Ballistics`), and no gravity.
-*Alternative:* one way for both: the RPG's jump would be about 6% lower, or Flappy's flap about 3% higher.
+### D236: The engine has one law of falling, in two forms · **Accepted** (owner, 2026-12-22) · physics PH05, PH07, amends D234, keeps D79 and D82
+- **By the time:** `Ballistics::heightAt`, for an arc known from its start. The RPG's jump, unchanged (PH05).
+- **By the step:** `Ballistics::step` moves a height and a speed on by `dt`, for a speed that can change in mid-air. Flappy, and a third game (PH07). It goes by the average of the speed before and after, so it gives the same curve as `heightAt`.
+- **The engine still moves nothing by itself:** `step` is a function of what it is given. Take-off, landing and hovering stay with each game.
+- **Flappy's `flapSpeed` goes from 560 to 552.5** (`gravity / 120 / 2` less). At its 120 steps/s the flap is the one of today, 84.8 px high, to about 0.01 px. Only the fall before the first flap differs: about 4 px less after half a second.
+
+It replaces the proposal "Falling stays each game's own", under which the engine had no gravity and a third game would have written its own.
+*Alternatives:* the RPG steps too: its `Airborne` and the jump clip's progress would be rewritten for the same curve; it can still change when something needs it, such as an upward knockback. Flappy's present way for both: the RPG's jump would be about 6% lower. A jump multiplier for Flappy: a second setting for what `flapSpeed` sets.
 
 ### D237: Who is a mover, who passes whom and what can be stood on are named rules, apart from the geometry · **Accepted** (owner, 2026-12-22) · physics PH02, adds to D86 and D181
 `BodyRules` in place of checks for an `ElevationComponent`. The search for what is underneath gives the entity and its top; `SessionNavigation` adds the draw depth.

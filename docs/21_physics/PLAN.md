@@ -10,9 +10,9 @@ The general step rules (definition of done, sizes) are in [docs/02_refactor/PLAN
 2. **The engine has the geometry and the arcs:** `engine/physics`, only functions and value types.
 3. **Mover can come next** without undoing any of it. Mover is "move this body and stop at what blocks it", the most likely next change ([below](#next-mover)).
 
-**Unchanged:** what a player sees, every system and its order, the content, the results of every calculation.
+**Unchanged:** what a player sees, every system and its order, the content, the results of every calculation. PH07 is the exception, in Flappy only: one tuning value, and a fall before the first flap that is a few px shorter.
 
-**Not in this plan:** Mover itself, knockback, rotation, gravity in the engine, any library.
+**Not in this plan:** Mover itself, knockback, rotation, any library.
 
 ## What is there today (checked against the source, 2026-12-22)
 
@@ -41,10 +41,10 @@ The last one is Mover's job and stays as it is here.
 ### Invariants
 
 1. **`engine/physics` knows no rules.** It answers "do these overlap?", never "may these overlap?".
-2. **It has no state of its own and no step.** Only the `SpatialIndex` holds anything, and its owner fills it.
+2. **It has no state of its own and moves nothing by itself.** Only the `SpatialIndex` holds anything, and its owner fills it. `Ballistics::step` gives back the next height and speed; the game stores them (D236).
 3. **z is always handed in.** The engine reads no height from a component, so it needs none, and Flappy never mentions one.
 4. **It includes only `engine/ecs`, `engine/math` and `engine/utility`,** and nothing in the engine includes it.
-5. **The same operations in the same order.** Moved formulas aren't rearranged, so results don't change by rounding either.
+5. **The same operations in the same order.** Moved formulas aren't rearranged, so results don't change by rounding either. PH07 moves no formula: it gives Flappy another one.
 
 ### The code
 
@@ -71,7 +71,7 @@ struct Support
 };
 Support supportUnder(const engine::Registry &, const SpatialIndex &, const Volume &, engine::EntityID self);
 
-// engine/physics (PH03 to PH06), all in namespace engine
+// engine/physics (PH03 to PH07), all in namespace engine
 struct ZSpan; struct Volume; inline constexpr float kUnbounded;                                    // Volume.h
 
 namespace Boxes                                                                                    // Boxes.h
@@ -97,6 +97,9 @@ namespace Ballistics                                                            
     float heightAt(float from, const Arc &arc, float t);                                           // from + v0·t − g·t²/2
     float heightOnWay(float height, float way);                                                    // 4·height·way·(1 − way), way 0..1
     float fallTime(float height, float gravity);                                                   // 0 without gravity
+
+    struct Fall { float height = 0.f; float speed = 0.f; };                                        // up is positive (PH07)
+    Fall step(Fall now, float gravity, float maxFall, float dt);                                   // the curve of heightAt, step by step
 }
 
 class SpatialIndex;                                                                                // SpatialIndex.h, as it is
@@ -149,7 +152,7 @@ Every step leaves Debug and Release building without warnings, and the game play
 - `VerticalMotion::Arc` and `arcOf` become `Ballistics`'. `VerticalMotion::step` uses `heightAt`.
 - `DropBounce::heightAt` and the ball's arc use `heightOnWay`; the ball's fall uses `arcOf` and `fallTime`.
 - `arcOf` needs an air time above 0. The ball's check for a drop without one stays with the ball.
-- **Flappy isn't touched.** It adds gravity to a speed each step, which is another calculation, and its feel depends on it (D236).
+- **Flappy isn't touched.** It adds gravity to a speed each step, which is another calculation. PH07 brings it in (D236).
 - Tests: the case of `arcOf` moves as `BallisticsTests`. New: `heightAt` and `heightOnWay` agree on one arc; `fallTime` without gravity. `VerticalMotionTests`, `DropBounceTests` and `ThrownBallSystemTests` pass without a change but for the names.
 - Docs: `engine-physics.md`, `game-ecs.md`.
 - No behaviour change.
@@ -160,12 +163,32 @@ Every step leaves Debug and Release building without warnings, and the game play
 - `SessionSpatial` stays in the game: it decides what is indexed, and when.
 - Only the RPG uses it so far. It moves now because Mover has to look up who is near (D238).
 - Tests: `SpatialIndexTests` moves.
-- Docs: `engine-physics.md`, `game-world.md`, `game-session.md`, `project-overview.md`, ARCHITECTURE.md (§5.5, §9), the skill (no plan runs; `engine/physics` in its rules).
+- Docs: `engine-physics.md`, `game-world.md`, `game-session.md`, `project-overview.md`, ARCHITECTURE.md (§5.5, §9), the skill (`engine/physics` in its rules).
 - No behaviour change.
+
+### PH07: One law of falling ⚑ `[S]`
+
+- `Ballistics::Fall` and `step` (D236). Up is positive, as in the rest of `Ballistics`:
+
+```cpp
+Fall step(Fall now, float gravity, float maxFall, float dt)
+{
+    const float speed = std::max(now.speed - gravity * dt, -maxFall);
+    return {now.height + (now.speed + speed) / 2.f * dt, speed}; // by the average speed: exact, whatever dt is
+}
+```
+
+- Flappy's `GravitySystem` uses it, and so moves the live bird too, not only its speed. y points down there, so both signs flip on the way in and out.
+- `VelocityIntegration` then leaves the bird out (`VelocityIntegrationSystem::update<BirdComponent>`), or it would move twice. The schedule's names and order stay: nothing between `Gravity` and `VelocityIntegration` reads where the bird is. A crashed bird still stays where it hit.
+- `flapSpeed` goes from 560 to 552.5, in `tuning.json` and as the default in `FlappyTuning.h`. That is half a step of gravity less (1800 / 120 / 2), which is what the present way takes off a flap. It holds for 120 steps/s (`FlappyConfig::fixedHz`), not 60.
+- **The RPG isn't touched.** Its jump stays with `heightAt`, which is the same curve.
+- Tests, new: `step` agrees with `heightAt`, with long steps and with short ones; the speed stops at `maxFall`; a flap at 552.5 rises as high as one at 560 did (84.8 px). The case of `GravitySystem` in Flappy's `SystemsTests` also checks where the bird is, and that a dead one stays.
+- Docs: `engine-physics.md`, `flappy.md`, the comments in Flappy's `Systems.h`, the skill (no plan runs).
+- Behaviour change, Flappy only: before the first flap the bird falls about 4 px less in half a second. After a flap it is the same to about 0.01 px.
 
 ### Order
 
-PH01 → PH02 → PH03, then PH04, PH05 and PH06 in any order. PH01 and PH02 are worth having without the rest.
+PH01 → PH02 → PH03, then PH04, PH05 and PH06 in any order. PH07 needs PH05. PH01 and PH02 are worth having without the rest.
 
 ## Next: Mover
 
@@ -197,7 +220,7 @@ concept BodyPolicy = requires(const T &policy, const AABB &footprint, EntityID s
 };
 ```
 
-It moves one body per call, never all at once: each Pokemon decides after it has seen where the one before it went (D39, D96). Falling, jumping and hovering stay with the game (D236).
+It moves one body per call, never all at once: each Pokemon decides after it has seen where the one before it went (D39, D96). Taking off, landing and hovering stay with the game; the engine has the law of falling (D236).
 
 **To decide then:** whether the policy is a concept or an interface (`INavigationQuery` is one, with ten test fakes); whether the mover re-indexes the body itself; and what knockback feels like.
 
@@ -219,6 +242,7 @@ If knockback isn't wanted soon, do 1, and 3 when a third game needs it: with one
 - **A tie falls the other way.** Of two that are hit at once, the first in the walk wins. No step changes what is walked, or in which order.
 - **`bodyOf` of one without a collider** is a point that reaches every height, not nothing (PH01). Who must skip such an entity checks for the collider, as today.
 - **−1 becomes "no value"** (PH04). `if (t)` on an `optional` is true at 0, which is right: touching already is a hit. `if (*t)` would be wrong.
+- **The bird moves twice, or not at all** (PH07), if only one of `GravitySystem` and `VelocityIntegration` is changed. The test of where the bird is after a step shows it.
 - **An include that came along by chance** is missing after a move. Both builds show it.
 
 ## Alternatives considered
@@ -242,3 +266,4 @@ Run `build-debug\PokemonRPG.exe`:
 5. (PH03) Walk into a warp and come back. Run `build-debug\Flappy.exe`: hit a pipe, the ground and the ceiling.
 6. (PH04) Use a projectile, a wave, a cone and a burst, also at somebody behind a tree. In Debug their hit areas are drawn.
 7. `game.log`: no `ERROR` or `FATAL`.
+8. (PH07) Run `build-debug\Flappy.exe`: flap through a few pipes, hold still until it falls at full speed, crash. A flap feels as before, and a crashed bird stays where it hit.

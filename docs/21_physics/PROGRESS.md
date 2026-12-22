@@ -29,10 +29,10 @@ Handover, 2026-12-22. PH01 to PH04 are done and their tests pass (owner). PH05 i
 - The working copies end their lines in CRLF, and Git Bash's `grep`, `cat` and `sed` hide it; its `sed -i` even turns them into LF.
 - A test's name mustn't have a `;`: the build refuses it.
 
-**Docs**: `engine-physics.md` (the type, the diagram, the sources; its rule 2, "no state": only the `SpatialIndex` holds anything, and its owner fills it), `game-world.md` (its section on the query moves too), `game-session.md`, `docs/01_architecture/README.md` (both rows), `project-overview.md`, ARCHITECTURE.md (§5.5, §9, and the `world/` box of its diagram), the skill (no plan runs; `engine/physics` in its rules).
+**Docs**: `engine-physics.md` (the type, the diagram, the sources; its rule 2, "no state": only the `SpatialIndex` holds anything, and its owner fills it), `game-world.md` (its section on the query moves too), `game-session.md`, `docs/01_architecture/README.md` (both rows), `project-overview.md`, ARCHITECTURE.md (§5.5, §9, and the `world/` box of its diagram), the skill (`engine/physics` in its rules).
 
 **Done when** both builds have no new warnings, a search for `world/SpatialIndex` finds nothing in the code, and the docs above are written.
-Commit `[Physics PH06] The spatial grid`, then `[Docs] PH06 done, tests pending`. It is the last step: the plan ends with it, once the owner's tests pass.
+Commit `[Physics PH06] The spatial grid`, then `[Docs] PH06 done, tests pending`. Then write the handover for PH07 (one law of falling, D236) here: it is the last step.
 
 ## Status
 
@@ -46,6 +46,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | PH04 | Sweeps and shapes ⚑ | done | `7a6be07b` | 2026-12-22 | No behaviour change. 3 new test cases; 7 moved to `engine_tests`. The tests pass (owner) |
 | PH05 | One place for arcs ⚑ | done, tests pending | `597a8d4c` | 2026-12-22 | No behaviour change. 2 new test cases; the check of `arcOf` moved to `engine_tests` |
 | PH06 | The spatial grid ⚑ | todo | | | |
+| PH07 | One law of falling ⚑ | todo | | | |
 
 ## Working rules
 
@@ -66,7 +67,8 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | PH05 | `Ballistics` in `engine/physics`; `VerticalMotion`, `DropBounce` and `ThrownBallSystem` use it. No existing test changed but for names. The owner asked what one way of falling for both would look like; D236 is still `Proposed`. Debug and Release build without warnings; tests and game not run (owner) |
+| 2026-12-22 | Planning | The owner replaced D236: the engine has one law of falling, in two forms. PH07 added for Flappy, after PH06. No code changed |
+| 2026-12-22 | PH05 | `Ballistics` in `engine/physics`; `VerticalMotion`, `DropBounce` and `ThrownBallSystem` use it. No existing test changed but for names. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH04 | The owner ran the tests: they pass. The handover for PH05 checked against the source. No code changed |
 | 2026-12-22 | PH04 | The owner ran the tests of PH03: they pass. `Sweep` and `Shapes` in `engine/physics`; `MoveMotionSystem::sweepEntry` and `HitShape` are gone. `MovePath` uses `Sweep::covering` too, which gives the same box. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH03 | `Volume.h` and `Boxes` in `engine/physics`; the RPG and Flappy use `Boxes::boxOf`. No existing test changed but for names. `check_engine_boundary` covers the folder for SFML; that it includes only `ecs`, `math` and `utility` is written down, not checked. Debug and Release build without warnings; tests and game not run (owner) |

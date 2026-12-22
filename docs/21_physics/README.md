@@ -5,7 +5,7 @@ Status: **the toolkit is being built, and Mover is the likely next change** (202
 | Document | Role |
 |---|---|
 | This file | My reasons, and the three options I weighed, with diagrams of before and after |
-| [PLAN.md](PLAN.md) | Steps PH01–PH06: the clean-up and the toolkit, and an outline of Mover |
+| [PLAN.md](PLAN.md) | Steps PH01–PH07: the clean-up and the toolkit, and an outline of Mover |
 | [PROGRESS.md](PROGRESS.md) | Status of each step, discovered issues, session log |
 | [DECISIONS.md](../02_refactor/DECISIONS.md) | D234–D238 (shared log) |
 
@@ -320,14 +320,17 @@ sequenceDiagram
 | Risk | Low. Tests of the moved units move with them; the rest should pass unchanged |
 | Weak spot | Only the RPG uses most of it. ARCHITECTURE §10 keeps the tile map out of the engine for that reason. By the same rule `SpatialIndex` has the weakest case. It moves because Mover needs it (D238) |
 
-**I keep the two ways of falling apart.** The RPG computes an arc's height directly from its time; Flappy adds gravity to a speed each step.
+**One law of falling, in two forms** (D236, PH07). The RPG computes an arc's height directly from its time; Flappy adds gravity to a speed each step.
+I first wanted to keep them apart, for this reason:
 With Flappy's way at the RPG's 60 steps/s, the 0.5 tile jump would reach only about 0.47. With the RPG's way, Flappy's flap would rise about 87 px in place
 of 85, and its top fall speed wouldn't fit the formula.
+But a step that goes by the average speed gives the RPG's curve and still has a top speed. So Flappy takes that one from the engine, with a slightly lower
+`flapSpeed` for the same flap, and the RPG keeps its formula.
 
 ## 4. Option 2: Mover (next)
 
 The engine also answers "move this body by this much and stop at what blocks it". The game passes in a policy: what may block whom, and how high
-everybody is. Falling stays with each game (D236). The outline is in [PLAN.md](PLAN.md#next-mover).
+everybody is. Taking off and landing stay with each game (D236). The outline is in [PLAN.md](PLAN.md#next-mover).
 
 ### 4.1 Packages
 
@@ -653,7 +656,7 @@ I prefer this to an engine-wide 2D/3D switch or a `Body<Dim>` template: both mak
 
 ## 8. What I do, in order
 
-1. **The clean-up and the toolkit:** PH01 to PH06 in [PLAN.md](PLAN.md). Nothing changes in play.
+1. **The clean-up and the toolkit:** PH01 to PH07 in [PLAN.md](PLAN.md). Nothing changes in play, but for a few px of Flappy's first fall (PH07).
 2. **Mover, with knockback:** the likely next change, with a plan of its own. The steps above are cut for it ([outline](PLAN.md#next-mover)).
 3. **Rotation**, only when something turns: `SpinComponent`, and rotation for `submitRect`.
 
