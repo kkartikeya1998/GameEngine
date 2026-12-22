@@ -2,21 +2,17 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP12, the team fights
+## Next step: the owner's tests for WP12, then WP13, the whole way
 
-On the branch `wild_pokemon`. WP01 to WP11 are done: the owner's tests pass, and the team screen works in the game. WP12 is size M and ⚑.
+On the branch `wild_pokemon`. WP12 is built, but its tests and the game haven't been run. The owner runs them first; what fails is fixed before WP13.
 
-**What** ([PLAN.md](PLAN.md#part-4-the-team), D217, D218, D230). When the player's Pokemon faints and another can fight, the first who waits comes in: a pause (`SendOut`), "Go, Mareep!", the opponents wait. Lost only when nobody is left. Exp and evolution go to the right one. The HUD shows how many are left.
+**To try in the game** (Debug, F9 adds one to the team): faint with a team of two or three, in the open and against the Politoed; win with the second, and look at who leads after it and with how much HP; faint with all.
+
+**Then WP13** ([PLAN.md](PLAN.md#part-4-the-team)), size S: played from the start, the levels, how many balls lie about, how long a battle takes; `docs/01_architecture`, FORMAT, a README on adding a Pokemon to a biome, the skill's recipes.
 
 **Known already:**
-- **The order** of `PartyService::others` is the order they come in (D230). One with 0 HP is passed over.
-- **The leader** can't change in a battle: `GameSession::changeLeader` returns `LeadError::InBattle`, and `PartyService::lead` refuses while hurt or in a move, which a fainted one may be.
-- **After the battle** the leader from before it leads again (D218), and `lead` swaps places, so the order from before has to come back too.
-- **Where a loss is decided:** `BattleDirector::settle` concludes `Lost` when the player has no HP, and `conclude` restores its HP. The director is made before `PartyService` in `GameSession`, so it needs a port (as `IBattleStage`) or another order.
-- **`SendOut`** belongs to a battle with a venue, and is about the opponents' next one. In the open world there is no such phase yet.
-- **Exp:** `ProgressionService` hears `OpponentDefeated` when the events are delivered and gives it to `defeated.player`, the entity: whoever leads by then. A change of leader in between would give it to the wrong one (D217).
-- **A battle aborted by a map change** goes through neither ending, so the fainted would stay at 0 HP.
-- **"Make leader" on one with 0 HP:** none can wait with 0 HP before WP12. WP12 decides whether the screen allows it.
+- **One large Pokemon at the top edge of a map** is drawn past it (below, from WP02). It was meant for WP12 and wasn't done there.
+- **D231** is the session's proposal; the owner hasn't answered it.
 
 ## Status
 
@@ -36,7 +32,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP09 | Catching outside a battle | done | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
 | WP10 | Catching in a battle ⚑ | done | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
 | WP11 | The team screen | done | `718533f7` | 2026-12-22 | `TeamState`, `SpeciesPicture`, `PartyService::move`, `LeadError` (D230) |
-| WP12 | The team fights ⚑ | todo | | | |
+| WP12 | The team fights ⚑ | done, tests pending | `323d520d` | 2026-12-22 | `IPlayerTeam`, a `SendOut` for the player, `PlayerSentOut`, "Team 2/3" (D231) |
 | WP13 | The whole way | todo | | | |
 
 ## Working rules
@@ -55,7 +51,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP05 | A Dragonair or an Onix as the player doesn't fit on some arrivals of the old `route_1` (`from_viridian_forest`). The game moves who doesn't fit to a free place within a tile; `preview_scene.py --check` says it without failing | Looked at in WP07: of all 70 at all arrivals, ten don't fit exactly and are moved by at most 9 px. A test holds it below a quarter of a tile |
 | WP04 | Sentret stands on its tail and walks on all fours, so its health bar floats 0.32 tiles above its head while it walks (Charmeleon's 0.24, most others' below 0.15). One anchor per clip would be C++; left as it is | – |
 | WP08 | `ctest` never runs the 88 test cases with a `;` in their name (86 of the game's, 2 of the engine's) and reports them as passed: CMake splits the name there, and doctest finds no case for either half. The test programs themselves run them all | Fixed before WP10 (`c01efaad`), as the owner agreed: the 85 there were left are renamed, and `tools/check_test_names.cmake` fails the build on such a name |
-| WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team. No wild one starts near the edge | WP12 |
+| WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team. No wild one starts near the edge | WP13 (not done in WP12) |
 
 ## Session log
 
@@ -63,6 +59,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP12 | The next of the team comes in. The entity stays the player's, so the director needs only a port to the team. Found while writing it: exp is given when events are delivered, and a frame can have several steps, so the change of places waits for that. Debug and Release build without warnings; neither the tests nor the game were run |
 | 2026-12-22 | WP11 | T opens the team's screen. Both open questions went as proposed (D230). The engine drew sprites in the world only, so `RenderSystem::submit` can draw on the screen now. The layout was looked at in a picture made by a script with the game's font and art, not in the game. Debug and Release build without warnings; the owner's tests pass and the screen works in the game |
 | 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong. The owner's tests pass now, and the game works |
 | 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the owner's tests pass and the catch looks good to them. The tests with a `;` in their name (above) are still open |
