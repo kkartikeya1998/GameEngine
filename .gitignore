@@ -80,5 +80,7 @@ Testing/
 __pycache__/
 
 # Copyrighted Pokémon assets
-/games/pokemon_rpg/assets/textures/pokemon/
+# Only the README of the sprite folder is public, never what else is in it.
+/games/pokemon_rpg/assets/textures/pokemon/*
+!/games/pokemon_rpg/assets/textures/pokemon/README.md
 /games/pokemon_rpg/assets/moves/
