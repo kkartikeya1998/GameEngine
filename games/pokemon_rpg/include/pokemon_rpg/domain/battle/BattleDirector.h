@@ -115,7 +115,8 @@ struct Opponent
 // that no rule but the Ending's length knows of (FaintEffect, D176). A target left with HP is hurt
 // for GameConfig::battle.hurtTime s (ActorAction::hurt, D101, D106): the move
 // it was using is interrupted (a dash put back at its origin) and gives its
-// cooldown back (D107). update(), once per fixed step, counts the combatants'
+// cooldown back (D107). Meanwhile it is pushed away from its attacker by the move's
+// knockback, if it has one (D240). update(), once per fixed step, counts the combatants'
 // cooldowns and Hurt down, ends the battle (D54, D56 Q2, D130) when
 //   - no opponent is left, and the last one had no HP: Won;
 //   - the player has none, nobody of its team has any, and an opponent is left: Lost
@@ -240,7 +241,9 @@ public:
     // with no HP publishes CombatantFainted: the player ends the battle (Lost), an
     // opponent is defeated, the last one ends it (Won). One left with HP is hurt.
     // Every hit of the step is applied, also one by an attacker an earlier hit
-    // hurt: they are simultaneous (D106).
+    // hurt: they are simultaneous (D106). So every push goes by where the two
+    // stood before the first hit, which may put a dasher back (D240). Two hits on one
+    // target in a step: the later one's push stays.
     void resolveHits(std::vector<MoveHit> &hits);
 
     // Whether `opponent` can leave the running battle by being caught (D229): it fights
@@ -294,8 +297,12 @@ public:
     bool atVenue() const { return staging_ == Staging::Entered; }
 
 private:
-    // Applies one hit; false if it was ignored.
-    bool apply(const MoveHit &hit);
+    // What `hit` pushes its target by while that is hurt (world px/s, D240): from
+    // the attacker's middle to the target's, its move's knockback in battle.hurtTime.
+    // 0 without a knockback, or if one of them has no place or both the same.
+    engine::Vec2f pushOf(const MoveHit &hit) const;
+    // Applies one hit, whose target is pushed by `push` if it is hurt; false if it was ignored.
+    bool apply(const MoveHit &hit, engine::Vec2f push);
     // Publishes that `hit` did nothing to its target (D193).
     void reportNoEffect(const MoveHit &hit, NoEffectReason reason);
     // Brings the roster up to date: drops the opponents that stopped existing,
@@ -358,8 +365,8 @@ private:
     // the position: the session re-indexes the combatants after the step.
     void interrupt(engine::EntityID id, InterruptReason reason);
     // A hit that left `id` with HP: Hurt (interrupting its move, which gives
-    // its cooldown back), put where the move leaves it and stopped.
-    void hurt(engine::EntityID id);
+    // its cooldown back), put where the move leaves it, stopped, and pushed by `push` from there.
+    void hurt(engine::EntityID id, engine::Vec2f push);
     // Whether every fighting opponent is beyond the flee distance.
     bool fled() const;
     bool isFighting(engine::EntityID id) const; // the player, or an opponent not in reserve

@@ -16,8 +16,8 @@ struct FlappyTuning;
 
 // ---------------------------------------------------------------------------
 // Flappy's systems: free functions over the Registry with every input passed
-// in (no state, no files, no std::rand). Movement itself is the engine's
-// VelocityIntegrationSystem. FlappySession schedules them (FlappySchedule).
+// in (no state, no files, no std::rand). GravitySystem moves the bird, the
+// engine's VelocityIntegrationSystem the pipes. FlappySession schedules them.
 // ---------------------------------------------------------------------------
 
 namespace FlapSystem
@@ -29,7 +29,8 @@ namespace FlapSystem
 
 namespace GravitySystem
 {
-    // Accelerates every live bird downward, clamped to maxFallSpeed.
+    // Moves every live bird up or down by the engine's law of falling
+    // (Ballistics::step), its fall clamped to maxFallSpeed.
     void update(engine::Registry &registry, float gravity, float maxFallSpeed, float dt);
 }
 

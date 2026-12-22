@@ -30,9 +30,10 @@ namespace ActorAction
     [[nodiscard]] std::optional<engine::Vec2f> interrupt(ActionComponent &action, InterruptReason reason);
 
     // A hit: interrupts the move it uses, if any (InterruptReason::Hit), then
-    // Hurt for `seconds`, from the start again if it was hurt already (D106).
+    // Hurt for `seconds`, from the start again if it was hurt already (D106), and
+    // pushed by `push` world px/s meanwhile, in place of an earlier push (D240).
     // Returns what interrupt returned.
-    [[nodiscard]] std::optional<engine::Vec2f> hurt(ActionComponent &action, float seconds);
+    [[nodiscard]] std::optional<engine::Vec2f> hurt(ActionComponent &action, float seconds, engine::Vec2f push = {});
 
     // A step of a Hurt: `dt` less left; Ready when none is. Nothing otherwise.
     void recover(ActionComponent &action, float dt);
@@ -48,6 +49,9 @@ namespace ActorAction
 
     // Whether it is hurt (false without a component).
     bool isHurt(const ActionComponent *action);
+
+    // What a hit pushes it by (world px/s); 0 for anybody who isn't hurt.
+    engine::Vec2f pushOf(const ActionComponent *action);
 
     // The move it is using, or nullptr (Ready, Hurt, or no component).
     const UsingMove *usingMove(const ActionComponent *action);

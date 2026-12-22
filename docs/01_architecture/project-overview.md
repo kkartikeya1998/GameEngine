@@ -68,6 +68,7 @@ flowchart LR
     events["events"]
     input["input"]
     math["math"]
+    physics["physics"]
 
     core --> assets
     core --> input
@@ -97,9 +98,11 @@ flowchart LR
     assets --> ecs
     assets --> math
     input --> math
+    physics --> ecs
+    physics --> math
 ```
 
-`events` depends only on `logging` and `utility`. The cycles (`core` ↔ `render`, `core` ↔ `assets`, `assets` ↔ `ecs`)
+`events` depends only on `logging` and `utility`. Nothing in the engine includes `physics`: it is for the games. The cycles (`core` ↔ `render`, `core` ↔ `assets`, `assets` ↔ `ecs`)
 are single headers: `SFMLRenderer` and `AssetDatabase` read `EngineConfig`, `DirectionNaming` reads the `Direction`
 enum, and `ecs` reads `RenderLayer` and `FrameTime`.
 
@@ -327,6 +330,7 @@ frame, `GameClock`).
 |---|---|
 | Application, IGame, state stack, clock | [engine-core](modules/engine-core.md) |
 | Registry, sparse sets, `each`, scheduler | [engine-ecs](modules/engine-ecs.md) |
+| Volumes, boxes, sweeps, slides, shapes, arcs, who is near | [engine-physics](modules/engine-physics.md) |
 | Draw commands, sort keys, culling, resource handles | [engine-render](modules/engine-render.md) |
 | Sections, validation, link phase, resolver | [engine-assets](modules/engine-assets.md) |
 | EventBus | [engine-events](modules/engine-events.md) |

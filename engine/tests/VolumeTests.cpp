@@ -1,13 +1,12 @@
-// Tests for ZSpan and Volume (pokemon_rpg/world/Volume.h), docs/10_height H01.
+// Tests for ZSpan and Volume (engine/physics/Volume.h).
 #include <doctest/doctest.h>
 
 #include <initializer_list>
 
-#include "pokemon_rpg/world/Volume.h"
+#include "engine/physics/Volume.h"
 
-namespace pokemon_rpg
+namespace engine
 {
-using engine::AABB;
 
 TEST_SUITE("Volume")
 {
@@ -53,4 +52,4 @@ TEST_SUITE("Volume")
     }
 }
 
-} // namespace pokemon_rpg
+} // namespace engine

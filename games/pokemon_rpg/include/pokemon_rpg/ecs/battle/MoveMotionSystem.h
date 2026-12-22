@@ -2,15 +2,13 @@
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
-#include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
 
-namespace engine { class Registry; struct CollisionComponent; struct PositionComponent; }
+namespace engine { class Registry; class SpatialIndex; struct CollisionComponent; struct PositionComponent; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct MoveHit;
 
 // ---------------------------------------------------------------------------
@@ -23,7 +21,7 @@ struct MoveHit;
 //     the box's smallest side, so it can't pass through a thin collider. The
 //     first opposing combatant it touches (earliest along the sweep, lower
 //     id on a tie) stops it exactly at contact and appends one MoveHit. It
-//     hits only a target whose span (CollisionQuery::spanOf at its
+//     hits only a target whose span (engine::Boxes::spanOf at its
 //     ElevationComponent's z) overlaps [z, z + reach] above the dasher's
 //     feet (D85): one that jumped higher is missed. Its body blocks the dash like a
 //     wall only where their spans overlap; else the dash goes on under it. A wall, the
@@ -42,7 +40,7 @@ struct MoveHit;
 // ---------------------------------------------------------------------------
 namespace MoveMotionSystem
 {
-    void update(engine::Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, engine::SpatialIndex &spatial,
                 std::vector<MoveHit> &hits, float dt);
 
     // The middle of the entity's box, or its position without one.
@@ -50,11 +48,6 @@ namespace MoveMotionSystem
 
     // The unit vector from `from` to `aim`, or `otherwise` if they are the same point.
     engine::Vec2f directionTo(engine::Vec2f from, engine::Vec2f aim, engine::Vec2f otherwise);
-
-    // The fraction t in [0, 1] of `delta` at which box `a`, moved by
-    // t · delta, first overlaps `b` (0 if it overlaps already), or a negative
-    // value if it doesn't within delta. At t the boxes touch edge to edge.
-    float sweepEntry(const engine::AABB &a, engine::Vec2f delta, const engine::AABB &b);
 }
 
 } // namespace pokemon_rpg

@@ -23,7 +23,7 @@ so a new step, effect or motion doesn't touch a `switch`.
 | `ItemEffect` and subtypes | `HealEffect` (amount), `InteractionEffect` (interaction id). |
 | `ItemEffectRegistry` | `TypeRegistry<ItemEffect>` with `withBuiltinEffects()`. |
 | `TypeInfo` | `types/<id>.type.json`: name and the `strong`/`weak`/`immune` lists; `multiplierAgainst(typeId)` is the chart's lookup. |
-| `MoveMetadata` | `moves/<id>.move.json`: name, `type` (type id), `category` (`MoveCategory::Physical`/`Special`), `power`, `cooldown`, `motion` (a shared, immutable `MoveMotion`) and `effects` (`MoveEffects`: the animation sets `cast`, `travel`, `hit`, `impact` and `burst`). |
+| `MoveMetadata` | `moves/<id>.move.json`: name, `type` (type id), `category` (`MoveCategory::Physical`/`Special`), `power`, `cooldown`, `knockback` (tiles, 0 if left out, D240), `motion` (a shared, immutable `MoveMotion`) and `effects` (`MoveEffects`: the animation sets `cast`, `travel`, `hit`, `impact` and `burst`). |
 | `MoveMotion` and subtypes | `DashMotion` (range in tiles, speed in tiles/s), `WaveMotion` (an area move: range, speed, width, depth, height, windup), `ProjectileMotion` (range, speed, size, height, windup), `BurstMotion` (radius, radiusY, height, range, groundOnly, delay, grow, windup), `ConeMotion` (range, width, speed, duration, height, windup). |
 | `MotionRegistry` | `TypeRegistry<MoveMotion>` with `withBuiltinMotions()`: `dash`, `wave`, `projectile`, `burst`, `cone`. |
 | `Species` | `species/<id>.species.json`: name, 1–2 type ids, `height` in metres (its size, through `import_pokemon.py`; D208), `BaseStats` and 1–4 move ids. |

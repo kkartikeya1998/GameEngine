@@ -8,10 +8,11 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
-#include "pokemon_rpg/world/Volume.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -19,7 +20,10 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
+using engine::Volume;
+namespace Shapes = engine::Shapes;
 
 namespace ConeSystem
 {
@@ -83,16 +87,15 @@ namespace
             return false;
         const auto *collision = registry.get<CollisionComponent>(cone.attacker);
         const Vec2f centre = MoveMotionSystem::centreOf(collision, *registry.get<PositionComponent>(cone.attacker));
-        const auto *elevation = registry.get<ElevationComponent>(cone.attacker);
-        cone.z = elevation ? elevation->z : 0.f;
+        cone.z = ElevationQuery::zOf(registry, cone.attacker);
         cone.dir = ActorAction::motion<ConeState>(action)->dir;
         const Vec2f tip = tipOf(collision, centre, cone.dir);
         pos = PositionComponent{tip.x, tip.y};
         cone.age += dt;
-        const HitShape::Triangle jet = triangleOf(tip, cone);
+        const Shapes::Triangle jet = triangleOf(tip, cone);
         AreaHits::collect(registry, navigation, spatial, cone, cone.shape.height, centre, hits,
                           [&jet](EntityID, const Volume &target)
-                          { return HitShape::convexOverlaps(jet, target.footprint); });
+                          { return Shapes::convexOverlaps(jet, target.footprint); });
         if (cone.age < cone.shape.duration)
             return true;
         ActorAction::finish(*action);
@@ -115,7 +118,7 @@ namespace
     }
 }
 
-HitShape::Triangle triangleOf(Vec2f tip, const ConeComponent &cone)
+Shapes::Triangle triangleOf(Vec2f tip, const ConeComponent &cone)
 {
     const float length = lengthOf(cone);
     const float half = cone.shape.width / 2.f * length / cone.shape.range;

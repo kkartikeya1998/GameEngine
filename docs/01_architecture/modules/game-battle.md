@@ -51,7 +51,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | `AttackRequest` | `{slot, aim}`, the `attack` press of an `ActorIntentComponent` (actor_state M03b). The player's is copied from the session's input by `PlayerIntent`, the opponent's set by `BattleAISystem`; `BattleDirector::update` reads and clears it; it becomes the side's kept press (below). A combatant without an intent is not used. |
 | `KeptAttack` | `{slot, aim, left}` in `ActionComponent::kept` (actor_state M04, D99): the side's attack press, written only through `ActorAction` (`keep`, `runDownKept`, `dropKept`). Each step `BattleDirector::update` (after the cooldowns and the end checks) lets a fresh press replace it (with `left` = `battle.attackBuffer`, 0.25 s), then tries it with `useMove`: it fires → dropped; refused `Busy`, `Hurt`, `OnCooldown` or `Airborne` → kept with `dt` less left, dropped when none is left; any other refusal → dropped. At most one is held, so a press never fires twice. The battle's end (`release`) drops it. With Tackle, whose 0.8 s cooldown outlasts its dash by about 0.3 s, a press made during the dash runs out; one made in the last 0.25 s of the cooldown fires when it ends, and one made in the air fires in the landing step. Timelines: [actor_state PLAN, *M04 timing*](../../11_actor_state/PLAN.md). |
 | `BattleAIComponent` | Every opponent's, a reserve's too: `state` (an `AIState`, §5.5), and what the director fills in at the start: `moves` (an `AIMove` per move it knows: kind, slot, weight (D175), reach, size, heights and timing in px and s; made by `AIMoves`, D168), `aimsAhead` (its level is at least `battle.aimAheadLevel`, D170) and `order` (its place in the roster). Its state is `BattleAISystem`'s, and starts afresh when a reserve joins. It walks at its `FreeMovementComponent` speed (D97). |
-| `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready`, `UsingMove {move, clip, MotionState motion}` or `Hurt {left}` (M05b, D101), and `kept`, the attack press kept for a moment (`KeptAttack`, M04). Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`, `interrupt`, `hurt`, `recover`; `keep`, `runDownKept`, `dropKept`). See [game-ecs](game-ecs.md). |
+| `ActionComponent` | What a creature is doing (actor_state M02, D90–D92): `Ready`, `UsingMove {move, clip, MotionState motion}` or `Hurt {left, push}` (M05b, D101; `push`: mover MV04, D240), and `kept`, the attack press kept for a moment (`KeptAttack`, M04). Comes with `creature` (D94); changed only by `ActorAction` (`start` from `Ready`, `finish`, `interrupt`, `hurt`, `recover`; `keep`, `runDownKept`, `dropKept`). See [game-ecs](game-ecs.md). |
 | `DashState` | The dash's runtime state inside a `UsingMove` (D91): origin, direction, range, speed, reach (world px above its feet; `kUnbounded` without one), windup, phase `Windup`/`Out`/`Back`, travelled, hit. Built by `MoveRunner` (in `Windup` if the move has a windup), committed by `useMove` with `ActorAction::start`, advanced by `MoveMotionSystem`, which finishes the action at the origin. In the windup the user walks as it likes (an opponent's brain stands), and the origin and direction follow; after it the user is motion-driven (`ActorRules`): `MovementSystem` and `BattleAISystem` leave it alone, and the camera stays on its origin (`ActorAction::homeOf`). |
 | `MoveHit` | `{attacker, target, move, noEffect}`: one entry of the session's hit buffer, appended by the motions' systems, drained by `resolveHits` in the same step. `noEffect`, an optional `NoEffectReason`, says why the move does nothing to the target (D193); none is a hit. A value, not an event (D51). |
 | `MoveRunner` | Builds a move's motion state, keyed by the motion's C++ type (D52, D92): `prepare` reads the registry and adds nothing. Built in: the dash. |
@@ -105,7 +105,7 @@ classDiagram
     class MoveMotionSystem {
         <<namespace>>
         +update(Registry, navigation, spatial, hits, dt)
-        +sweepEntry(AABB, Vec2f, AABB) float
+        +directionTo(Vec2f, Vec2f, Vec2f) Vec2f
     }
     class SwarmQuery {
         <<namespace>>
@@ -139,7 +139,7 @@ classDiagram
     BattleDirector ..> ActionComponent : ActorAction start, keeps the refused press
     ActionComponent *-- DashState : UsingMove motion
     BattleAISystem ..> ActorIntentComponent : sets move and attack
-    BattleAISystem ..> MoveMotionSystem : sweepEntry
+    BattleAISystem ..> MoveMotionSystem : directionTo
     BattleAISystem ..> MovePath : isClear
     MoveMotionSystem ..> ActionComponent : advances the dash, ActorAction finish
     MoveMotionSystem ..> MoveHit : appends
@@ -447,7 +447,7 @@ The player's entity stays the same one and changes its Pokemon, so the setup, th
   On who flies (`LocomotionRules::isFlying`, also while landing, until touchdown) it has no effect: one `MoveHit` with `NoEffectReason::Flying` per burst, at any height, so also in the first moments of a battle, when a flyer is still above the burst (D193).
 - A cone (Flamethrower, the `cone` motion, D166): the action goes on while it blows (`ConeState::blowing`), so a hit on the user ends it and no other move starts; the user walks.
   Its `ConeComponent` entity is put at the edge of its user's footprint and turned to the aim in every step, and leaves a `ConeEndComponent` if it had come all the way out.
-- Both find their targets with `AreaHits::collect`: by `HitShape` against the target's footprint, by height (and the rule of `groundOnly`; one the move has no effect on is taken at any height), and only if `MovePath::isClear` finds no wall or prop as high as the move on the way to the target's middle.
+- Both find their targets with `AreaHits::collect`: by `engine::Shapes` ([engine-physics](engine-physics.md)) against the target's footprint, by height (and the rule of `groundOnly`; one the move has no effect on is taken at any height), and only if `MovePath::isClear` finds no wall or prop as high as the move on the way to the target's middle.
 - The dodge (H08, D85): Tackle winds up for 0.35 s (`windup`; the player may walk meanwhile, an opponent stands) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
   blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc
@@ -468,6 +468,13 @@ The player's entity stays the same one and changes its Pokemon, so the setup, th
   the air below the reach lands), `BattleAISystem` leaves it alone, and `useMove` refuses it (`BattleError::Hurt`, kept
   like a press on cooldown: as 0.2 s < the 0.25 s buffer, a press made while hurt fires in the step Hurt ends). A
   target that faints isn't hurt (the end interrupts it). The hits of one step are simultaneous, so a trade hurts both.
+- Knockback (mover MV04, D240): a move's `knockback` (tiles; Tackle 0.25) pushes whoever its hit hurts away from the attacker, from middle to
+  middle, evenly for as long as the Hurt lasts: `Hurt::push`, in world px/s. `resolveHits` works out the pushes of a step before it
+  applies the first hit, as that may put a dasher back at its origin: so the order of the hits doesn't change a direction. `MovementSystem`
+  moves the hurt one by it in its own turn, so walls, water, a field's edge, other fighters and falling hold as in a walk. It keeps
+  its facing and plays `hurt`. A later hit replaces the push, also by none; of two in one step on one target the later one's stays. It
+  ends with the Hurt, so with the battle too. It may take the player onto a warp or past the flee distance, as walking may.
+  `SessionContent::checkKnockback` stops the start if one is faster than 480 px/s (8 px a step).
   One of a team, or a wild one, is seen hurt all the same, as a picture (§5.3).
   Hurt runs down in `update` with the cooldowns. Every move can be interrupted in every phase: a policy on the move
   waits for one that needs another (D102). It plays the `hurt` clip (D108). Timelines:

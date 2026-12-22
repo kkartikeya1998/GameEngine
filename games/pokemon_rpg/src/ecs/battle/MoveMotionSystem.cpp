@@ -9,17 +9,18 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/physics/Boxes.h"
+#include "engine/physics/SpatialIndex.h"
+#include "engine/physics/Sweep.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
-#include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
+#include "pokemon_rpg/ecs/movement/StepRules.h"
 
 namespace pokemon_rpg
 {
@@ -28,8 +29,13 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
+namespace Sweep = engine::Sweep;
 
 namespace
 {
@@ -37,37 +43,7 @@ namespace
     // How far short of a contact a dash stops when the exact contact point overlaps a solid target (world px).
     constexpr float kContactSlack = 0.01f;
 
-    // Entry and exit times on one axis: [a, a + aSize] moving by d against [b, b + bSize].
-    bool axisTimes(float a, float aSize, float d, float b, float bSize, float &enter, float &exit)
-    {
-        if (d > 0.f)
-        {
-            enter = (b - (a + aSize)) / d;
-            exit = (b + bSize - a) / d;
-        }
-        else if (d < 0.f)
-        {
-            enter = (b + bSize - a) / d;
-            exit = (b - (a + aSize)) / d;
-        }
-        else
-        {
-            if (!(a < b + bSize && a + aSize > b))
-                return false; // never overlaps on this axis
-            enter = -kInf;
-            exit = kInf;
-        }
-        return true;
-    }
-
     AABB moved(const AABB &box, Vec2f delta) { return AABB{box.x + delta.x, box.y + delta.y, box.width, box.height}; }
-
-    // The box covering `box` and `box` moved by delta.
-    AABB swept(const AABB &box, Vec2f delta)
-    {
-        return AABB{std::min(box.x, box.x + delta.x), std::min(box.y, box.y + delta.y), box.width + std::abs(delta.x),
-                    box.height + std::abs(delta.y)};
-    }
 
     // The entity's box at (x, y): its collider, or a point without one.
     AABB boxAt(const CollisionComponent *collision, float x, float y)
@@ -111,13 +87,6 @@ namespace
         ActorAction::finish(action);
     }
 
-    // An entity's z: its ElevationComponent's, or 0 without one.
-    float zOf(const Registry &registry, EntityID id)
-    {
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        return elevation ? elevation->z : 0.f;
-    }
-
     struct Contact
     {
         EntityID target;
@@ -131,7 +100,7 @@ namespace
                                         BattleSide side, const AABB &box, Vec2f delta, const ZSpan &hitSpan)
     {
         std::optional<Contact> best;
-        spatial.query(swept(box, delta), [&](EntityID other)
+        spatial.query(Sweep::covering(box, delta), [&](EntityID other)
         {
             if (other == self)
                 return false;
@@ -140,24 +109,14 @@ namespace
             const auto *otherBox = registry.get<CollisionComponent>(other);
             if (!combatant || combatant->side == side || !otherPos || !otherBox)
                 return false;
-            if (!CollisionQuery::spanOf(otherBox, zOf(registry, other)).overlaps(hitSpan))
+            if (!Boxes::spanOf(otherBox, ElevationQuery::zOf(registry, other)).overlaps(hitSpan))
                 return false; // out of reach: jumped over the dash (D85)
-            const float t = MoveMotionSystem::sweepEntry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
-            if (t >= 0.f && (!best || t < best->t)) // ids come in ascending order: a tie keeps the lower
-                best = Contact{other, t};
+            const std::optional<float> t = Sweep::entry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
+            if (t && (!best || *t < best->t)) // ids come in ascending order: a tie keeps the lower
+                best = Contact{other, *t};
             return false;
         });
         return best;
-    }
-
-    // Whether the dasher's footprint `box`, with its collider's span at z, is on the map, on passable tiles
-    // and in nobody's way, coming from `from`.
-    bool isFree(const INavigationQuery &navigation, const AABB &from, const AABB &box, const CollisionComponent *collision, float z,
-                EntityID self, Traversal modes)
-    {
-        return navigation.inBounds(box) && navigation.isPassable(box, modes) &&
-               !navigation.isStepBlocked(Volume{from, CollisionQuery::spanOf(collision, z)},
-                                         Volume{box, CollisionQuery::spanOf(collision, z)}, self);
     }
 
     void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
@@ -168,8 +127,9 @@ namespace
         const Traversal modes = LocomotionRules::profileOf(registry, id).passable;
         // A dasher is grounded or hovering (BattleDirector refuses a move in an arc), and
         // MovementSystem leaves its z alone while it dashes: the reach is measured from there (D114).
-        const float z = zOf(registry, id);
+        const float z = ElevationQuery::zOf(registry, id);
         const ZSpan hitSpan{z, z + dash.reach};
+        const ZSpan body = Boxes::spanOf(collision, z);
 
         const float step = std::min(dash.speed * dt, dash.maxDistance - dash.travelled);
         // Half the smallest side, so a fast dash can't pass through a collider as thin as its own.
@@ -182,6 +142,8 @@ namespace
             const float d = std::min(subStep, step - done);
             const Vec2f delta{dash.dir.x * d, dash.dir.y * d};
             const AABB from = boxAt(collision, pos.x, pos.y);
+            const auto isFree = [&](const AABB &to)
+            { return StepRules::isFree(navigation, Volume{from, body}, Volume{to, body}, id, modes); };
 
             std::optional<Contact> contact;
             if (collision)
@@ -190,13 +152,12 @@ namespace
             {
                 Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
                 // Already touching (t = 0) is a hit even though the boxes overlap.
-                bool reached =
-                    contact->t == 0.f || isFree(navigation, from, boxAt(collision, at.x, at.y), collision, z, id, modes);
+                bool reached = contact->t == 0.f || isFree(boxAt(collision, at.x, at.y));
                 if (!reached)
                 {
                     // A solid target blocks a box that rounding left overlapping it by a hair: stop a hair short.
                     const Vec2f shortOf{at.x - dash.dir.x * kContactSlack, at.y - dash.dir.y * kContactSlack};
-                    if (isFree(navigation, from, boxAt(collision, shortOf.x, shortOf.y), collision, z, id, modes))
+                    if (isFree(boxAt(collision, shortOf.x, shortOf.y)))
                     {
                         at = shortOf;
                         reached = true;
@@ -212,7 +173,7 @@ namespace
                 }
                 turn = true;
             }
-            else if (!isFree(navigation, from, moved(from, delta), collision, z, id, modes))
+            else if (!isFree(moved(from, delta)))
                 turn = true; // a wall, or a body out of reach: stop just before it, no hit
             else
             {
@@ -239,21 +200,6 @@ Vec2f MoveMotionSystem::directionTo(Vec2f from, Vec2f aim, Vec2f otherwise)
     const Vec2f to{aim.x - from.x, aim.y - from.y};
     const float length = std::sqrt(to.x * to.x + to.y * to.y);
     return length > 1e-4f ? Vec2f{to.x / length, to.y / length} : otherwise;
-}
-
-float MoveMotionSystem::sweepEntry(const AABB &a, Vec2f delta, const AABB &b)
-{
-    if (a.intersects(b))
-        return 0.f;
-    float enterX = 0.f, exitX = 0.f, enterY = 0.f, exitY = 0.f;
-    if (!axisTimes(a.x, a.width, delta.x, b.x, b.width, enterX, exitX) ||
-        !axisTimes(a.y, a.height, delta.y, b.y, b.height, enterY, exitY))
-        return -1.f;
-    const float enter = std::max(enterX, enterY);
-    const float exit = std::min(exitX, exitY);
-    if (enter < exit && enter >= 0.f && enter <= 1.f)
-        return enter;
-    return -1.f;
 }
 
 void MoveMotionSystem::update(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,

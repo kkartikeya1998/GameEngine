@@ -16,6 +16,7 @@ using engine::EntityID;
 using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Vec2f;
+using engine::kUnbounded;
 
 namespace
 {

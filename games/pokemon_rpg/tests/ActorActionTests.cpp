@@ -196,6 +196,27 @@ TEST_SUITE("ActorAction")
         CHECK(std::get<Hurt>(action.state).left == doctest::Approx(0.2f));
     }
 
+    TEST_CASE("a hurt one is pushed until its Hurt is over, and a new hit's push replaces it (D240)")
+    {
+        ActionComponent action;
+        CHECK(ActorAction::pushOf(nullptr) == Vec2f{0.f, 0.f});
+        CHECK(ActorAction::pushOf(&action) == Vec2f{0.f, 0.f}); // Ready
+        (void)ActorAction::hurt(action, 0.2f, {30.f, -40.f});
+        ActorAction::recover(action, 0.1f);
+        CHECK(ActorAction::pushOf(&action) == Vec2f{30.f, -40.f}); // evenly
+        (void)ActorAction::hurt(action, 0.2f, {50.f, 0.f});
+        CHECK(ActorAction::pushOf(&action) == Vec2f{50.f, 0.f});
+        (void)ActorAction::hurt(action, 0.2f); // by a move without a knockback
+        CHECK(ActorAction::pushOf(&action) == Vec2f{0.f, 0.f});
+
+        (void)ActorAction::hurt(action, 0.2f, {50.f, 0.f});
+        SUBCASE("it runs down") { ActorAction::recover(action, 0.2f); }
+        SUBCASE("the battle ends") { (void)ActorAction::interrupt(action, InterruptReason::BattleEnded); }
+        CHECK(ActorAction::pushOf(&action) == Vec2f{0.f, 0.f});
+        REQUIRE(ActorAction::start(action, dashFrom({0.f, 0.f})));
+        CHECK(ActorAction::pushOf(&action) == Vec2f{0.f, 0.f}); // a dash is no push
+    }
+
     TEST_CASE("recover runs Hurt down and ends it Ready - it does nothing to Ready or a move")
     {
         ActionComponent action;

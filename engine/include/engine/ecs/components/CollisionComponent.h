@@ -7,9 +7,9 @@
 namespace engine
 {
 // A box on the ground plane (the footprint: width along x, `height` its depth
-// along y), and an optional vertical extent the engine only stores: its bottom
-// is offsetZ above the entity's elevation and it is sizeZ tall, unbounded by
-// default. Games that have no elevation ignore it.
+// along y), and an optional vertical extent: its bottom is offsetZ above the
+// entity's feet and it is sizeZ tall, unbounded by default. How high the feet are
+// is the game's to say (engine/physics: Boxes::volumeOf). Games without heights ignore it.
 struct CollisionComponent {
     float offsetX = 0.f;
     float offsetY = 0.f;

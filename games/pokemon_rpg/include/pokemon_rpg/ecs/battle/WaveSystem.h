@@ -3,7 +3,7 @@
 
 #include "engine/math/Rect.h"
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/ecs/battle/HitShape.h"
+#include "engine/physics/Shapes.h"
 
 namespace engine { class Registry; }
 
@@ -35,7 +35,7 @@ namespace WaveSystem
     void endAbandoned(engine::Registry &registry);
 
     // The footprint of a wave whose middle is `centre` and that goes towards `dir`.
-    HitShape::Quad footprintOf(engine::Vec2f centre, engine::Vec2f dir, const WaveShape &shape);
+    engine::Shapes::Quad footprintOf(engine::Vec2f centre, engine::Vec2f dir, const WaveShape &shape);
 }
 
 } // namespace pokemon_rpg

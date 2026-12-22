@@ -6,11 +6,11 @@
 #include "engine/math/AABB.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class Map;
-class SpatialIndex;
 
 // ---------------------------------------------------------------------------
 // SessionSpatial — fills the session's SpatialIndex from the registry (S29,
@@ -26,10 +26,10 @@ namespace SessionSpatial
     std::optional<engine::AABB> boxOf(const engine::Registry &registry, engine::EntityID id, float tileSize);
 
     // Sizes the grid to the map (one cell per tile) and indexes every entity with a box.
-    void rebuild(SpatialIndex &index, const engine::Registry &registry, const Map &map);
+    void rebuild(engine::SpatialIndex &index, const engine::Registry &registry, const Map &map);
 
     // Re-indexes id at its current box, or drops it if it no longer has one.
-    void reindex(SpatialIndex &index, const engine::Registry &registry, engine::EntityID id, float tileSize);
+    void reindex(engine::SpatialIndex &index, const engine::Registry &registry, engine::EntityID id, float tileSize);
 }
 
 } // namespace pokemon_rpg

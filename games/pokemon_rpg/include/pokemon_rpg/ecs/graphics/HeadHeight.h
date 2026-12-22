@@ -4,7 +4,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarAnchorComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -28,10 +28,9 @@ inline float headHeight(const engine::SpriteFrameComponent *frame, const engine:
 // The same for `id` where it is drawn now: raised by its elevation's z.
 inline float drawnHeadHeight(const engine::Registry &registry, engine::EntityID id)
 {
-    const auto *elevation = registry.get<ElevationComponent>(id);
     return headHeight(registry.get<engine::SpriteFrameComponent>(id), registry.get<engine::SpriteAssetComponent>(id),
                       registry.get<HealthBarAnchorComponent>(id)) +
-           (elevation ? elevation->z : 0.f);
+           ElevationQuery::zOf(registry, id);
 }
 
 } // namespace pokemon_rpg

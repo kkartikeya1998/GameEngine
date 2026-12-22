@@ -18,6 +18,7 @@
 #include "engine/ecs/systems/VelocityIntegrationSystem.h"
 #include "engine/logging/Logger.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
@@ -60,7 +61,6 @@
 #include "pokemon_rpg/session/BattleAftermath.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {

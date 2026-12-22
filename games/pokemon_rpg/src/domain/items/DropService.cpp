@@ -8,6 +8,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/logging/Logger.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -17,7 +18,6 @@
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -29,6 +29,7 @@ using engine::PositionComponent;
 using engine::PrefabLibrary;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 
 DropService::DropService(Registry &registry, SpatialIndex &spatial, const INavigationQuery &navigation,

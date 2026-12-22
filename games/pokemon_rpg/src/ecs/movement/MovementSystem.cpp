@@ -2,10 +2,14 @@
 #include <cmath>
 #include <variant>
 
+#include "engine/physics/Boxes.h"
+#include "engine/physics/Slide.h"
+#include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
+#include "pokemon_rpg/ecs/movement/StepRules.h"
 
 namespace pokemon_rpg
 {
@@ -17,6 +21,8 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
+namespace Boxes = engine::Boxes;
+namespace Slide = engine::Slide;
 
 namespace MovementSystem
 {
@@ -30,7 +36,7 @@ namespace
     {
         if (kind == LocomotionKind::OnFoot && std::holds_alternative<Flying>(locomotion.mode))
         {
-            const AABB footprint = CollisionQuery::volumeOf(collision, position.x, position.y).footprint;
+            const AABB footprint = Boxes::volumeOf(collision, position.x, position.y).footprint;
             if (!navigation.isPassable(footprint, LocomotionRules::profileOf(OnFoot{}).passable))
                 return;
         }
@@ -67,51 +73,31 @@ namespace
         if (elevation && constraints.jumpAllowed && profile.jumpAllowed)
             VerticalMotion::takeOff(*elevation, jump, intent->jump); // else the press is dropped (hurt, flying)
         const float z = elevation ? elevation->z : 0.f;
-        const Traversal allowedModes = profile.passable;
 
         const float speed = movement->speed * (intent->sprint ? movement->sprintMultiplier : 1.f);
-        Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it stands (D105)
+        Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it doesn't walk (D105)
         const float lengthSq = move.x * move.x + move.y * move.y;
         if (lengthSq > 1.f)
             move *= 1.f / std::sqrt(lengthSq);
-        velocity->vx = move.x * speed;
-        velocity->vy = move.y * speed;
-
-        bool moved = false;
-
-        if (velocity->vx != 0.f)
+        const Vec2f walk = move * speed;
+        // A hurt one goes where the hit pushes it (D240). That isn't its velocity, which its
+        // facing follows, and no gait: a push turns nobody.
+        const Vec2f way = constraints.moveLocked ? ActorAction::pushOf(registry.get<ActionComponent>(id)) : walk;
+        const auto isFree = [&](Vec2f from, Vec2f to)
         {
-            const float dx = velocity->vx * dt;
-            const Volume testX = CollisionQuery::volumeOf(collision, position->x + dx, position->y, z);
-            const Volume here = CollisionQuery::volumeOf(collision, position->x, position->y, z);
-            if (!navigation.isStepBlocked(here, testX, id) && navigation.inBounds(testX.footprint) &&
-                navigation.isPassable(testX.footprint, allowedModes))
-            {
-                position->x += dx;
-                moved = true;
-            }
-            else
-                velocity->vx = 0.f; // blocked: faces along the free axis (D98)
-        }
-
-        if (velocity->vy != 0.f)
-        {
-            const float dy = velocity->vy * dt;
-            const Volume testY = CollisionQuery::volumeOf(collision, position->x, position->y + dy, z);
-            const Volume here = CollisionQuery::volumeOf(collision, position->x, position->y, z);
-            if (!navigation.isStepBlocked(here, testY, id) && navigation.inBounds(testY.footprint) &&
-                navigation.isPassable(testY.footprint, allowedModes))
-            {
-                position->y += dy;
-                moved = true;
-            }
-            else
-                velocity->vy = 0.f;
-        }
+            return StepRules::isFree(navigation, Boxes::volumeOf(collision, from.x, from.y, z),
+                                     Boxes::volumeOf(collision, to.x, to.y, z), id, profile.passable);
+        };
+        const Slide::Result step = Slide::move({position->x, position->y}, way * dt, isFree);
+        position->x = step.at.x;
+        position->y = step.at.y;
+        velocity->vx = step.blockedX ? 0.f : walk.x; // blocked: faces along the free axis (D98)
+        velocity->vy = step.blockedY ? 0.f : walk.y;
+        const bool moved = velocity->vx != 0.f || velocity->vy != 0.f;
 
         if (elevation)
         {
-            const Floor floor = navigation.floorUnder(CollisionQuery::volumeOf(collision, position->x, position->y, z), id);
+            const Floor floor = navigation.floorUnder(Boxes::volumeOf(collision, position->x, position->y, z), id);
             if (profile.vertical == VerticalModel::Hover)
             {
                 const float height = LocomotionRules::hoverHeightOf(registry, id, hover); // lower in a battle

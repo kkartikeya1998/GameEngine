@@ -8,15 +8,16 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Ballistics.h"
+#include "engine/physics/Sweep.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeSpot.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -26,7 +27,13 @@ using engine::EntityID;
 using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
+using engine::kUnbounded;
+namespace Ballistics = engine::Ballistics;
+namespace Sweep = engine::Sweep;
 
 namespace ThrownBallSystem
 {
@@ -50,22 +57,16 @@ namespace
         return (body.span.bottom + top) / 2.f;
     }
 
-    Volume bodyOf(const Registry &registry, EntityID id, const PositionComponent &pos)
-    {
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        return CollisionQuery::volumeOf(registry.get<CollisionComponent>(id), pos.x, pos.y,
-                                        elevation ? elevation->z : 0.f);
-    }
-
-    // Calls fn(id, body) for every Pokemon (it has an elevation) but the thrower.
+    // Calls fn(id, body) for every Pokemon but the thrower. It walks the elevations and
+    // doesn't ask BodyRules::isMover: of two touched at once the first in the walk is hit.
     template <typename Fn>
     void eachBody(const Registry &registry, EntityID thrower, Fn fn)
     {
         registry.each<ElevationComponent, PositionComponent, CollisionComponent>(
-            [&](EntityID id, const ElevationComponent &, const PositionComponent &pos, const CollisionComponent &)
+            [&](EntityID id, const ElevationComponent &, const PositionComponent &, const CollisionComponent &)
         {
             if (id != thrower)
-                fn(id, bodyOf(registry, id, pos));
+                fn(id, *CollisionQuery::bodyOf(registry, id)); // it has a position
         });
     }
 
@@ -104,9 +105,9 @@ namespace
         {
             if (!body.span.overlaps(span))
                 return;
-            const float t = MoveMotionSystem::sweepEntry(ball, delta, body.footprint);
-            if (t >= 0.f && (!best || t < best->t))
-                best = Touch{id, t};
+            const std::optional<float> t = Sweep::entry(ball, delta, body.footprint);
+            if (t && (!best || *t < best->t))
+                best = Touch{id, *t};
         });
         return best;
     }
@@ -114,7 +115,7 @@ namespace
     // How high it is `t` of the way through its arc.
     float arcHeight(const ThrownBallComponent &ball, float t)
     {
-        return ball.fromZ + (ball.toZ - ball.fromZ) * t + 4.f * ball.rise * t * (1.f - t);
+        return ball.fromZ + (ball.toZ - ball.fromZ) * t + Ballistics::heightOnWay(ball.rise, t);
     }
 
     // Where a ball that came down at `at` will lie. Asked as the thrower, who is to
@@ -143,13 +144,13 @@ namespace
                    ThrownBallComponent &ball, Vec2f at, const DropBounceConfig &bounce, float tileSize)
     {
         const float gravity =
-            bounce.airTime > 0.f ? 8.f * bounce.height * tileSize / (bounce.airTime * bounce.airTime) : 0.f;
+            bounce.airTime > 0.f ? Ballistics::arcOf(bounce.height * tileSize, bounce.airTime).gravity : 0.f;
         ball.phase = BallPhase::Falling;
         ball.from = at;
         ball.to = restingPlace(registry, navigation, id, ball, at, tileSize);
         ball.fromZ = ball.z;
         ball.toZ = 0.f;
-        ball.drop = gravity > 0.f ? std::sqrt(2.f * ball.z / gravity) : 0.f;
+        ball.drop = Ballistics::fallTime(ball.z, gravity);
         ball.seconds = ball.drop + DropBounce::seconds(bounce) - bounce.airTime; // without the jump a drop begins with
         ball.age = 0.f;
         ball.fromRotation = std::fmod(ball.rotation, 360.f);
@@ -233,7 +234,7 @@ ThrownBallComponent launch(const Registry &registry, EntityID thrower, Vec2f aim
                            float tileSize)
 {
     const float half = kSizeTiles * tileSize / 2.f;
-    const Volume body = bodyOf(registry, thrower, *registry.get<PositionComponent>(thrower));
+    const Volume body = *CollisionQuery::bodyOf(registry, thrower); // whoever throws has a position
     ThrownBallComponent ball;
     ball.thrower = thrower;
     ball.start = ball.from = middleOf(body.footprint);

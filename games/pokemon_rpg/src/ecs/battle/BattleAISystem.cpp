@@ -8,11 +8,12 @@
 #include <vector>
 
 #include "engine/ecs/Registry.h"
-#include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
+#include "engine/physics/Shapes.h"
+#include "engine/physics/Sweep.h"
+#include "engine/physics/Volume.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -21,23 +22,25 @@
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
-#include "pokemon_rpg/world/Volume.h"
+#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
 using engine::AABB;
-using engine::CollisionComponent;
 using engine::EntityID;
-using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+using engine::ZSpan;
+namespace Shapes = engine::Shapes;
+namespace Sweep = engine::Sweep;
 
 namespace BattleAISystem
 {
@@ -54,12 +57,8 @@ namespace
     // The entity's box: its collider, or a point at its position without one.
     std::optional<AABB> boxOf(const Registry &registry, EntityID id)
     {
-        const auto *pos = registry.get<PositionComponent>(id);
-        if (!pos)
-            return std::nullopt;
-        if (const auto *collision = registry.get<CollisionComponent>(id))
-            return collision->resolve(pos->x, pos->y);
-        return AABB{pos->x, pos->y, 0.f, 0.f};
+        const std::optional<Volume> body = CollisionQuery::bodyOf(registry, id);
+        return body ? std::optional<AABB>(body->footprint) : std::nullopt;
     }
 
     Vec2f centreOf(const AABB &box) { return {box.x + box.width / 2.f, box.y + box.height / 2.f}; }
@@ -265,19 +264,19 @@ namespace
         const auto squareTouches = [&](Vec2f start, float size)
         {
             const AABB front{start.x - size / 2.f, start.y - size / 2.f, size, size};
-            return MoveMotionSystem::sweepEntry(front, way, target) >= 0.f;
+            return Sweep::entry(front, way, target).has_value();
         };
         switch (move.kind)
         {
-        case AIMove::Kind::Dash: return MoveMotionSystem::sweepEntry(box, way, target) >= 0.f;
+        case AIMove::Kind::Dash: return Sweep::entry(box, way, target).has_value();
         case AIMove::Kind::Wave: // all it passes over on its way
-            return HitShape::convexOverlaps(
-                HitShape::boxTowards(from, dir, move.depth + move.range * REACH_FRACTION, move.size), target);
+            return Shapes::convexOverlaps(
+                Shapes::boxTowards(from, dir, move.depth + move.range * REACH_FRACTION, move.size), target);
         case AIMove::Kind::Projectile: return squareTouches(from, move.size);
         case AIMove::Kind::Cone: // its axis, from the edge of the user's box
             return squareTouches({from.x + dir.x * box.width / 2.f, from.y + dir.y * box.height / 2.f}, 0.f);
         case AIMove::Kind::BurstAt: return squareTouches(from, 0.f);
-        case AIMove::Kind::BurstAround: return HitShape::ellipseOverlaps(from, move.radii * REACH_FRACTION, target);
+        case AIMove::Kind::BurstAround: return Shapes::ellipseOverlaps(from, move.radii * REACH_FRACTION, target);
         }
         return false;
     }
@@ -287,8 +286,7 @@ namespace
     {
         if (move.kind == AIMove::Kind::Dash || move.kind == AIMove::Kind::Wave)
             return true;
-        const auto *elevation = scene.registry.get<ElevationComponent>(id);
-        const float z = elevation ? elevation->z : 0.f;
+        const float z = ElevationQuery::zOf(scene.registry, id);
         return MovePath::isClear(scene.registry, scene.navigation, scene.spatial, ZSpan{z + move.bottom, z + move.top},
                                  from, to);
     }

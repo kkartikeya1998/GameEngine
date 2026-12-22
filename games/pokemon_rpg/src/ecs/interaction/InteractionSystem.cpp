@@ -7,6 +7,7 @@
 #include <vector>
 #include "engine/ecs/Registry.h"
 #include "engine/events/EventBus.h"
+#include "engine/physics/Boxes.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
@@ -14,7 +15,7 @@
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/logging/Logger.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
+#include "engine/physics/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -44,7 +45,7 @@ namespace
     void requestEntered(engine::Registry &registry, engine::EntityID player, engine::EventBus &events,
                                InteractableComponent::Trigger trigger)
     {
-        const std::optional<engine::AABB> playerBox = TriggerContacts::boxOf(registry, player);
+        const std::optional<engine::AABB> playerBox = engine::Boxes::boxOf(registry, player);
         if (!playerBox)
             return;
 
@@ -55,7 +56,7 @@ namespace
         {
             if (id == player)
                 return;
-            const std::optional<engine::AABB> box = TriggerContacts::boxOf(registry, id);
+            const std::optional<engine::AABB> box = engine::Boxes::boxOf(registry, id);
             if (!box)
                 return; // a trigger without a box never fires
             std::optional<std::size_t> entered;
@@ -85,7 +86,8 @@ namespace
     }
 } // namespace
 
-    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events)
+    void update(engine::Registry &registry, const engine::SpatialIndex &index, engine::EntityID player,
+                engine::EventBus &events)
     {
         const auto *intent = registry.get<ActorIntentComponent>(player);
         if (!intent || !intent->interact)

@@ -13,6 +13,7 @@
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -22,6 +23,7 @@
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/FreeMovementComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/ecs/movement/MovementSystem.h"
@@ -32,7 +34,6 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -44,8 +45,10 @@ using engine::NullEntity;
 using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
 
 namespace
 {
@@ -158,6 +161,30 @@ TEST_SUITE("BattleBounds")
         // Neither the map's bounds nor its tiles change.
         CHECK(f.navigation.inBounds(across));
         CHECK(f.navigation.isPassable(across, Traversal::Walking));
+    }
+
+    TEST_CASE("a push stops at the edge, and along it goes on (D240)")
+    {
+        Fixture f;
+        const EntityID fighter = f.fighter(380.f, 300.f);
+        f.registry.get<ActionComponent>(fighter)->state = Hurt{10.f, {300.f, 60.f}}; // 5 and 1 px a step
+        for (int i = 0; i < 12; ++i)
+            f.step(fighter);
+        CHECK(f.at(fighter).x == doctest::Approx(390.f)); // its box ends at 398, 5 px more would cross
+        CHECK(f.at(fighter).y == doctest::Approx(312.f));
+    }
+
+    TEST_CASE("who fights is pushed through somebody who doesn't (D181)")
+    {
+        Fixture f;
+        f.bounds.area.reset();
+        const EntityID fighter = f.fighter(300.f, 300.f);
+        const EntityID other = f.walker(330.f, 300.f);
+        f.registry.add<ElevationComponent>(other); // a mover
+        f.registry.get<ActionComponent>(fighter)->state = Hurt{10.f, {300.f, 0.f}};
+        for (int i = 0; i < 12; ++i)
+            f.step(fighter);
+        CHECK(f.at(fighter).x == doctest::Approx(360.f));
     }
 
     TEST_CASE("without an area there is no edge, for who fights and for who doesn't")

@@ -1,6 +1,7 @@
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
 
 #include "engine/ecs/Registry.h"
+#include "engine/physics/Ballistics.h"
 #include "pokemon_rpg/core/GameConfig.h"
 
 namespace pokemon_rpg
@@ -15,10 +16,7 @@ float DropBounce::heightAt(float age, const DropBounceConfig &config)
     for (int arc = 0; arc <= config.bounces; ++arc) // the first one isn't a bounce yet
     {
         if (age < airTime)
-        {
-            const float way = age / airTime;
-            return 4.f * height * way * (1.f - way);
-        }
+            return engine::Ballistics::heightOnWay(height, age / airTime);
         age -= airTime;
         airTime *= config.speedKept;
         height *= config.speedKept * config.speedKept; // one gravity: the height goes with the square of the time

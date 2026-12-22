@@ -282,7 +282,8 @@ an opponent and ends the battle if it was the last one (`Won`) or the player (`L
 combatant's move first (`ActorAction::interrupt(BattleEnded)` in `release`, actor_state M05a, D104: a dash is put back at its origin
 and stopped in that step). A target left with HP is hurt for `battle.hurtTime` (M05b, D101, D106): `ActorAction::hurt`
 interrupts its move (`Hit`), the director puts it where the move leaves it, stops it and, if it was using a move, sets
-that move's cooldown to 0 (D107). Every hit of the step is applied, also one by an attacker an earlier hit hurt (a trade hurts
+that move's cooldown to 0 (D107). The move's `knockback` pushes it meanwhile (mover MV04, D240): the pushes of a step are worked out
+before its first hit is applied ([game-battle](game-battle.md)). Every hit of the step is applied, also one by an attacker an earlier hit hurt (a trade hurts
 both). The session re-indexes the combatants and reserves after `BattleCommands` and `BattleResolve`, and drops the destroyed ones. `MoveMotionSystem` appends the hits (B09);
 the player's keys reach `useMove` through the intent (B10), the opponent's through `BattleAISystem` (B11).
 

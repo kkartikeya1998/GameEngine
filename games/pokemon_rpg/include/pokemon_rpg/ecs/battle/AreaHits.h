@@ -8,12 +8,12 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/Vec2.h"
+#include "engine/physics/Boxes.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
-#include "pokemon_rpg/world/Volume.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -23,7 +23,10 @@ namespace AreaHits
 {
     // The top pixel of what reaches from z up to `height` above it: only a prop as high
     // as that is in its way, it passes over a lower one.
-    inline ZSpan topOf(float z, float height) { return ZSpan{z + std::max(0.f, height - 1.f), z + height}; }
+    inline engine::ZSpan topOf(float z, float height)
+    {
+        return engine::ZSpan{z + std::max(0.f, height - 1.f), z + height};
+    }
 
     // The `noEffectOn` of an area that affects everyone.
     struct AffectsAll
@@ -37,19 +40,18 @@ namespace AreaHits
     // wall or prop parts from `source`. One for whom `noEffectOn` (given its id) has a
     // reason gets a MoveHit without effect instead, at any height (D193).
     template <typename TArea, typename Covers, typename NoEffectOn = AffectsAll>
-    void collect(const engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
-                 TArea &area, float height, engine::Vec2f source, std::vector<MoveHit> &hits, Covers covers,
-                 NoEffectOn noEffectOn = {})
+    void collect(const engine::Registry &registry, const INavigationQuery &navigation,
+                 const engine::SpatialIndex &spatial, TArea &area, float height, engine::Vec2f source,
+                 std::vector<MoveHit> &hits, Covers covers, NoEffectOn noEffectOn = {})
     {
-        const ZSpan span{area.z, area.z + height};
+        const engine::ZSpan span{area.z, area.z + height};
         registry.each<CombatantComponent, engine::PositionComponent, engine::CollisionComponent>(
             [&](engine::EntityID id, const CombatantComponent &combatant, const engine::PositionComponent &at,
                 const engine::CollisionComponent &box)
         {
             if (combatant.side == area.side || std::ranges::find(area.hit, id) != area.hit.end())
                 return;
-            const auto *elevation = registry.get<ElevationComponent>(id);
-            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, elevation ? elevation->z : 0.f);
+            const engine::Volume target = engine::Boxes::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
             const std::optional<NoEffectReason> noEffect = noEffectOn(id);
             if ((!noEffect && !target.span.overlaps(span)) || !covers(id, target))
                 return;

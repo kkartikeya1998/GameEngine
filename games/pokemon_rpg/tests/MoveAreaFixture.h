@@ -8,6 +8,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -17,7 +18,6 @@
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -27,7 +27,7 @@ struct MoveAreaFixture
 
     engine::Registry registry;
     Map map{20, 20, 64};
-    SpatialIndex spatial;
+    engine::SpatialIndex spatial;
     SessionNavigation navigation{map, registry, spatial};
     std::vector<MoveHit> hits;
     engine::EntityID user = fighter({400.f, 400.f}, BattleSide::Player);

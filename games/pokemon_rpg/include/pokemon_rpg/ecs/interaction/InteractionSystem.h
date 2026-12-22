@@ -3,10 +3,10 @@
 
 namespace engine { class EventBus; }
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
-class SpatialIndex;
 
 /// @file
 /// Interaction detection: which interactables the player reaches, presses or
@@ -30,7 +30,8 @@ namespace InteractionSystem
     /// components. Nothing is published if the player has no position or
     /// collision box, or nothing is in reach. Publishes after the query, so
     /// handlers may change the registry.
-    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events);
+    void update(engine::Registry &registry, const engine::SpatialIndex &index, engine::EntityID player,
+                engine::EventBus &events);
 
     /// Touch options: publishes InteractionRequested with one candidate when
     /// the player's box enters the entity's box. The enter rule of

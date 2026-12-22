@@ -249,6 +249,21 @@ TEST_SUITE("Moves")
         }
     }
 
+    TEST_CASE("a move's knockback is optional, in tiles, and not below 0")
+    {
+        const auto assets = TestAssets::makeAssets({"creatures", "knockback"});
+        CHECK(assets->find<MoveMetadata>("tackle")->knockback == 0.f);
+        CHECK(assets->find<MoveMetadata>("shove")->knockback == 0.5f);
+
+        TempFolder folder("knockback_moves");
+        folder.write("moves/pull.move.json", R"({"type": "normal", "category": "physical", "power": 40, "cooldown": 1,
+            "knockback": -1, "motion": {"type": "dash", "range": 1, "speed": 5}})");
+        const std::string path = folder.path().string();
+        const std::string error = loadError({"creatures", path.c_str()});
+        CAPTURE(error);
+        CHECK(error.find("knockback: must be >= 0 (got -1)") != std::string::npos);
+    }
+
     TEST_CASE("a move's effects are optional - an unknown set or key is an error")
     {
         const auto assets = TestAssets::makeAssets({"creatures", "move_effects"});

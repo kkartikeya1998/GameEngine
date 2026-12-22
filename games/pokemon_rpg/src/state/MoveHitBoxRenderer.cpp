@@ -7,6 +7,8 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
+#include "engine/physics/Shapes.h"
+#include "engine/physics/Volume.h"
 #include "engine/render/RenderLayer.h"
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -16,14 +18,12 @@
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/ConeSystem.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
-#include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileSystem.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/state/BattleAreaRenderer.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -36,6 +36,9 @@ using engine::Registry;
 using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::Vec2f;
+using engine::ZSpan;
+using engine::kUnbounded;
+namespace Shapes = engine::Shapes;
 
 namespace
 {
@@ -79,7 +82,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         [&](EntityID, const WaveComponent &wave, const PositionComponent &pos)
     {
         submitEdge(renderSystem,
-                   HitShape::convexEdge(WaveSystem::footprintOf({pos.x, pos.y}, wave.dir, wave.shape),
+                   Shapes::convexEdge(WaveSystem::footprintOf({pos.x, pos.y}, wave.dir, wave.shape),
                                         MoveHitBoxRenderer::kDots),
                    ZSpan{wave.z, wave.z + wave.shape.height}, pos.y);
     });
@@ -97,7 +100,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
     {
         const Vec2f radii = BurstSystem::reachOf(burst);
         if (radii.x > 0.f)
-            submitEdge(renderSystem, HitShape::ellipseEdge({pos.x, pos.y}, radii, MoveHitBoxRenderer::kDots),
+            submitEdge(renderSystem, Shapes::ellipseEdge({pos.x, pos.y}, radii, MoveHitBoxRenderer::kDots),
                        ZSpan{burst.z, burst.shape.groundOnly ? kUnbounded : burst.z + burst.shape.height}, pos.y);
     });
 
@@ -105,7 +108,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         [&](EntityID, const ConeComponent &cone, const PositionComponent &pos)
     {
         submitEdge(renderSystem,
-                   HitShape::convexEdge(ConeSystem::triangleOf({pos.x, pos.y}, cone), MoveHitBoxRenderer::kDots),
+                   Shapes::convexEdge(ConeSystem::triangleOf({pos.x, pos.y}, cone), MoveHitBoxRenderer::kDots),
                    ZSpan{cone.z, cone.z + cone.shape.height}, pos.y);
     });
 
@@ -117,8 +120,7 @@ void MoveHitBoxRenderer::submit(RenderSystem &renderSystem, const Registry &regi
         const auto *dash = ActorAction::motion<DashState>(&action);
         if (!dash || dash->phase != DashPhase::Out)
             return;
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        const float z = elevation ? elevation->z : 0.f;
+        const float z = ElevationQuery::zOf(registry, id);
         submitBox(renderSystem, collision.resolve(pos.x, pos.y), ZSpan{z, z + dash->reach}, pos.y);
     });
 }

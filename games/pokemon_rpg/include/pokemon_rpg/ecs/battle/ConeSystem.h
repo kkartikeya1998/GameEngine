@@ -2,14 +2,14 @@
 #include <vector>
 
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/ecs/battle/HitShape.h"
+#include "engine/physics/Shapes.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct ConeComponent;
 struct MoveHit;
 
@@ -29,7 +29,7 @@ struct MoveHit;
 // ---------------------------------------------------------------------------
 namespace ConeSystem
 {
-    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, const engine::SpatialIndex &spatial,
                 std::vector<MoveHit> &hits, float dt);
 
     // Ends every cone whose user blows no more, as update would: for after a
@@ -37,7 +37,7 @@ namespace ConeSystem
     void endAbandoned(engine::Registry &registry);
 
     // What it hits in at its age, with its tip at `tip`.
-    HitShape::Triangle triangleOf(engine::Vec2f tip, const ConeComponent &cone);
+    engine::Shapes::Triangle triangleOf(engine::Vec2f tip, const ConeComponent &cone);
 }
 
 } // namespace pokemon_rpg

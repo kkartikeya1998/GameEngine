@@ -19,6 +19,9 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/physics/Ballistics.h"
+#include "engine/physics/SpatialIndex.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
@@ -34,8 +37,6 @@
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -46,8 +47,11 @@ using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+using engine::kUnbounded;
 
 namespace
 {
@@ -251,6 +255,26 @@ TEST_SUITE("MoveMotion")
         CHECK(f.at() == kOrigin);
     }
 
+    TEST_CASE("a diagonal dash at a wall stops on its line: it doesn't slide along it")
+    {
+        Fixture f;
+        f.navigation.walls.push_back(AABB{150.f, -200.f, 50.f, 800.f});
+        const float d = 0.70710678f;
+        f.dash({d, d});
+
+        float farthest = 0.f;
+        for (int i = 0; i < 120 && f.dashing(); ++i)
+        {
+            MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
+            CHECK(f.at().y == doctest::Approx(f.at().x)); // out and back
+            farthest = std::max(farthest, f.at().x);
+        }
+        CHECK(farthest <= 142.f); // its box ends at the wall
+        CHECK(farthest > 142.f - 8.f);
+        CHECK(f.hits.empty());
+        CHECK(f.at() == kOrigin);
+    }
+
     TEST_CASE("a dasher no longer a combatant (a fallback: the director interrupts it first) snaps back and stops")
     {
         Fixture f;
@@ -304,7 +328,7 @@ TEST_SUITE("MoveMotion")
         engine::AssetDatabase noClips{engine::EngineConfig{}}; // the attacker has no set: no jump clip
         noClips.finalize();
         const engine::AnimationSystem clips(noClips);
-        const VerticalMotion::Arc arc{};
+        const engine::Ballistics::Arc arc{};
         MovementAnimationSystem::update(f.registry, clips, arc);
         auto *animation = f.registry.get<AnimationComponent>(f.attacker);
         CHECK(animation->currentAnimation == "attack");
@@ -455,17 +479,6 @@ TEST_SUITE("MoveMotion")
         MovementSystem::update(f.registry, f.attacker, f.navigation, VerticalMotion::Jump{}, VerticalMotion::Hover{}, kDt);
         f.run();
         CHECK(f.at() == from); // the rush and the way back aren't walked
-    }
-
-    TEST_CASE("sweepEntry is the fraction of the move at which two boxes first touch")
-    {
-        const AABB a{0.f, 0.f, 10.f, 10.f};
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{20.f, 0.f, 10.f, 10.f}) == doctest::Approx(0.5f));
-        CHECK(MoveMotionSystem::sweepEntry(a, {-20.f, 0.f}, AABB{-20.f, 0.f, 10.f, 10.f}) == doctest::Approx(0.5f));
-        CHECK(MoveMotionSystem::sweepEntry(a, {5.f, 0.f}, AABB{20.f, 0.f, 10.f, 10.f}) < 0.f);  // too short
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{20.f, 30.f, 10.f, 10.f}) < 0.f); // off the path
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{5.f, 5.f, 10.f, 10.f}) == 0.f); // overlapping already
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{-30.f, 0.f, 10.f, 10.f}) < 0.f); // behind
     }
 }
 

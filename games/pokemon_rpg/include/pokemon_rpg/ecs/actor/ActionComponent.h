@@ -42,10 +42,12 @@ struct UsingMove
 };
 
 /// Stopped by a hit for `left` seconds more (D101, D105): it can't walk,
-/// jump or start a move; its z still falls. Then Ready.
+/// jump or start a move; its z still falls. Then Ready. Meanwhile it moves by
+/// `push` (world px/s, D240), away from who hit it: 0 and it stands.
 struct Hurt
 {
     float left = 0.f;
+    engine::Vec2f push{0.f, 0.f};
 };
 
 using ActionState = std::variant<Ready, UsingMove, Hurt>;

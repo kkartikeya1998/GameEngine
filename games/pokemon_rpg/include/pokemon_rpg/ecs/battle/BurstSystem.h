@@ -5,11 +5,11 @@
 #include "engine/math/Vec2.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct BurstComponent;
 struct MoveHit;
 
@@ -36,7 +36,7 @@ namespace BurstSystem
     // How far above the map's ground feet may be for a groundOnly burst (world px).
     inline constexpr float kGroundTolerance = 1.f;
 
-    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, const engine::SpatialIndex &spatial,
                 const engine::FloatRect &limits, std::vector<MoveHit> &hits, float dt);
 
     // Ends every burst whose attacker no longer fights, for after a battle,

@@ -14,6 +14,7 @@ startup.
 |---|---|
 | [engine-core](modules/engine-core.md) | `Application`, `IGame`, `EngineConfig`, `EngineServices`, `StateMachine` / `IGameState`, `GameClock`, `FrameTime` |
 | [engine-ecs](modules/engine-ecs.md) | `EntityID`, `Registry`, `ComponentPool`, `ComponentRegistry`, `PrefabLibrary`, `SystemScheduler`, engine components and systems |
+| [engine-physics](modules/engine-physics.md) | `Volume`, `ZSpan`, `Boxes`: a collider as a box in the world; `Sweep`: a box on its way; `Slide`: a step along what is in the way; `Shapes`: ellipses and convex shapes against a box; `Ballistics`: arcs and falls; `SpatialIndex`: who is near |
 | [engine-render](modules/engine-render.md) | `RenderSystem`, sort keys, culling, `IRenderer` / `SFMLRenderer`, `ResourceCache` |
 | [engine-assets](modules/engine-assets.md) | `AssetDatabase`, sections, validation and linking, repositories, `IAssetResolver`, `JsonReader`, `findAssetFiles` |
 | [engine-events](modules/engine-events.md) | `EventBus`, `Subscription`, `SubscriptionSet` |
@@ -29,7 +30,7 @@ Listed in layer order: each may include only the layers above it in this table (
 | [game-core](modules/game-core.md) | `core` | `GameConfig`, `GameContext`, `ContentManifest` (and the game's use of `engine::Random`) |
 | [game-events](modules/game-events.md) | `events` | The game's event structs |
 | [game-content](modules/game-content.md) | `content` | Game asset sections, interaction steps, item effects, the `game.json` loader |
-| [game-world](modules/game-world.md) | `world` | `World`, `Map`, `SpatialIndex` |
+| [game-world](modules/game-world.md) | `world` | `World`, `Map`, `INavigationQuery` |
 | [game-ecs](modules/game-ecs.md) | `ecs` | Game components, systems and factories |
 | [game-domain](modules/game-domain.md) | `domain` | `InteractionDirector`, `BattleDirector`, `InventoryService`, item effect handlers, `HealthService`, `ProgressionService`, `EvolutionService`, `PartyService`, `CaptureService` |
 | [game-session](modules/game-session.md) | `session` | `GameSession`, the system schedule, loading and changing scenes |

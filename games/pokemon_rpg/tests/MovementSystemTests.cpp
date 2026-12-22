@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "engine/ecs/Registry.h"
+#include "engine/physics/Ballistics.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -19,7 +21,6 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -29,7 +30,9 @@ using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::VelocityComponent;
+using engine::Volume;
 
 namespace
 {
@@ -85,7 +88,7 @@ struct JumpWorld
 {
     static constexpr float kTile = 64.f;
     static constexpr float kStep = 1.f / 60.f;
-    const VerticalMotion::Jump jump{VerticalMotion::arcOf(64.f, 0.5f), 0.125f, 0.25f};
+    const VerticalMotion::Jump jump{engine::Ballistics::arcOf(64.f, 0.5f), 0.125f, 0.25f};
     // A flyer hovers 48 px up, easing at 6 /s, without a bob.
     const VerticalMotion::Hover hover{48.f, 8.f, 6.f, 0.f, 1.2f};
 
@@ -323,6 +326,52 @@ TEST_SUITE("MovementSystem")
         CHECK(w.elevation().z == 0.f);
     }
 
+    TEST_CASE("at a prop's outer corner x goes first: it takes the step along x, and y is blocked from there")
+    {
+        JumpWorld w;
+        w.addBox(140.f, 64.f); // x 140..204, y 168..232
+        auto &position = *w.registry.get<PositionComponent>(w.player);
+        position = PositionComponent{131.5f, 167.5f}; // its box ends half a px short of the corner on both axes
+        intentOf(w.registry, w.player).move = {1.f, 1.f}; // 1.18 px each
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, w.hover, JumpWorld::kStep);
+
+        CHECK(position.x == doctest::Approx(131.5f + 100.f / 60.f * 0.70710678f));
+        CHECK(position.y == 167.5f);
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vx > 0.f);
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vy == 0.f);
+    }
+
+    TEST_CASE("in an inner corner, a prop beside it and a wall tile below, it stands")
+    {
+        JumpWorld w;
+        w.addBox(133.f, 64.f); // 1 px right of its box
+        w.map.tile_at(1, 3).setTerrain(TerrainType::Wall); // y from 192 on
+        w.map.tile_at(2, 3).setTerrain(TerrainType::Wall);
+        auto &position = *w.registry.get<PositionComponent>(w.player);
+        position = PositionComponent{124.f, 192.f};
+        intentOf(w.registry, w.player).move = {1.f, 1.f};
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, w.hover, JumpWorld::kStep);
+
+        CHECK(position.x == 124.f);
+        CHECK(position.y == 192.f);
+        CHECK(w.registry.get<MovementStateComponent>(w.player)->current == MovementState::Idle);
+    }
+
+    TEST_CASE("it slides along two props side by side without catching where they meet")
+    {
+        JumpWorld w;
+        w.addBox(100.f, 40.f);  // x 100..140, y from 168 on
+        w.addBox(140.f, 160.f); // x 140..300
+        auto &position = *w.registry.get<PositionComponent>(w.player);
+        position = PositionComponent{124.f, 167.5f};
+        intentOf(w.registry, w.player).move = {1.f, 1.f};
+        for (int i = 0; i < 60; ++i)
+            MovementSystem::update(w.registry, w.player, w.navigation, w.jump, w.hover, JumpWorld::kStep);
+
+        CHECK(position.x == doctest::Approx(124.f + 100.f * 0.70710678f)); // a second of it, none lost
+        CHECK(position.y == 167.5f);
+    }
+
     TEST_CASE("a jumper whose feet are above a low box crosses it and lands on the far side")
     {
         JumpWorld w;
@@ -464,6 +513,71 @@ TEST_SUITE("MovementSystem")
         CHECK(w.elevation().grounded());
         CHECK(w.elevation().z == 0.f);
         CHECK(w.x() == x);
+    }
+
+    TEST_CASE("a hurt mover goes where the hit pushes it, whatever it asks for, with velocity 0 and idle (D240)")
+    {
+        JumpWorld w;
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{10.f, {-240.f, 320.f}}, std::nullopt});
+        w.walk(12, true); // 0.2 s, asking to go right and to jump
+        CHECK(w.x() == doctest::Approx(124.f - 48.f));
+        CHECK(w.registry.get<PositionComponent>(w.player)->y == doctest::Approx(200.f + 64.f));
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vx == 0.f); // it keeps its facing
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vy == 0.f);
+        CHECK(w.registry.get<MovementStateComponent>(w.player)->current == MovementState::Idle);
+        CHECK(w.elevation().grounded());
+    }
+
+    TEST_CASE("a push stops at a prop, and one at an angle slides along it")
+    {
+        JumpWorld w;
+        w.addBox(140.f, 64.f); // 8 px right of its box, down to y 232
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{10.f, {320.f, 0.f}}, std::nullopt});
+        const float step = 320.f / 60.f;
+        w.stand(12);
+        CHECK(w.x() == doctest::Approx(124.f + step)); // the next one would overlap
+        CHECK(w.registry.get<PositionComponent>(w.player)->y == 200.f);
+
+        w.registry.get<ActionComponent>(w.player)->state = Hurt{10.f, {320.f, 120.f}};
+        w.stand(12);
+        CHECK(w.x() == doctest::Approx(124.f + step));
+        CHECK(w.registry.get<PositionComponent>(w.player)->y == doctest::Approx(200.f + 24.f));
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vy == 0.f);
+    }
+
+    TEST_CASE("nobody on foot is pushed into the water, a flyer is pushed over it")
+    {
+        JumpWorld w;
+        w.map.tile_at(3, 2).setTerrain(TerrainType::Water); // x 192..256
+        w.map.tile_at(3, 3).setTerrain(TerrainType::Water);
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{10.f, {320.f, 0.f}}, std::nullopt});
+        SUBCASE("on foot")
+        {
+            w.stand(24);
+            CHECK(w.x() <= 184.f); // its box ends at the water
+            CHECK(w.x() > 184.f - 320.f / 60.f);
+        }
+        SUBCASE("in the air")
+        {
+            w.fly();
+            w.stand(24);
+            CHECK(w.x() == doctest::Approx(124.f + 128.f));
+        }
+    }
+
+    TEST_CASE("a mover pushed in a jump goes on in its arc and lands where it was pushed")
+    {
+        JumpWorld w;
+        w.stand(1, true);
+        REQUIRE(w.elevation().airborne());
+        w.registry.add<ActionComponent>(w.player, ActionComponent{Hurt{10.f, {60.f, 0.f}}, std::nullopt});
+        int steps = 0;
+        for (; steps < 60 && w.elevation().airborne(); ++steps)
+            w.stand(1);
+        CHECK(w.elevation().grounded());
+        CHECK(w.elevation().z == 0.f);
+        CHECK(steps > 20); // the whole of its 0.5 s
+        CHECK(w.x() == doctest::Approx(124.f + static_cast<float>(steps)));
     }
 
     TEST_CASE("a jump press in the intent takes any mover off, the same as the player's")

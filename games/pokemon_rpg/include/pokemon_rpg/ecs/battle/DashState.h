@@ -3,7 +3,7 @@
 #include <optional>
 
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/world/Volume.h"
+#include "engine/physics/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -28,7 +28,7 @@ struct DashState
     std::optional<engine::Vec2f> aim; // world px: `dir` turns to it in the windup; none keeps `dir`
     float maxDistance = 0.f; // world px
     float speed = 0.f;       // world px/s, both legs
-    float reach = kUnbounded; // world px above the dasher's feet it hits up to (D85)
+    float reach = engine::kUnbounded; // world px above the dasher's feet it hits up to (D85)
     float windup = 0.f;       // s left before the rush
     DashPhase phase = DashPhase::Out;
     float travelled = 0.f; // world px along dir on the out leg

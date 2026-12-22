@@ -7,7 +7,6 @@
 #include "engine/assets/metadata/AnimationSet.h"
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/AnimationComponent.h"
-#include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/SpriteAssetComponent.h"
@@ -15,14 +14,13 @@
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace pokemon_rpg
 {
+using engine::AABB;
 using engine::AnimationComponent;
 using engine::AnimationSet;
 using engine::AssetDatabase;
-using engine::CollisionComponent;
 using engine::Direction;
 using engine::EntityID;
 using engine::PositionComponent;
@@ -30,6 +28,8 @@ using engine::Registry;
 using engine::SpriteAssetComponent;
 using engine::SpriteFrameComponent;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
 
 EntityID OneShotEffect::spawn(Registry &registry, const AssetDatabase &assets, const Spec &spec)
 {
@@ -66,14 +66,13 @@ void OneShotEffect::animate(Registry &registry, engine::AnimationSystem &animati
 
 std::optional<Vec2f> bodyMiddle(const Registry &registry, EntityID id)
 {
-    const auto *pos = registry.get<PositionComponent>(id);
-    if (!pos)
+    const std::optional<Volume> body = CollisionQuery::bodyOf(registry, id);
+    if (!body)
         return std::nullopt;
-    const auto *elevation = registry.get<ElevationComponent>(id);
-    const Volume body =
-        CollisionQuery::volumeOf(registry.get<CollisionComponent>(id), pos->x, pos->y, elevation ? elevation->z : 0.f);
-    const float up = std::isfinite(body.span.top) ? (body.span.bottom + body.span.top) / 2.f : body.span.bottom;
-    return Vec2f{body.footprint.x + body.footprint.width / 2.f, body.footprint.y + body.footprint.height / 2.f - up};
+    const AABB &box = body->footprint;
+    const ZSpan &span = body->span;
+    const float up = std::isfinite(span.top) ? (span.bottom + span.top) / 2.f : span.bottom;
+    return Vec2f{box.x + box.width / 2.f, box.y + box.height / 2.f - up};
 }
 
 } // namespace pokemon_rpg

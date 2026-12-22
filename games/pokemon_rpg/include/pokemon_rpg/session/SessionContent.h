@@ -43,7 +43,7 @@ struct SessionContent
     // Loads prefabs/ and scenes/ under `assetRoot` and resolves what `manifest`
     // names. Throws AssetLoadException listing every problem of one stage:
     // first the prefabs, then the evolution chains (checkEvolutions), the moves'
-    // effects (checkMoveEffects), what is dropped (checkDrops), what is thrown (checkCapture), then the forms, then the scenes (with their warps and teams) and the manifest (its
+    // effects (checkMoveEffects) and knockbacks (checkKnockback), what is dropped (checkDrops), what is thrown (checkCapture), then the forms, then the scenes (with their warps and teams) and the manifest (its
     // start scene, player and shadow frame), because a scene can't be checked against a broken
     // prefab. `components` and `assets` (finalized) must outlive the result.
     static SessionContent load(const std::filesystem::path &assetRoot, const ContentManifest &manifest,
@@ -54,6 +54,16 @@ struct SessionContent
     // a travel set needs no "end"), and one that is played once doesn't loop; that the set exists is checked when the assets load. One error per problem.
     static std::vector<std::string> checkMoveEffects(const engine::AssetDatabase &assets,
                                                      const std::filesystem::path &assetRoot);
+
+    // The fastest a hit may push its target (world px/s, D240): 8 px in a fixed step of
+    // 1/60 s, the side of the narrowest body. A step isn't swept (engine::Slide), so a
+    // faster one could go through something thin.
+    static constexpr float kMaxPush = 480.f;
+
+    // No move's knockback pushes faster than kMaxPush in a hurt of `hurtTime` s
+    // (battle.hurtTime, which the move's own check can't see). One error per move.
+    static std::vector<std::string> checkKnockback(const engine::AssetDatabase &assets, float hurtTime,
+                                                   const std::filesystem::path &assetRoot);
 
     // Everything that can be dropped, by a species or by a team's members
     // (`teamDrops`, whose item must exist too), has its prefab DropService::prefabOf: one

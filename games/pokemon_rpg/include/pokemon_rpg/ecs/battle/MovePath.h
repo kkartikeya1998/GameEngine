@@ -2,14 +2,14 @@
 #include <optional>
 
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/world/Volume.h"
+#include "engine/physics/Volume.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 
 // ---------------------------------------------------------------------------
 // MovePath — what stands in the way of a move that isn't a body: walls, the map's
@@ -22,17 +22,18 @@ namespace MovePath
     // none if nothing does. A wall is looked up at the end of the way only, so keep
     // `delta` short.
     std::optional<float> firstObstacle(const engine::Registry &registry, const INavigationQuery &navigation,
-                                       const SpatialIndex &spatial, const ZSpan &span, engine::Vec2f from,
-                                       engine::Vec2f delta);
+                                       const engine::SpatialIndex &spatial, const engine::ZSpan &span,
+                                       engine::Vec2f from, engine::Vec2f delta);
 
     // How far a point comes on the way to `to`, however long that is: `to` itself if
     // nothing stops it.
     engine::Vec2f reach(const engine::Registry &registry, const INavigationQuery &navigation,
-                        const SpatialIndex &spatial, const ZSpan &span, engine::Vec2f from, engine::Vec2f to);
+                        const engine::SpatialIndex &spatial, const engine::ZSpan &span, engine::Vec2f from,
+                        engine::Vec2f to);
 
     // Whether nothing is between them.
-    bool isClear(const engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
-                 const ZSpan &span, engine::Vec2f from, engine::Vec2f to);
+    bool isClear(const engine::Registry &registry, const INavigationQuery &navigation,
+                 const engine::SpatialIndex &spatial, const engine::ZSpan &span, engine::Vec2f from, engine::Vec2f to);
 }
 
 } // namespace pokemon_rpg

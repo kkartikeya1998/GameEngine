@@ -14,7 +14,6 @@
 # ---------------------------------------------------------------------------
 add_library(pokemon_rpg STATIC
     src/world/Map.cpp
-    src/world/SpatialIndex.cpp
 
     src/ecs/GameComponents.cpp
     src/ecs/actor/ActorAction.cpp
@@ -22,13 +21,13 @@ add_library(pokemon_rpg STATIC
     src/ecs/movement/LocomotionRules.cpp
     src/ecs/movement/MovementSystem.cpp
     src/ecs/movement/FreeSpot.cpp
+    src/ecs/movement/StepRules.cpp
     src/ecs/movement/VerticalMotion.cpp
     src/ecs/battle/BattleAISystem.cpp
     src/ecs/battle/MoveMotionSystem.cpp
     src/ecs/battle/ProjectileSystem.cpp
     src/ecs/battle/BurstSystem.cpp
     src/ecs/battle/ConeSystem.cpp
-    src/ecs/battle/HitShape.cpp
     src/ecs/battle/MovePath.cpp
     src/ecs/battle/WaveSystem.cpp
     src/ecs/animation/FloatingTextSystem.cpp
@@ -58,6 +57,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/battle/CreatureRecord.cpp
     src/ecs/player/PlayerCarryOver.cpp
     src/ecs/capture/ThrownBallSystem.cpp
+    src/ecs/collision/BodyRules.cpp
     src/ecs/collision/CollisionQuery.cpp
     src/ecs/inventory/InventoryRules.cpp
     src/ecs/interaction/DropBounce.cpp

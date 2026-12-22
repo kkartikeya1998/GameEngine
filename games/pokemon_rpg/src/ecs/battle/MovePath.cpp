@@ -7,12 +7,12 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Boxes.h"
+#include "engine/physics/SpatialIndex.h"
+#include "engine/physics/Sweep.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/collision/BodyRules.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -21,7 +21,12 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
+namespace Sweep = engine::Sweep;
 
 namespace MovePath
 {
@@ -45,20 +50,18 @@ std::optional<float> firstObstacle(const Registry &registry, const INavigationQu
 {
     std::optional<float> best;
     const AABB point{from.x, from.y, 0.f, 0.f};
-    const AABB way{std::min(from.x, from.x + delta.x), std::min(from.y, from.y + delta.y), std::abs(delta.x),
-                   std::abs(delta.y)};
-    spatial.query(way, [&](EntityID id)
+    spatial.query(Sweep::covering(point, delta), [&](EntityID id)
     {
         const auto *collision = registry.get<CollisionComponent>(id);
         const auto *pos = registry.get<PositionComponent>(id);
-        if (!collision || !pos || !collision->solid || registry.has<ElevationComponent>(id) ||
+        if (!collision || !pos || !collision->solid || BodyRules::isMover(registry, id) ||
             registry.has<CombatantComponent>(id))
             return false;
-        const Volume prop = CollisionQuery::volumeOf(*collision, pos->x, pos->y);
+        const Volume prop = Boxes::volumeOf(*collision, pos->x, pos->y);
         if (!prop.span.overlaps(span))
             return false;
-        const float t = MoveMotionSystem::sweepEntry(point, delta, prop.footprint);
-        if (t >= 0.f && (!best || t < *best))
+        const std::optional<float> t = Sweep::entry(point, delta, prop.footprint);
+        if (t && (!best || *t < *best))
             best = t;
         return false;
     });

@@ -8,15 +8,15 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Boxes.h"
+#include "engine/physics/Sweep.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
-#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
-#include "pokemon_rpg/world/Volume.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -26,7 +26,12 @@ using engine::EntityID;
 using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
+namespace Sweep = engine::Sweep;
 
 namespace ProjectileSystem
 {
@@ -58,13 +63,12 @@ namespace
         {
             if (combatant.side == projectile.side)
                 return;
-            const auto *elevation = registry.get<ElevationComponent>(id);
-            const Volume target = CollisionQuery::volumeOf(collision, at.x, at.y, elevation ? elevation->z : 0.f);
+            const Volume target = Boxes::volumeOf(collision, at.x, at.y, ElevationQuery::zOf(registry, id));
             if (!target.span.overlaps(span))
                 return;
-            const float t = MoveMotionSystem::sweepEntry(box, delta, target.footprint);
-            if (t >= 0.f && (!best || t < best->t || (t == best->t && id.index < best->target.index)))
-                best = Contact{id, target, t};
+            const std::optional<float> t = Sweep::entry(box, delta, target.footprint);
+            if (t && (!best || *t < best->t || (*t == best->t && id.index < best->target.index)))
+                best = Contact{id, target, *t};
         });
         return best;
     }

@@ -69,20 +69,23 @@ TEST_SUITE("Flappy systems")
         CHECK(flaps.seen.size() == 1);
     }
 
-    TEST_CASE("Gravity accelerates live birds, clamped to the max fall speed")
+    TEST_CASE("Gravity accelerates and moves live birds, clamped to the max fall speed, and a dead one stays")
     {
         Registry registry;
         const EntityID bird = makeBird(registry, 100.f, 300.f);
 
         GravitySystem::update(registry, 1000.f, 900.f, 0.1f);
         CHECK(registry.get<VelocityComponent>(bird)->vy == doctest::Approx(100.f));
+        CHECK(registry.get<PositionComponent>(bird)->y == doctest::Approx(305.f)); // by the average, 50 px/s
         GravitySystem::update(registry, 1000.f, 900.f, 5.f);
         CHECK(registry.get<VelocityComponent>(bird)->vy == doctest::Approx(900.f));
+        CHECK(registry.get<PositionComponent>(bird)->y == doctest::Approx(2805.f));
 
         registry.get<VelocityComponent>(bird)->vy = 0.f;
         registry.get<BirdComponent>(bird)->alive = false;
         GravitySystem::update(registry, 1000.f, 900.f, 0.1f);
         CHECK(registry.get<VelocityComponent>(bird)->vy == doctest::Approx(0.f));
+        CHECK(registry.get<PositionComponent>(bird)->y == doctest::Approx(2805.f));
     }
 
     TEST_CASE("spawnPair makes a top and a bottom pipe around the gap, right of the screen")

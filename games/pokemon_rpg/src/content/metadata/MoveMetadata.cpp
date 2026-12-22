@@ -23,6 +23,7 @@ MoveMetadata MoveMetadata::read(JsonReader &in, const std::string &id, const Mot
     move.category = category == Category::Special ? MoveCategory::Special : MoveCategory::Physical;
     move.power = in.required<int>("power");
     move.cooldown = in.required<float>("cooldown");
+    move.knockback = in.optional("knockback", 0.f);
     move.motion = motions.parseEntry(in, "motion");
     if (in.contains("effects"))
     {
@@ -44,6 +45,8 @@ void MoveMetadata::validate(const MoveMetadata &move, ValidationContext &ctx, co
         ctx.errorAt("power", std::format("must be between 1 and 250 (got {})", move.power));
     if (!(move.cooldown > 0.f))
         ctx.errorAt("cooldown", std::format("must be > 0 (got {})", move.cooldown));
+    if (!(move.knockback >= 0.f))
+        ctx.errorAt("knockback", std::format("must be >= 0 (got {})", move.knockback));
     if (move.motion)
         motions.validateEntry(*move.motion, ctx, "motion");
     if (dynamic_cast<const ProjectileMotion *>(move.motion.get()))

@@ -21,6 +21,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/physics/Boxes.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/EngineExceptions.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -87,6 +88,7 @@ using engine::Stage;
 using engine::Subscription;
 using engine::Vec2f;
 using engine::VelocityComponent;
+namespace Boxes = engine::Boxes;
 
 namespace
 {
@@ -1309,8 +1311,8 @@ TEST_SUITE("GameSession")
         // Puts the player `gap` px left of the creature's box, feet level with it.
         const auto placeLeftOf = [&](float gap)
         {
-            const AABB box = *TriggerContacts::boxOf(registry, creature);
-            const AABB own = *TriggerContacts::boxOf(registry, player);
+            const AABB box = *Boxes::boxOf(registry, creature);
+            const AABB own = *Boxes::boxOf(registry, player);
             auto *pos = registry.get<PositionComponent>(player);
             pos->x += box.x - gap - (own.x + own.width);
             pos->y += box.y + box.height - (own.y + own.height);

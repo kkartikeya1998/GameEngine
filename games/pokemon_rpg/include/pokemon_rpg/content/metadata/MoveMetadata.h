@@ -42,8 +42,8 @@ struct MoveEffects
 
 // ---------------------------------------------------------------------------
 // MoveMetadata — one move (moves/<id>.move.json, D52): its name, type (a type
-// id), category, power, cooldown and how it moves (motion). Damage reads only
-// category, type and power; the motion is how it looks.
+// id), category, power, cooldown, how far it pushes who it hits (knockback) and how
+// it moves (motion). Damage reads only category, type and power; the motion is how it looks.
 // ---------------------------------------------------------------------------
 struct MoveMetadata : public engine::AssetMetadataName
 {
@@ -51,15 +51,18 @@ struct MoveMetadata : public engine::AssetMetadataName
     MoveCategory category = MoveCategory::Physical;
     int power = 0;
     float cooldown = 0.f; // seconds of gameplay before the user's next move
+    // How far a hit pushes its target away, in tiles, while it is hurt (D240). 0: it stands.
+    float knockback = 0.f;
     // Shared because metadata is copied while loading; a motion is immutable.
     // Null only in a move that failed to parse.
     std::shared_ptr<const MoveMotion> motion;
     MoveEffects effects;
 
-    // "name" defaults to the id, "effects" and each key in it are optional;
+    // "name" defaults to the id, "knockback" to 0, "effects" and each key in it are optional;
     // the rest is required. "motion" is read through `motions`.
     static MoveMetadata read(engine::JsonReader &in, const std::string &id, const MotionRegistry &motions);
-    // The type exists, power is 1–250, cooldown > 0, then the motion's
+    // The type exists, power is 1–250, cooldown > 0, knockback >= 0 (how large it may
+    // be depends on battle.hurtTime: SessionContent::checkKnockback), then the motion's
     // validator (e.g. dash range and speed > 0), the effects fit the motion (a
     // projectile or cone needs `travel`, a burst `burst`; only a projectile has `impact`, and no
     // `hit`; only a burst has `burst`), and their sets exist

@@ -9,11 +9,11 @@ namespace engine { class AssetDatabase; }
 namespace engine { class PrefabLibrary; }
 namespace engine { class Random; }
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct GameConfig;
 struct OpponentDefeated;
 
@@ -48,7 +48,7 @@ public:
     // How far from its place a drop may lie, in tiles.
     static constexpr float kReachTiles = 2.f;
 
-    DropService(engine::Registry &registry, SpatialIndex &spatial, const INavigationQuery &navigation,
+    DropService(engine::Registry &registry, engine::SpatialIndex &spatial, const INavigationQuery &navigation,
                 const engine::PrefabLibrary &prefabs, const engine::AssetDatabase &assets, engine::EventBus &events,
                 engine::Random &random, const GameConfig &config);
 
@@ -66,7 +66,7 @@ private:
     void drop(const std::string &item, int quantity, engine::Vec2f at, engine::EntityID player);
 
     engine::Registry &registry_;
-    SpatialIndex &spatial_;
+    engine::SpatialIndex &spatial_;
     const INavigationQuery &navigation_;
     const engine::PrefabLibrary &prefabs_;
     const engine::AssetDatabase &assets_;

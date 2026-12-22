@@ -21,6 +21,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -63,7 +64,6 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSchedule.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -80,6 +80,7 @@ using engine::FrameTime;
 using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Stage;
 using engine::Vec2f;
 using engine::VelocityComponent;
@@ -655,6 +656,43 @@ TEST_SUITE("SessionSchedule")
         CHECK(f.registry.get<PositionComponent>(f.player)->x < x);
     }
 
+    TEST_CASE("who is hurt is pushed in its own turn, for as long as it is hurt, keeps its facing and is indexed where it ends (D240)")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        const EntityID wild = f.readyToFight();
+        EntityID pushed{};
+        SUBCASE("the player") { pushed = f.player; }
+        SUBCASE("an opponent") { pushed = wild; }
+        for (const EntityID id : {f.player, wild})
+        {
+            f.registry.add<VelocityComponent>(id);
+            f.registry.add<DirectionComponent>(id, engine::Direction::UP);
+            f.registry.add<MovementStateComponent>(id);
+            f.registry.add<FreeMovementComponent>(id, 60.f);
+        }
+        auto *position = f.registry.get<PositionComponent>(pushed);
+        const float edge = pushed == f.player ? T : T * 3.f; // its box ends 2 px short of this tile
+        position->x = edge - 2.f;
+        const float y = position->y;
+        f.registry.get<ActionComponent>(pushed)->state = Hurt{2.5f / 60.f, {300.f, 0.f}}; // three steps of 5 px
+        const auto x = [&] { return f.registry.get<PositionComponent>(pushed)->x; };
+
+        f.step();
+        CHECK(x() == doctest::Approx(edge + 3.f));
+        CHECK(f.spatial.query(AABB{edge + 8.f, y - 8.f, 4.f, 4.f}, [&](EntityID id) { return id == pushed; }));
+        f.step();
+        CHECK(f.registry.get<DirectionComponent>(pushed)->facing == engine::Direction::UP);
+        f.step();
+        CHECK(x() == doctest::Approx(edge + 13.f));
+        CHECK_FALSE(ActorAction::isHurt(f.registry.get<ActionComponent>(pushed)));
+        if (pushed == f.player) // it asks for nothing: it stands
+        {
+            f.step();
+            CHECK(x() == doctest::Approx(edge + 13.f));
+        }
+    }
+
     TEST_CASE("beaten opponents leave the index in the step they are destroyed, a reserve too, and the one that joins stays in it")
     {
         Fixture f;
@@ -839,6 +877,49 @@ TEST_SUITE("SessionSchedule")
         { return f.spatial.query(box, [&](EntityID id) { return id == creature; }); };
         CHECK_FALSE(findsCreature(AABB{1.f, 1.f, T - 2.f, T - 2.f}));
         CHECK(findsCreature(AABB{pos->x - 1.f, pos->y - 1.f, 2.f, 2.f}));
+    }
+
+    TEST_CASE("of two who want the same place the first in the step gets it: the player, then the wanderers in order")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        // A 32 x 32 body that moves 30 px a step.
+        const auto mover = [&f, T](float x)
+        {
+            const EntityID id = f.registry.create();
+            f.registry.add<PositionComponent>(id, x, T * 2.f);
+            f.registry.add<VelocityComponent>(id);
+            f.registry.add<DirectionComponent>(id);
+            f.registry.add<MovementStateComponent>(id);
+            f.registry.add<CollisionComponent>(id, 0.f, 0.f, 32.f, 32.f);
+            f.registry.add<ActorIntentComponent>(id);
+            f.registry.add<FreeMovementComponent>(id, 30.f * 60.f, 1.f);
+            return id;
+        };
+        const auto wander = [&f, T](EntityID id, float targetX)
+        {
+            auto &ai = f.registry.add<WanderAIComponent>(id);
+            ai.state = CreatureState::Moving;
+            ai.targetX = targetX;
+            ai.targetY = T * 2.f;
+        };
+        const auto x = [&f](EntityID id) { return f.registry.get<PositionComponent>(id)->x; };
+        // 40 px between their boxes: room for one step, not for two.
+        const EntityID left = mover(100.f);
+        const EntityID right = mover(172.f);
+        wander(right, 20.f);
+
+        SUBCASE("the player and a wanderer")
+        {
+            f.player = left;
+            f.intent.move = {1.f, 0.f};
+        }
+        SUBCASE("two wanderers") { wander(left, 400.f); }
+        f.step();
+
+        const EntityID first = f.player == left ? left : right; // the pool's order: right wanders first
+        CHECK(x(left) == doctest::Approx(first == left ? 130.f : 100.f));
+        CHECK(x(right) == doctest::Approx(first == left ? 172.f : 142.f));
     }
 
     TEST_CASE("one who is away sits out the whole schedule, and its ambush waits until the player has been away (D148)")

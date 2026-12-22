@@ -29,7 +29,8 @@ namespace MovementSystem
     // Its velocity is its ActorIntentComponent's move (scaled down to length
     // 1) times its FreeMovementComponent's speed (times the sprint multiplier
     // while it sprints), zeroed on a blocked axis; its MovementStateComponent
-    // is Idle if it didn't move, else Sprinting or Walking. The tiles it may
+    // is Idle if it didn't walk, else Sprinting or Walking. A hurt one doesn't walk: it
+    // goes by its Hurt's push (D240) under the same rules, with velocity 0. The tiles it may
     // cross are its locomotion profile's (LocomotionRules, D109). Without an intent
     // or a FreeMovementComponent it does nothing. A motion-driven entity
     // (ActorRules: a dash) is skipped (MoveMotionSystem moves it): its jump

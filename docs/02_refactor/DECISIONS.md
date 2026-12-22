@@ -1377,6 +1377,8 @@ shorter than the attack buffer (0.25 s), so a press made while hurt lasts to its
 (gameplay timed by art); a knockback motion inside Hurt (needs its own collision, like the dash's `isFree`; later, as
 `Hurt { left, std::optional<KnockbackState> }`). [docs/11_actor_state/PLAN.md](../11_actor_state/PLAN.md) *M05*.
 
+*Amended (D240, 2026-12-22):* a hit may push its target while the Hurt lasts, by its move's `knockback`.
+
 ### D102: No interrupt policy on the move yet: every move is interruptible in every phase · **Accepted** (owner, 2026-12-17) · actor_state M05
 A hit interrupts whatever move the target is using. The policy key waits for a move that needs another one, as D93
 waits for a source before adding a flag: with Tackle `always` is right (hit in its windup: the counter; on its legs:
@@ -2146,3 +2148,40 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **Not** in a move, while hurt, in the air, in a pause, or to one that has fainted. A press refused does nothing and isn't kept.
 - **Known:** a projectile already in the air hits with the stats of who is out as it lands.
 *Alternatives:* a pause as after a faint: the opponents would wait too, so a switch would be a break from the fight. Cooldowns for each Pokemon: more to keep, and six times the moves.
+
+### D234: The engine gets a physics toolkit, not a physics engine, and Mover is the likely next change · **Accepted** (owner, 2026-12-22); how is **Proposed** (session) · physics PH01–PH06
+`engine/physics` holds functions and value types: boxes, sweeps, shapes, arcs, the spatial grid. It has no world, no step and no rules. Mover ("move this body and stop at what blocks it", with the game's rules handed in) gets a plan of its own afterwards.
+The analysis is in [docs/21_physics](../21_physics/README.md).
+*Alternatives:* Mover at once: too much changes in one go. A rigid-body simulation, own or Box2D: neither game has mass or forces, and it would break the order in which the Pokemon move (D39, D96).
+
+### D235: The engine understands a box's height, but is handed everybody's z · **Accepted** (owner, 2026-12-22) · physics PH01, PH03, amends D79 and D80
+A box is x, y and an optional vertical span. `Volume`, `ZSpan` and `volumeOf` go into the engine, which until now only stored a collider's height. z stays in the RPG's `ElevationComponent`, read through `ElevationQuery::zOf`. Flappy never mentions a height.
+*Alternatives:* x and y only: the RPG's jumps couldn't use it. z in `PositionComponent`: 59 source files name it, and everybody would carry one. A height component in the engine: nothing there would read it.
+
+### D236: The engine has one law of falling, in two forms · **Accepted** (owner, 2026-12-22) · physics PH05, PH07, amends D234, keeps D79 and D82
+- **By the time:** `Ballistics::heightAt`, for an arc known from its start. The RPG's jump, unchanged (PH05).
+- **By the step:** `Ballistics::step` moves a height and a speed on by `dt`, for a speed that can change in mid-air. Flappy, and a third game (PH07). It goes by the average of the speed before and after, so it gives the same curve as `heightAt`.
+- **The engine still moves nothing by itself:** `step` is a function of what it is given. Take-off, landing and hovering stay with each game.
+- **Flappy's `flapSpeed` goes from 560 to 552.5** (`gravity / 120 / 2` less). At its 120 steps/s the flap is the one of today, 84.8 px high, to about 0.01 px. Only the fall before the first flap differs: about 4 px less after half a second.
+
+It replaces the proposal "Falling stays each game's own", under which the engine had no gravity and a third game would have written its own.
+*Alternatives:* the RPG steps too: its `Airborne` and the jump clip's progress would be rewritten for the same curve; it can still change when something needs it, such as an upward knockback. Flappy's present way for both: the RPG's jump would be about 6% lower. A jump multiplier for Flappy: a second setting for what `flapSpeed` sets.
+
+### D237: Who is a mover, who passes whom and what can be stood on are named rules, apart from the geometry · **Accepted** (owner, 2026-12-22) · physics PH02, adds to D86 and D181
+`BodyRules` in place of checks for an `ElevationComponent`. The search for what is underneath gives the entity and its top; `SessionNavigation` adds the draw depth.
+*Alternative:* a tag component for movers: a second thing to add wherever an elevation is added.
+
+### D238: `SpatialIndex` goes into the engine although only the RPG uses it · **Proposed** (session, 2026-12-22) · physics PH06, amends D39
+Mover has to find who is near. The index knows no components, so it moves as it is. What is indexed, and when, stays with `SessionSpatial`.
+*Alternative:* leave it until a second game needs it, as with the tile map (ARCHITECTURE §10): right only if Mover isn't coming.
+
+### D239: Mover is a function that slides a step, not a `BodyMover` with a policy · **Accepted** (owner, 2026-12-22) · mover MV02, MV03, replaces the outline of D234, keeps D25 and D39
+`engine::Slide::move(from, delta, isFree)` tries x, then y from where that ended, and gives back the place and which axis was blocked. It knows no registry, index, height or rule. The RPG's question "is this step free?" gets one place, `StepRules::isFree`, over the `INavigationQuery` it has.
+The dash asks the same question but keeps its own loop: it stops on its line, and a slide would leave it.
+*Alternatives:* `BodyMover` with `BodyPolicy`: its policy would live in `session`, which `ecs` may not include, and it treats a walk and a dash alike. An engine query for bodies with a filter: sound, when a second game has solid bodies. A sweep to the exact contact: it changes where everybody stops.
+`SpatialIndex` stays in the engine (D238), although this Mover doesn't need it.
+
+### D240: A hit can push its target, by how far each move says · **Accepted** (owner, 2026-12-22) · mover MV04, amends D101 and D105
+`"knockback"` in a move, in tiles, 0 if left out. `Hurt` carries it as a velocity, and `MovementSystem` moves the hurt one by it in its own turn: walls, water, a battle's edge and falling hold as in a walk. It keeps its facing.
+The push goes from the attacker's middle to the target's, evenly, for as long as the Hurt lasts; a new hit replaces it. The pushes of a step's hits are worked out before the first is applied, as that may put a dasher back at its origin: the order decides no direction (D106; owner, 2026-12-22). At a wall it slides along. It may take the player onto a warp or past the flee distance, as walking may. The content check allows at most 480 px/s, so nobody is pushed through something thin.
+*Alternatives:* one value for every move, as `hurtTime`: a Tackle and an Ember would push alike. A motion of its own, as D101 expected: Hurt goes through `MovementSystem` already (D105), so it would be a second collision. Stopping dead at a wall: more code for a stiffer look.

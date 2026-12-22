@@ -3,7 +3,7 @@
     "FlappyTuning": {
       "default": {
         "gravity": 1800,
-        "flapSpeed": 560,
+        "flapSpeed": 552.5,
         "maxFallSpeed": 900,
         "birdX": 140,
         "birdSize": 34,

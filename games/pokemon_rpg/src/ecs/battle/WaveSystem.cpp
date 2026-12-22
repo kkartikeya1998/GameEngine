@@ -6,12 +6,12 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/Boxes.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
+#include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
 {
@@ -21,6 +21,10 @@ using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
+namespace Shapes = engine::Shapes;
 
 namespace WaveSystem
 {
@@ -31,12 +35,6 @@ namespace
         WaveComponent wave;
         Vec2f centre;
     };
-
-    float zOf(const Registry &registry, EntityID id)
-    {
-        const auto *elevation = registry.get<ElevationComponent>(id);
-        return elevation ? elevation->z : 0.f;
-    }
 
     // Runs the windups down; the waves that are let go in this step.
     std::vector<Release> cast(Registry &registry, float dt)
@@ -83,8 +81,8 @@ namespace
         const float step = std::min(wave.shape.speed * dt, wave.shape.range - wave.travelled);
         const Vec2f middle{pos.x, pos.y};
         // What it passes over in this step: its footprint, longer by the step.
-        const HitShape::Quad swept = HitShape::boxTowards(middle - wave.dir * (wave.shape.depth / 2.f), wave.dir,
-                                                          wave.shape.depth + step, wave.shape.width);
+        const Shapes::Quad swept = Shapes::boxTowards(middle - wave.dir * (wave.shape.depth / 2.f), wave.dir,
+                                                      wave.shape.depth + step, wave.shape.width);
         const ZSpan span{wave.z, wave.z + wave.shape.height};
         registry.each<CombatantComponent, PositionComponent, CollisionComponent>(
             [&](EntityID id, const CombatantComponent &combatant, const PositionComponent &at,
@@ -92,8 +90,8 @@ namespace
         {
             if (combatant.side == wave.side || std::ranges::find(wave.hit, id) != wave.hit.end())
                 return;
-            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, zOf(registry, id));
-            if (!target.span.overlaps(span) || !HitShape::convexOverlaps(swept, target.footprint))
+            const Volume target = Boxes::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
+            if (!target.span.overlaps(span) || !Shapes::convexOverlaps(swept, target.footprint))
                 return;
             wave.hit.push_back(id);
             hits.push_back(MoveHit{wave.attacker, id, wave.move});
@@ -105,9 +103,9 @@ namespace
     }
 }
 
-HitShape::Quad footprintOf(Vec2f centre, Vec2f dir, const WaveShape &shape)
+Shapes::Quad footprintOf(Vec2f centre, Vec2f dir, const WaveShape &shape)
 {
-    return HitShape::boxTowards(centre - dir * (shape.depth / 2.f), dir, shape.depth, shape.width);
+    return Shapes::boxTowards(centre - dir * (shape.depth / 2.f), dir, shape.depth, shape.width);
 }
 
 void update(Registry &registry, const FloatRect &limits, std::vector<MoveHit> &hits, float dt)

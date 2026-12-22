@@ -2,6 +2,7 @@
 // flowing through the EventBus, and reset.
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <string_view>
 #include <vector>
 
@@ -99,6 +100,27 @@ TEST_SUITE("FlappySession")
         session.tick(step(0), true);
         session.tick(step(1), false);
         CHECK(session.registry().get<PositionComponent>(session.bird())->y < y0);
+    }
+
+    TEST_CASE("a flap lifts the bird 84.8 px, and each step moves it once")
+    {
+        World w; // the shipped gravity and flapSpeed, at 120 steps/s
+        FlappySession session(w.tuning, Playfield{}, w.random, w.events, w.score);
+        const auto y = [&session] { return session.registry().get<PositionComponent>(session.bird())->y; };
+        const float y0 = y();
+
+        session.tick(step(), true);
+        CHECK(y0 - y() == doctest::Approx(545.f / 120.f).epsilon(0.001)); // the average of 552.5 and 537.5
+
+        float top = y();
+        for (int i = 0; i < 60; ++i) // half a second: past the top, which is at 0.31 s
+        {
+            session.tick(step(), false);
+            top = std::min(top, y());
+        }
+        REQUIRE_FALSE(session.isOver());
+        CHECK(y0 - top == doctest::Approx(84.8f).epsilon(0.001));
+        CHECK(y() > top);
     }
 
     TEST_CASE("passing a pipe scores one point once the bus is dispatched and reset starts over")
