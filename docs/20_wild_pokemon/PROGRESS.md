@@ -2,13 +2,11 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: the owner's tests for WP12, then WP13, the whole way
+## Next step: WP13, the whole way
 
-On the branch `wild_pokemon`. WP12 is built, but its tests and the game haven't been run. The owner runs them first; what fails is fixed before WP13.
+On the branch `wild_pokemon`. WP01 to WP12 are done: the owner's tests pass, and the team fights work in the game.
 
-**To try in the game** (Debug, F9 adds one to the team): faint with a team of two or three, in the open and against the Politoed; win with the second, and look at who leads after it and with how much HP; faint with all.
-
-**Then WP13** ([PLAN.md](PLAN.md#part-4-the-team)), size S: played from the start, the levels, how many balls lie about, how long a battle takes; `docs/01_architecture`, FORMAT, a README on adding a Pokemon to a biome, the skill's recipes.
+**What** ([PLAN.md](PLAN.md#part-4-the-team)), size S: played from the start, the levels, how many balls lie about, how long a battle takes; `docs/01_architecture`, FORMAT, a README on adding a Pokemon to a biome, the skill's recipes.
 
 **Known already:**
 - **One large Pokemon at the top edge of a map** is drawn past it (below, from WP02). It was meant for WP12 and wasn't done there.
@@ -32,8 +30,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP09 | Catching outside a battle | done | `3add10e2` | 2026-12-22 | `CaptureService::tryCatch`, `CatchEffect`, `PokemonCaught`. Red for half a second, as the owner asked (D228) |
 | WP10 | Catching in a battle ⚑ | done | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
 | WP11 | The team screen | done | `718533f7` | 2026-12-22 | `TeamState`, `SpeciesPicture`, `PartyService::move`, `LeadError` (D230) |
-| WP12 | The team fights ⚑ | done, tests pending | `323d520d` | 2026-12-22 | `IPlayerTeam`, a `SendOut` for the player, `PlayerSentOut`, "Team 2/3" (D231) |
-| WP13 | The whole way | todo | | | |
+| WP12 | The team fights ⚑ | done | `323d520d` | 2026-12-22 | `IPlayerTeam`, a `SendOut` for the player, `PlayerSentOut`, "Team 2/3" (D231) |
+| WP13 | The whole way | in progress | | | |
 
 ## Working rules
 
@@ -59,7 +57,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | WP12 | The next of the team comes in. The entity stays the player's, so the director needs only a port to the team. Found while writing it: exp is given when events are delivered, and a frame can have several steps, so the change of places waits for that. Debug and Release build without warnings; neither the tests nor the game were run |
+| 2026-12-22 | WP12 | The next of the team comes in. The entity stays the player's, so the director needs only a port to the team. Found while writing it: exp is given when events are delivered, and a frame can have several steps, so the change of places waits for that. Debug and Release build without warnings; the owner's first run failed in one test, whose own attack pulled the Pokemon to the left (`d122804c`). The owner's tests pass now, and the game works |
 | 2026-12-22 | WP11 | T opens the team's screen. Both open questions went as proposed (D230). The engine drew sprites in the world only, so `RenderSystem::submit` can draw on the screen now. The layout was looked at in a picture made by a script with the game's font and art, not in the game. Debug and Release build without warnings; the owner's tests pass and the screen works in the game |
 | 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong. The owner's tests pass now, and the game works |
 | 2026-12-22 | WP09 | Who is hit is caught. The owner's tests pass for WP08 and the game works. They asked for a red flash of half a second in place of the white one, so a sprite's flash has a colour now (engine). Debug and Release build without warnings; the owner's tests pass and the catch looks good to them. The tests with a `;` in their name (above) are still open |
