@@ -1,7 +1,14 @@
-# Mover: a proposal
+# Mover: a small function, not a body mover
 
-Status: **proposed** (2026-12-22), nothing is built. It replaces the outline in [docs/21_physics/PLAN.md](../21_physics/PLAN.md#next-mover) and §4 of its
-[README](../21_physics/README.md) if the owner accepts it. Checked against the source at `78daee9d`.
+Status: **accepted** (owner, 2026-12-22), nothing is built yet. It replaces the outline in [docs/21_physics/PLAN.md](../21_physics/PLAN.md#next-mover) and §4 of its
+[README](../21_physics/README.md). Checked against the source at `78daee9d`.
+
+| Document | Role |
+|---|---|
+| This file | Why, the designs compared, the API |
+| [PLAN.md](PLAN.md) | Steps MV01–MV04 |
+| [PROGRESS.md](PROGRESS.md) | Status of each step, the next one's handover, session log |
+| [DECISIONS.md](../02_refactor/DECISIONS.md) | D239, D240 (shared log) |
 
 ## 1. Summary
 
@@ -314,7 +321,7 @@ from where x ended; a corner where only the order decides; an axis without a way
 
 ## 9. Migration
 
-Four steps, each playable, each its own commit.
+Four steps, each playable, each its own commit. The details are in [PLAN.md](PLAN.md).
 
 | Step | Content | Behaviour |
 |---|---|---|
@@ -326,7 +333,7 @@ Four steps, each playable, each its own commit.
 MV01 to MV03 are worth having without MV04. If you never want knockback, I'd do MV01 and MV02 and leave `Slide` out: with walking as its only use, it would
 only move a loop.
 
-## 10. Trade-offs, and what you decide
+## 10. Trade-offs and decisions
 
 **What B costs**
 
@@ -336,6 +343,8 @@ only move a loop.
 - D238 moved `SpatialIndex` into the engine because Mover would need it. This Mover doesn't. The index does no harm there, so I'd leave it.
 
 **Decisions**
+
+The owner accepted 1 to 3. For 4 to 6 my recommendation stands until they say otherwise (D240).
 
 | # | Question | I recommend |
 |---|---|---|

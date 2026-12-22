@@ -1377,6 +1377,8 @@ shorter than the attack buffer (0.25 s), so a press made while hurt lasts to its
 (gameplay timed by art); a knockback motion inside Hurt (needs its own collision, like the dash's `isFree`; later, as
 `Hurt { left, std::optional<KnockbackState> }`). [docs/11_actor_state/PLAN.md](../11_actor_state/PLAN.md) *M05*.
 
+*Amended (D240, 2026-12-22):* a hit may push its target while the Hurt lasts, by its move's `knockback`.
+
 ### D102: No interrupt policy on the move yet: every move is interruptible in every phase · **Accepted** (owner, 2026-12-17) · actor_state M05
 A hit interrupts whatever move the target is using. The policy key waits for a move that needs another one, as D93
 waits for a source before adding a flag: with Tackle `always` is right (hit in its windup: the counter; on its legs:
@@ -2172,3 +2174,14 @@ It replaces the proposal "Falling stays each game's own", under which the engine
 ### D238: `SpatialIndex` goes into the engine although only the RPG uses it · **Proposed** (session, 2026-12-22) · physics PH06, amends D39
 Mover has to find who is near. The index knows no components, so it moves as it is. What is indexed, and when, stays with `SessionSpatial`.
 *Alternative:* leave it until a second game needs it, as with the tile map (ARCHITECTURE §10): right only if Mover isn't coming.
+
+### D239: Mover is a function that slides a step, not a `BodyMover` with a policy · **Accepted** (owner, 2026-12-22) · mover MV02, MV03, replaces the outline of D234, keeps D25 and D39
+`engine::Slide::move(from, delta, isFree)` tries x, then y from where that ended, and gives back the place and which axis was blocked. It knows no registry, index, height or rule. The RPG's question "is this step free?" gets one place, `StepRules::isFree`, over the `INavigationQuery` it has.
+The dash asks the same question but keeps its own loop: it stops on its line, and a slide would leave it.
+*Alternatives:* `BodyMover` with `BodyPolicy`: its policy would live in `session`, which `ecs` may not include, and it treats a walk and a dash alike. An engine query for bodies with a filter: sound, when a second game has solid bodies. A sweep to the exact contact: it changes where everybody stops.
+`SpatialIndex` stays in the engine (D238), although this Mover doesn't need it.
+
+### D240: A hit can push its target, by how far each move says · **Accepted** (owner, 2026-12-22); how is **Proposed** (session) · mover MV04, amends D101 and D105
+`"knockback"` in a move, in tiles, 0 if left out. `Hurt` carries it as a velocity, and `MovementSystem` moves the hurt one by it in its own turn: walls, water, a battle's edge and falling hold as in a walk. It keeps its facing.
+The push goes from the attacker's middle to the target's, evenly, for as long as the Hurt lasts; a new hit replaces it. At a wall it slides along. It may take the player onto a warp or past the flee distance, as walking may. The content check allows at most 480 px/s, so nobody is pushed through something thin.
+*Alternatives:* one value for every move, as `hurtTime`: a Tackle and an Ember would push alike. A motion of its own, as D101 expected: Hurt goes through `MovementSystem` already (D105), so it would be a second collision. Stopping dead at a wall: more code for a stiffer look.
