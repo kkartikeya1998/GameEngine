@@ -108,6 +108,18 @@ TEST_CASE("GameplayBindings: exploration has no attack, a battle no interact and
     }
 }
 
+TEST_CASE("GameplayBindings: a left click interacts as E does, once, and only outside a battle")
+{
+    const KeyBindings<GameplayIntent> exploration = GameplayBindings::makeExploration();
+    InputManager input;
+    input.beginFrame();
+    input.handleEvent(WindowEvent::MousePressed{MouseButton::Left});
+    CHECK(exploration.poll(input).control.interact);
+    CHECK_FALSE(GameplayBindings::makeBattle().poll(input).control.interact);
+    input.beginFrame(); // still held
+    CHECK_FALSE(exploration.poll(input).control.interact);
+}
+
 TEST_CASE("GameplayBindings: the debug map has no controls and no menus")
 {
     const GameplayIntent intent = pollWith(GameplayBindings::makeDebug(), {Key::W, Key::LShift, Key::Space, Key::E,

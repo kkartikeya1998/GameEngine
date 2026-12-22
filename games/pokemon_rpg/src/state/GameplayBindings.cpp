@@ -47,7 +47,9 @@ namespace
 KeyBindings<GameplayIntent> GameplayBindings::makeExploration()
 {
     KeyBindings<GameplayIntent> bindings = makeShared();
-    bindings.bind(Key::E, std::make_shared<InteractCommand>(), TriggerMode::Press);
+    auto interact = std::make_shared<InteractCommand>();
+    bindings.bind(Key::E, interact, TriggerMode::Press);
+    bindings.bind(MouseButton::Left, interact, TriggerMode::Press);
     bindings.bind(Key::T, std::make_shared<OpenTeamCommand>(), TriggerMode::Press);
     return bindings;
 }

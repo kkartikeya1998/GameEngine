@@ -11,7 +11,7 @@ namespace GameplayBindings
     // battle share the same keys for: WASD/arrows move, LShift sprints, Space
     // jumps, P throws a ball at the mouse, Escape pauses, I opens the inventory.
 
-    // Outside a battle: the shared keys, and E interacts. No attacks.
+    // Outside a battle: the shared keys, E or a left click interacts, T opens the team. No attacks.
     engine::KeyBindings<GameplayIntent> makeExploration();
     // In a battle: the shared keys; left click, right click, E and Q attack with move
     // slots 0-3, and 1-6 switch to that one of the team (D233). No interact.
