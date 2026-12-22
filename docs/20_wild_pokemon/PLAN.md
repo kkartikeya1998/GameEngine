@@ -1,6 +1,6 @@
 # Wild Pokemon and a team of one's own: plan
 
-Status: agreed (owner, 2026-12-21), running. Progress: [PROGRESS.md](PROGRESS.md). The Pokemon, their data and the list to download: [POKEMON.md](POKEMON.md).
+Status: done (2026-12-22). Progress: [PROGRESS.md](PROGRESS.md). The Pokemon, their data and the list to download: [POKEMON.md](POKEMON.md).
 Branch: `wild_pokemon`, from `main`. Commits: `[WildPokemon WPNN] <summary>`. The general step rules are in [docs/02_refactor/PLAN.md](../02_refactor/PLAN.md).
 
 ## Goal

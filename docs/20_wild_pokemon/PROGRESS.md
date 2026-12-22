@@ -2,13 +2,11 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: WP13, the whole way
+## Next step: none, the plan is done
 
-On the branch `wild_pokemon`. WP01 to WP12 are done: the owner's tests pass, and the team fights work in the game.
+WP01 to WP13 are done: the owner's tests pass and the game works. `wild_pokemon` is merged into the local `main` (2026-12-22), not pushed.
 
-**Done:** the README with how to add a Pokemon to a biome, the skill's recipes, `docs/01_architecture`, FORMAT, and the health bar at the top edge of a map (D232). The tests for D232 haven't been run.
-
-**Open, for the owner:** the levels. Calculated from the species, moves and maps with a script (each hit lands three times in four, half of the opponents' do; a human will differ), the Squirtle is too strong too soon:
+**The levels stay as they are** (owner, 2026-12-22). Calculated from the species, moves and maps with a script (each hit lands three times in four, half of the opponents' do; a human will differ), the Squirtle is soon stronger than the wild ones, and 0.35 was proposed:
 
 | Beats | `experience.scale` | After `viridian_forest` | Countryside (wild: 4–8) | Volcano (wild: 10–13) |
 |---|---|---|---|---|
@@ -18,9 +16,9 @@ On the branch `wild_pokemon`. WP01 to WP12 are done: the owner's tests pass, and
 | half | 0.35 | 7 | 8 | 14 |
 
 - **A fight** takes 2 to 4 s against one, at any of these scales. From the countryside on it costs 1 to 2 % of the HP now, and 1 to 8 % with 0.35.
-- **Proposed:** 0.35. The test "the wins over the wild starters of one round trip..." in `ShippedContentTests` asks for the first evolution within that trip, so it changes too.
+- `experience.scale` in `game.json` is the number to change if that is ever wanted, with the test "the wins over the wild starters of one round trip..." in `ShippedContentTests`.
 - **Balls:** 10 from the fox and 10 on the ground, for a team of six: enough. All items on the ground are back when a map is entered again.
-- **D231 and D232** are the session's proposals.
+- **D231 and D232** are the session's proposals; the owner has played with both and changed nothing.
 
 ## Status
 
@@ -41,7 +39,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP10 | Catching in a battle ⚑ | done | `f31a0670` | 2026-12-22 | `BattleDirector::withdraw`, `BattleOutcome::Caught`, `{caught}` in a dialogue (D229) |
 | WP11 | The team screen | done | `718533f7` | 2026-12-22 | `TeamState`, `SpeciesPicture`, `PartyService::move`, `LeadError` (D230) |
 | WP12 | The team fights ⚑ | done | `323d520d` | 2026-12-22 | `IPlayerTeam`, a `SendOut` for the player, `PlayerSentOut`, "Team 2/3" (D231) |
-| WP13 | The whole way | in progress | | | |
+| WP13 | The whole way | done | `4d9ed30a` | 2026-12-22 | [README](README.md), the bar at the top edge (D232). The exp stays |
 
 ## Working rules
 
@@ -67,7 +65,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | WP13 | The owner's tests pass for WP12 and the game works. The way through all maps was calculated, not played: too much exp. The top edge measured for all maps, and the bars kept inside. The README and the recipes. Debug and Release build without warnings; the new tests weren't run |
+| 2026-12-22 | WP13 | The owner's tests pass for WP12 and the game works. The way through all maps was calculated, not played: too much exp. The top edge measured for all maps, and the bars kept inside. The README and the recipes. The owner keeps the exp as it is. Debug and Release build without warnings; the owner's tests pass and the game works |
 | 2026-12-22 | WP12 | The next of the team comes in. The entity stays the player's, so the director needs only a port to the team. Found while writing it: exp is given when events are delivered, and a frame can have several steps, so the change of places waits for that. Debug and Release build without warnings; the owner's first run failed in one test, whose own attack pulled the Pokemon to the left (`d122804c`). The owner's tests pass now, and the game works |
 | 2026-12-22 | WP11 | T opens the team's screen. Both open questions went as proposed (D230). The engine drew sprites in the world only, so `RenderSystem::submit` can draw on the screen now. The layout was looked at in a picture made by a script with the game's font and art, not in the game. Debug and Release build without warnings; the owner's tests pass and the screen works in the game |
 | 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong. The owner's tests pass now, and the game works |
