@@ -132,7 +132,8 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
   is kept and tried again each step, with the aim it had when pressed. A newer press replaces it; any other refusal
   (an empty slot) drops it, and so does the battle's end. `hurtTime` (seconds, > 0, default 0.2) is how long a hit
   stops its target: it stands (it can't walk, jump or start a move; in the air it falls on), and the move it was using
-  is cut short, its cooldown given back. One value for every move.
+  is cut short, its cooldown given back. One value for every move. A move's `knockback` (§4, Move) pushes the target meanwhile, so a
+  shorter `hurtTime` pushes faster, and the start stops if that is too fast for a move.
   `faintBlink` (seconds, > 0, default 0.12; D176) is the pace at which a beaten opponent blinks before it is gone: it plays its `hurt` clip for
   `hurtTime`, then it is hidden and shown three times, each part this long. `hurtTime` and six of these together should be shorter than `sendOut`, or
   the next one appears while the last still blinks.
@@ -342,6 +343,9 @@ hit on its user ends it. Both hit feet less than `height` tiles above the user's
 says only which walls and props are in the way. `radius`, `radiusY`,
 `width`, `duration`, `height`, and a cone's `range` and `speed`, are required and > 0. Opponents use all
 the moves they know (D168), how often by slot (`battle.slotWeights`).
+`knockback` (tiles, >= 0, default 0; mover MV04, D240) is how far a hit pushes its target: away from the user, from middle to middle, evenly over
+`battle.hurtTime`. Walls, props, water (on foot), the edge of a team's field and other fighters stop it, or it slides along them; it goes on
+facing where it did. A hit without effect, or one its target faints of, pushes nobody. At most 480 world px/s, 0.75 tiles in 0.2 s: more stops the start.
 An unknown motion type is an error. New motion types are added in C++ to `MotionRegistry`
 (`pokemon_rpg/content/metadata/MoveMotions.h`).
 `effects` is the move's art (docs/15_move_effects): each key is optional and names an animation set, which has a clip of the key's name.
@@ -359,6 +363,7 @@ A burst needs a `burst`, a ring on the ground that is played once where it goes 
   "category": "physical",
   "power": 40,
   "cooldown": 0.8,
+  "knockback": 0.25,
   "motion": { "type": "dash", "range": 1.0, "speed": 14.0, "reach": 0.25, "windup": 0.35 },
   "effects": { "hit": "fx/impacts/hit-spark" }
 }
