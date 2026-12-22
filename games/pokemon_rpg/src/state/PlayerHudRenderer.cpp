@@ -74,6 +74,27 @@ PlayerHudRenderer::HudLayout PlayerHudRenderer::layout(Vec2f viewport, float hpF
         HudBar::at({config.marginX, expTop}, {config.barWidth, config.barHeight}, config.border, expFraction)};
 }
 
+std::string PlayerHudRenderer::teamText(std::size_t able, std::size_t size)
+{
+    return std::format("Team {}/{}", able, size);
+}
+
+Vec2f PlayerHudRenderer::teamPosition(Vec2f viewport, const PlayerHudConfig &config)
+{
+    return {config.marginX + std::max(config.hpBarWidth, config.barWidth) + 2.f * config.border + kTeamGap,
+            viewport.y - config.marginY - static_cast<float>(config.textSize)};
+}
+
+void PlayerHudRenderer::submitTeam(RenderSystem &renderSystem, FontHandle font, std::size_t able, std::size_t size,
+                                   const PlayerHudConfig &config)
+{
+    if (!font.valid() || size < 2)
+        return;
+    const Vec2f at = teamPosition(renderSystem.viewportSize(), config);
+    renderSystem.submitText(RenderLayer::ScreenOverlay, 0.f, font, teamText(able, size), at.x, at.y, config.textSize,
+                            config.text, /*screenSpace=*/true);
+}
+
 void PlayerHudRenderer::submit(RenderSystem &renderSystem, const Registry &registry, const AssetDatabase &assets,
                                EntityID player, FontHandle font, const PlayerHudConfig &config,
                                const HealthBarConfig &healthBar, std::optional<Notice> notice)

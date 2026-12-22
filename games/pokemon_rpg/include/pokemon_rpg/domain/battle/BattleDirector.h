@@ -30,6 +30,7 @@ namespace pokemon_rpg
 {
 class HealthService;
 class IBattleStage;
+class IPlayerTeam;
 struct GameConfig;
 struct MoveHit;
 
@@ -55,13 +56,14 @@ enum class BattleError : std::uint8_t
 std::string_view describe(BattleError error);
 
 // What the running battle is doing (trainer_battle T01, D146). Without a venue
-// it is Fighting, then Ending.
+// it is Fighting, then Ending, with a SendOut for each of the player's team that comes in.
 enum class BattlePhase : std::uint8_t
 {
     None,     // no battle
     Intro,    // the fade into the venue: out, IBattleStage::enter at black, in
     Fighting, // the only phase with attacks, hits and AI turns
-    SendOut,  // an opponent fainted: the next one is in the field in battle.sendOut s; the player may walk
+    SendOut,  // somebody fainted: the next one is in the field in battle.sendOut s. The next opponent, with a
+              // venue: the player may walk; or the player's next (isPlayerDown), with or without one
     Ending,   // won, lost or caught: nobody moves until what is in the air and the last faint or catch are over (D186)
     Outro,    // it is decided: the fade back, IBattleStage::leave at black
 };
@@ -116,8 +118,8 @@ struct Opponent
 // cooldown back (D107). update(), once per fixed step, counts the combatants'
 // cooldowns and Hurt down, ends the battle (D54, D56 Q2, D130) when
 //   - no opponent is left, and the last one had no HP: Won;
-//   - the player has none, and an opponent is left: Lost (the player's HP
-//     goes back to max, the opponents keep their damage);
+//   - the player has none, nobody of its team has any, and an opponent is left: Lost
+//     (the player's HP, and its team's, goes back to max, the opponents keep their damage);
 //   - the player is farther than GameConfig::battle.fleeDistance tiles from
 //     every fighting opponent (reserves don't count): Fled;
 //   - no opponent is left, and the last one was caught (withdraw): Caught;
@@ -130,6 +132,13 @@ struct Opponent
 // again each step for battle.attackBuffer s (D99); leaving the battle drops it.
 // (HP is lowered by resolveHits, which ends the battle itself; update's HP
 // checks catch HP changed by other code.)
+// When the player has no HP and another of its team has (IPlayerTeam, D231), the battle goes on: a
+// SendOut, in the open world too. The one that fainted is seen as a picture and isn't drawn itself
+// (DownComponent), asks for nothing and can't be hit; the opponents wait. After battle.sendOut s the
+// same entity is the next Pokemon, in the same place, with no cooldowns, and PlayerSentOut is
+// published. As the battle is decided, those who fainted stand up with 1 HP (D218), and as everyone
+// is released who led before leads again. Exp goes to who fights as an opponent faints (D217), and it is
+// given when OpponentDefeated is delivered: until then nobody changes places.
 // A battle won, lost or ended by a catch has an Ending (D186), of battle.ending s or until nothing of its
 // moves, faints and catches is seen any more, whichever is longer: it is decided, so every move is
 // interrupted, nobody walks, attacks or is hit, and a Lost player's HP is back, but everyone
@@ -155,7 +164,7 @@ struct Opponent
 //     one. It is decided here too. Between the
 //     fades everyone is released, then leave; at its end come BattleEnded and onDone.
 // Defeats and the end checks go on in SendOut, not in Intro, Ending and Outro. Without a
-// venue there are no such phases but Ending (not phases of 0 s) and the stage is never
+// venue there are no such phases but Ending and the player's own SendOut (not phases of 0 s) and the stage is never
 // called. leave is called exactly once per battle with a venue, or forget if
 // MapLoaded came first.
 //
@@ -164,7 +173,7 @@ struct Opponent
 // gone, or for a battle that was aborted, does nothing.
 //
 // Owned by GameSession. Registry is the session's World's and HealthService
-// (every HP change, D66) the session's, and so is the IBattleStage, all declared
+// (every HP change, D66) the session's, and so are the IBattleStage and the IPlayerTeam, all declared
 // before the director;
 // the AssetDatabase (moves, species, types), EventBus, Random (the damage
 // roll) and GameConfig are PokemonGame's and outlive every session.
@@ -174,9 +183,11 @@ class BattleDirector
 public:
     using DoneFn = std::function<void(BattleOutcome outcome)>;
 
-    // `runner` starts the moves' motions (the built-in dash by default).
+    // `team`: nullptr if the player fights alone (a test's). `runner` starts the moves' motions
+    // (the built-in ones by default).
     BattleDirector(engine::Registry &registry, HealthService &health, const engine::AssetDatabase &assets, engine::EventBus &events, engine::Random &random,
-                   const GameConfig &config, IBattleStage &stage, MoveRunner runner = MoveRunner::withBuiltinMotions());
+                   const GameConfig &config, IBattleStage &stage, IPlayerTeam *team = nullptr,
+                   MoveRunner runner = MoveRunner::withBuiltinMotions());
 
     // The subscription and callbacks capture `this`.
     BattleDirector(const BattleDirector &) = delete;
@@ -213,7 +224,7 @@ public:
     // the end checks, then each combatant's attack, the player first: a fresh
     // press (its ActorIntentComponent's) or the one kept from an earlier step, tried with useMove; a press refused
     // for a moment is kept for GameConfig::battle.attackBuffer s (D99, useIntent).
-    // SendOut: the same without the flee check and the attacks.
+    // SendOut: the same without the flee check and the attacks; at its end the next ones come in.
     void update(float dt);
 
     // Applies the step's hits in order, then empties `hits`. A hit is ignored
@@ -252,6 +263,10 @@ public:
     // length; an Ending that waits for an effect stays at 1. In Intro and Outro the screen is black at 0.5.
     float phaseProgress() const;
 
+    // Whether the player's Pokemon has fainted and the next of its team is about to come in
+    // (SendOut): the player can do nothing until then.
+    bool isPlayerDown() const { return playerDown_; }
+
     // Whether the running battle has its outcome already (Ending, Outro): nobody walks,
     // attacks or is hit any more.
     bool isDecided() const { return phase_ == BattlePhase::Ending || phase_ == BattlePhase::Outro; }
@@ -285,6 +300,15 @@ private:
     // Aborted, Caught, Won or Lost, else lets reserves join (with a venue: SendOut).
     // False if it was concluded (onDone may have started the next one by then).
     bool settle();
+    // The player has no HP left, but its team has somebody: stops it, leaves a picture of
+    // it, hides it and begins the SendOut.
+    void playerFaints();
+    // The next of the player's team fights from now on, in its place. False if there is none any more.
+    bool playerComesIn();
+    // The player is drawn again, if it was down.
+    void standUp();
+    // Whether the exp of an opponent beaten by one that was sent out hasn't been given yet.
+    bool expToCome() const;
     // Whether a reserve waits and fewer than BattleSetup::atOnce fight.
     bool canFillUp() const;
     // Lets the next reserves join while fewer than BattleSetup::atOnce fight, in
@@ -345,6 +369,7 @@ private:
     engine::Random &random_;
     const GameConfig &config_;
     IBattleStage &stage_;
+    IPlayerTeam *team_; // nullptr: none. GameSession's PartyService, declared before the director
     MoveRunner runner_;
 
     // What the stage still owes the running battle: None without a venue and
@@ -360,6 +385,8 @@ private:
     std::vector<Opponent> roster_; // the running battle's, in joining order
     engine::AssetHandle<Species> caught_; // who was withdrawn last (caughtName); kept until the next start
     bool lastCaught_ = false;             // withdraw emptied the roster: the next settle ends it as Caught
+    bool playerDown_ = false;             // see isPlayerDown
+    int defeatsToDeliver_ = 0;            // OpponentDefeated published and not delivered yet (expToCome)
     DoneFn onDone_;      // the running battle's, guarded (see the class comment)
     unsigned serial_ = 0; // incremented per start and per abort; stale callbacks compare it
 

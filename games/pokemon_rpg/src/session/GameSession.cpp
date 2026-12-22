@@ -68,13 +68,13 @@ GameSession::GameSession(const SessionDeps &deps, const std::string &sceneId, co
       health_(world_.registry()),
       inventory_(world_.registry(), health_, deps.assets, deps.events, deps.config.tileSize),
       battleStage_(world_.registry(), spatial_, navigation_, battleBounds_, health_, deps.content, deps.config.tileSize),
-      battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config, battleStage_),
       evolution_(world_.registry(), health_, deps.assets, deps.events,
                  [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
       progression_(world_.registry(), health_, evolution_, deps.evolutionPresenter, deps.assets, deps.events,
                    deps.config),
-      party_(world_.registry(), progression_, deps.assets, deps.events,
+      party_(world_.registry(), health_, progression_, deps.assets, deps.events,
              [this](EntityID entity, const std::string &speciesId) { applyForm(entity, speciesId); }),
+      battles_(world_.registry(), health_, deps.assets, deps.events, deps.random, deps.config, battleStage_, &party_),
       drops_(world_.registry(), spatial_, navigation_, deps.content.prefabs, deps.assets, deps.events, deps.random,
              deps.config),
       capture_(world_.registry(), inventory_, party_, battles_, deps.content.prefabs, deps.events, deps.config),
@@ -255,6 +255,13 @@ void GameSession::applyForm(EntityID entity, const std::string &speciesId)
 
 void GameSession::applyMapChange(const MapChange &change)
 {
+    // The running battle, if any, is aborted with the old map and can't do it: nobody
+    // arrives with 0 HP, or with the team in another order (D218).
+    if (battles_.isRunning())
+    {
+        party_.recover(player_, false);
+        party_.backInOrder(player_);
+    }
     const PlayerCarryOver carried = takePlayerCarryOver(world_.registry(), player_);
     enterScene(change.sceneId, change.spawn, &carried);
 

@@ -71,6 +71,8 @@ EntityID FaintEffect::spawn(Registry &registry, const AssetDatabase &assets, Ent
 
 bool FaintEffect::isHidden(const Registry &registry, EntityID id)
 {
+    if (registry.has<DownComponent>(id))
+        return true;
     const auto *faint = registry.get<FaintComponent>(id);
     const auto *lifetime = registry.get<LifetimeComponent>(id);
     if (!faint || !lifetime || faint->blink <= 0.f)

@@ -28,6 +28,13 @@ struct FaintComponent
     engine::AABB footprint; // of the one it shows: its shadow's place and width
 };
 
+// The player's Pokemon has fainted and the next of its team is about to take its
+// place (D231): the entity stays where it is and isn't drawn, as its picture is seen.
+// BattleDirector adds and removes it.
+struct DownComponent
+{
+};
+
 namespace FaintEffect
 {
     constexpr int kBlinks = 3;
@@ -42,7 +49,8 @@ namespace FaintEffect
     engine::EntityID spawn(engine::Registry &registry, const engine::AssetDatabase &assets, engine::EntityID fainted,
                            const BattleConfig &config);
 
-    // Whether `id` is such a picture in the hidden part of a blink, by the life it has left.
+    // Whether `id` isn't drawn: such a picture in the hidden part of a blink, by the life it has
+    // left, or one that is down (DownComponent).
     bool isHidden(const engine::Registry &registry, engine::EntityID id);
 }
 

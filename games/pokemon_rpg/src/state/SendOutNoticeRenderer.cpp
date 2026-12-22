@@ -20,6 +20,11 @@ std::string SendOutNoticeRenderer::text(const std::string &name)
     return std::format("{} joins in!", name);
 }
 
+std::string SendOutNoticeRenderer::ownText(const std::string &name)
+{
+    return std::format("Go, {}!", name);
+}
+
 Vec2f SendOutNoticeRenderer::position(Vec2f viewport, float width, std::size_t line, const PlayerHudConfig &config)
 {
     const float step = static_cast<float>(config.textSize) + config.gap;
@@ -36,9 +41,9 @@ void SendOutNoticeRenderer::submit(RenderSystem &renderSystem, FontHandle font, 
 {
     if (!font.valid())
         return;
-    for (std::size_t i = 0; i < notice.names.size(); ++i)
+    for (std::size_t i = 0; i < notice.lines.size(); ++i)
     {
-        const std::string line = text(notice.names[i]);
+        const std::string &line = notice.lines[i];
         const Vec2f at =
             position(renderSystem.viewportSize(), renderSystem.textWidth(font, line, config.textSize), i, config);
         renderSystem.submitText(RenderLayer::ScreenOverlay, 0.f, font, line, at.x, at.y, config.textSize,

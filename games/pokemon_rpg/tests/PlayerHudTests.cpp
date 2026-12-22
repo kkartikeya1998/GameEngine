@@ -168,6 +168,14 @@ TEST_SUITE("PlayerHud")
         CHECK(under.exp.fill.size.x == 0.f);
     }
 
+    TEST_CASE("the team's count is right of the bars, level with their bottom")
+    {
+        CHECK(PlayerHudRenderer::teamText(2, 3) == "Team 2/3");
+        const PlayerHudConfig config; // 16 px margins, bars 160 wide with an outline of 1, text 22
+        CHECK(PlayerHudRenderer::teamPosition({1024.f, 576.f}, config) ==
+              Vec2f{16.f + 160.f + 2.f + PlayerHudRenderer::kTeamGap, 538.f});
+    }
+
     TEST_CASE("submit draws both bars in screen space for a creature, and nothing for an entity without one")
     {
         HudFixture f;

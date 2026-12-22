@@ -26,6 +26,7 @@
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
+#include "pokemon_rpg/ecs/battle/CreatureRecord.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/graphics/FaintEffect.h"
 #include "pokemon_rpg/ecs/health/HealthComponent.h"
@@ -400,18 +401,18 @@ TEST_SUITE("TeamBattle")
     {
         Fixture f("team_battle_notice");
         const SendOutNotice notice(f.events, f.team.loaded.assets);
-        const auto names = [&]
+        const auto lines = [&]
         {
             const auto shown = notice.shown();
-            return shown ? std::vector<std::string>{shown->names.begin(), shown->names.end()} : std::vector<std::string>{};
+            return shown ? std::vector<std::string>{shown->lines.begin(), shown->lines.end()} : std::vector<std::string>{};
         };
         f.talk();
         REQUIRE(f.tickInto(BattlePhase::Fighting));
-        CHECK(names().empty());
+        CHECK(lines().empty());
         f.faint(f.leader);
-        CHECK(names().empty()); // not before it is there
+        CHECK(lines().empty()); // not before it is there
         REQUIRE(f.tickInto(BattlePhase::Fighting));
-        CHECK(names() == std::vector<std::string>{"Charmander"});
+        CHECK(lines() == std::vector<std::string>{"Charmander joins in!"});
     }
 
     TEST_CASE("lost: the player has full HP and is back, and so is the leader, beaten before or not")
@@ -581,6 +582,36 @@ TEST_SUITE("TeamBattle")
         CHECK(f.session.battles().isRunning());
         CHECK(f.opponents().size() == 3);
         CHECK(f.registry.collect<AwayComponent>().size() == 2);
+    }
+
+    TEST_CASE("in a field the player's next one comes in beside the leader's next, and who led is back where it stood (WP12)")
+    {
+        Fixture f("team_battle_player_team");
+        const EntityID player = f.session.player();
+        const auto speciesOf = [&f](EntityID id)
+        { return f.team.loaded.assets.idOf(f.registry.get<CreatureComponent>(id)->species); };
+        REQUIRE(f.session.party().add(player, CreatureRecord::make(f.team.loaded.assets,
+                                                                  f.team.loaded.assets.handle<Species>("charmander"), 9)));
+        const Vec2f stood = f.where(player);
+        f.talk();
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        const std::vector<EntityID> opponents = f.opponents();
+
+        f.faint(f.leader); // both in one step
+        f.faint(player);
+        f.tick();
+        CHECK(f.session.battles().phase() == BattlePhase::SendOut);
+        CHECK(f.session.battles().isPlayerDown());
+        REQUIRE(f.tickInto(BattlePhase::Fighting));
+        CHECK(speciesOf(player) == "charmander");
+        CHECK(f.registry.has<CombatantComponent>(opponents[1]));
+
+        f.faint(player); // nobody is left
+        REQUIRE(f.tickToTheEnd());
+        CHECK(f.ended == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK(speciesOf(player) == "bulbasaur");
+        CHECK(f.health(player).currentHP == f.health(player).maxHP);
+        CHECK(f.where(player) == stood);
     }
 }
 

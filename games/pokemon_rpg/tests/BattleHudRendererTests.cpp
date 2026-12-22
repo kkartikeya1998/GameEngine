@@ -196,8 +196,8 @@ TEST_SUITE("BattleHudRenderer")
         FrameFixture fixture; // the player is a combatant with a health bar
         fixture.drawWorld(FontHandle{1});
         const Frame world = fixture.frame;
-        const std::vector<std::string> names{"Charmander"};
-        fixture.drawBoth(FontHandle{1}, SendOutNoticeRenderer::Notice{names, 0.f});
+        const std::vector<std::string> lines{"Charmander joins in!"};
+        fixture.drawBoth(FontHandle{1}, SendOutNoticeRenderer::Notice{lines, 0.f});
         CHECK(fixture.frame.calls == world.calls);
         CHECK(fixture.frame.bars.size() == world.bars.size());
         CHECK(fixture.frame.hudRects == world.hudRects);
@@ -330,15 +330,35 @@ TEST_SUITE("BattleHudRenderer")
     {
         FrameFixture fixture;
         fixture.startBattle();
-        const std::vector<std::string> names{"Charmander", "Bulbasaur"};
-        const SendOutNoticeRenderer::Notice notice{names, 0.f};
+        const std::vector<std::string> lines{"Charmander joins in!", "Go, Bulbasaur!"};
+        const SendOutNoticeRenderer::Notice notice{lines, 0.f};
         fixture.drawBoth(fixture.resources.font("no_such_font.ttf"), notice); // the placeholder: its texts have no width
         const std::vector<std::string> &texts = fixture.frame.hudTexts;
         REQUIRE(texts.size() == 4); // the player's and the opponent's names first
         CHECK(texts[2] == "Charmander joins in!");
-        CHECK(texts[3] == "Bulbasaur joins in!");
+        CHECK(texts[3] == "Go, Bulbasaur!");
         fixture.drawBoth(FontHandle{}, notice);
         CHECK(fixture.frame.hudTexts.empty());
+    }
+
+    TEST_CASE("in a battle a team of more than one shows how many can still fight (D231)")
+    {
+        FrameFixture fixture;
+        PartyService &party = fixture.session->party();
+        const EntityID player = fixture.session->player();
+        fixture.session->world().registry().add<HealthComponent>(player, 10, 10);
+        CreatureRecord other = CreatureRecord::make(fixture.loaded.assets, fixture.loaded.assets.handle<Species>("charmander"), 5);
+        REQUIRE(party.add(player, other));
+        other.health.currentHP = 0;
+        REQUIRE(party.add(player, other));
+        const auto shown = [&fixture]
+        {
+            fixture.drawBoth(FontHandle{1});
+            return std::ranges::count(fixture.frame.hudTexts, std::string("Team 2/3"));
+        };
+        CHECK(shown() == 0); // no battle
+        fixture.startBattle();
+        CHECK(shown() == 1);
     }
 
     TEST_CASE("the health bar follows the sprite up by its z")

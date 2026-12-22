@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -69,6 +70,18 @@ namespace PlayerHudRenderer
     // the left and `marginY` above the bottom, the HP bar's `gap` above that, the
     // text `gap` above the HP bar's. The fractions are clamped to 0..1.
     HudLayout layout(engine::Vec2f viewport, float hpFraction, float expFraction, const PlayerHudConfig &config);
+
+    // How many of the player's team can still fight (D231): "Team 2/3".
+    std::string teamText(std::size_t able, std::size_t size);
+
+    // Its top left in a `viewport`-sized screen: right of the bars, its bottom level with the exp bar's.
+    engine::Vec2f teamPosition(engine::Vec2f viewport, const PlayerHudConfig &config);
+    // How far right of the longer bar's outline it is, in px.
+    inline constexpr float kTeamGap = 12.f;
+
+    // Submits it, in the HUD's colour and size; nothing for a team of one, or if `font` isn't valid.
+    void submitTeam(engine::RenderSystem &renderSystem, engine::FontHandle font, std::size_t able, std::size_t size,
+                    const PlayerHudConfig &config);
 
     // Submits the HUD of `player`, with `notice` if there is one. The HP bar's fill
     // has `healthBar`'s colours (HealthBarRenderer::fillColor). A bar whose

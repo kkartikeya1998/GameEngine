@@ -101,8 +101,8 @@ struct BattleConfig
     float areaMargin = 0.2f;
     // A battle with a venue (trainer_battle T01, BattlePhase), in seconds: one
     // fade (its Intro and its Outro are two each, out and in; 0: none is seen), and
-    // the wait from a faint until the next opponent is in the field. From
-    // game.json "battle".
+    // the wait from a faint until the next opponent is in the field; also until the
+    // next of the player's team is, in any battle (D231). From game.json "battle".
     float fade = 0.3f;
     float sendOut = 1.f;
     // How long a battle won or lost goes on at least after the last faint, in seconds

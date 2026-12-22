@@ -14,7 +14,7 @@ namespace pokemon_rpg
 struct PlayerHudConfig;
 
 // Draws the line at a led team's next Pokemon (trainer_battle T06b, D152),
-// "Charmander joins in!": in screen space at the top, centred, so not over the
+// "Charmander joins in!", or at the player's own next one (D231), "Go, Mareep!": in screen space at the top, centred, so not over the
 // HUD or the list at the bottom, nor over the places where the sides start. A line for
 // each one sent out at once. SendOutNotice keeps its time. Size, colour and
 // margins are the player HUD's; on its layer, so the battle's fade and a menu's
@@ -22,16 +22,18 @@ struct PlayerHudConfig;
 // The maths is in pure functions so it can be tested without a renderer.
 namespace SendOutNoticeRenderer
 {
-    // A notice being shown: the names of those sent out, and how far through
+    // A notice being shown: a line for each of those sent out, and how far through
     // its time it is, 0 (just sent out) to 1 (gone).
     struct Notice
     {
-        std::span<const std::string> names;
+        std::span<const std::string> lines;
         float progress = 0.f;
     };
 
-    // "<name> joins in!".
+    // An opponent's: "<name> joins in!".
     std::string text(const std::string &name);
+    // The player's: "Go, <name>!".
+    std::string ownText(const std::string &name);
 
     // The top left of line `line` (from 0), `width` px wide, on a `viewport`-sized
     // screen: centred, the first one `marginY` below the top edge, each next one

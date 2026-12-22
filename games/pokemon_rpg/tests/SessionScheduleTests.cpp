@@ -115,7 +115,7 @@ namespace
         InteractionDirector interactions{registry, *assets, events, inventory, battles, presenter, flags};
         EvolutionService evolution{registry, health, *assets, events, [](EntityID, const std::string &) {}};
         ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
-        PartyService party{registry, progression, *assets, events, [](EntityID, const std::string &) {}};
+        PartyService party{registry, health, progression, *assets, events, [](EntityID, const std::string &) {}};
         TestSession content; // for its prefabs: nothing is thrown here
         CaptureService capture{registry, inventory, party, battles, content.content.prefabs, events, config};
         std::vector<MoveHit> hits;

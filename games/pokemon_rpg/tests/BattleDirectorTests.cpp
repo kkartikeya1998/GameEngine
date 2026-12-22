@@ -36,6 +36,7 @@
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
+#include "pokemon_rpg/domain/battle/IPlayerTeam.h"
 #include "pokemon_rpg/domain/battle/MoveRunner.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -112,6 +113,34 @@ namespace
         registry.add<engine::SpriteAssetComponent>(id, "no_set", engine::RenderLayer::Characters);
         registry.add<engine::SpriteFrameComponent>(id, "still", "still.png", engine::IntRect{{0, 0}, {16, 16}}, 16);
     }
+
+    // A team in which `left` more can come in, each with 24 HP; what the director asked for.
+    struct TestPlayerTeam final : IPlayerTeam
+    {
+        explicit TestPlayerTeam(Registry &r) : registry(r) {}
+        bool canSendOut(EntityID) const override { return left > 0; }
+        std::optional<engine::AssetHandle<Species>> sendOut(EntityID player) override
+        {
+            if (left == 0)
+                return std::nullopt;
+            --left;
+            another = true;
+            registry.get<HealthComponent>(player)->currentHP = 24;
+            calls.emplace_back("sendOut");
+            return engine::AssetHandle<Species>{};
+        }
+        bool isAnotherOut() const override { return another; }
+        void recover(EntityID, bool lost) override { calls.emplace_back(lost ? "heal" : "stand up"); }
+        void backInOrder(EntityID) override
+        {
+            another = false;
+            calls.emplace_back("back");
+        }
+        Registry &registry; // the fixture's, declared before this
+        int left = 1;
+        bool another = false;
+        std::vector<std::string> calls;
+    };
 
     // Nothing blocks anywhere.
     struct OpenNavigation final : INavigationQuery
@@ -3039,6 +3068,56 @@ TEST_SUITE("BattleDirector")
         CHECK(f.stage.calls == Calls{"enter", "takeOut", "leave", "enter"});
         CHECK(f.fights(next));
         CHECK(f.outcomes.empty());
+    }
+
+    // --- the player's team (wild_pokemon WP12, D231) ---
+
+    TEST_CASE("without HP but with a team: SendOut without the stage, then the next one - Lost when nobody is left")
+    {
+        VenueFixture f; // its steps of 1/8 s, 1/2 s to send out; no venue
+        TestPlayerTeam team{f.registry};
+        f.director = std::make_unique<BattleDirector>(f.registry, f.health, *f.assets, f.events, f.random, f.cfg, f.stage, &team);
+        f.startWild();
+        f.setHP(f.player, 0);
+        f.pass(1);
+        CHECK(f.director->phase() == BattlePhase::SendOut);
+        CHECK(f.director->phaseProgress() == 0.f);
+        CHECK(f.registry.has<DownComponent>(f.player));
+        CHECK(f.director->useMove(f.player, 0, {}).error() == BattleError::NotInBattle);
+        f.pass(3);
+        CHECK(f.director->isPlayerDown());
+        CHECK(team.calls.empty());
+        f.pass(1);
+        CHECK(f.director->phase() == BattlePhase::Fighting);
+        CHECK_FALSE(f.registry.has<DownComponent>(f.player));
+        CHECK(team.calls == std::vector<std::string>{"sendOut"});
+        CHECK(f.outcomes.empty());
+
+        f.setHP(f.player, 0);
+        f.pass(1);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Lost});
+        CHECK(team.calls == std::vector<std::string>{"sendOut", "heal", "back"});
+        CHECK(f.stage.calls.empty());
+    }
+
+    TEST_CASE("nobody changes places before the exp of the last defeat is given: a flight waits for it (D217)")
+    {
+        VenueFixture f;
+        TestPlayerTeam team{f.registry};
+        team.another = true; // one was sent out already
+        f.director = std::make_unique<BattleDirector>(f.registry, f.health, *f.assets, f.events, f.random, f.cfg, f.stage, &team);
+        const std::vector<EntityID> birds = f.flock(2);
+        REQUIRE(f.startGroup(birds, 2).ok());
+        f.registry.get<PositionComponent>(f.player)->x = -20 * kTile; // far from both
+        f.setHP(birds[0], 0);
+        f.director->update(kStep);
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK(team.calls.empty());
+        f.events.dispatch();
+        f.director->update(kStep);
+        CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Fled});
+        CHECK(team.calls == std::vector<std::string>{"stand up", "back"});
     }
 
     TEST_CASE("every built-in move motion type has a built-in handler")

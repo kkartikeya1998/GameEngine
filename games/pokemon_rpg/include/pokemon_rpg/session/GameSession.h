@@ -128,6 +128,7 @@ public:
     EvolutionService &evolution() { return evolution_; }
     // The player's team. Who leads is changed by changeLeader, which knows what else runs.
     PartyService &party() { return party_; }
+    const PartyService &party() const { return party_; }
     // One-shot interactions completed (D6) and leaders beaten (D154) this session, kept across map changes.
     const InteractionFlags &interactionFlags() const { return interactionFlags_; }
 
@@ -166,7 +167,7 @@ public:
     void showHit(engine::AssetHandle<MoveMetadata> move, engine::Vec2f at);
 
     // The Pokemon at `index` of those who wait leads (PartyService::lead). Not
-    // while a battle (until wild_pokemon WP12) or a script runs, or if the service
+    // while a battle or a script runs (in a battle the next comes in by itself, D231), or if the service
     // refuses: then nothing changes, and the error says why.
     engine::Result<void, LeadError> changeLeader(std::size_t index);
 
@@ -210,10 +211,10 @@ private:
     InventoryService inventory_;  // after world_ and health_: holds references to them
     InteractionFlags interactionFlags_; // the session's completed one-shots and beaten leaders; not cleared by map changes
     BattleStage battleStage_;          // after world_, spatial_, battleBounds_, navigation_ and health_: holds references to them
-    BattleDirector battles_;           // after world_, health_ and battleStage_: holds references to them
     EvolutionService evolution_;       // after world_ and health_: holds references to them
     ProgressionService progression_;   // after world_, health_ and evolution_: holds references to them
-    PartyService party_;               // after world_ and progression_: holds references to them
+    PartyService party_;               // after world_, health_ and progression_: holds references to them
+    BattleDirector battles_;           // after world_, health_, battleStage_ and party_: holds references to them
     DropService drops_;                // after world_, spatial_ and navigation_: holds references to them
     CaptureService capture_;           // after world_, inventory_, battles_ and party_: holds references to them
     InteractionDirector interactions_; // after inventory_, battles_ and interactionFlags_: holds references to them and the Registry

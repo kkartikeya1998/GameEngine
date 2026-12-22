@@ -67,6 +67,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     GameSessionTests.cpp
     PlayerInputTests.cpp
     TeamBattleTests.cpp
+    TeamFightTests.cpp
     SessionScheduleTests.cpp
     BattleAISystemTests.cpp
     AIMovesTests.cpp

@@ -1,5 +1,7 @@
 #include "pokemon_rpg/state/SendOutNotice.h"
 
+#include <utility>
+
 #include "engine/assets/AssetDatabase.h"
 #include "engine/events/EventBus.h"
 #include "pokemon_rpg/content/metadata/Species.h"
@@ -14,13 +16,22 @@ SendOutNotice::SendOutNotice(EventBus &events, const AssetDatabase &assets) : as
 {
     subs_.add(events.subscribe<OpponentSentOut>([this](const OpponentSentOut &sent)
     {
-        if (!sent.species.valid())
-            return;
-        if (elapsed_ > 0.f) // else it came in with the ones already there
-            names_.clear();
-        names_.push_back(assets_.get(sent.species).name);
-        elapsed_ = 0.f;
+        if (sent.species.valid())
+            show(SendOutNoticeRenderer::text(assets_.get(sent.species).name));
     }));
+    subs_.add(events.subscribe<PlayerSentOut>([this](const PlayerSentOut &sent)
+    {
+        if (sent.species.valid())
+            show(SendOutNoticeRenderer::ownText(assets_.get(sent.species).name));
+    }));
+}
+
+void SendOutNotice::show(std::string line)
+{
+    if (elapsed_ > 0.f) // else it came in with the ones already there
+        lines_.clear();
+    lines_.push_back(std::move(line));
+    elapsed_ = 0.f;
 }
 
 void SendOutNotice::update(float dt)
@@ -33,7 +44,7 @@ std::optional<SendOutNoticeRenderer::Notice> SendOutNotice::shown() const
 {
     if (elapsed_ >= kSeconds)
         return std::nullopt;
-    return SendOutNoticeRenderer::Notice{names_, elapsed_ / kSeconds};
+    return SendOutNoticeRenderer::Notice{lines_, elapsed_ / kSeconds};
 }
 
 } // namespace pokemon_rpg

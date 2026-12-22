@@ -39,9 +39,10 @@ public:
     /// - the combatants' health bars;
     /// - the aim marker, at the mouse through this frame's view;
     /// - the list of its opponents (its text only if `font` is valid);
-    /// - `sentOut` if given, the line at a led team's next Pokemon (likewise);
+    /// - how many of the player's team can still fight, if it has more than one (likewise);
+    /// - `sentOut` if given, the line at a led team's or the player's next Pokemon (likewise);
     /// - the fade of a battle with a venue, over all of it and the player's HUD.
-    /// The health bars, the aim marker and the list wait for the battle's field:
+    /// The health bars, the aim marker, the list and the team wait for the battle's field:
     /// a battle with a venue shows none of them until its stage has entered (D152).
     /// Only reads the session. The view is the RenderSystem's, which GameplayRenderer
     /// has set for this frame: while the picture shakes (D191) it isn't quite

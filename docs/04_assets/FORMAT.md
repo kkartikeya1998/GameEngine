@@ -154,7 +154,8 @@ evolution animation's timing, the jump, the flyers' hover, the shadow, what a te
   beyond `reserveCircle`. No rule depends on it.
   `fade` and `sendOut` are for a battle in a field, against a Pokemon that leads a `team` (docs/14_trainer_battle, D152). `fade`
   (seconds, >= 0, default 0.3) is how long the screen takes to black, and again to clear, at its beginning and at its end; with 0
-  no fade is seen. `sendOut` (seconds, > 0, default 1) is the time from a faint until the next one is in the field.
+  no fade is seen. `sendOut` (seconds, > 0, default 1) is the time from a faint until the next one is in the field;
+  in every battle also the time from the faint of the player's Pokemon until the next of the team comes in (D231).
   `ending` (seconds, >= 0, default 1.5; battle_state BS02b, D186) is how long every battle won or lost goes on after the last faint: nobody moves
   or attacks. It lasts longer if a move in the air, its art or the faint does, so with 0 only those count. The script (a dialogue) and an evolution
   come after it. The damage and exp numbers last 1.2 s.

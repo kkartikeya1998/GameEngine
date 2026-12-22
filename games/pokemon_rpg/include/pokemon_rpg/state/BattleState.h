@@ -60,7 +60,7 @@ private:
     bool openedMenu_ = false;
     engine::FontHandle font_;
     BattleHudRenderer hud_; // draws session_'s battle each frame
-    SendOutNotice sentOut_; // the line at a led team's next Pokemon; goes with this state
+    SendOutNotice sentOut_; // the line at a led team's or the player's next Pokemon; goes with this state
 };
 
 } // namespace pokemon_rpg

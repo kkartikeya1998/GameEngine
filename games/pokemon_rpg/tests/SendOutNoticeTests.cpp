@@ -36,12 +36,12 @@ namespace
             events.dispatch();
         }
 
-        std::vector<std::string> names() const
+        std::vector<std::string> lines() const
         {
             const std::optional<SendOutNoticeRenderer::Notice> shown = notice->shown();
             if (!shown)
                 return {};
-            return {shown->names.begin(), shown->names.end()};
+            return {shown->lines.begin(), shown->lines.end()};
         }
     };
 }
@@ -54,7 +54,7 @@ TEST_SUITE("SendOutNotice")
         CHECK_FALSE(f.notice->shown().has_value());
 
         f.sendOut({"charmander"});
-        CHECK(f.names() == std::vector<std::string>{"Charmander"});
+        CHECK(f.lines() == std::vector<std::string>{"Charmander joins in!"});
         CHECK(f.notice->shown()->progress == 0.f);
         f.notice->update(SendOutNotice::kSeconds / 2.f);
         REQUIRE(f.notice->shown().has_value());
@@ -67,16 +67,24 @@ TEST_SUITE("SendOutNotice")
     {
         Fixture f;
         f.sendOut({"charmander", "bulbasaur"});
-        CHECK(f.names() == std::vector<std::string>{"Charmander", "Bulbasaur"});
+        CHECK(f.lines() == std::vector<std::string>{"Charmander joins in!", "Bulbasaur joins in!"});
 
         f.notice->update(SendOutNotice::kSeconds / 2.f); // still there
         f.sendOut({"bulbasaur"});
-        CHECK(f.names() == std::vector<std::string>{"Bulbasaur"});
+        CHECK(f.lines() == std::vector<std::string>{"Bulbasaur joins in!"});
         CHECK(f.notice->shown()->progress == 0.f);
 
         f.notice->update(SendOutNotice::kSeconds); // gone
         f.sendOut({"charmander"});
-        CHECK(f.names() == std::vector<std::string>{"Charmander"});
+        CHECK(f.lines() == std::vector<std::string>{"Charmander joins in!"});
+    }
+
+    TEST_CASE("the player's own next one has a line of its own, beside an opponent's of the same moment (D231)")
+    {
+        Fixture f;
+        f.events.publish(PlayerSentOut{EntityID{}, f.loaded.assets.handle<Species>("bulbasaur")});
+        f.sendOut({"charmander"});
+        CHECK(f.lines() == std::vector<std::string>{"Go, Bulbasaur!", "Charmander joins in!"});
     }
 
     TEST_CASE("one without a species shows nothing, and no handler is left once the notice is gone")
@@ -88,6 +96,7 @@ TEST_SUITE("SendOutNotice")
 
         f.notice.reset();
         CHECK(f.events.subscriberCount<OpponentSentOut>() == 0);
+        CHECK(f.events.subscriberCount<PlayerSentOut>() == 0);
     }
 
     TEST_CASE("the line is centred at the top, the next one under it, and fades in the second half")

@@ -896,6 +896,31 @@ TEST_SUITE("BattleState")
     }
 #endif
 
+    TEST_CASE("while the next of the team is about to come in the inventory stays shut, and the line says who it is (D231)")
+    {
+        Fixture f;
+        const EntityID player = f.session().player();
+        CreatureRecord::make(f.content.assets, f.content.assets.handle<Species>("larva"), 5).putOn(f.registry(), player);
+        REQUIRE(f.session().party().add(
+            player, CreatureRecord::make(f.content.assets, f.content.assets.handle<Species>("moth"), 5)));
+        f.startBattle();
+        f.registry().get<HealthComponent>(player)->currentHP = 0;
+        f.frame();
+        REQUIRE(f.session().battles().isPlayerDown());
+        f.frame({Key::I});
+        f.frame();
+        CHECK(f.stack() == Stack{"Gameplay", "Battle"});
+
+        for (int i = 0; i < 90 && f.session().battles().isPlayerDown(); ++i)
+            f.frame();
+        const std::string name = f.content.assets.find<Species>("moth")->name;
+        const std::vector<std::string> &texts = f.draw().hudTexts;
+        CHECK(std::ranges::find(texts, "Go, " + name + "!") != texts.end());
+        f.frame({Key::I});
+        f.frame();
+        CHECK(f.stack().size() == 3);
+    }
+
     TEST_CASE("the game can quit in the middle of a battle")
     {
         Fixture f;

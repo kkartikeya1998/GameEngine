@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <format>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -12,6 +13,7 @@
 #include "engine/events/EventBus.h"
 #include "engine/logging/Logger.h"
 #include "pokemon_rpg/content/metadata/Species.h"
+#include "pokemon_rpg/domain/health/HealthService.h"
 #include "pokemon_rpg/domain/progression/ProgressionService.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/player/PartyComponent.h"
@@ -45,9 +47,9 @@ namespace
     }
 }
 
-PartyService::PartyService(Registry &registry, ProgressionService &progression, const AssetDatabase &assets,
-                           EventBus &events, FormApplyFn applyForm)
-    : registry_(registry), progression_(progression), assets_(assets), events_(events), applyForm_(std::move(applyForm))
+PartyService::PartyService(Registry &registry, HealthService &health, ProgressionService &progression,
+                           const AssetDatabase &assets, EventBus &events, FormApplyFn applyForm)
+    : registry_(registry), health_(health), progression_(progression), assets_(assets), events_(events), applyForm_(std::move(applyForm))
 {
 }
 
@@ -55,6 +57,14 @@ std::span<const CreatureRecord> PartyService::others(EntityID player) const
 {
     const auto *party = std::as_const(registry_).get<PartyComponent>(player);
     return party ? std::span<const CreatureRecord>(party->others) : std::span<const CreatureRecord>{};
+}
+
+std::size_t PartyService::ableToFight(EntityID player) const
+{
+    const auto *health = std::as_const(registry_).get<HealthComponent>(player);
+    const auto waiting = std::ranges::count_if(others(player), [](const CreatureRecord &other)
+                                               { return other.health.currentHP > 0; });
+    return static_cast<std::size_t>(waiting) + (health && health->currentHP > 0 ? 1 : 0);
 }
 
 bool PartyService::add(EntityID player, CreatureRecord member)
@@ -78,15 +88,28 @@ Result<void, LeadError> PartyService::lead(EntityID player, std::size_t index)
     using Led = Result<void, LeadError>;
     if (index >= others(player).size())
         return Led::Err(LeadError::NobodyThere);
+    if (isAnotherOut())
+        return Led::Err(LeadError::InBattle);
     if (progression_.isEvolving())
         return Led::Err(LeadError::Evolving);
     if (const auto refused = errorOf(ActorRules::constraintsOf(registry_, player).actionStart))
         return Led::Err(*refused);
+    return changePlaces(player, index) ? Led::Ok() : Led::Err(LeadError::NobodyThere);
+}
+
+bool PartyService::changePlaces(EntityID player, std::size_t index)
+{
     const std::optional<CreatureRecord> before = CreatureRecord::of(registry_, player);
-    if (!before)
-        return Led::Err(LeadError::NobodyThere);
+    if (!before || index >= others(player).size())
+        return false;
 
     const CreatureRecord next = std::exchange(registry_.get<PartyComponent>(player)->others[index], *before);
+    become(player, next, *before);
+    return true;
+}
+
+void PartyService::become(EntityID player, const CreatureRecord &next, const CreatureRecord &before)
+{
     next.putOn(registry_, player);
     const AssetHandle<Species> species = next.creature.species;
     applyForm_(player, assets_.idOf(species));
@@ -94,14 +117,67 @@ Result<void, LeadError> PartyService::lead(EntityID player, std::size_t index)
 
     events_.publish(PartyChanged{player, PartyChange::Leads, species});
     LOG_INFO(std::format("PartyService: {} (level {}) leads in place of {}", assets_.get(species).name,
-                         next.creature.level, assets_.get(before->creature.species).name));
-    return Led::Ok();
+                         next.creature.level, assets_.get(before.creature.species).name));
+}
+
+std::optional<std::size_t> PartyService::nextAble(EntityID player) const
+{
+    const std::span<const CreatureRecord> waiting = others(player);
+    const auto next = std::ranges::find_if(waiting, [](const CreatureRecord &other)
+                                           { return other.health.currentHP > 0; });
+    if (next == waiting.end())
+        return std::nullopt;
+    return static_cast<std::size_t>(next - waiting.begin());
+}
+
+bool PartyService::canSendOut(EntityID player) const
+{
+    return nextAble(player).has_value() && CreatureRecord::of(registry_, player).has_value();
+}
+
+std::optional<AssetHandle<Species>> PartyService::sendOut(EntityID player)
+{
+    const std::optional<std::size_t> next = nextAble(player);
+    if (!next || !changePlaces(player, *next))
+        return std::nullopt;
+    sentOut_.push_back(*next);
+    return registry_.get<CreatureComponent>(player)->species;
+}
+
+void PartyService::recover(EntityID player, bool lost)
+{
+    if (!registry_.alive(player))
+        return;
+    if (lost)
+        health_.restore(player);
+    else if (const auto *health = registry_.get<HealthComponent>(player); health && health->currentHP <= 0)
+        (void)health_.heal(player, 1);
+    // HealthService knows entities only; a record's HP is the team's own (D216).
+    if (auto *party = registry_.get<PartyComponent>(player))
+        for (CreatureRecord &other : party->others)
+            other.health.currentHP = lost ? other.health.maxHP : std::max(other.health.currentHP, 1);
+}
+
+void PartyService::backInOrder(EntityID player)
+{
+    const std::vector<std::size_t> places = std::exchange(sentOut_, {});
+    if (places.empty() || !registry_.alive(player))
+        return;
+    auto *party = registry_.get<PartyComponent>(player);
+    const std::optional<CreatureRecord> before = CreatureRecord::of(registry_, player);
+    if (!party || !before)
+        return;
+    // Among the records first, so that the player changes its look once, however many came in.
+    CreatureRecord leads = *before;
+    for (const std::size_t index : std::views::reverse(places))
+        std::swap(leads, party->others[index]); // nobody leaves a team meanwhile (release)
+    become(player, leads, *before);
 }
 
 bool PartyService::move(EntityID player, std::size_t from, std::size_t to)
 {
     const std::size_t count = others(player).size();
-    if (from >= count || to >= count || from == to)
+    if (from >= count || to >= count || from == to || isAnotherOut())
         return false;
     std::vector<CreatureRecord> &waiting = registry_.get<PartyComponent>(player)->others;
     const auto at = [&waiting](std::size_t index) { return waiting.begin() + static_cast<std::ptrdiff_t>(index); };
@@ -115,7 +191,7 @@ bool PartyService::move(EntityID player, std::size_t from, std::size_t to)
 
 bool PartyService::release(EntityID player, std::size_t index)
 {
-    if (index >= others(player).size())
+    if (index >= others(player).size() || isAnotherOut())
         return false;
     std::vector<CreatureRecord> &waiting = registry_.get<PartyComponent>(player)->others;
     const AssetHandle<Species> species = waiting[index].creature.species;

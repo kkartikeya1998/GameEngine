@@ -2120,3 +2120,14 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **The leader** can't be moved or released: another has to be made the leader first, and the two change places (D225).
 - **Releasing** asks first, with "No" chosen, and is for good.
 *Alternative:* the screen stays shut while the leader can't change: then a key does nothing, and nobody says why.
+
+### D231: The next of the team comes in where the last one fell, a second later · **Proposed** (session, 2026-12-22) · wild_pokemon WP12, adds to D146, D217, D218 and D230
+- **The pause** is `battle.sendOut` (1 s), in the open world too. The one that fainted blinks and is gone; the opponents wait; then "Go, Mareep!". The new one has no cooldowns.
+- **Who:** the first who waits with HP left. The player isn't asked, and can't change by choice in a battle.
+- **After the battle** the leader leads again and the others wait in their old places, those caught meanwhile behind them. Who fainted has 1 HP. After a lost battle all have full HP.
+- **Exp** goes to who fights as the opponent faints, all of it. One that reaches its evolution's level while it stands in evolves once it is made the leader: the evolution's screen is about the player's Pokemon.
+- **Both faint in one step:** with the last opponent the battle is won, and the player has 1 HP.
+- **"Make leader"** needs no rule for one with 0 HP, as nobody has 0 HP outside a battle.
+- **The inventory** stays shut during the pause, as nothing can revive.
+- **The HUD** shows "Team 2/3" in a battle, for a team of more than one.
+*Alternatives:* a menu to choose who comes in: it stops an action battle, and the order in the team's screen says it already (D230). The one that stood in goes on leading: against D218.

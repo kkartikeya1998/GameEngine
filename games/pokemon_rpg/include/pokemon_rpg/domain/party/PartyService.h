@@ -3,9 +3,11 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include "engine/ecs/EntityID.h"
 #include "engine/utility/Result.h"
+#include "pokemon_rpg/domain/battle/IPlayerTeam.h"
 #include "pokemon_rpg/domain/progression/EvolutionService.h"
 #include "pokemon_rpg/ecs/battle/CreatureRecord.h"
 
@@ -15,6 +17,7 @@ namespace engine { class Registry; }
 
 namespace pokemon_rpg
 {
+class HealthService;
 class ProgressionService;
 
 // Why another can't lead now (PartyService::lead, GameSession::changeLeader).
@@ -25,7 +28,7 @@ enum class LeadError : std::uint8_t
     UsingMove,   // the leader uses a move
     Hurt,        // it was just hit
     Airborne,    // it is in a jump
-    InBattle,    // a battle runs (only GameSession knows)
+    InBattle,    // a battle runs (GameSession knows; here, only once another was sent out)
     InScript,    // a script runs (only GameSession knows)
 };
 
@@ -37,17 +40,21 @@ enum class LeadError : std::uint8_t
 // Commands take effect at once and publish PartyChanged; one that can't be done
 // changes nothing and returns false, lead why.
 //
-// Owned by GameSession, after progression_. Registry is the session's World's
-// and ProgressionService the session's, both declared before it; the
+// In a battle it is the director's IPlayerTeam: who faints changes places with the
+// next one, and after the battle the places are changed back (D218, D231). Until
+// then nobody can be made the leader, moved or released.
+//
+// Owned by GameSession, after progression_. Registry is the session's World's,
+// HealthService and ProgressionService the session's, all declared before it; the
 // AssetDatabase and EventBus are PokemonGame's and outlive every session.
 // applyForm is bound by GameSession to its own content.
 // ---------------------------------------------------------------------------
-class PartyService
+class PartyService final : public IPlayerTeam
 {
 public:
     static constexpr std::size_t kMaxSize = 6; // with the one that leads (D215)
 
-    PartyService(engine::Registry &registry, ProgressionService &progression, const engine::AssetDatabase &assets,
+    PartyService(engine::Registry &registry, HealthService &health, ProgressionService &progression, const engine::AssetDatabase &assets,
                  engine::EventBus &events, FormApplyFn applyForm);
 
     // Those who wait. Valid until the team changes, or a PartyComponent is added or removed.
@@ -57,6 +64,8 @@ public:
     // With the one that leads.
     std::size_t size(engine::EntityID player) const { return others(player).size() + 1; }
     bool isFull(engine::EntityID player) const { return size(player) >= kMaxSize; }
+    // How many have HP left, with the one that leads.
+    std::size_t ableToFight(engine::EntityID player) const;
 
     // `member` waits, behind the others. Not if the team is full, `member` has no
     // species or `player` is no creature.
@@ -81,12 +90,34 @@ public:
     // The Pokemon at `index` leaves for good. The one that leads can't be released.
     [[nodiscard]] bool release(engine::EntityID player, std::size_t index);
 
+    // IPlayerTeam. sendOut asks nothing of what the one that fainted does: the
+    // director has stopped it. A level gained by who was sent out stays with it, and
+    // it evolves once it leads outside a battle.
+    bool canSendOut(engine::EntityID player) const override;
+    std::optional<engine::AssetHandle<Species>> sendOut(engine::EntityID player) override;
+    bool isAnotherOut() const override { return !sentOut_.empty(); }
+    void recover(engine::EntityID player, bool lost) override;
+    void backInOrder(engine::EntityID player) override;
+
 private:
+    // The player becomes the Pokemon at `index`, and the one it was waits there; all that
+    // `lead` says of it. False, and nothing changes, if there is none or the player is no creature.
+    bool changePlaces(engine::EntityID player, std::size_t index);
+    // The player, until now `before`, becomes `next`: the five components, the look, the
+    // evolution's check, and PartyChanged. The records are the caller's to change.
+    void become(engine::EntityID player, const CreatureRecord &next, const CreatureRecord &before);
+    // The place of the first who waits with HP left.
+    std::optional<std::size_t> nextAble(engine::EntityID player) const;
+
     engine::Registry &registry_;
+    HealthService &health_;
     ProgressionService &progression_;
     const engine::AssetDatabase &assets_;
     engine::EventBus &events_;
     FormApplyFn applyForm_;
+    // The places changed in the running battle, in order: changing them back from the last
+    // to the first restores the team. Whoever joins meanwhile comes behind them.
+    std::vector<std::size_t> sentOut_;
 };
 
 } // namespace pokemon_rpg

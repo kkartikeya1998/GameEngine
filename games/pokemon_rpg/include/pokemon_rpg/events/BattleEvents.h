@@ -81,8 +81,9 @@ struct MoveHadNoEffect
 };
 
 /// BattleDirector::resolveHits: a hit left `entity` with no HP. For an
-/// opponent OpponentDefeated follows, and for the player or the last opponent
-/// the battle's end (BattleEnded), in the same step.
+/// opponent OpponentDefeated follows. For the last opponent, and for the player if nobody of
+/// its team can fight on, the battle's end is decided in the same step; else a
+/// PlayerSentOut follows.
 struct CombatantFainted { engine::EntityID entity; };
 
 /// BattleDirector: `player` beat `opponent`, which has no HP left, by a hit or
@@ -116,8 +117,17 @@ struct OpponentSentOut
     engine::AssetHandle<Species> species{};
 };
 
+/// BattleDirector: the next of `player`'s team is in the field in place of the one that
+/// fainted (wild_pokemon WP12, D231). `player` is the same entity as before and is of `species`
+/// now. In any battle, with a venue or not.
+struct PlayerSentOut
+{
+    engine::EntityID player;
+    engine::AssetHandle<Species> species{};
+};
+
 /// BattleDirector, when `player`'s battle ends: its combatant components are
-/// removed, and on Lost the player's HP was restored to max. Whom the player
+/// removed, and on Lost the player's HP was restored to max (its whole team's). Who led before leads again. Whom the player
 /// beat was said by OpponentDefeated.
 struct BattleEnded
 {

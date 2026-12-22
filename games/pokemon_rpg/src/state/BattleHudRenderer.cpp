@@ -10,6 +10,7 @@
 #include "pokemon_rpg/state/BattleFadeRenderer.h"
 #include "pokemon_rpg/state/HealthBarRenderer.h"
 #include "pokemon_rpg/state/OpponentListRenderer.h"
+#include "pokemon_rpg/state/PlayerHudRenderer.h"
 
 namespace pokemon_rpg
 {
@@ -53,8 +54,12 @@ void BattleHudRenderer::render(RenderSystem &renderSystem, const GameSession &se
                                   config_.battle.aimMarker);
         // Bottom right (D134).
         OpponentListRenderer::submit(renderSystem, registry, assets_, battles.opponents(), font, config_);
+        // Beside the player's HUD (D231).
+        const PartyService &party = session.party();
+        PlayerHudRenderer::submitTeam(renderSystem, font, party.ableToFight(session.player()),
+                                      party.size(session.player()), config_.playerHud);
     }
-    // Top centre, the next of a led team (D157).
+    // Top centre, the next of a led team (D157) or of the player's (D231).
     if (sentOut)
         SendOutNoticeRenderer::submit(renderSystem, font, *sentOut, config_.playerHud);
 

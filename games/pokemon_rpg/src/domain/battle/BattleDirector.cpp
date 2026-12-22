@@ -21,6 +21,7 @@
 #include "pokemon_rpg/domain/battle/AIMoves.h"
 #include "pokemon_rpg/domain/battle/DamageCalc.h"
 #include "pokemon_rpg/domain/battle/IBattleStage.h"
+#include "pokemon_rpg/domain/battle/IPlayerTeam.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
@@ -31,6 +32,7 @@
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
 #include "pokemon_rpg/ecs/battle/HealthBarComponent.h"
+#include "pokemon_rpg/ecs/battle/HealthBarSystem.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
@@ -165,11 +167,15 @@ std::string_view describe(BattleError error)
 }
 
 BattleDirector::BattleDirector(Registry &registry, HealthService &health, const AssetDatabase &assets, EventBus &events,
-                               Random &random, const GameConfig &config, IBattleStage &stage, MoveRunner runner)
+                               Random &random, const GameConfig &config, IBattleStage &stage, IPlayerTeam *team,
+                               MoveRunner runner)
     : registry_(registry), health_(health), assets_(assets), events_(events), random_(random), config_(config),
-      stage_(stage), runner_(std::move(runner))
+      stage_(stage), team_(team), runner_(std::move(runner))
 {
     subs_.add(events.subscribe<MapLoaded>([this](const MapLoaded &) { abort(); }));
+    // Nothing is done about it here: those who are to do something have been told.
+    subs_.add(events.subscribe<OpponentDefeated>([this](const OpponentDefeated &)
+                                                 { defeatsToDeliver_ = std::max(0, defeatsToDeliver_ - 1); }));
 }
 
 BattleSetup BattleDirector::setupAgainst(EntityID player, EntityID target)
@@ -276,7 +282,7 @@ void BattleDirector::begin(BattlePhase phase)
 {
     phase_ = phase;
     phaseTime_ = 0.f;
-    if (setup_.venue || phase == BattlePhase::Ending)
+    if (setup_.venue || phase != BattlePhase::Fighting)
         LOG_DEBUG(std::format("BattleDirector: phase {}", phaseName(phase)));
     if (phase == BattlePhase::Fighting)
         return;
@@ -328,7 +334,8 @@ void BattleDirector::fillUp()
             return;
         if (opponent.fighting)
             continue;
-        const bool sentOut = phase_ == BattlePhase::SendOut; // only with a venue; at the start enter places them
+        // In the open world a reserve joins from where it is; at the start enter places them.
+        const bool sentOut = setup_.venue && phase_ == BattlePhase::SendOut;
         if (sentOut)
             stage_.bringIn(opponent.id, setup_.venue->opponentPlace);
         opponent.fighting = true;
@@ -440,7 +447,7 @@ void BattleDirector::updateIntro(float dt)
 void BattleDirector::updateEnding(float dt)
 {
     phaseTime_ += dt;
-    if (phaseTime_ >= config_.battle.ending && !effectsLeft())
+    if (phaseTime_ >= config_.battle.ending && !effectsLeft() && !expToCome())
         close();
 }
 
@@ -501,14 +508,19 @@ void BattleDirector::update(float dt)
     {
         if (sendingOut)
             phaseTime_ += dt;
-        if (phaseTime_ >= config_.battle.sendOut)
+        if (phaseTime_ >= config_.battle.sendOut && !expToCome())
         {
+            if (playerDown_ && !playerComesIn())
+            {
+                conclude(BattleOutcome::Lost); // nobody of the team is left after all
+                return;
+            }
             fillUp();
             begin(BattlePhase::Fighting); // from the next step, as the AI comes before this one
         }
         return;
     }
-    if (setup_.canFlee && fled()) // after the reserves joined: one that is near keeps the battle going
+    if (setup_.canFlee && !expToCome() && fled()) // after the reserves joined: one that is near keeps the battle going
     {
         conclude(BattleOutcome::Fled);
         return;
@@ -548,16 +560,62 @@ bool BattleDirector::settle()
         conclude(BattleOutcome::Won);
         return false;
     }
-    if (hpOf(registry_, player_) <= 0)
+    if (!playerDown_ && hpOf(registry_, player_) <= 0)
     {
-        conclude(BattleOutcome::Lost);
-        return false;
+        if (!team_ || !team_->canSendOut(player_))
+        {
+            conclude(BattleOutcome::Lost);
+            return false;
+        }
+        playerFaints();
     }
     if (!setup_.venue)
         fillUp();
     else if (phase_ == BattlePhase::Fighting && canFillUp())
         begin(BattlePhase::SendOut);
     return true;
+}
+
+void BattleDirector::playerFaints()
+{
+    playerDown_ = true;
+    begin(BattlePhase::SendOut); // from the start, if an opponent's was running
+    interrupt(player_, InterruptReason::Hit);
+    if (auto *intent = registry_.get<ActorIntentComponent>(player_))
+        *intent = ActorIntentComponent{};
+    stop(registry_, player_);
+    FaintEffect::spawn(registry_, assets_, player_, config_.battle); // before it is hidden
+    registry_.add<DownComponent>(player_);
+    registry_.remove<HealthBarComponent>(player_);
+    LOG_DEBUG("BattleDirector: the player's Pokemon fainted, another can fight");
+}
+
+bool BattleDirector::playerComesIn()
+{
+    const std::optional<AssetHandle<Species>> species = team_->sendOut(player_);
+    if (!species)
+        return false;
+    standUp();
+    // Nothing of the one before is the new one's.
+    registry_.add<CombatantComponent>(player_, CombatantComponent{});
+    if (auto *action = registry_.get<ActionComponent>(player_))
+        ActorAction::finish(*action);
+    const auto *health = registry_.get<HealthComponent>(player_);
+    registry_.add<HealthBarComponent>(player_).shown = health ? HealthBarSystem::targetOf(*health) : 1.f;
+    events_.publish(PlayerSentOut{player_, *species});
+    return true;
+}
+
+void BattleDirector::standUp()
+{
+    playerDown_ = false;
+    if (registry_.alive(player_))
+        registry_.remove<DownComponent>(player_);
+}
+
+bool BattleDirector::expToCome() const
+{
+    return defeatsToDeliver_ > 0 && team_ && (playerDown_ || team_->isAnotherOut());
 }
 
 namespace
@@ -741,12 +799,16 @@ std::optional<BattleArea> BattleDirector::area() const
 void BattleDirector::conclude(BattleOutcome outcome)
 {
     outcome_ = outcome;
-    if (outcome == BattleOutcome::Lost)
-        health_.restore(player_); // at once, so no map change can carry 0 HP over
+    standUp();
+    // At once, so no map change can carry 0 HP over.
+    if (team_)
+        team_->recover(player_, outcome == BattleOutcome::Lost);
+    else if (outcome == BattleOutcome::Lost)
+        health_.restore(player_);
     // Who flees runs on, and one that is gone leaves nothing to see.
     const bool seen =
         outcome == BattleOutcome::Won || outcome == BattleOutcome::Lost || outcome == BattleOutcome::Caught;
-    if (seen && (config_.battle.ending > 0.f || effectsLeft()))
+    if (seen && (config_.battle.ending > 0.f || effectsLeft() || expToCome()))
         begin(BattlePhase::Ending);
     else
         close();
@@ -782,6 +844,8 @@ void BattleDirector::disband()
     for (const Opponent &opponent : roster_)
         release(opponent.id);
     roster_.clear();
+    if (team_)
+        team_->backInOrder(player_); // after the release, so nothing of the battle is on it
 }
 
 void BattleDirector::reset()
@@ -792,6 +856,7 @@ void BattleDirector::reset()
     setup_ = BattleSetup{};
     player_ = EntityID{};
     roster_.clear();
+    playerDown_ = false;
     onDone_ = nullptr;
 }
 
@@ -818,6 +883,7 @@ void BattleDirector::defeat(EntityID opponent)
     defeated.team = setup_.team;
     defeated.leader = setup_.team && registry_.has<TeamComponent>(opponent);
     events_.publish(defeated);
+    ++defeatsToDeliver_;
     LOG_DEBUG(std::format("BattleDirector: opponent {} defeated, {} left", opponent.index, roster_.size()));
     if (defeated.wild)
         registry_.destroy(opponent);
@@ -866,6 +932,7 @@ void BattleDirector::release(EntityID id)
     if (!registry_.alive(id))
         return;
     interrupt(id, InterruptReason::BattleEnded); // D104: in the step it leaves the battle
+    registry_.remove<DownComponent>(id);
     registry_.remove<ReserveComponent>(id);
     registry_.remove<CombatantComponent>(id);
     registry_.remove<HealthBarComponent>(id);

@@ -176,7 +176,8 @@ sequenceDiagram
 
 A cancelled evolution is not marked again until the next grant, so it comes back after the next win (or F7), or when that
 Pokemon leads again: `PartyService::lead` drops the old leader's mark and has the check made for the new one (`checkAgain`),
-so an evolution belongs to its Pokemon, not to the entity.
+so an evolution belongs to its Pokemon, not to the entity. The same happens when one comes in during a battle and when the
+leader comes back after it (wild_pokemon WP12, D231): who reached its level while standing in evolves once it is made the leader.
 
 ### 5.3 A map change
 

@@ -58,7 +58,7 @@ namespace
         Forms forms; // every form applied by the party, in order
         EvolutionService evolution{registry, health, *assets, events, [](EntityID, const std::string &) {}};
         ProgressionService progression{registry, health, evolution, presenter, *assets, events, config};
-        PartyService party{registry, progression, *assets, events,
+        PartyService party{registry, health, progression, *assets, events,
                            [this](EntityID entity, const std::string &species) { forms.emplace_back(entity, species); }};
         EntityID player = registry.create();
 
@@ -342,6 +342,56 @@ TEST_SUITE("PartyService")
             REQUIRE(f.party.release(f.player, 0));
         CHECK_FALSE(f.party.release(f.player, 0)); // the leader stays
         CHECK(f.party.size(f.player) == 1);
+    }
+
+    TEST_CASE("sendOut takes the first with HP left, backInOrder restores the team, and between them nobody else changes it (D231)")
+    {
+        Fixture f;
+        CreatureRecord fainted = f.record("larva", 4);
+        fainted.health.currentHP = 0;
+        REQUIRE(f.party.add(f.player, fainted));
+        REQUIRE(f.party.add(f.player, f.record("charmander", 6)));
+        REQUIRE(f.party.add(f.player, f.record("moth", 9)));
+        CHECK(f.party.ableToFight(f.player) == 3);
+        CHECK(f.party.canSendOut(f.player));
+        CHECK_FALSE(f.party.isAnotherOut());
+
+        f.registry.get<HealthComponent>(f.player)->currentHP = 0;
+        CHECK(f.party.sendOut(f.player) == f.species("charmander"));
+        CHECK(f.party.isAnotherOut());
+        CHECK(f.waiting() == Ids{"larva", "bulbasaur", "moth"});
+        CHECK(f.party.ableToFight(f.player) == 2);
+        CHECK(f.party.lead(f.player, 2).error() == LeadError::InBattle);
+        CHECK_FALSE(f.party.move(f.player, 0, 1));
+        CHECK_FALSE(f.party.release(f.player, 0));
+
+        f.registry.get<HealthComponent>(f.player)->currentHP = 0;
+        CHECK(f.party.sendOut(f.player) == f.species("moth"));
+        CHECK_FALSE(f.party.canSendOut(f.player));
+        CHECK_FALSE(f.party.sendOut(f.player).has_value());
+        CHECK(f.leader() == f.species("moth"));
+
+        f.party.recover(f.player, false);
+        CHECK(f.party.ableToFight(f.player) == 4);
+        f.forms.clear();
+        f.party.backInOrder(f.player);
+        CHECK(f.leader() == f.species("bulbasaur"));
+        CHECK(f.waiting() == Ids{"larva", "charmander", "moth"});
+        CHECK(f.forms == Forms{{f.player, "bulbasaur"}}); // its look changes once
+        CHECK(f.registry.get<HealthComponent>(f.player)->currentHP == 1);
+        CHECK_FALSE(f.party.isAnotherOut());
+        f.party.backInOrder(f.player); // nothing more
+        CHECK(f.leader() == f.species("bulbasaur"));
+        CHECK(f.party.release(f.player, 0));
+    }
+
+    TEST_CASE("alone nobody can be sent out")
+    {
+        Fixture f;
+        CHECK_FALSE(f.party.canSendOut(f.player));
+        CHECK_FALSE(f.party.sendOut(f.player).has_value());
+        CHECK(f.party.ableToFight(f.player) == 1);
+        CHECK(f.party.ableToFight(EntityID{}) == 0);
     }
 }
 

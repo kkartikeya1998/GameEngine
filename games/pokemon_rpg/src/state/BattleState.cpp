@@ -48,6 +48,10 @@ void BattleState::update(const FrameTime &frameTime)
     const InputManager &input = ui_.input;
     GameplayIntent intent = bindings_.poll(input);
 
+    // An item would be used on the one that has fainted, and nothing revives yet (D218).
+    if (session_.battles().isPlayerDown())
+        intent.openInventory = false;
+
     // The player's id is asked for each time: a map change gives it a new one.
     openedMenu_ = PlayerMenus::open(intent, ui_, assets_, inventory_, session_.player());
     if (openedMenu_)
