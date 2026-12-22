@@ -9,6 +9,7 @@ namespace pokemon_rpg
 {
 using engine::FrameTime;
 using engine::Key;
+using engine::MouseButton;
 using engine::RenderSystem;
 using engine::TriggerMode;
 
@@ -29,6 +30,7 @@ DialogueState::DialogueState(UiContext ui, std::string text, std::function<void(
 
     navInput_.bind(Key::Enter, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
     navInput_.bind(Key::E, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
+    navInput_.bind(MouseButton::Left, std::make_shared<ConfirmCommand>(), TriggerMode::Press);
     MenuInput::bindBackKey(navInput_, Key::Escape);
 
     box_.text = text_;

@@ -2139,7 +2139,7 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 
 ### D233: In a battle the mouse, E and Q attack, and 1–6 switch the Pokemon · the keys **Accepted** (owner, 2026-12-22); the rest **Proposed** (session) · changes D55 and D231
 - **Attacks:** left click, right click, E and Q use move slots 1 to 4, aimed at the mouse. "The last move again" has no key any more.
-- **Outside a battle** a left click interacts, as E does (owner, 2026-12-22): with who the player stands before, wherever the mouse is.
+- **Outside a battle** a left click interacts, as E does (owner, 2026-12-22): with who the player stands before, wherever the mouse is. It also goes on in a dialogue.
 - **1–6** are the places of the team as before the battle, 1 being who led: a number means the same Pokemon all through the battle.
 - **The switch is at once**, in the same place, without the pause after a faint. Each keeps its own HP.
 - **The cooldowns stay**, slot by slot, so switching to and fro doesn't make a move ready sooner.

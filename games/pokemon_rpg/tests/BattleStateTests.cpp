@@ -769,6 +769,29 @@ TEST_SUITE("BattleState")
         CHECK(f.stack() == Stack{"Gameplay", "Exploration"});
     }
 
+    TEST_CASE("a left click closes a dialogue as E does, and is neither an attack nor an interaction")
+    {
+        Fixture f;
+        bool battle = false;
+        SUBCASE("outside a battle") {}
+        SUBCASE("in a battle")
+        {
+            f.startBattle();
+            battle = true;
+        }
+        int done = 0;
+        f.states.push(StateFactory::makeDialogue(uiContextOf(f.ctx), "Hey.", [&done] { ++done; }));
+        f.frame();
+        REQUIRE(f.stack().back() == "Dialogue");
+        f.frame({}, {MouseButton::Left});
+        CHECK(done == 1);
+        CHECK(f.stack() == Stack{"Gameplay", battle ? "Battle" : "Exploration"});
+        f.frame();
+        CHECK(done == 1);
+        CHECK(f.dash() == nullptr);
+        CHECK(f.stack() == Stack{"Gameplay", battle ? "Battle" : "Exploration"});
+    }
+
     TEST_CASE("a dialogue over a battle stops it")
     {
         Fixture f;
@@ -776,8 +799,12 @@ TEST_SUITE("BattleState")
         f.states.push(StateFactory::makeDialogue(uiContextOf(f.ctx), "Hey."));
         f.frame(); // the push is applied at its end
         REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
+        // Tackle on the right button too: a left click would close the dialogue.
+        MovesetComponent &moves = *f.registry().get<MovesetComponent>(f.session().player());
+        moves.slots[1] = moves.slots[0];
+        moves.count = 2;
         (void)f.steps();
-        f.frame({}, {MouseButton::Left});
+        f.frame({}, {MouseButton::Right});
         f.frame();
         CHECK(f.steps() == 0);
         f.frame({Key::Enter});
