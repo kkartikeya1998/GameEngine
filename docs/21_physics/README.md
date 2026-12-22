@@ -322,7 +322,7 @@ sequenceDiagram
 
 **I keep the two ways of falling apart.** The RPG computes an arc's height directly from its time; Flappy adds gravity to a speed each step.
 With Flappy's way at the RPG's 60 steps/s, the 0.5 tile jump would reach only about 0.47. With the RPG's way, Flappy's flap would rise about 87 px in place
-of 85, and its top fall speed wouldn't fit the formula.
+of 82.5, and its top fall speed wouldn't fit the formula.
 
 ## 4. Option 2: Mover (next)
 
