@@ -4,34 +4,29 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: PH05, one place for arcs ⚑
 
-Handover, 2026-12-22. PH04 is done; the owner hasn't run its tests yet. The tree is clean at the last `[Docs]` commit on `physics`.
-
-**First, for the owner: the tests of PH04,** then of the plan's smoke test 1, 6 and 7:
-```powershell
-build-debug\engine\tests\engine_tests.exe
-build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe
-build-debug\PokemonRPG.exe
-```
+Handover, 2026-12-22. PH01 to PH04 are done and their tests pass (owner). The tree is clean at the last `[Docs]` commit on `physics`.
 
 **Before the code**
-1. Read PH05, *Invariants* and *The code* in [PLAN.md](PLAN.md), and D234 and D236. The step is ⚑: it adds to the engine's public API, as written there. D236 is `Proposed`, not `Open`.
+1. Read PH05, *Invariants* and *The code* in [PLAN.md](PLAN.md), and D234 and D236. The step is ⚑: it adds to the engine's public API, as written there. D236 (Flappy keeps its own gravity) is still `Proposed`: the step follows it unless the owner says otherwise.
 2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH05 to `in progress` below.
 
-**The new code**: `Ballistics.h` and `.cpp` in `engine/include/engine/physics/` and `engine/src/physics/`: `Arc` and `arcOf` (from `VerticalMotion`), `heightAt`, `heightOnWay`, `fallTime`.
+**The new code**: `Ballistics.h` and `.cpp` in `engine/include/engine/physics/` and `engine/src/physics/` (the source goes into the engine's `CMakeLists.txt`): `Arc` and `arcOf` (from `VerticalMotion`, with their comments), `heightAt`, `heightOnWay`, `fallTime`. Nothing in the engine has one of these names yet.
 
 **The places**
 
 | Place | Becomes |
 |---|---|
-| `VerticalMotion::Arc`, `arcOf`: `VerticalMotion.h` and `.cpp`, `MovementAnimationSystem.h` and `.cpp`; tests: `VerticalMotionTests`, `MovementSystemTests`, `MovementAnimationSystemTests`, `MoveMotionSystemTests` | `Ballistics::` (`engine::Ballistics::` in a header) |
+| `VerticalMotion::Arc`, `arcOf`: `VerticalMotion.h` and `.cpp`, `MovementAnimationSystem.h` and `.cpp`; tests: `VerticalMotionTests`, `MovementSystemTests`, `MovementAnimationSystemTests`, `MoveMotionSystemTests` | `Ballistics::` (`engine::Ballistics::` in a header). `Jump` goes on holding an `arc` |
 | `VerticalMotion::step`: `airborne.z0 + airborne.v0 * t - 0.5f * gravity * t * t` | `heightAt(airborne.z0, {airborne.v0, jump.arc.gravity}, t)` |
 | `DropBounce::heightAt`: `4.f * height * way * (1.f - way)` | `heightOnWay(height, way)` |
 | `ThrownBallSystem`, `arcHeight`: the last term | `heightOnWay(ball.rise, t)` |
 | `ThrownBallSystem`, `beginFall`: the gravity and `ball.drop` | `arcOf(bounce.height * tileSize, bounce.airTime).gravity` and `fallTime(ball.z, gravity)` |
 
 **Watch out**
+- `MovementAnimationSystem.h` includes `VerticalMotion.h` only for `Arc`: it can include `Ballistics.h` instead, and the `.cpp`, which calls `progress`, then includes `VerticalMotion.h` itself.
+- `DropBounce::heightAt` keeps its name: it is the height at an age, over all the bounces. Not to be confused with `Ballistics::heightAt`.
 - A fall has `v0` 0: `step` takes `v0` from `Airborne`, not from `jump.arc`.
-- `arcOf` needs an air time above 0: `beginFall` keeps its check of `bounce.airTime` (a drop without one).
+- `arcOf` needs an air time above 0: `beginFall` keeps its check of `bounce.airTime` (a drop without one, which `game.json` allows; a jump's must be above 0).
 - Keep the order of the operations as it stands (invariant 5). `8.f * height * tileSize` and `8.f * (height * tileSize)` are the same, as 8 is a power of two.
 - The fall of the ball itself (`fromZ * (1.f - down * down)`), `verticalSpeed` and `progress` stay.
 - Flappy isn't touched (D236).
@@ -56,7 +51,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | PH01 | One place for how high somebody is | done | `2ec98c5c` | 2026-12-22 | No behaviour change. 4 new test cases. The tests pass (owner) |
 | PH02 | The rules of who stops whom get names | done | `45ddf570` | 2026-12-22 | No behaviour change. 4 new test cases. The tests pass (owner) |
 | PH03 | `engine/physics`: volumes and boxes ⚑ | done | `cb65b32f` | 2026-12-22 | No behaviour change. 2 new test cases; 6 moved to `engine_tests`. The tests pass (owner) |
-| PH04 | Sweeps and shapes ⚑ | done, tests pending | `7a6be07b` | 2026-12-22 | No behaviour change. 3 new test cases; 7 moved to `engine_tests` |
+| PH04 | Sweeps and shapes ⚑ | done | `7a6be07b` | 2026-12-22 | No behaviour change. 3 new test cases; 7 moved to `engine_tests`. The tests pass (owner) |
 | PH05 | One place for arcs ⚑ | todo | | | |
 | PH06 | The spatial grid ⚑ | todo | | | |
 
@@ -79,6 +74,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | PH04 | The owner ran the tests: they pass. The handover for PH05 checked against the source. No code changed |
 | 2026-12-22 | PH04 | The owner ran the tests of PH03: they pass. `Sweep` and `Shapes` in `engine/physics`; `MoveMotionSystem::sweepEntry` and `HitShape` are gone. `MovePath` uses `Sweep::covering` too, which gives the same box. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH03 | `Volume.h` and `Boxes` in `engine/physics`; the RPG and Flappy use `Boxes::boxOf`. No existing test changed but for names. `check_engine_boundary` covers the folder for SFML; that it includes only `ecs`, `math` and `utility` is written down, not checked. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH02 | The owner ran the tests: they pass. The handover for PH03 checked against the source. No code changed |
