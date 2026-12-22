@@ -5,11 +5,11 @@
 #include "engine/physics/Shapes.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct ConeComponent;
 struct MoveHit;
 
@@ -29,7 +29,7 @@ struct MoveHit;
 // ---------------------------------------------------------------------------
 namespace ConeSystem
 {
-    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, const engine::SpatialIndex &spatial,
                 std::vector<MoveHit> &hits, float dt);
 
     // Ends every cone whose user blows no more, as update would: for after a

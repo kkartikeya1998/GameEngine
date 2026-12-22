@@ -15,7 +15,7 @@
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/logging/Logger.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
+#include "engine/physics/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -86,7 +86,8 @@ namespace
     }
 } // namespace
 
-    void update(engine::Registry &registry, const SpatialIndex &index, engine::EntityID player, engine::EventBus &events)
+    void update(engine::Registry &registry, const engine::SpatialIndex &index, engine::EntityID player,
+                engine::EventBus &events)
     {
         const auto *intent = registry.get<ActorIntentComponent>(player);
         if (!intent || !intent->interact)

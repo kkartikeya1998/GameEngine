@@ -40,9 +40,9 @@ namespace AreaHits
     // wall or prop parts from `source`. One for whom `noEffectOn` (given its id) has a
     // reason gets a MoveHit without effect instead, at any height (D193).
     template <typename TArea, typename Covers, typename NoEffectOn = AffectsAll>
-    void collect(const engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
-                 TArea &area, float height, engine::Vec2f source, std::vector<MoveHit> &hits, Covers covers,
-                 NoEffectOn noEffectOn = {})
+    void collect(const engine::Registry &registry, const INavigationQuery &navigation,
+                 const engine::SpatialIndex &spatial, TArea &area, float height, engine::Vec2f source,
+                 std::vector<MoveHit> &hits, Covers covers, NoEffectOn noEffectOn = {})
     {
         const engine::ZSpan span{area.z, area.z + height};
         registry.each<CombatantComponent, engine::PositionComponent, engine::CollisionComponent>(

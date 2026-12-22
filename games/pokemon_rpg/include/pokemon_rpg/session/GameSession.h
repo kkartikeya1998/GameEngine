@@ -11,6 +11,7 @@
 #include "engine/ecs/systems/AnimationSystem.h"
 #include "engine/events/EventBus.h"
 #include "engine/math/Vec2.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/render/CameraView.h"
 #include "engine/render/Color.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
@@ -34,7 +35,6 @@
 #include "pokemon_rpg/session/SessionContext.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSchedule.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 #include "pokemon_rpg/world/World.h"
 
 namespace engine { class Random; }
@@ -204,7 +204,7 @@ private:
 
     // Declaration order is construction order:
     World world_;
-    SpatialIndex spatial_;         // entity boxes for collision and detection queries (S29)
+    engine::SpatialIndex spatial_;         // entity boxes for collision and detection queries (S29)
     BattleBounds battleBounds_;    // the edge of a battle's field; only battleStage_ writes it
     SessionNavigation navigation_; // after world_, spatial_ and battleBounds_: holds references to them
     HealthService health_;        // after world_: holds a reference to world_'s Registry

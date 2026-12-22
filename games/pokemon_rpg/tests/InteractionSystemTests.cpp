@@ -13,12 +13,12 @@
 #include "engine/events/EventBus.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/interaction/InteractionSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 #include "pokemon_rpg/events/InteractionEvents.h"
 
 namespace pokemon_rpg
@@ -28,6 +28,7 @@ using engine::EntityID;
 using engine::EventBus;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Subscription;
 
 namespace

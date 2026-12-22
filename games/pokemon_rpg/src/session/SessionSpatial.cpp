@@ -3,9 +3,9 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/interaction/WorldItemComponent.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -14,6 +14,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 
 namespace SessionSpatial
 {

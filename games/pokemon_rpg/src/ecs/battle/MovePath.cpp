@@ -8,11 +8,11 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/physics/Boxes.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/physics/Sweep.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/collision/BodyRules.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -21,6 +21,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::Volume;
 using engine::ZSpan;

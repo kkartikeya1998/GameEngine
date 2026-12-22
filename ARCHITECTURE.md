@@ -126,7 +126,7 @@ flowchart TB
         SESS["session/ — GameSession, schedule, scenes"]
         DOM["domain/ — services, directors, handler tables, ports"]
         ECS["ecs/ — RPG components + pure systems"]
-        WORLD["world/ — World, Map, Tile, Traversal, SpatialIndex, navigation port"]
+        WORLD["world/ — World, Map, Tile, Traversal, navigation port"]
         CONTENT["content/ — metadata types, parsers, validators, registration"]
         EVENTS["events/ — fact structs, one header per area"]
         CORE["core/ — GameConfig, ContentManifest, GameContext"]
@@ -183,7 +183,7 @@ a `pokemon_rpg/` or `flappy/` include, a `../` include, a game name (even in a c
 ecs, assets, resources, math, input or physics header, and an engine header that doesn't open `namespace engine` or has a
 `using namespace`. The engine's tests are checked too.
 
-`engine/physics` (D234) is a toolkit of functions and value types: no world, no step, no rules of a game. It includes
+`engine/physics` (D234) is a toolkit of functions, value types and the `SpatialIndex` (D238): no world, no step, no rules of a game. It includes
 only `engine/ecs`, `engine/math` and `engine/utility`, and nothing else in the engine includes it. How high somebody is
 is always handed in (D235). Its page: [engine-physics](docs/01_architecture/modules/engine-physics.md).
 
@@ -572,6 +572,8 @@ frame `dt`.
   `<scene>/<entity id>`. A swarm (an entity that names others of the scene) gets its creatures' ids (swarm W01, D118). A Pokemon that leads a team gets its field (D157). `World::replaceMap(Map)` clears the registry and assigns the map in place (D26).
 - `Map` keeps tiles as values (not entities): `Tile` is terrain and traversal, and the art is in layers of tile numbers,
   each with its own `Tileset` (A05, D43). `Traversal` lives in `world/Traversal.h`.
+- Who is near a place is `engine::SpatialIndex` (D39; in `engine/physics` since physics PH06, D238). `GameSession` owns it and
+  `SessionSpatial` fills it.
 
 ### 5.6 Presentation
 
@@ -686,7 +688,7 @@ refactor rows uses the names of the time (before R03 and R06).
 | `stable_sort` of fat renderables, no culling | sort keys, culling ✔ (S26, D36; POD commands + `SortKey`, `SpriteDraw` backend type, sprite and tile culling, draw stats) | S26 |
 | `Component` base, `EntityID{}` valid, `view` → vector + rehash `get` | `EntityID{}` == `NullEntity` ✔ (S03); aggregates, `each`, alive asserts ✔ (S27, D37; `Component.h` deleted, `each`/`collect`, const `get`/`has`/`each`/`collect`, `add` death test) | S03, S27 |
 | `unordered_map` pools | sparse sets ✔ (S28, D38; paged sparse index, swap-and-pop, Debug-only guard on add/remove during `each`, `each<A,B,C>` over 10k entities about 4× faster) | S28 |
-| O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable ✔ (S29, D39; `world/SpatialIndex` broad phase, `session/SessionSpatial` rebuild per fixed step + re-index after each move, `isBlocked`/pickups/interaction query it, nearest by centre distance, ties to the lower id) | S29 |
+| O(n²) collision scan, "first overlap wins" | uniform-grid `SpatialIndex`, nearest interactable ✔ (S29, D39; `engine/physics/SpatialIndex` broad phase, in `world/` until physics PH06, `session/SessionSpatial` rebuild per fixed step + re-index after each move, `isBlocked`/pickups/interaction query it, nearest by centre distance, ties to the lower id) | S29 |
 | `BattleStep` stub, `IInteractionPresenter::startBattle`, `WildSpawnComponent` | real-time battles in the world ✔ (battle B01–B12, D50–D62; types, species and moves as content, `CreatureComponent` + stats, `BattleDirector`, the dash, `BattleAISystem`, health bars; shipped in `route_1` and `viridian_forest`) | B01–B12 |
 | one interaction per entity | `InteractableComponent::options` and the pick menu ✔ (battle B04, D53), the `proximity` trigger ✔ (B05) | B04, B05 |
 | `HealthComponent::Heal`/`Damage` called from anywhere | `HealthService`, the one writer ✔ (exp_evo E04, D66) | E04 |

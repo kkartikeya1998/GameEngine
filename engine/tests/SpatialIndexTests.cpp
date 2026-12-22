@@ -1,15 +1,12 @@
-// Tests for SpatialIndex (pokemon_rpg/world/SpatialIndex.h): the uniform-grid broad
-// phase used for collision, pickup and interaction queries (S29, D39).
+// Tests for SpatialIndex (engine/physics/SpatialIndex.h): the uniform grid that finds who is near a box.
 #include <doctest/doctest.h>
 
 #include <vector>
 
-#include "pokemon_rpg/world/SpatialIndex.h"
+#include "engine/physics/SpatialIndex.h"
 
-namespace pokemon_rpg
+namespace engine
 {
-using engine::AABB;
-using engine::EntityID;
 
 namespace
 {
@@ -157,4 +154,4 @@ TEST_SUITE("SpatialIndex")
     }
 }
 
-} // namespace pokemon_rpg
+} // namespace engine

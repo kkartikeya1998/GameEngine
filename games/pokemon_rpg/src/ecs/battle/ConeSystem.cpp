@@ -20,6 +20,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::Volume;
 namespace Shapes = engine::Shapes;

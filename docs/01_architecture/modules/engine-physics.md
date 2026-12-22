@@ -4,13 +4,13 @@ Folders: `engine/include/engine/physics`, `engine/src/physics`.
 
 ## 1. Overview
 
-Geometry and arcs for the games: functions and value types, no physics engine (D234). It says where an entity's box is,
+Geometry and arcs for the games: functions, value types and one grid, no physics engine (D234). It says where an entity's box is, who is near it,
 whether it overlaps another box or a shape, when it meets one on its way, and how high something thrown up or falling is. What may overlap, who falls and who is pushed is each game's own.
 
 What holds for everything in it:
 
 1. **It knows no rules.** It answers "do these overlap?", never "may these overlap?".
-2. **It has no state and no step.**
+2. **It has no state of its own and no step.** Only the `SpatialIndex` holds anything, and its owner fills it.
 3. **z is always handed in** (D235). The engine reads no height from a component. The RPG passes
    `ElevationQuery::zOf` ([game-ecs](game-ecs.md)); Flappy never mentions one.
 4. **It includes only `engine/ecs`, `engine/math` and `engine/utility`,** and nothing else in the engine includes it.
@@ -31,6 +31,7 @@ What holds for everything in it:
 | `Shapes::ellipseOverlaps`, `convexOverlaps` | An upright ellipse, or any shape without a dent by its corners (`Triangle`, `Quad`), against a box. Shapes that only touch don't overlap. |
 | `Shapes::boxTowards(from, dir, length, width)` | A box turned to a direction, as a `Quad`. |
 | `Shapes::ellipseEdge`, `convexEdge` | Points on the edge, for drawing it. |
+| `SpatialIndex` | Who is near a box: a uniform grid of `(EntityID, AABB)` entries (S29, D39; D238). `reset(cols, rows, cellSize)`, `clear`, `insert` (again: moves it), `remove`, `query(box, fn)`. A broad phase only: a candidate shares a cell with the box, no more. |
 | `Ballistics::Arc` | A launch speed `v0` (up) and a `gravity` (down). |
 | `Ballistics::arcOf(height, airTime)` | The arc that rises `height` and is back after `airTime` s: `v0 = 4h/T`, `g = 8h/T²`. Both must be above 0. |
 | `Ballistics::heightAt(from, arc, t)` | The height `t` s after leaving `from`: `from + v0·t − g·t²/2`. A fall has `v0` 0. |
@@ -85,6 +86,14 @@ classDiagram
         +v0 float
         +gravity float
     }
+    class SpatialIndex {
+        +reset(int, int, float)
+        +insert(EntityID, AABB)
+        +remove(EntityID)
+        +query(AABB, fn) bool
+        -cells_ vector~vector~EntityID~~
+        -entries_ unordered_map~EntityID, CellRange~
+    }
     class CollisionComponent {
         +resolve(float x, float y) AABB
     }
@@ -96,11 +105,16 @@ classDiagram
     Sweep ..> AABB
     Shapes ..> AABB
     Ballistics ..> Arc
+    SpatialIndex ..> AABB
 ```
 
 ## 4. Ownership and lifetime
 
 Everything is a value. No function keeps a reference to what it is given.
+
+The `SpatialIndex` stores ids and boxes only, and belongs to whoever fills it: in the RPG the `GameSession`, by value, which
+refills it from the components once per fixed step (`SessionSpatial`, [game-session](game-session.md)). An id destroyed since then is a
+stale candidate, which the caller's component lookup skips.
 
 ## 5. Runtime flow
 
@@ -124,6 +138,25 @@ sequenceDiagram
     CQ-->>MS: blocked or not
 ```
 
+A query of the `SpatialIndex`:
+
+```mermaid
+flowchart TD
+    A["query(box, fn)"] --> B{"already inside a query?"}
+    B -- "yes" --> X["assert (every build)"]
+    B -- "no" --> C["cells the box covers, clamped to the grid border"]
+    C --> D["gather each entry in those cells once, sorted by (index, generation)"]
+    D --> E["for each candidate: fn(id)"]
+    E --> F{"fn returned true?"}
+    F -- "yes" --> G["stop, return true"]
+    F -- "no" --> E
+    E -- "done" --> H["return false"]
+```
+
+Callers check the real overlap against the entity's live components. Inserting, removing or querying from inside `fn`
+asserts, so they gather hits first and act after the query. Boxes off the grid count for its border cells, so somebody
+off the map is still found from there.
+
 Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compares them with `AABB::intersects`
 ([flappy](flappy.md)).
 
@@ -146,4 +179,5 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
 | Sweeps | `engine/include/engine/physics/Sweep.h`, `engine/src/physics/Sweep.cpp` |
 | Shapes | `engine/include/engine/physics/Shapes.h`, `engine/src/physics/Shapes.cpp` |
 | Arcs and falls | `engine/include/engine/physics/Ballistics.h`, `engine/src/physics/Ballistics.cpp` |
-| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `ShapesTests.cpp`, `BallisticsTests.cpp` in `engine/tests` |
+| The spatial grid | `engine/include/engine/physics/SpatialIndex.h`, `engine/src/physics/SpatialIndex.cpp` |
+| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `ShapesTests.cpp`, `BallisticsTests.cpp`, `SpatialIndexTests.cpp` in `engine/tests` |

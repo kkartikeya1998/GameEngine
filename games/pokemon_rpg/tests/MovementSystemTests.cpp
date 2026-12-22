@@ -11,6 +11,7 @@
 
 #include "engine/ecs/Registry.h"
 #include "engine/physics/Ballistics.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
@@ -20,7 +21,6 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -30,6 +30,7 @@ using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::VelocityComponent;
 using engine::Volume;
 

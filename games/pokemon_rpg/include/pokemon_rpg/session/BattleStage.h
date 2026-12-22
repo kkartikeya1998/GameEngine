@@ -11,12 +11,12 @@
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class HealthService;
 class INavigationQuery;
-class SpatialIndex;
 struct BattleArea;
 struct BattleBounds;
 struct SessionContent;
@@ -44,7 +44,7 @@ class BattleStage final : public IBattleStage
 {
 public:
     // `navigation` must ask `bounds`. `tileSize`: world px.
-    BattleStage(engine::Registry &registry, SpatialIndex &spatial, const INavigationQuery &navigation,
+    BattleStage(engine::Registry &registry, engine::SpatialIndex &spatial, const INavigationQuery &navigation,
                 BattleBounds &bounds, HealthService &health, const SessionContent &content, float tileSize);
 
     // `leader`, which stays where it is, then its members
@@ -88,7 +88,7 @@ private:
     void face(engine::EntityID id, const std::vector<engine::EntityID> &others);
 
     engine::Registry &registry_;
-    SpatialIndex &spatial_;
+    engine::SpatialIndex &spatial_;
     const INavigationQuery &navigation_;
     BattleBounds &bounds_;
     HealthService &health_;

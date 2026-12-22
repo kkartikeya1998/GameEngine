@@ -20,6 +20,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/math/Rect.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/Species.h"
@@ -36,7 +37,6 @@
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -54,6 +54,7 @@ using engine::NullEntity;
 using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::TempFolder;
 using engine::Vec2f;
 using engine::Volume;

@@ -7,12 +7,12 @@
 
 namespace engine { class Random; }
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 struct BattleConfig;
 class INavigationQuery;
-class SpatialIndex;
 
 // ---------------------------------------------------------------------------
 // BattleAISystem — the opponents' side of a battle (B11, D54, D61, D129, D168, D172, D209). Each
@@ -92,7 +92,7 @@ namespace BattleAISystem
     Tuning tuningOf(const BattleConfig &config, float tileSize);
 
     // `navigation` and `spatial` tell what is in a move's way.
-    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, const engine::SpatialIndex &spatial,
                 engine::EntityID player, const Tuning &tuning, engine::Random &random, float dt);
 }
 

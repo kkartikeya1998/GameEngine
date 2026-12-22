@@ -10,6 +10,7 @@
 #include "engine/logging/Logger.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/domain/battle/BattleArea.h"
 #include "pokemon_rpg/domain/battle/BattleDirector.h"
 #include "pokemon_rpg/domain/health/HealthService.h"
@@ -24,7 +25,6 @@
 #include "pokemon_rpg/session/SessionContent.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -34,6 +34,7 @@ using engine::DirectionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 
 namespace

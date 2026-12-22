@@ -10,6 +10,7 @@
 namespace engine { class AssetDatabase; }
 namespace engine { class AnimationSystem; }
 namespace engine { class Random; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
@@ -21,7 +22,6 @@ class ProgressionService;
 struct GameConfig;
 class Map;
 struct ActorIntentComponent;
-class SpatialIndex;
 struct MoveHit;
 
 // ---------------------------------------------------------------------------
@@ -43,7 +43,7 @@ struct SessionContext
     // The session's spatial index (a GameSession member, read by navigation):
     // rebuilt first in each fixed step, and an entity is re-indexed right
     // after it moves (S29, D39).
-    SpatialIndex &spatial;
+    engine::SpatialIndex &spatial;
     // PlayerInput::pending(), the bridge from frames to fixed steps (D95):
     // the PlayerIntent stage copies it to the player's intent. Held state
     // (move, sprint) is overwritten each frame; presses (jump, attack,

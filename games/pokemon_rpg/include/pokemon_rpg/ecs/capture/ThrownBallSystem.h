@@ -7,11 +7,11 @@
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct CaptureConfig;
 struct DropBounceConfig;
 
@@ -53,7 +53,7 @@ namespace ThrownBallSystem
     // Moves every thrown ball (with a PositionComponent) on by `dt`. None flies out of `limits`.
     // Who was hit: each ball falls off them, unless the caller holds it (`hold`).
     [[nodiscard]] std::vector<Hit> update(engine::Registry &registry, const INavigationQuery &navigation,
-                                          const SpatialIndex &spatial, const engine::FloatRect &limits,
+                                          const engine::SpatialIndex &spatial, const engine::FloatRect &limits,
                                           const DropBounceConfig &bounce, float tileSize, float dt);
 }
 

@@ -29,6 +29,7 @@
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
@@ -70,7 +71,6 @@
 #include "pokemon_rpg/events/BattleEvents.h"
 #include "pokemon_rpg/events/WorldEvents.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -83,6 +83,7 @@ using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
 using engine::Result;
+using engine::SpatialIndex;
 using engine::Subscription;
 using engine::Vec2f;
 using engine::VelocityComponent;

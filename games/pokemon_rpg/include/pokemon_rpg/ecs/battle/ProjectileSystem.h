@@ -6,11 +6,11 @@
 #include "engine/math/Vec2.h"
 
 namespace engine { class Registry; }
+namespace engine { class SpatialIndex; }
 
 namespace pokemon_rpg
 {
 class INavigationQuery;
-class SpatialIndex;
 struct MoveHit;
 struct ProjectileShape;
 
@@ -34,7 +34,7 @@ struct ProjectileShape;
 // ---------------------------------------------------------------------------
 namespace ProjectileSystem
 {
-    void update(engine::Registry &registry, const INavigationQuery &navigation, const SpatialIndex &spatial,
+    void update(engine::Registry &registry, const INavigationQuery &navigation, const engine::SpatialIndex &spatial,
                 const engine::FloatRect &limits, std::vector<MoveHit> &hits, float dt);
 
     // Ends every projectile whose attacker no longer fights, as update would, and

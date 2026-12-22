@@ -14,7 +14,6 @@
 # ---------------------------------------------------------------------------
 add_library(pokemon_rpg STATIC
     src/world/Map.cpp
-    src/world/SpatialIndex.cpp
 
     src/ecs/GameComponents.cpp
     src/ecs/actor/ActorAction.cpp

@@ -34,6 +34,7 @@ using engine::AABB;
 using engine::EntityID;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::VelocityComponent;
 using engine::Volume;

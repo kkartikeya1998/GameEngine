@@ -26,6 +26,7 @@ add_library(engine STATIC
     src/physics/Ballistics.cpp
     src/physics/Boxes.cpp
     src/physics/Shapes.cpp
+    src/physics/SpatialIndex.cpp
     src/physics/Sweep.cpp
 
     src/render/RenderSystem.cpp

@@ -8,6 +8,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/logging/Logger.h"
 #include "engine/math/Vec2.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/animation/FloatingTextSystem.h"
 #include "pokemon_rpg/ecs/interaction/InteractableComponent.h"
 #include "pokemon_rpg/ecs/interaction/WarpComponent.h"
@@ -16,7 +17,6 @@
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/presence/AwayComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -24,6 +24,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 
 namespace

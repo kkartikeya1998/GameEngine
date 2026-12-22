@@ -12,6 +12,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/physics/Volume.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/capture/ThrownBallComponent.h"
@@ -19,7 +20,6 @@
 #include "pokemon_rpg/ecs/lifetime/LifetimeComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -29,6 +29,7 @@ using engine::EntityID;
 using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Vec2f;
 using engine::Volume;
 using engine::kUnbounded;

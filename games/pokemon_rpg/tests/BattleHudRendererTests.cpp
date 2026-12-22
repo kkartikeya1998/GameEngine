@@ -15,13 +15,13 @@
 #include "FrameFixture.h"
 #include "TestTeam.h"
 #include "engine/ecs/components/CollisionComponent.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/time/FrameTime.h"
 #include "pokemon_rpg/ecs/battle/TeamComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/presence/Presence.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/state/BattleFadeRenderer.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -38,6 +38,7 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::RenderSystem;
 using engine::ResourceCache;
+using engine::SpatialIndex;
 using engine::Vec2f;
 
 namespace

@@ -23,6 +23,7 @@
 #include "engine/assets/metadata/Sheet.h"
 #include "engine/assets/source/JsonMetadataSource.h"
 #include "engine/physics/Boxes.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/resources/ResourceCache.h"
 #include "engine/core/EngineConfig.h"
 #include "engine/ecs/ComponentRegistry.h"
@@ -94,7 +95,6 @@
 #include "pokemon_rpg/state/PlayerHudRenderer.h"
 #include "pokemon_rpg/state/SpeciesPicture.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -116,6 +116,7 @@ using engine::IntRect;
 using engine::JsonMetadataSource;
 using engine::PositionComponent;
 using engine::Random;
+using engine::SpatialIndex;
 using engine::registerEngineComponents;
 using engine::Registry;
 using engine::ResourceCache;

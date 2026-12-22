@@ -21,6 +21,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/physics/SpatialIndex.h"
 #include "engine/time/FrameTime.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -63,7 +64,6 @@
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSchedule.h"
 #include "pokemon_rpg/world/Map.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -80,6 +80,7 @@ using engine::FrameTime;
 using engine::PositionComponent;
 using engine::Random;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Stage;
 using engine::Vec2f;
 using engine::VelocityComponent;

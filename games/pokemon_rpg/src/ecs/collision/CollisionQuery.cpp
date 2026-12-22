@@ -2,9 +2,9 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/physics/Boxes.h"
+#include "engine/physics/SpatialIndex.h"
 #include "pokemon_rpg/ecs/collision/BodyRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
-#include "pokemon_rpg/world/SpatialIndex.h"
 
 namespace pokemon_rpg
 {
@@ -12,6 +12,7 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::SpatialIndex;
 using engine::Volume;
 using engine::kUnbounded;
 namespace Boxes = engine::Boxes;

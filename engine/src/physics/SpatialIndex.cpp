@@ -1,13 +1,10 @@
-#include "pokemon_rpg/world/SpatialIndex.h"
+#include "engine/physics/SpatialIndex.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace pokemon_rpg
+namespace engine
 {
-using engine::AABB;
-using engine::EntityID;
-
 namespace
 {
     // The cell holding coordinate v, clamped to [0, count - 1]. Clamped as a
@@ -112,4 +109,4 @@ void SpatialIndex::gatherCandidates(const AABB &box) const
     scratch_.erase(std::unique(scratch_.begin(), scratch_.end()), scratch_.end());
 }
 
-} // namespace pokemon_rpg
+} // namespace engine

@@ -3,10 +3,11 @@
 #include "engine/ecs/Registry.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 
+namespace engine { class SpatialIndex; }
+
 namespace pokemon_rpg
 {
 class Map;
-class SpatialIndex;
 struct BattleBounds;
 
 // ---------------------------------------------------------------------------
@@ -23,7 +24,7 @@ class SessionNavigation final : public INavigationQuery
 {
 public:
     // Without `bounds` there is never an edge.
-    SessionNavigation(const Map &map, const engine::Registry &registry, const SpatialIndex &index,
+    SessionNavigation(const Map &map, const engine::Registry &registry, const engine::SpatialIndex &index,
                       const BattleBounds *bounds = nullptr)
         : map_(map), registry_(registry), index_(index), bounds_(bounds) {}
 
@@ -40,7 +41,7 @@ private:
     // World's registry: a World member, declared before this in GameSession.
     const engine::Registry &registry_;
     // The session's spatial index: a GameSession member declared before this.
-    const SpatialIndex &index_;
+    const engine::SpatialIndex &index_;
     // The session's battle edge, or null: a GameSession member declared before this.
     const BattleBounds *bounds_;
 };
