@@ -25,6 +25,7 @@
 #include "pokemon_rpg/content/metadata/Species.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
+#include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/actor/ActorIntentComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/CreatureComponent.h"
@@ -207,8 +208,13 @@ TEST_SUITE("TeamFight")
         CHECK(f.waitingHp()[0] == 0);
         CHECK(f.session.party().ableToFight(player) == 2);
 
-        f.tick(walkAndAttack());
+        ActorIntentComponent walk;
+        walk.move = {1.f, 0.f};
+        f.tick(walk);
         CHECK(f.registry.get<PositionComponent>(player)->x > at.x); // it can walk
+        CHECK(ActorAction::usingMove(f.registry.get<ActionComponent>(player)) == nullptr);
+        f.tick(walkAndAttack());
+        CHECK(ActorAction::usingMove(f.registry.get<ActionComponent>(player)) != nullptr); // and attack
         CHECK(f.session.changeLeader(0).error() == LeadError::InBattle);
     }
 
