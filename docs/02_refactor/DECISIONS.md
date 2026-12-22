@@ -2146,3 +2146,24 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **Not** in a move, while hurt, in the air, in a pause, or to one that has fainted. A press refused does nothing and isn't kept.
 - **Known:** a projectile already in the air hits with the stats of who is out as it lands.
 *Alternatives:* a pause as after a faint: the opponents would wait too, so a switch would be a break from the fight. Cooldowns for each Pokemon: more to keep, and six times the moves.
+
+### D234: The engine gets a physics toolkit, not a physics engine, and Mover is the likely next change · **Accepted** (owner, 2026-12-22); how is **Proposed** (session) · physics PH01–PH06
+`engine/physics` holds functions and value types: boxes, sweeps, shapes, arcs, the spatial grid. It has no world, no step and no rules. Mover ("move this body and stop at what blocks it", with the game's rules handed in) gets a plan of its own afterwards.
+The analysis is in [docs/21_physics](../21_physics/README.md).
+*Alternatives:* Mover at once: too much changes in one go. A rigid-body simulation, own or Box2D: neither game has mass or forces, and it would break the order in which the Pokemon move (D39, D96).
+
+### D235: The engine understands a box's height, but is handed everybody's z · **Proposed** (session, 2026-12-22) · physics PH01, PH03, amends D79 and D80
+A box is x, y and an optional vertical span. `Volume`, `ZSpan` and `volumeOf` go into the engine, which until now only stored a collider's height. z stays in the RPG's `ElevationComponent`, read through `ElevationQuery::zOf`. Flappy never mentions a height.
+*Alternatives:* x and y only: the RPG's jumps couldn't use it. z in `PositionComponent`: 59 source files name it, and everybody would carry one. A height component in the engine: nothing there would read it.
+
+### D236: Falling stays each game's own · **Proposed** (session, 2026-12-22) · physics PH05, keeps D79 and D82
+The RPG takes a jump's height from its time; Flappy adds gravity to a speed each step. The engine has the formulas of the first (`Ballistics`), and no gravity.
+*Alternative:* one way for both: the RPG's jump would be about 6% lower, or Flappy's flap about 3% higher.
+
+### D237: Who is a mover, who passes whom and what can be stood on are named rules, apart from the geometry · **Proposed** (session, 2026-12-22) · physics PH02, adds to D86 and D181
+`BodyRules` in place of checks for an `ElevationComponent`. The search for what is underneath gives the entity and its top; `SessionNavigation` adds the draw depth.
+*Alternative:* a tag component for movers: a second thing to add wherever an elevation is added.
+
+### D238: `SpatialIndex` goes into the engine although only the RPG uses it · **Proposed** (session, 2026-12-22) · physics PH06, amends D39
+Mover has to find who is near. The index knows no components, so it moves as it is. What is indexed, and when, stays with `SessionSpatial`.
+*Alternative:* leave it until a second game needs it, as with the tile map (ARCHITECTURE §10): right only if Mover isn't coming.
