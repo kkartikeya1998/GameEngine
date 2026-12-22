@@ -2152,7 +2152,7 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 The analysis is in [docs/21_physics](../21_physics/README.md).
 *Alternatives:* Mover at once: too much changes in one go. A rigid-body simulation, own or Box2D: neither game has mass or forces, and it would break the order in which the Pokemon move (D39, D96).
 
-### D235: The engine understands a box's height, but is handed everybody's z · **Proposed** (session, 2026-12-22) · physics PH01, PH03, amends D79 and D80
+### D235: The engine understands a box's height, but is handed everybody's z · **Accepted** (owner, 2026-12-22) · physics PH01, PH03, amends D79 and D80
 A box is x, y and an optional vertical span. `Volume`, `ZSpan` and `volumeOf` go into the engine, which until now only stored a collider's height. z stays in the RPG's `ElevationComponent`, read through `ElevationQuery::zOf`. Flappy never mentions a height.
 *Alternatives:* x and y only: the RPG's jumps couldn't use it. z in `PositionComponent`: 59 source files name it, and everybody would carry one. A height component in the engine: nothing there would read it.
 
@@ -2160,7 +2160,7 @@ A box is x, y and an optional vertical span. `Volume`, `ZSpan` and `volumeOf` go
 The RPG takes a jump's height from its time; Flappy adds gravity to a speed each step. The engine has the formulas of the first (`Ballistics`), and no gravity.
 *Alternative:* one way for both: the RPG's jump would be about 6% lower, or Flappy's flap about 3% higher.
 
-### D237: Who is a mover, who passes whom and what can be stood on are named rules, apart from the geometry · **Proposed** (session, 2026-12-22) · physics PH02, adds to D86 and D181
+### D237: Who is a mover, who passes whom and what can be stood on are named rules, apart from the geometry · **Accepted** (owner, 2026-12-22) · physics PH02, adds to D86 and D181
 `BodyRules` in place of checks for an `ElevationComponent`. The search for what is underneath gives the entity and its top; `SessionNavigation` adds the draw depth.
 *Alternative:* a tag component for movers: a second thing to add wherever an elevation is added.
 
