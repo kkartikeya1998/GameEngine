@@ -11,6 +11,8 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
+#include "engine/physics/Shapes.h"
+#include "engine/physics/Sweep.h"
 #include "engine/physics/Volume.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
@@ -20,7 +22,6 @@
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/battle/BattleAIComponent.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
-#include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
@@ -37,6 +38,8 @@ using engine::Vec2f;
 using engine::VelocityComponent;
 using engine::Volume;
 using engine::ZSpan;
+namespace Shapes = engine::Shapes;
+namespace Sweep = engine::Sweep;
 
 namespace BattleAISystem
 {
@@ -260,19 +263,19 @@ namespace
         const auto squareTouches = [&](Vec2f start, float size)
         {
             const AABB front{start.x - size / 2.f, start.y - size / 2.f, size, size};
-            return MoveMotionSystem::sweepEntry(front, way, target) >= 0.f;
+            return Sweep::entry(front, way, target).has_value();
         };
         switch (move.kind)
         {
-        case AIMove::Kind::Dash: return MoveMotionSystem::sweepEntry(box, way, target) >= 0.f;
+        case AIMove::Kind::Dash: return Sweep::entry(box, way, target).has_value();
         case AIMove::Kind::Wave: // all it passes over on its way
-            return HitShape::convexOverlaps(
-                HitShape::boxTowards(from, dir, move.depth + move.range * REACH_FRACTION, move.size), target);
+            return Shapes::convexOverlaps(
+                Shapes::boxTowards(from, dir, move.depth + move.range * REACH_FRACTION, move.size), target);
         case AIMove::Kind::Projectile: return squareTouches(from, move.size);
         case AIMove::Kind::Cone: // its axis, from the edge of the user's box
             return squareTouches({from.x + dir.x * box.width / 2.f, from.y + dir.y * box.height / 2.f}, 0.f);
         case AIMove::Kind::BurstAt: return squareTouches(from, 0.f);
-        case AIMove::Kind::BurstAround: return HitShape::ellipseOverlaps(from, move.radii * REACH_FRACTION, target);
+        case AIMove::Kind::BurstAround: return Shapes::ellipseOverlaps(from, move.radii * REACH_FRACTION, target);
         }
         return false;
     }

@@ -22,6 +22,7 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
 using engine::Volume;
+namespace Shapes = engine::Shapes;
 
 namespace ConeSystem
 {
@@ -90,10 +91,10 @@ namespace
         const Vec2f tip = tipOf(collision, centre, cone.dir);
         pos = PositionComponent{tip.x, tip.y};
         cone.age += dt;
-        const HitShape::Triangle jet = triangleOf(tip, cone);
+        const Shapes::Triangle jet = triangleOf(tip, cone);
         AreaHits::collect(registry, navigation, spatial, cone, cone.shape.height, centre, hits,
                           [&jet](EntityID, const Volume &target)
-                          { return HitShape::convexOverlaps(jet, target.footprint); });
+                          { return Shapes::convexOverlaps(jet, target.footprint); });
         if (cone.age < cone.shape.duration)
             return true;
         ActorAction::finish(*action);
@@ -116,7 +117,7 @@ namespace
     }
 }
 
-HitShape::Triangle triangleOf(Vec2f tip, const ConeComponent &cone)
+Shapes::Triangle triangleOf(Vec2f tip, const ConeComponent &cone)
 {
     const float length = lengthOf(cone);
     const float half = cone.shape.width / 2.f * length / cone.shape.range;

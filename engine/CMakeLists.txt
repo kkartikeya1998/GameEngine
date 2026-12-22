@@ -24,6 +24,8 @@ add_library(engine STATIC
     src/input/SfmlInput.cpp
 
     src/physics/Boxes.cpp
+    src/physics/Shapes.cpp
+    src/physics/Sweep.cpp
 
     src/render/RenderSystem.cpp
     src/render/Culling.cpp

@@ -2,7 +2,7 @@
 #include <vector>
 
 #include "engine/math/Vec2.h"
-#include "pokemon_rpg/ecs/battle/HitShape.h"
+#include "engine/physics/Shapes.h"
 
 namespace engine { class Registry; }
 
@@ -37,7 +37,7 @@ namespace ConeSystem
     void endAbandoned(engine::Registry &registry);
 
     // What it hits in at its age, with its tip at `tip`.
-    HitShape::Triangle triangleOf(engine::Vec2f tip, const ConeComponent &cone);
+    engine::Shapes::Triangle triangleOf(engine::Vec2f tip, const ConeComponent &cone);
 }
 
 } // namespace pokemon_rpg

@@ -24,6 +24,7 @@ using engine::Vec2f;
 using engine::Volume;
 using engine::ZSpan;
 namespace Boxes = engine::Boxes;
+namespace Shapes = engine::Shapes;
 
 namespace WaveSystem
 {
@@ -80,8 +81,8 @@ namespace
         const float step = std::min(wave.shape.speed * dt, wave.shape.range - wave.travelled);
         const Vec2f middle{pos.x, pos.y};
         // What it passes over in this step: its footprint, longer by the step.
-        const HitShape::Quad swept = HitShape::boxTowards(middle - wave.dir * (wave.shape.depth / 2.f), wave.dir,
-                                                          wave.shape.depth + step, wave.shape.width);
+        const Shapes::Quad swept = Shapes::boxTowards(middle - wave.dir * (wave.shape.depth / 2.f), wave.dir,
+                                                      wave.shape.depth + step, wave.shape.width);
         const ZSpan span{wave.z, wave.z + wave.shape.height};
         registry.each<CombatantComponent, PositionComponent, CollisionComponent>(
             [&](EntityID id, const CombatantComponent &combatant, const PositionComponent &at,
@@ -90,7 +91,7 @@ namespace
             if (combatant.side == wave.side || std::ranges::find(wave.hit, id) != wave.hit.end())
                 return;
             const Volume target = Boxes::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
-            if (!target.span.overlaps(span) || !HitShape::convexOverlaps(swept, target.footprint))
+            if (!target.span.overlaps(span) || !Shapes::convexOverlaps(swept, target.footprint))
                 return;
             wave.hit.push_back(id);
             hits.push_back(MoveHit{wave.attacker, id, wave.move});
@@ -102,9 +103,9 @@ namespace
     }
 }
 
-HitShape::Quad footprintOf(Vec2f centre, Vec2f dir, const WaveShape &shape)
+Shapes::Quad footprintOf(Vec2f centre, Vec2f dir, const WaveShape &shape)
 {
-    return HitShape::boxTowards(centre - dir * (shape.depth / 2.f), dir, shape.depth, shape.width);
+    return Shapes::boxTowards(centre - dir * (shape.depth / 2.f), dir, shape.depth, shape.width);
 }
 
 void update(Registry &registry, const FloatRect &limits, std::vector<MoveHit> &hits, float dt)

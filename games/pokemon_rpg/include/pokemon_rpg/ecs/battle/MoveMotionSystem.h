@@ -2,7 +2,6 @@
 #include <vector>
 
 #include "engine/ecs/EntityID.h"
-#include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
 
 namespace engine { class Registry; struct CollisionComponent; struct PositionComponent; }
@@ -50,11 +49,6 @@ namespace MoveMotionSystem
 
     // The unit vector from `from` to `aim`, or `otherwise` if they are the same point.
     engine::Vec2f directionTo(engine::Vec2f from, engine::Vec2f aim, engine::Vec2f otherwise);
-
-    // The fraction t in [0, 1] of `delta` at which box `a`, moved by
-    // t · delta, first overlaps `b` (0 if it overlaps already), or a negative
-    // value if it doesn't within delta. At t the boxes touch edge to edge.
-    float sweepEntry(const engine::AABB &a, engine::Vec2f delta, const engine::AABB &b);
 }
 
 } // namespace pokemon_rpg

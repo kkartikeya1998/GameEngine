@@ -105,7 +105,7 @@ classDiagram
     class MoveMotionSystem {
         <<namespace>>
         +update(Registry, navigation, spatial, hits, dt)
-        +sweepEntry(AABB, Vec2f, AABB) float
+        +directionTo(Vec2f, Vec2f, Vec2f) Vec2f
     }
     class SwarmQuery {
         <<namespace>>
@@ -139,7 +139,7 @@ classDiagram
     BattleDirector ..> ActionComponent : ActorAction start, keeps the refused press
     ActionComponent *-- DashState : UsingMove motion
     BattleAISystem ..> ActorIntentComponent : sets move and attack
-    BattleAISystem ..> MoveMotionSystem : sweepEntry
+    BattleAISystem ..> MoveMotionSystem : directionTo
     BattleAISystem ..> MovePath : isClear
     MoveMotionSystem ..> ActionComponent : advances the dash, ActorAction finish
     MoveMotionSystem ..> MoveHit : appends
@@ -447,7 +447,7 @@ The player's entity stays the same one and changes its Pokemon, so the setup, th
   On who flies (`LocomotionRules::isFlying`, also while landing, until touchdown) it has no effect: one `MoveHit` with `NoEffectReason::Flying` per burst, at any height, so also in the first moments of a battle, when a flyer is still above the burst (D193).
 - A cone (Flamethrower, the `cone` motion, D166): the action goes on while it blows (`ConeState::blowing`), so a hit on the user ends it and no other move starts; the user walks.
   Its `ConeComponent` entity is put at the edge of its user's footprint and turned to the aim in every step, and leaves a `ConeEndComponent` if it had come all the way out.
-- Both find their targets with `AreaHits::collect`: by `HitShape` against the target's footprint, by height (and the rule of `groundOnly`; one the move has no effect on is taken at any height), and only if `MovePath::isClear` finds no wall or prop as high as the move on the way to the target's middle.
+- Both find their targets with `AreaHits::collect`: by `engine::Shapes` ([engine-physics](engine-physics.md)) against the target's footprint, by height (and the rule of `groundOnly`; one the move has no effect on is taken at any height), and only if `MovePath::isClear` finds no wall or prop as high as the move on the way to the target's middle.
 - The dodge (H08, D85): Tackle winds up for 0.35 s (`windup`; the player may walk meanwhile, an opponent stands) before it rushes, and hits only up to 0.25 tiles (`reach`)
   above its user's feet. A jump at the tell lifts the target's feet above the reach; its body
   blocks only where the two spans overlap, so the dash goes on under a jumper with no hit. `useMove` refuses a user in a jump's or a fall's arc

@@ -4,8 +4,8 @@ Folders: `engine/include/engine/physics`, `engine/src/physics`.
 
 ## 1. Overview
 
-Geometry for the games: functions and value types, no physics engine (D234). It says where an entity's box is and
-whether two boxes overlap. What may overlap, who falls and who is pushed is each game's own.
+Geometry for the games: functions and value types, no physics engine (D234). It says where an entity's box is,
+whether it overlaps another box or a shape, and when it meets one on its way. What may overlap, who falls and who is pushed is each game's own.
 
 What holds for everything in it:
 
@@ -26,6 +26,11 @@ What holds for everything in it:
 | `Boxes::boxOf(registry, id)` | The entity's collider where it is now, as an `AABB`. None without a `PositionComponent` or a `CollisionComponent`. |
 | `Boxes::volumeOf(collider, x, y, z)` | How a collider becomes a `Volume`: its footprint (`CollisionComponent::resolve`) and `spanOf`. Takes a reference, or a pointer: without a collider it is a point that reaches every height from z up. |
 | `Boxes::spanOf(collider, z)` | The span alone: `z + offsetZ` up by `sizeZ`, unbounded without a height. |
+| `Sweep::entry(box, delta, other)` | The fraction of `delta`, 0 to 1, at which the moving box first touches the other. 0 if they overlap already, which is a hit: test the `optional`, not its value. None if they don't meet. |
+| `Sweep::covering(box, delta)` | The box around the whole way, to ask a spatial index with. |
+| `Shapes::ellipseOverlaps`, `convexOverlaps` | An upright ellipse, or any shape without a dent by its corners (`Triangle`, `Quad`), against a box. Shapes that only touch don't overlap. |
+| `Shapes::boxTowards(from, dir, length, width)` | A box turned to a direction, as a `Quad`. |
+| `Shapes::ellipseEdge`, `convexEdge` | Points on the edge, for drawing it. |
 
 `boxOf` and the pointer form of `volumeOf` differ on purpose: an entity without a collider has no box to touch, but a
 move can still be aimed at the point where it stands.
@@ -53,6 +58,17 @@ classDiagram
         +spanOf(CollisionComponent_ptr, float z) ZSpan
         +volumeOf(CollisionComponent, float x, float y, float z) Volume
     }
+    class Sweep {
+        <<namespace>>
+        +entry(AABB, Vec2f, AABB) optional~float~
+        +covering(AABB, Vec2f) AABB
+    }
+    class Shapes {
+        <<namespace>>
+        +ellipseOverlaps(Vec2f, Vec2f, AABB) bool
+        +convexOverlaps(corners, AABB) bool
+        +boxTowards(Vec2f, Vec2f, float, float) Quad
+    }
     class CollisionComponent {
         +resolve(float x, float y) AABB
     }
@@ -61,6 +77,8 @@ classDiagram
     Volume *-- ZSpan
     Boxes ..> Volume
     Boxes ..> CollisionComponent
+    Sweep ..> AABB
+    Shapes ..> AABB
 ```
 
 ## 4. Ownership and lifetime
@@ -96,6 +114,8 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
 
 - The RPG has two functions that look like `boxOf` and aren't: `SessionSpatial::boxOf` gives an item without a collider
   its tile, and `BattleAISystem`'s private one gives a point.
+- What stops a move that is no body (walls, props) is the RPG's `MovePath`, which uses `Sweep`: it knows what a prop and a
+  Pokemon are.
 - An entity's `Volume` from its id alone is the RPG's `CollisionQuery::bodyOf`, as it has to ask for z.
 
 ## 7. Source references
@@ -104,4 +124,6 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
 |---|---|
 | Volumes and spans | `engine/include/engine/physics/Volume.h` |
 | Boxes of entities | `engine/include/engine/physics/Boxes.h`, `engine/src/physics/Boxes.cpp` |
-| Tests | `engine/tests/VolumeTests.cpp`, `engine/tests/BoxesTests.cpp` |
+| Sweeps | `engine/include/engine/physics/Sweep.h`, `engine/src/physics/Sweep.cpp` |
+| Shapes | `engine/include/engine/physics/Shapes.h`, `engine/src/physics/Shapes.cpp` |
+| Tests | `VolumeTests.cpp`, `BoxesTests.cpp`, `SweepTests.cpp`, `ShapesTests.cpp` in `engine/tests` |

@@ -90,7 +90,6 @@ add_project_tests(pokemon_rpg_tests SOURCES
     ThrownBallSystemTests.cpp
     BurstSystemTests.cpp
     ConeSystemTests.cpp
-    HitShapeTests.cpp
     WaveSystemTests.cpp
     MoveEffectSystemTests.cpp
     CatchEffectTests.cpp

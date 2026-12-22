@@ -10,6 +10,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/physics/Boxes.h"
+#include "engine/physics/Sweep.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
@@ -33,6 +34,7 @@ using engine::VelocityComponent;
 using engine::Volume;
 using engine::ZSpan;
 namespace Boxes = engine::Boxes;
+namespace Sweep = engine::Sweep;
 
 namespace
 {
@@ -40,37 +42,7 @@ namespace
     // How far short of a contact a dash stops when the exact contact point overlaps a solid target (world px).
     constexpr float kContactSlack = 0.01f;
 
-    // Entry and exit times on one axis: [a, a + aSize] moving by d against [b, b + bSize].
-    bool axisTimes(float a, float aSize, float d, float b, float bSize, float &enter, float &exit)
-    {
-        if (d > 0.f)
-        {
-            enter = (b - (a + aSize)) / d;
-            exit = (b + bSize - a) / d;
-        }
-        else if (d < 0.f)
-        {
-            enter = (b + bSize - a) / d;
-            exit = (b - (a + aSize)) / d;
-        }
-        else
-        {
-            if (!(a < b + bSize && a + aSize > b))
-                return false; // never overlaps on this axis
-            enter = -kInf;
-            exit = kInf;
-        }
-        return true;
-    }
-
     AABB moved(const AABB &box, Vec2f delta) { return AABB{box.x + delta.x, box.y + delta.y, box.width, box.height}; }
-
-    // The box covering `box` and `box` moved by delta.
-    AABB swept(const AABB &box, Vec2f delta)
-    {
-        return AABB{std::min(box.x, box.x + delta.x), std::min(box.y, box.y + delta.y), box.width + std::abs(delta.x),
-                    box.height + std::abs(delta.y)};
-    }
 
     // The entity's box at (x, y): its collider, or a point without one.
     AABB boxAt(const CollisionComponent *collision, float x, float y)
@@ -127,7 +99,7 @@ namespace
                                         BattleSide side, const AABB &box, Vec2f delta, const ZSpan &hitSpan)
     {
         std::optional<Contact> best;
-        spatial.query(swept(box, delta), [&](EntityID other)
+        spatial.query(Sweep::covering(box, delta), [&](EntityID other)
         {
             if (other == self)
                 return false;
@@ -138,9 +110,9 @@ namespace
                 return false;
             if (!Boxes::spanOf(otherBox, ElevationQuery::zOf(registry, other)).overlaps(hitSpan))
                 return false; // out of reach: jumped over the dash (D85)
-            const float t = MoveMotionSystem::sweepEntry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
-            if (t >= 0.f && (!best || t < best->t)) // ids come in ascending order: a tie keeps the lower
-                best = Contact{other, t};
+            const std::optional<float> t = Sweep::entry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
+            if (t && (!best || *t < best->t)) // ids come in ascending order: a tie keeps the lower
+                best = Contact{other, *t};
             return false;
         });
         return best;
@@ -235,21 +207,6 @@ Vec2f MoveMotionSystem::directionTo(Vec2f from, Vec2f aim, Vec2f otherwise)
     const Vec2f to{aim.x - from.x, aim.y - from.y};
     const float length = std::sqrt(to.x * to.x + to.y * to.y);
     return length > 1e-4f ? Vec2f{to.x / length, to.y / length} : otherwise;
-}
-
-float MoveMotionSystem::sweepEntry(const AABB &a, Vec2f delta, const AABB &b)
-{
-    if (a.intersects(b))
-        return 0.f;
-    float enterX = 0.f, exitX = 0.f, enterY = 0.f, exitY = 0.f;
-    if (!axisTimes(a.x, a.width, delta.x, b.x, b.width, enterX, exitX) ||
-        !axisTimes(a.y, a.height, delta.y, b.y, b.height, enterY, exitY))
-        return -1.f;
-    const float enter = std::max(enterX, enterY);
-    const float exit = std::min(exitX, exitY);
-    if (enter < exit && enter >= 0.f && enter <= 1.f)
-        return enter;
-    return -1.f;
 }
 
 void MoveMotionSystem::update(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,

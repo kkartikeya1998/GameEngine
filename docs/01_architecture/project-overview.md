@@ -330,7 +330,7 @@ frame, `GameClock`).
 |---|---|
 | Application, IGame, state stack, clock | [engine-core](modules/engine-core.md) |
 | Registry, sparse sets, `each`, scheduler | [engine-ecs](modules/engine-ecs.md) |
-| Volumes and boxes | [engine-physics](modules/engine-physics.md) |
+| Volumes, boxes, sweeps, shapes | [engine-physics](modules/engine-physics.md) |
 | Draw commands, sort keys, culling, resource handles | [engine-render](modules/engine-render.md) |
 | Sections, validation, link phase, resolver | [engine-assets](modules/engine-assets.md) |
 | EventBus | [engine-events](modules/engine-events.md) |

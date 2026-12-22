@@ -22,6 +22,7 @@ using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::SpriteAssetComponent;
 using engine::Vec2f;
+namespace Shapes = engine::Shapes;
 
 namespace
 {
@@ -30,7 +31,7 @@ namespace
 
 FloatRect WaveRenderer::rectOf(Vec2f centre, Vec2f dir, const WaveShape &shape, float z)
 {
-    const HitShape::Quad corners = WaveSystem::footprintOf(centre, dir, shape);
+    const Shapes::Quad corners = WaveSystem::footprintOf(centre, dir, shape);
     const auto [left, right] = std::ranges::minmax(corners, {}, &Vec2f::x);
     const auto [top, bottom] = std::ranges::minmax(corners, {}, &Vec2f::y);
     return FloatRect{{left.x, top.y - z}, {right.x - left.x, bottom.y - top.y}};

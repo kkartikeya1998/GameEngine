@@ -8,9 +8,9 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Sweep.h"
 #include "engine/physics/Volume.h"
 #include "pokemon_rpg/core/GameConfig.h"
-#include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
@@ -30,6 +30,7 @@ using engine::Vec2f;
 using engine::Volume;
 using engine::ZSpan;
 using engine::kUnbounded;
+namespace Sweep = engine::Sweep;
 
 namespace ThrownBallSystem
 {
@@ -101,9 +102,9 @@ namespace
         {
             if (!body.span.overlaps(span))
                 return;
-            const float t = MoveMotionSystem::sweepEntry(ball, delta, body.footprint);
-            if (t >= 0.f && (!best || t < best->t))
-                best = Touch{id, t};
+            const std::optional<float> t = Sweep::entry(ball, delta, body.footprint);
+            if (t && (!best || *t < best->t))
+                best = Touch{id, *t};
         });
         return best;
     }

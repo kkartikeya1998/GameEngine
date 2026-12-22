@@ -1,16 +1,11 @@
-#include "pokemon_rpg/ecs/battle/HitShape.h"
+#include "engine/physics/Shapes.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <numbers>
 
-namespace pokemon_rpg
-{
-using engine::AABB;
-using engine::Vec2f;
-
-namespace HitShape
+namespace engine::Shapes
 {
 bool ellipseOverlaps(Vec2f centre, Vec2f radii, const AABB &box)
 {
@@ -92,6 +87,4 @@ std::vector<Vec2f> convexEdge(std::span<const Vec2f> corners, float spacing)
     }
     return points;
 }
-} // namespace HitShape
-
-} // namespace pokemon_rpg
+} // namespace engine::Shapes

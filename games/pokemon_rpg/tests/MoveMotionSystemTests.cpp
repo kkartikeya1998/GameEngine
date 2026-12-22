@@ -458,17 +458,6 @@ TEST_SUITE("MoveMotion")
         f.run();
         CHECK(f.at() == from); // the rush and the way back aren't walked
     }
-
-    TEST_CASE("sweepEntry is the fraction of the move at which two boxes first touch")
-    {
-        const AABB a{0.f, 0.f, 10.f, 10.f};
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{20.f, 0.f, 10.f, 10.f}) == doctest::Approx(0.5f));
-        CHECK(MoveMotionSystem::sweepEntry(a, {-20.f, 0.f}, AABB{-20.f, 0.f, 10.f, 10.f}) == doctest::Approx(0.5f));
-        CHECK(MoveMotionSystem::sweepEntry(a, {5.f, 0.f}, AABB{20.f, 0.f, 10.f, 10.f}) < 0.f);  // too short
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{20.f, 30.f, 10.f, 10.f}) < 0.f); // off the path
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{5.f, 5.f, 10.f, 10.f}) == 0.f); // overlapping already
-        CHECK(MoveMotionSystem::sweepEntry(a, {20.f, 0.f}, AABB{-30.f, 0.f, 10.f, 10.f}) < 0.f); // behind
-    }
 }
 
 } // namespace pokemon_rpg
