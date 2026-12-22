@@ -38,9 +38,9 @@ struct FlappySessionCtx
 // Owned by PlayState. reset() starts a new round in the same session.
 //
 // Simulation runs in fixed steps (FlappySchedule.cpp): flap, gravity, scroll,
-// spawn, move (the engine's VelocityIntegrationSystem), score, crash,
-// cleanup. Score changes arrive through the EventBus, so they are visible
-// after the bus is dispatched (end of frame).
+// spawn, move the pipes (the engine's VelocityIntegrationSystem; gravity has
+// moved the bird), score, crash, cleanup. Score changes arrive through the
+// EventBus, so they are visible after the bus is dispatched (end of frame).
 // ---------------------------------------------------------------------------
 class FlappySession
 {

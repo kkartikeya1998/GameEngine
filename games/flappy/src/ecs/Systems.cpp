@@ -7,6 +7,7 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/events/EventBus.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Ballistics.h"
 #include "engine/physics/Boxes.h"
 #include "engine/render/RenderSystem.h"
 #include "engine/utility/Random.h"
@@ -25,6 +26,7 @@ using engine::Registry;
 using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::VelocityComponent;
+namespace Ballistics = engine::Ballistics;
 namespace Boxes = engine::Boxes;
 
 namespace
@@ -50,11 +52,15 @@ bool FlapSystem::update(Registry &registry, EntityID bird, bool flap, float flap
 
 void GravitySystem::update(Registry &registry, float gravity, float maxFallSpeed, float dt)
 {
-    registry.each<BirdComponent, VelocityComponent>([=](EntityID, const BirdComponent &bird, VelocityComponent &vel)
+    registry.each<BirdComponent, PositionComponent, VelocityComponent>(
+        [=](EntityID, const BirdComponent &bird, PositionComponent &pos, VelocityComponent &vel)
     {
         if (!bird.alive)
             return; // a crashed bird stays where it hit
-        vel.vy = std::min(vel.vy + gravity * dt, maxFallSpeed);
+        // y points down, a Fall's height and speed up.
+        const Ballistics::Fall next = Ballistics::step({-pos.y, -vel.vy}, gravity, maxFallSpeed, dt);
+        pos.y = -next.height;
+        vel.vy = -next.speed;
     });
 }
 

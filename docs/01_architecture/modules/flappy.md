@@ -30,7 +30,7 @@ and no `ui` layer (states draw their own text).
 | `core` | none | none (standard library only) |
 | `events` | none | none |
 | `content` | none | `assets`, `render` (and `external/json.hpp`) |
-| `ecs` | `core`, `events`, `content` | `ecs`, `events`, `math`, `render`, `utility` |
+| `ecs` | `core`, `events`, `content` | `ecs`, `events`, `math`, `physics`, `render`, `utility` |
 | `domain` | `content` | none |
 | `session` | `core`, `events`, `content`, `ecs`, `domain` | `ecs`, `events`, `time`, `utility` |
 | `state` | `core`, `content`, `domain`, `session` | `state`, `input`, `render`, `resources`, `services`, `logging` |
@@ -45,7 +45,7 @@ and no `ui` layer (states draw their own text).
 | events | `Flapped`, `PipePassed`, `BirdCrashed` | Facts published by systems. |
 | content | `FlappyTuning` | Every gameplay number and colour. An `AssetDatabase` section with `fromJson` + `validate`. |
 | ecs | `BirdComponent`, `PipeComponent`, `SpawnerComponent`, `ShapeComponent` | Plain structs. Entities also use the engine's `PositionComponent`, `VelocityComponent` and `CollisionComponent`. |
-| ecs | `FlapSystem`, `GravitySystem`, `ScrollSystem`, `PipeSpawnSystem`, `PipeCleanupSystem`, `ScoreSystem`, `CrashSystem`, `ShapeRenderSystem` | Free functions over the `Registry`. Movement is the engine's `VelocityIntegrationSystem`. |
+| ecs | `FlapSystem`, `GravitySystem`, `ScrollSystem`, `PipeSpawnSystem`, `PipeCleanupSystem`, `ScoreSystem`, `CrashSystem`, `ShapeRenderSystem` | Free functions over the `Registry`. `GravitySystem` moves the bird, by the engine's `Ballistics::step`; the engine's `VelocityIntegrationSystem` moves the pipes. |
 | domain | `ScoreService` | The only code that changes the score and the best score. |
 | domain | `IBestScoreStore` | Port: load/save the best score. |
 | domain | `difficultyFor` | Pure function: score → gap and scroll speed. |
@@ -240,10 +240,10 @@ most `maxFixedSteps` = 5):
 | # | System | Does |
 |---|---|---|
 | 1 | `Flap` | A pending press sets `vy = -flapSpeed`, publishes `Flapped`. Consumed in the first step. |
-| 2 | `Gravity` | `vy += g·dt`, clamped. Live birds only. |
+| 2 | `Gravity` | `engine::Ballistics::step`: `vy += g·dt`, clamped, and moves the bird by the average of the old and the new `vy` (D236). Live birds only. |
 | 3 | `Scroll` | Every pipe's `vx = -speed` (0 after a crash). |
 | 4 | `PipeSpawn` | One pair per `pipeSpacing` scrolled; the gap centre from `Random`. |
-| 5 | `VelocityIntegration` | Engine system: moves the bird and the pipes. |
+| 5 | `VelocityIntegration` | Engine system: moves the pipes. The bird is left out (`update<BirdComponent>`), or it would move twice. |
 | 6 | `Score` | Bird centre past a bottom pipe's right edge: `scored`, publishes `PipePassed`. |
 | 7 | `Crash` | Ground, ceiling or pipe overlap (`engine::Boxes::boxOf`): bird dead, publishes `BirdCrashed` once. |
 | 8 | `PipeCleanup` | Destroys pipes fully left of the screen (`collect`, then `destroy`). |

@@ -56,9 +56,9 @@ void buildFlappySchedule(SystemScheduler<FlappySessionCtx> &s)
             PipeSpawnSystem::update(ctx.registry, ctx.random, ctx.tuning, ctx.playfield, ctx.difficulty.gap,
                                     ctx.difficulty.scrollSpeed, dt);
     });
-    // The engine's movement: bird (vy) and pipes (vx).
+    // The engine's movement, for the pipes (vx): Gravity has moved the bird already.
     s.add(Stage::FixedUpdate, "VelocityIntegration",
-          [](FlappySessionCtx &ctx, float dt) { VelocityIntegrationSystem::update<>(ctx.registry, dt); });
+          [](FlappySessionCtx &ctx, float dt) { VelocityIntegrationSystem::update<BirdComponent>(ctx.registry, dt); });
     // Score before crash: a pipe passed in the step the bird crashes still counts.
     s.add(Stage::FixedUpdate, "Score",
           [](FlappySessionCtx &ctx, float) { ScoreSystem::update(ctx.registry, ctx.bird, ctx.events); });

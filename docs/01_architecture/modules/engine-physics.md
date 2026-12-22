@@ -10,7 +10,8 @@ whether it overlaps another box or a shape, when it meets one on its way, and ho
 What holds for everything in it:
 
 1. **It knows no rules.** It answers "do these overlap?", never "may these overlap?".
-2. **It has no state of its own and no step.** Only the `SpatialIndex` holds anything, and its owner fills it.
+2. **It has no state of its own and moves nothing by itself.** Only the `SpatialIndex` holds anything, and its owner fills it.
+   `Ballistics::step` gives back the next height and speed; the game stores them (D236).
 3. **z is always handed in** (D235). The engine reads no height from a component. The RPG passes
    `ElevationQuery::zOf` ([game-ecs](game-ecs.md)); Flappy never mentions one.
 4. **It includes only `engine/ecs`, `engine/math` and `engine/utility`,** and nothing else in the engine includes it.
@@ -37,6 +38,8 @@ What holds for everything in it:
 | `Ballistics::heightAt(from, arc, t)` | The height `t` s after leaving `from`: `from + v0·t − g·t²/2`. A fall has `v0` 0. |
 | `Ballistics::heightOnWay(height, way)` | The same curve by the share of the way, 0 to 1, for an arc that ends as high as it began: `4·height·way·(1 − way)`. |
 | `Ballistics::fallTime(height, gravity)` | How long a fall from rest takes: `√(2h/g)`, 0 without gravity. |
+| `Ballistics::Fall` | Something in the air now: its `height` and its `speed`, up positive. |
+| `Ballistics::step(now, gravity, maxFall, dt)` | The `Fall` `dt` s later, falling no faster than `maxFall`. It goes by the average of the speed before and after, so it is on `heightAt`'s curve, however long `dt` is, until it reaches `maxFall`. |
 
 `boxOf` and the pointer form of `volumeOf` differ on purpose: an entity without a collider has no box to touch, but a
 move can still be aimed at the point where it stands.
@@ -81,10 +84,15 @@ classDiagram
         +heightAt(float from, Arc, float t) float
         +heightOnWay(float height, float way) float
         +fallTime(float height, float gravity) float
+        +step(Fall, float gravity, float maxFall, float dt) Fall
     }
     class Arc {
         +v0 float
         +gravity float
+    }
+    class Fall {
+        +height float
+        +speed float
     }
     class SpatialIndex {
         +reset(int, int, float)
@@ -105,6 +113,7 @@ classDiagram
     Sweep ..> AABB
     Shapes ..> AABB
     Ballistics ..> Arc
+    Ballistics ..> Fall
     SpatialIndex ..> AABB
 ```
 
@@ -166,8 +175,10 @@ Flappy's `CrashSystem` calls `boxOf` for the bird and for each pipe, and compare
   its tile, and `BattleAISystem`'s private one gives a point.
 - What stops a move that is no body (walls, props) is the RPG's `MovePath`, which uses `Sweep`: it knows what a prop and a
   Pokemon are.
-- `Ballistics` gives a height from a time and moves nothing. When something takes off, what it lands on and what happens then
-  is the RPG's (`VerticalMotion`, `DropBounce`, `ThrownBallSystem`). Flappy uses none of it yet: it adds gravity to a speed each step, until physics PH07 (D236).
+- `Ballistics` has one law of falling in two forms (D236). `heightAt` goes by the time, for an arc known from its start: the RPG's
+  (`VerticalMotion`, `DropBounce`, `ThrownBallSystem`). `step` goes on by `dt`, for a speed that can change in mid-air: Flappy's
+  `GravitySystem`, where y points down, so both signs flip on the way in and out. When something takes off, what it lands on and
+  what happens then is each game's own.
 - An entity's `Volume` from its id alone is the RPG's `CollisionQuery::bodyOf`, as it has to ask for z.
 
 ## 7. Source references

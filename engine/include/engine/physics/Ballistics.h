@@ -3,9 +3,11 @@
 namespace engine
 {
 // ---------------------------------------------------------------------------
-// Ballistics — how high something is that was thrown up or falls, from the time
-// alone. Nothing here moves anything or knows what it lands on. Any unit of
-// length does (the RPG uses world px and tiles); times are in seconds.
+// Ballistics — how high something is that was thrown up or falls: from the time
+// alone (heightAt), or step by step where its speed can change in mid-air (step).
+// Both give the same curve (D236). Nothing here moves anything or knows what it
+// lands on. Any unit of length does (the RPG uses world px and tiles); times are
+// in seconds, and up is positive.
 // ---------------------------------------------------------------------------
 namespace Ballistics
 {
@@ -30,6 +32,18 @@ namespace Ballistics
 
     // How long a fall from `height` takes, from rest: √(2h/g). 0 without gravity.
     float fallTime(float height, float gravity);
+
+    // Something in the air now: how high it is, and how fast it rises (falls: below 0).
+    struct Fall
+    {
+        float height = 0.f;
+        float speed = 0.f;
+    };
+
+    // Where it is dt s later, falling no faster than maxFall. It goes by the average
+    // of the speed before and after, so it is on heightAt's curve, however long dt
+    // is, until it reaches maxFall.
+    Fall step(Fall now, float gravity, float maxFall, float dt);
 }
 
 } // namespace engine

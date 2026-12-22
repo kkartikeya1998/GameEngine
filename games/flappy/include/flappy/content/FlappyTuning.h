@@ -21,7 +21,7 @@ struct FlappyTuning
 
     // Bird
     float gravity = 1800.f;
-    float flapSpeed = 560.f;     // upward speed a flap sets
+    float flapSpeed = 552.5f;    // upward speed a flap sets
     float maxFallSpeed = 900.f;
     float birdX = 140.f;         // horizontal centre of the bird
     float birdSize = 34.f;       // the bird is a square

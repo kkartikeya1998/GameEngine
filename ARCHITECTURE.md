@@ -183,7 +183,7 @@ a `pokemon_rpg/` or `flappy/` include, a `../` include, a game name (even in a c
 ecs, assets, resources, math, input or physics header, and an engine header that doesn't open `namespace engine` or has a
 `using namespace`. The engine's tests are checked too.
 
-`engine/physics` (D234) is a toolkit of functions, value types and the `SpatialIndex` (D238): no world, no step, no rules of a game. It includes
+`engine/physics` (D234) is a toolkit of functions, value types and the `SpatialIndex` (D238): no world and no rules of a game, and it moves nothing by itself (D236). It includes
 only `engine/ecs`, `engine/math` and `engine/utility`, and nothing else in the engine includes it. How high somebody is
 is always handed in (D235). Its page: [engine-physics](docs/01_architecture/modules/engine-physics.md).
 

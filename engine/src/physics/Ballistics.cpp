@@ -1,5 +1,6 @@
 #include "engine/physics/Ballistics.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace engine::Ballistics
@@ -22,6 +23,12 @@ float heightOnWay(float height, float way)
 float fallTime(float height, float gravity)
 {
     return gravity > 0.f ? std::sqrt(2.f * height / gravity) : 0.f;
+}
+
+Fall step(Fall now, float gravity, float maxFall, float dt)
+{
+    const float speed = std::max(now.speed - gravity * dt, -maxFall);
+    return {now.height + (now.speed + speed) / 2.f * dt, speed};
 }
 
 } // namespace engine::Ballistics
