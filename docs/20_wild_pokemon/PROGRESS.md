@@ -4,7 +4,7 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 ## Next step: none, the plan is done
 
-WP01 to WP13 are done: the owner's tests pass and the game works. `wild_pokemon` is merged into the local `main` (2026-12-22), not pushed.
+WP01 to WP13 are done: the owner's tests pass and the game works. `wild_pokemon` is merged into `main` (2026-12-22).
 
 **The levels stay as they are** (owner, 2026-12-22). Calculated from the species, moves and maps with a script (each hit lands three times in four, half of the opponents' do; a human will differ), the Squirtle is soon stronger than the wild ones, and 0.35 was proposed:
 
