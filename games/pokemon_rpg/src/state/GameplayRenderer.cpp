@@ -4,6 +4,7 @@
 #include <cmath>
 #include "engine/assets/AssetDatabase.h"
 #include "engine/ecs/Registry.h"
+#include "engine/physics/Boxes.h"
 #include "engine/render/Culling.h"
 #include "engine/render/RenderSystem.h"
 #include "engine/resources/ResourceCache.h"
@@ -27,7 +28,6 @@
 #include "pokemon_rpg/ecs/graphics/SpriteFlashComponent.h"
 #include "pokemon_rpg/ecs/graphics/TextPlacement.h"
 #include "pokemon_rpg/ecs/graphics/TextRenderComponent.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/interaction/DropBounce.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "engine/ecs/components/CollisionComponent.h"
@@ -51,6 +51,8 @@ using engine::SpriteAssetComponent;
 using engine::SpriteFrameComponent;
 using engine::TextOutline;
 using engine::Vec2f;
+using engine::kUnbounded;
+namespace Boxes = engine::Boxes;
 namespace Culling = engine::Culling;
 
 GameplayRenderer::GameplayRenderer(ResourceCache &resources, const AssetDatabase &assets, const GameConfig &config)
@@ -148,7 +150,7 @@ CameraView GameplayRenderer::render(RenderSystem &renderSystem, const GameSessio
             // The footprint on the ground plane, and the top raised by its height when it has one.
             const AABB box = collision->resolve(pos.x, pos.y);
             renderSystem.submitDebugRect(box.x, box.y, box.width, box.height);
-            const float top = CollisionQuery::spanOf(collision, elevation ? elevation->z : 0.f).top;
+            const float top = Boxes::spanOf(collision, elevation ? elevation->z : 0.f).top;
             if (top != kUnbounded)
                 renderSystem.submitDebugRect(box.x, box.y - top, box.width, box.height);
         }

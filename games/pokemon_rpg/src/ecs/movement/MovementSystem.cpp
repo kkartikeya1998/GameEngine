@@ -2,8 +2,8 @@
 #include <cmath>
 #include <variant>
 
+#include "engine/physics/Boxes.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 
@@ -17,6 +17,8 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+namespace Boxes = engine::Boxes;
 
 namespace MovementSystem
 {
@@ -30,7 +32,7 @@ namespace
     {
         if (kind == LocomotionKind::OnFoot && std::holds_alternative<Flying>(locomotion.mode))
         {
-            const AABB footprint = CollisionQuery::volumeOf(collision, position.x, position.y).footprint;
+            const AABB footprint = Boxes::volumeOf(collision, position.x, position.y).footprint;
             if (!navigation.isPassable(footprint, LocomotionRules::profileOf(OnFoot{}).passable))
                 return;
         }
@@ -82,8 +84,8 @@ namespace
         if (velocity->vx != 0.f)
         {
             const float dx = velocity->vx * dt;
-            const Volume testX = CollisionQuery::volumeOf(collision, position->x + dx, position->y, z);
-            const Volume here = CollisionQuery::volumeOf(collision, position->x, position->y, z);
+            const Volume testX = Boxes::volumeOf(collision, position->x + dx, position->y, z);
+            const Volume here = Boxes::volumeOf(collision, position->x, position->y, z);
             if (!navigation.isStepBlocked(here, testX, id) && navigation.inBounds(testX.footprint) &&
                 navigation.isPassable(testX.footprint, allowedModes))
             {
@@ -97,8 +99,8 @@ namespace
         if (velocity->vy != 0.f)
         {
             const float dy = velocity->vy * dt;
-            const Volume testY = CollisionQuery::volumeOf(collision, position->x, position->y + dy, z);
-            const Volume here = CollisionQuery::volumeOf(collision, position->x, position->y, z);
+            const Volume testY = Boxes::volumeOf(collision, position->x, position->y + dy, z);
+            const Volume here = Boxes::volumeOf(collision, position->x, position->y, z);
             if (!navigation.isStepBlocked(here, testY, id) && navigation.inBounds(testY.footprint) &&
                 navigation.isPassable(testY.footprint, allowedModes))
             {
@@ -111,7 +113,7 @@ namespace
 
         if (elevation)
         {
-            const Floor floor = navigation.floorUnder(CollisionQuery::volumeOf(collision, position->x, position->y, z), id);
+            const Floor floor = navigation.floorUnder(Boxes::volumeOf(collision, position->x, position->y, z), id);
             if (profile.vertical == VerticalModel::Hover)
             {
                 const float height = LocomotionRules::hoverHeightOf(registry, id, hover); // lower in a battle

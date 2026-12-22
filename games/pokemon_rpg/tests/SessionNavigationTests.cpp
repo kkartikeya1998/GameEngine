@@ -22,6 +22,8 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::RenderLayer;
 using engine::SpriteAssetComponent;
+using engine::Volume;
+using engine::ZSpan;
 
 namespace
 {

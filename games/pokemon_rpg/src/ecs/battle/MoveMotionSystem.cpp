@@ -9,12 +9,12 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/ecs/components/VelocityComponent.h"
+#include "engine/physics/Boxes.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/DashState.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
@@ -30,6 +30,9 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
 
 namespace
 {
@@ -133,7 +136,7 @@ namespace
             const auto *otherBox = registry.get<CollisionComponent>(other);
             if (!combatant || combatant->side == side || !otherPos || !otherBox)
                 return false;
-            if (!CollisionQuery::spanOf(otherBox, ElevationQuery::zOf(registry, other)).overlaps(hitSpan))
+            if (!Boxes::spanOf(otherBox, ElevationQuery::zOf(registry, other)).overlaps(hitSpan))
                 return false; // out of reach: jumped over the dash (D85)
             const float t = MoveMotionSystem::sweepEntry(box, delta, otherBox->resolve(otherPos->x, otherPos->y));
             if (t >= 0.f && (!best || t < best->t)) // ids come in ascending order: a tie keeps the lower
@@ -149,8 +152,8 @@ namespace
                 EntityID self, Traversal modes)
     {
         return navigation.inBounds(box) && navigation.isPassable(box, modes) &&
-               !navigation.isStepBlocked(Volume{from, CollisionQuery::spanOf(collision, z)},
-                                         Volume{box, CollisionQuery::spanOf(collision, z)}, self);
+               !navigation.isStepBlocked(Volume{from, Boxes::spanOf(collision, z)},
+                                         Volume{box, Boxes::spanOf(collision, z)}, self);
     }
 
     void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,

@@ -7,10 +7,10 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Boxes.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/collision/BodyRules.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
@@ -22,6 +22,9 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
 
 namespace MovePath
 {
@@ -54,7 +57,7 @@ std::optional<float> firstObstacle(const Registry &registry, const INavigationQu
         if (!collision || !pos || !collision->solid || BodyRules::isMover(registry, id) ||
             registry.has<CombatantComponent>(id))
             return false;
-        const Volume prop = CollisionQuery::volumeOf(*collision, pos->x, pos->y);
+        const Volume prop = Boxes::volumeOf(*collision, pos->x, pos->y);
         if (!prop.span.overlaps(span))
             return false;
         const float t = MoveMotionSystem::sweepEntry(point, delta, prop.footprint);

@@ -23,7 +23,7 @@ struct MoveHit;
 //     the box's smallest side, so it can't pass through a thin collider. The
 //     first opposing combatant it touches (earliest along the sweep, lower
 //     id on a tie) stops it exactly at contact and appends one MoveHit. It
-//     hits only a target whose span (CollisionQuery::spanOf at its
+//     hits only a target whose span (engine::Boxes::spanOf at its
 //     ElevationComponent's z) overlaps [z, z + reach] above the dasher's
 //     feet (D85): one that jumped higher is missed. Its body blocks the dash like a
 //     wall only where their spans overlap; else the dash goes on under it. A wall, the

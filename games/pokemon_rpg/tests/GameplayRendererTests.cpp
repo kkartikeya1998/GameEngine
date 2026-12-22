@@ -21,6 +21,7 @@
 #include "engine/ecs/components/SpriteAssetComponent.h"
 #include "engine/ecs/components/SpriteFrameComponent.h"
 #include "engine/ecs/systems/AnimationSystem.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
 #include "pokemon_rpg/ecs/actor/ActorAction.h"
@@ -41,7 +42,6 @@
 #include "pokemon_rpg/session/GameSession.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -60,6 +60,7 @@ using engine::SpriteAssetComponent;
 using engine::SpriteDraw;
 using engine::SpriteFrameComponent;
 using engine::Vec2f;
+using engine::kUnbounded;
 
 namespace
 {

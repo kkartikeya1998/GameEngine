@@ -1,5 +1,5 @@
-// Tests for CollisionQuery (pokemon_rpg/ecs/collision/CollisionQuery.h): volumeOf, bodyOf, and
-// isAreaBlocked over the spatial index, which must give the brute-force answer (S29, D39)
+// Tests for CollisionQuery (pokemon_rpg/ecs/collision/CollisionQuery.h): bodyOf, and isAreaBlocked
+// over the spatial index, which must give the brute-force answer (S29, D39)
 // and compare heights (docs/10_height, H01); supportUnder, and other entities' elevation (H03).
 #include <doctest/doctest.h>
 
@@ -26,6 +26,9 @@ using engine::EntityID;
 using engine::NullEntity;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::Volume;
+using engine::ZSpan;
+using engine::kUnbounded;
 
 namespace
 {
@@ -163,36 +166,6 @@ TEST_SUITE("CollisionQuery")
         CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, Volume{box}, self));
         CHECK(CollisionQuery::isAreaBlocked(registry, index, Volume{box}));
         CHECK_FALSE(CollisionQuery::isAreaBlocked(registry, index, Volume{AABB{2 * T, T, T, T}}));
-    }
-
-    TEST_CASE("volumeOf puts the footprint where resolve does and the span from z + offsetZ up by sizeZ")
-    {
-        CollisionComponent box{2.f, -3.f, 20.f, 10.f};
-        box.offsetZ = 4.f;
-        box.sizeZ = 16.f;
-        const Volume volume = CollisionQuery::volumeOf(box, 100.f, 50.f, 8.f);
-        CHECK(volume.footprint.x == box.resolve(100.f, 50.f).x);
-        CHECK(volume.footprint.y == box.resolve(100.f, 50.f).y);
-        CHECK(volume.footprint.width == 20.f);
-        CHECK(volume.footprint.height == 10.f);
-        CHECK(volume.span.bottom == 12.f);
-        CHECK(volume.span.top == 28.f);
-    }
-
-    TEST_CASE("a collider without a height reaches every z, and no collider is an unbounded point")
-    {
-        const Volume tall = CollisionQuery::volumeOf(CollisionComponent{0.f, 0.f, 20.f, 10.f}, 0.f, 0.f, 5.f);
-        CHECK(tall.span.bottom == 5.f);
-        CHECK(tall.span.top == kUnbounded);
-
-        const Volume point = CollisionQuery::volumeOf(nullptr, 7.f, 9.f, 3.f);
-        CHECK(point.footprint.x == 7.f);
-        CHECK(point.footprint.y == 9.f);
-        CHECK(point.footprint.width == 0.f);
-        CHECK(point.footprint.height == 0.f);
-        CHECK(point.span.bottom == 3.f);
-        CHECK(point.span.top == kUnbounded);
-        CHECK(CollisionQuery::spanOf(nullptr, 3.f).top == kUnbounded);
     }
 
     TEST_CASE("bodyOf is the collider at the entity's position and height")

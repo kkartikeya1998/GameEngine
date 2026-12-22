@@ -11,6 +11,7 @@
 #include "engine/ecs/components/VelocityComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Vec2.h"
+#include "engine/physics/Volume.h"
 #include "engine/utility/Random.h"
 #include "pokemon_rpg/core/GameConfig.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -25,7 +26,6 @@
 #include "pokemon_rpg/ecs/battle/ReserveComponent.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -35,6 +35,8 @@ using engine::Random;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+using engine::ZSpan;
 
 namespace BattleAISystem
 {

@@ -8,11 +8,11 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -21,6 +21,7 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
+using engine::Volume;
 
 namespace ConeSystem
 {

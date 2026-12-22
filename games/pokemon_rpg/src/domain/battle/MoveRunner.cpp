@@ -4,6 +4,7 @@
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/DirectionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/ConeComponent.h"
@@ -11,7 +12,6 @@
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
 #include "pokemon_rpg/ecs/battle/ProjectileComponent.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -21,6 +21,7 @@ using engine::DirectionComponent;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
+using engine::kUnbounded;
 
 namespace
 {

@@ -132,7 +132,7 @@ flowchart TB
         CORE["core/ — GameConfig, ContentManifest, GameContext"]
     end
     subgraph ENGINE["engine (static lib)"]
-        E["core · state · time · services · ecs · events · assets · render · resources · input · logging · math · utility"]
+        E["core · state · time · services · ecs · events · physics · assets · render · resources · input · logging · math · utility"]
     end
     MAIN --> APP
     APP --> PRES --> SESS --> DOM --> ECS --> WORLD --> CONTENT
@@ -180,8 +180,12 @@ Rules of thumb:
 engine's implementation** for render and input (S24, S25). Public engine headers expose engine value types (`Color`,
 `IntRect`, `Vec2f`, `TextureHandle`, `FontHandle`, `Key`, `WindowEvent`). `check_engine_boundary` fails the build on
 a `pokemon_rpg/` or `flappy/` include, a `../` include, a game name (even in a comment), SFML in a public render,
-ecs, assets, resources, math or input header, and an engine header that doesn't open `namespace engine` or has a
+ecs, assets, resources, math, input or physics header, and an engine header that doesn't open `namespace engine` or has a
 `using namespace`. The engine's tests are checked too.
+
+`engine/physics` (D234) is a toolkit of functions and value types: no world, no step, no rules of a game. It includes
+only `engine/ecs`, `engine/math` and `engine/utility`, and nothing else in the engine includes it. How high somebody is
+is always handed in (D235). Its page: [engine-physics](docs/01_architecture/modules/engine-physics.md).
 
 ### 3.4 Namespaces and names (R05, R06; D72, D73)
 

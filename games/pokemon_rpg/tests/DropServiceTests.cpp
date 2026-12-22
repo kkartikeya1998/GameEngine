@@ -56,6 +56,7 @@ using engine::Random;
 using engine::Registry;
 using engine::TempFolder;
 using engine::Vec2f;
+using engine::Volume;
 
 namespace
 {

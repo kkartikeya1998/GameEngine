@@ -72,9 +72,10 @@ Line numbers are for the `flappy` branch at 84892f2.
 |---|---|---|---|
 | `Registry` | Entities, sparse-set pools, `each`, `collect`, `clear` | Value member of `FlappySession` (`include/flappy/session/FlappySession.h:69`). `clear` + `create`/`add` in `reset` (`FlappySession.cpp:73-98`). `each` in `src/flappy/ecs/Systems.cpp:47`, `:58`, `:147`, `:172`, `:195`. `collect` before adding or destroying (`:98`, `:124`) | Unchanged |
 | `SystemScheduler<Ctx>` | Named, staged system order; `order()` for tests | `SystemScheduler<FlappySessionCtx>` member (`FlappySession.h:73`), 8 `add` calls (`FlappySession.cpp:23-51`), `runFrame` (`:109`). Order pinned in `tests/flappy/FlappySessionTests.cpp:51-59` | Extended (own `Ctx`) |
-| `PositionComponent`, `VelocityComponent`, `CollisionComponent` | Position, motion, box; `CollisionComponent::resolve` gives the AABB from a centre-bottom position | Bird `FlappySession.cpp:89-91`, pipes `Systems.cpp:84-86`, `resolve` `Systems.cpp:23` | Unchanged |
+| `PositionComponent`, `VelocityComponent`, `CollisionComponent` | Position, motion, box; `CollisionComponent::resolve` gives the AABB from a centre-bottom position | Bird `FlappySession.cpp:89-91`, pipes `Systems.cpp:84-86`, `resolve` through `Boxes::boxOf` | Unchanged |
 | `VelocityIntegrationSystem` | `pos += vel · dt` for every Position + Velocity entity | `FlappySession.cpp:44-45`, `update<>()` with no exclusions. It is the only thing that moves the bird and the pipes | Unchanged |
-| `AABB` | `intersects` | `CrashSystem::detect`, `Systems.cpp:176` | Unchanged |
+| `AABB` | `intersects` | `CrashSystem::detect`, `Systems.cpp:182` | Unchanged |
+| `Boxes` (physics PH03) | `boxOf`: an entity's collider in the world, none without one | `CrashSystem::detect`, `Systems.cpp:168`, `:182`, in place of Flappy's own | Unchanged |
 
 ### 3.3 Events, input, assets, rendering, support
 
@@ -190,7 +191,7 @@ session ← state ← app`, checked by `tools/check_layers.cmake -DGAME=flappy`)
 | `FlapSystem`, `GravitySystem` | The bird's physics: a flap sets an upward speed, gravity accelerates to a clamped fall speed |
 | `ScrollSystem` | Sets every pipe's `vx` from the current difficulty, so all pipes speed up together |
 | `PipeSpawnSystem`, `PipeCleanupSystem` | Level generation: a pair per `pipeSpacing` scrolled, random gap centre; destroy pipes that left the screen |
-| `ScoreSystem`, `CrashSystem` | Scoring and losing rules. `CrashSystem` loops over pipes with `AABB::intersects`; the engine has no collision query |
+| `ScoreSystem`, `CrashSystem` | Scoring and losing rules. `CrashSystem` loops over the pipes, with the engine's `Boxes::boxOf` and `AABB::intersects`; the engine has no collision query |
 | `ShapeRenderSystem` | Submits every `Position + Shape` as a rect, converting centre-bottom to top-left. Not scheduled: `PlayState::Render` calls it through `FlappySession::render`. **Generic**, candidate with `ShapeComponent` |
 
 ### domain
@@ -280,7 +281,7 @@ Each gap is **observed** in the code. The suggested API is a **recommendation** 
 | No text measuring | `centredText` estimates width as characters × 0.6 × size | `Vec2f RenderSystem::measureText(FontHandle, std::string_view, unsigned size) const`, through a new `IRenderer` call. Fake renderers in tests would need it too |
 | No mouse buttons (`Key` has none, `WindowEvent` has no button events) | Keyboard-only flap | `WindowEvent::MouseButtonPressed/Released`, `InputManager::WasMouseButtonPressed(MouseButton)`, and a way for `KeyBindings` to bind them |
 | No camera set means a zero-size world view | `PlayState::Render` sets the fixed playfield view every frame | When no camera is set (`!Culling::hasView`), `RenderSystem::endFrame` uses the viewport as the world view |
-| No collision query (only `AABB::intersects`) | `CrashSystem` loops over the pipes; the RPG has its own `SpatialIndex` | Leave in the games until a third one needs it |
+| No collision query (only `Boxes::boxOf` and `AABB::intersects`) | `CrashSystem` loops over the pipes; the RPG has its own `SpatialIndex` | Leave in the games until a third one needs it |
 
 About the camera gap: the code passes the default `CameraView` (all zeros, `engine/include/engine/render/CameraView.h`)
 to `SFMLRenderer::beginWorldView`, which builds an `sf::View` of size 0. That nothing is drawn then was observed in

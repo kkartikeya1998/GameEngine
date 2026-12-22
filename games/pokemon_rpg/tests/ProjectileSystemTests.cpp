@@ -32,6 +32,7 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::kUnbounded;
 
 namespace
 {

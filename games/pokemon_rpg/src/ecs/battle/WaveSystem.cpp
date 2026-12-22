@@ -6,11 +6,11 @@
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/Boxes.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveHit.h"
 #include "pokemon_rpg/ecs/battle/WaveComponent.h"
-#include "pokemon_rpg/ecs/collision/CollisionQuery.h"
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 
 namespace pokemon_rpg
@@ -21,6 +21,9 @@ using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
+namespace Boxes = engine::Boxes;
 
 namespace WaveSystem
 {
@@ -86,7 +89,7 @@ namespace
         {
             if (combatant.side == wave.side || std::ranges::find(wave.hit, id) != wave.hit.end())
                 return;
-            const Volume target = CollisionQuery::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
+            const Volume target = Boxes::volumeOf(box, at.x, at.y, ElevationQuery::zOf(registry, id));
             if (!target.span.overlaps(span) || !HitShape::convexOverlaps(swept, target.footprint))
                 return;
             wave.hit.push_back(id);

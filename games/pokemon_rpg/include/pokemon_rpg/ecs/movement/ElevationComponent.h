@@ -35,7 +35,7 @@ using ElevationMode = std::variant<Grounded, Airborne, Hovering>;
 // ElevationComponent — where a creature is vertically (docs/10_height, D79, D83).
 // Runtime only: the creature component's spawn adds it, so every creature has
 // one, and a content file never names it. z is absolute, world px above the
-// map's ground; the collider's span starts there (CollisionQuery::volumeOf).
+// map's ground; the collider's span starts there (engine::Boxes::volumeOf).
 // Only VerticalMotion changes mode; MovementSystem calls it once per step
 // (step for a ballistic locomotion model, hover for a flyer's).
 // ---------------------------------------------------------------------------

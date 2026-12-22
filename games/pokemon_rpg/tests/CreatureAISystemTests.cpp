@@ -47,6 +47,7 @@ using engine::AABB;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
 
 namespace
 {

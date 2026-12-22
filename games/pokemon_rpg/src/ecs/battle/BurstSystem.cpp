@@ -7,13 +7,13 @@
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/BurstComponent.h"
 #include "pokemon_rpg/ecs/battle/CastWindup.h"
 #include "pokemon_rpg/ecs/battle/HitShape.h"
 #include "pokemon_rpg/ecs/battle/MovePath.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -22,6 +22,7 @@ using engine::FloatRect;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
+using engine::Volume;
 
 namespace BurstSystem
 {

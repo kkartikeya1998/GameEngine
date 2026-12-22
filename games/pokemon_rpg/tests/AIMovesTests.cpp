@@ -39,6 +39,7 @@ using engine::PositionComponent;
 using engine::Random;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::kUnbounded;
 
 namespace
 {

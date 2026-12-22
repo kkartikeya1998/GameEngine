@@ -47,6 +47,7 @@ using engine::RenderLayer;
 using engine::SpriteAssetComponent;
 using engine::SpriteFrameComponent;
 using engine::Vec2f;
+using engine::kUnbounded;
 
 namespace
 {

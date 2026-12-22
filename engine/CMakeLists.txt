@@ -23,6 +23,8 @@ add_library(engine STATIC
     src/input/InputManager.cpp
     src/input/SfmlInput.cpp
 
+    src/physics/Boxes.cpp
+
     src/render/RenderSystem.cpp
     src/render/Culling.cpp
     src/render/SFMLRenderer.cpp

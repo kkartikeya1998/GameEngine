@@ -1,15 +1,16 @@
 #include "pokemon_rpg/domain/battle/AIMoves.h"
 
 #include "engine/assets/AssetDatabase.h"
+#include "engine/physics/Volume.h"
 #include "pokemon_rpg/content/metadata/MoveMetadata.h"
 #include "pokemon_rpg/content/metadata/MoveMotions.h"
 #include "pokemon_rpg/ecs/battle/AreaHits.h"
 #include "pokemon_rpg/ecs/battle/MovesetComponent.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
 using engine::AssetDatabase;
+using engine::ZSpan;
 
 namespace AIMoves
 {

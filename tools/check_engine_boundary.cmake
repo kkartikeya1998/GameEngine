@@ -10,9 +10,10 @@
 # catches the includes themselves, and:
 #   - relative includes ("../...") that could reach outside engine/
 #   - game names (GameConstants, AssetPaths), even in comments
-#   - SFML in the public render/ECS/asset/resource/math/input headers (S24,
-#     D34; input from S25, D35): no "sf::" and no <SFML/...> include in
-#     engine/include/engine/{render,ecs,assets,resources,math,input}/**.
+#   - SFML in the public render/ECS/asset/resource/math/input/physics
+#     headers (S24, D34; input from S25, D35; physics from D234): no "sf::" and
+#     no <SFML/...> include in
+#     engine/include/engine/{render,ecs,assets,resources,math,input,physics}/**.
 #     The SFML backend lives in engine/src.
 #   - a header in engine/include or engine/src that doesn't open
 #     `namespace engine`, or that has a `using namespace` (R05, D72)
@@ -56,10 +57,10 @@ foreach(file IN LISTS sources)
     endforeach()
 endforeach()
 
-# SFML out of the public engine API (S24, input from S25).
+# SFML out of the public engine API (S24, input from S25, physics from D234).
 set(sfml_forbidden "sf::|#include[ \t]*<SFML/")
 set(sfml_violations "")
-foreach(dir render ecs assets resources math input)
+foreach(dir render ecs assets resources math input physics)
     file(GLOB_RECURSE public_headers "${ENGINE_DIR}/include/engine/${dir}/*.h" "${ENGINE_DIR}/include/engine/${dir}/*.hpp")
     foreach(file IN LISTS public_headers)
         file(STRINGS "${file}" hits REGEX "${sfml_forbidden}")
@@ -98,6 +99,6 @@ if(violations)
     message(FATAL_ERROR "Engine boundary violated (engine/ must not depend on the game):\n${violations}")
 endif()
 if(sfml_violations)
-    message(FATAL_ERROR "Engine boundary violated (no SFML in public render/ecs/assets/resources/math/input headers, D34/D35):\n${sfml_violations}")
+    message(FATAL_ERROR "Engine boundary violated (no SFML in public render/ecs/assets/resources/math/input/physics headers, D34/D35):\n${sfml_violations}")
 endif()
 message(STATUS "Engine boundary OK (${count} files scanned)")

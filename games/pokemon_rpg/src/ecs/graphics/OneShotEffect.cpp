@@ -28,6 +28,8 @@ using engine::Registry;
 using engine::SpriteAssetComponent;
 using engine::SpriteFrameComponent;
 using engine::Vec2f;
+using engine::Volume;
+using engine::ZSpan;
 
 EntityID OneShotEffect::spawn(Registry &registry, const AssetDatabase &assets, const Spec &spec)
 {

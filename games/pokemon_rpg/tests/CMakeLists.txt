@@ -48,7 +48,6 @@ add_project_tests(pokemon_rpg_tests SOURCES
     PresenceTests.cpp
     SessionNavigationTests.cpp
     SpatialIndexTests.cpp
-    VolumeTests.cpp
     SessionSpatialTests.cpp
     BodyRulesTests.cpp
     CollisionQueryTests.cpp

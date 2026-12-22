@@ -13,6 +13,7 @@ using engine::AABB;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::SpriteAssetComponent;
+using engine::Volume;
 
 bool SessionNavigation::inBounds(const AABB &box) const
 {

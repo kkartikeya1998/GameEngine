@@ -17,6 +17,7 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::kUnbounded;
 
 namespace
 {

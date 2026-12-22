@@ -86,6 +86,8 @@ using engine::Result;
 using engine::Subscription;
 using engine::Vec2f;
 using engine::VelocityComponent;
+using engine::Volume;
+using engine::kUnbounded;
 
 namespace
 {

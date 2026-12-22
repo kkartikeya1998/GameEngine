@@ -30,6 +30,7 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::VelocityComponent;
+using engine::Volume;
 
 namespace
 {

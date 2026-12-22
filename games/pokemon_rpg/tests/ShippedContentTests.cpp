@@ -22,6 +22,7 @@
 #include "engine/assets/FileSystemAssetResolver.h"
 #include "engine/assets/metadata/Sheet.h"
 #include "engine/assets/source/JsonMetadataSource.h"
+#include "engine/physics/Boxes.h"
 #include "engine/resources/ResourceCache.h"
 #include "engine/core/EngineConfig.h"
 #include "engine/ecs/ComponentRegistry.h"
@@ -122,6 +123,7 @@ using engine::Sheet;
 using engine::SpriteAssetComponent;
 using engine::Vec2f;
 using engine::VelocityComponent;
+namespace Boxes = engine::Boxes;
 
 namespace
 {
@@ -259,7 +261,7 @@ namespace
             SceneSpawner::spawnEntities(scene, world, f.content.prefabs);
             for (const EntityID id : world.collect<CollisionComponent>())
                 if (world.get<CollisionComponent>(id)->solid && !world.has<WanderAIComponent>(id))
-                    solids.push_back(*TriggerContacts::boxOf(world, id));
+                    solids.push_back(*Boxes::boxOf(world, id));
         }
 
         AABB playerAt(float x, float y) const { return box.resolve(x, y); }
@@ -1396,7 +1398,7 @@ TEST_SUITE("ShippedContent")
         for (const EntityID id : world.collect<CollisionComponent>())
             if (world.get<CollisionComponent>(id)->solid && !world.has<CreatureComponent>(id) &&
                 !world.has<NpcComponent>(id))
-                props.push_back(*TriggerContacts::boxOf(world, id));
+                props.push_back(*Boxes::boxOf(world, id));
         REQUIRE_FALSE(props.empty());
         // Opponents don't walk round anything, so nothing at all stands in the field, not only at the places.
         for (const AABB &prop : props)
@@ -1433,7 +1435,7 @@ TEST_SUITE("ShippedContent")
         SceneSpawner::spawnEntities(forest, world, f.content.prefabs);
         const std::vector<EntityID> leaders = world.collect<TeamComponent>();
         REQUIRE(leaders.size() == 1);
-        const auto box = TriggerContacts::boxOf(world, leaders[0]);
+        const auto box = Boxes::boxOf(world, leaders[0]);
         REQUIRE(box.has_value());
         CHECK(forest.map.inBounds(*box));
         for (const EntityID other : world.collect<CollisionComponent>())
@@ -1441,7 +1443,7 @@ TEST_SUITE("ShippedContent")
             if (other == leaders[0] || !world.get<CollisionComponent>(other)->solid)
                 continue;
             CAPTURE(other.index);
-            CHECK_FALSE(box->intersects(*TriggerContacts::boxOf(world, other)));
+            CHECK_FALSE(box->intersects(*Boxes::boxOf(world, other)));
         }
 
         // Whoever talks to it stands right beside it: a tile more than the ambush's radius is plenty.
@@ -1823,7 +1825,7 @@ TEST_SUITE("ShippedContent")
             std::vector<Warp> warps;
             world.each<WarpComponent>([&](EntityID e, const WarpComponent &warp)
             {
-                const auto box = TriggerContacts::boxOf(world, e);
+                const auto box = Boxes::boxOf(world, e);
                 REQUIRE(box.has_value());
                 warps.push_back({warp.sceneId, warp.spawn, *box});
             });
@@ -1833,7 +1835,7 @@ TEST_SUITE("ShippedContent")
         {
             const SpawnPoint at = f.scene(scene).spawns.at(spawn);
             const EntityID player = f.content.prefabs.spawn(f.registry, f.content.player, Vec2f{at.x, at.y});
-            const auto box = TriggerContacts::boxOf(f.registry, player);
+            const auto box = Boxes::boxOf(f.registry, player);
             REQUIRE(box.has_value());
             return *box;
         };
@@ -1861,7 +1863,7 @@ TEST_SUITE("ShippedContent")
             const Standing standing{f, sceneId};
             std::vector<AABB> goals;
             for (const EntityID id : standing.world.collect<WarpComponent>())
-                goals.push_back(*TriggerContacts::boxOf(standing.world, id));
+                goals.push_back(*Boxes::boxOf(standing.world, id));
             for (const auto &[name, spawn] : standing.scene.spawns)
             {
                 CAPTURE(name);
@@ -1932,7 +1934,7 @@ TEST_SUITE("ShippedContent")
                 CHECK(standing.isFree(at));
                 goals.push_back(at);
             }
-            const auto add = [&](EntityID id) { goals.push_back(*TriggerContacts::boxOf(standing.world, id)); };
+            const auto add = [&](EntityID id) { goals.push_back(*Boxes::boxOf(standing.world, id)); };
             std::ranges::for_each(standing.world.collect<WarpComponent>(), add);
             const auto lying = standing.world.collect<WorldItemComponent>();
             items += static_cast<int>(lying.size());
@@ -1990,7 +1992,7 @@ TEST_SUITE("ShippedContent")
                 const SpawnPoint at = f.scene(warp.sceneId).spawns.at(warp.spawn);
                 const Registry &target = worlds.at(warp.sceneId);
                 for (const EntityID other : target.collect<WarpComponent>())
-                    CHECK_FALSE(TriggerContacts::boxOf(target, other)->intersects(box.resolve(at.x, at.y)));
+                    CHECK_FALSE(Boxes::boxOf(target, other)->intersects(box.resolve(at.x, at.y)));
             });
     }
 
@@ -2043,7 +2045,7 @@ TEST_SUITE("ShippedContent")
             const float height = scene.map.getHeight() * scene.map.getTileSize();
             for (const EntityID id : world.collect<WarpComponent>())
             {
-                const AABB box = *TriggerContacts::boxOf(world, id);
+                const AABB box = *Boxes::boxOf(world, id);
                 const float x = box.x + box.width / 2.f;
                 const float y = box.y + box.height / 2.f;
                 const std::vector<std::pair<float, std::string>> edges{
@@ -2071,7 +2073,7 @@ TEST_SUITE("ShippedContent")
             for (const EntityID wild : world.collect<WildComponent>())
             {
                 ++wilds;
-                const auto box = TriggerContacts::boxOf(world, wild);
+                const auto box = Boxes::boxOf(world, wild);
                 REQUIRE(box.has_value());
                 CHECK(map.inBounds(*box));
                 if (kindOf(world.get<LocomotionComponent>(wild)->mode) != LocomotionKind::Flying)
@@ -2080,7 +2082,7 @@ TEST_SUITE("ShippedContent")
                 {
                     if (other == wild || !world.get<CollisionComponent>(other)->solid)
                         continue;
-                    const auto otherBox = TriggerContacts::boxOf(world, other);
+                    const auto otherBox = Boxes::boxOf(world, other);
                     REQUIRE(otherBox.has_value());
                     CAPTURE(other.index);
                     CHECK_FALSE(box->intersects(*otherBox));

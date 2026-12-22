@@ -1,9 +1,8 @@
 #pragma once
 #include <optional>
 #include "engine/ecs/Registry.h"
-#include "engine/ecs/components/CollisionComponent.h"
-#include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
+#include "engine/physics/Boxes.h"
 
 namespace pokemon_rpg
 {
@@ -39,16 +38,6 @@ namespace TriggerContacts
         return entered;
     }
 
-    // The entity's collision box in the world, if it has one.
-    inline std::optional<engine::AABB> boxOf(const engine::Registry &registry, engine::EntityID id)
-    {
-        const auto *pos = registry.get<engine::PositionComponent>(id);
-        const auto *collision = registry.get<engine::CollisionComponent>(id);
-        if (!pos || !collision)
-            return std::nullopt;
-        return collision->resolve(pos->x, pos->y);
-    }
-
     // Updates the contact of every T whose `contactOf(T &)` isn't null (T's
     // without one aren't triggers) against the player's box, and returns the
     // lowest id of those the player entered this step, or NullEntity. Nothing
@@ -57,7 +46,7 @@ namespace TriggerContacts
     template <typename T, typename ContactOf>
     engine::EntityID update(engine::Registry &registry, engine::EntityID player, ContactOf contactOf)
     {
-        const std::optional<engine::AABB> playerBox = boxOf(registry, player);
+        const std::optional<engine::AABB> playerBox = engine::Boxes::boxOf(registry, player);
         if (!playerBox)
             return engine::NullEntity;
 
@@ -67,7 +56,7 @@ namespace TriggerContacts
             TriggerContact *contact = contactOf(component);
             if (!contact || id == player)
                 return;
-            const std::optional<engine::AABB> box = boxOf(registry, id);
+            const std::optional<engine::AABB> box = engine::Boxes::boxOf(registry, id);
             if (!box || !enter(*contact, playerBox->intersects(*box)))
                 return;
             if (first == engine::NullEntity || id.index < first.index ||

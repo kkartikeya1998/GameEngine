@@ -7,6 +7,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/math/AABB.h"
 #include "engine/math/Rect.h"
+#include "engine/physics/Volume.h"
 #include "engine/render/RenderLayer.h"
 #include "engine/render/RenderSystem.h"
 #include "pokemon_rpg/ecs/actor/ActionComponent.h"
@@ -23,7 +24,6 @@
 #include "pokemon_rpg/ecs/battle/WaveSystem.h"
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/state/BattleAreaRenderer.h"
-#include "pokemon_rpg/world/Volume.h"
 
 namespace pokemon_rpg
 {
@@ -36,6 +36,8 @@ using engine::Registry;
 using engine::RenderLayer;
 using engine::RenderSystem;
 using engine::Vec2f;
+using engine::ZSpan;
+using engine::kUnbounded;
 
 namespace
 {

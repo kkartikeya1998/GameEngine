@@ -245,7 +245,7 @@ most `maxFixedSteps` = 5):
 | 4 | `PipeSpawn` | One pair per `pipeSpacing` scrolled; the gap centre from `Random`. |
 | 5 | `VelocityIntegration` | Engine system: moves the bird and the pipes. |
 | 6 | `Score` | Bird centre past a bottom pipe's right edge: `scored`, publishes `PipePassed`. |
-| 7 | `Crash` | Ground, ceiling or pipe overlap: bird dead, publishes `BirdCrashed` once. |
+| 7 | `Crash` | Ground, ceiling or pipe overlap (`engine::Boxes::boxOf`): bird dead, publishes `BirdCrashed` once. |
 | 8 | `PipeCleanup` | Destroys pipes fully left of the screen (`collect`, then `destroy`). |
 
 Then `FlappyGame::onFrameEnd` dispatches the bus: the session's subscriptions call `ScoreService::addPoint` /
