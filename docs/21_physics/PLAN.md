@@ -193,6 +193,7 @@ PH01 → PH02 → PH03, then PH04, PH05 and PH06 in any order. PH07 needs PH05. 
 ## Next: Mover
 
 Not planned in detail yet: its steps get their own plan once this one is done. This is the outline the steps above are cut for.
+A proposal that would replace it, with a smaller design: [docs/22_mover](../22_mover/README.md) (2026-12-22, not decided).
 
 | Mover needs | Prepared by |
 |---|---|
