@@ -133,18 +133,24 @@ One step of a mover in the RPG, along one axis:
 sequenceDiagram
     participant MS as "MovementSystem"
     participant B as "Boxes"
+    participant SR as "StepRules"
     participant NQ as "INavigationQuery (SessionNavigation)"
     participant CQ as "CollisionQuery"
 
     MS->>B: volumeOf(collider, x + dx, y, z)
     B-->>MS: Volume
-    MS->>NQ: isStepBlocked(here, there, id)
+    MS->>SR: isFree(navigation, here, there, id, modes)
+    SR->>NQ: inBounds(there), isPassable(there, modes)
+    Note over SR,NQ: a no ends it here
+    SR->>NQ: isStepBlocked(here, there, id)
     NQ->>CQ: isAreaBlocked(registry, index, there, id, here)
     loop "every candidate of the spatial index"
         CQ->>B: volumeOf(its collider, its position, its z)
         CQ->>CQ: intersects, then BodyRules
     end
-    CQ-->>MS: blocked or not
+    CQ-->>NQ: blocked or not
+    NQ-->>SR: blocked or not
+    SR-->>MS: free or not
 ```
 
 A query of the `SpatialIndex`:
