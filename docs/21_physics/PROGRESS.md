@@ -2,15 +2,9 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: the owner's tests of PH07, then the plan is finished
+## Next step: none, the plan is finished
 
-PH01 to PH06 are done and their tests pass (owner). PH07, the last step, is committed; both builds have no warnings. Its tests and the smoke test are the owner's to run:
-
-- `build-debug\engine\tests\engine_tests.exe` and `build-debug\games\flappy\tests\flappy_tests.exe`.
-- 7 and 8 of the smoke test in [PLAN.md](PLAN.md#smoke-test): `build-debug\Flappy.exe`. A flap feels as before, a crashed bird stays where it hit, no `ERROR` or `FATAL` in the log.
-
-**Once they pass**, set PH07 to `done` and say that the plan is finished, in: the status at the top of PLAN.md and of `README.md`, the row of ARCHITECTURE.md's list of documents ("in progress"), and the skill (no plan runs). Commit `[Docs] PH07 tests pass, the plan is finished`.
-The likely next plan is Mover: its outline is in [PLAN.md](PLAN.md#next-mover), and what to decide first is at its end.
+PH01 to PH07 are done and their tests pass (owner, 2026-12-22). The likely next plan is Mover: its outline is in [PLAN.md](PLAN.md#next-mover), and what to decide first is at its end.
 
 ## Status
 
@@ -24,7 +18,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | PH04 | Sweeps and shapes ⚑ | done | `7a6be07b` | 2026-12-22 | No behaviour change. 3 new test cases; 7 moved to `engine_tests`. The tests pass (owner) |
 | PH05 | One place for arcs ⚑ | done | `597a8d4c` | 2026-12-22 | No behaviour change. 2 new test cases; the check of `arcOf` moved to `engine_tests`. The tests pass (owner) |
 | PH06 | The spatial grid ⚑ | done | `421b269e` | 2026-12-22 | No behaviour change. No new test case; 10 moved to `engine_tests`. The tests pass (owner) |
-| PH07 | One law of falling ⚑ | done, tests pending | `af9fbb32` | 2026-12-22 | Behaviour change in Flappy: about 4 px less in the first fall. 3 new test cases, 1 extended |
+| PH07 | One law of falling ⚑ | done | `af9fbb32` | 2026-12-22 | Behaviour change in Flappy: about 4 px less in the first fall. 3 new test cases, 1 extended. The tests pass (owner) |
 
 ## Working rules
 
@@ -45,6 +39,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | PH07 | The owner ran the tests: they pass. The plan is finished. No code changed |
 | 2026-12-22 | PH07 | `Ballistics::Fall` and `step`; Flappy's `GravitySystem` moves the bird by it, `VelocityIntegration` only the pipes; `flapSpeed` 552.5. A small program outside the repo compared the old and the new way at 120 steps/s: a flap rises 84.79 px in both and differs by at most 0.01 px in the second after it; the first fall is 3.75 px shorter after half a second. The flap's height is tested through the whole schedule, as only that shows a bird that moves twice. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH06 | The owner ran the tests: they pass. `game.log` of that run has no warning or error. The handover for PH07 checked against the source. No code changed |
 | 2026-12-22 | PH06 | The owner ran the tests of PH05: they pass. `SpatialIndex` in `engine/physics`; the RPG names it as `engine::SpatialIndex`. No test changed but for names. The description of a query moved from `game-world.md` to `engine-physics.md`. Debug and Release build without warnings; tests and game not run (owner) |
