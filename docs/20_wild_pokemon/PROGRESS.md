@@ -6,11 +6,21 @@ Shared state across sessions. **Read this first** in every session, and **update
 
 On the branch `wild_pokemon`. WP01 to WP12 are done: the owner's tests pass, and the team fights work in the game.
 
-**What** ([PLAN.md](PLAN.md#part-4-the-team)), size S: played from the start, the levels, how many balls lie about, how long a battle takes; `docs/01_architecture`, FORMAT, a README on adding a Pokemon to a biome, the skill's recipes.
+**Done:** the README with how to add a Pokemon to a biome, the skill's recipes, `docs/01_architecture`, FORMAT, and the health bar at the top edge of a map (D232). The tests for D232 haven't been run.
 
-**Known already:**
-- **One large Pokemon at the top edge of a map** is drawn past it (below, from WP02). It was meant for WP12 and wasn't done there.
-- **D231** is the session's proposal; the owner hasn't answered it.
+**Open, for the owner:** the levels. Calculated from the species, moves and maps with a script (each hit lands three times in four, half of the opponents' do; a human will differ), the Squirtle is too strong too soon:
+
+| Beats | `experience.scale` | After `viridian_forest` | Countryside (wild: 4–8) | Volcano (wild: 10–13) |
+|---|---|---|---|---|
+| all | 1 (now) | 11 | 13 | 23 |
+| half | 1 (now) | 9 | 11 | 19 |
+| all | 0.35 | 8 | 10 | 17 |
+| half | 0.35 | 7 | 8 | 14 |
+
+- **A fight** takes 2 to 4 s against one, at any of these scales. From the countryside on it costs 1 to 2 % of the HP now, and 1 to 8 % with 0.35.
+- **Proposed:** 0.35. The test "the wins over the wild starters of one round trip..." in `ShippedContentTests` asks for the first evolution within that trip, so it changes too.
+- **Balls:** 10 from the fox and 10 on the ground, for a team of six: enough. All items on the ground are back when a map is entered again.
+- **D231 and D232** are the session's proposals.
 
 ## Status
 
@@ -49,7 +59,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | WP05 | A Dragonair or an Onix as the player doesn't fit on some arrivals of the old `route_1` (`from_viridian_forest`). The game moves who doesn't fit to a free place within a tile; `preview_scene.py --check` says it without failing | Looked at in WP07: of all 70 at all arrivals, ten don't fit exactly and are moved by at most 9 px. A test holds it below a quarter of a tile |
 | WP04 | Sentret stands on its tail and walks on all fours, so its health bar floats 0.32 tiles above its head while it walks (Charmeleon's 0.24, most others' below 0.15). One anchor per clip would be C++; left as it is | – |
 | WP08 | `ctest` never runs the 88 test cases with a `;` in their name (86 of the game's, 2 of the engine's) and reports them as passed: CMake splits the name there, and doctest finds no case for either half. The test programs themselves run them all | Fixed before WP10 (`c01efaad`), as the owner agreed: the 85 there were left are renamed, and `tools/check_test_names.cmake` fails the build on such a name |
-| WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team. No wild one starts near the edge | WP13 (not done in WP12) |
+| WP02 | A large Pokemon at the top edge of a map is drawn past it, and so is its health bar: an Onix is 1.3 tiles tall. In the Politoed's field that is a matter of who the player is, once there is a team. No wild one starts near the edge | The bar and the damage stay on the map since WP13 (D232); the head is still cut off |
 
 ## Session log
 
@@ -57,6 +67,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | WP13 | The owner's tests pass for WP12 and the game works. The way through all maps was calculated, not played: too much exp. The top edge measured for all maps, and the bars kept inside. The README and the recipes. Debug and Release build without warnings; the new tests weren't run |
 | 2026-12-22 | WP12 | The next of the team comes in. The entity stays the player's, so the director needs only a port to the team. Found while writing it: exp is given when events are delivered, and a frame can have several steps, so the change of places waits for that. Debug and Release build without warnings; the owner's first run failed in one test, whose own attack pulled the Pokemon to the left (`d122804c`). The owner's tests pass now, and the game works |
 | 2026-12-22 | WP11 | T opens the team's screen. Both open questions went as proposed (D230). The engine drew sprites in the world only, so `RenderSystem::submit` can draw on the screen now. The layout was looked at in a picture made by a script with the game's font and art, not in the game. Debug and Release build without warnings; the owner's tests pass and the screen works in the game |
 | 2026-12-22 | WP10 | Who is hit in a battle is caught, a reserve too. The owner gave the line and agreed to the reserve and to repairing `ctest` first, which now lists every test case. The battle waits until the ball lies still, as after a faint. Debug and Release build without warnings; the owner's first `ctest` run failed in one test of 1556, which expected a ball to fly on under an overlay in a battle, where everything is held. The test is corrected; the game wasn't wrong. The owner's tests pass now, and the game works |
