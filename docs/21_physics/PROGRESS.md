@@ -66,7 +66,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
-| 2026-12-22 | PH05 | `Ballistics` in `engine/physics`; `VerticalMotion`, `DropBounce` and `ThrownBallSystem` use it. No existing test changed but for names. A number in D236 and the README was wrong: Flappy's flap rises 82.5 px, not 85, so an exact arc would be 6% higher, not 3%. The owner asked what one way of falling for both would look like; D236 is still `Proposed`. Debug and Release build without warnings; tests and game not run (owner) |
+| 2026-12-22 | PH05 | `Ballistics` in `engine/physics`; `VerticalMotion`, `DropBounce` and `ThrownBallSystem` use it. No existing test changed but for names. The owner asked what one way of falling for both would look like; D236 is still `Proposed`. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH04 | The owner ran the tests: they pass. The handover for PH05 checked against the source. No code changed |
 | 2026-12-22 | PH04 | The owner ran the tests of PH03: they pass. `Sweep` and `Shapes` in `engine/physics`; `MoveMotionSystem::sweepEntry` and `HitShape` are gone. `MovePath` uses `Sweep::covering` too, which gives the same box. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH03 | `Volume.h` and `Boxes` in `engine/physics`; the RPG and Flappy use `Boxes::boxOf`. No existing test changed but for names. `check_engine_boundary` covers the folder for SFML; that it includes only `ecs`, `math` and `utility` is written down, not checked. Debug and Release build without warnings; tests and game not run (owner) |

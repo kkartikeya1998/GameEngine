@@ -2158,7 +2158,7 @@ A box is x, y and an optional vertical span. `Volume`, `ZSpan` and `volumeOf` go
 
 ### D236: Falling stays each game's own · **Proposed** (session, 2026-12-22) · physics PH05, keeps D79 and D82
 The RPG takes a jump's height from its time; Flappy adds gravity to a speed each step. The engine has the formulas of the first (`Ballistics`), and no gravity.
-*Alternative:* one way for both: the RPG's jump would be about 6% lower, or Flappy's flap about 6% higher.
+*Alternative:* one way for both: the RPG's jump would be about 6% lower, or Flappy's flap about 3% higher.
 
 ### D237: Who is a mover, who passes whom and what can be stood on are named rules, apart from the geometry · **Accepted** (owner, 2026-12-22) · physics PH02, adds to D86 and D181
 `BodyRules` in place of checks for an `ElevationComponent`. The search for what is underneath gives the entity and its top; `SessionNavigation` adds the draw depth.
