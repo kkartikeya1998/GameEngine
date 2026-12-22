@@ -2,48 +2,49 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: PH01, one place for how high somebody is
+## Next step: PH02, the rules of who stops whom get names
 
-Handover, 2026-12-22. No code has changed yet. The branch `physics` exists, from `main` at `251a7e60`, and holds only these documents.
+Handover, 2026-12-22. PH01 is committed and both builds have no new warnings. **The owner hasn't run its tests or the game yet:**
+
+```powershell
+build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe
+build-debug\PokemonRPG.exe
+```
+
+Of the plan's smoke test: 1, 2, 3 and 7. If something fails, it comes before PH02.
 
 **Before the code**
-1. Read PH01 and *The code* in [PLAN.md](PLAN.md), and D235.
-2. `git status` is clean, on `physics`. Build Debug and Release as the baseline.
-3. Set PH01 to `in progress` below. Point the table in the skill `rpg-engine-dev` (§1, "No plan runs") at this plan; the skill isn't in git.
+1. Read PH02 and *The code* in [PLAN.md](PLAN.md), and D237 (with D86 and D181).
+2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH02 to `in progress` below.
 
 **The new code**
-- `ecs/movement/ElevationQuery.h`: `ElevationQuery::zOf(registry, id)`, inline as `BattleQuery` is, so it has no source file.
-- `ecs/collision/CollisionQuery.h`: `bodyOf(registry, id)`, an `optional<Volume>`. None without a `PositionComponent`; without a collider a point that reaches every height, as `volumeOf` gives for a null collider.
+- `ecs/collision/BodyRules.h` and `.cpp` (into the game's `CMakeLists.txt`): `isMover`, `passEachOther`, `canStandOn`.
+- `CollisionQuery::Support` and `supportUnder` in place of `floorUnder`: the entity and its top, without a depth.
 
-**The 18 places** (search for `elevation->z : `)
+**The places**
 
 | Place | Becomes |
 |---|---|
-| `CollisionQuery.cpp` (`elevationOf`), `MoveMotionSystem.cpp` and `WaveSystem.cpp` (`zOf`), `FloatingTextSystem.cpp` (`heightOf`) | The private helper goes, its callers use `ElevationQuery::zOf` |
-| `BattleAISystem.cpp` (`isWayClear`), `ConeSystem.cpp`, `ProjectileSystem.cpp`, `CatchEffect.cpp`, `Presence.cpp`, `MoveHitBoxRenderer.cpp`, `AreaHits.h`, `CastWindup.h`, `HeadHeight.h` | `ElevationQuery::zOf` |
-| `ThrownBallSystem.cpp` (`bodyOf`), `OneShotEffect.cpp` (`bodyMiddle`) | `CollisionQuery::bodyOf` |
-| `MovementSystem.cpp`, `GameplayRenderer.cpp` (twice) | **Stay:** they use the rest of the component too |
-
-Then `BattleAISystem.cpp`'s `boxOf` becomes the footprint of `bodyOf`: the same box, also for one without a collider or a position.
+| `CollisionQuery.cpp`, the private `passEachOther` | `BodyRules::passEachOther`, moved as it is |
+| `CollisionQuery.cpp`, `isAreaBlocked`'s last line | `BodyRules::isMover(registry, id)` |
+| `CollisionQuery.cpp`, `floorUnder`'s check of solid and mover | `BodyRules::canStandOn` |
+| `MovePath.cpp`, `firstObstacle` | `BodyRules::isMover`; its check for a `CombatantComponent` stays |
+| `SessionNavigation::floorUnder` | Makes the `Floor` from `supportUnder`; the draw depth (`spriteDepth`, else the position's y) moves here |
 
 **Watch out**
-- `ThrownBallSystem::eachBody` goes on walking `ElevationComponent`, `PositionComponent` and `CollisionComponent`. Another walk could change which of two Pokemon is hit.
-- `has<ElevationComponent>` as "is a Pokemon" isn't touched here: that is PH02.
-- `MovementAnimationSystem`, `CreatureAISystem`, `ActorRules`, `BattleStage`, `ShadowRenderer` and `MoveEffectSystem` read other parts of the elevation, and stay.
-- Drop the `ElevationComponent.h` include where nothing else needs it.
+- `ThrownBallSystem::eachBody` goes on walking the elevations. Add the comment that the order decides which of two is hit.
+- `supportUnder` keeps the strict `top > best so far`, from 0: the first of two equal tops wins, and the ground wins at 0.
+- Without a support the depth is the default `Floor`'s, minus infinity.
+- `PlayerCarryOver`'s `has<ElevationComponent>` asks whether to add one, not whether it is a mover. It stays.
+- `CollisionQuery.cpp` may need neither `ElevationComponent.h`, `BattleQuery.h`, `SpriteDepth.h` nor `SpriteAssetComponent.h` afterwards.
 
 **Tests**
-- New: `ElevationQueryTests.cpp` (with and without an elevation), listed in the tests' `CMakeLists.txt`. `bodyOf` in `CollisionQueryTests.cpp`: at a height, without a collider, without a position.
-- All others pass without a change. If one needs a change, something behaves differently: stop and look.
-- For the owner to run, from PowerShell, all suites and then the game:
-  ```powershell
-  build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe
-  build-debug\PokemonRPG.exe
-  ```
-  Of the plan's smoke test: 1, 2, 3 and 7.
+- New: `BodyRulesTests.cpp`, listed in the tests' `CMakeLists.txt`.
+- `CollisionQueryTests`: two cases call `floorUnder` ("floorUnder is the highest finite top..." and "a mover's top is no floor..."). They ask for the entity and its top. The two checks of the depth of a real support (the fence's sprite, the crate's y) move to `SessionNavigationTests`, with the ground's.
+- The other files that name `floorUnder` are fakes of `INavigationQuery` and don't change.
 
-**Done when** both builds have no new warnings, a search for `elevation->z : ` finds only the three that stay, and `game-ecs.md` names the two functions.
-Commit `[Physics PH01] One place for how high somebody is`, then `[Docs] PH01 done, tests pending`, and write the handover for PH02 here.
+**Done when** both builds have no new warnings, a search for `has<ElevationComponent>` finds only `BodyRules.cpp` and `PlayerCarryOver.cpp`, and `game-ecs.md` and `game-session.md` are right.
+Commit `[Physics PH02] The rules of who stops whom get names`, then `[Docs] PH02 done, tests pending`, and write the handover for PH03 here.
 
 ## Status
 
@@ -51,7 +52,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| PH01 | One place for how high somebody is | todo | | | |
+| PH01 | One place for how high somebody is | done, tests pending | `2ec98c5c` | 2026-12-22 | No behaviour change. 4 new test cases |
 | PH02 | The rules of who stops whom get names | todo | | | |
 | PH03 | `engine/physics`: volumes and boxes ⚑ | todo | | | |
 | PH04 | Sweeps and shapes ⚑ | todo | | | |
@@ -77,4 +78,5 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | PH01 | `ElevationQuery::zOf` and `CollisionQuery::bodyOf` in place of 15 of the 18 lookups; the other three stay, as planned. No existing test changed. Debug and Release build without new warnings; tests and game not run (owner) |
 | 2026-12-22 | Planning | The analysis, then the plan, cut so that Mover can follow (owner). D234–D238. No code changed, nothing built, no tests run |
