@@ -2,49 +2,46 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: PH02, the rules of who stops whom get names
+## Next step: PH03, `engine/physics`: volumes and boxes ⚑
 
-Handover, 2026-12-22. PH01 is committed and both builds have no new warnings. **The owner hasn't run its tests or the game yet:**
+Handover, 2026-12-22. PH02 is committed and both builds have no new warnings. **The owner hasn't run its tests or the game yet:**
 
 ```powershell
 build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe
 build-debug\PokemonRPG.exe
 ```
 
-Of the plan's smoke test: 1, 2, 3 and 7. If something fails, it comes before PH02.
+Of the plan's smoke test: 1, 2, 4 and 7. If something fails, it comes before PH03.
 
 **Before the code**
-1. Read PH02 and *The code* in [PLAN.md](PLAN.md), and D237 (with D86 and D181).
-2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH02 to `in progress` below.
+1. Read PH03, *Invariants* and *The code* in [PLAN.md](PLAN.md), and D234 and D235. The step is ⚑: it adds to the engine's public API, as written there.
+2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH03 to `in progress` below.
 
-**The new code**
-- `ecs/collision/BodyRules.h` and `.cpp` (into the game's `CMakeLists.txt`): `isMover`, `passEachOther`, `canStandOn`.
-- `CollisionQuery::Support` and `supportUnder` in place of `floorUnder`: the entity and its top, without a depth.
+**The new code**, in `engine/include/engine/physics/` and `engine/src/physics/` (new folders; the source goes into the engine's `CMakeLists.txt`)
+- `Volume.h`: `ZSpan`, `Volume` and `kUnbounded`, moved with `git mv` from the game's `world/Volume.h`.
+- `Boxes.h` and `.cpp`: `spanOf` and both `volumeOf`, moved from `CollisionQuery` without forwarders, and `boxOf`.
 
 **The places**
 
 | Place | Becomes |
 |---|---|
-| `CollisionQuery.cpp`, the private `passEachOther` | `BodyRules::passEachOther`, moved as it is |
-| `CollisionQuery.cpp`, `isAreaBlocked`'s last line | `BodyRules::isMover(registry, id)` |
-| `CollisionQuery.cpp`, `floorUnder`'s check of solid and mover | `BodyRules::canStandOn` |
-| `MovePath.cpp`, `firstObstacle` | `BodyRules::isMover`; its check for a `CombatantComponent` stays |
-| `SessionNavigation::floorUnder` | Makes the `Floor` from `supportUnder`; the draw depth (`spriteDepth`, else the position's y) moves here |
+| 47 files that name `Volume`, `ZSpan`, `kUnbounded`, `volumeOf` or `spanOf` (21 of them tests, 9 headers), besides `Volume.h` | The new include; `using engine::Volume;` and so on in a `.cpp`, `engine::` in a header |
+| `TriggerContacts::boxOf` (`TriggerContact.h`), its two callers in `InteractionSystem.cpp`, and `GameSessionTests` and `ShippedContentTests` | `engine::Boxes::boxOf` |
+| Flappy's `boxOf` in `Systems.cpp` | `engine::Boxes::boxOf` |
+| `CollisionQuery::bodyOf`, `isAreaBlocked`, `supportUnder` | Stay, and call `Boxes::volumeOf` |
 
 **Watch out**
-- `ThrownBallSystem::eachBody` goes on walking the elevations. Add the comment that the order decides which of two is hit.
-- `supportUnder` keeps the strict `top > best so far`, from 0: the first of two equal tops wins, and the ground wins at 0.
-- Without a support the depth is the default `Floor`'s, minus infinity.
-- `PlayerCarryOver`'s `has<ElevationComponent>` asks whether to add one, not whether it is a mover. It stays.
-- `CollisionQuery.cpp` may need neither `ElevationComponent.h`, `BattleQuery.h`, `SpriteDepth.h` nor `SpriteAssetComponent.h` afterwards.
+- `boxOf` gives none without a collider. Two that look like it are different and stay: `SessionSpatial::boxOf` gives an item a tile, `BattleAISystem`'s private one gives a point.
+- `engine/physics` includes only `engine/ecs`, `engine/math` and `engine/utility`, and nothing else in the engine includes it.
+- The comments of `Volume.h` name `CollisionQuery` and the RPG's height plan: they have to fit the engine.
+- `check_engine_boundary`: `physics` goes into the `foreach(dir ...)` list and into the comment at the top.
 
 **Tests**
-- New: `BodyRulesTests.cpp`, listed in the tests' `CMakeLists.txt`.
-- `CollisionQueryTests`: two cases call `floorUnder` ("floorUnder is the highest finite top..." and "a mover's top is no floor..."). They ask for the entity and its top. The two checks of the depth of a real support (the fence's sprite, the crate's y) move to `SessionNavigationTests`, with the ground's.
-- The other files that name `floorUnder` are fakes of `INavigationQuery` and don't change.
+- `VolumeTests.cpp` moves to `engine/tests` and leaves the game's list. The two cases of `volumeOf` in `CollisionQueryTests` move to a new `BoxesTests.cpp` there. New: `boxOf`, with both components, without a collider, without a position.
+- For the owner, also `engine_tests` and Flappy's tests.
 
-**Done when** both builds have no new warnings, a search for `has<ElevationComponent>` finds only `BodyRules.cpp` and `PlayerCarryOver.cpp`, and `game-ecs.md` and `game-session.md` are right.
-Commit `[Physics PH02] The rules of who stops whom get names`, then `[Docs] PH02 done, tests pending`, and write the handover for PH03 here.
+**Done when** both builds have no new warnings, a search for `CollisionQuery::volumeOf`, `CollisionQuery::spanOf`, `TriggerContacts::boxOf` and `world/Volume.h` finds nothing in the code, and the docs of PH03 in PLAN.md are written.
+Commit `[Physics PH03] engine/physics: volumes and boxes`, then `[Docs] PH03 done, tests pending`, and write the handover for the next step here.
 
 ## Status
 
@@ -52,8 +49,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 
 | Step | Title | Status | Commit | Date | Notes |
 |---|---|---|---|---|---|
-| PH01 | One place for how high somebody is | done, tests pending | `2ec98c5c` | 2026-12-22 | No behaviour change. 4 new test cases |
-| PH02 | The rules of who stops whom get names | todo | | | |
+| PH01 | One place for how high somebody is | done | `2ec98c5c` | 2026-12-22 | No behaviour change. 4 new test cases. The tests pass (owner) |
+| PH02 | The rules of who stops whom get names | done, tests pending | `45ddf570` | 2026-12-22 | No behaviour change. 4 new test cases |
 | PH03 | `engine/physics`: volumes and boxes ⚑ | todo | | | |
 | PH04 | Sweeps and shapes ⚑ | todo | | | |
 | PH05 | One place for arcs ⚑ | todo | | | |
@@ -78,5 +75,6 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | PH02 | The owner ran the tests of PH01: they pass. `BodyRules`; `supportUnder` in place of `floorUnder`; the draw depth is now `SessionNavigation`'s. Two cases of `CollisionQueryTests` ask for the entity and its top, as planned. Debug and Release build without new warnings; tests and game not run (owner) |
 | 2026-12-22 | PH01 | `ElevationQuery::zOf` and `CollisionQuery::bodyOf` in place of 15 of the 18 lookups; the other three stay, as planned. No existing test changed. Debug and Release build without new warnings; tests and game not run (owner) |
 | 2026-12-22 | Planning | The analysis, then the plan, cut so that Mover can follow (owner). D234–D238. No code changed, nothing built, no tests run |
