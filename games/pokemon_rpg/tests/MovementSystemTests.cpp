@@ -326,6 +326,52 @@ TEST_SUITE("MovementSystem")
         CHECK(w.elevation().z == 0.f);
     }
 
+    TEST_CASE("at a prop's outer corner x goes first: it takes the step along x, and y is blocked from there")
+    {
+        JumpWorld w;
+        w.addBox(140.f, 64.f); // x 140..204, y 168..232
+        auto &position = *w.registry.get<PositionComponent>(w.player);
+        position = PositionComponent{131.5f, 167.5f}; // its box ends half a px short of the corner on both axes
+        intentOf(w.registry, w.player).move = {1.f, 1.f}; // 1.18 px each
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, w.hover, JumpWorld::kStep);
+
+        CHECK(position.x == doctest::Approx(131.5f + 100.f / 60.f * 0.70710678f));
+        CHECK(position.y == 167.5f);
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vx > 0.f);
+        CHECK(w.registry.get<VelocityComponent>(w.player)->vy == 0.f);
+    }
+
+    TEST_CASE("in an inner corner, a prop beside it and a wall tile below, it stands")
+    {
+        JumpWorld w;
+        w.addBox(133.f, 64.f); // 1 px right of its box
+        w.map.tile_at(1, 3).setTerrain(TerrainType::Wall); // y from 192 on
+        w.map.tile_at(2, 3).setTerrain(TerrainType::Wall);
+        auto &position = *w.registry.get<PositionComponent>(w.player);
+        position = PositionComponent{124.f, 192.f};
+        intentOf(w.registry, w.player).move = {1.f, 1.f};
+        MovementSystem::update(w.registry, w.player, w.navigation, w.jump, w.hover, JumpWorld::kStep);
+
+        CHECK(position.x == 124.f);
+        CHECK(position.y == 192.f);
+        CHECK(w.registry.get<MovementStateComponent>(w.player)->current == MovementState::Idle);
+    }
+
+    TEST_CASE("it slides along two props side by side without catching where they meet")
+    {
+        JumpWorld w;
+        w.addBox(100.f, 40.f);  // x 100..140, y from 168 on
+        w.addBox(140.f, 160.f); // x 140..300
+        auto &position = *w.registry.get<PositionComponent>(w.player);
+        position = PositionComponent{124.f, 167.5f};
+        intentOf(w.registry, w.player).move = {1.f, 1.f};
+        for (int i = 0; i < 60; ++i)
+            MovementSystem::update(w.registry, w.player, w.navigation, w.jump, w.hover, JumpWorld::kStep);
+
+        CHECK(position.x == doctest::Approx(124.f + 100.f * 0.70710678f)); // a second of it, none lost
+        CHECK(position.y == 167.5f);
+    }
+
     TEST_CASE("a jumper whose feet are above a low box crosses it and lands on the far side")
     {
         JumpWorld w;

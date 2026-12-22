@@ -842,6 +842,49 @@ TEST_SUITE("SessionSchedule")
         CHECK(findsCreature(AABB{pos->x - 1.f, pos->y - 1.f, 2.f, 2.f}));
     }
 
+    TEST_CASE("of two who want the same place the first in the step gets it: the player, then the wanderers in order")
+    {
+        Fixture f;
+        const float T = f.config.tileSize;
+        // A 32 x 32 body that moves 30 px a step.
+        const auto mover = [&f, T](float x)
+        {
+            const EntityID id = f.registry.create();
+            f.registry.add<PositionComponent>(id, x, T * 2.f);
+            f.registry.add<VelocityComponent>(id);
+            f.registry.add<DirectionComponent>(id);
+            f.registry.add<MovementStateComponent>(id);
+            f.registry.add<CollisionComponent>(id, 0.f, 0.f, 32.f, 32.f);
+            f.registry.add<ActorIntentComponent>(id);
+            f.registry.add<FreeMovementComponent>(id, 30.f * 60.f, 1.f);
+            return id;
+        };
+        const auto wander = [&f, T](EntityID id, float targetX)
+        {
+            auto &ai = f.registry.add<WanderAIComponent>(id);
+            ai.state = CreatureState::Moving;
+            ai.targetX = targetX;
+            ai.targetY = T * 2.f;
+        };
+        const auto x = [&f](EntityID id) { return f.registry.get<PositionComponent>(id)->x; };
+        // 40 px between their boxes: room for one step, not for two.
+        const EntityID left = mover(100.f);
+        const EntityID right = mover(172.f);
+        wander(right, 20.f);
+
+        SUBCASE("the player and a wanderer")
+        {
+            f.player = left;
+            f.intent.move = {1.f, 0.f};
+        }
+        SUBCASE("two wanderers") { wander(left, 400.f); }
+        f.step();
+
+        const EntityID first = f.player == left ? left : right; // the pool's order: right wanders first
+        CHECK(x(left) == doctest::Approx(first == left ? 130.f : 100.f));
+        CHECK(x(right) == doctest::Approx(first == left ? 172.f : 142.f));
+    }
+
     TEST_CASE("one who is away sits out the whole schedule, and its ambush waits until the player has been away (D148)")
     {
         Fixture f;

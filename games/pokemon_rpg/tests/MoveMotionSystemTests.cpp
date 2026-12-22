@@ -255,6 +255,26 @@ TEST_SUITE("MoveMotion")
         CHECK(f.at() == kOrigin);
     }
 
+    TEST_CASE("a diagonal dash at a wall stops on its line: it doesn't slide along it")
+    {
+        Fixture f;
+        f.navigation.walls.push_back(AABB{150.f, -200.f, 50.f, 800.f});
+        const float d = 0.70710678f;
+        f.dash({d, d});
+
+        float farthest = 0.f;
+        for (int i = 0; i < 120 && f.dashing(); ++i)
+        {
+            MoveMotionSystem::update(f.registry, f.navigation, f.spatial, f.hits, kDt);
+            CHECK(f.at().y == doctest::Approx(f.at().x)); // out and back
+            farthest = std::max(farthest, f.at().x);
+        }
+        CHECK(farthest <= 142.f); // its box ends at the wall
+        CHECK(farthest > 142.f - 8.f);
+        CHECK(f.hits.empty());
+        CHECK(f.at() == kOrigin);
+    }
+
     TEST_CASE("a dasher no longer a combatant (a fallback: the director interrupts it first) snaps back and stops")
     {
         Fixture f;
