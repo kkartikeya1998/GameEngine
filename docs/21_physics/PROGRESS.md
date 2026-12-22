@@ -2,37 +2,40 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: PH06, the spatial grid ⚑
+## Next step: PH07, one law of falling ⚑
 
-Handover, 2026-12-22. PH01 to PH04 are done and their tests pass (owner). PH05 is built, and **its tests are pending**: ask for the result first.
+Handover, 2026-12-22. PH01 to PH05 are done and their tests pass (owner). PH06 is built, and **its tests are pending**: ask for the result first.
 
-**For the owner to run, for PH05**: `build-debug\engine\tests\engine_tests.exe`, `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe`, then of the smoke test 1, 3 and 7.
+**For the owner to run, for PH06**: `build-debug\engine\tests\engine_tests.exe`, `build-debug\games\pokemon_rpg\tests\pokemon_rpg_tests.exe`, then of the smoke test 1, 4 and 7.
 
 **Before the code**
-1. Read PH06, *Invariants* and *The code* in [PLAN.md](PLAN.md), and D234 and D238. The step is ⚑: `SpatialIndex` joins the engine's public API, as it is. D238 is still `Proposed`: the step follows it unless the owner says otherwise.
-2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH06 to `in progress` below.
+1. Read PH07 and *Invariants* in [PLAN.md](PLAN.md), and D236 (accepted by the owner). The step is ⚑: `Ballistics::Fall` and `step` join the engine's public API, as written there.
+2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH07 to `in progress` below.
 
-**The move**, with `git mv`, unchanged but for the namespace and the includes
+**The places**
 
-| From `games/pokemon_rpg` | To `engine` | CMake |
-|---|---|---|
-| `include/pokemon_rpg/world/SpatialIndex.h` | `include/engine/physics/SpatialIndex.h` | |
-| `src/world/SpatialIndex.cpp` | `src/physics/SpatialIndex.cpp` | out of `games/pokemon_rpg/CMakeLists.txt`, into `engine/CMakeLists.txt` |
-| `tests/SpatialIndexTests.cpp` | `tests/SpatialIndexTests.cpp` | out of `games/pokemon_rpg/tests/CMakeLists.txt`, into `engine/tests/CMakeLists.txt` |
-
-**Who names it** (checked against the source): besides its own two files, 17 headers and 14 sources, and 21 test files besides its own. 15 of the headers forward-declare it inside `namespace pokemon_rpg`: that becomes `namespace engine { class SpatialIndex; }` before it.
+| Place | Becomes |
+|---|---|
+| `engine/physics/Ballistics.h`, `.cpp` | `Fall` and `step`, the code in PLAN.md. The comment at the top says "from the time alone": that holds no longer |
+| `GravitySystem::update`, `games/flappy/src/ecs/Systems.cpp`, and its comment in `Systems.h` | Also asks for the `PositionComponent`: `step({-pos.y, -vel.vy}, gravity, maxFallSpeed, dt)`, and both signs flip back. A dead bird returns early, as now |
+| The comment at the top of `Systems.h` ("Movement itself is the engine's VelocityIntegrationSystem") | Pipes only; the bird by `GravitySystem` |
+| `VelocityIntegration` in `FlappySession.cpp`, and its comment | `VelocityIntegrationSystem::update<BirdComponent>` |
+| `flapSpeed`, in `games/flappy/assets/tuning.json` and `FlappyTuning.h` | 552.5 |
 
 **Watch out**
-- A forward declaration left in `pokemon_rpg` compiles by itself and names another class: the error shows up where it is used, or when linking. Search for `class SpatialIndex;` at the end.
-- The comment at the top of `SpatialIndex.h` names `SessionSpatial` and the session: the engine doesn't name the game, not even in comments.
-- `SessionSpatial` stays in the game (what is indexed, and when).
+- Flappy runs at 120 steps/s (`FlappyConfig::fixedHz`), not the engine's default of 60: 552.5 is right for 120 only.
+- Change `GravitySystem` and `VelocityIntegration` together, or the bird moves twice or not at all.
+- No test compares `tuning.json` with the defaults in `FlappyTuning.h`: change both by hand, or the header goes stale unseen.
+- The schedule's names stay: `FlappySessionTests` lists them.
 - The working copies end their lines in CRLF, and Git Bash's `grep`, `cat` and `sed` hide it; its `sed -i` even turns them into LF.
 - A test's name mustn't have a `;`: the build refuses it.
 
-**Docs**: `engine-physics.md` (the type, the diagram, the sources; its rule 2, "no state": only the `SpatialIndex` holds anything, and its owner fills it), `game-world.md` (its section on the query moves too), `game-session.md`, `docs/01_architecture/README.md` (both rows), `project-overview.md`, ARCHITECTURE.md (§5.5, §9, and the `world/` box of its diagram), the skill (`engine/physics` in its rules).
+**Tests**: as in PLAN.md. The case "Gravity accelerates live birds" in Flappy's `SystemsTests` has no check of the position yet. For the owner to run: `engine_tests.exe`, `build-debug\games\flappy\tests\flappy_tests.exe`, then 7 and 8 of the smoke test.
 
-**Done when** both builds have no new warnings, a search for `world/SpatialIndex` finds nothing in the code, and the docs above are written.
-Commit `[Physics PH06] The spatial grid`, then `[Docs] PH06 done, tests pending`. Then write the handover for PH07 (one law of falling, D236) here: it is the last step.
+**Docs**: `engine-physics.md` (the type, the diagram, its rule 2 as in PLAN.md's invariant 2, and the note that Flappy uses none of `Ballistics` yet), `flappy.md` (the row of the systems, `Gravity` and `VelocityIntegration` in the schedule), the skill (no plan runs).
+
+**Done when** both builds have no new warnings and the docs above are written.
+Commit `[Physics PH07] One law of falling`, then `[Docs] PH07 done, tests pending`. It is the last step: the plan ends with it, once the owner's tests pass.
 
 ## Status
 
@@ -44,8 +47,8 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | PH02 | The rules of who stops whom get names | done | `45ddf570` | 2026-12-22 | No behaviour change. 4 new test cases. The tests pass (owner) |
 | PH03 | `engine/physics`: volumes and boxes ⚑ | done | `cb65b32f` | 2026-12-22 | No behaviour change. 2 new test cases; 6 moved to `engine_tests`. The tests pass (owner) |
 | PH04 | Sweeps and shapes ⚑ | done | `7a6be07b` | 2026-12-22 | No behaviour change. 3 new test cases; 7 moved to `engine_tests`. The tests pass (owner) |
-| PH05 | One place for arcs ⚑ | done, tests pending | `597a8d4c` | 2026-12-22 | No behaviour change. 2 new test cases; the check of `arcOf` moved to `engine_tests` |
-| PH06 | The spatial grid ⚑ | todo | | | |
+| PH05 | One place for arcs ⚑ | done | `597a8d4c` | 2026-12-22 | No behaviour change. 2 new test cases; the check of `arcOf` moved to `engine_tests`. The tests pass (owner) |
+| PH06 | The spatial grid ⚑ | done, tests pending | `421b269e` | 2026-12-22 | No behaviour change. No new test case; 10 moved to `engine_tests` |
 | PH07 | One law of falling ⚑ | todo | | | |
 
 ## Working rules
@@ -67,6 +70,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | PH06 | The owner ran the tests of PH05: they pass. `SpatialIndex` in `engine/physics`; the RPG names it as `engine::SpatialIndex`. No test changed but for names. The description of a query moved from `game-world.md` to `engine-physics.md`. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | Planning | The owner replaced D236: the engine has one law of falling, in two forms. PH07 added for Flappy, after PH06. No code changed |
 | 2026-12-22 | PH05 | `Ballistics` in `engine/physics`; `VerticalMotion`, `DropBounce` and `ThrownBallSystem` use it. No existing test changed but for names. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH04 | The owner ran the tests: they pass. The handover for PH05 checked against the source. No code changed |
