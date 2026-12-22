@@ -7,7 +7,7 @@
 #include "engine/ecs/components/PositionComponent.h"
 #include "engine/physics/Boxes.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
-#include "pokemon_rpg/world/INavigationQuery.h"
+#include "pokemon_rpg/ecs/movement/StepRules.h"
 
 namespace pokemon_rpg
 {
@@ -16,7 +16,6 @@ using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
-using engine::Volume;
 namespace Boxes = engine::Boxes;
 
 namespace
@@ -24,9 +23,7 @@ namespace
     bool isFree(const INavigationQuery &navigation, const CollisionComponent &collider, Vec2f at, EntityID self,
                 Traversal traversal, float z)
     {
-        const Volume volume = Boxes::volumeOf(collider, at.x, at.y, z);
-        return navigation.inBounds(volume.footprint) && navigation.isPassable(volume.footprint, traversal) &&
-               !navigation.isBlocked(volume, self);
+        return StepRules::isFree(navigation, Boxes::volumeOf(collider, at.x, at.y, z), self, traversal);
     }
 }
 

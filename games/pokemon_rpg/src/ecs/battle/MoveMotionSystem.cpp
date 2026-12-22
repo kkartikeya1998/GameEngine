@@ -20,7 +20,7 @@
 #include "pokemon_rpg/ecs/movement/ElevationQuery.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
 #include "pokemon_rpg/ecs/movement/MovementStateComponent.h"
-#include "pokemon_rpg/world/INavigationQuery.h"
+#include "pokemon_rpg/ecs/movement/StepRules.h"
 
 namespace pokemon_rpg
 {
@@ -119,16 +119,6 @@ namespace
         return best;
     }
 
-    // Whether the dasher's footprint `box`, with its collider's span at z, is on the map, on passable tiles
-    // and in nobody's way, coming from `from`.
-    bool isFree(const INavigationQuery &navigation, const AABB &from, const AABB &box, const CollisionComponent *collision, float z,
-                EntityID self, Traversal modes)
-    {
-        return navigation.inBounds(box) && navigation.isPassable(box, modes) &&
-               !navigation.isStepBlocked(Volume{from, Boxes::spanOf(collision, z)},
-                                         Volume{box, Boxes::spanOf(collision, z)}, self);
-    }
-
     void advanceOut(Registry &registry, const INavigationQuery &navigation, SpatialIndex &spatial,
                     std::vector<MoveHit> &hits, EntityID id, PositionComponent &pos, DashState &dash,
                     engine::AssetHandle<MoveMetadata> move, BattleSide side, float dt)
@@ -139,6 +129,7 @@ namespace
         // MovementSystem leaves its z alone while it dashes: the reach is measured from there (D114).
         const float z = ElevationQuery::zOf(registry, id);
         const ZSpan hitSpan{z, z + dash.reach};
+        const ZSpan body = Boxes::spanOf(collision, z);
 
         const float step = std::min(dash.speed * dt, dash.maxDistance - dash.travelled);
         // Half the smallest side, so a fast dash can't pass through a collider as thin as its own.
@@ -151,6 +142,8 @@ namespace
             const float d = std::min(subStep, step - done);
             const Vec2f delta{dash.dir.x * d, dash.dir.y * d};
             const AABB from = boxAt(collision, pos.x, pos.y);
+            const auto isFree = [&](const AABB &to)
+            { return StepRules::isFree(navigation, Volume{from, body}, Volume{to, body}, id, modes); };
 
             std::optional<Contact> contact;
             if (collision)
@@ -159,13 +152,12 @@ namespace
             {
                 Vec2f at{pos.x + delta.x * contact->t, pos.y + delta.y * contact->t};
                 // Already touching (t = 0) is a hit even though the boxes overlap.
-                bool reached =
-                    contact->t == 0.f || isFree(navigation, from, boxAt(collision, at.x, at.y), collision, z, id, modes);
+                bool reached = contact->t == 0.f || isFree(boxAt(collision, at.x, at.y));
                 if (!reached)
                 {
                     // A solid target blocks a box that rounding left overlapping it by a hair: stop a hair short.
                     const Vec2f shortOf{at.x - dash.dir.x * kContactSlack, at.y - dash.dir.y * kContactSlack};
-                    if (isFree(navigation, from, boxAt(collision, shortOf.x, shortOf.y), collision, z, id, modes))
+                    if (isFree(boxAt(collision, shortOf.x, shortOf.y)))
                     {
                         at = shortOf;
                         reached = true;
@@ -181,7 +173,7 @@ namespace
                 }
                 turn = true;
             }
-            else if (!isFree(navigation, from, moved(from, delta), collision, z, id, modes))
+            else if (!isFree(moved(from, delta)))
                 turn = true; // a wall, or a body out of reach: stop just before it, no hit
             else
             {

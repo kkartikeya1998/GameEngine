@@ -6,6 +6,7 @@
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
+#include "pokemon_rpg/ecs/movement/StepRules.h"
 
 namespace pokemon_rpg
 {
@@ -86,8 +87,7 @@ namespace
             const float dx = velocity->vx * dt;
             const Volume testX = Boxes::volumeOf(collision, position->x + dx, position->y, z);
             const Volume here = Boxes::volumeOf(collision, position->x, position->y, z);
-            if (!navigation.isStepBlocked(here, testX, id) && navigation.inBounds(testX.footprint) &&
-                navigation.isPassable(testX.footprint, allowedModes))
+            if (StepRules::isFree(navigation, here, testX, id, allowedModes))
             {
                 position->x += dx;
                 moved = true;
@@ -101,8 +101,7 @@ namespace
             const float dy = velocity->vy * dt;
             const Volume testY = Boxes::volumeOf(collision, position->x, position->y + dy, z);
             const Volume here = Boxes::volumeOf(collision, position->x, position->y, z);
-            if (!navigation.isStepBlocked(here, testY, id) && navigation.inBounds(testY.footprint) &&
-                navigation.isPassable(testY.footprint, allowedModes))
+            if (StepRules::isFree(navigation, here, testY, id, allowedModes))
             {
                 position->y += dy;
                 moved = true;
