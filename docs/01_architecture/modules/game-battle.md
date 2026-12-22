@@ -9,7 +9,7 @@ decisions: [docs/05_battle/ARCHITECTURE.md](../../05_battle/ARCHITECTURE.md), D5
 A battle is real-time and takes place in the world (D50). The player's side of it, the controls and the menus, is a screen
 state of its own, `BattleState`, above a `GameplayState` that goes on updating (D179, [game-state-ui](game-state-ui.md)). It takes the place of `ExplorationState`, which has them outside a battle (D199). An interaction script's `battle` step starts
 one between the player and the script's target. Everything else keeps running: the player walks freely, and other
-creatures go on wandering, but leave the battle's circle and stay out of it (§5.7). The player attacks with the keys 1–4, one per move slot, or a right click (the last used move again), aimed at the mouse. The opponent
+creatures go on wandering, but leave the battle's circle and stay out of it (§5.7). The player attacks with left click, right click, E and Q, one per move slot, aimed at the mouse, and switches its Pokemon with 1–6 (§5.9). The opponent
 walks up and tackles on its cooldown. Each hit is damage from stats, the move's category and the types. An opponent
 without HP leaves the battle; a wild one is removed. The battle ends `Won` (no opponent is left), `Lost` (the player's Pokemon
 has no HP and no other of the team can fight, §5.9; all go back to max where they stand), `Fled` (the player is more than 6 tiles from every fighting opponent), `Caught` (the last opponent went into a ball, wild_pokemon WP10) or
@@ -30,7 +30,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | domain | `BattleDirector` (start, `useMove`, `update`, `resolveHits`, the end), `MoveRunner` (motion → its `MotionState`, adds nothing), `DamageCalc`; the ports `IBattleStage` (trainer_battle T01) and `IPlayerTeam` (wild_pokemon WP12); the `BattleStep` handler |
 | events | `BattleStarted`, `CombatantDamaged`, `MoveHadNoEffect` (effect_improvements EI05), `CombatantFainted`, `OpponentDefeated` (group_battle G01), `OpponentSentOut` (trainer_battle T06b), `PlayerSentOut` (wild_pokemon WP12), `BattleEnded` (`BattleOutcome`) |
 | session | `GameSession` owns the director, its `BattleStage` with the `BattleBounds` it writes (trainer_battle T06a, T03), and the hit buffer; the schedule's battle group, which runs only in a battle, and `BattleAftermath`, which ends what one left (battle_state BS02, [game-session](game-session.md) §5.1) |
-| state | `BattleState` (the battle's controls, aim and menus, battle_state BS05) with its `BattleHudRenderer` (what is seen of a battle but the world and the player's HUD, BS06); `AttackCommand(slot)` on keys 1–4, `RepeatAttackCommand` on a right click, the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
+| state | `BattleState` (the battle's controls, aim and menus, battle_state BS05) with its `BattleHudRenderer` (what is seen of a battle but the world and the player's HUD, BS06); `AttackCommand(slot)` on left click, right click, E and Q, `SwitchPokemonCommand(place)` on 1–6 (D233), the aim from `windowToWorld`; `BattleAreaRenderer`, `HealthBarRenderer`, `AimMarkerRenderer`, `DamagePopup`; the HUD: `PlayerHudRenderer` (the player's HP, group_battle G06) and `OpponentListRenderer` (every opponent's name, level and HP, the reserves dimmed, G07); with a venue `BattleFadeRenderer` and `SendOutNotice` (trainer_battle T06b) |
 | assets | `interactions/wild_battle`, `interactions/wild_ambush`, and with a flock's lines `interactions/swarm_battle`, `interactions/swarm_ambush` (group_battle G05, D135); on `route_1` a Bulbasaur (press: Battle or Talk, level 3–5) and a Charmander (proximity, 1.5 tiles, level 3–4); on `viridian_forest` a Charmander (proximity, level 3–5) and a Bulbasaur (press: Battle, level 3–4) (E10), and the swarm `forest_swarm` in the east: four Spearow (proximity, 1.25 tiles, level 2–4) led by a Fearow (press: Battle, level 6–7) (swarm W04, D125; levels D133), which fight together, three at a time (G05); in the west the Politoed (press, level 7) that leads a Charmander (5) and a Bulbasaur (6) in `meadow_field`, with its script `interactions/teams/politoed_battle` (trainer_battle T08, D159) |
 
 ## 2. Important types
@@ -44,7 +44,7 @@ of viridian_forest (T08). All of this page but §5.6 is the open world.
 | `BattlePhase` | `None`, `Intro`, `Fighting`, `SendOut`, `Ending` (battle_state BS02b, D186), `Outro` (trainer_battle T01, D146): `BattleDirector::phase()`, with `phaseProgress()` (0..1) for the fade; `isDecided()` in the last two. Without a venue a battle is `Fighting`, then `Ending`, with a `SendOut` for each of the player's team that comes in (§5.9). §5.3, §5.6. |
 | `BattleVenue` | Where a battle takes place when not simply where it began: `{area, playerPlace, opponentPlace}` (D147). `inField(field, leader)` works the places out for a led team (D152): see §5.6. |
 | `IBattleStage` | The port through which the director has the world make room and be restored: `makeParty`, `enter`, `bringIn`, `takeOut`, `leave`, `forget` (D147). Implemented by the session's `BattleStage` (trainer_battle T06a, §5.6); the tests' `TestBattleStage` records the calls. |
-| `IPlayerTeam` | The port through which the next of the player's team comes in (wild_pokemon WP12, D231): `canSendOut`, `sendOut`, `isAnotherOut`, `recover`, `backInOrder`. Implemented by `PartyService`; a director without one lets the player fight alone. §5.9. |
+| `IPlayerTeam` | The port through which the next of the player's team comes in (wild_pokemon WP12, D231): `canSendOut`, `sendOut`, `switchTo` (D233), `isAnotherOut`, `recover`, `backInOrder`. Implemented by `PartyService`; a director without one lets the player fight alone. §5.9. |
 | `DownComponent` | On the player from its Pokemon's faint until the next one is there: it isn't drawn, nor its shadow (`FaintEffect::isHidden`). Empty; added and removed only by the director. |
 | `ReserveComponent` | An opponent that hasn't joined yet (D137, G02). Empty. It isn't a combatant, so it can't be hit, and `useMove` refuses it (`NotInBattle`). Added and removed only by the director. |
 | `CombatantComponent` | Added by the director when someone joins the fight, removed when they leave it. Systems ask `has<CombatantComponent>` to change behaviour: `CreatureAISystem` skips combatants. What the combatant wants this step is its `ActorIntentComponent`'s `attack` (D59, D95). |
@@ -398,7 +398,7 @@ They go on living, but don't get in its way. This is the open world's; in a team
 - The event arrives after the tick. If that tick changed the map, the event's player is gone with the old one, and nothing is dropped on the new one.
 - The item is the prefab `prefabs/items/<item>`; that each has one is checked at load (`SessionContent::checkDrops`). "+1 Potion" over the player says it was picked up (`FeedbackPopups`).
 
-### 5.9 The player's team (wild_pokemon WP12, D217, D218, D231)
+### 5.9 The player's team (wild_pokemon WP12, D217, D218, D231, D233)
 
 The player's entity stays the same one and changes its Pokemon, so the setup, the opponents' target and the camera need no change.
 
@@ -407,10 +407,12 @@ The player's entity stays the same one and changes its Pokemon, so the setup, th
 | Its HP is 0 and another has some (`settle`) | `playerFaints`: a `SendOut` begins, from the start if an opponent's was running, in the open world too. The move is interrupted, the faint's picture is left behind, and the player gets a `DownComponent`, loses its health bar and its intent is held (`PlayerIntent`, `isPlayerDown()`). No attacks, hits or AI turns, as in any `SendOut`; the inventory stays shut |
 | `battle.sendOut` s later | `playerComesIn`: `IPlayerTeam::sendOut` puts the first who waits with HP left in its place, with no cooldowns, and `PlayerSentOut` is published: "Go, Mareep!". An opponent that waits joins in the same step |
 | Another faints | The same again |
+| The player presses 1–6 (`ActorIntentComponent::switchTo`, D233), in `Fighting` | `useSwitch`: `IPlayerTeam::switchTo` puts that one in its place at once, and `PlayerSentOut` is published. The cooldowns stay, slot by slot. Nothing if the one that is out uses a move, is hurt or in the air, if the exp of a defeat isn't given yet, or if that one is out already, has no HP or isn't there. The press isn't kept |
 | Nobody has HP left | `Lost`, everybody at full HP |
 | The battle is decided | `recover`: who has 0 HP stands up with 1 |
 | Everyone is released (`disband`) | `backInOrder`: who led before leads again and the others wait in their old places, those caught meanwhile behind them |
 
+- **The numbers** are the places of before the battle, 1 being who led, whoever is out: `PartyService` works them out from the changes in `sentOut_`.
 - **Exp** goes to who fights as the opponent faints. `ProgressionService` gives it to the entity when `OpponentDefeated` is delivered, at
   the end of the frame, and a frame can have several steps. So the change of places, the flight and the end of the `Ending` wait for
   the delivery (`expToCome`).

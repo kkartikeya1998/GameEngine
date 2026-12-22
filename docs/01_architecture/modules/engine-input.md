@@ -65,8 +65,8 @@ classDiagram
 
 `MoveCommand` and `GameplayIntent` are game types (`pokemon_rpg/state/`), shown to make the generic `Context` concrete.
 
-`KeyBindings` binds a key or a `MouseButton`. In a battle keys 1–4 attack (`AttackCommand(slot)`, D55), a right click
-repeats the last used move (`RepeatAttackCommand`), and
+`KeyBindings` binds a key or a `MouseButton`. In a battle left click, right click, E and Q attack
+(`AttackCommand(slot)`), 1–6 switch the Pokemon (`SwitchPokemonCommand(place)`, D233), and
 `BattleState` turns `mousePosition()` into the aim with `windowToWorld(pixel, windowSize(), view)`
 ([engine-render](engine-render.md)).
 

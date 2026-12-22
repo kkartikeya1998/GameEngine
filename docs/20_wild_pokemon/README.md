@@ -17,7 +17,7 @@ How the code does it now: [game-domain](../01_architecture/modules/game-domain.m
 
 - **Catching:** the fox in `viridian_forest` gives 10 balls. Who is hit is caught, always, in a battle too; not the Pokemon of a team. A ball
   that misses can be picked up again.
-- **The team:** six with the one you play. The order in the team's screen is the order they come in when one faints.
+- **The team:** six with the one you play. The order in the team's screen is the order they come in when one faints. In a battle 1–6 switch to that one (D233).
 - **After a battle** the leader leads again, and who fainted has 1 HP. If all faint, the battle is lost and all are healed.
 - **Exp** goes to who fights as the opponent faints.
 - **Everybody is back** when a map is entered again.

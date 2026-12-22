@@ -118,7 +118,7 @@ struct OpponentSentOut
 };
 
 /// BattleDirector: the next of `player`'s team is in the field in place of the one that
-/// fainted (wild_pokemon WP12, D231). `player` is the same entity as before and is of `species`
+/// fainted (wild_pokemon WP12, D231), or the one the player switched to (D233). `player` is the same entity as before and is of `species`
 /// now. In any battle, with a venue or not.
 struct PlayerSentOut
 {

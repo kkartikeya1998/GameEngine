@@ -34,8 +34,8 @@ startup with one FATAL line in the log listing every problem.
 Start the game from PowerShell or cmd. From Git Bash it fails to start (`0xc0000139`), because Git's own
 `libstdc++-6.dll` comes first on that shell's `PATH`.
 
-Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, 1–4 to use a move in a battle
-(aimed at the mouse), right click to use the last one again, P to throw a Pokeball at the mouse, T for the team, I for the inventory, Escape to pause.
+Controls: WASD or arrows to move, Left Shift to sprint, Space to jump, E to interact, P to throw a Pokeball at the mouse, T for the team, I for the inventory, Escape to pause.
+In a battle: left click, right click, E and Q use the four moves (aimed at the mouse), and 1–6 switch to that Pokemon of the team.
 
 ## Maps
 

@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <optional>
 
 #include "engine/math/Vec2.h"
 #include "engine/input/ICommand.h"
@@ -73,15 +72,23 @@ private:
     std::size_t slot_;
 };
 
-// Uses the player's last used move again (AttackRequest without a slot), aimed
-// as AttackCommand is.
-class RepeatAttackCommand : public engine::ICommand<GameplayIntent>
+// Has the one at `place` of the player's team (0-5, in the order before the battle)
+// fight on in place of the one that is out (D233).
+class SwitchPokemonCommand : public engine::ICommand<GameplayIntent>
 {
 public:
+    explicit SwitchPokemonCommand(std::size_t place)
+        : place_(place)
+    {
+    }
+
     void execute(GameplayIntent &intent) const override
     {
-        intent.control.attack = AttackRequest{std::nullopt, {}};
+        intent.control.switchTo = place_;
     }
+
+private:
+    std::size_t place_;
 };
 
 // Throws a ball (CaptureService). The aim is filled by the state in control from the

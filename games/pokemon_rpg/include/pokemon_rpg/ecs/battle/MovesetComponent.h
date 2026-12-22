@@ -7,7 +7,7 @@
 
 namespace pokemon_rpg
 {
-// The moves a creature knows, by slot (keys 1–4 use slots 0–3, D55). Added
+// The moves a creature knows, by slot (left click, right click, E and Q use slots 0–3, D233). Added
 // by the "creature" component from its "moves", or its species' moves. The
 // first `count` slots hold a move; the rest are invalid handles.
 struct MovesetComponent

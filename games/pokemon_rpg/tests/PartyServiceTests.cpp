@@ -385,11 +385,41 @@ TEST_SUITE("PartyService")
         CHECK(f.party.release(f.player, 0));
     }
 
+    TEST_CASE("switchTo counts the places of before the battle, whoever is out (D233)")
+    {
+        Fixture f; // a Bulbasaur leads
+        CreatureRecord fainted = f.record("larva", 4);
+        fainted.health.currentHP = 0;
+        REQUIRE(f.party.add(f.player, f.record("charmander", 6)));
+        REQUIRE(f.party.add(f.player, f.record("moth", 9)));
+        REQUIRE(f.party.add(f.player, fainted));
+
+        CHECK_FALSE(f.party.switchTo(f.player, 0).has_value()); // out already
+        CHECK_FALSE(f.party.switchTo(f.player, 3).has_value()); // no HP
+        CHECK_FALSE(f.party.switchTo(f.player, 4).has_value()); // nobody there
+        CHECK_FALSE(f.party.isAnotherOut());
+
+        CHECK(f.party.switchTo(f.player, 1) == f.species("charmander"));
+        CHECK(f.party.switchTo(f.player, 2) == f.species("moth"));
+        CHECK_FALSE(f.party.switchTo(f.player, 2).has_value());
+        CHECK(f.party.switchTo(f.player, 1) == f.species("charmander"));
+        CHECK(f.party.switchTo(f.player, 0) == f.species("bulbasaur"));
+        CHECK(f.party.switchTo(f.player, 2) == f.species("moth"));
+        REQUIRE(f.party.isAnotherOut());
+
+        f.party.backInOrder(f.player);
+        CHECK(f.leader() == f.species("bulbasaur"));
+        CHECK(f.waiting() == Ids{"charmander", "moth", "larva"});
+        CHECK_FALSE(f.party.isAnotherOut());
+    }
+
     TEST_CASE("alone nobody can be sent out")
     {
         Fixture f;
         CHECK_FALSE(f.party.canSendOut(f.player));
         CHECK_FALSE(f.party.sendOut(f.player).has_value());
+        CHECK_FALSE(f.party.switchTo(f.player, 0).has_value());
+        CHECK_FALSE(f.party.switchTo(f.player, 1).has_value());
         CHECK(f.party.ableToFight(f.player) == 1);
         CHECK(f.party.ableToFight(EntityID{}) == 0);
     }

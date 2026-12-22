@@ -63,6 +63,7 @@ using engine::GameClock;
 using engine::IGameState;
 using engine::InputManager;
 using engine::Key;
+using engine::MouseButton;
 using engine::PositionComponent;
 using engine::Registry;
 using engine::RenderSystem;
@@ -127,6 +128,7 @@ namespace
         EntityID timer;
         float timeLeft = 1000.f;    // the timer's, at the last call of steps()
         std::vector<Key> toRelease; // pressed in the last frame
+        std::vector<MouseButton> buttonsToRelease;
 
         Fixture()
         {
@@ -177,8 +179,8 @@ namespace
         }
 
         // One frame of one fixed step as Application runs it, without drawing:
-        // `pressed` go down in it and up in the next.
-        void frame(std::initializer_list<Key> pressed = {})
+        // `pressed` and `clicked` go down in it and up in the next.
+        void frame(std::initializer_list<Key> pressed = {}, std::initializer_list<MouseButton> clicked = {})
         {
             input.beginFrame();
             for (Key key : toRelease)
@@ -186,6 +188,11 @@ namespace
             for (Key key : pressed)
                 input.handleEvent(WindowEvent::KeyPressed{key});
             toRelease = pressed;
+            for (MouseButton button : buttonsToRelease)
+                input.handleEvent(WindowEvent::MouseReleased{button});
+            for (MouseButton button : clicked)
+                input.handleEvent(WindowEvent::MousePressed{button});
+            buttonsToRelease = clicked;
             FrameTime time;
             time.dt = time.fixedDt = 1.0 / 60.0;
             time.fixedSteps = 1;
@@ -333,12 +340,12 @@ TEST_SUITE("BattleState")
         REQUIRE(f.fighting());
         CHECK(f.stack() == Stack{"Gameplay", "Exploration"});
 
-        f.frame({Key::Num1}); // a frame behind: no attack yet, and no harm
+        f.frame({}, {MouseButton::Left}); // a frame behind: no attack yet, and no harm
         CHECK(f.stack() == Stack{"Gameplay", "Battle"});
         CHECK(f.dash() == nullptr);
 
-        f.frame(); // 1 goes up
-        f.frame({Key::Num1});
+        f.frame(); // the button goes up
+        f.frame({}, {MouseButton::Left});
         CHECK(f.dash() != nullptr);
     }
 
@@ -370,12 +377,31 @@ TEST_SUITE("BattleState")
         CHECK(f.stack() == Stack{"Gameplay", "Battle"});
     }
 
+    TEST_CASE("2 switches to the second of the team in a battle and 1 back, and neither does anything outside one (D233)")
+    {
+        Fixture f;
+        const EntityID player = f.session().player();
+        const auto species = [&f, player] { return f.content.assets.idOf(f.registry().get<CreatureComponent>(player)->species); };
+        CreatureRecord::make(f.content.assets, f.content.assets.handle<Species>("bulbasaur"), 5).putOn(f.registry(), player);
+        REQUIRE(f.session().party().add(player, CreatureRecord::make(f.content.assets, f.content.assets.handle<Species>("moth"), 9)));
+        f.frame({Key::Num2});
+        CHECK(species() == "bulbasaur");
+        f.frame();
+
+        f.startBattle();
+        f.frame({Key::Num2});
+        CHECK(species() == "moth");
+        f.frame({Key::Num1});
+        CHECK(species() == "bulbasaur");
+        CHECK(f.dash() == nullptr);
+    }
+
     TEST_CASE("an attack aims at the mouse in the world")
     {
         Fixture f;
         f.startBattle();
         f.input.handleEvent(WindowEvent::MouseMoved{Vec2i{0, 288}}); // the left edge, at half the height
-        f.frame({Key::Num1});
+        f.frame({}, {MouseButton::Left});
         REQUIRE(f.dash() != nullptr);
         CHECK(f.dash()->dir.x < -0.9f); // away from the opponent, which is on the right
     }
@@ -500,7 +526,7 @@ TEST_SUITE("BattleState")
         CHECK(f.stack() == Stack{"Gameplay", "Exploration"});
 
         const float x = f.playerX();
-        f.frame({Key::D, Key::Num1});
+        f.frame({Key::D}, {MouseButton::Left});
         CHECK(f.playerX() > x);
         CHECK(f.dash() == nullptr);
         f.frame();
@@ -609,7 +635,7 @@ TEST_SUITE("BattleState")
         SUBCASE("walking and attacking in that frame")
         {
             const float x = f.playerX();
-            f.frame({Key::D, Key::Num1});
+            f.frame({Key::D}, {MouseButton::Left});
             CHECK(f.stack() == Stack{"Gameplay", "Exploration"});
             const float second = f.playerX();
             CHECK(second > x);
@@ -751,7 +777,7 @@ TEST_SUITE("BattleState")
         f.frame(); // the push is applied at its end
         REQUIRE(f.stack() == Stack{"Gameplay", "Battle", "Dialogue"});
         (void)f.steps();
-        f.frame({Key::Num1});
+        f.frame({}, {MouseButton::Left});
         f.frame();
         CHECK(f.steps() == 0);
         f.frame({Key::Enter});

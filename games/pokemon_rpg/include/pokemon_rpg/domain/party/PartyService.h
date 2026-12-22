@@ -41,7 +41,7 @@ enum class LeadError : std::uint8_t
 // changes nothing and returns false, lead why.
 //
 // In a battle it is the director's IPlayerTeam: who faints changes places with the
-// next one, and after the battle the places are changed back (D218, D231). Until
+// next one, or the player switches (D233), and after the battle the places are changed back (D218, D231). Until
 // then nobody can be made the leader, moved or released.
 //
 // Owned by GameSession, after progression_. Registry is the session's World's,
@@ -95,6 +95,8 @@ public:
     // it evolves once it leads outside a battle.
     bool canSendOut(engine::EntityID player) const override;
     std::optional<engine::AssetHandle<Species>> sendOut(engine::EntityID player) override;
+    // As sendOut; the director has asked whether the one that is out may go.
+    std::optional<engine::AssetHandle<Species>> switchTo(engine::EntityID player, std::size_t place) override;
     bool isAnotherOut() const override { return !sentOut_.empty(); }
     void recover(engine::EntityID player, bool lost) override;
     void backInOrder(engine::EntityID player) override;
@@ -103,11 +105,16 @@ private:
     // The player becomes the Pokemon at `index`, and the one it was waits there; all that
     // `lead` says of it. False, and nothing changes, if there is none or the player is no creature.
     bool changePlaces(engine::EntityID player, std::size_t index);
+    // changePlaces within a battle, noted in sentOut_. The species that is out now; none if it failed.
+    std::optional<engine::AssetHandle<Species>> bringOut(engine::EntityID player, std::size_t index);
     // The player, until now `before`, becomes `next`: the five components, the look, the
     // evolution's check, and PartyChanged. The records are the caller's to change.
     void become(engine::EntityID player, const CreatureRecord &next, const CreatureRecord &before);
     // The place of the first who waits with HP left.
     std::optional<std::size_t> nextAble(engine::EntityID player) const;
+    // Where the one waits now that was at `place` of the team before the battle (0: who led);
+    // none if nobody was, or it is out.
+    std::optional<std::size_t> indexOfPlace(engine::EntityID player, std::size_t place) const;
 
     engine::Registry &registry_;
     HealthService &health_;
@@ -116,7 +123,7 @@ private:
     engine::EventBus &events_;
     FormApplyFn applyForm_;
     // The places changed in the running battle, in order: changing them back from the last
-    // to the first restores the team. Whoever joins meanwhile comes behind them.
+    // to the first restores the team. A change that undoes the last one removes it. Whoever joins meanwhile comes behind them.
     std::vector<std::size_t> sentOut_;
 };
 

@@ -1,7 +1,10 @@
 #include "pokemon_rpg/state/GameplayBindings.h"
 
+#include <array>
+#include <cstddef>
 #include <memory>
 
+#include "pokemon_rpg/domain/party/PartyService.h"
 #include "pokemon_rpg/state/GameplayCommands.h"
 
 namespace pokemon_rpg
@@ -52,12 +55,16 @@ KeyBindings<GameplayIntent> GameplayBindings::makeExploration()
 KeyBindings<GameplayIntent> GameplayBindings::makeBattle()
 {
     KeyBindings<GameplayIntent> bindings = makeShared();
-    // Keys 1–4 use move slots 0–3 (D55).
-    bindings.bind(Key::Num1, std::make_shared<AttackCommand>(0), TriggerMode::Press);
-    bindings.bind(Key::Num2, std::make_shared<AttackCommand>(1), TriggerMode::Press);
-    bindings.bind(Key::Num3, std::make_shared<AttackCommand>(2), TriggerMode::Press);
-    bindings.bind(Key::Num4, std::make_shared<AttackCommand>(3), TriggerMode::Press);
-    bindings.bind(MouseButton::Right, std::make_shared<RepeatAttackCommand>(), TriggerMode::Press);
+    // The move slots 0–3 (D55, D233).
+    bindings.bind(MouseButton::Left, std::make_shared<AttackCommand>(0), TriggerMode::Press);
+    bindings.bind(MouseButton::Right, std::make_shared<AttackCommand>(1), TriggerMode::Press);
+    bindings.bind(Key::E, std::make_shared<AttackCommand>(2), TriggerMode::Press);
+    bindings.bind(Key::Q, std::make_shared<AttackCommand>(3), TriggerMode::Press);
+    // 1–6: the places of the team, 1 being who led as the battle began (D233).
+    constexpr std::array kTeamKeys{Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6};
+    static_assert(kTeamKeys.size() == PartyService::kMaxSize);
+    for (std::size_t place = 0; place < kTeamKeys.size(); ++place)
+        bindings.bind(kTeamKeys[place], std::make_shared<SwitchPokemonCommand>(place), TriggerMode::Press);
     return bindings;
 }
 

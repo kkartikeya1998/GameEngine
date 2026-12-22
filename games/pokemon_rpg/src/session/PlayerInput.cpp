@@ -15,6 +15,8 @@ void PlayerInput::steer(const ActorIntentComponent &input)
         pending_.attack = input.attack;
     if (input.throwBall) // as an attack
         pending_.throwBall = input.throwBall;
+    if (input.switchTo) // likewise
+        pending_.switchTo = input.switchTo;
 }
 
 } // namespace pokemon_rpg

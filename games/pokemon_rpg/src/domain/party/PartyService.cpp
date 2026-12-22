@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <numeric>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -138,10 +139,39 @@ bool PartyService::canSendOut(EntityID player) const
 std::optional<AssetHandle<Species>> PartyService::sendOut(EntityID player)
 {
     const std::optional<std::size_t> next = nextAble(player);
-    if (!next || !changePlaces(player, *next))
+    return next ? bringOut(player, *next) : std::nullopt;
+}
+
+std::optional<AssetHandle<Species>> PartyService::switchTo(EntityID player, std::size_t place)
+{
+    const std::optional<std::size_t> index = indexOfPlace(player, place);
+    if (!index || others(player)[*index].health.currentHP <= 0)
         return std::nullopt;
-    sentOut_.push_back(*next);
+    return bringOut(player, *index);
+}
+
+std::optional<AssetHandle<Species>> PartyService::bringOut(EntityID player, std::size_t index)
+{
+    if (!changePlaces(player, index))
+        return std::nullopt;
+    if (!sentOut_.empty() && sentOut_.back() == index)
+        sentOut_.pop_back(); // the same two changed back
+    else
+        sentOut_.push_back(index);
     return registry_.get<CreatureComponent>(player)->species;
+}
+
+std::optional<std::size_t> PartyService::indexOfPlace(EntityID player, std::size_t place) const
+{
+    // Who is where now, by their places before the battle: the one that is out first.
+    std::vector<std::size_t> now(size(player));
+    std::iota(now.begin(), now.end(), std::size_t{0});
+    for (const std::size_t index : sentOut_)
+        std::swap(now[0], now[index + 1]); // nobody leaves a team meanwhile (release)
+    const auto at = std::ranges::find(now, place);
+    if (at == now.end() || at == now.begin())
+        return std::nullopt;
+    return static_cast<std::size_t>(at - now.begin()) - 1;
 }
 
 void PartyService::recover(EntityID player, bool lost)

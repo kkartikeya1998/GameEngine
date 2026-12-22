@@ -164,6 +164,13 @@ namespace
         input.attack = AttackRequest{0, {0.f, 0.f}};
         return input;
     }
+
+    ActorIntentComponent switchTo(std::size_t place)
+    {
+        ActorIntentComponent input;
+        input.switchTo = place;
+        return input;
+    }
 }
 
 TEST_SUITE("TeamFight")
@@ -216,6 +223,72 @@ TEST_SUITE("TeamFight")
         f.tick(walkAndAttack());
         CHECK(ActorAction::usingMove(f.registry.get<ActionComponent>(player)) != nullptr); // and attack
         CHECK(f.session.changeLeader(0).error() == LeadError::InBattle);
+    }
+
+    TEST_CASE("the player switches: the other is there at once in its place, with the cooldowns as they were (D233)")
+    {
+        Fixture f;
+        const EntityID player = f.session.player();
+        f.startBattle();
+        const float x = f.registry.get<PositionComponent>(player)->x;
+        const int larvaHp = f.hp(player) = 5;
+        f.registry.get<CombatantComponent>(player)->cooldowns.fill(5.f);
+
+        f.tick(switchTo(2));
+        CHECK(f.leader() == "bulbasaur");
+        CHECK(f.session.battles().phase() == BattlePhase::Fighting); // no pause
+        CHECK(f.sentOut == Ids{"bulbasaur"});
+        CHECK(f.waiting() == Ids{"moth", "larva"});
+        CHECK(f.registry.get<PositionComponent>(player)->x == x);
+        CHECK(f.registry.get<CombatantComponent>(player)->cooldowns[0] > 4.f);
+        CHECK(f.registry.get<HealthBarComponent>(player)->shown == 1.f);
+
+        f.tick(switchTo(2)); // is out
+        f.tick(switchTo(5)); // nobody there
+        CHECK(f.sentOut.size() == 1);
+        f.tick(switchTo(0));
+        CHECK(f.leader() == "larva");
+        CHECK(f.hp(player) == larvaHp);
+        f.tick(switchTo(1));
+        CHECK(f.leader() == "moth");
+
+        f.hp(f.wild) = 0;
+        for (int i = 0; i < 60 && f.session.battles().isRunning(); ++i)
+            f.tick();
+        CHECK(f.ended == std::vector<BattleOutcome>{BattleOutcome::Won});
+        CHECK(f.leader() == "larva");
+        CHECK(f.waiting() == Ids{"moth", "bulbasaur"});
+    }
+
+    TEST_CASE("no switch in a move, while hurt, in the pause after a faint, or to one that has fainted (D233)")
+    {
+        Fixture f;
+        const EntityID player = f.session.player();
+        f.startBattle();
+        SUBCASE("in a move")
+        {
+            f.tick(walkAndAttack());
+            REQUIRE(ActorAction::usingMove(f.registry.get<ActionComponent>(player)) != nullptr);
+            f.tick(switchTo(1));
+            CHECK(f.leader() == "larva");
+        }
+        SUBCASE("hurt")
+        {
+            (void)ActorAction::hurt(*f.registry.get<ActionComponent>(player), 1.f);
+            f.tick(switchTo(1));
+            CHECK(f.leader() == "larva");
+        }
+        SUBCASE("after a faint")
+        {
+            f.faint();
+            f.tick(switchTo(2));
+            CHECK(f.leader() == "larva");
+            for (int i = 0; i < 120 && f.session.battles().isPlayerDown(); ++i)
+                f.tick();
+            REQUIRE(f.leader() == "moth"); // the first who waits, as ever
+            f.tick(switchTo(0));
+            CHECK(f.leader() == "moth");
+        }
     }
 
     TEST_CASE("won with the second: it gets the exp, the leader leads again in its old form, and stands up with 1 HP")

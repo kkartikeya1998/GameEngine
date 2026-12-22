@@ -13,8 +13,8 @@ namespace GameplayBindings
 
     // Outside a battle: the shared keys, and E interacts. No attacks.
     engine::KeyBindings<GameplayIntent> makeExploration();
-    // In a battle: the shared keys, 1-4 attack with move slots 0-3 and a right
-    // click with the last used move. No interact.
+    // In a battle: the shared keys; left click, right click, E and Q attack with move
+    // slots 0-3, and 1-6 switch to that one of the team (D233). No interact.
     engine::KeyBindings<GameplayIntent> makeBattle();
     // In Debug builds F5 cycles the scenes, F7 levels the player up, F8 gives it
     // the newer moves, F9 adds a Pokemon to the team and F10 has the next one of

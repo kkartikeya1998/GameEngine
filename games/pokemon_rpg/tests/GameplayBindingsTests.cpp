@@ -83,12 +83,14 @@ TEST_CASE("GameplayBindings: exploration has no attack, a battle no interact and
 {
     const KeyBindings<GameplayIntent> exploration = GameplayBindings::makeExploration();
     const KeyBindings<GameplayIntent> battle = GameplayBindings::makeBattle();
-    for (Key key : {Key::Num1, Key::Num2, Key::Num3, Key::Num4})
-        CHECK_FALSE(pollWith(exploration, {key}).control.attack.has_value());
+    for (Key key : {Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6})
+        CHECK_FALSE(pollWith(exploration, {key}).control.switchTo.has_value());
     InputManager click;
     click.beginFrame();
+    click.handleEvent(WindowEvent::MousePressed{MouseButton::Left});
     click.handleEvent(WindowEvent::MousePressed{MouseButton::Right});
     CHECK_FALSE(exploration.poll(click).control.attack.has_value());
+    CHECK_FALSE(pollWith(exploration, {Key::Q}).control.attack.has_value());
 
     CHECK(pollWith(exploration, {Key::E}).control.interact);
     CHECK_FALSE(pollWith(battle, {Key::E}).control.interact);
@@ -200,49 +202,47 @@ TEST_CASE("GameplayBindings: pause can be bound to another key")
     CHECK(bindings.poll(input).openPause);
 }
 
-TEST_CASE("GameplayBindings: keys 1 to 4 request an attack with move slots 0 to 3")
+TEST_CASE("GameplayBindings: left click, right click, E and Q request an attack with move slots 0 to 3 (D233)")
 {
-    const Key keys[] = {Key::Num1, Key::Num2, Key::Num3, Key::Num4};
+    const KeyBindings<GameplayIntent> bindings = GameplayBindings::makeBattle();
+    const WindowEvent presses[] = {WindowEvent::MousePressed{MouseButton::Left}, WindowEvent::MousePressed{MouseButton::Right},
+                                   WindowEvent::KeyPressed{Key::E}, WindowEvent::KeyPressed{Key::Q}};
     for (std::size_t slot = 0; slot < 4; ++slot)
     {
         CAPTURE(slot);
-        const GameplayIntent intent = pollWith(GameplayBindings::makeBattle(), {keys[slot]});
+        InputManager input;
+        input.beginFrame();
+        input.handleEvent(presses[slot]);
+        const GameplayIntent intent = bindings.poll(input);
         REQUIRE(intent.control.attack.has_value());
         CHECK(intent.control.attack->slot == slot);
+        CHECK_FALSE(intent.control.switchTo.has_value());
+        input.beginFrame(); // still held
+        CHECK_FALSE(bindings.poll(input).control.attack.has_value());
     }
-    CHECK_FALSE(pollWith(GameplayBindings::makeBattle(), {}).control.attack.has_value());
-    CHECK_FALSE(pollWith(GameplayBindings::makeBattle(), {Key::Num5}).control.attack.has_value());
+    CHECK_FALSE(pollWith(bindings, {}).control.attack.has_value());
 }
 
-TEST_CASE("GameplayBindings: a right click asks for the last used move, once")
+TEST_CASE("GameplayBindings: keys 1 to 6 request a switch to places 0 to 5 of the team, and no attack (D233)")
 {
     const KeyBindings<GameplayIntent> bindings = GameplayBindings::makeBattle();
-    InputManager input;
-    input.beginFrame();
-    input.handleEvent(WindowEvent::MousePressed{MouseButton::Right});
-    const GameplayIntent intent = bindings.poll(input);
-    REQUIRE(intent.control.attack.has_value());
-    CHECK_FALSE(intent.control.attack->slot.has_value());
-    input.beginFrame();
-    CHECK_FALSE(bindings.poll(input).control.attack.has_value());
-}
-
-TEST_CASE("GameplayBindings: an attack fires on the press, not while the key is held")
-{
-    const KeyBindings<GameplayIntent> bindings = GameplayBindings::makeBattle();
-    InputManager input;
-    input.beginFrame();
-    input.handleEvent(WindowEvent::KeyPressed{Key::Num1});
-    CHECK(bindings.poll(input).control.attack.has_value());
-    input.beginFrame(); // still held
-    CHECK_FALSE(bindings.poll(input).control.attack.has_value());
+    const Key keys[] = {Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6};
+    for (std::size_t place = 0; place < 6; ++place)
+    {
+        CAPTURE(place);
+        const GameplayIntent intent = pollWith(bindings, {keys[place]});
+        CHECK(intent.control.switchTo == place);
+        CHECK_FALSE(intent.control.attack.has_value());
+    }
+    CHECK_FALSE(pollWith(bindings, {}).control.switchTo.has_value());
+    CHECK_FALSE(pollWith(bindings, {Key::Num7}).control.switchTo.has_value());
 }
 
 TEST_CASE("GameplayBindings: a move slot can be bound to another key")
 {
     KeyBindings<GameplayIntent> bindings = GameplayBindings::makeBattle();
     bindings.bind(Key::Q, std::make_shared<AttackCommand>(2), TriggerMode::Press);
-    bindings.bind(Key::Num1, std::make_shared<JumpCommand>(), TriggerMode::Press); // 1 no longer attacks
+    bindings.bind(Key::E, std::make_shared<JumpCommand>(), TriggerMode::Press); // E no longer attacks
     InputManager input;
     input.beginFrame();
     input.handleEvent(WindowEvent::KeyPressed{Key::Q});
@@ -251,10 +251,10 @@ TEST_CASE("GameplayBindings: a move slot can be bound to another key")
     CHECK(q.control.attack->slot == 2);
 
     input.beginFrame();
-    input.handleEvent(WindowEvent::KeyPressed{Key::Num1});
-    const GameplayIntent one = bindings.poll(input);
-    CHECK_FALSE(one.control.attack.has_value());
-    CHECK(one.control.jump);
+    input.handleEvent(WindowEvent::KeyPressed{Key::E});
+    const GameplayIntent e = bindings.poll(input);
+    CHECK_FALSE(e.control.attack.has_value());
+    CHECK(e.control.jump);
 }
 
 } // namespace pokemon_rpg

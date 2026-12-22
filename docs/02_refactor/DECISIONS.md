@@ -971,7 +971,7 @@ restores the player's HP to max where they stand; `Fled` when the player is more
 (`GameConfig::battle.fleeDistance`). The opponent (`BattleAISystem`) walks towards the player, tackles in range on its
 cooldown + 0–0.5 s jitter from `Random`.
 
-### D55: Attacks are keys 1–4 aimed at the mouse · **Accepted** (owner, 2026-12-15) · B01, B10, D35
+### D55: Attacks are keys 1–4 aimed at the mouse · **Accepted** (owner, 2026-12-15), its keys superseded by D233 · B01, B10, D35
 - **Keys 1–4 use move slots 1–4** (owner): a creature has up to four moves, so each key is one slot. Slot 1 is Tackle for
   now. Each key is bound (Press) to an `AttackCommand(slot)`, an `ICommand<GameplayIntent>` like the other gameplay
   commands, which sets `attackRequested` and `attackSlot`. Which move a slot holds is data (`MovesetComponent`, from the
@@ -2121,7 +2121,7 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **Releasing** asks first, with "No" chosen, and is for good.
 *Alternative:* the screen stays shut while the leader can't change: then a key does nothing, and nobody says why.
 
-### D231: The next of the team comes in where the last one fell, a second later · **Proposed** (session, 2026-12-22) · wild_pokemon WP12, adds to D146, D217, D218 and D230
+### D231: The next of the team comes in where the last one fell, a second later · **Proposed** (session, 2026-12-22), its "can't change by choice" superseded by D233 · wild_pokemon WP12, adds to D146, D217, D218 and D230
 - **The pause** is `battle.sendOut` (1 s), in the open world too. The one that fainted blinks and is gone; the opponents wait; then "Go, Mareep!". The new one has no cooldowns.
 - **Who:** the first who waits with HP left. The player isn't asked, and can't change by choice in a battle.
 - **After the battle** the leader leads again and the others wait in their old places, those caught meanwhile behind them. Who fainted has 1 HP. After a lost battle all have full HP.
@@ -2136,3 +2136,12 @@ comes back. Once given, "Talk" is gone and the trade is left. The fox in `countr
 - **The bar** and the numbers of a hit never go above the map, so they can be read wherever one stands. Before, they were outside the picture for a tall Pokemon near the top: an Onix's by up to 1.5 tiles.
 - **The head** is still cut off there: the camera shows nothing beyond the map, and there is no ground to show. It happens in `route_1` and `viridian_forest`, which have open ground up to the edge, and on the paths that leave three other maps at the top.
 *Alternatives:* a wall along the top of the two old maps: it takes a fifth of their height for the sake of a few Pokemon. The camera goes past the edge: black above the map.
+
+### D233: In a battle the mouse, E and Q attack, and 1–6 switch the Pokemon · the keys **Accepted** (owner, 2026-12-22); the rest **Proposed** (session) · changes D55 and D231
+- **Attacks:** left click, right click, E and Q use move slots 1 to 4, aimed at the mouse. "The last move again" has no key any more.
+- **1–6** are the places of the team as before the battle, 1 being who led: a number means the same Pokemon all through the battle.
+- **The switch is at once**, in the same place, without the pause after a faint. Each keeps its own HP.
+- **The cooldowns stay**, slot by slot, so switching to and fro doesn't make a move ready sooner.
+- **Not** in a move, while hurt, in the air, in a pause, or to one that has fainted. A press refused does nothing and isn't kept.
+- **Known:** a projectile already in the air hits with the stats of who is out as it lands.
+*Alternatives:* a pause as after a faint: the opponents would wait too, so a switch would be a break from the fight. Cooldowns for each Pokemon: more to keep, and six times the moves.

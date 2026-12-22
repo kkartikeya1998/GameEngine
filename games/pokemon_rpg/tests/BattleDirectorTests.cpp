@@ -129,6 +129,7 @@ namespace
             calls.emplace_back("sendOut");
             return engine::AssetHandle<Species>{};
         }
+        std::optional<engine::AssetHandle<Species>> switchTo(EntityID player, std::size_t) override { return sendOut(player); }
         bool isAnotherOut() const override { return another; }
         void recover(EntityID, bool lost) override { calls.emplace_back(lost ? "heal" : "stand up"); }
         void backInOrder(EntityID) override
@@ -3118,6 +3119,28 @@ TEST_SUITE("BattleDirector")
         f.director->update(kStep);
         CHECK(f.outcomes == std::vector<BattleOutcome>{BattleOutcome::Fled});
         CHECK(team.calls == std::vector<std::string>{"stand up", "back"});
+    }
+
+    TEST_CASE("no switch before the exp of a defeat is given, so it goes to who won it (D217, D233)")
+    {
+        VenueFixture f;
+        TestPlayerTeam team{f.registry};
+        f.director = std::make_unique<BattleDirector>(f.registry, f.health, *f.assets, f.events, f.random, f.cfg, f.stage, &team);
+        const std::vector<EntityID> birds = f.flock(2);
+        REQUIRE(f.startGroup(birds, 2).ok());
+        const auto press = [&f] { f.registry.get<ActorIntentComponent>(f.player)->switchTo = 1; };
+        f.setHP(birds[0], 0);
+        press();
+        f.director->update(kStep);
+        CHECK(f.director->isRunning());
+        CHECK(team.calls.empty());
+        CHECK_FALSE(f.registry.get<ActorIntentComponent>(f.player)->switchTo.has_value()); // gone, not kept
+        f.events.dispatch();
+        f.director->update(kStep);
+        CHECK(team.calls.empty());
+        press();
+        f.director->update(kStep);
+        CHECK(team.calls == std::vector<std::string>{"sendOut"});
     }
 
     TEST_CASE("every built-in move motion type has a built-in handler")

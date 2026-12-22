@@ -139,6 +139,9 @@ struct Opponent
 // published. As the battle is decided, those who fainted stand up with 1 HP (D218), and as everyone
 // is released who led before leads again. Exp goes to who fights as an opponent faints (D217), and it is
 // given when OpponentDefeated is delivered: until then nobody changes places.
+// The player may also switch (ActorIntentComponent::switchTo, D233), in Fighting: that one of its team
+// is there at once, in the same place, unless the one that is out uses a move, is hurt or in the air. The
+// cooldowns stay as they are, slot by slot, so a switch makes no move ready. A press refused is gone.
 // A battle won, lost or ended by a catch has an Ending (D186), of battle.ending s or until nothing of its
 // moves, faints and catches is seen any more, whichever is longer: it is decided, so every move is
 // interrupted, nobody walks, attacks or is hit, and a Lost player's HP is back, but everyone
@@ -221,7 +224,7 @@ public:
 
     // One fixed step of the running battle. Intro, Ending and Outro only run their time
     // down. Fighting: cooldowns and Hurt, then the defeats and
-    // the end checks, then each combatant's attack, the player first: a fresh
+    // the end checks, then the player's switch and each combatant's attack, the player first: a fresh
     // press (its ActorIntentComponent's) or the one kept from an earlier step, tried with useMove; a press refused
     // for a moment is kept for GameConfig::battle.attackBuffer s (D99, useIntent).
     // SendOut: the same without the flee check and the attacks; at its end the next ones come in.
@@ -305,6 +308,10 @@ private:
     void playerFaints();
     // The next of the player's team fights from now on, in its place. False if there is none any more.
     bool playerComesIn();
+    // The player's switch press, if it has one (D233).
+    void useSwitch();
+    // `species` is what the player is from now on: its bar shows that one's HP, and PlayerSentOut is published.
+    void announcePlayer(engine::AssetHandle<Species> species);
     // The player is drawn again, if it was down.
     void standUp();
     // Whether the exp of an opponent beaten by one that was sent out hasn't been given yet.

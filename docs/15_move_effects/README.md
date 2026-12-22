@@ -293,7 +293,7 @@ Decided by the owner on 2026-12-19 (D166); the hit shape and the drawing of the 
   `grow` 0.28. To use it: copy it (§7), name it in `effects.burst` and set those four; `ShippedContentTests` has `fire-nova`'s frames written in (2 and 8; here 1 and 5).
 - **Not used:** `wind/air-burst` draws dust on a level floor, which stands on its side when the art is turned up or down. `fire/flamethrower` loops and has no end.
 
-**Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on keys 1 to 4, for good. Whirlpool takes the place of Water Gun
+**Trying them:** in a Debug build F8 gives the player Ember, Whirlpool, Lava Plume and Flamethrower on left click, right click, E and Q, for good. Whirlpool takes the place of Water Gun
 (both are on the Squirtle's own keys 3 and 4 without F8), Lava Plume that of Seed Bomb, and Flamethrower that of Acid.
 For `groundOnly`: on route_1 Whirlpool (key 4) hits the wild Bulbasaur; in viridian_forest the flock gets "No effect", and the Politoed's can be jumped over.
 

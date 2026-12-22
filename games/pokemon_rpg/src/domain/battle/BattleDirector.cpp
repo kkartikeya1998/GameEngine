@@ -529,6 +529,7 @@ void BattleDirector::update(float dt)
     // Last: after the end checks, so no move starts in the step a battle
     // ends, and after the cooldowns, so a move is ready in the step its
     // cooldown reaches 0. Starting a move doesn't change the roster.
+    useSwitch(); // first, so an attack of the same step is the new one's
     useIntent(player_, dt);
     for (const Opponent &opponent : roster_)
         if (opponent.fighting)
@@ -600,10 +601,35 @@ bool BattleDirector::playerComesIn()
     registry_.add<CombatantComponent>(player_, CombatantComponent{});
     if (auto *action = registry_.get<ActionComponent>(player_))
         ActorAction::finish(*action);
+    announcePlayer(*species);
+    return true;
+}
+
+void BattleDirector::useSwitch()
+{
+    auto *intent = registry_.get<ActorIntentComponent>(player_);
+    if (!intent || !intent->switchTo)
+        return;
+    const std::size_t place = *intent->switchTo;
+    intent->switchTo.reset();
+    // The exp of a defeat goes to who fights as it is delivered (D217): until then nobody changes places.
+    if (!team_ || defeatsToDeliver_ > 0 ||
+        ActorRules::constraintsOf(registry_, player_).actionStart != ActionRefusal::None)
+        return;
+    const std::optional<AssetHandle<Species>> species = team_->switchTo(player_, place);
+    if (!species)
+        return;
+    if (auto *action = registry_.get<ActionComponent>(player_))
+        ActorAction::dropKept(*action); // it was meant for a move of the one before
+    announcePlayer(*species);
+    LOG_DEBUG(std::format("BattleDirector: the player switched to place {} of its team", place));
+}
+
+void BattleDirector::announcePlayer(AssetHandle<Species> species)
+{
     const auto *health = registry_.get<HealthComponent>(player_);
     registry_.add<HealthBarComponent>(player_).shown = health ? HealthBarSystem::targetOf(*health) : 1.f;
-    events_.publish(PlayerSentOut{player_, *species});
-    return true;
+    events_.publish(PlayerSentOut{player_, species});
 }
 
 void BattleDirector::standUp()
