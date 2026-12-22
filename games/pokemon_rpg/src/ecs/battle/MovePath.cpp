@@ -9,8 +9,8 @@
 #include "engine/math/AABB.h"
 #include "pokemon_rpg/ecs/battle/CombatantComponent.h"
 #include "pokemon_rpg/ecs/battle/MoveMotionSystem.h"
+#include "pokemon_rpg/ecs/collision/BodyRules.h"
 #include "pokemon_rpg/ecs/collision/CollisionQuery.h"
-#include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/world/INavigationQuery.h"
 #include "pokemon_rpg/world/SpatialIndex.h"
 
@@ -51,7 +51,7 @@ std::optional<float> firstObstacle(const Registry &registry, const INavigationQu
     {
         const auto *collision = registry.get<CollisionComponent>(id);
         const auto *pos = registry.get<PositionComponent>(id);
-        if (!collision || !pos || !collision->solid || registry.has<ElevationComponent>(id) ||
+        if (!collision || !pos || !collision->solid || BodyRules::isMover(registry, id) ||
             registry.has<CombatantComponent>(id))
             return false;
         const Volume prop = CollisionQuery::volumeOf(*collision, pos->x, pos->y);

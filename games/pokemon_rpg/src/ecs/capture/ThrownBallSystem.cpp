@@ -50,7 +50,8 @@ namespace
         return (body.span.bottom + top) / 2.f;
     }
 
-    // Calls fn(id, body) for every Pokemon (it has an elevation) but the thrower.
+    // Calls fn(id, body) for every Pokemon but the thrower. It walks the elevations and
+    // doesn't ask BodyRules::isMover: of two touched at once the first in the walk is hit.
     template <typename Fn>
     void eachBody(const Registry &registry, EntityID thrower, Fn fn)
     {

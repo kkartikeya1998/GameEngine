@@ -58,6 +58,7 @@ add_library(pokemon_rpg STATIC
     src/ecs/battle/CreatureRecord.cpp
     src/ecs/player/PlayerCarryOver.cpp
     src/ecs/capture/ThrownBallSystem.cpp
+    src/ecs/collision/BodyRules.cpp
     src/ecs/collision/CollisionQuery.cpp
     src/ecs/inventory/InventoryRules.cpp
     src/ecs/interaction/DropBounce.cpp

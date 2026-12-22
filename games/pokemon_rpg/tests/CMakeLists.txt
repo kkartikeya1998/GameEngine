@@ -50,6 +50,7 @@ add_project_tests(pokemon_rpg_tests SOURCES
     SpatialIndexTests.cpp
     VolumeTests.cpp
     SessionSpatialTests.cpp
+    BodyRulesTests.cpp
     CollisionQueryTests.cpp
     InteractionSystemTests.cpp
     WarpSystemTests.cpp

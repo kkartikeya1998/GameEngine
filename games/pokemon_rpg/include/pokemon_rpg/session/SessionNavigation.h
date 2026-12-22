@@ -12,8 +12,10 @@ struct BattleBounds;
 // ---------------------------------------------------------------------------
 // SessionNavigation — the session's INavigationQuery (D25). Tile questions go
 // to the active Map; isBlocked and floorUnder go to CollisionQuery's
-// isAreaBlocked and floorUnder over the session's SpatialIndex and the registry
-// (S29); isBlocked also to the edge of a battle's field (BattleBounds, D149). It
+// isAreaBlocked and supportUnder over the session's SpatialIndex and the registry
+// (S29); isBlocked also to the edge of a battle's field (BattleBounds, D149).
+// floorUnder adds how deep the support is drawn (D237): its spriteDepth, or its
+// position's y without a sprite. It
 // lives in session/ because world/ knows nothing about entities and may not
 // include ecs/.
 // ---------------------------------------------------------------------------

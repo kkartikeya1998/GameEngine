@@ -1,10 +1,13 @@
 // Tests for SessionNavigation (pokemon_rpg/session/SessionNavigation.h), the session's
-// INavigationQuery: bounds and tiles from the Map, blocking from the registry.
+// INavigationQuery: bounds and tiles from the Map, blocking and the floor from the registry.
 #include <doctest/doctest.h>
+
+#include <limits>
 
 #include "engine/ecs/Registry.h"
 #include "engine/ecs/components/CollisionComponent.h"
 #include "engine/ecs/components/PositionComponent.h"
+#include "engine/ecs/components/SpriteAssetComponent.h"
 #include "pokemon_rpg/session/SessionNavigation.h"
 #include "pokemon_rpg/session/SessionSpatial.h"
 #include "pokemon_rpg/world/Map.h"
@@ -17,6 +20,8 @@ using engine::CollisionComponent;
 using engine::EntityID;
 using engine::PositionComponent;
 using engine::Registry;
+using engine::RenderLayer;
+using engine::SpriteAssetComponent;
 
 namespace
 {
@@ -109,6 +114,32 @@ TEST_SUITE("SessionNavigation")
         CHECK(nav.isBlocked(Volume{tileBox(2, 1)}, self));
         CHECK_FALSE(nav.isBlocked(Volume{tileBox(3, 1)}, self)); // non-solid trigger
         CHECK_FALSE(nav.isBlocked(Volume{tileBox(1, 0)}, self)); // empty
+    }
+
+    TEST_CASE("floorUnder is the support's top, as deep as the support is drawn")
+    {
+        Map map = makeMap();
+        Registry registry;
+        SpatialIndex index;
+        SessionNavigation nav{map, registry, index};
+        const EntityID fence = addTileBox(registry, 0, 0);
+        registry.get<CollisionComponent>(fence)->sizeZ = 16.f;
+        registry.add<SpriteAssetComponent>(fence, "fence", RenderLayer::Characters).sortOffset = -10.f;
+        const EntityID crate = addTileBox(registry, 2, 0); // no sprite
+        registry.get<CollisionComponent>(crate)->sizeZ = 40.f;
+        SessionSpatial::rebuild(index, registry, map);
+
+        const Floor onFence = nav.floorUnder(Volume{tileBox(0, 0), ZSpan{20.f}}, engine::NullEntity);
+        CHECK(onFence.z == 16.f);
+        CHECK(onFence.depth == T - 10.f); // the fence's sprite depth
+
+        const Floor onCrate = nav.floorUnder(Volume{tileBox(2, 0), ZSpan{50.f}}, engine::NullEntity);
+        CHECK(onCrate.z == 40.f);
+        CHECK(onCrate.depth == T); // the crate's position y
+
+        const Floor ground = nav.floorUnder(Volume{tileBox(0, 0), ZSpan{20.f}}, fence); // never its own
+        CHECK(ground.z == 0.f);
+        CHECK(ground.depth == -std::numeric_limits<float>::infinity());
     }
 
     TEST_CASE("queries see the map's new contents after it is replaced in place")
