@@ -2,41 +2,15 @@
 
 Shared state across sessions. **Read this first** in every session, and **update it last**. Plan: [PLAN.md](PLAN.md).
 
-## Next step: PH07, one law of falling ⚑
+## Next step: the owner's tests of PH07, then the plan is finished
 
-Handover, 2026-12-22. PH01 to PH06 are done and their tests pass (owner). The tree is clean at the last `[Docs]` commit on `physics`. This is the last step, and the only one that changes how a game plays: Flappy, by a few px in its first fall.
+PH01 to PH06 are done and their tests pass (owner). PH07, the last step, is committed; both builds have no warnings. Its tests and the smoke test are the owner's to run:
 
-**Before the code**
-1. Read PH07 and *Invariants* in [PLAN.md](PLAN.md), and D236 (accepted by the owner). The step is ⚑: `Ballistics::Fall` and `step` join the engine's public API, as written there.
-2. `git status` is clean, on `physics`. Build Debug and Release as the baseline. Set PH07 to `in progress` below.
+- `build-debug\engine\tests\engine_tests.exe` and `build-debug\games\flappy\tests\flappy_tests.exe`.
+- 7 and 8 of the smoke test in [PLAN.md](PLAN.md#smoke-test): `build-debug\Flappy.exe`. A flap feels as before, a crashed bird stays where it hit, no `ERROR` or `FATAL` in the log.
 
-**The places**
-
-| Place | Becomes |
-|---|---|
-| `engine/physics/Ballistics.h`, `.cpp` | `Fall` and `step`, the code in PLAN.md. The comment at the top says "from the time alone": that holds no longer |
-| `GravitySystem::update`, `games/flappy/src/ecs/Systems.cpp`, and its comment in `Systems.h` | Also asks for the `PositionComponent` (every bird has one): `step({-pos.y, -vel.vy}, gravity, maxFallSpeed, dt)`, and both signs flip back. A dead bird returns early, as now |
-| The comment at the top of `Systems.h` ("Movement itself is the engine's VelocityIntegrationSystem") | Pipes only; the bird by `GravitySystem` |
-| `VelocityIntegration` in `FlappySession.cpp` (line 59), and its comment | `VelocityIntegrationSystem::update<BirdComponent>`: what is named there is left out |
-| The comment at the top of `FlappySession.h` ("move (the engine's VelocityIntegrationSystem)") | The pipes only |
-| `flapSpeed`, in `games/flappy/assets/tuning.json` and `FlappyTuning.h` | 552.5 |
-
-**Watch out**
-- Flappy runs at 120 steps/s (`FlappyConfig::fixedHz`), not the engine's default of 60: 552.5 is right for 120 only.
-- Change `GravitySystem` and `VelocityIntegration` together, or the bird moves twice or not at all.
-- No test compares `tuning.json` with the defaults in `FlappyTuning.h`: change both by hand, or the header goes stale unseen.
-- `Scroll` and `PipeSpawn` run between the two and don't read where the bird is; `Score` and `Crash` come after both. So the bird may move earlier in the step.
-- The schedule's names stay: `FlappySessionTests` lists them.
-- The working copies end their lines in CRLF, and Git Bash's `grep`, `cat` and `sed` hide it; its `sed -i` even turns them into LF.
-- A test's name mustn't have a `;`: the build refuses it.
-
-**Tests**: as in PLAN.md. The case "Gravity accelerates live birds" in Flappy's `SystemsTests` has no check of the position yet. For the owner to run: `engine_tests.exe`, `build-debug\games\flappy\tests\flappy_tests.exe`, then 7 and 8 of the smoke test.
-
-**Docs**: `engine-physics.md` (the type, the diagram, its rule 2 as in PLAN.md's invariant 2, and the note that Flappy uses none of `Ballistics` yet), `flappy.md` (the row of the systems; rows 2 and 5 of the schedule), ARCHITECTURE.md (§3.3: "no step" becomes "moves nothing by itself"), the skill (`engine/physics` has the law of falling).
-Once the owner's tests pass, the plan is finished: say so at the top of PLAN.md and `README.md`, in the row of ARCHITECTURE.md's list of documents, and in the skill (no plan runs; Mover would be the next).
-
-**Done when** both builds have no new warnings and the docs above are written.
-Commit `[Physics PH07] One law of falling`, then `[Docs] PH07 done, tests pending`. It is the last step: the plan ends with it, once the owner's tests pass.
+**Once they pass**, set PH07 to `done` and say that the plan is finished, in: the status at the top of PLAN.md and of `README.md`, the row of ARCHITECTURE.md's list of documents ("in progress"), and the skill (no plan runs). Commit `[Docs] PH07 tests pass, the plan is finished`.
+The likely next plan is Mover: its outline is in [PLAN.md](PLAN.md#next-mover), and what to decide first is at its end.
 
 ## Status
 
@@ -50,7 +24,7 @@ Legend: `todo` · `in progress` · `done, tests pending` · `done` · `blocked (
 | PH04 | Sweeps and shapes ⚑ | done | `7a6be07b` | 2026-12-22 | No behaviour change. 3 new test cases; 7 moved to `engine_tests`. The tests pass (owner) |
 | PH05 | One place for arcs ⚑ | done | `597a8d4c` | 2026-12-22 | No behaviour change. 2 new test cases; the check of `arcOf` moved to `engine_tests`. The tests pass (owner) |
 | PH06 | The spatial grid ⚑ | done | `421b269e` | 2026-12-22 | No behaviour change. No new test case; 10 moved to `engine_tests`. The tests pass (owner) |
-| PH07 | One law of falling ⚑ | todo | | | |
+| PH07 | One law of falling ⚑ | done, tests pending | `af9fbb32` | 2026-12-22 | Behaviour change in Flappy: about 4 px less in the first fall. 3 new test cases, 1 extended |
 
 ## Working rules
 
@@ -71,6 +45,7 @@ Newest first. One entry per session.
 
 | Date | Step | What happened |
 |---|---|---|
+| 2026-12-22 | PH07 | `Ballistics::Fall` and `step`; Flappy's `GravitySystem` moves the bird by it, `VelocityIntegration` only the pipes; `flapSpeed` 552.5. A small program outside the repo compared the old and the new way at 120 steps/s: a flap rises 84.79 px in both and differs by at most 0.01 px in the second after it; the first fall is 3.75 px shorter after half a second. The flap's height is tested through the whole schedule, as only that shows a bird that moves twice. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | PH06 | The owner ran the tests: they pass. `game.log` of that run has no warning or error. The handover for PH07 checked against the source. No code changed |
 | 2026-12-22 | PH06 | The owner ran the tests of PH05: they pass. `SpatialIndex` in `engine/physics`; the RPG names it as `engine::SpatialIndex`. No test changed but for names. The description of a query moved from `game-world.md` to `engine-physics.md`. Debug and Release build without warnings; tests and game not run (owner) |
 | 2026-12-22 | Planning | The owner replaced D236: the engine has one law of falling, in two forms. PH07 added for Flappy, after PH06. No code changed |
