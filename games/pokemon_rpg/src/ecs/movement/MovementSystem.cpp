@@ -3,6 +3,7 @@
 #include <variant>
 
 #include "engine/physics/Boxes.h"
+#include "engine/physics/Slide.h"
 #include "pokemon_rpg/ecs/actor/ActorRules.h"
 #include "pokemon_rpg/ecs/movement/ElevationComponent.h"
 #include "pokemon_rpg/ecs/movement/LocomotionRules.h"
@@ -18,8 +19,8 @@ using engine::PositionComponent;
 using engine::Registry;
 using engine::Vec2f;
 using engine::VelocityComponent;
-using engine::Volume;
 namespace Boxes = engine::Boxes;
+namespace Slide = engine::Slide;
 
 namespace MovementSystem
 {
@@ -70,45 +71,24 @@ namespace
         if (elevation && constraints.jumpAllowed && profile.jumpAllowed)
             VerticalMotion::takeOff(*elevation, jump, intent->jump); // else the press is dropped (hurt, flying)
         const float z = elevation ? elevation->z : 0.f;
-        const Traversal allowedModes = profile.passable;
 
         const float speed = movement->speed * (intent->sprint ? movement->sprintMultiplier : 1.f);
         Vec2f move = constraints.moveLocked ? Vec2f{0.f, 0.f} : intent->move; // it stands (D105)
         const float lengthSq = move.x * move.x + move.y * move.y;
         if (lengthSq > 1.f)
             move *= 1.f / std::sqrt(lengthSq);
-        velocity->vx = move.x * speed;
-        velocity->vy = move.y * speed;
-
-        bool moved = false;
-
-        if (velocity->vx != 0.f)
+        const Vec2f walk = move * speed;
+        const auto isFree = [&](Vec2f from, Vec2f to)
         {
-            const float dx = velocity->vx * dt;
-            const Volume testX = Boxes::volumeOf(collision, position->x + dx, position->y, z);
-            const Volume here = Boxes::volumeOf(collision, position->x, position->y, z);
-            if (StepRules::isFree(navigation, here, testX, id, allowedModes))
-            {
-                position->x += dx;
-                moved = true;
-            }
-            else
-                velocity->vx = 0.f; // blocked: faces along the free axis (D98)
-        }
-
-        if (velocity->vy != 0.f)
-        {
-            const float dy = velocity->vy * dt;
-            const Volume testY = Boxes::volumeOf(collision, position->x, position->y + dy, z);
-            const Volume here = Boxes::volumeOf(collision, position->x, position->y, z);
-            if (StepRules::isFree(navigation, here, testY, id, allowedModes))
-            {
-                position->y += dy;
-                moved = true;
-            }
-            else
-                velocity->vy = 0.f;
-        }
+            return StepRules::isFree(navigation, Boxes::volumeOf(collision, from.x, from.y, z),
+                                     Boxes::volumeOf(collision, to.x, to.y, z), id, profile.passable);
+        };
+        const Slide::Result step = Slide::move({position->x, position->y}, walk * dt, isFree);
+        position->x = step.at.x;
+        position->y = step.at.y;
+        velocity->vx = step.blockedX ? 0.f : walk.x; // blocked: faces along the free axis (D98)
+        velocity->vy = step.blockedY ? 0.f : walk.y;
+        const bool moved = velocity->vx != 0.f || velocity->vy != 0.f;
 
         if (elevation)
         {

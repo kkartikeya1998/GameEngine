@@ -53,6 +53,7 @@ add_project_tests(engine_tests SOURCES
     VolumeTests.cpp
     BoxesTests.cpp
     SweepTests.cpp
+    SlideTests.cpp
     ShapesTests.cpp
     BallisticsTests.cpp
     SpatialIndexTests.cpp
